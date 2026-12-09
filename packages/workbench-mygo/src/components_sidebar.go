@@ -196,24 +196,9 @@ func setTabs(c *ui.Context, width, room float32, children func()) {
 	ui.Column(c).Size(width, room).Children(children)
 }
 
-// setTabMissing draws the chip of a section id that the frame does not load, at the opacity of a missing tab with its name struck through.
-func setTabMissing(c *ui.Context, id string, metrics SidebarMetrics, color ui.Color) {
-	ui.Box(c).Shrink(0).Padding(metrics.TabPadY, metrics.TabPadX).Radius(metrics.TabRadius).Background(metrics.TabBg).Opacity(metrics.TabMissOpacity).
-		Children(func() {
-			ui.Text(c, id).NoWrap().Strikethrough().FontSize(metrics.TabText).FixedLineHeight(lineBox(metrics.TabText, metrics.SectionHeadLine)).
-				Font(metrics.TabFont).TextColor(color)
-		})
-}
-
 // setSection draws the column of the selected section of a tab list, in which its body is drawn.
 func setSection(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection, children func()) {
 	ui.Column(binder.Name(c, "core.sidebar.section", sectionItem(frame, section))).Role(ui.RoleGroup).Label(section.Name).Children(children)
-}
-
-// setTabLabel draws the name of a section tab chip in color, one line of the mono text of the chip.
-func setTabLabel(c *ui.Context, name string, color ui.Color, weight int, metrics SidebarMetrics) {
-	ui.Text(c, name).NoWrap().FontSize(metrics.TabText).FixedLineHeight(lineBox(metrics.TabText, metrics.SectionHeadLine)).Font(metrics.TabFont).
-		FontWeight(weight).TextColor(color)
 }
 
 // generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
@@ -311,25 +296,36 @@ func (s *Shell) sidebarTabStrip(c *ui.Context, name, key string, children func()
 }
 
 // generated:end sidebarTabStrip
+// generated:begin sidebarTab by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarTab draws a tab of a set of the tab layout (.sb-tab): the name of its section in mono on bg4, on chip-on in fg with the rail ring
+// while it is selected, and dimmed and struck through while its plugin is missing, showing label in the color fg2. It presses the command
+// command with params under the element name name.
+func (s *Shell) sidebarTab(c *ui.Context, name, command, label, item string, params any, selected, missing bool) ui.Element {
+	color, weight, background := s.palette.Fg2, s.weight("weight-regular"), s.palette.Bg4
+	if selected {
+		color, weight, background = s.palette.Fg, s.weight("weight-strong"), s.alpha(s.palette.Rail, "alpha-3")
+	}
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleTab).Label(label).Cursor(ui.CursorPointer).FontWeight(weight).AccessSelected(selected).Shrink(0).AlignItems(ui.Center).Padding(float32(s.options.Declared.ChromeNumber("sidebar-tab-pad-y", "px")), float32(s.options.Declared.ChromeNumber("sidebar-tab-pad-x", "px")), float32(s.options.Declared.ChromeNumber("sidebar-tab-pad-y", "px")), float32(s.options.Declared.ChromeNumber("sidebar-tab-pad-x", "px"))).Radius(float32(s.options.Declared.ChromeNumber("sidebar-tab-r", "px")))
+	s.partFocus(button, button.FocusVisible(), float32(s.options.Declared.ChromeNumber("sidebar-tab-r", "px")))
+	if selected {
+		button.InsetShadow(0, 0, 0, s.palette.BorderWidth, faded(s.palette.Rail, s.chromePercent("set-tab-ring-mix")))
+	}
+	if missing {
+		button.Opacity(float32(s.options.Declared.ChromeNumber("sidebar-tab-miss-opacity", "px"))).Strikethrough()
+	}
+	button.Background(background)
+	button.Children(func() {
+		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px"))).FontWeight(weight).TextColor(color)
+	})
+	return button
+}
+
+// generated:end sidebarTab
 
 // headFoldIcon draws the icon of the fold control of a sidebar head at its size, in color.
 func headFoldIcon(c *ui.Context, icon *ui.SVG, metrics SidebarMetrics, color ui.Color) {
 	ui.Icon(c, icon).Size(metrics.FoldIcon, metrics.FoldIcon).TextColor(color)
-}
-
-// styleSectionTab gives a section tab chip its look and returns the weight of its label: the chip background, the accent at the chip mix
-// with its ring for the selected chip (the design .sb-tab.on), and the hover fill of a section head under the pointer.
-func styleSectionTab(tab ui.Element, selected bool, frame SidebarFrame, metrics SidebarMetrics, theme *ui.Theme) int {
-	tab.Shrink(0).Padding(metrics.TabPadY, metrics.TabPadX).Radius(metrics.TabRadius).Background(metrics.TabBg)
-	weight := int(metrics.SectionHeadWeight)
-	if selected {
-		tab.Background(faded(metrics.Rail, metrics.ChipOnMix)).InsetShadow(0, 0, 0, metrics.TabRingW, faded(metrics.Rail, metrics.TabRingMix))
-		weight = 600
-	}
-	if tab.Hovered() && !selected {
-		tab.Background(faded(theme.Text, metrics.SectionHeadHoverMix))
-	}
-	return weight
 }
 
 // styleFoldHover gives the fold button of a window sidebar its hover look and returns the color of its icon: the text color while the
@@ -514,22 +510,6 @@ func tabStripHeight(c *ui.Context, frame SidebarFrame, metrics SidebarMetrics, w
 		}
 	}
 	return rows*tabChipHeight(metrics) + (rows-1)*metrics.TabGap
-}
-
-// drawSectionTab draws the tab of section. Selected tells that the tab is chosen and paints the accent color, which the plain
-// background replaces: the selected tab differs in its text color and its rail mark.
-func drawSectionTab(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection, metrics SidebarMetrics, theme *ui.Theme) {
-	selected := section.ID == frame.Tab
-	color := metrics.SectionTabText
-	if selected {
-		color = theme.Text
-	}
-	tab := binder.Press(c, "core.sidebar.section.tab", "core.sidebar.section.select", sectionItem(frame, section), sectionParam{frame.Sidebar, section.ID}).
-		Role(ui.RoleTab).Selected(selected)
-	weight := styleSectionTab(tab, selected, frame, metrics, theme)
-	tab.Children(func() {
-		setTabLabel(c, section.Name, color, weight, metrics)
-	})
 }
 
 // ButtonLook is the look of a Button of the component set (.set-btn) in one variant and size: the edge, the fill and the label color, the

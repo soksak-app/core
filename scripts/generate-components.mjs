@@ -2416,11 +2416,15 @@ export function readSpec(spec, declaration) {
       // The children draw their own text, so a state of a button of children draws its box: the colors, and the opacity and the cursor of
       // a disabled button. The hover may also underline its text children, as the hover of a link does, and a state of a flag may draw the
       // weight of the text children, as the shown page of the menu is bold (F1987-7.38).
-      const childrenKeys = ["color", "background", "border", state.state === "hover" ? "underline" : "weight", "opacity", "cursor"];
+      // A state of a flag may also strike the text children through, as the tab of a missing section (.sb-tab.miss, F1987-35.02).
+      const childrenKeys = ["color", "background", "border", ...(state.state === "hover" ? ["underline"] : ["weight", "strike", "ring"]), "opacity", "cursor"];
       if (childrenOf(component) !== undefined && Object.keys(state.look).some((key) => !childrenKeys.includes(key))) {
         refuse(name, `the state ${state.state} of a button of children draws only ${childrenKeys.slice(0, -1).join(", ")} and ${childrenKeys.at(-1)}`);
       }
       if (!STATES.includes(state.state)) refuse(name, `has the state ${state.state}`);
+      if (state.look.strike !== undefined && state.look.strike !== true) refuse(name, `the state ${state.state} strike is not true`);
+      // A ring of a state of a button of children is an inset line of the width bw in its color, as the selected set tab draws it.
+      if (state.look.ring !== undefined && childrenOf(component) !== undefined) color(`the state ${state.state} ring`, state.look.ring);
       // The states of a select are read with its looks.
       if (kind === "select") continue;
       // A state of a flag of a row frames the row: it draws a background and a border, as .tgroup.on of the settings chip.
@@ -2436,7 +2440,8 @@ export function readSpec(spec, declaration) {
       if (rowDim && Object.keys(state.look).some((key) => key !== "opacity")) refuse(name, "the state disabled of a row draws only opacity");
       if (rowFlag && !rowDim && Object.keys(state.look).some((key) => !["background", "border"].includes(key))) refuse(name, `the state ${state.state} of a row draws only background and border`);
       // A state draws a background and a border color over the look of a button part, which the look itself does not take.
-      const { background, border, opacity, cursor, ...rest } = state.look;
+      const { background, border, opacity, cursor, strike, ...rest } = state.look;
+      if (childrenOf(component) !== undefined) delete rest.ring;
       look(`the state ${state.state}`, rest);
       // A state of a field, a range or a button part may draw it at an alpha step, as a disabled field is drawn at half its opacity.
       if (opacity !== undefined) {
@@ -2490,7 +2495,7 @@ export function readSpec(spec, declaration) {
       if (FLAG_STATES[state.state].button && kind !== "button" && !(kind === "select" && state.state === "disabled") && !(kind === "field" && FLAG_STATES[state.state].field)
         && !(kind === "range" && FLAG_STATES[state.state].range) && !(kind === "row" && state.state === "disabled")) refuse(name, `the state ${state.state} needs a button part`);
       for (const key of Object.keys(state.look)) {
-        if (!OVER_KEYS.includes(key) && key !== "opacity" && key !== "cursor") refuse(name, `the state ${state.state} draws only color, weight, background and border`);
+        if (!OVER_KEYS.includes(key) && key !== "opacity" && key !== "cursor" && !(["strike", "ring"].includes(key) && childrenOf(component) !== undefined)) refuse(name, `the state ${state.state} draws only color, weight, background and border`);
       }
     }
     // A kind of a spec surface may provide a context to the nodes under it while a prop has a value, as a card of the tone end provides
@@ -6429,6 +6434,8 @@ function pageOver(component, look) {
   if (look.border !== undefined) out.push(`border-color:${pageColor(component, look.border)}`);
   if (look.opacity !== undefined) out.push(`opacity:var(--${look.opacity})`);
   if (look.cursor !== undefined) out.push(`cursor:${look.cursor}`);
+  if (look.strike === true) out.push("text-decoration:line-through");
+  if (look.ring !== undefined && childrenOf(component) !== undefined) out.push(`box-shadow:inset 0 0 0 var(--bw) ${pageColor(component, look.ring)}`);
   return out.join(";");
 }
 
@@ -8348,7 +8355,7 @@ function goTextMethod(component) {
     else if (height !== undefined) lines.push(`\t${local}.Height(${scaled(`s.step("line-${height.text}")${height.space === "u-0" ? "" : ` + 2*s.step(${JSON.stringify(height.space)})`}`)})`);
     // A state of a flag draws its opacity and its cursor on the pressed element while its flag is set.
     for (const each of overs.filter((item) => item.state !== undefined)) {
-      const calls = `${each.look.opacity === undefined ? "" : `.Opacity(${goLength(each.look.opacity)})`}${each.look.cursor === undefined ? "" : `.Cursor(${goCursor(each.look.cursor)})`}`;
+      const calls = `${each.look.opacity === undefined ? "" : `.Opacity(${goLength(each.look.opacity)})`}${each.look.cursor === undefined ? "" : `.Cursor(${goCursor(each.look.cursor)})`}${each.look.strike === true ? ".Strikethrough()" : ""}${each.look.ring === undefined ? "" : `.InsetShadow(0, 0, 0, s.palette.BorderWidth, ${goColor(component, each.look.ring)})`}`;
       if (calls !== "") lines.push(`\tif ${each.go} {`, `\t\t${local}${calls}`, "\t}");
     }
     // The box of each modifier: its height, its width and a square box, which takes its height as its width.
@@ -11748,6 +11755,12 @@ function rustTextComponent(component) {
     if (each.look.square === true) calls.push(".aspect_square()");
     if (each.look.opacity !== undefined) calls.push(`.opacity(self.look.opacity(${JSON.stringify(each.look.opacity)}))`);
     if (each.look.cursor !== undefined) calls.push(rustCursor(each.look.cursor));
+    if (each.look.strike === true) calls.push(".line_through()");
+    if (each.look.ring !== undefined) {
+      calls.push(".shadow(vec![gpui_kit::BoxShadow {", `    color: ${rustColor(component, each.look.ring, "self.look.palette")}.into(),`,
+        "    offset: gpui_kit::point(gpui_kit::px(0.), gpui_kit::px(0.)),", "    blur_radius: gpui_kit::px(0.),", "    spread_radius: self.look.palette.bw,",
+        "    inset: true,", "}])");
+    }
     calls.push(...rustSelf(each.look));
     // The formatter keeps the arguments of when on the line of the call while they fit in 60 columns, and else gives the closure a
     // block whose chain stays on one line within 100 columns and else takes one call per line.

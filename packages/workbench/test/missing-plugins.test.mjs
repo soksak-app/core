@@ -59,7 +59,7 @@ test("a tab layout keeps the missing section in its set order as a dimmed, struc
   const container = sidebar();
   drawSet(container, "left", { id: "mixed", title: "Mixed", layout: "tabs", sections: ["gone.a", "probe.tree"] }, context);
   const tabs = [...container.querySelectorAll(".set__tabs > *")];
-  assert.deepEqual(tabs.map((t) => [t.textContent, t.classList.contains("set__tab--missing")]), [["gone.a", true], ["Tree", false]]);
+  assert.deepEqual(tabs.map((t) => [t.textContent, t.hasAttribute("data-missing")]), [["gone.a", true], ["Tree", false]]);
   assert.equal(container.querySelectorAll('[data-section="gone.a"]').length, 0, "no section element is drawn for the missing section");
 });
 

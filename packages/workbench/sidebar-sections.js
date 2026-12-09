@@ -261,7 +261,8 @@ export function drawSet(container, sidebar, set, context, footer = null) {
       if (typeof item === "string") {
         // A missing section keeps its tab in the set order, dimmed and struck through, and has no surface and no element to operate.
         if (strip) {
-          const tab = parts.setTabMissing(item);
+          const tab = parts.sidebarTabElement(document, { name: "core.sidebar.section.tab", label: item, item, missing: true });
+          tab.disabled = true;
           strip.append(tab);
         }
         continue;
@@ -278,7 +279,7 @@ export function drawSet(container, sidebar, set, context, footer = null) {
       if (unloaded.has(surfaceId)) delete entry.body.dataset.nativeSurface;
       const params = { sidebar, section: section.id };
       if (strip) {
-        entry.tab = parts.setTab(section.name);
+        entry.tab = parts.sidebarTabElement(document, { name: "core.sidebar.section.tab", label: section.name, item: `${sidebar}/${section.id}` });
         bind(entry.tab, "core.sidebar.section.select", params);
         strip.append(entry.tab);
         element.append(entry.body);

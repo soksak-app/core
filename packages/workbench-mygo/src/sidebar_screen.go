@@ -207,6 +207,12 @@ func (s *Shell) DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, m
 	// A window sidebar has its head as the top row and no status line, and a card sidebar has its status line as the bottom row
 	// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 	window := frame.Side != ""
+	// The generated parts of the sidebar bind their elements and presses in binder, the binder of the window that shows the sidebar.
+	if binder != nil && binder != s.binder {
+		shellBinder := s.binder
+		s.binder = binder
+		defer func() { s.binder = shellBinder }()
+	}
 	// The caption of a section is the generated sidebarSectionHeader, and the layout of the set reads its height.
 	metrics.SectionCapH = s.sidebarSectionHeaderHeight()
 	bandTop, bandBottom := sidebarBands(frame, metrics)
@@ -361,7 +367,6 @@ func (s *Shell) drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFram
 			panic(fmt.Sprintf("sidebar %s: section %s is not in Order", frame.Sidebar, section.ID))
 		}
 	}
-	theme := c.Theme()
 	strip := tabStripHeight(c, frame, metrics, width)
 	top := strip + metrics.TabsMb
 	// The set keeps the height of the room, so a section with an integer height leaves the status line at the end of the sidebar.
@@ -373,10 +378,11 @@ func (s *Shell) drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFram
 				// (docs/spec/plugins.md#missing-plugins).
 				for _, id := range frame.Order {
 					if section, ok := sectionOf(frame, id); ok {
-						drawSectionTab(c, binder, frame, section, metrics, theme)
+						s.sidebarTab(c, "core.sidebar.section.tab", "core.sidebar.section.select", section.Name, sectionItem(frame, section),
+							sectionParam{frame.Sidebar, section.ID}, section.ID == frame.Tab, false)
 						continue
 					}
-					setTabMissing(c, id, metrics, theme.TextMuted)
+					s.sidebarTab(c, "core.sidebar.section.tab", "", id, frame.Sidebar+"/"+id, nil, false, true)
 				}
 			})
 		})

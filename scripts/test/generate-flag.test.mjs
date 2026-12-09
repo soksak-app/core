@@ -82,12 +82,19 @@ const tab = (strike = true) => ({
 });
 
 test("a state of a button of children strikes its text through on every host", () => {
-  const drawn = read(tab());
+  const drawn = readOne(tab());
   assert.match(writerOf("page", 1)(drawn), /\.sample-tab\[data-missing\]\{opacity:var\(--sidebar-tab-miss-opacity\);text-decoration:line-through\}/);
   assert.match(writerOf("mygo")(drawn), /if missing \{\n\t\tbutton\.Opacity\([^\n]*\)\.Strikethrough\(\)\n\t\}/);
   assert.match(writerOf("gpuikit")(drawn).replace(/\s+/g, ""), /\.when\(self\.missing,\|button\|\{?button\.opacity\(self\.look\.opacity\("sidebar-tab-miss-opacity"\)\)\.line_through\(\)\}?\)/);
 });
 
 test("the strike of a state is true or absent", () => {
-  assert.throws(() => read(tab(1)), /the state missing strike is not true/);
+  assert.throws(() => readOne(tab(1)), /the state missing strike is not true/);
+});
+
+test("a state of a button of children draws an inset ring of the width bw on every host", () => {
+  const drawn = readOne({ ...tab(), states: [{ state: "missing", look: { ring: { alpha: "set-tab-ring-mix", of: "rail" } } }] });
+  assert.match(writerOf("page", 1)(drawn), /\.sample-tab\[data-missing\]\{box-shadow:inset 0 0 0 var\(--bw\) color-mix\(in srgb, var\(--rail\) var\(--set-tab-ring-mix\), transparent\)\}/);
+  assert.match(writerOf("mygo")(drawn), /button\.InsetShadow\(0, 0, 0, s\.palette\.BorderWidth, [^\n]+\)/);
+  assert.match(writerOf("gpuikit")(drawn).replace(/\s+/g, ""), /spread_radius:self\.look\.palette\.bw,inset:true/);
 });

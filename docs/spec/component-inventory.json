@@ -4055,7 +4055,7 @@
       "name": "sidebarTab",
       "family": "sidebar",
       "summary": "a section chip in a tabs set; states: selected (on), hover, missing (plugin not loaded: dimmed, struck through, disabled)",
-      "spec": null,
+      "spec": "sidebarTab",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -4071,59 +4071,23 @@
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".set__tab"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".set__tab[aria-selected=true]"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".set__tab:hover"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".set__tab--missing"
+          "symbol": "button.set__tab"
         },
         {
           "file": "packages/workbench/components-sidebar.js",
-          "symbol": "setTab"
-        },
-        {
-          "file": "packages/workbench/components-sidebar.js",
-          "symbol": "setTabMissing"
+          "symbol": "sidebarTabElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "drawSectionTab"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "styleSectionTab"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "setTabLabel"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "setTabMissing"
+          "symbol": "sidebarTab"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "section_tab"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "set_tab_label"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "set_tab_missing"
+          "symbol": "SidebarTab"
         }
       ]
     },
