@@ -443,18 +443,18 @@ impl SpecHost {
         }
     }
 
-    /// input takes the report event of the text widget expose in the row item of the mounted surface id: "draft" with its text sets
+    /// input takes the report of the text widget expose in the row item of the mounted surface id: "draft" with its text sets
     /// the draft, "caret" with its caret in code points places the suggestion list, "Enter", "Shift+Enter" and "Mod+Enter" commit by
     /// the key, and "blur" hides the list and commits on blur. While the suggestion list is open, "ArrowDown", "ArrowUp", "Escape",
     /// "Enter" and "Tab" are its keys (suggest_key), "pick" with the key of a row runs it (suggest_pick) and "mark" marks it
-    /// (suggest_mark). It returns None for another event or a surface that is not mounted. The widget reports no key during a
+    /// (suggest_mark). It returns None for another report or a surface that is not mounted. The widget reports no key during a
     /// composition.
     pub fn input(
         &mut self,
         id: &str,
         expose: &str,
         item: &str,
-        event: &str,
+        report: &str,
         text: Option<&str>,
     ) -> Option<SpecInput> {
         let surface = self.surfaces.get_mut(id)?;
@@ -464,7 +464,7 @@ impl SpecHost {
             caret.is_some_and(|caret| !surface.suggestions(expose, item, caret).rows.is_empty());
         let suggest =
             |call: Option<SpecCall>| Some(call.map_or(SpecInput::Kept, SpecInput::Suggest));
-        let call = match event {
+        let call = match report {
             "draft" => {
                 // default: a draft report without a text empties the draft.
                 surface.set_draft(expose, item, text.unwrap_or_default());
@@ -479,20 +479,20 @@ impl SpecHost {
             "ArrowDown" | "ArrowUp" | "Escape" | "Enter" | "Tab" if open => {
                 // default: an open list has its caret.
                 let caret = caret.unwrap_or_default();
-                return suggest(surface.suggest_key(expose, item, event, caret));
+                return suggest(surface.suggest_key(expose, item, report, caret));
             }
             "pick" | "mark" => {
                 let (Some(caret), Some(key)) = (caret, text) else {
                     return Some(SpecInput::Kept);
                 };
-                if event == "mark" {
+                if report == "mark" {
                     surface.suggest_mark(expose, item, key, caret);
                     return Some(SpecInput::Kept);
                 }
                 return suggest(surface.suggest_pick(expose, item, key, caret));
             }
             "Enter" | "Shift+Enter" | "Mod+Enter" => surface
-                .commit_key(expose, item, event, false, false)
+                .commit_key(expose, item, report, false, false)
                 .map(|call| SpecInput::Commit(call, true)),
             "blur" => {
                 surface.set_caret(expose, item, None);
