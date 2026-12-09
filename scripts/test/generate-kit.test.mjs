@@ -77,3 +77,24 @@ test("the reader takes a kit factory only for a text or a button of a family tha
     look: { gap: "u-2" }, states: [], behaviors: [], targets: { page: { class: "sample-row", kit: "formSampleRow" } } };
   assert.throws(() => read(row), /a kit factory draws a text or a button/);
 });
+
+// A choice parameter of a modifier (a variant of a button) is an option of the kit factory with its default, and an attribute of the
+// element of the plugin binding whose type names its values, so the kit and the binding draw every modifier that the page draws.
+test("a choice of a modifier is an option of the kit factory and an attribute of the element", () => {
+  const variant = { name: "variant", kind: "choice", values: ["plain", "primary"], default: "plain" };
+  const button = radio({ name: "sampleButton", role: "button", params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, variant],
+    states: [], modifiers: [{ modifier: "variant", value: "primary", look: { color: "fg" } }],
+    targets: { page: { class: "sample-button", kit: "formSampleButton" } } });
+  const [component] = readSpec({ components: [button] }, DECLARATION);
+  const page = writerOf("page")(component);
+  assert.ok(page.includes('export function formSampleButton(doc, { label, variant = "plain" }) {\n'), page);
+  assert.ok(page.includes("  el.dataset.variant = variant;\n"), page);
+  const [element, types] = generator.TARGETS.filter((entry) => entry.target === "plugin").map((entry) => entry.write(component));
+  assert.ok(element.includes('  static observedAttributes = ["name", "label", "variant"];\n'), element);
+  assert.ok(element.includes('  get variant() { return this.getAttribute("variant") ?? "plain"; }\n'), element);
+  assert.ok(element.includes("shapes.formSampleButton(doc, { label: this.label, variant: this.variant })"), element);
+  assert.ok(types.includes('  variant: "plain" | "primary";\n'), types);
+  const [positional] = readSpec({ components: [{ ...button, targets: { page: { class: "sample-button" } } }] }, DECLARATION);
+  const drawn = generator.TARGETS.filter((entry) => entry.target === "plugin")[0].write(positional);
+  assert.ok(drawn.includes("shapes.sampleButtonElement(doc, this.label, this.name, this.variant)"), drawn);
+});
