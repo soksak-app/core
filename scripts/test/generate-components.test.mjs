@@ -1538,3 +1538,70 @@ test("a text and a button of an icon stand placed and layered as a row does, on 
   assert.throws(() => readSpec({ components: [placedNote({ level: "rail" })] }, DECLARATION), /the look level needs place or stage/);
   assert.throws(() => readSpec({ components: [placedNote({ place: { anchor: "middle" } })] }, DECLARATION), /the look place anchor middle/);
 });
+
+// A part may name its page file by its files map, as components-form.js (F1987-24.00). That file imports nothing, so the factory there takes
+// the markup of each declared icon from the caller, as formSection takes fold.chevron (F1987-25.03).
+test("a factory in a page file of the files map takes the markup of its icons from the caller", () => {
+  const mark = repositorySpec().find((component) => component.name === "toastMark");
+  const [moved] = readSpec({ components: [{ ...mark, files: { page: "components-form.js" } }] }, DECLARATION);
+  const [js] = generator.TARGETS.filter((entry) => entry.target === "page");
+  assert.equal(js.file(moved), "packages/workbench/components-form.js");
+  const factory = js.write(moved);
+  assert.doesNotMatch(factory, /designIcon\(/);
+  assert.match(factory, /^export function toastMarkElement\(doc, \{ [^}]*iconMarkup \} = \{\}\) \{$/m);
+  assert.match(factory, /el\.innerHTML = iconMarkup;/);
+  assert.match(js.write(mark), /designIcon\(/);
+  const kinds = generator.specKindFiles([moved])["packages/workbench/spec-kinds.js"];
+  assert.match(kinds, /import \{ toastMarkElement \} from "\.\/components-form\.js";/);
+  assert.match(kinds, /iconMarkup: designIcon\(/);
+});
+
+// A tab is selected by aria-selected on every host, as the tab pattern of WAI-ARIA names it and as the option of a select hears it
+// (docs/spec/host-parity.md); data-on stays the mark of a selected menu item (docs/spec/settings.md#menu). A missing tab names a set that
+// is gone, which the page marks by data-missing (F1987-25.05).
+test("a tab marks selected by aria-selected and missing by data-missing, on every host", () => {
+  const item = repositorySpec().find((component) => component.name === "settingsMenuItem");
+  const tab = { ...item, name: "sampleTab", role: "tab", targets: { page: { class: "sample-tab" } },
+    params: [...item.params, { name: "missing", kind: "flag" }], states: [...item.states, { state: "missing", look: { color: "muted" } }] };
+  const [drawn] = readSpec({ components: [tab] }, DECLARATION);
+  const factory = writerOf("page")(drawn);
+  assert.match(factory, /el\.setAttribute\("role", "tab"\);/);
+  assert.match(factory, /el\.setAttribute\("aria-selected", String\(selected\)\);/);
+  assert.match(factory, /el\.toggleAttribute\("data-missing", missing\);/);
+  const rules = writerOf("page", 1)(drawn);
+  assert.match(rules, /\.sample-tab\[aria-selected="true"\]\{/);
+  assert.match(rules, /\.sample-tab\[data-missing\]\{color:var\(--muted\)\}/);
+  assert.doesNotMatch(rules, /data-on/);
+  const go = writerOf("mygo")(drawn);
+  assert.match(go, /\.Role\(ui\.RoleTab\)/);
+  assert.match(go, /\.AccessSelected\(selected\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(drawn)), /\.aria_selected\(self\.selected\)/);
+  assert.match(read("packages/workbench-gpuikit/src/components.rs"), /"tab" => Role::Tab,/);
+  assert.match(writerOf("page")(readSpec({ components: [item] }, DECLARATION)[0]), /el\.dataset\.on = String\(selected\);/);
+});
+
+// A row is as high as a child of a chrome height, its padding and its line, as .tabs--space holds the space tabs at
+// calc(space-tab-h + 2 * space-tabs-pad-y + bw) and stays at that height, flex 0 0 auto (app.css .tabs--space, F1987-25.08).
+test("a row takes the height of a chrome metric between its padding and a border line, on every host", () => {
+  const [row] = readSpec({ components: [bareRow({ fixed: true, padding: ["space-tabs-pad-y", "space-tabs-pad-x"],
+    height: { space: "padding", metric: "space-tab-h", border: "bw" } })] }, DECLARATION);
+  const rules = writerOf("page", 1)(row);
+  assert.match(rules, /^:root\{--sample-tools-height:calc\(var\(--space-tab-h\) \+ var\(--space-tabs-pad-y\) \+ var\(--space-tabs-pad-y\) \+ var\(--bw\)\)\}$/m);
+  assert.match(rules, /^\.sample-tools\{[^}]*flex:0 0 auto[^}]*\}$/m);
+  assert.match(rules, /height:var\(--sample-tools-height\)/);
+  const go = writerOf("mygo")(row);
+  assert.match(go, /func \(s \*Shell\) sampleToolsHeight\(\) float32 \{\n\treturn s\.metrics\.spaceTabH \+ s\.metrics\.spaceTabsPadY \+ s\.metrics\.spaceTabsPadY \+ /);
+  assert.match(rustTokens(writerOf("gpuikit")(row)),
+    /pubfnsample_tools_height\(look:&FrameLook\)->Pixels\{(letlook=look\.unframed\(\);)?look\.length\("space-tab-h"\)\+look\.length\("space-tabs-pad-y"\)\+look\.length\("space-tabs-pad-y"\)\+/);
+  assert.throws(() => readSpec({ components: [bareRow({ padding: ["u-1"], height: { space: "padding", metric: "nowhere-h" } })] }, DECLARATION), /the look height metric nowhere-h is no chrome metric/);
+  assert.throws(() => readSpec({ components: [bareRow({ padding: ["u-1"], height: { space: "padding", metric: "space-tab-h", text: "small" } })] }, DECLARATION), /names either a text, a line or a metric/);
+});
+
+// A row in a grid may span every column, as the confirm of a home row takes the full row (home.css grid-column:1/-1, F1987-25.10).
+test("a row spans every column of its grid, on every host", () => {
+  const [row] = readSpec({ components: [bareRow({ span: "all" })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(row), /^\.sample-tools\{[^}]*grid-column:1\/-1[^}]*\}$/m);
+  assert.match(writerOf("mygo")(row), /ui\.Row\(c\)[^\n]*\.ColumnSpan\(-1\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(row)), /div\(\)\.flex\(\)[^;]*\.col_span_full\(\)/);
+  assert.throws(() => readSpec({ components: [bareRow({ span: 2 })] }, DECLARATION), /the look span 2 is not all/);
+});

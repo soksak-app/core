@@ -1926,12 +1926,7 @@ impl CardButton {
             .focus_visible(move |style| style.shadow(ring))
             .when_some(
                 self.press.clone().filter(|_| !self.disabled),
-                |button, press| {
-                    button.on_click(move |_, window, cx| {
-                        cx.stop_propagation();
-                        press(window, cx)
-                    })
-                },
+                |button, press| button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) }),
             )
             .child(
                 div()
@@ -3086,11 +3081,7 @@ impl CardTabClose {
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
         let p = self.look.palette;
-        let hover_background = crate::components::mix(
-            p.no,
-            declarations().share("tab-x-hover-mix"),
-            crate::components::transparent(),
-        );
+        let hover_background = crate::components::mix(p.no, declarations().share("tab-x-hover-mix"), crate::components::transparent());
         let spoken = if self.accessible.is_empty() {
             self.label.clone()
         } else {
@@ -3107,27 +3098,17 @@ impl CardTabClose {
             .pl(declarations().length("tab-x-pad"))
             .opacity(declarations().number("tab-x-opacity"))
             .rounded(self.look.step("r-2"))
-            .hover(move |style| {
-                style
-                    .bg(hover_background)
-                    .opacity(declarations().number("opaque"))
-            })
+            .hover(move |style| style.bg(hover_background).opacity(declarations().number("opaque")))
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| {
-                    cx.stop_propagation();
-                    press(window, cx)
-                })
+                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })
             })
             .child(
                 div()
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(self.look.text("text-small-at-base"))
-                    .line_height(
-                        self.look.text("text-small-at-base")
-                            * declarations().number("line-height-tight"),
-                    )
+                    .line_height(self.look.text("text-small-at-base") * declarations().number("line-height-tight"))
                     .child(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)

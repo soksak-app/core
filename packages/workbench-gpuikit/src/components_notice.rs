@@ -881,7 +881,7 @@ impl NoticeClearAllButton {
             .text_color(self.look.palette.rail)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })
             })
             .child(self.text.clone());
         let bound = Bound::new(self.binder, self.name, button)
@@ -983,7 +983,7 @@ impl NoticeClearButton {
             .text_color(self.look.palette.fg3)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })
             })
             .child(self.text.clone());
         let bound = Bound::new(self.binder, self.name, button)
@@ -1085,7 +1085,7 @@ impl NoticeCardAction {
             .text_color(self.look.palette.focus)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })
             })
             .child(self.text.clone());
         let bound = Bound::new(self.binder, self.name, button)
