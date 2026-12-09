@@ -468,6 +468,14 @@ fn installed_draws_the_core_update_the_outdated_sidecars_and_the_held_operation(
         Some("세션 2개를 끝내고 업데이트")
     );
     assert!(end[0].press.is_some());
+    // The error of the held operation is an error line of the tab under the row of its plugin, as mygo lists it.
+    assert!(
+        status(&shell, &binder, cx)["errors"]
+            .as_array()
+            .expect("the errors of the tab")
+            .contains(&json!({"key": "settings plugin notes", "text": "notes-db is in use"})),
+        "the held error of notes is listed"
+    );
 }
 
 /// While the tab stands behind the project home, `shown` of `browse` counts the rows that Browse shows when the tab comes to the
