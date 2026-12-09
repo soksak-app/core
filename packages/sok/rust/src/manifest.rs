@@ -26,7 +26,7 @@ const SET_TITLE_MAX: usize = 40;
 const MENU_TITLE_MAX: usize = 40;
 
 /// The members that plugin.json may hold (validateManifest).
-const TOP_LEVEL_KEYS: [&str; 27] = [
+const TOP_LEVEL_KEYS: [&str; 28] = [
     "id",
     "name",
     "description",
@@ -54,6 +54,7 @@ const TOP_LEVEL_KEYS: [&str; 27] = [
     "requires",
     "grants",
     "tabOverlays",
+    "ui",
 ];
 
 /// The case file of the plugin categories (docs/spec/cases/plugin-categories.json), the one authored list of core. Rust sok includes it
@@ -779,7 +780,12 @@ const TAB_OVERLAY_APP_MAX: usize = 64;
 /// each id of the form of an id and listed once, a label of 1 to 16 characters, a category that a plugin provides, apps as different
 /// program names of 1 to 64 characters, a state {format, maxBytes} of positive integers (docs/spec/plugins.md#overlay-state), and a
 /// view composition of the form of surface.composition (docs/spec/plugins.md#tab-overlays).
-fn check_tab_overlays(where_: &str, raw: &Value, sidecars: &[&str]) -> Result<(), String> {
+fn check_tab_overlays(
+    where_: &str,
+    raw: &Value,
+    sidecars: &[&str],
+    ui_surfaces: Option<&Map<String, Value>>,
+) -> Result<(), String> {
     let overlays = raw
         .as_array()
         .filter(|overlays| (1..=TAB_OVERLAYS_MAX).contains(&overlays.len()))
@@ -873,7 +879,12 @@ fn check_tab_overlays(where_: &str, raw: &Value, sidecars: &[&str]) -> Result<()
         let composition = overlay
             .get("composition")
             .ok_or_else(|| format!("{at} requires a composition"))?;
-        check_composition(&format!("{where_} tab overlay {id}"), composition, sidecars)?;
+        check_composition(
+            &format!("{where_} tab overlay {id}"),
+            composition,
+            sidecars,
+            ui_surfaces,
+        )?;
     }
     Ok(())
 }
@@ -1483,6 +1494,179 @@ fn check_service(where_: &str, raw: &Value) -> Result<(), String> {
     Ok(())
 }
 
+/// The major and minor version of the plugin UI vocabulary of core (UI_VOCABULARY of docs/spec/plugin-ui.json).
+const UI_VOCABULARY_MAJOR: &str = "1";
+const UI_VOCABULARY_MINOR: &str = "0";
+/// The largest state of a spec surface in bytes (UI_CAPS of docs/spec/plugin-ui.json).
+const UI_STATE_BYTES: f64 = 4194304.0;
+
+/// Whether the text is a version number without a leading zero: 0|[1-9][0-9]*.
+fn is_version_number(text: &str) -> bool {
+    text == "0"
+        || (!text.is_empty()
+            && !text.starts_with('0')
+            && text.bytes().all(|byte| byte.is_ascii_digit()))
+}
+
+/// Whether the name is a ui surface name: ^[a-z][a-z0-9-]{0,63}$.
+fn is_ui_surface_name(name: &str) -> bool {
+    let bytes = name.as_bytes();
+    !bytes.is_empty()
+        && bytes.len() <= 64
+        && bytes[0].is_ascii_lowercase()
+        && bytes[1..]
+            .iter()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || *byte == b'-')
+}
+
+/// Whether the value is a spec file: a path inside the release that ends in .json, with no empty, `.`, `..` or `.binary`
+/// segment (isSpecFile of the reader).
+fn is_spec_file(value: Option<&Value>) -> bool {
+    value.and_then(Value::as_str).is_some_and(|path| {
+        !path.is_empty()
+            && path.ends_with(".json")
+            && path
+                .split('/')
+                .all(|segment| !matches!(segment, "" | "." | ".." | ".binary"))
+    })
+}
+
+/// Checks the ui of plugin.json (checkUi of the reader): {vocabulary, surfaces, components?}
+/// (docs/spec/plugin-ui.md#declaration). The map of serde_json is sorted, so the names are read in the sorted order of
+/// the other readers.
+fn check_ui(where_: &str, raw: &Value) -> Result<(), String> {
+    let Some(ui) = raw.as_object().filter(|ui| {
+        ui.contains_key("vocabulary")
+            && ui.contains_key("surfaces")
+            && ui
+                .keys()
+                .all(|key| matches!(key.as_str(), "vocabulary" | "surfaces" | "components"))
+    }) else {
+        return Err(format!(
+            "{where_}: ui must be {{vocabulary, surfaces, components?}}"
+        ));
+    };
+    let vocabulary = ui.get("vocabulary").and_then(Value::as_str);
+    let Some((text, major, minor)) = vocabulary.and_then(|text| {
+        text.split_once('.')
+            .filter(|(major, minor)| is_version_number(major) && is_version_number(minor))
+            .map(|(major, minor)| (text, major, minor))
+    }) else {
+        return Err(format!("{where_}: ui vocabulary must be <major>.<minor>"));
+    };
+    // The numbers have no leading zero, so a longer number is the larger one and numbers of one length compare as texts.
+    let minor_above = (minor.len(), minor) > (UI_VOCABULARY_MINOR.len(), UI_VOCABULARY_MINOR);
+    if major != UI_VOCABULARY_MAJOR || minor_above {
+        return Err(format!(
+            "{where_}: ui vocabulary {text} is not supported by core {UI_VOCABULARY_MAJOR}.{UI_VOCABULARY_MINOR}"
+        ));
+    }
+    if ui.contains_key("components") && !is_spec_file(ui.get("components")) {
+        return Err(format!(
+            "{where_}: ui components must be a path inside the plugin release that ends in .json"
+        ));
+    }
+    let Some(surfaces) = ui
+        .get("surfaces")
+        .and_then(Value::as_object)
+        .filter(|surfaces| !surfaces.is_empty())
+    else {
+        return Err(format!("{where_}: ui surfaces must be a non-empty object"));
+    };
+    for name in sorted_keys(surfaces) {
+        if !is_ui_surface_name(name) {
+            return Err(format!(
+                "{where_}: ui surface name {name} must match ^[a-z][a-z0-9-]{{0,63}}$"
+            ));
+        }
+        let Some(surface) = surfaces[name.as_str()].as_object().filter(|surface| {
+            surface.contains_key("spec")
+                && surface.keys().all(|key| key == "spec" || key == "state")
+        }) else {
+            return Err(format!(
+                "{where_}: ui surface {name} must be {{spec, state?}}"
+            ));
+        };
+        if !is_spec_file(surface.get("spec")) {
+            return Err(format!(
+                "{where_}: ui surface {name} spec must be a path inside the plugin release that ends in .json"
+            ));
+        }
+        let Some(raw) = surface.get("state") else {
+            continue;
+        };
+        let Some(state) = raw
+            .as_object()
+            .filter(|state| state.keys().all(|key| key == "maxBytes"))
+        else {
+            return Err(format!(
+                "{where_}: ui surface {name} state must be {{maxBytes?}}"
+            ));
+        };
+        if let Some(max_bytes) = state.get("maxBytes")
+            && !integer_value(Some(max_bytes))
+                .is_some_and(|bytes| (1.0..=UI_STATE_BYTES).contains(&bytes))
+        {
+            return Err(format!(
+                "{where_}: ui surface {name} state maxBytes must be a positive integer up to {}",
+                UI_STATE_BYTES as u64
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// The compositions of plugin.json that name a spec surface: the surface, the sections and the tab overlays
+/// (specCompositions of the reader).
+fn spec_compositions(manifest: &Map<String, Value>) -> Vec<&Map<String, Value>> {
+    let mut compositions = vec![];
+    if let Some(surface) = manifest.get("surface") {
+        compositions.push(&surface["composition"]);
+    }
+    for list in ["sections", "tabOverlays"] {
+        if let Some(items) = manifest.get(list).and_then(Value::as_array) {
+            compositions.extend(items.iter().map(|item| &item["composition"]));
+        }
+    }
+    compositions
+        .into_iter()
+        .filter_map(Value::as_object)
+        .filter(|composition| composition.get("kind").and_then(Value::as_str) == Some("spec"))
+        .collect()
+}
+
+/// Runs the cross checks of ui (checkUiNames of the reader): a spec composition requires ui and a service, and every
+/// spec surface is named by a composition.
+fn check_ui_names(where_: &str, manifest: &Map<String, Value>) -> Result<(), String> {
+    let specs = spec_compositions(manifest);
+    if !specs.is_empty() && !manifest.contains_key("ui") {
+        return Err(format!("{where_}: a spec composition requires ui"));
+    }
+    if !specs.is_empty() && !manifest.contains_key("service") {
+        return Err(format!("{where_}: a spec composition requires a service"));
+    }
+    // check_ui has accepted the ui, so its surfaces are an object.
+    let Some(surfaces) = manifest
+        .get("ui")
+        .and_then(|ui| ui.get("surfaces"))
+        .and_then(Value::as_object)
+    else {
+        return Ok(());
+    };
+    let named: BTreeSet<&str> = specs
+        .iter()
+        .filter_map(|composition| composition.get("ui").and_then(Value::as_str))
+        .collect();
+    for name in sorted_keys(surfaces) {
+        if !named.contains(name.as_str()) {
+            return Err(format!(
+                "{where_}: ui surface {name} is named by no composition"
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Checks the dialogs of plugin.json (checkDialogs of the reader): each name has the form of a region name and maps to
 /// {page, regions?}, whose page is a page of the plugin as the page of a view composition and whose regions are the regions
 /// of a view composition (docs/spec/plugins.md#dialogs). The map of serde_json is sorted, so the names are read in the
@@ -1600,12 +1784,38 @@ fn check_regions(
     Ok(())
 }
 
-/// Checks the composition of a surface (checkComposition of the reader). `sidecars` are the dependency names.
-fn check_composition(where_: &str, raw: &Value, sidecars: &[&str]) -> Result<(), String> {
+/// Checks the composition of a surface (checkComposition of the reader). `sidecars` are the dependency names, and
+/// `ui_surfaces` the surfaces of ui.surfaces when plugin.json declares ui.
+fn check_composition(
+    where_: &str,
+    raw: &Value,
+    sidecars: &[&str],
+    ui_surfaces: Option<&Map<String, Value>>,
+) -> Result<(), String> {
     let composition = raw
         .as_object()
         .ok_or_else(|| format!("{where_}: composition must be an object"))?;
     match composition.get("kind").and_then(Value::as_str) {
+        Some("spec") => {
+            if !composition.contains_key("ui") || composition.len() != 2 {
+                return Err(format!(
+                    "{where_} composition: spec composition must be {{kind, ui}}"
+                ));
+            }
+            // Without ui the cross check of validate_manifest refuses the plugin with "a spec composition requires ui".
+            if let Some(surfaces) = ui_surfaces
+                && !composition
+                    .get("ui")
+                    .and_then(Value::as_str)
+                    .is_some_and(|name| surfaces.contains_key(name))
+            {
+                return Err(format!(
+                    "{where_} composition: ui {} is not a surface of ui.surfaces",
+                    js_field_text(composition, "ui")
+                ));
+            }
+            Ok(())
+        }
         Some("dom") => Err(format!(
             "{where_} composition: kind dom is removed; the composition takes kind view"
         )),
@@ -1648,7 +1858,7 @@ fn check_composition(where_: &str, raw: &Value, sidecars: &[&str]) -> Result<(),
             "{where_} composition: kind hybrid is removed; the composition takes kind view"
         )),
         _ => Err(format!(
-            "{where_} composition: composition kind must be view"
+            "{where_} composition: composition kind must be view or spec"
         )),
     }
 }
@@ -1778,6 +1988,7 @@ fn check_surface(
     manifest: &Map<String, Value>,
     raw: &Value,
     sidecars: &[&str],
+    ui_surfaces: Option<&Map<String, Value>>,
 ) -> Result<(), String> {
     let surface = raw
         .as_object()
@@ -1844,7 +2055,12 @@ fn check_surface(
     let composition = surface
         .get("composition")
         .ok_or_else(|| format!("{where_}: surface requires a composition"))?;
-    check_composition(&format!("{where_} surface"), composition, sidecars)?;
+    check_composition(
+        &format!("{where_} surface"),
+        composition,
+        sidecars,
+        ui_surfaces,
+    )?;
     if let Some(raw) = surface.get("unload") {
         if manifest.contains_key("background") {
             return Err(format!(
@@ -1863,7 +2079,13 @@ fn check_surface(
 }
 
 /// Checks the sections of plugin.json (validateManifest of the reader). A section is a view with a composition and a height.
-fn check_sections(where_: &str, id: &str, sidecars: &[&str], raw: &Value) -> Result<(), String> {
+fn check_sections(
+    where_: &str,
+    id: &str,
+    sidecars: &[&str],
+    ui_surfaces: Option<&Map<String, Value>>,
+    raw: &Value,
+) -> Result<(), String> {
     let sections = raw
         .as_array()
         .ok_or_else(|| format!("{where_}: sections must be an array"))?;
@@ -1909,6 +2131,7 @@ fn check_sections(where_: &str, id: &str, sidecars: &[&str], raw: &Value) -> Res
             &format!("{where_} section {section_id}"),
             composition,
             sidecars,
+            ui_surfaces,
         )?;
         let height = section
             .get("height")
@@ -3100,6 +3323,15 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
         return Err("plugin.json: plugin id core is reserved for the core root".to_string());
     }
     let where_ = format!("plugin {id}");
+    // The spec surfaces of the plugin (docs/spec/plugin-ui.md#declaration), read before the compositions that name them.
+    if let Some(raw) = manifest.get("ui") {
+        check_ui(&where_, raw)?;
+    }
+    let ui_surfaces = manifest
+        .get("ui")
+        .and_then(Value::as_object)
+        .and_then(|ui| ui.get("surfaces"))
+        .and_then(Value::as_object);
     if !is_text(manifest.get("name")) {
         return Err(format!("{where_}: name is required"));
     }
@@ -3222,14 +3454,15 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
         check_accounts(&where_, manifest)?;
     }
     if let Some(raw) = manifest.get("surface") {
-        check_surface(&where_, manifest, raw, &sidecars)?;
+        check_surface(&where_, manifest, raw, &sidecars, ui_surfaces)?;
     }
     if let Some(raw) = manifest.get("sections") {
-        check_sections(&where_, id, &sidecars, raw)?;
+        check_sections(&where_, id, &sidecars, ui_surfaces, raw)?;
     }
     if let Some(raw) = manifest.get("service") {
         check_service(&where_, raw)?;
     }
+    check_ui_names(&where_, manifest)?;
     if let Some(raw) = manifest.get("preview") {
         if !has("surface") {
             return Err(format!("{where_}: preview requires a surface"));
@@ -3237,7 +3470,7 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
         check_preview(&where_, raw)?;
     }
     if let Some(raw) = manifest.get("tabOverlays") {
-        check_tab_overlays(&where_, raw, &sidecars)?;
+        check_tab_overlays(&where_, raw, &sidecars, ui_surfaces)?;
     }
     if let Some(raw) = manifest.get("exposes") {
         if !has_view {
