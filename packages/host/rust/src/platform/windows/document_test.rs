@@ -310,6 +310,36 @@ mod regions {
         assert_eq!(super::super::document_interaction_state(document), Ok(None));
     }
 
+    /// A restore is refused for a closed region and for a region that has loaded or waits to load a document, and taken once by a
+    /// region that has loaded nothing.
+    // contract: platform.windows.document.restore-loads-the-host-history
+    #[test]
+    fn a_region_restores_once_and_only_before_its_first_load() {
+        let _desktop = hold_desktop();
+        let window = TestWindow::new();
+        let surface = TestSurface::new(&window);
+        let saved = super::state::in_the_middle().interaction_state();
+        let (restored, _) = region(&surface, "restored");
+        assert_eq!(super::super::restore_document(restored, &saved), Ok(()));
+        assert_eq!(
+            super::super::restore_document(restored, &saved),
+            Err("the document region has already loaded a document".to_string())
+        );
+        let (loaded, _) = region(&surface, "loaded");
+        assert_eq!(load_document(loaded, "https://example.com/"), Ok(true));
+        assert_eq!(
+            super::super::restore_document(loaded, &saved),
+            Err("the document region has already loaded a document".to_string())
+        );
+        for document in [restored, loaded] {
+            close_document(document).expect("the region was not closed");
+        }
+        assert_eq!(
+            super::super::restore_document(restored, &saved),
+            Err("the document region is closed".to_string())
+        );
+    }
+
     /// The chain of a hit in a region names the window of the region, and the parent windows up to the top-level window.
     // contract: platform.windows.hit.chain-names-the-document
     #[test]
@@ -460,7 +490,7 @@ mod state {
         assert_eq!(state["navigations"], json!(0));
     }
     /// A state with the history a, b, c at index 1, which can go back and forward, at the address b.
-    fn in_the_middle() -> DocumentState {
+    pub(super) fn in_the_middle() -> DocumentState {
         let mut state = DocumentState::new();
         state.history("https://a/", "A", false, false);
         state.history("https://b/", "B", true, false);
@@ -509,6 +539,107 @@ mod state {
             value,
             json!({"entries": [{"url": "https://a/", "title": "A"}, {"url": "https://b/", "title": "B"},
                 {"url": "https://c/", "title": "C"}], "index": 1})
+        );
+    }
+
+    /// A restore takes the kept history of an interactionState and returns the address of its current entry; from then on the history
+    /// moves by host visits, whose history event makes the visited entry current.
+    // contract: platform.windows.document.restore-loads-the-host-history
+    #[test]
+    fn a_restore_takes_the_kept_history_and_moves_by_host_visits() {
+        let saved = in_the_middle().interaction_state();
+        let mut state = DocumentState::new();
+        assert_eq!(state.restore(&saved), Ok("https://b/".to_string()));
+        let restored = state.json();
+        assert_eq!(restored["history"], in_the_middle().json()["history"]);
+        assert_eq!(restored["canGoBack"], json!(true));
+        assert_eq!(restored["canGoForward"], json!(true));
+        assert_eq!(
+            state.restore(&saved),
+            Err("the document region has already loaded a document")
+        );
+        state.history("https://b/", "B", false, false);
+        assert_eq!(
+            state.json()["history"]["index"],
+            json!(1),
+            "the load of the restored entry moved the history"
+        );
+        assert_eq!(state.json()["canGoBack"], json!(true));
+        assert_eq!(state.json()["canGoForward"], json!(true));
+        state.source("https://b/");
+        assert_eq!(state.step(0, 0), Some(HistoryStep::Visit(0)));
+        assert_eq!(state.step(1, 0), Some(HistoryStep::Visit(2)));
+        assert_eq!(state.step(4, 1), Some(HistoryStep::Visit(2)));
+        assert_eq!(state.step(4, -1), Some(HistoryStep::Visit(0)));
+        assert_eq!(state.step(4, 2), None, "an entry after the history ran");
+        assert_eq!(state.step(2, 0), Some(HistoryStep::Reload));
+        assert_eq!(state.visit(0), Some("https://a/".to_string()));
+        assert_eq!(state.visit(3), None, "a visit outside the history");
+        state.history("https://a/", "A", true, false);
+        let visited = state.json();
+        assert_eq!(
+            visited["history"]["index"],
+            json!(0),
+            "the visit did not move back"
+        );
+        assert_eq!(
+            visited["history"]["entries"].as_array().map(Vec::len),
+            Some(3)
+        );
+        assert_eq!(visited["canGoBack"], json!(false));
+        assert_eq!(visited["canGoForward"], json!(true));
+        state.history("https://d/", "D", true, false);
+        assert_eq!(
+            state.json()["history"],
+            json!({"entries": [{"url": "https://a/", "title": "A"}, {"url": "https://d/", "title": "D"}], "index": 1}),
+            "a new address kept the entries after the current one"
+        );
+        assert_eq!(state.json()["canGoForward"], json!(false));
+    }
+
+    /// A restore refuses a state that has loaded, a value that is not base64 and a value whose history it cannot load, and keeps the
+    /// state as it was.
+    // contract: platform.windows.document.restore-loads-the-host-history
+    #[test]
+    fn a_restore_refuses_a_loaded_state_and_a_history_it_cannot_load() {
+        use base64::Engine;
+        let mut loaded = DocumentState::new();
+        loaded.started(1);
+        assert_eq!(
+            loaded.restore(&in_the_middle().interaction_state()),
+            Err("the document region has already loaded a document")
+        );
+        for text in ["", "not base64!", "YQ", "YWJj\n", "YW Jj"] {
+            let mut state = DocumentState::new();
+            assert_eq!(
+                state.restore(text),
+                Err("the interactionState is not base64"),
+                "{text:?}"
+            );
+        }
+        let entry = json!({"url": "https://a/", "title": "A"});
+        for value in [
+            json!("not a history"),
+            json!({"entries": [], "index": 0}),
+            json!({"entries": [entry], "index": 1}),
+            json!({"entries": [entry], "index": -1}),
+            json!({"entries": [entry]}),
+            json!({"entries": [{"url": "javascript:alert(1)", "title": ""}], "index": 0}),
+            json!({"entries": [{"title": "A"}], "index": 0}),
+        ] {
+            let mut state = DocumentState::new();
+            let text = base64::engine::general_purpose::STANDARD.encode(value.to_string());
+            assert_eq!(
+                state.restore(&text),
+                Err("the web view refused the interactionState"),
+                "{value}"
+            );
+            assert_eq!(state.json()["history"], json!({"entries": [], "index": -1}));
+        }
+        let text = base64::engine::general_purpose::STANDARD.encode("{");
+        assert_eq!(
+            DocumentState::new().restore(&text),
+            Err("the web view refused the interactionState")
         );
     }
 
