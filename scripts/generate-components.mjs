@@ -357,7 +357,7 @@ const DIALOG_ROW_KEYS = Object.freeze(["layer", "cover", "blur", "dim", "maxHeig
 const ROW_BOUND_KEYS = Object.freeze(["maxWidth", "maxHeight"]);
 /** Whether a maxHeight of a look is a chrome share vh of the window, and not a chrome length (F1987-8.66). */
 const windowShare = (name) => /vh$/.test(CHROME_METRICS[name] ?? "");
-const ROW_LOOK_KEYS = Object.freeze(["span", "branch", "margin", "height", "padX", "gap", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", "reverse",
+const ROW_LOOK_KEYS = Object.freeze(["span", "branch", "margin", "height", "padX", "gap", "gapY", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", "reverse",
   "sticky", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
 // The item keys of a row that is an item of another row (F1987-8.16): basis, a chrome metric, is the width from which a row of grow
 // grows and shrinks, as the search of Browse grows from set-browse-search-min; push end takes the free room of the line before the row,
@@ -1354,6 +1354,9 @@ export function readSpec(spec, declaration) {
       if (value.grow === 1 && value.wrap === "none") refuse(name, `${where}: a text that grows is no line that does not shrink`);
       structure(where, value);
       selfAlign(where, value);
+      // The row gap gapY is the second gap of a row of a gap: the column gap is gap (F1987-25.35).
+      if (value.gapY !== undefined && (kind !== "row" || value.gap === undefined)) refuse(name, `${where} gapY needs a row with a gap`);
+      if (value.gapY !== undefined) metric(name, "gapY", value.gapY, where);
       for (const key of ["font", "size", "line"]) if (value[key] !== undefined) metric(name, key, value[key], where);
       // A size of the scale has its line of the scale, and a line of the scale its size of the scale.
       if (steps.has(value.size) && value.line !== undefined && !steps.has(value.line)) {
@@ -6590,6 +6593,13 @@ function pageRulesOf(component) {
 }
 
 /** The rules of a component on the page by its part. */
+// The gaps of a row: one gap on both axes, or the column gap gap and the row gap gapY of the look (F1987-25.35).
+const pageGaps = (look) => (look.gap === undefined ? [] : look.gapY === undefined ? [`gap:${pageLength(look.gap)}`]
+  : [`column-gap:${pageLength(look.gap)}`, `row-gap:${pageLength(look.gapY)}`]);
+const goGapChain = (look, length) => (look.gapY === undefined ? `.Gap(${length(look.gap)})` : `.GapX(${length(look.gap)}).GapY(${length(look.gapY)})`);
+const rustGapCalls = (look, rowLength) => (look.gapY === undefined ? [`.gap(${rowLength(look.gap)})`]
+  : [`.gap_x(${rowLength(look.gap)})`, `.gap_y(${rowLength(look.gapY)})`]);
+
 function pagePartRules(component) {
   unwritten(component, "page");
   const selector = `.${component.targets.page.class}`;
@@ -6634,7 +6644,7 @@ function pagePartRules(component) {
     if (look.align === "stretch") out.push("align-items:stretch");
     if (look.justify === "between") out.push("justify-content:space-between");
     if (look.justify === "center") out.push("justify-content:center");
-    if (look.gap !== undefined) out.push(`gap:${pageLength(look.gap)}`);
+    out.push(...pageGaps(look));
     if (look.fixed === true) out.push("flex:0 0 auto");
     if (look.grow === true) out.push(look.basis === undefined ? "flex:1 1 0" : `flex:1 1 var(--${look.basis})`, "min-width:0", "min-height:0");
     if (look.push === "end") out.push("margin-inline-start:auto");
@@ -6805,7 +6815,7 @@ function pageChildRules(component, list, selector, row) {
       const look = child.look ?? {};
       const out = ["display:flex", ...(look.direction === "column" ? ["flex-direction:column"] : []),
         ...(look.align === undefined ? [] : [`align-items:${{ start: "flex-start", center: "center", end: "flex-end" }[look.align]}`]),
-        ...(look.gap === undefined ? [] : [`gap:${pageLength(look.gap)}`]), ...(look.fixed === true ? ["flex:0 0 auto"] : []),
+        ...pageGaps(look), ...(look.fixed === true ? ["flex:0 0 auto"] : []),
         ...(look.grow === true ? ["flex:1 1 0", "min-width:0", "min-height:0"] : []), ...(look.wrap === true ? ["flex-wrap:wrap"] : [])];
       rules.push(`.${childClass(component, child)}{${out.join(";")}}`, ...pageChildRules(component, child.children, `.${childClass(component, child)}`, true));
       continue;
@@ -7736,7 +7746,7 @@ function goRow(component) {
   if (look.align === "stretch") chain += ".AlignItems(ui.Stretch)";
   if (look.justify === "between") chain += ".Justify(ui.SpaceBetween)";
   if (look.justify === "center") chain += ".Justify(ui.Center)";
-  if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
+  if (look.gap !== undefined) chain += goGapChain(look, length);
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
   // A layer dims what lies under it in black at its chrome alpha.
   if (look.dim !== undefined) chain += `.Background(ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.dim)}, ""))))`;
@@ -7923,7 +7933,7 @@ function goChildLines(component, child, indent, context) {
     const role = child.role === undefined ? "" : `.Role(ui.Role${{ group: "Group", list: "List", listitem: "ListItem", status: "Status" }[child.role]}).Label(${child.label ?? JSON.stringify(child.name)})`;
     const head = `${indent}ui.${look.direction === "column" ? "Column" : "Row"}(${goChildAt(child, item)})${look.fixed === true ? ".Shrink(0)" : ""}`
       + `${look.grow === true ? ".Grow(1).Basis(0).MinWidth(0).MinHeight(0)" : ""}${look.align === undefined ? "" : `.AlignItems(ui.${{ start: "Start", center: "Center", end: "End" }[look.align]})`}`
-      + `${look.wrap === true ? ".Wrap().AlignContent(ui.Stretch)" : ""}${look.gap === undefined ? "" : `.Gap(${length(look.gap)})`}${role}.Children(func() {`;
+      + `${look.wrap === true ? ".Wrap().AlignContent(ui.Stretch)" : ""}${look.gap === undefined ? "" : goGapChain(look, length)}${role}.Children(func() {`;
     return [head, ...child.children.flatMap((each) => goChildLines(component, each, `${indent}\t`, context)), `${indent}})`];
   }
   return [`${indent}ui.Text(${goChildAt(child, item)}, ${child.text})`
@@ -10462,7 +10472,7 @@ function rustRowChild(component, child, indent, rowLength, tail = [], ids = []) 
     const calls = [".flex()", ...(look.direction === "column" ? [".flex_col()"] : []), ...(look.fixed === true ? [".flex_none()"] : []),
       ...(look.grow === true ? [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".min_h_0()"] : []),
       ...(look.align === undefined ? [] : [`.items_${look.align}()`]), ...(look.wrap === true ? [".flex_wrap()"] : []),
-      ...(look.gap === undefined ? [] : [`.gap(${rowLength(look.gap)})`])];
+      ...(look.gap === undefined ? [] : rustGapCalls(look, rowLength))];
     const named = child.name !== undefined;
     const inner = indent + (named ? 4 : 0);
     const items = child.children.flatMap((each) => rustRowChildCall(component, each, inner + 4, rowLength, ids));
@@ -10622,7 +10632,7 @@ function rustRow(component) {
   else if (look.maxHeight !== undefined) calls.push(`.max_h(${rowLength(look.maxHeight)})`);
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
   // The gap of a row of an auto-fill track is the gap of its AutoFillGrid.
-  if (look.gap !== undefined && fillTrackOf(look) === undefined) calls.push(`.gap(${rowLength(look.gap)})`);
+  if (look.gap !== undefined && fillTrackOf(look) === undefined) calls.push(...rustGapCalls(look, rowLength));
   // An overlay row is placed absolutely in its holder, from the inset of both sides, at its edge or beyond it (the whole height of the
   // holder) with the inset as its padding toward the edge; a div of no handler lets the pointer through (F1987-6.90).
   if (look.overlay !== undefined) {
