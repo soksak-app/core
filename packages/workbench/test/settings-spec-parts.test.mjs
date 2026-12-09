@@ -97,7 +97,7 @@ test("the removal control of a plugin page is the line settingsPluginRemoval on 
 test("the group name above a row of a search result is the line settingsSearchCrumb on the page", () => {
   generated("settingsSearchCrumb", ".set-search__crumb");
   const crumb = parts.settingsSearchCrumbElement(document, { text: "모양 · 글자" });
-  assert.equal(crumb.outerHTML, '<span class="set-search__crumb">모양 · 글자</span>');
+  assert.equal(crumb.outerHTML, '<p class="set-search__crumb">모양 · 글자</p>');
   assert.match(blockOf(CSS, "settingsSearchCrumb"), /font-size:var\(--set-text-help\)/);
   assert.match(blockOf(CSS, "settingsSearchCrumb"), /color:var\(--fg3\)/);
   const search = read("packages/workbench/settings-search.js");

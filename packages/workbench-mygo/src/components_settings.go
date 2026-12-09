@@ -14,6 +14,17 @@ import (
 )
 
 func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPane) {
+	if row.crumb != "" {
+		// A row of a search result names its group above itself, settingsSearchCrumb of the spec, u-2 above the row
+		// (docs/spec/settings.md#search).
+		crumb := row.crumb
+		row.crumb = ""
+		ui.Column(c).FillWidth().Gap(pane.nameGap).Children(func() {
+			s.settingsSearchCrumb(c, crumb)
+			s.drawSettingsRow(c, row, pane)
+		})
+		return
+	}
 	if row.side {
 		s.drawSideRow(c, row, pane, pane.sideRowMinH)
 		return
@@ -703,6 +714,16 @@ func (s *Shell) settingsSectionNote(c *ui.Context, text string) {
 }
 
 // generated:end settingsSectionNote
+
+// generated:begin settingsSearchCrumb by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSearchCrumb draws the group name above a row of a search result, the page and the group of its setting at set-text-help in fg3 on
+// one line that ends with an ellipsis, showing text in the color fg3. It is no element.
+func (s *Shell) settingsSearchCrumb(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Fg3).Role(ui.RoleParagraph)
+}
+
+// generated:end settingsSearchCrumb
 
 // generated:begin settingsBrowseTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 

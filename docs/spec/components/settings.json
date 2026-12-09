@@ -646,6 +646,35 @@
       }
     },
     {
+      "name": "settingsSearchCrumb",
+      "family": "settings",
+      "summary": "the group name above a row of a search result, the page and the group of its setting at set-text-help in fg3 on one line that ends with an ellipsis",
+      "element": null,
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-help",
+        "wrap": "ellipsis",
+        "color": "fg3"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-search__crumb"
+        }
+      }
+    },
+    {
       "name": "settingsPluginTool",
       "family": "settings",
       "summary": "the toolbar of Installed, the search, the filter, the free room and Update all u-4 apart on one line that wraps, with u-6 under it",

@@ -870,6 +870,16 @@ export function settingsSectionNoteElement(doc, { text } = {}) {
 }
 // generated:end settingsSectionNote
 
+// generated:begin settingsSearchCrumb by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the group name above a row of a search result, the page and the group of its setting at set-text-help in fg3 on one line that ends with an ellipsis in the document doc, showing text. */
+export function settingsSearchCrumbElement(doc, { text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-search__crumb";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsSearchCrumb
+
 // generated:begin settingsBrowseTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the title of the card that opens Browse, at set-text in the weight set-browse-title-weight in the document doc, showing text. */
 export function settingsBrowseTitleElement(doc, { text } = {}) {

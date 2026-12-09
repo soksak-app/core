@@ -208,6 +208,9 @@ type settingsRow struct {
 	name        string
 	key         string
 	description string
+	// crumb is the group name that a row of a search result shows above itself, settingsSearchCrumb of the spec
+	// (docs/spec/settings.md#search).
+	crumb string
 	// plugin is the id of the plugin of a row of Installed, which the row is named by (docs/spec/settings.md#plugins).
 	plugin string
 	// markID and markName are the plugin or app whose letter mark the row draws, when the row names no plugin of Installed (docs/spec/projects.md#mark).

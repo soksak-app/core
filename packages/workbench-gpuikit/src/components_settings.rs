@@ -318,7 +318,7 @@ fn settings_row_of(
         )
 }
 
-/// result_row draws a row of a search result: the label of the section of its setting in set-text-help and fg3 above the row, as the
+/// result_row draws a row of a search result: the group name of its setting above the row, settingsSearchCrumb of the spec, as the
 /// row of a result names its group above itself ([search](../../../docs/spec/settings.md#search)).
 pub fn result_row(pane: &SettingsPane, group: &str, row: impl IntoElement) -> impl IntoElement {
     div()
@@ -327,14 +327,7 @@ pub fn result_row(pane: &SettingsPane, group: &str, row: impl IntoElement) -> im
         .w_full()
         .gap(pane.name_gap)
         .when(!group.is_empty(), |column| {
-            column.child(
-                div()
-                    .truncate()
-                    .text_size(pane.text_help)
-                    .text_color(pane.fg3)
-                    .child(shown(group))
-                    .test_text(shown(group)),
-            )
+            column.child(SettingsSearchCrumb::new(shown(group), pane.parts))
         })
         .child(row)
 }
@@ -993,6 +986,47 @@ impl RenderOnce for SettingsSectionNote {
 }
 
 // generated:end settingsSectionNote
+
+// generated:begin settingsSearchCrumb by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSearchCrumb is the group name above a row of a search result, the page and the group of its setting at set-text-help in fg3 on
+/// one line that ends with an ellipsis, showing text in the color fg3. It is no element.
+#[derive(IntoElement)]
+pub struct SettingsSearchCrumb {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsSearchCrumb {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsSearchCrumb {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(declarations().length("set-text-help"))
+            .text_color(self.look.palette.fg3)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsSearchCrumb {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsSearchCrumb
 
 // generated:begin settingsBrowseTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 

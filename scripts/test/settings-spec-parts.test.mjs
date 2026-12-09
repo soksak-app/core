@@ -134,5 +134,5 @@ test("the group name above a row of a search result is settingsSearchCrumb in my
   const search = read("packages/workbench-mygo/src/settings_search.go");
   assert.match(search, /b\.group\(rows\.pageName\(page\), "", grouped\.\.\.\)/);
   assert.match(search, /row\.crumb = rows\.pageName\(page\) \+ " · " \+ name/);
-  assert.match(handOf(RUST), /SettingsSearchCrumb::new\(shown\(group\), look\)/);
+  assert.match(handOf(RUST), /SettingsSearchCrumb::new\(shown\(group\), pane\.parts\)/);
 });
