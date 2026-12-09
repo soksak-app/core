@@ -340,8 +340,26 @@ func (s *Shell) genericTextArea(c *ui.Context, name string, draft *string, hint 
 
 // genericCard draws a bordered, padded box of a spec surface that stacks its children: its tone end takes the accent fill, warn a border of
 // warn, answering a border of the accent and none a dashed border: a row of no element name, and children draws its items.
-func (s *Shell) genericCard(c *ui.Context, children func(), tone string) {
+func (s *Shell) genericCard(c *ui.Context, children func(), tone, color string) {
 	row := ui.Column(c).Padding(s.step("u-3"), s.step("u-4"), s.step("u-3"), s.step("u-4")).Gap(s.step("u-2")).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.step("r-2"))
+	if color == "0" {
+		row.Background(s.palette.Member0).BorderColor(s.palette.Rail)
+	}
+	if color == "1" {
+		row.Background(s.palette.Member1).BorderColor(s.palette.Ok)
+	}
+	if color == "2" {
+		row.Background(s.palette.Member2).BorderColor(s.palette.Focus)
+	}
+	if color == "3" {
+		row.Background(s.palette.Member3).BorderColor(s.palette.Fail)
+	}
+	if color == "4" {
+		row.Background(s.palette.Member4).BorderColor(s.palette.Warn)
+	}
+	if color == "5" {
+		row.Background(s.palette.Member5).BorderColor(s.palette.No)
+	}
 	if tone == "end" {
 		row.Background(s.palette.Rail).BorderColor(s.palette.Rail)
 	}

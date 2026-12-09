@@ -77,7 +77,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.specField(n, s.genericTextArea(c, n.Expose, s.specDraft(n), specText(n, "hint"), specFlag(n, "disabled"), specCount(n, "rows"), specCount(n, "maxRows")))
 	}
 	kinds["Card"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.genericCard(c, children, specTextOr(n, "tone", "default"))
+		s.genericCard(c, children, specTextOr(n, "tone", "default"), specTextOr(n, "color", "none"))
 	}
 	kinds["Avatar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericAvatar(c, specText(n, "text"))
@@ -404,6 +404,12 @@ func specPaletteColors(p Palette) map[string]ui.Color {
 		"fg3":      p.Fg3,
 		"acc-soft": p.AccSoft,
 		"fg2-inv":  p.Fg2Inv,
+		"member-0": p.Member0,
+		"member-1": p.Member1,
+		"member-2": p.Member2,
+		"member-3": p.Member3,
+		"member-4": p.Member4,
+		"member-5": p.Member5,
 	}
 }
 

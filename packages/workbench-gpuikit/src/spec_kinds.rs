@@ -36,7 +36,7 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("ChoiceGroup".into(), { let (binder, press) = (binder.clone(), press.clone()); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| { let part = crate::components_generic::GenericChoiceGroup::new(&binder, n.expose.clone(), spec_name(n, "choice"), spec_choices(n, "options"), look); let part = match spec_now(n, "now") { Some(value) => part.now(value), None => part }; part.label(spec_text(n, "label")).item(n.item.clone()).disabled(spec_flag(n, "disabled")).on_choose(spec_choose(&press, n)).into_any_element() }) as SpecDrawer });
     kinds.insert("Select".into(), { let (binder, press) = (binder.clone(), press.clone()); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| { let part = crate::components_generic::GenericSelect::new(&binder, n.expose.clone(), spec_name(n, "option"), spec_name(n, "current"), spec_select_options(n, "options"), look); let part = match spec_now(n, "now") { Some(value) => part.now(value), None => part }; part.label(spec_text(n, "label")).item(n.item.clone()).disabled(spec_flag(n, "disabled")).on_choose(spec_choose(&press, n)).into_any_element() }) as SpecDrawer });
     kinds.insert("TextArea".into(), { let (binder, press) = (binder.clone(), press.clone()); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, window: &mut Window, cx: &mut App| crate::components_generic::GenericTextArea::new(&binder, n.expose.clone(), &spec_input(&press, n, "hint", window, cx), spec_flag(n, "disabled"), look).into_any_element()) as SpecDrawer });
-    kinds.insert("Card".into(), { Rc::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_generic::GenericCard::new(spec_text_or(n, "tone", "default"), look).children(children).into_any_element()) as SpecDrawer });
+    kinds.insert("Card".into(), { Rc::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_generic::GenericCard::new(spec_text_or(n, "tone", "default"), spec_text_or(n, "color", "none"), look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("Avatar".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_generic::GenericAvatar::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("RichText".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_generic::GenericRichText::new(n.path.clone(), crate::components_generic::generic_rich_text_blocks(n.props.get("blocks")), spec_flag(n, "onAccent") || spec_context(n, "accent"), look).into_any_element()) as SpecDrawer });
     kinds.insert("homeList".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeList::new(&binder, n.expose.clone(), spec_text(n, "label"), look).children(children).into_any_element()) as SpecDrawer });
@@ -191,7 +191,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
 
 /// SPEC_TOKENS are the theme tokens that a color prop may name (docs/spec/settings.md#theme-tokens); spec_token gives each its color.
 #[rustfmt::skip]
-pub const SPEC_TOKENS: [&str; 23] = ["bg", "card", "fg", "muted", "edge", "rule", "rail", "acc-fg", "focus", "no", "fail", "ok", "warn", "bg4", "line2", "bg0", "bg1", "bg2", "line", "fg2", "fg3", "acc-soft", "fg2-inv"];
+pub const SPEC_TOKENS: [&str; 29] = ["bg", "card", "fg", "muted", "edge", "rule", "rail", "acc-fg", "focus", "no", "fail", "ok", "warn", "bg4", "line2", "bg0", "bg1", "bg2", "line", "fg2", "fg3", "acc-soft", "fg2-inv", "member-0", "member-1", "member-2", "member-3", "member-4", "member-5"];
 
 /// spec_token is the color of the theme token name in the palette of look, none for a name that is no token of SPEC_TOKENS.
 #[rustfmt::skip]
@@ -221,6 +221,12 @@ pub fn spec_token(look: &FrameLook, name: &str) -> Option<Rgba> {
         "fg3" => p.fg3,
         "acc-soft" => p.acc_soft,
         "fg2-inv" => p.fg2_inv,
+        "member-0" => p.member_0,
+        "member-1" => p.member_1,
+        "member-2" => p.member_2,
+        "member-3" => p.member_3,
+        "member-4" => p.member_4,
+        "member-5" => p.member_5,
         _ => return None,
     })
 }

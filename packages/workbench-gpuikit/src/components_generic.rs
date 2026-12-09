@@ -1186,15 +1186,21 @@ impl RenderOnce for GenericTextArea {
 #[derive(IntoElement)]
 pub struct GenericCard {
     tone: SharedString,
+    color: SharedString,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl GenericCard {
     /// new returns a bordered, padded box of a spec surface that stacks its children: its tone end takes the accent fill, warn a border of warn, answering a border of the accent and none a dashed border.
-    pub fn new(tone: impl Into<SharedString>, look: FrameLook) -> Self {
+    pub fn new(
+        tone: impl Into<SharedString>,
+        color: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
         Self {
             tone: tone.into(),
+            color: color.into(),
             look: look.unframed(),
             children: Vec::new(),
         }
@@ -1232,6 +1238,24 @@ impl RenderOnce for GenericCard {
             .border_l(p.bw)
             .border_color(p.edge)
             .rounded(self.look.step("r-2"))
+            .when(&*self.color == "0", |row| {
+                row.bg(p.member_0).border_color(p.rail)
+            })
+            .when(&*self.color == "1", |row| {
+                row.bg(p.member_1).border_color(p.ok)
+            })
+            .when(&*self.color == "2", |row| {
+                row.bg(p.member_2).border_color(p.focus)
+            })
+            .when(&*self.color == "3", |row| {
+                row.bg(p.member_3).border_color(p.fail)
+            })
+            .when(&*self.color == "4", |row| {
+                row.bg(p.member_4).border_color(p.warn)
+            })
+            .when(&*self.color == "5", |row| {
+                row.bg(p.member_5).border_color(p.no)
+            })
             .when(&*self.tone == "end", |row| {
                 row.bg(p.rail).border_color(p.rail)
             })

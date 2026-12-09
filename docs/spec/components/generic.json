@@ -827,6 +827,20 @@
           "default": "default"
         },
         {
+          "name": "color",
+          "kind": "choice",
+          "values": [
+            "none",
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ],
+          "default": "none"
+        },
+        {
           "name": "children",
           "kind": "children"
         }
@@ -857,6 +871,54 @@
       "states": [],
       "behaviors": [],
       "modifiers": [
+        {
+          "modifier": "color",
+          "value": "0",
+          "look": {
+            "background": "member-0",
+            "border": "rail"
+          }
+        },
+        {
+          "modifier": "color",
+          "value": "1",
+          "look": {
+            "background": "member-1",
+            "border": "ok"
+          }
+        },
+        {
+          "modifier": "color",
+          "value": "2",
+          "look": {
+            "background": "member-2",
+            "border": "focus"
+          }
+        },
+        {
+          "modifier": "color",
+          "value": "3",
+          "look": {
+            "background": "member-3",
+            "border": "fail"
+          }
+        },
+        {
+          "modifier": "color",
+          "value": "4",
+          "look": {
+            "background": "member-4",
+            "border": "warn"
+          }
+        },
+        {
+          "modifier": "color",
+          "value": "5",
+          "look": {
+            "background": "member-5",
+            "border": "no"
+          }
+        },
         {
           "modifier": "tone",
           "value": "end",

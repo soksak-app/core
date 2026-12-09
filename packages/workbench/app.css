@@ -1057,6 +1057,12 @@ textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 
 
 /* generated:begin genericCard by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
 .spec-card{display:flex;flex-direction:column;gap:var(--u-2);padding:var(--u-3) var(--u-4);border:var(--bw) solid var(--edge);border-radius:var(--r-2);background:var(--card)}
+.spec-card[data-color="0"]{background:var(--member-0);border-color:var(--rail)}
+.spec-card[data-color="1"]{background:var(--member-1);border-color:var(--ok)}
+.spec-card[data-color="2"]{background:var(--member-2);border-color:var(--focus)}
+.spec-card[data-color="3"]{background:var(--member-3);border-color:var(--fail)}
+.spec-card[data-color="4"]{background:var(--member-4);border-color:var(--warn)}
+.spec-card[data-color="5"]{background:var(--member-5);border-color:var(--no)}
 .spec-card[data-tone="end"]{background:var(--rail);border-color:var(--rail)}
 .spec-card[data-tone="warn"]{border-color:var(--warn)}
 .spec-card[data-tone="answering"]{border-color:var(--rail)}
