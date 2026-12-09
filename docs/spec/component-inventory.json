@@ -3688,7 +3688,7 @@
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "setHeader"
+          "symbol": "sidebarHead"
         },
         {
           "file": "packages/workbench-mygo/src/sidebar_screen.go",
@@ -5296,7 +5296,7 @@
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawButton"
+          "symbol": "settingsButton"
         },
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
@@ -5361,7 +5361,7 @@
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawButton"
+          "symbol": "settingsButton"
         }
       ],
       "gpuikit": [
