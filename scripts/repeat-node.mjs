@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { runTests } from './test-runner.mjs';
 import { resolve } from 'node:path';
 import { NODE_TEST_REPORTERS } from './node-test-evidence.mjs';
+import { isProgram } from "./program.mjs";
 
 /** The limit of one repeat when `--timeout` is not given. */
 export const TEST_TIMEOUT_MS = 120_000;
@@ -48,7 +49,7 @@ export async function runNodeRepeat({ file, name, count, timeoutMs, cwd, write }
   return 0;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isProgram(import.meta.url)) {
   const { values } = parseArgs({
     args: process.argv.slice(2), strict: true,
     options: {

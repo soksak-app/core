@@ -50,7 +50,7 @@ test("only the browse card takes the dashed box; an account row and a setup cont
   const rules = [...plain.matchAll(/([^{}]*)\{([^{}]*)\}/g)].map(([, list, body]) => ({ list: list.split(",").map((s) => s.trim()), body }));
   const dashed = rules.filter((rule) => /dashed/.test(rule.body) && rule.list.includes(".set-browse-card"));
   assert.deepEqual(dashed.map((rule) => rule.list), [[".set-browse-card"]], "the dashed box of the browse card is shared");
-  for (const [selector, gap] of [[".set-account", "var(--space-2)"], [".set-setup", "var(--set-caption-gap)"]]) {
+  for (const [selector, gap] of [[".set-account", "var(--u-4)"], [".set-setup", "var(--set-caption-gap)"]]) {
     const own = rules.filter((rule) => rule.list.includes(selector)).map((rule) => rule.body).join(";");
     assert.match(own, /flex-direction:\s*column/, `${selector} does not stack its parts`);
     assert.ok(own.includes(`gap: ${gap}`), `${selector} does not take the gap ${gap}`);

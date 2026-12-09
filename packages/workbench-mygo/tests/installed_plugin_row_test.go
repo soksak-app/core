@@ -61,8 +61,8 @@ func TestTheInstalledPageDrawsThePluginRowsOfTheDesign(t *testing.T) {
 			t.Errorf("the open button of %s ends %v above the end of its row %+v, inside the padding %v", row.id, below, bounds, padY)
 		}
 	}
-	// The actions stand in one line at the start of the action column, space-2 apart, as the design's .pl-go.
-	space2 := metric("space-2")
+	// The actions stand in one line at the start of the action column, u-4 apart, as the design's .pl-go.
+	space2 := metric("u-4")
 	cardRow := exposedNodeOf(f, "core.settings-tab.plugin-row", "card")
 	switchBox := exposedNodeOf(f, "core.settings-tab.plugins.switch", "plugin:card").Bounds
 	openBox := exposedNodeOf(f, "core.settings-tab.plugin", "plugin:card").Bounds
@@ -70,7 +70,7 @@ func TestTheInstalledPageDrawsThePluginRowsOfTheDesign(t *testing.T) {
 		t.Errorf("the switch of card starts at %v, not at the start %v of the action column of its row %+v", switchBox.X, start, cardRow.Bounds)
 	}
 	if apart := openBox.X - (switchBox.X + switchBox.W); apart < space2-0.5 || apart > space2+0.5 {
-		t.Errorf("the switch %+v and the open button %+v of card stand %v apart, not space-2 %v", switchBox, openBox, apart, space2)
+		t.Errorf("the switch %+v and the open button %+v of card stand %v apart, not u-4 %v", switchBox, openBox, apart, space2)
 	}
 	// The lead holds the mark and the head set-plugin-lead-gap apart, and the name line the name and the badges set-plugin-lab-gap apart.
 	name, ok := nodeLabeled(terminal.Children, terminal.Label)
@@ -86,17 +86,17 @@ func TestTheInstalledPageDrawsThePluginRowsOfTheDesign(t *testing.T) {
 	}
 	lead := terminal.Bounds.X + terminal.Bounds.W - padX - controlW - gap
 	// The tool row stands outside the card of the rows: the search starts at the outer edge of the card, the edge line before the first
-	// row, and ends space-3 and the edge line above it.
+	// row, and ends u-6 and the edge line above it.
 	search := exposedNodeOf(f, "core.settings-tab.search", "").Bounds
 	first := rows[0].Bounds
 	if at := first.X - edge; search.X < at-0.5 || search.X > at+0.5 {
 		t.Errorf("the search %+v starts at %v, not at the outer edge %v of the card of the rows", search, search.X, at)
 	}
 	if filter := exposedNodeOf(f, "core.settings-tab.segmented", "").Bounds; filter.X-(search.X+search.W) < space2-0.5 || filter.X-(search.X+search.W) > space2+0.5 {
-		t.Errorf("the filter %+v stands %v after the search %+v, not space-2", filter, filter.X-(search.X+search.W), search)
+		t.Errorf("the filter %+v stands %v after the search %+v, not u-4", filter, filter.X-(search.X+search.W), search)
 	}
-	if search.Y+search.H > first.Y-edge-metric("space-3")+0.5 {
-		t.Errorf("the search %+v ends at %v, not space-3 above the first row %+v", search, search.Y+search.H, first)
+	if search.Y+search.H > first.Y-edge-metric("u-6")+0.5 {
+		t.Errorf("the search %+v ends at %v, not u-6 above the first row %+v", search, search.Y+search.H, first)
 	}
 	if badge.X < terminal.Bounds.X+padX-0.5 || badge.X+badge.W > lead+0.5 {
 		t.Errorf("the badge 꺼짐 %+v stands outside the lead of its row, which ends at %v: %+v", badge, lead, terminal.Bounds)

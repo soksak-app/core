@@ -17,7 +17,7 @@ use crate::{
     layout::{
         card_data,
         grid::Grid,
-        groups::{GroupTree, box_in, card_number, level_ids},
+        groups::{GROUP_NAME_LIMIT, GroupTree, box_in, card_number, group_name, level_ids},
         outline::Rect,
         state::{Axis, Card, Node, read_state},
         tree::is_place,
@@ -205,14 +205,12 @@ fn read_shape(value: &Value, path: &str) -> Result<Shape, String> {
             .ok_or_else(|| format!("tree.group must be an object: {group}"))?;
         let name = match group.get("name") {
             None => None,
-            Some(Value::String(name)) => {
-                let name = name.trim();
-                if !(1..=40).contains(&name.chars().count()) {
-                    return Err(format!("group name must be 1 to 40 characters: {name}"));
-                }
-                Some(name.to_string())
+            Some(Value::String(name)) => Some(group_name(name)?),
+            Some(other) => {
+                return Err(format!(
+                    "group name must be 1 to {GROUP_NAME_LIMIT} characters: {other}"
+                ));
             }
-            Some(other) => return Err(format!("group name must be 1 to 40 characters: {other}")),
         };
         // default: a plan without tree reads the tree null, which the shape reader refuses.
         let inner = node.get("tree").unwrap_or(&Value::Null);
@@ -644,17 +642,15 @@ impl Model {
         ) else {
             return Err(form());
         };
-        let trimmed = given.as_str().map(str::trim);
-        let name = trimmed
-            .filter(|name| (1..=40).contains(&name.chars().count()))
-            .ok_or_else(|| {
-                format!(
-                    "group name must be 1 to 40 characters: {}",
-                    // default: a name that is no text has no characters.
-                    trimmed.unwrap_or_default()
-                )
-            })?
-            .to_string();
+        let name = match given.as_str() {
+            Some(text) => group_name(text)?,
+            // A name that is no text has no characters.
+            None => {
+                return Err(format!(
+                    "group name must be 1 to {GROUP_NAME_LIMIT} characters: "
+                ));
+            }
+        };
         if tree.is_group(card) {
             return Err(format!(
                 "card {card} is a group card; a new group card takes the place of a content card"
@@ -1104,7 +1100,7 @@ fn owner_value(params: &Value) -> Result<(), String> {
 }
 
 /// box_data returns the data of the box id in the stored tree node, or None when the tree holds no such box.
-fn box_data<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
+pub(crate) fn box_data<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
     if node["box"] == id {
         return node.get("data");
     }
@@ -1118,7 +1114,7 @@ fn box_data<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
 }
 
 /// box_data_mut returns the data of the box id in the stored tree node to change, or None when the tree holds no such box.
-fn box_data_mut<'a>(node: &'a mut Value, id: &str) -> Option<&'a mut Value> {
+pub(crate) fn box_data_mut<'a>(node: &'a mut Value, id: &str) -> Option<&'a mut Value> {
     if node["box"] == id {
         return node.get_mut("data");
     }

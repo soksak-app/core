@@ -1,7 +1,7 @@
 // The components of the notice view (F1290-13): each one builds or fills one object of the center, the toasts or the bell. notice-view.js
 // composes them and sets their state, so the view creates no element of its own.
 import { bind } from "./commands.js";
-import { icon } from "./icons.js";
+import { designIcon, icon } from "./icons.js";
 
 /** The status line of a card notice: its element with the kind and the notice id; its parts are appended by the view (docs/spec/notifications.md#card-status-line). */
 export function noticeLine(document, notice) {
@@ -61,66 +61,92 @@ export function noticeToasts(document) {
   return node;
 }
 
-/** One toast: its body, its close control and its bar of remaining time (docs/spec/notifications.md#toasts). */
-export function noticeToast(document) {
-  const node = document.createElement("div");
-  node.className = "toast";
-  return node;
+// The box of a toast in the card and the deck forms, the line of the line form, the body of a toast and the row of its actions:
+// docs/spec/components/toast.json (docs/spec/notifications.md#toasts).
+// generated:begin toastBox by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Sets the class of root to the box of a toast in the card and the deck forms: its body, its close control and its bar and returns root. */
+export function toastBoxElement(root) {
+  root.className = "toast";
+  return root;
 }
+// generated:end toastBox
 
-/** The body of a toast: its head, its text and its actions. */
-export function noticeToastBody(document) {
-  const node = document.createElement("div");
-  node.className = "toast__body";
-  return node;
+// generated:begin toastLine by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Sets the class of root to the line of a toast in the line form, in inverted colors: its head, its first action, its close control and its bar and returns root. */
+export function toastLineElement(root) {
+  root.className = "toast-line";
+  return root;
 }
+// generated:end toastLine
 
-/** The head of a toast: its kind mark and its title. */
-export function noticeToastHead(document) {
-  const node = document.createElement("div");
-  node.className = "toast__head";
-  return node;
+// generated:begin toastBody by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Sets the class of root to the body of a toast, which grows: its head, its text and the row of its actions and returns root. */
+export function toastBodyElement(root) {
+  root.className = "toast__body";
+  return root;
 }
+// generated:end toastBody
 
-/** The kind mark of a toast, which carries the icon of its kind. */
-export function noticeToastMark(document) {
-  const node = document.createElement("span");
-  node.className = "toast__mark";
-  return node;
+// generated:begin toastActionRow by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Sets the class of root to the row of the actions of a toast, below its text and returns root. */
+export function toastActionRowElement(root) {
+  root.className = "toast__actions";
+  return root;
 }
+// generated:end toastActionRow
 
-/** The title of a toast. */
-export function noticeToastTitle(document) {
-  const node = document.createElement("span");
-  node.className = "toast__title";
-  return node;
+// generated:begin toastHead by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Sets the class of root to the head of a toast: the mark of its kind and its title, at the first line of the title and returns root. */
+export function toastHeadElement(root) {
+  root.className = "toast__head";
+  return root;
 }
+// generated:end toastHead
 
-/** The text of a toast, hidden when the notice has none. */
-export function noticeToastText(document) {
-  const node = document.createElement("div");
-  node.className = "toast__text";
-  return node;
+// generated:begin toastMark by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates the mark of the kind of a toast before its title in the document doc, drawing the declared icon icon in the tone of kind, which turns while turning is set. */
+export function toastMarkElement(doc, { icon, kind = null, turning = false } = {}) {
+  const el = doc.createElement("span");
+  el.className = "toast__mark";
+  if (kind !== null) el.dataset.kind = kind;
+  if (turning) el.dataset.turning = "";
+  el.innerHTML = designIcon(icon, "icon");
+  return el;
 }
+// generated:end toastMark
 
-/** The actions of a toast. */
-export function noticeToastActions(document) {
-  const node = document.createElement("div");
-  node.className = "toast__actions";
-  return node;
+// generated:begin toastTitle by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates the title of a toast, which wraps in the document doc, showing text. */
+export function toastTitleElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "toast__title";
+  el.textContent = text;
+  return el;
 }
+// generated:end toastTitle
 
-/** The bar of a toast, which shows the remaining time of its notice. */
-export function noticeToastBar(document) {
-  const node = document.createElement("div");
-  node.className = "toast__bar";
-  return node;
+// generated:begin toastText by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates the text of a toast, which wraps in the document doc, showing text. */
+export function toastTextElement(doc, { text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "toast__text";
+  el.textContent = text;
+  return el;
 }
+// generated:end toastText
 
-/** Runs the bar of a toast for its remaining time in milliseconds, from the full bar to none (docs/spec/notifications.md#toasts). */
-export function runToastBar(bar, remaining) {
-  bar.style.animationDuration = `${remaining}ms`;
+// generated:begin toastBar by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates the bar of the remaining time of a toast that closes by itself, along its bottom edge in the document doc, from the share left of its full width to none in time milliseconds, which stands while held is set, or no bar while left is null or the motion is reduced. */
+export function toastBarElement(doc, { left, time, held = false } = {}) {
+  const el = doc.createElement("div");
+  el.className = "toast__bar";
+  if (left === null) el.hidden = true;
+  else el.style.setProperty("--countdown-left", String(Math.min(Math.max(left, 0), 1)));
+  el.style.animationDuration = `${time}ms`;
+  if (held) el.dataset.held = "";
+  return el;
 }
+// generated:end toastBar
 
 /** The column of the other toasts above the line form while its list is open. */
 export function noticeToastList(document) {
@@ -143,13 +169,16 @@ export function noticeCenterHead(document) {
   return node;
 }
 
-/** The title of the notice center. */
-export function noticeCenterTitle(document, title) {
-  const node = document.createElement("strong");
-  node.className = "notice-center__title";
-  node.textContent = title;
-  return node;
+// generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the title of the head of the notice center in one line in the document doc, showing text, exposed when name is a string. */
+export function noticeHeadingElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("strong");
+  el.className = "notice-center__heading";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
 }
+// generated:end noticeHeading
 
 /** The row of the filter buttons of the notice center. */
 export function noticeCenterFilters(document) {
@@ -164,6 +193,17 @@ export function noticeCenterSpacer(document) {
   node.className = "notice-center__spacer";
   return node;
 }
+
+// generated:begin noticeQuietLabel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the label of the quiet switch of the notice center in one line in the document doc, showing text, exposed when name is a string. */
+export function noticeQuietLabelElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-center__quiet-label";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end noticeQuietLabel
 
 /** The column of the groups of entries of the notice center. */
 export function noticeCenterGroups(document) {
@@ -186,12 +226,16 @@ export function noticeCenterLabel(document) {
   return node;
 }
 
-/** The name of a group of the notice center. */
-export function noticeCenterGroupName(document, name) {
-  const node = document.createElement("span");
-  node.textContent = name;
-  return node;
+// generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the name of a group of the notice center in one line in the document doc, showing text, exposed when name is a string. */
+export function noticeGroupNameElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-center__group-name";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
 }
+// generated:end noticeGroupName
 
 /** The foot of the notice center: its retention text and its clear-all button. */
 export function noticeCenterFoot(document) {
@@ -200,12 +244,16 @@ export function noticeCenterFoot(document) {
   return node;
 }
 
-/** The retention text of the notice center foot. */
-export function noticeCenterFootText(document, text) {
-  const node = document.createElement("span");
-  node.textContent = text;
-  return node;
+// generated:begin noticeFootText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the rule of the lifetime of the entries in the foot of the notice center, which wraps in the document doc, showing text, exposed when name is a string. */
+export function noticeFootTextElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-center__foot-text";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
 }
+// generated:end noticeFootText
 
 /** The empty state of the notice list: its mark and its text. */
 export function noticeCenterEmpty(document) {
@@ -218,6 +266,17 @@ export function noticeCenterEmpty(document) {
 export function noticeCenterEmptyMark(document) {
   return document.createElement("span");
 }
+
+// generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the text of the empty state of the notice center in one line in the document doc, showing text, exposed when name is a string. */
+export function noticeEmptyTextElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-center__empty-text";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end noticeEmptyText
 
 /** One entry of the notice center; the view sets its kind, id and read state. */
 export function noticeCenterEntry(document) {
@@ -240,28 +299,45 @@ export function noticeCenterBody(document) {
   return node;
 }
 
-/** The title of an entry of the notice center. */
-export function noticeCenterEntryTitle(document, title) {
-  const node = document.createElement("div");
-  node.className = "notice-center__title";
-  node.textContent = title;
-  return node;
+// generated:begin noticeEntryTitle by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the title of an entry of the notice center, which wraps in the document doc, showing text, exposed when name is a string. */
+export function noticeEntryTitleElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "notice-center__title";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
 }
+// generated:end noticeEntryTitle
 
-/** The text of an entry of the notice center. */
-export function noticeCenterEntryText(document, text) {
-  const node = document.createElement("div");
-  node.className = "notice-center__text";
-  node.textContent = text;
-  return node;
+// generated:begin noticeEntryText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the text of an entry of the notice center, which wraps in the document doc, showing text, exposed when name is a string. */
+export function noticeEntryTextElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "notice-center__text";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
 }
+// generated:end noticeEntryText
 
-/** The progress bar of a progress entry of the notice center. */
-export function noticeCenterProgress(document) {
-  const node = document.createElement("progress");
-  node.className = "notice-center__progress";
-  return node;
+// generated:begin noticeProgressBar by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the progress bar of a progress entry in the document doc, filled by the share fraction of 0 to 1, or empty while fraction is null. */
+export function noticeProgressBarElement(doc, fraction) {
+  const el = doc.createElement("div");
+  el.className = "notice-center__progress";
+  el.setAttribute("role", "progressbar");
+  el.setAttribute("aria-valuemin", "0");
+  el.setAttribute("aria-valuemax", "1");
+  const share = fraction === null ? 0 : Math.min(Math.max(fraction, 0), 1);
+  if (fraction !== null) el.setAttribute("aria-valuenow", String(share));
+  const fill = doc.createElement("span");
+  fill.className = "notice-center__progress-fill";
+  fill.style.width = `${share * 100}%`;
+  el.append(fill);
+  return el;
 }
+// generated:end noticeProgressBar
 
 /** The meta line of an entry of the notice center: its source chip. */
 export function noticeCenterMeta(document) {
@@ -270,13 +346,16 @@ export function noticeCenterMeta(document) {
   return node;
 }
 
-/** The source chip of an entry of the notice center. */
-export function noticeCenterSource(document, text) {
-  const node = document.createElement("span");
-  node.className = "notice-center__source";
-  node.textContent = text;
-  return node;
+// generated:begin noticeSource by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the source chip of an entry of the notice center: its text in one line of the mono font on its fill in the document doc, showing text, exposed when name is a string. */
+export function noticeSourceElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-center__source";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
 }
+// generated:end noticeSource
 
 /** The actions of an entry of the notice center. */
 export function noticeCenterActions(document) {
@@ -292,12 +371,26 @@ export function noticeCenterSide(document) {
   return node;
 }
 
-/** The time of an entry of the notice center. */
-export function noticeCenterTime(document, text) {
-  const node = document.createElement("time");
-  node.textContent = text;
-  return node;
+// generated:begin noticeTime by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the time of an entry of the notice center in one line of the mono font in the document doc, showing text, exposed when name is a string. */
+export function noticeTimeElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("time");
+  el.className = "notice-center__time";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
 }
+// generated:end noticeTime
+
+// generated:begin noticeUnreadDot by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the unread dot at the left of an unread entry in the document doc, in the tone of kind. */
+export function noticeUnreadDotElement(doc, { kind = null } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-center__dot";
+  if (kind !== null) el.dataset.kind = kind;
+  return el;
+}
+// generated:end noticeUnreadDot
 
 /** A button of the notice view that runs its declared command with its parameters, and is named by the element name (docs/spec/exposure.md). */
 export function noticeButton(document, className, label, name, command, params) {
@@ -310,12 +403,65 @@ export function noticeButton(document, className, label, name, command, params) 
   return node;
 }
 
+// generated:begin toastAction by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates an action of a toast, whose press runs its command and closes the toast in the document doc, showing text, exposed as the element name. */
+export function toastActionElement(doc, { name, text } = {}) {
+  const el = doc.createElement("button");
+  el.className = "toast__action";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end toastAction
+
+// generated:begin toastClose by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates the close control of a toast, which runs core.notices.close in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
+export function toastCloseElement(doc, { name, text, icon = "settings-close" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "toast__close";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.title = text;
+  el.setAttribute("aria-label", text);
+  el.innerHTML = designIcon(icon, "design");
+  return el;
+}
+// generated:end toastClose
+
+// generated:begin toastLineClose by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates the close control of a toast in the line form, in the inverted foregrounds of the line, which runs core.notices.close in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
+export function toastLineCloseElement(doc, { name, text, icon = "settings-close" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "toast-line__close";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.title = text;
+  el.setAttribute("aria-label", text);
+  el.innerHTML = designIcon(icon, "design");
+  return el;
+}
+// generated:end toastLineClose
+
+// generated:begin toastMore by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates the count of the toasts that the stack does not show in the document doc, showing text, in the tone of tone, exposed as the element name. */
+export function toastMoreElement(doc, { name, text, tone = null } = {}) {
+  const el = doc.createElement("button");
+  el.className = "toast__more";
+  el.type = "button";
+  if (tone !== null) el.dataset.tone = tone;
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end toastMore
+
 /** Fills a node with the icon of a name. */
 export function setIcon(node, name) {
   node.innerHTML = icon(name);
 }
 
-/** Fills the bell with its icon and the count of unread notices, which stays hidden until the count is set. */
+/** Fills the bell with its icon; the refresh of the bell adds the count of unread notices, the badge chromeBellCount. */
 export function bellFace(button) {
-  button.innerHTML = `${icon("bell")}<span class="notice-bell__count" hidden></span>`;
+  button.innerHTML = icon("bell");
 }

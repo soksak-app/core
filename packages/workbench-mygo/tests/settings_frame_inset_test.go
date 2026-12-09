@@ -8,7 +8,7 @@ import (
 )
 
 // The page head of the settings tab stands inside the content pane with the padding of the design: 24 points at each side and
-// 16 points at the top (set-pad-x, space-4 and docs/spec/settings.md#pages).
+// 16 points at the top (set-pad-x, u-8 and docs/spec/settings.md#pages).
 func TestTheSettingsPageHeadStandsInsideThePaneWithTheDesignPadding(t *testing.T) {
 	f := settingsMetricsPage(t, "look")
 	declared, err := workbench.Declared()
@@ -27,7 +27,7 @@ func TestTheSettingsPageHeadStandsInsideThePaneWithTheDesignPadding(t *testing.T
 		t.Fatalf("no preview 미리보기 in %q", f.tester.Texts())
 	}
 	padX, _ := declared.Metric("set-pad-x")
-	padTop, _ := declared.Metric("space-4")
+	padTop, _ := declared.Metric("u-8")
 	if got := head.Bounds.X - content.Bounds.X; got != float32(padX) {
 		t.Fatalf("the page head starts %v inside the pane, not the design padding %v", got, padX)
 	}

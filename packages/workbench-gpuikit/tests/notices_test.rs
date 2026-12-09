@@ -47,7 +47,7 @@ fn model() -> Model {
     let manifests = [
         json!({"id": "acme", "name": "Acme", "mark": "A", "icon": "<path d=\"M2 2h12\"/>",
         "surface": {"composition": {"kind": "view", "page": "index.html"}},
-        "exposes": {"command": [{"name": "acme.retry"}]}}),
+        "exposes": {"commands": [{"name": "acme.retry"}]}}),
     ];
     let mut model = Model::declared("main", &environment, &manifests).expect("the declared model");
     model.clock = Clock(now);
@@ -811,7 +811,7 @@ fn the_grid_reports_the_notice_of_each_card_in_place_of_its_status() {
     );
     assert_eq!(
         (&card("b")["notice"], &card("b")["status"]),
-        (&Value::Null, &json!("acme"))
+        (&Value::Null, &json!(""))
     );
 }
 
@@ -987,8 +987,8 @@ fn the_window_draws_the_center_with_its_filter_groups_and_entries(app: &mut Test
     );
     assert_eq!(
         named("core.notices.close").len(),
-        2,
-        "the close controls of the line and of the entry of the shown notice"
+        3,
+        "the close controls of the line, of the entry of the card notice and of the entry of Synced, which shows as a toast"
     );
     let press = |name: &str, index: usize| {
         named(name)[index]

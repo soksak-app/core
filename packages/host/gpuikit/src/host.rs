@@ -161,6 +161,9 @@ pub fn run(frontend: Arc<dyn Assets>, workbench: Box<dyn Workbench>) {
         }
     };
     application.run(move |cx: &mut App| {
+        // The reduced motion of the platform, which App::reduce_motion holds for the workbench without a page
+        // ([diagnostic builds](../../../../docs/spec/endpoint.md#diagnostic-builds)).
+        gpui_kit::base::apply_system_reduce_motion(cx);
         workbench::set(workbench);
         service::start(cx);
         report_setup(soksak_host::startup::exit_on_failure(

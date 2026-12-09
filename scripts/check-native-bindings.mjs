@@ -18,12 +18,12 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
 import { parse as parseToml } from "smol-toml";
 import { checklist } from "@soksak/kit/checklist";
 import { checklistText } from "./checklist.mjs";
 import { urlPath } from "./url-path.mjs";
 import { cargoCommand } from '@soksak/window-check/cargo.mjs';
+import { isProgram } from "./program.mjs";
 
 const ROOT = urlPath(new URL("../", import.meta.url));
 
@@ -341,4 +341,4 @@ function main() {
   console.log(`Native binding check passed: ${manifests.length} Cargo manifests and ${goFiles.length} Go files, ${PENDING.length} pending uses`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();
+if (isProgram(import.meta.url)) main();

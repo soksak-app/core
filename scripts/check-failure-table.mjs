@@ -11,6 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { repositorySources } from "./check-events.mjs";
+import { isProgram } from "./program.mjs";
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const TABLES = ['docs/spec/diagnostics.md', 'docs/spec/diagnostics.ko.md'];
@@ -87,7 +88,7 @@ function main() {
   return findings === 0 ? 0 : 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isProgram(import.meta.url)) {
   try {
     process.exitCode = main();
   } catch (error) {

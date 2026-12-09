@@ -40,7 +40,8 @@ func TestTheSettingsChipHasNoEdgeBorderBehindTheTab(t *testing.T) {
 	}
 }
 
-// The settings chip is the .tchip of the design: 24 points high (title-bar-chip-h).
+// The settings chip is the .tchip of the design: a line of the base text with u-1 above and below it, 24 points high at the size 13
+// (heightOf of scale.js).
 func TestTheSettingsChipIsTheDesignHeight(t *testing.T) {
 	f, _, _ := twoProjects(t)
 	f.run("core.settings.open", nil)
@@ -62,9 +63,10 @@ func TestTheTitleToolsGapIsTheDesignTwo(t *testing.T) {
 	}
 }
 
-// The separator between the side switches and the settings tool is 14 points high (the design .tb-sep), centred on the tools: the
-// token line2 is absent 9 points above the centre, where a 22 point separator would stand.
-func TestTheTitleSeparatorIsFourteenPointsHigh(t *testing.T) {
+// The separator between the side switches and the settings tool is the step u-8 high, 16 points, centred on the tools: the token line2
+// stands 7.5 points above the centre, past the 14 points of the chrome metric that it replaces, and is absent 9 points above it, where a
+// 22 point separator would stand.
+func TestTheTitleSeparatorIsTheStepEightHigh(t *testing.T) {
 	f, _, _ := twoProjects(t)
 	bottom := element(t, f.tester, "core.chrome.bottom", "")
 	settings := element(t, f.tester, "core.chrome.settings", "")
@@ -73,14 +75,14 @@ func TestTheTitleSeparatorIsFourteenPointsHigh(t *testing.T) {
 	x := (bottom.Bounds.X + bottom.Bounds.W + settings.Bounds.X) / 2
 	centre := settings.Bounds.Y + settings.Bounds.H/2
 	if got := f.pixelOf(x, centre-9); got == token {
-		t.Fatalf("the separator reaches 9 points above the centre of the tools, want a 14 point separator")
+		t.Fatalf("the separator reaches 9 points above the centre of the tools, want a 16 point separator")
 	}
-	if got := f.pixelOf(x, centre-5); got != token {
-		t.Fatalf("no separator at 5 points above the centre of the tools: %v, want %v", got, token)
+	if got := f.pixelOf(x, centre-7.5); got != token {
+		t.Fatalf("no separator at 7.5 points above the centre of the tools: %v, want %v of a 16 point separator", got, token)
 	}
 }
 
-// The title bar has the design right padding of 8 points (title-bar-pad-r): the bell ends 8 points before the bar's right edge.
+// The title bar has the right padding of the step u-4, 8 points: the bell ends 8 points before the bar's right edge.
 func TestTheTitleBarRightPaddingIsTheDesignEight(t *testing.T) {
 	f, _, _ := twoProjects(t)
 	bar := element(t, f.tester, "core.chrome.bar", "")
@@ -107,5 +109,16 @@ func TestBrowsingPluginsBringsTheSettingsTabBehindTheWorkScreenToTheFront(t *tes
 				t.Fatalf("%s left the settings tab behind the work screen", command)
 			}
 		})
+	}
+}
+
+// The title bar spaces its items by the step u-6, 12 points, the nearest step to the design .tb gap of 10 points: the first project tab
+// stands the brand gap u-1 and the bar gap u-6 after the brand.
+func TestTheTitleBarSpacesItsItemsByTheStepSix(t *testing.T) {
+	f, first, second := twoProjects(t)
+	brand := element(t, f.tester, "core.chrome.projects", "").Bounds
+	start := min(f.box("core.project-tab", first).X, f.box("core.project-tab", second).X)
+	if gap := start - (brand.X + brand.W); gap < 13.5 || gap > 14.5 {
+		t.Fatalf("the first project tab stands %v points after the brand, want the brand gap 2 and the bar gap 12", gap)
 	}
 }

@@ -32,6 +32,9 @@ type Frontend struct {
 	view atomic.Pointer[func(c *ui.Context)]
 	// scale holds the backing scale of the window (Scale).
 	scale scaleCache
+	// occluded is whether other windows cover the whole window, as mygo last reported it (Visible). mygo reports the occlusion only on
+	// macOS.
+	occluded atomic.Bool
 
 	// frames counts the frames of the workbench of the window (U7).
 	frames *host.WindowFrames
@@ -214,6 +217,9 @@ func (f *Frontend) started() {
 			routine.Go("workbench-start", f.startHeld)
 		}
 	})
+	// mygo reports the occlusion of the window on macOS, where WebKit hides the document of a covered window, so a covered window does
+	// not show (docs/spec/exposure.md#workbench-statuses).
+	f.window.OnOcclusionChange(f.occlusionChanged)
 	// A listener makes the window take the files that no element of the workbench takes (docs/spec/native-surfaces.md).
 	f.window.OnFileDrop(func(event *mygo.FileDropEvent) {
 		text, err := FileDropText(event)
@@ -290,8 +296,17 @@ func (f *Frontend) ContentSize() (width, height float64) {
 	return float64(w), float64(h)
 }
 
-// Visible tells whether the window shows, which it does not while it is minimized or not shown.
-func (f *Frontend) Visible() bool { return f.window.IsVisible() && !f.window.IsMinimized() }
+// Visible tells whether the window shows, which it does not while it is minimized or not shown, or on macOS while other windows
+// cover it (docs/spec/exposure.md#workbench-statuses).
+func (f *Frontend) Visible() bool { return f.visibleWith(f.window.IsVisible(), f.window.IsMinimized()) }
+
+// visibleWith tells whether a window that is shown and minimized as stated shows: it does not while other windows cover it.
+func (f *Frontend) visibleWith(shown, minimized bool) bool {
+	return shown && !minimized && !f.occluded.Load()
+}
+
+// occlusionChanged takes the occlusion of the window that mygo reports.
+func (f *Frontend) occlusionChanged(occluded bool) { f.occluded.Store(occluded) }
 
 // Scale is the backing scale of the window. A window that closed gives the error of a closed window. The view of the workbench reads
 // it in each frame on the main-thread worker, whose wait for the window server holds every callback of the main thread, so the

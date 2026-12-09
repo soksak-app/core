@@ -19,10 +19,14 @@ use crate::{
     cards::{drawn_plane, group_focus, head_tool_states, shown_cards, space_tree},
     commands::ModelCommand,
     components::{drawn_icon, plane_map, plugin_icon},
-    components_cards::{CARD_TOOLS, overlay_tip},
-    components_picker::{PickerItem, PickerPlace, PickerRow, picker_menu, picker_size},
+    components_cards::CARD_TOOLS,
+    components_controls::controls_overlay_toggle_title,
+    components_picker::{
+        PickerEntry, PickerPlace, PickerRow, picker_lengths, picker_menu, picker_size,
+    },
     declarations::declarations,
-    layout::{card_data, groups::GroupTree, spaces::space_tab_ids, tree::is_place},
+    layout::{card_data, groups::GroupTree, spaces::space_tab_ids, state::Axis, tree::is_place},
+    memory_saver::{KEEP_ITEM, NEVER},
     platform::MAC_KEYS,
     plugins::LoadedPlugin,
     projects::issue_id,
@@ -31,7 +35,7 @@ use crate::{
 };
 
 /// CARD_COMMANDS are the commands that [Model::card_command] runs.
-pub const CARD_COMMANDS: [&str; 18] = [
+pub const CARD_COMMANDS: [&str; 19] = [
     "core.card.focus",
     "core.card.menu",
     "core.card.empty-add",
@@ -50,14 +54,29 @@ pub const CARD_COMMANDS: [&str; 18] = [
     "core.card.add-tab",
     "core.card.split",
     "core.group.create",
+    "core.grid.size",
 ];
 
 /// GroupRequests holds by space id the answer of each request of `core.group.create` that the space answered while the window is
 /// open; none of them is stored ([idempotency](../../../docs/spec/groups.md#idempotency)).
 pub type GroupRequests = HashMap<String, HashMap<String, Value>>;
 
-/// The refusal of a `request` of `core.group.create` that is no text of 1 to 128 characters.
-const REQUEST_REFUSAL: &str = "core.group.create: request must be a string of 1 to 128 characters";
+/// GROUP_REQUEST_LIMIT is the most characters of a `request` of `core.group.create`
+/// ([idempotency](../../../docs/spec/groups.md#idempotency)).
+pub const GROUP_REQUEST_LIMIT: usize = 128;
+
+/// group_request reads the `request` of `core.group.create`: None without one, the request when it is a text of 1 to
+/// [GROUP_REQUEST_LIMIT] characters, and otherwise its refusal.
+pub fn group_request(request: Option<&Value>) -> Option<Result<String, String>> {
+    match request? {
+        Value::String(request) if (1..=GROUP_REQUEST_LIMIT).contains(&request.chars().count()) => {
+            Some(Ok(request.clone()))
+        }
+        _ => Some(Err(format!(
+            "core.group.create: request must be a string of 1 to {GROUP_REQUEST_LIMIT} characters"
+        ))),
+    }
+}
 
 /// The question of the add menu of a card, which asks the plugin of a new tab.
 const ADD_ASK: &str = "새 탭에 무엇을 띄울까";
@@ -138,6 +157,7 @@ pub enum Pick {
     SpaceTab,
     Group,
     Surface(String),
+    TabMenu { tab: String, keep: bool },
 }
 
 /// Unsaved is what the discard of the question of a modified tab runs: the close of the tab, the close of the card that asked it, or
@@ -240,6 +260,7 @@ impl Model {
                 );
             }
             "core.group.create" => return self.create_group(params, plane),
+            "core.grid.size" => return self.grid_size(&text("card")?, params, plane),
             "core.card.focus" if params["card"].is_null() => return self.focus_card(None),
             _ => {}
         }
@@ -365,7 +386,7 @@ impl Model {
         match &picker.pick {
             Pick::Unsaved { tab, .. } => self.tab_anchor(binder, &tree, &picker.card, tab),
             // The context menu of a surface stands at the point of the right click.
-            Pick::Surface(_) => Some(picker.opened_at),
+            Pick::Surface(_) | Pick::TabMenu { .. } => Some(picker.opened_at),
             _ => self.anchor(binder, &tree, picker.anchor, &picker.card),
         }
     }
@@ -524,7 +545,7 @@ impl Model {
                         let params = json!({"tab": tab, "overlay": overlay.overlay, "shown": !overlay.shown});
                         let item = LayerItem {
                             key: format!("overlay-{index}"),
-                            name: overlay_tip(&overlay.label, overlay.shown),
+                            name: controls_overlay_toggle_title(&overlay.label, overlay.shown),
                             // The toggle shows its label and no icon, so its item draws none.
                             icon: None,
                             mark: String::new(),
@@ -780,6 +801,7 @@ impl Model {
             self.modified.remove(&tab);
             self.directories.remove(&tab);
             self.labels.remove(&tab);
+            self.footers.remove(&tab);
             self.tab_errors.remove(&tab);
             self.closed_tabs.insert(tab);
         }
@@ -912,6 +934,7 @@ impl Model {
         self.modified.remove(tab);
         self.directories.remove(tab);
         self.labels.remove(tab);
+        self.footers.remove(tab);
         self.tab_errors.remove(tab);
         self.closed_tabs.insert(tab.to_string());
         self.withdraw_tab_notices(tab);
@@ -922,6 +945,28 @@ impl Model {
             }
         }
         Ok(json!({"closed": true}))
+    }
+
+    /// grid_size runs `core.grid.size {card, axis, size}`: it sets the size in points of the card id on the axis, its width on x and
+    /// its height on y, and stores the layout. A card that the grid does not hold and a size that is no finite number from zero are
+    /// refused with `cannot size <card> on <axis>` and change nothing, as page and mygo refuse them.
+    fn grid_size(
+        &mut self,
+        id: &str,
+        params: &Value,
+        plane: Option<Size<Pixels>>,
+    ) -> Result<Value, String> {
+        let mut tree = self.plane_tree(plane)?;
+        // default: the declared schema takes x or y, so another axis is no axis and the grid refuses it.
+        let axis = params["axis"].as_str().unwrap_or_default();
+        let size = params["size"]
+            .as_f64()
+            .ok_or_else(|| "core.grid.size: the parameter size is no number".to_string())?;
+        if !tree.set_size(id, Axis::parse(axis), Some(size)) {
+            return Err(format!("cannot size {id} on {axis}"));
+        }
+        self.store_layout(&tree, &[])?;
+        Ok(Value::Null)
     }
 
     /// lead runs `core.group.leader {card}`: it makes the card id the leader of its level, stores the layout when the leader
@@ -1272,7 +1317,50 @@ impl Model {
                 self.surface_pick = Some((surface, key.to_string()));
                 Ok(Value::Null)
             }
+            // The keep item runs `core.tab.keep` with the mark that it toggles to.
+            Pick::TabMenu { tab, keep } => self.keep_tab(&tab, keep).map(|()| Value::Null),
         }
+    }
+
+    /// tab_menu runs `core.tab.menu {tab, x, y}`: it opens the context menu of the tab tab in the selection layer at the point at of
+    /// the window, titled with the tab name, with the item [KEEP_ITEM], active while the tab is kept, whose pick runs `core.tab.keep`
+    /// with the toggled mark. A tab that can never be unloaded has no menu items and is refused
+    /// ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
+    pub fn tab_menu(&mut self, tab: &str, at: Bounds<Pixels>) -> Result<(), String> {
+        let reasons = self.memory_reasons(tab)?;
+        if reasons.iter().any(|reason| NEVER.contains(reason)) {
+            return Err(format!("tab {tab} has no menu items"));
+        }
+        let kept = reasons.contains(&"kept");
+        let title = self
+            .held_tabs()
+            .iter()
+            .find(|held| held["id"] == tab)
+            .map(|held| card_data::tab_name(held, None, false))
+            // default: memory_reasons refused a tab that no space holds, so the tab is held.
+            .unwrap_or_default();
+        self.picker = Some(Picker {
+            title,
+            items: vec![LayerItem {
+                key: "keep".to_string(),
+                name: KEEP_ITEM.to_string(),
+                icon: None,
+                mark: String::new(),
+                active: kept,
+                group: None,
+            }],
+            groups: Vec::new(),
+            card: tab.to_string(),
+            anchor: "core.tab.menu",
+            start: true,
+            opened_at: at,
+            pick: Pick::TabMenu {
+                tab: tab.to_string(),
+                keep: !kept,
+            },
+            focus: None,
+        });
+        Ok(())
     }
 
     /// open_surface_menu opens the context menu of the surface surface of the plugin named name in the selection layer at the point
@@ -1399,13 +1487,7 @@ impl Model {
         };
         // A request that is no text of 1 to 128 characters is refused after the layout and the drawn minimum, and no answer is kept
         // under it.
-        let request = match params.get("request") {
-            None => None,
-            Some(Value::String(request)) if (1..=128).contains(&request.chars().count()) => {
-                Some(Ok(request.clone()))
-            }
-            Some(_) => Some(Err(REQUEST_REFUSAL.to_string())),
-        };
+        let request = group_request(params.get("request"));
         let space = self.shown_space_id()?;
         if let Some(Ok(request)) = &request
             && let Some(answer) = self
@@ -1620,13 +1702,21 @@ impl Model {
             .look()?
             .ok_or("the window has no look while a menu is open")?;
         let palette = applied.palette()?;
-        let number =
-            |name: &str| f64::from(f32::from(declarations().length(&format!("picker-{name}"))));
-        let icon = f64::from(f32::from(palette.bw)) + number("outer-pad") + number("pad");
+        // The picker draws at the frame look, so its columns are the lengths of the case at the frame factor.
+        let frame = applied.frame()?;
+        let lengths = picker_lengths(frame.size, f32::from(frame.palette.r), frame.frame);
+        let number = |name: &str| {
+            f64::from(f32::from(
+                *lengths
+                    .get(name)
+                    .unwrap_or_else(|| panic!("the picker has no length {name}")),
+            ))
+        };
+        let icon = f64::from(f32::from(palette.bw)) + number("outerPad") + number("pad");
         let cell = number(if picker.groups.is_empty() {
             "icon"
         } else {
-            "grouped-icon"
+            "groupedIcon"
         });
         let column = |depth: usize| {
             let start = icon + depth as f64 * number("indent");
@@ -1664,8 +1754,13 @@ pub fn layer(
     let grouped = !picker.groups.is_empty();
     let item = |(index, item): (usize, &LayerItem)| {
         PickerRow::Item(
-            PickerItem {
-                expose: "core.picker.item".into(),
+            PickerEntry {
+                // The keep item of the context menu of a tab is the element that core declares for it.
+                expose: match (&picker.pick, item.key.as_str()) {
+                    (Pick::TabMenu { .. }, "keep") => "core.tab.menu-keep",
+                    _ => "core.picker.item",
+                }
+                .into(),
                 key: item.key.clone().into(),
                 name: item.name.clone().into(),
                 icon: item.icon.clone().map(Into::into),
@@ -1700,16 +1795,17 @@ pub fn layer(
             })
             .collect(),
     };
+    // The picker is chrome in no card, so it draws at the frame look ([rendering](../../../docs/spec/text-size.md#rendering)).
     Some(picker_menu(
         draw.binder,
-        &draw.look,
+        &draw.frame,
         draw.palette().r,
         PickerPlace::Below {
             // default: a menu whose anchor is not drawn stays at the place where it opened.
             anchor: anchor.unwrap_or(picker.opened_at),
             start: picker.start,
         },
-        picker_size(grouped, height),
+        picker_size(&draw.frame, grouped, height),
         draw.press("core.picker.close", json!({})),
         layer_keys(draw),
         picker.title.clone(),
@@ -1741,9 +1837,9 @@ fn layer_keys(draw: &Draw) -> Vec<(String, Press)> {
 }
 
 /// item_icon returns the asset path of the declared icon name as an item of the picker draws it (`.picker__item svg` of the page
-/// workbench): on the box 16, stroked at `icon-stroke`.
+/// workbench): in the box of its declaration, stroked at the named stroke `icon`.
 fn item_icon(name: &str) -> String {
-    drawn_icon(name, "16", "icon-stroke")
+    drawn_icon(name, "icon")
 }
 
 /// item_depth returns the depth of item in picker: the depth of its heading in a layer of groups, and 0 otherwise.
@@ -1865,7 +1961,7 @@ fn sliced(node: &Value, cuts: usize, order: &mut Vec<(String, usize)>) {
 }
 
 /// node_ids returns the ids of the cards and the group cards under the stored node.
-fn node_ids(node: &Value) -> Vec<String> {
+pub(crate) fn node_ids(node: &Value) -> Vec<String> {
     let own = node["card"]
         .as_str()
         .or(node["box"].as_str())

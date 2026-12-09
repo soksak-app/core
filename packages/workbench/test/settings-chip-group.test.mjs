@@ -19,9 +19,9 @@ test("the theme tokens of the page set the surface and the border of the chip gr
 });
 
 test("the group of the settings chip paints the surface and the border of the front state", () => {
-  const css = readFileSync(new URL("../home.css", import.meta.url), "utf8");
-  const rule = css.match(/\.settings-chip\[data-on=true\]\{([^}]*)\}/);
-  assert.ok(rule, "home.css has no front rule of the settings chip");
+  const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
+  const rule = css.match(/\.settings-chip\[data-active\]\{([^}]*)\}/);
+  assert.ok(rule, "app.css has no front rule of the settings chip");
   assert.match(rule[1], /background:var\(--bg4\)/, `the front group does not paint --bg4: ${rule[1]}`);
-  assert.match(rule[1], /var\(--line2\)/, `the front group does not border with --line2: ${rule[1]}`);
+  assert.match(rule[1], /border:var\(--bw\) solid var\(--line2\)/, `the front group does not border with --line2: ${rule[1]}`);
 });

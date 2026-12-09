@@ -24,13 +24,13 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { parse } from "acorn";
 import { parse as parseHtml } from "parse5";
 import { parse as parseToml } from "smol-toml";
 import { urlPath } from "./url-path.mjs";
 import { HOSTS_SPEC, repositoryWorkbenches } from "./workbench-implementations.mjs";
 import { cargoCommand } from '@soksak/window-check/cargo.mjs';
+import { isProgram } from "./program.mjs";
 
 const ROOT = urlPath(new URL("../", import.meta.url));
 
@@ -504,4 +504,4 @@ function main() {
   console.log("Component checks passed.");
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+if (isProgram(import.meta.url)) main();

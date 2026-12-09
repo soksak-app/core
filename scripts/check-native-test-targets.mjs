@@ -8,6 +8,7 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isProgram } from "./program.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const TEST_SOURCE = /^packages\/native\/tests\/platform\/(?:darwin\/(\w+_test)\.m|linux\/(\w+_test)\.c)$/;
@@ -39,7 +40,7 @@ export function findUnrunTests(files, makefile) {
   });
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isProgram(import.meta.url)) {
   const files = execFileSync("git", ["ls-files", "packages/native/tests/platform"], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean);
   const systems = readdirSync(join(ROOT, "packages/native/make/platform"));
   const makefiles = ["packages/native/Makefile", ...systems.map((os) => `packages/native/make/platform/${os}/${os}.mk`)];

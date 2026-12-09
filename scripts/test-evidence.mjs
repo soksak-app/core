@@ -4,6 +4,7 @@ import { open, readFile, realpath, rename, writeFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { processExecutable } from './platform/platform.js';
+import { isProgram } from "./program.mjs";
 
 export const EVIDENCE_SCHEMA = 1;
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -310,7 +311,7 @@ export async function persistEvidence(path, records) {
   return next;
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+if (isProgram(import.meta.url)) {
   process.stderr.write(`${basename(process.argv[1])} is a library; use collectEvidence or appendEvidenceAttempt from a declared test command\n`);
   process.exitCode = 2;
 }

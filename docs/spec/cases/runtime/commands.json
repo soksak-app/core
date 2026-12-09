@@ -1,0 +1,49 @@
+{
+  "description": "The answers and refusals of core commands that a client of the endpoint runs (docs/spec/host-parity.md#parity-facts, item 4). Each case runs its steps in order on one window: fixture starts a fresh project and run sends command.run, whose caller is outside (docs/spec/exposure.md#the-caller-of-a-command). A refusal of the params schema has the code -32602 and the text of docs/spec/exposure.md#command-parameters. The fixture plugin viewprobe declares the secret setting token (docs/spec/settings.md#secret-settings).",
+  "cases": [
+    {
+      "name": "settings-tab.browse.refuses-an-unknown-maker",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings.open", "params": {}, "result": null },
+        { "run": "core.settings-tab.browse", "params": { "maker": "x" }, "code": -32602, "error": "invalid params for core.settings-tab.browse" }
+      ]
+    },
+    {
+      "name": "settings-tab.search.refuses-a-query-of-another-type",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings.open", "params": {}, "result": null },
+        { "run": "core.settings-tab.search", "params": { "query": 7 }, "code": -32602, "error": "invalid params for core.settings-tab.search" }
+      ]
+    },
+    {
+      "name": "settings.link.refuses-an-unknown-place",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings.link", "params": { "place": "nowhere", "set": "off" }, "code": -32602, "error": "invalid params for core.settings.link" }
+      ]
+    },
+    {
+      "name": "settings.secret-read.refuses-another-caller",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings.secret.read", "params": { "plugin": "viewprobe", "key": "token" }, "error": "secret viewprobe.token is read by viewprobe only" }
+      ]
+    },
+    {
+      "name": "settings.secret-read.refuses-an-undeclared-key",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings.secret.read", "params": { "plugin": "viewprobe", "key": "label" }, "error": "secret viewprobe.label is not a declared secret setting" }
+      ]
+    },
+    {
+      "name": "settings.change.refuses-a-secret-key",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.settings.change", "params": { "key": "viewprobe.token", "value": "x" }, "error": "Invalid setting viewprobe.token: secret value is never stored in the settings files" }
+      ]
+    }
+  ]
+}
