@@ -104,11 +104,14 @@ export const paddingSides = (padding) => {
 // which names a theme token, and the default token for any other value: the kind of a notice, the state of a member (F1987-6.8).
 // A choice is a value of a few names that a modifier reads (F1987 S4). An icon is the name of a declared icon of workbench.json, which a
 // button part draws in place of its text (F1987-6.9). The options are the choices {value, text, icon?} of a radio group, and a value
-// is the chosen one of them (docs/spec/host-parity.md).
-const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag", "tone", "choice", "icon", "options", "value"]);
+// is the chosen one of them (docs/spec/host-parity.md). A fraction is a share of 0 to 1, or null while the amount is not known, which a
+// progress bar fills (F1987-6.10).
+const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag", "tone", "choice", "icon", "options", "value",
+  "fraction"]);
 // A dot is a round mark of state of one diameter, filled with a token, a color parameter or a tone (F1987-6.8).
-// The radios of a radio group are one radio part per choice of an options parameter in the box of the group.
-const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "radios"]);
+// The radios of a radio group are one radio part per choice of an options parameter in the box of the group. A progress is a bar of the
+// role progressbar whose fill covers the share of a fraction parameter (F1987-6.10).
+const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "radios", "progress"]);
 const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "underline", "weight", "scale", "mono", ...STRUCTURE_KEYS]);
 // The look of a button part that draws an icon (F1987-6.9): the icon, its radius and whether it follows the frame text factor of the title
 // bar, as a row of the frame does.
@@ -155,6 +158,8 @@ const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", 
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
 const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
+// The look of a progress bar: its height, a space step, the token of its track and the token of its fill.
+const PROGRESS_LOOK_KEYS = Object.freeze(["height", "track", "fill"]);
 // checked is the state of a radio while its flag checked is set (F1987-6.4).
 const STATES = Object.freeze(["hover", "checked", "expanded", "disabled", "active", "highlighted", "pressed"]);
 
@@ -211,8 +216,9 @@ const boxed = (component) => modifies(component, "height") || modifies(component
 const modifierHovers = (component) => overLooks(component).filter((each) => each.hover !== undefined);
 const BEHAVIORS = Object.freeze(["press"]);
 // A radio is a button that one of its row checks (F1987-6.4). A link is a text whose press opens the web address of its parameter into
-// href. image is the role of a dot that is an element, as the dot of an enabled plugin of the settings menu (F1987-6.8).
-const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "heading", "paragraph", "link", "image"]);
+// href. image is the role of a dot that is an element, as the dot of an enabled plugin of the settings menu (F1987-6.8). progressbar is
+// the role of a progress bar (F1987-6.10).
+const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "heading", "paragraph", "link", "image", "progressbar"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
   "targets"]);
@@ -313,6 +319,10 @@ export function readSpec(spec, declaration) {
         }
       }
       if (param.kind === "value" && param.optional !== true) refuse(name, `the value parameter ${param.name} is not optional`);
+      // A fraction holds null while the amount is not known, so it is never optional and has no default.
+      if (param.kind === "fraction" && (param.optional !== undefined || param.default !== undefined)) {
+        refuse(name, `the fraction parameter ${param.name} is never optional and has no default`);
+      }
       if (param.kind === "tone") {
         // Each value of a tone names a theme token, and so does its default, which draws every other value.
         if (param.tones === null || typeof param.tones !== "object" || Array.isArray(param.tones) || Object.keys(param.tones).length === 0) {
@@ -340,7 +350,9 @@ export function readSpec(spec, declaration) {
     }
     // A space is no element; a row, a text and a dot may be no element, as a group of the title bar, the head of a menu that has no name
     // or the dot of a card head; a button is the element of a parameter of the kind element, as every other named part.
-    const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot");
+    // A progress bar is no element.
+    if (kind === "progress" && component.element !== null) refuse(name, "a progress bar has no element name");
+    const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress");
     if (kind === "space" ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
       refuse(name, kind === "space" ? "a space is no element" : `its element ${component.element} is no parameter of the kind element`);
     }
@@ -386,8 +398,14 @@ export function readSpec(spec, declaration) {
         if (params.get(label)?.kind !== "text") refuse(name, `its label ${label} is no text parameter`);
         if (item !== undefined && params.get(item)?.kind !== "text") refuse(name, `its item ${item} is no text parameter`);
       }
+    } else if (kind === "progress") {
+      // A progress bar has the role progressbar and fills the share of its fraction parameter (F1987-6.10).
+      onlyKeys(name, "the part", component.parts, ["kind", "fraction"]);
+      if (params.get(component.parts.fraction)?.kind !== "fraction") refuse(name, `its bar fills ${component.parts.fraction}, which is no fraction parameter`);
+      if (component.role !== "progressbar") refuse(name, "a progress bar needs the role progressbar");
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
     if (component.role === "image" && kind !== "dot") refuse(name, "the role image needs a dot part");
+    if (component.role === "progressbar" && kind !== "progress") refuse(name, "the role progressbar needs a progress part");
     if (component.role === "radio" && kind !== "button") refuse(name, "a radio part needs the part button");
     if (component.role === "radiogroup" && kind !== "radios") refuse(name, "the role radiogroup needs the part radios");
     // A link is a named text whose parameter into href holds its address, the anchor a of the page; a title is the tooltip of an element,
@@ -407,7 +425,7 @@ export function readSpec(spec, declaration) {
     // A row of no element name has no role, and a text of no element name has no role but paragraph, which no target records as a role
     // of an element; gpuikit records a heading only through Bound on a named element, so a heading needs an element name.
     if (bare && component.role === "heading") refuse(name, "a heading needs an element name");
-    if (bare && component.role !== null && !(kind === "text" && component.role === "paragraph")) {
+    if (bare && component.role !== null && !(kind === "text" && component.role === "paragraph") && kind !== "progress") {
       refuse(name, `a ${kind} without an element has no role`);
     }
     if (kind === "row" && !bare && component.role !== "group") refuse(name, "a row of an element needs the role group");
@@ -544,6 +562,13 @@ export function readSpec(spec, declaration) {
       if (!(steps.has(diameter) && /^u-\d+$/.test(diameter))) refuse(name, `the look diameter ${diameter} is no step u- of the scale`);
       if (params.get(fill)?.kind !== "tone") color("the look", fill);
       if (component.states.length > 0) refuse(name, "a dot has no state");
+    } else if (kind === "progress") {
+      // A progress bar has one height, a space step, and the tokens of its track and its fill; it has no state.
+      onlyKeys(name, "the look", component.look, PROGRESS_LOOK_KEYS);
+      const { height, track, fill } = component.look;
+      if (!(steps.has(height) && /^u-\d+$/.test(height))) refuse(name, `the look height ${height} is no step u- of the scale`);
+      for (const [key, token] of [["track", track], ["fill", fill]]) if (!tokens.has(token)) refuse(name, `the look ${key} ${token} is no theme token`);
+      if (component.states.length > 0) refuse(name, "a progress bar has no state");
     } else if (component.parts.icon !== undefined) {
       // A button of an icon draws the icon in its box and the text of no look, so its look is the icon, the color of the icon, its radius
       // and the frame (F1987-6.9).
@@ -592,6 +617,10 @@ export function readSpec(spec, declaration) {
         if (background !== undefined) color(`the item state ${state.state} background`, background);
         if (ring !== undefined) color(`the item state ${state.state} ring`, ring);
       }
+    }
+    // A fraction is read by a progress bar.
+    for (const param of paramsOf(component, "fraction")) {
+      if (kind !== "progress" || component.parts.fraction !== param.name) refuse(name, `the fraction parameter ${param.name} is read by no progress bar`);
     }
     // A tone is read by the fill of a dot.
     for (const param of paramsOf(component, "tone")) {
@@ -721,6 +750,7 @@ function pageFactory(component) {
   if (component.parts.kind === "row") return pageRowFactory(component);
   if (component.parts.kind === "space") return pageSpaceFactory(component);
   if (component.parts.kind === "dot") return pageDotFactory(component);
+  if (component.parts.kind === "progress") return pageProgressFactory(component);
   if (component.parts.icon !== undefined) return pageIconFactory(component);
   if (component.targets.page.kit !== undefined) return pageKitFactory(component);
   return pageTextFactory(component);
@@ -795,6 +825,18 @@ function pageDotRules(component) {
   const tones = tone === undefined ? [] : Object.entries(tone.tones).map(([value, token]) => `${selector}[data-${tone.name}=${JSON.stringify(value)}]{background:${cssColor(token)}}`);
   return [`${selector}{${rule.join(";")}}`, ...tones].join("\n");
 }
+
+/** The factory of a progress bar on the page (F1987-6.10); its writers come with the Green of F1987-6.10. */
+const pageProgressFactory = () => "";
+
+/** The rules of a progress bar on the page. */
+const pageProgressRules = () => "";
+
+/** The draw method of a progress bar on the Shell of mygo. */
+const goProgress = () => "";
+
+/** The component of a progress bar in gpuikit. */
+const rustProgress = () => "";
 
 /** The factory of a space on the page: an empty span of its class. */
 function pageSpaceFactory(component) {
@@ -985,6 +1027,7 @@ function pageRules(component) {
   const selector = `.${component.targets.page.class}`;
   if (component.parts.kind === "space") return `${selector}{flex:1 1 auto}`;
   if (component.parts.kind === "dot") return pageDotRules(component);
+  if (component.parts.kind === "progress") return pageProgressRules(component);
   if (component.parts.icon !== undefined) return pageIconRules(component);
   if (component.parts.kind === "row") {
     const look = component.look;
@@ -1188,6 +1231,7 @@ function goMethod(component) {
   if (component.parts.kind === "row") return goRow(component);
   if (component.parts.kind === "space") return goSpace(component);
   if (component.parts.kind === "dot") return goDot(component);
+  if (component.parts.kind === "progress") return goProgress(component);
   if (component.parts.icon !== undefined) return goIconMethod(component);
   return goTextMethod(component);
 }
@@ -1617,6 +1661,7 @@ function rustComponent(component) {
   if (component.parts.kind === "row") return rustRow(component);
   if (component.parts.kind === "space") return rustSpace(component);
   if (component.parts.kind === "dot") return rustDot(component);
+  if (component.parts.kind === "progress") return rustProgress(component);
   if (component.parts.icon !== undefined) return rustIconComponent(component);
   return rustTextComponent(component);
 }
