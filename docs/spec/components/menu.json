@@ -2,6 +2,50 @@
   "family": "menu",
   "components": [
     {
+      "name": "chromeBrand",
+      "family": "menu",
+      "summary": "the logo of the workbench at the start of the title bar",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "icon": "icon"
+      },
+      "look": {
+        "icon": {
+          "scale": "brand-logo-at-base"
+        },
+        "color": {
+          "mode": "brand-text"
+        },
+        "frame": true
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "brand"
+        }
+      }
+    },
+    {
       "name": "chromeAct",
       "family": "menu",
       "summary": "an icon button of the title bar, the settings button",

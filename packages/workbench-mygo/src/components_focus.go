@@ -37,3 +37,19 @@ func (s *Shell) partFocus(part ui.Element, shown bool, radius float32) ui.Elemen
 		p.Stroke(around(focus.EdgeWidth), focus.Edge, corner(focus.EdgeWidth), focus.EdgeWidth)
 	})
 }
+
+// selectFocus gives the box of a select the ring of its open list or the focus of a part (F1987-6.27): while open, the ring of color
+// width wide outside the box, as the page draws box-shadow:0 0 0 <width> <color> over [aria-expanded="true"]; else, while focused, the
+// focus of a part, as partFocus draws it.
+func (s *Shell) selectFocus(part ui.Element, open, focused bool, radius float32, color ui.Color, width float32) ui.Element {
+	if !open {
+		return s.partFocus(part, focused, radius)
+	}
+	return part.FocusRing(false).DrawOver(func(p *ui.Painter, r ui.Rect) {
+		corner := float32(0)
+		if radius != 0 {
+			corner = radius + width
+		}
+		p.Stroke(ui.Rect{X: r.X - width, Y: r.Y - width, W: r.W + 2*width, H: r.H + 2*width}, color, corner, width)
+	})
+}

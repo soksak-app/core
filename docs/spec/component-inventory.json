@@ -4427,7 +4427,7 @@
       "name": "chromeBrand",
       "family": "menu",
       "summary": "The soksak logo at the start of the title bar; a press runs core.projects.browse.",
-      "spec": null,
+      "spec": "chromeBrand",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -4448,35 +4448,31 @@
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".brand"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".brand__logo"
+          "symbol": "button.brand"
         },
         {
           "file": "packages/workbench/components-shell.js",
-          "symbol": "drawBrandLogo"
+          "symbol": "chromeBrandElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawBrand"
+          "symbol": "chromeBrand"
         },
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawLogoAt"
+          "symbol": "drawImageIcon"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "Brand"
+          "symbol": "ChromeBrand"
         },
         {
           "file": "packages/workbench-gpuikit/src/components.rs",
-          "symbol": "Logo"
+          "symbol": "ImageIcon"
         }
       ]
     },

@@ -7,7 +7,8 @@ use serde_json::json;
 use crate::{
     components_bars::{StatusBar, StatusButton, StatusSpacer, StatusText},
     components_chrome::{
-        Bell, Brand, ChromeAct, ChromeBar, ChromeBarAdd, ChromeSwitch, SettingsChip, ToolSeparator,
+        Bell, ChromeAct, ChromeBar, ChromeBarAdd, ChromeBrand, ChromeSwitch, SettingsChip,
+        ToolSeparator,
     },
     components_rename::RenameField,
     components_tabs::{BarTab, TabClose, TabKind},
@@ -38,10 +39,11 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
         look,
     )
     .brand(
-        Brand::new(
+        ChromeBrand::new(
             draw.binder,
             "core.chrome.projects",
-            draw.applied.scheme.clone(),
+            "soksak",
+            "brand-logo",
             look,
         )
         .on_press(draw.press("core.projects.browse", json!({}))),

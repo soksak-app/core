@@ -75,7 +75,7 @@ test("the reader takes a kit factory only for a text, a button or radios of a fa
   const row = { name: "sampleRow", family: "controls", summary: "a sample row", element: null, role: null,
     params: [{ name: "children", kind: "children" }], parts: { kind: "row", children: "children" },
     look: { gap: "u-2" }, states: [], behaviors: [], targets: { page: { class: "sample-row", kit: "formSampleRow" } } };
-  assert.throws(() => read(row), /a kit factory draws a text, a button or radios/);
+  assert.throws(() => read(row), /a kit factory draws a text, a button, radios or a select/);
 });
 
 // A choice parameter of a modifier (a variant of a button) is an option of the kit factory with its default, and an attribute of the

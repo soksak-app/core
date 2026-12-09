@@ -71,7 +71,7 @@ const MATRIX = [
     "scripts/component-coverage.mjs",
     "scripts/check-hosts-same.mjs",
     "scripts/mygo-path.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
@@ -669,7 +669,8 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-dot.test.mjs", id: "the reader takes a dot that is an element of the role image with a label and an item, and refuses the rest" },
       { file: "scripts/test/generate-dot.test.mjs", id: "a dot of an element is exposed by the element name, the item and the label in each writer" },
       { file: "scripts/test/generate-dot.test.mjs", id: "the dot of the settings menu is a dot of an element of the role image with a label and an item" },
-      { file: "scripts/test/generate-binding.test.mjs", id: "the element of a dot of an element draws the dot factory with every parameter in the order of the spec" },
+      { file: "scripts/test/generate-binding.test.mjs", id: "the element of a dot of an element draws the dot factory with every parameter by its name" },
+      { file: "scripts/test/generate-dot.test.mjs", id: "every page caller of a dot factory passes one object of its parameters" },
     ],
     expected: "A dot is a round mark of state of one diameter, a space step, filled with a theme token, a color parameter or a tone parameter whose values and default each name a theme token; the four dots of state, of a member, an unread notice, a plugin of the settings menu and a card head, are drawn from the spec at u-3 in the three hosts; a dot may be an exposed element of the role image with a label and an item, as the dot of the settings menu.",
     levels: ["unit"],
@@ -847,6 +848,32 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.20",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "const SHADOW_METRICS" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-select.test.mjs", id: "a mix of a chrome share is drawn as the share of the metric on every host" },
+      { file: "scripts/test/generate-select.test.mjs", id: "the reader refuses a select whose parts, looks or states are not those of a select" },
+    ],
+    expected: "The list of a select names a declared shadow of three chrome metrics, and a mix of a chrome share is drawn as that share on every host.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.21",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function pageSelectFactory(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function pageSelectRules(component) {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/ui-select.test.mjs", id: "a now that is no value and an empty list are reported once, and the box is disabled and shows no text" },
+      { file: "packages/plugin-api/test/ui-select.test.mjs", id: "the keys open the list, move the highlight round, choose a new value only, and Escape and Tab close it" },
+      { file: "packages/plugin-api/test/ui-select.test.mjs", id: "the rules draw the box, its states, the list with its shadow, the option, its check, its hint and its highlight from the spec" },
+    ],
+    expected: "The page draws a select from the spec, with its list, keys and placement, and reports the values that no option holds instead of throwing.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-6.22",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
@@ -877,6 +904,21 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.24",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-brand.test.mjs", id: "the reader takes an image icon at a text size -at-base in a mode color, and refuses a mode color elsewhere" },
+      { file: "scripts/test/generate-brand.test.mjs", id: "a button of an image icon of the page draws the icon markup at its scale in a rule per mode" },
+      { file: "scripts/test/generate-brand.test.mjs", id: "a button of an image icon of mygo draws the icon through drawImageIcon in the mode value of its color" },
+      { file: "scripts/test/generate-brand.test.mjs", id: "a button of an image icon of gpuikit draws ImageIcon in the color of the mode of the palette and reports a refusal" },
+      { file: "scripts/test/generate-brand.test.mjs", id: "the logo of the title bar is the button chromeBrand of the spec, which every host draws" },
+    ],
+    expected: "A button may draw a declared icon of the shape image at a chrome text size -at-base, as wide as its box keeps it, in a mode color, and the logo of the title bar is that button in every host.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-6.25",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
@@ -890,6 +932,30 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-title.test.mjs", id: "the toggle of a tab overlay is controlsOverlayToggle of the spec, which every host draws in the card head and the layer head" },
     ],
     expected: "A button of children takes a title of the component and of one state of a flag, the colors of its box at rest and an item, and the toggle of a tab overlay is that button in the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.27",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function goSelect(component) {" },
+      { file: "packages/workbench-mygo/src/components_focus.go", symbol: "func (s *Shell) selectFocus(" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-select.test.mjs", id: "mygo writes a select on ui.SelectBase with the look, the keys and the placement of the spec, reporting and never panicking" },
+    ],
+    expected: "mygo draws a select of the spec on ui.SelectBase with the gap, the edge, the round arrows and Tab, and reports the values that no option holds.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.28",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function rustSelect(component) {" },
+      { file: "packages/workbench-gpuikit/src/components.rs", symbol: "pub struct SelectState {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-select.test.mjs", id: "gpuikit writes a select on the Select of gpui-base with the look, the keys and the placement of the spec, reporting and never panicking" },
+    ],
+    expected: "gpuikit draws a select of the spec on the Select of gpui-base with Positioner, the round arrows, Tab and the press outside, and reports through Binder::fail.",
     levels: ["unit"],
   },
   {

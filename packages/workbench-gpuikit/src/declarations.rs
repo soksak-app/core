@@ -943,6 +943,11 @@ impl Declarations {
         self.icon_strokes.contains_key(name)
     }
 
+    /// has_token returns whether name is a chrome token of a text.
+    pub fn has_token(&self, name: &str) -> bool {
+        matches!(self.chrome.get(name), Some(Value::String(_)))
+    }
+
     /// has_icon returns whether name is a declared icon.
     pub fn has_icon(&self, name: &str) -> bool {
         self.icons.contains_key(name)
