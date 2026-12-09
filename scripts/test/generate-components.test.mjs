@@ -255,7 +255,7 @@ impl StatusText {
             named: None,
             text: text.into(),
             color,
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -306,7 +306,7 @@ impl StatusButton {
             name: name.into(),
             label: label.into(),
             color,
-            look,
+            look: look.unframed(),
             press: None,
         }
     }
@@ -422,7 +422,7 @@ impl StatusBar {
             name: name.into(),
             size,
             top_line,
-            look,
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -602,7 +602,7 @@ impl ${type} {
         Self {
             named: None,
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -879,7 +879,7 @@ pub struct SampleTools {
 impl SampleTools {
     pub fn new(look: FrameLook) -> Self {
         Self {
-            look,
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -971,7 +971,7 @@ impl SampleNote {
     pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
         Self {
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 }

@@ -1361,6 +1361,12 @@ function rustStructure(look, depth = "depth") {
   return calls;
 }
 
+/**
+ * The value of the field look in new: the look that the caller passes for a part of the frame, and that look at the frame factor 1 for
+ * another part, which draws each step at no frame factor whatever look its caller passes (docs/spec/cases/part-frame.json).
+ */
+const rustLookValue = (look) => (look.frame === true ? "look" : "look: look.unframed()");
+
 /** Lines of a Rust documentation comment of at most 140 columns at indent. */
 const rustDoc = (indent, text) => commentLines(`${indent}///`, text);
 
@@ -1389,7 +1395,7 @@ function rustRow(component) {
     ...lengths.map((name) => `${name}: Pixels`), "look: FrameLook", "children: Vec<gpui_kit::AnyElement>"];
   const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
     ...lengths.map((name) => `${name}: Pixels`), "look: FrameLook"];
-  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...(hasSize ? ["size"] : []), ...lengths, "look",
+  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...(hasSize ? ["size"] : []), ...lengths, rustLookValue(look),
     "children: Vec::new()"];
   // A row of focusWithin keeps a focus handle of the window under its element name, which holds the focus of its items.
   const focused = look.focusWithin === true;
@@ -1487,7 +1493,7 @@ function rustDot(component) {
   const tone = toneOf(component);
   const colors = paramsOf(component, "color").map((param) => param.name);
   const fields = [...(tone === undefined ? [] : [[tone.name, "SharedString", "impl Into<SharedString>", `${tone.name}: ${tone.name}.into()`]]),
-    ...colors.map((name) => [name, "Rgba", "Rgba", name]), ["look", "FrameLook", "FrameLook", "look"]];
+    ...colors.map((name) => [name, "Rgba", "Rgba", name]), ["look", "FrameLook", "FrameLook", rustLookValue(component.look)]];
   const values = fields.map(([, , , value]) => value);
   // rustfmt keeps a struct literal of at most 18 columns on one line.
   const literal = `Self { ${values.join(", ")} }`;
@@ -1586,7 +1592,7 @@ function rustTextComponent(component) {
     ...flags,
     ...choices.map((name) => `${name}: ${name}.into()`),
     ...depths,
-    "look",
+    rustLookValue(look),
     ...(press ? ["press: None"] : []),
   ];
   const exposed = bare ? "It is no element." : named ? `A named item is the element of its name, whose text the commands read; an item without a name is no element.`

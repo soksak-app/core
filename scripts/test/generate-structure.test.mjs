@@ -500,7 +500,7 @@ test("gpuikit keeps a flag modifier and a choice and draws each modifier while t
   const drawn = squeezed(rust(both()));
   assert.ok(drawn.includes("sm:bool,variant:SharedString,look:FrameLook,"), drawn);
   assert.ok(drawn.includes("sm:bool,variant:implInto<SharedString>,look:FrameLook,"), drawn);
-  assert.ok(drawn.includes("sm,variant:variant.into(),look,"), drawn);
+  assert.ok(drawn.includes("sm,variant:variant.into(),look:look.unframed(),"), drawn);
   // The formatter keeps a short closure on the line of the call, without a block.
   assert.ok(drawn.includes(".when(self.sm,|button|button.text_color(self.look.palette.fg))"), drawn);
   assert.ok(drawn.includes('.when(&*self.variant=="primary",|button|{button.text_color(self.look.palette.acc_fg).bg(self.look.palette.rail).border_color(self.look.palette.rail)})'), drawn);
@@ -632,7 +632,7 @@ test("gpuikit keeps the depth and grows the left side of the padding by the inde
   const drawn = squeezed(rust(read(indented())));
   assert.ok(drawn.includes("depth:u32,look:FrameLook,"), drawn);
   assert.ok(drawn.includes("label:implInto<SharedString>,depth:u32,look:FrameLook"), drawn);
-  assert.ok(drawn.includes("depth,look,"), drawn);
+  assert.ok(drawn.includes("depth,look:look.unframed(),"), drawn);
   assert.ok(drawn.includes('.pl(self.look.step("u-4")+self.look.step("u-6")*self.depthasf32)'), drawn);
   assert.ok(squeezed(rust(read(indented({ padding: ["u-2", "u-0"] })))).includes('.pl(self.look.step("u-6")*self.depthasf32)'));
 });

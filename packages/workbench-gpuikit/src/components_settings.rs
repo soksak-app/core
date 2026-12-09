@@ -3907,7 +3907,9 @@ pub struct SettingsMenuDot {
 
 impl SettingsMenuDot {
     pub fn new(look: FrameLook) -> Self {
-        Self { look }
+        Self {
+            look: look.unframed(),
+        }
     }
 }
 

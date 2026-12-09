@@ -43,7 +43,7 @@ impl StatusBar {
             name: name.into(),
             size,
             top_line,
-            look,
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -102,7 +102,7 @@ impl StatusText {
             named: None,
             text: text.into(),
             color,
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -160,7 +160,7 @@ impl StatusButton {
             name: name.into(),
             label: label.into(),
             color,
-            look,
+            look: look.unframed(),
             press: None,
         }
     }
@@ -232,7 +232,7 @@ impl StatusDot {
     pub fn new(state: impl Into<SharedString>, look: FrameLook) -> Self {
         Self {
             state: state.into(),
-            look,
+            look: look.unframed(),
         }
     }
 }

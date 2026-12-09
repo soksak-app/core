@@ -1681,7 +1681,9 @@ pub struct CardHeadDot {
 
 impl CardHeadDot {
     pub fn new(look: FrameLook) -> Self {
-        Self { look }
+        Self {
+            look: look.unframed(),
+        }
     }
 }
 

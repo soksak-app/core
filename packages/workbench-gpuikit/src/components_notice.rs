@@ -274,7 +274,7 @@ impl NoticeHeading {
         Self {
             named: None,
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -321,7 +321,7 @@ impl NoticeGroupName {
         Self {
             named: None,
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -368,7 +368,7 @@ impl NoticeEntryTitle {
         Self {
             named: None,
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -413,7 +413,7 @@ impl NoticeEntryText {
         Self {
             named: None,
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -457,7 +457,7 @@ impl NoticeTime {
         Self {
             named: None,
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -506,7 +506,7 @@ impl NoticeSource {
         Self {
             named: None,
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -559,7 +559,7 @@ impl NoticeFootText {
         Self {
             named: None,
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -603,7 +603,7 @@ impl NoticeEmptyText {
         Self {
             named: None,
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -649,7 +649,7 @@ impl NoticeQuietLabel {
         Self {
             named: None,
             text: text.into(),
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -692,7 +692,7 @@ impl NoticeUnreadDot {
     pub fn new(kind: impl Into<SharedString>, look: FrameLook) -> Self {
         Self {
             kind: kind.into(),
-            look,
+            look: look.unframed(),
         }
     }
 }
