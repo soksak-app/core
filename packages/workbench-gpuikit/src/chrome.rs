@@ -6,7 +6,7 @@ use serde_json::json;
 
 use crate::{
     components_bars::{StatusBar, StatusButton, StatusSpacer, StatusText},
-    components_chrome::{Act, BarAdd, Bell, Brand, ChromeBar, SettingsChip, ToolSeparator},
+    components_chrome::{Act, Bell, Brand, ChromeBar, ChromeBarAdd, SettingsChip, ToolSeparator},
     components_rename::RenameField,
     components_tabs::{BarTab, TabClose, TabKind},
     declarations::declarations,
@@ -80,7 +80,7 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
             );
         }
         bar = bar.tab(
-            BarAdd::new(draw.binder, "core.project-tab.add", TabKind::Project, look)
+            ChromeBarAdd::new(draw.binder, "core.project-tab.add", "+", "project", look)
                 .on_press(draw.press("core.projects.browse", json!({}))),
         );
     }

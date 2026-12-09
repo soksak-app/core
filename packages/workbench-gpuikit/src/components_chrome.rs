@@ -15,7 +15,6 @@ use crate::{
     binder::{Binder, Press},
     components::{FontStack, FrameLook, Icon, Logo, StackFont, hovered, mix, transparent},
     components_binder::Bound,
-    components_tabs::TabKind,
     declarations::declarations,
 };
 
@@ -439,66 +438,6 @@ impl RenderOnce for SettingsChip {
                 self.open,
             ))
             .child(bound(self.binder, close_name, closing, "", self.close))
-    }
-}
-
-/// BarAdd is the button that adds a tab of a bar, which has no chip until the pointer stands on it: as high as a tab of its bar, with
-/// the mark + in the muted color.
-#[derive(IntoElement)]
-pub struct BarAdd {
-    binder: Rc<Binder>,
-    name: SharedString,
-    kind: TabKind,
-    look: FrameLook,
-    press: Option<Press>,
-}
-
-impl BarAdd {
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        kind: TabKind,
-        look: FrameLook,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            kind,
-            look,
-            press: None,
-        }
-    }
-
-    pub fn on_press(mut self, press: Press) -> Self {
-        self.press = Some(press);
-        self
-    }
-}
-
-impl RenderOnce for BarAdd {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let look = self.look;
-        let p = look.palette;
-        let high = match self.kind {
-            TabKind::Project => look.length("project-chip-h"),
-            TabKind::Space => look.length("space-tab-h"),
-        };
-        let add = div()
-            .id(ElementId::Name(self.name.clone()))
-            .flex()
-            .items_center()
-            .flex_none()
-            .h(high)
-            .px(look.step("u-4"))
-            .rounded(look.radius_small())
-            .text_size(look.step("size-title"))
-            .text_color(p.muted)
-            .hover(move |style| {
-                style.bg(mix(p.fg, declarations().number("alpha-2"), transparent()))
-            })
-            .on_click(pressed(self.press.clone()))
-            .child("+");
-        bound(self.binder, self.name, add, "+", self.press)
     }
 }
 

@@ -13,7 +13,7 @@ use soksak_workbench_gpuikit::{
     binder::Press,
     components::logo_shape,
     components_chrome::{
-        Act, BarAdd, Bell, Brand, ChromeBar, SettingsChip, TextAct, ToolSeparator, act_color,
+        Act, Bell, Brand, ChromeBar, ChromeBarAdd, SettingsChip, TextAct, ToolSeparator, act_color,
         chrome_height,
     },
     components_tabs::{BarTab, TabKind},
@@ -69,7 +69,7 @@ fn the_title_bar_holds_its_parts(app: &mut TestAppContext) {
                     .on(true),
                 )
                 .tab(
-                    BarAdd::new(binder, "core.project-tab.add", TabKind::Project, look)
+                    ChromeBarAdd::new(binder, "core.project-tab.add", "+", "project", look)
                         .on_press(presses[5].clone()),
                 )
                 .chip(
