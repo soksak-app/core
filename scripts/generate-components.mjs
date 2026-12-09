@@ -1260,7 +1260,7 @@ function rustLook(component, look, indent) {
   // The formatter breaks the font stack call over three lines, as it is wider than a chain item may be.
   if (look.mono === true) calls.push('.stack_font(&FontStack::declared(\n    declarations().font_stack("mono-system"),\n))');
   if (look.color !== undefined) calls.push(`.text_color(${rustColor(component, look.color)})`);
-  calls.push(...rustStructure(look));
+  calls.push(...rustStructure(look, paramsOf(component, "depth")[0]?.name));
   // The box of the text: the radius and the fill on the div of the text, whose padding the structure calls draw.
   if (look.fill !== undefined) {
     calls.push((isStep(look.radius) ? `.rounded(self.look.step(${JSON.stringify(look.radius)}))` : `.rounded(declarations().length(${JSON.stringify(look.radius)}))`),
@@ -1269,13 +1269,18 @@ function rustLook(component, look, indent) {
   return calls.flatMap((call) => call.split("\n").map((line) => `${indent}${line}`));
 }
 
-/** The style calls of the structure fields of a look in gpuikit: each step of the frame look; a side of u-0 draws no call. */
-function rustStructure(look) {
+/**
+ * The style calls of the structure fields of a look in gpuikit: each step of the frame look; a side of u-0 draws no call. An indent grows
+ * the left side by its step for each level of the field depth: gpuikit has no writing direction, so the start side is the left.
+ */
+function rustStructure(look, depth = "depth") {
   const calls = [];
   const step = (value) => `self.look.step(${JSON.stringify(value)})`;
   if (look.padding !== undefined) {
     paddingSides(look.padding).forEach((side, at) => {
-      if (side !== "u-0") calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${step(side)})`);
+      const indent = at === 3 && look.indent !== undefined ? `${step(look.indent)} * self.${rustSnake(depth)} as f32` : null;
+      if (indent !== null) calls.push(`.pl(${side === "u-0" ? "" : `${step(side)} + `}${indent})`);
+      else if (side !== "u-0") calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${step(side)})`);
     });
   }
   for (const [key, call] of [["width", "w"], ["minWidth", "min_w"], ["maxWidth", "max_w"]]) if (look[key] !== undefined) calls.push(`.${call}(${step(look[key])})`);
@@ -1470,6 +1475,7 @@ function rustTextComponent(component) {
   const colors = paramsOf(component, "color").map((param) => param.name);
   const flags = paramsOf(component, "flag").map((param) => param.name);
   const choices = paramsOf(component, "choice").map((param) => param.name);
+  const depths = paramsOf(component, "depth").map((param) => rustSnake(param.name));
   const look = lookOf(component, "gpuikit");
   const hover = component.states.find((state) => state.state === "hover");
   const flagged = flagStates(component);
@@ -1486,6 +1492,7 @@ function rustTextComponent(component) {
     ...colors.map((name) => `${name}: Rgba`),
     ...flags.map((name) => `${name}: bool`),
     ...choices.map((name) => `${name}: SharedString`),
+    ...depths.map((name) => `${name}: u32`),
     "look: FrameLook",
     ...(press ? ["press: Option<Press>"] : []),
   ];
@@ -1495,6 +1502,7 @@ function rustTextComponent(component) {
     ...colors.map((name) => `${name}: Rgba`),
     ...flags.map((name) => `${name}: bool`),
     ...choices.map((name) => `${name}: impl Into<SharedString>`),
+    ...depths.map((name) => `${name}: u32`),
     "look: FrameLook",
   ];
   const values = [
@@ -1503,6 +1511,7 @@ function rustTextComponent(component) {
     ...colors,
     ...flags,
     ...choices.map((name) => `${name}: ${name}.into()`),
+    ...depths,
     "look",
     ...(press ? ["press: None"] : []),
   ];
