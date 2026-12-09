@@ -1590,8 +1590,9 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 		// of a secret and the error edge of a value that the validate line refuses (docs/spec/settings.md#controls). A masked field hides
 		// what it holds: its text stays in the draft until Enter or its set button runs the command, never on blur.
 		pane := s.readSettingsPane()
-		invalid := control.validate != nil && control.validate(value) != ""
-		field := s.controlsTextInput(c, control.Name, &value, control.Label, key, control.masked, control.mono, invalid, false, 0, 0).Basis(pane.fieldH)
+		// The field checks the value after the key of the frame, so the error edge shows in the frame of the key (F1987-7.79).
+		refused := func(text string) bool { return control.validate != nil && control.validate(text) != "" }
+		field := s.controlsTextInput(c, control.Name, &value, control.Label, key, control.masked, control.mono, refused, false, 0, 0).Basis(pane.fieldH)
 		if field.Changed() {
 			w.drafts[key] = value
 			drafted = true

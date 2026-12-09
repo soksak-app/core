@@ -222,7 +222,7 @@ const checked = { ...filled, name: "sampleChecked", targets: { page: { class: "s
 test("a mygo field reads its checked flag from the value after the edit", () => {
   const [field] = readSpec({ components: [checked] }, DECLARATION);
   const drawn = go(field);
-  assert.ok(drawn.includes("mono bool, invalidOf func(string) bool, disabled bool"), drawn);
+  assert.ok(drawn.includes("placeholder string, invalidOf func(string) bool, mono, disabled bool"), drawn);
   const base = drawn.indexOf("\tfield := s.binder.Bound(");
   const read = drawn.indexOf("\tinvalid := invalidOf != nil && invalidOf(*now)");
   assert.ok(base >= 0 && read > base && read < drawn.indexOf("\tif field.Hovered()"), drawn);

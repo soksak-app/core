@@ -327,7 +327,7 @@ func (s *Shell) controlsSelect(c *ui.Context, name, option, current, label, item
 
 // controlsTextInput draws the field of a text in one line or several lines, a text input of now in the color fg. It is the element name;
 // the caller keeps now and reads the field that it returns.
-func (s *Shell) controlsTextInput(c *ui.Context, name string, now *string, placeholder, label string, secret, mono, invalid, disabled bool, rows, maxLength int) ui.Element {
+func (s *Shell) controlsTextInput(c *ui.Context, name string, now *string, placeholder, label string, secret, mono bool, invalidOf func(string) bool, disabled bool, rows, maxLength int) ui.Element {
 	base := ui.TextInputBase
 	if rows >= 2 {
 		base = ui.TextAreaBase
@@ -342,6 +342,7 @@ func (s *Shell) controlsTextInput(c *ui.Context, name string, now *string, place
 	if label != "" {
 		field.Label(label)
 	}
+	invalid := invalidOf != nil && invalidOf(*now)
 	edge, opacity := s.palette.Edge, float32(1)
 	ring := s.palette.AccSoft
 	font, size := s.options.Declared.ChromeValue("ui-font"), s.metrics.setText

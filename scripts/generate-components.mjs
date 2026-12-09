@@ -427,8 +427,10 @@ export function readSpec(spec, declaration) {
         refuse(name, `its part draws the icon ${component.parts.icon}, which is no icon parameter`);
       }
     } else if (kind === "field") {
-      onlyKeys(name, "the part", component.parts, ["kind", "value", "type", "placeholder", "secret", "lines", "maxLength", "label"]);
-      const { value, type, placeholder, secret, lines, maxLength, label } = component.parts;
+      onlyKeys(name, "the part", component.parts, ["kind", "value", "type", "placeholder", "secret", "lines", "maxLength", "label", "check"]);
+      const { value, type, placeholder, secret, lines, maxLength, label, check } = component.parts;
+      // A flag that checks the value (check) is read by mygo from the value after the edit of the frame (F1987-7.79).
+      if (check !== undefined && params.get(check)?.kind !== "flag") refuse(name, `its field check ${check} is no flag parameter`);
       // A field may mask its one line (secret, a flag), show several lines (lines: the rows, an optional number, and the space step of its
       // padding above and below), hold at most maxLength characters (an optional number) and take an accessible name (label, an optional
       // text) (F1987-6.39).
@@ -2593,6 +2595,25 @@ function goSpaced(chain) {
  * reads its events. The variables of the colors hold the look; the hover sets them while no focus, no modifier and no state of a flag
  * holds, and then each modifier and each state of a flag sets them while the caller chooses it.
  */
+/**
+ * The flag parameters of a mygo field: a run of flags shares its type, and the flag that checks the value is a function of the text, named
+ * with the suffix Of, which the field calls on the value after the edit of the frame (F1987-7.79).
+ */
+function goFlags(flags, check) {
+  const out = [];
+  let run = [];
+  for (const name of flags) {
+    if (name !== check) run.push(name);
+    else {
+      if (run.length > 0) out.push(`${run.join(", ")} bool`);
+      run = [];
+      out.push(`${name}Of func(string) bool`);
+    }
+  }
+  if (run.length > 0) out.push(`${run.join(", ")} bool`);
+  return out;
+}
+
 function goField(component) {
   const element = component.params.find((param) => param.name === component.element);
   const value = component.parts.value;
@@ -2607,9 +2628,9 @@ function goField(component) {
   const hover = component.states.find((state) => state.state === "hover");
   const overs = overLooks(component);
   const params = [`${element.name} string`, `${value} *string`, ...(strings.length > 0 ? [`${strings.join(", ")} string`] : []),
-    ...(colors.length > 0 ? [`${colors.join(", ")} ui.Color`] : []), ...(flags.length > 0 ? [`${flags.join(", ")} bool`] : []),
+    ...(colors.length > 0 ? [`${colors.join(", ")} ui.Color`] : []), ...goFlags(flags, component.parts.check),
     ...(counts.length > 0 ? [`${counts.join(", ")} int`] : []), ...(choices.length > 0 ? [`${choices.join(", ")} string`] : [])];
-  const { secret, lines: several, maxLength, label } = component.parts;
+  const { secret, lines: several, maxLength, label, check } = component.parts;
   const lines = [
     ...commentLines("//", `${component.name} draws ${component.summary}, a text input of ${value} in the color ${colorWords(look.color)}. It is the element ${element.name}; the caller keeps ${value} and reads the field that it returns.`),
     `func (s *Shell) ${component.name}(c *ui.Context, ${params.join(", ")}) ui.Element {`,
@@ -2619,6 +2640,8 @@ function goField(component) {
     ...(secret === undefined ? [] : [`\tif ${secret} {`, "\t\tfield.Password()", "\t}"]),
     ...(maxLength === undefined ? [] : [`\tif ${maxLength} > 0 {`, `\t\tfield.MaxLength(${maxLength})`, "\t}"]),
     ...(label === undefined ? [] : [`\tif ${label} != "" {`, `\t\tfield.Label(${label})`, "\t}"]),
+    // The base takes the key of the frame into the value, so a checked flag reads the value after it, in the same frame (F1987-7.79).
+    ...(check === undefined ? [] : [`\t${check} := ${check}Of != nil && ${check}Of(*${value})`]),
   ];
   // The colors that the hover, a modifier or a state draws are variables that start at the look.
   const drawn = (key) => drawsOver(component, key);
@@ -3764,6 +3787,8 @@ function rustFieldComponent(component) {
   }
   const { color: _color, ...text } = look;
   lines.push(...rustLook(component, text, "            "));
+  // A field that fills its container keeps a minimum width of 0, as the page rule does, so a long text does not widen its row (F1987-7.78).
+  if (look.width === "fill") lines.push("            .min_w_0()");
   if (look.background !== undefined) lines.push(`            .bg(${paint(look.background)})`);
   if (look.border !== undefined) lines.push("            .border(self.look.palette.bw)", `            .border_color(${paint(look.border)})`);
   if (look.radius !== undefined) lines.push(`            .rounded(${fieldLength(look.radius)})`);

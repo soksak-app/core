@@ -3040,6 +3040,7 @@ impl RenderOnce for ControlsTextInput {
             .pl(declarations().length("set-input-pad"))
             .w_full()
             .rounded(declarations().length("set-r"))
+            .min_w_0()
             .bg(self.look.palette.bg)
             .border(self.look.palette.bw)
             .border_color(self.look.palette.edge)

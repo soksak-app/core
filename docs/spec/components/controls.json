@@ -521,7 +521,8 @@
           "padding": "u-2"
         },
         "maxLength": "maxLength",
-        "label": "label"
+        "label": "label",
+        "check": "invalid"
       },
       "look": {
         "font": "ui-font",
