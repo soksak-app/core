@@ -19,7 +19,7 @@ export const layoutHeld = (id, shown) => `card ${id}: the layout does not change
  * What core.group.menu opens for the group card id while the card fullscreen is fullscreen, null while none is, and whose owner tab is
  * owner, null for a group of the person (docs/spec/groups.md#headers, docs/spec/groups.md#owned-groups,
  * docs/spec/cases/group-close-menu.json): {items} with the key, the name and whether it draws an icon of each item of the close menu, or
- * {refused} with the refusal of the layout tools while a card is fullscreen, which opens no menu. An owned group lists only 그룹 닫기,
+ * {refused} with the refusal of the layout tools while a card is fullscreen, which opens no menu. An owned group lists only the close-group item,
  * which closes its owner tab, because the owner arranges its group.
  */
 export function groupCloseMenu(id, fullscreen, owner = null) {

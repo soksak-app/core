@@ -590,7 +590,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 Some(state.path.clone().into()),
                 None,
             );
-            // The choice of the compared state file is the select of the component set; 비교 안 함 is the empty value, which ends
+            // The choice of the compared state file is the select of the component set; the no-comparison choice is the empty value, which ends
             // the comparison.
             let options = std::iter::once(SelectOption {
                 value: SharedString::default(),
@@ -616,7 +616,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 options,
                 style.look.unframed(),
             )
-            // default: no compared file chooses the empty value 비교 안 함.
+            // default: no compared file chooses the empty value of the no-comparison choice.
             .now(state.with.clone().unwrap_or_default())
             .label("비교할 상태 파일")
             .on_choose(choosing(draw.input("core.debug.state.compare", "with")));

@@ -45,7 +45,7 @@ type ShownErrors struct {
 	// the workbench hold both and ConfigureToastDeadline applies their change.
 	autoDismiss bool
 	deadline    int64
-	// quietToasts is the setting 조용히, which shows only error notices as toasts; ConfigureQuietToasts applies its change.
+	// quietToasts is the quiet setting, which shows only error notices as toasts; ConfigureQuietToasts applies its change.
 	quietToasts bool
 	// noticeOpen is whether the notice center is open, and noticeFilter its filter (notice_store.go).
 	noticeOpen   bool
@@ -264,7 +264,7 @@ func (e *ShownErrors) SetFocusSource(focusOf func() string) {
 }
 
 // quietFor reports whether a new notice of kind from source shows no toast, which keeps its entry and its status line: no notice while the
-// center is open, only an error while the setting 조용히 is on, a notice of a card or of a card sidebar only when it is a warning or an error
+// center is open, only an error while the quiet setting is on, a notice of a card or of a card sidebar only when it is a warning or an error
 // and its card does not have the focus, and never a window sidebar's notice (docs/spec/notifications.md#toasts,
 // docs/spec/notifications.md#places, docs/spec/notifications.md#sidebar-notice).
 func (e *ShownErrors) quietFor(kind string, source NoticeSource) bool {
@@ -391,7 +391,7 @@ func (e *ShownErrors) StartToastExpiry(schedule func(int64, func()) func(), expi
 	}
 }
 
-// ConfigureQuietToasts applies the setting 조용히 to the notices that appear after it; a shown toast stays, as on the page.
+// ConfigureQuietToasts applies the quiet setting to the notices that appear after it; a shown toast stays, as on the page.
 func (e *ShownErrors) ConfigureQuietToasts(quiet bool) {
 	e.quietToasts = quiet
 }

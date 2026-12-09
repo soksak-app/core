@@ -150,8 +150,8 @@ fn calls(record: &Record, name: &str) -> Vec<Value> {
         .collect()
 }
 
-/// The active tab of a plugin that is not loaded shows the line of its reason; a disabled plugin has the button 사용, which runs
-/// `core.plugins.enable {plugin}`, a missing plugin that the index lists has the button 설치, which runs `core.plugins.install
+/// The active tab of a plugin that is not loaded shows the line of its reason; a disabled plugin has the enable button, which runs
+/// `core.plugins.enable {plugin}`, a missing plugin that the index lists has the install button, which runs `core.plugins.install
 /// {plugin}`, and a missing plugin that the index does not list has no button
 /// ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
 #[test]
@@ -284,7 +284,7 @@ fn params_model() -> Model {
 }
 
 /// A stored tab whose params do not match the declaration of its loaded plugin opens as the placeholder `params`: the card shows
-/// 열 수 없음 without an action and no view of the tab, the error display shows the line of the plugin, its version and the mismatch
+/// the unopenable state label without an action and no view of the tab, the error display shows the line of the plugin, its version and the mismatch
 /// once at `surface a1 placeholder`, and closing the tab withdraws it
 /// ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
 // contract: placeholder.params-is-an-error
@@ -321,7 +321,7 @@ fn a_stored_tab_whose_params_do_not_match_its_plugin_is_an_error_placeholder() {
 }
 
 /// While the plugin state cannot be read, the tab of a plugin that the window did not load opens as the placeholder `unread`: the
-/// card shows 열 수 없음 without an action, the error display shows its line once at `surface a1 placeholder`, and closing the tab
+/// card shows the unopenable state label without an action, the error display shows its line once at `surface a1 placeholder`, and closing the tab
 /// withdraws it ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
 // contract: placeholder.unread-is-an-error
 #[test]

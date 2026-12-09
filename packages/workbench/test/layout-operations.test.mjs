@@ -1102,7 +1102,7 @@ test("a group is released when its owner tab closes or a stored layout does not 
   assert.deepEqual(stored("tab-ddddd1", PLAIN), { name: "Room", leader: "c", owner: "tab-ddddd1", tools: ["fullscreen"], choices: ["a", "b"], choice: "a" });
   assert.deepEqual(stored("tab-gone01", PLAIN), { name: "Room", leader: "c" });
   assert.deepEqual(stored("tab-ddddd1", "fixture-gone"), { name: "Room", leader: "c" });
-  // The close menu of a released group lists 그룹 풀기 again.
+  // The close menu of a released group lists the release-group item again.
   const { applied: again } = await ownedRoom();
   assert.equal(plane.groupOwner(again.group), "tab-aaaaa1");
   await run("core.tab.close", { tab: "tab-aaaaa1" });

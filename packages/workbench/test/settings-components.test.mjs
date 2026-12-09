@@ -420,7 +420,7 @@ test("every element name that a Segmented draws is declared many", () => {
   assert.deepEqual(single, [], `the exposure does not declare many for ${single.join(", ")}`);
 });
 
-// The dot of an enabled plugin is the element core.settings-tab.dot of the role img with the item of its menu entry and the label 사용 중,
+// The dot of an enabled plugin is the element core.settings-tab.dot of the role img with the item of its menu entry and the in-use label,
 // and it is the design's 6 points square, the step u-3 of settingsMenuDot (docs/spec/settings.md#menu).
 test("the dot of an enabled plugin is the element core.settings-tab.dot of its item, 6 points square", () => {
   const dot = place(sc.settingsMenuDotElement(document, { name: "core.settings-tab.dot", label: "사용 중", item: "plugin:card" }));

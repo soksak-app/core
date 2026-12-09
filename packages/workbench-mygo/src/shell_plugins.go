@@ -158,7 +158,7 @@ func (s *Shell) drawPluginPlaceholder(c *ui.Context, tab layout.Tab) {
 }
 
 // drawErrorPlaceholder draws the placeholder of the reasons unread and params, whose line states a failure: the card shows the state
-// label 열 수 없음 without an action, and the error display shows the line at the place surface <tab id> placeholder while a drawn card
+// label of the unopenable state without an action, and the error display shows the line at the place surface <tab id> placeholder while a drawn card
 // shows it (docs/spec/plugins.md#plugins-that-are-not-loaded).
 func (s *Shell) drawErrorPlaceholder(c *ui.Context, tab layout.Tab, line string) {
 	where := "surface " + tab.ID + " placeholder"

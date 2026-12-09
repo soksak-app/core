@@ -834,7 +834,7 @@ impl RenderOnce for SidebarHeadTitle {
 
 // generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
-/// SidebarHeadLayout is the layout word of the head of a window sidebar, 탭 or 목록 for the layout of its set, in one line, showing text in
+/// SidebarHeadLayout is the layout word of the head of a window sidebar, the tab or the list word for the layout of its set, in one line, showing text in
 /// the color fg3. A named item is the element of its name, whose text the commands read; an item without a name is no element.
 #[derive(IntoElement)]
 pub struct SidebarHeadLayout {

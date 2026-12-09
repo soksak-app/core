@@ -175,7 +175,7 @@ fn quiet(key: &str) -> bool {
     )
 }
 
-/// plugin_order_label returns the label of the toast of a plugin order, 창 사이드바 배치 순서 or 카드 사이드바 배치 순서, or None for
+/// plugin_order_label returns the label of the toast of a plugin order, the window-sidebar placement order or the card-sidebar placement order, or None for
 /// another key ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
 fn plugin_order_label(key: &str) -> Option<&'static str> {
     match key {
@@ -653,9 +653,9 @@ fn number_value(number: f64) -> Value {
 
 impl Model {
     /// rule_failure returns the first violated rule of the declared section section whose keys take prefix, over the values that
-    /// the tab shows in its scope: `minBelowMax` for a minimum that is not below its maximum, `<min label>(<lo><unit>)이 <max
-    /// label>(<hi><unit>)보다 작아야 한다.`, and `inRange` for a value outside a non-empty range, `<label> <value><unit>가 범위
-    /// <lo>–<hi><unit> 밖이다.`, whose fix is the value cut to the range; None while every rule holds
+    /// the tab shows in its scope: `minBelowMax` for a minimum that is not below its maximum (the message names both labels and bounds
+    /// and says the minimum must be below the maximum), and `inRange` for a value outside a non-empty range (the message names the label, the value and the range
+    /// and says the value is outside it), whose fix is the value cut to the range; None while every rule holds
     /// ([dependency and validation rules](../../../docs/spec/settings.md#dependency-and-validation-rules)).
     pub fn rule_failure(&self, section: &Value, prefix: &str) -> Option<RuleFailure> {
         let slider = |key: &str| {
