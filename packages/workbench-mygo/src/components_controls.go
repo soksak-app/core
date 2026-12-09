@@ -11,6 +11,8 @@ import (
 // none (docs/spec/host-parity.md).
 type RadioChoice struct {
 	Value, Text, Icon string
+	// Hint is the text that the option of a select shows at its end (F1987-6.22).
+	Hint string
 }
 
 // partError reports the error text of a part through the error place of the workbench, which shows it and writes its record, once

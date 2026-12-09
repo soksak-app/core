@@ -869,6 +869,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.22",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function goSelect(component) {" },
+      { file: "packages/workbench-mygo/src/components_focus.go", symbol: "func (s *Shell) selectFocus(" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-select.test.mjs", id: "mygo writes a select on ui.SelectBase with the look, the keys and the placement of the spec, reporting and never panicking" },
+    ],
+    expected: "mygo draws a select of the spec on ui.SelectBase with the gap, the edge, the round arrows and Tab, and reports the values that no option holds.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-1-1",
     implementation: [
       { file: "packages/workbench/scale.js", symbol: "export function scaleOf({ size, radius }, scale = SCALE) {" },

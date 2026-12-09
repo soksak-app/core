@@ -964,7 +964,7 @@ function lookOf(component, target) {
 // ---- page ----------------------------------------------------------------------------------------------------------------------------
 
 /** The hosts whose writer of a select is written (F1987-6.21 and after); a select stops the generation of another host by name. */
-const SELECT_WRITERS = Object.freeze(["page"]);
+const SELECT_WRITERS = Object.freeze(["page", "mygo"]);
 function unwritten(component, host) {
   if (component.parts.kind === "select" && !SELECT_WRITERS.includes(host)) {
     throw new Error(`${SPEC}: component ${component.name}: the ${host} writer of a select is not written yet (F1987-6.19)`);
@@ -2117,9 +2117,134 @@ function goRadios(component) {
   return lines.join("\n");
 }
 
+/**
+ * The draw method of a select in mygo (F1987-6.22) on ui.SelectBase of the fork (ui/base.go): the trigger is the box of the role combobox
+ * under the element name, Popup the list, which the library places under the box, at least as wide, over it while no room is below, and
+ * closes on a press outside and on Escape. The method gives the list the gap as its top margin and the edge as AttachEdgeMargin, moves
+ * the highlight round at the ends by Highlight (the library stops at the ends), closes the list on Tab as the focus leaves the box, and
+ * runs the command with press(value) on Changed, which the library reports for a new value only. It returns the box, which the caller
+ * sizes. An option is no element of its element name: Item builds its row in the context of the select.
+ */
+function goSelect(component) {
+  const { options, now, item, chevron } = component.parts;
+  const listLook = component.parts.list.look;
+  const look = component.look;
+  const label = component.params.find((param) => param.kind === "text");
+  const disabled = flagOf(component, "disabled");
+  const state = (name) => component.states.find((each) => each.state === name)?.look;
+  const [hover, expanded, dim] = ["hover", "expanded", "disabled"].map(state);
+  const highlighted = (item.states ?? []).find((each) => each.state === "highlighted")?.look;
+  const sides = (padding) => paddingSides(padding ?? ["u-0"]).map((side) => (side === "u-0" ? "0" : goLength(side))).join(", ");
+  const args = [[component.element, "string"], [item.element, "string"], ...(label === undefined ? [] : [[label.name, "string"]]), ["item", "string"],
+    [options, "[]RadioChoice"], [now, "*string"], ...(disabled === undefined ? [] : [[disabled.name, "bool"]]), ["command", "string"],
+    ["press", "func(value string) map[string]any"]];
+  const icon = (part) => `ui.Icon(c, s.declaredIcon(${JSON.stringify(part.icon)}, ${JSON.stringify(part.stroke)})).Size(${goLength(part.size)}, ${goLength(part.size)})`;
+  const { gap: hintGap, ...hintText } = item.hint ?? {};
+  const shadow = listLook.shadow;
+  const [top, , bottom] = paddingSides(listLook.padding);
+  const lines = [
+    ...commentLines("//", `${component.name} draws ${component.summary}: the box of the role combobox under the element name ${component.element} that shows the chosen choice of ${options} and its list of an option per choice (ui.SelectBase), ${item.element} naming no option, as Item builds its row in the context of the select; item tells the selects of one name apart, and press gives the params of the command of a choice of a new value. A ${now} that is no value and an empty list are reported once, and the box is then disabled and shows no text. It returns the box, which the caller sizes.`),
+    `func (s *Shell) ${component.name}(c *ui.Context, ${goParams(args)}) ui.Element {`,
+    "\tknown := false",
+    `\tfor _, choice := range ${options} {`,
+    `\t\tknown = known || ${now} != nil && choice.Value == *${now}`,
+    "\t}",
+    `\tfailed := len(${options}) == 0 || ${now} != nil && !known`,
+    `\tif len(${options}) == 0 {`,
+    `\t\ts.partError(${JSON.stringify(RADIOS_EMPTY(component))})`,
+    "\t} else if failed {",
+    `\t\ts.partError(${JSON.stringify(RADIOS_NOW(component))} + *${now} + ${JSON.stringify(RADIOS_NOW_END)})`,
+    "\t}",
+    `\toff := ${disabled === undefined ? "" : `${disabled.name} || `}failed`,
+    `\t// An absent ${now} shows the text of the first choice and checks no option.`,
+    "\tvalue, shown := \"\", \"\"",
+    "\tif known {",
+    `\t\tvalue = *${now}`,
+    "\t}",
+    `\tfor at, choice := range ${options} {`,
+    "\t\tif !failed && (known && choice.Value == value || !known && at == 0) {",
+    "\t\t\tshown = choice.Text",
+    "\t\t}",
+    "\t}",
+    `\trun := s.binder.Control(c, ${component.element}, command, item)`,
+    "\tselector := ui.SelectBase(c, &value)",
+    `\ttrigger := s.binder.Bound(selector.Trigger, ${component.element}).Role(ui.RoleComboBox).Cursor(ui.CursorPointer)`,
+    ...(label === undefined ? [] : [`\tif ${label.name} != "" {`, `\t\ttrigger.Label(${label.name})`, "\t}"]),
+    "\topen := selector.Open()",
+    "\t// Tab closes the list as the focus leaves the box.",
+    '\tfocused := ui.Local(trigger, "focused", func() bool { return false })',
+    "\tif open && *focused && !trigger.Focused() {",
+    "\t\tselector.SetOpen(false)",
+    "\t\topen = false",
+    "\t}",
+    "\t*focused = trigger.Focused()",
+    "\t// Down and Up move the highlight round at the ends while the list is open; ui.SelectBase stops at the ends.",
+    '\tat := ui.Local(trigger, "at", func() int { return 0 })',
+    `\tif open && len(${options}) > 0 {`,
+    "\t\tif trigger.Shortcut(0, ui.KeyDown) {",
+    `\t\t\tselector.Highlight(${options}[(*at+1)%len(${options})].Value)`,
+    "\t\t} else if trigger.Shortcut(0, ui.KeyUp) {",
+    `\t\t\tselector.Highlight(${options}[(*at+len(${options})-1)%len(${options})].Value)`,
+    "\t\t}",
+    "\t}",
+    `\tedge := ${goColor(component, look.border)}`,
+    ...(expanded === undefined ? [] : ["\tif open {", `\t\tedge = ${goColor(component, expanded.border)}`, "\t}"]),
+    ...(hover?.border === undefined ? [] : [`\tif !open && !off && trigger.Hovered() {`, `\t\tedge = ${goColor(component, hover.border)}`, "\t}"]),
+    `\ttrigger.Row().Height(${goLength(look.height)}).Padding(${sides(look.padding)}).Gap(${goLength(look.gap)}).Radius(${goLength(look.radius)}).Border(s.palette.BorderWidth, edge).Background(${goColor(component, look.background)}).AlignItems(ui.Center)`,
+    expanded === undefined ? `\ts.partFocus(trigger, trigger.FocusVisible(), ${goLength(look.radius)})`
+      : `\ts.selectFocus(trigger, open, trigger.FocusVisible(), ${goLength(look.radius)}, ${goColor(component, expanded.ring.color)}, ${goLength(expanded.ring.width)})`,
+    "\tif off {",
+    `\t\ttrigger.Disabled(true).DimDisabled(false)${dim?.opacity === undefined ? "" : `.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(dim.opacity)}, "")))`}${dim?.cursor === undefined ? "" : ".Cursor(ui.CursorNotAllowed)"}`,
+    "\t}",
+    "\ttrigger.Children(func() {",
+    `\t\tui.Text(c, shown)${goText(component, { ...look, wrap: "ellipsis" })}.TextColor(${goColor(component, look.color ?? "fg")}).Grow(1)`,
+    `\t\t${icon(chevron)}.Shrink(0).TextColor(${goColor(component, chevron.color)})`,
+    "\t})",
+    "\tselector.Popup(func(panel ui.Element) {",
+    `\t\tpanel.Padding(${sides(listLook.padding)}).Background(${goColor(component, listLook.background)}).Border(s.palette.BorderWidth, ${goColor(component, listLook.border)}).Radius(${goLength(listLook.radius)}).`
+      + `Shadow(0, ${goLength(`${shadow}-y`)}, ${goLength(`${shadow}-blur`)}, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber(${JSON.stringify(`${shadow}-opacity`)}, ""))))`
+      + `.AttachEdgeMargin(${goLength(listLook.edge)}).Margin(${goLength(listLook.gap)}, 0, 0, 0)`,
+    "\t\t// The options past the most height of the list scroll.",
+    `\t\tui.Scroll(c).FillWidth().MaxHeight(${goLength(listLook.maxHeight)} - ${top === "u-0" ? "0" : goLength(top)} - ${bottom === "u-0" ? "0" : goLength(bottom)} - 2*s.palette.BorderWidth).Children(func() {`,
+    `\t\t\tfor index, choice := range ${options} {`,
+    `\t\t\t\trow := selector.Item(choice.Value).Height(${goLength(item.look.height)}).Padding(${sides(item.look.padding)})${item.look.gap === undefined ? "" : `.Gap(${goLength(item.look.gap)})`}${item.look.radius === undefined ? "" : `.Radius(${goLength(item.look.radius)})`}.AlignItems(ui.Center).Cursor(ui.CursorPointer)`,
+    "\t\t\t\tif row.Highlighted() {",
+    "\t\t\t\t\t*at = index",
+    ...(highlighted?.background === undefined ? [] : [`\t\t\t\t\trow.Background(${goColor(component, highlighted.background)})`]),
+    "\t\t\t\t}",
+    "\t\t\t\ton := known && choice.Value == *now",
+    "\t\t\t\trow.Children(func() {",
+    `\t\t\t\t\tmark := ui.Box(c).Size(${goLength(item.check.size)}, ${goLength(item.check.size)}).Shrink(0)`,
+    "\t\t\t\t\tif on {",
+    "\t\t\t\t\t\tmark.Children(func() {",
+    `\t\t\t\t\t\t\t${icon(item.check)}.TextColor(${goColor(component, item.check.color)})`,
+    "\t\t\t\t\t\t})",
+    "\t\t\t\t\t}",
+    `\t\t\t\t\tui.Text(c, choice.Text)${goText(component, { ...look, wrap: "none" })}.TextColor(${goColor(component, item.look.color ?? "fg")})`,
+  ];
+  if (item.hint !== undefined) {
+    lines.push('\t\t\t\t\tif choice.Hint != "" {', "\t\t\t\t\t\tui.Spacer(c).Grow(1)",
+      `\t\t\t\t\t\tui.Text(c, choice.Hint)${hintGap === undefined ? "" : `.Margin(0, 0, 0, ${goLength(hintGap)})`}${goText(component, hintText)}${hintText.color === undefined ? "" : `.TextColor(${goColor(component, hintText.color)})`}`,
+      "\t\t\t\t\t}");
+  }
+  lines.push(
+    "\t\t\t\t})",
+    "\t\t\t}",
+    "\t\t})",
+    "\t})",
+    "\tif trigger.Changed() && !off {",
+    "\t\trun(press(value))",
+    "\t}",
+    "\treturn trigger",
+    "}",
+  );
+  return lines.join("\n");
+}
+
 /** The Go code of a component of mygo, by its part. */
 function goMethod(component) {
   unwritten(component, "mygo");
+  if (component.parts.kind === "select") return goSelect(component);
   if (component.parts.kind === "radios") return goRadios(component);
   if (component.parts.kind === "row") return goRow(component);
   if (component.parts.kind === "space") return goSpace(component);

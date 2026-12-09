@@ -157,7 +157,7 @@ const writtenBy = (target, index = 0) => {
 test("mygo writes a select on ui.SelectBase with the look, the keys and the placement of the spec, reporting and never panicking", () => {
   const go = writtenBy("mygo");
   for (const part of [
-    "func (s *Shell) sampleSelect(c *ui.Context, name string, option string, label string, item string, options []RadioChoice, now *string, disabled bool, command string, press func(value string) map[string]any) ui.Element {",
+    "func (s *Shell) sampleSelect(c *ui.Context, name, option, label, item string, options []RadioChoice, now *string, disabled bool, command string, press func(value string) map[string]any) ui.Element {",
     's.partError("sampleSelect: the options are empty")',
     's.partError("sampleSelect: now " + *now + " is no value of the options")',
     "run := s.binder.Control(c, name, command, item)",
