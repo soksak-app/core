@@ -128,6 +128,8 @@ const RANGE_LOOK_KEYS = Object.freeze(["height", "radius", "minWidth", "cursor",
 const RANGE_THUMB_KEYS = Object.freeze(["diameter", "ring", "color", "ringColor", "edge"]);
 /** The types of a field: the type of the input of the page. */
 const FIELD_TYPES = Object.freeze(["text", "number"]);
+// The most lines a text area grows to; past them it scrolls (F1987-6.91).
+const TEXT_AREA_MAX_ROWS = 20;
 // The alpha at which the input of gpuikit draws its text and its placeholder while it is disabled (gpui-base 0.12.0
 // src/input/base/element.rs:3792), INPUT_DIM of packages/workbench-gpuikit/src/components.rs.
 const INPUT_DIM = 0.5;
@@ -442,10 +444,19 @@ export function readSpec(spec, declaration) {
         refuse(name, `its part draws the icon ${component.parts.icon}, which is no icon parameter`);
       }
     } else if (kind === "field") {
-      onlyKeys(name, "the part", component.parts, ["kind", "value", "type", "placeholder"]);
+      onlyKeys(name, "the part", component.parts, ["kind", "value", "type", "placeholder", "rows", "maxRows"]);
       const { value, type, placeholder } = component.parts;
       if (params.get(value)?.kind !== "text") refuse(name, `its field shows ${value}, which is no text parameter`);
       if (!FIELD_TYPES.includes(type)) refuse(name, `the field type ${type} is not ${FIELD_TYPES.join(" or ")}`);
+      // A field of rows is a text area of several lines: it is rows lines high and grows with its text up to maxRows lines, past which it
+      // scrolls; its height comes from its lines, so its look names none (F1987-6.91).
+      const { rows, maxRows } = component.parts;
+      if (rows !== undefined || maxRows !== undefined) {
+        if (!Number.isInteger(rows) || rows < 1) refuse(name, `the field rows ${rows} is no whole number of lines from 1`);
+        if (!Number.isInteger(maxRows) || maxRows < rows || maxRows > TEXT_AREA_MAX_ROWS) refuse(name, `the field maxRows ${maxRows} is no whole number from rows to ${TEXT_AREA_MAX_ROWS}`);
+        if (type !== "text") refuse(name, `a text area holds text, not ${type}`);
+        if (component.look?.height !== undefined) refuse(name, "a text area takes its height from its rows, not from the look height");
+      }
       if (placeholder !== undefined && params.get(placeholder)?.kind !== "text") refuse(name, `its field placeholder ${placeholder} is no text parameter`);
     } else if (kind === "range") {
       // A range shows a number value between the number bounds min and max, at the number step when it names one, and has a text label.
@@ -2015,12 +2026,15 @@ function pageFieldFactory(component) {
   const arg = (param) => (param.default !== undefined ? `${param.name} = ${JSON.stringify(param.default)}` : param.optional ? `${param.name} = null`
     : param.kind === "flag" ? `${param.name} = false` : param.name === value ? `${param.name} = ""` : param.name);
   const exposed = element.optional ? `when ${element.name} is a string` : `as the element ${element.name}`;
+  // A text area is a textarea of its rows, which grows with its text at each input up to the max-height of its rules (F1987-6.91).
+  const area = component.parts.rows !== undefined;
   const lines = [
     `/** Creates ${component.summary} in the document doc, showing ${value}, exposed ${exposed}. */`,
     `export function ${component.name}Element(doc, { ${pageOptions(component).map(arg).join(", ")} } = {}) {`,
-    '  const el = doc.createElement("input");',
+    `  const el = doc.createElement(${area ? '"textarea"' : '"input"'});`,
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
-    `  el.type = ${JSON.stringify(component.parts.type)};`,
+    ...(area ? [`  el.rows = ${component.parts.rows};`, '  el.addEventListener("input", () => {', '    el.style.height = "auto";',
+      "    el.style.height = `${el.scrollHeight}px`;", "  });"] : [`  el.type = ${JSON.stringify(component.parts.type)};`]),
     ...pageMarks(component),
     element.optional ? `  if (${element.name} !== null) el.dataset.expose = ${element.name};` : `  el.dataset.expose = ${element.name};`,
   ];
@@ -2132,9 +2146,16 @@ const pageHeight = (height) => (typeof height === "string" ? `height:var(--${hei
  * holds, each modifier and then each state of a flag over the look, and the focus of a part while it holds the focus, by mouse or by key.
  */
 function pageFieldRules(component) {
-  const selector = `input.${component.targets.page.class}`;
+  const area = component.parts.rows !== undefined;
+  const selector = `${area ? "textarea" : "input"}.${component.targets.page.class}`;
   const look = lookOf(component, "page");
   const declarations = ["box-sizing:border-box", ...(look.height === undefined ? [] : [pageHeight(look.height)]), ...pageDeclarations(component, look)];
+  // A text area keeps no padding of its own above and below its lines, so its height is its lines and its border; past maxRows lines it
+  // scrolls, and the person does not resize it (F1987-6.91).
+  if (area) {
+    declarations.push("padding-block:0", "resize:none", "overflow-y:auto",
+      `max-height:calc(${component.parts.maxRows}lh${look.border === undefined ? "" : " + var(--bw) + var(--bw)"})`);
+  }
   if (look.align === "end") declarations.push("text-align:right");
   // A field of no border is bare in the row that holds it: it draws no border and no background of the input (F1987-6.12).
   const bare = look.border === undefined;
@@ -2535,7 +2556,9 @@ function goField(component) {
   const lines = [
     ...commentLines("//", `${component.name} draws ${component.summary}, a text input of ${value} in the color ${colorWords(look.color)}. It is the element ${element.name}; the caller keeps ${value} and reads the field that it returns.`),
     `func (s *Shell) ${component.name}(c *ui.Context, ${params.join(", ")}) ui.Element {`,
-    `\tfield := s.binder.Bound(ui.TextInputBase(c, ${value}), ${element.name})`,
+    // A text area is rows lines high and grows with its text up to maxRows lines, past which it scrolls (F1987-6.91).
+    component.parts.rows === undefined ? `\tfield := s.binder.Bound(ui.TextInputBase(c, ${value}), ${element.name})`
+      : `\tfield := s.binder.Bound(ui.TextAreaBase(c, ${value}).Lines(${component.parts.rows}, ${component.parts.maxRows}), ${element.name})`,
   ];
   // The colors that the hover, a modifier or a state draws are variables that start at the look.
   const drawn = (key) => drawsOver(component, key);
@@ -3500,7 +3523,10 @@ function rustFieldComponent(component) {
   const overs = overLooks(component);
   const disabled = flagStates(component).find((state) => state.state === "disabled");
   const bare = look.border === undefined;
-  const input = "gpui_kit::Entity<gpui_kit::base::input::InputState>";
+  // A text area edits the state of a textarea, which the caller makes with state of the component, so its rows come from the spec
+  // (F1987-6.91).
+  const area = component.parts.rows !== undefined;
+  const input = `gpui_kit::Entity<gpui_kit::base::input::${area ? "TextareaState" : "InputState"}>`;
   // A mix or an alpha reads the palette as p, so a chain of the formatter keeps it on one line.
   const paint = (value) => rustColor(component, value, typeof value === "object" ? "p" : "self.look.palette");
   const mixed = [look.color, look.background, look.border, look.placeholder, ...component.states.flatMap((state) => Object.values(state.look)),
@@ -3524,6 +3550,10 @@ function rustFieldComponent(component) {
     ...values.map((value) => `            ${value},`),
     "        }",
     "    }",
+    ...(area ? ["", ...rustDoc("    ", `state returns the state of an empty text area of window, ${component.parts.rows === 1 ? "one line" : `${component.parts.rows} lines`} high, which grows with its text up to ${component.parts.maxRows} lines and scrolls past them.`),
+      // The formatter breaks the parameters onto their own lines, as the signature is wider than 100 columns.
+      "    pub fn state(", "        window: &mut Window,", "        cx: &mut App,", `    ) -> ${input} {`,
+      `        cx.new(|cx| gpui_kit::base::input::TextareaState::new(window, cx).auto_grow(${component.parts.rows}, ${component.parts.maxRows}))`, "    }"] : []),
     "}",
     "",
     `impl RenderOnce for ${type} {`,
@@ -3607,7 +3637,7 @@ function rustFieldComponent(component) {
     if (calls.length > 0) lines.push(...rustWhen(each.rust, "field", calls));
   }
   lines.push(...(bare ? [] : rustWhen("focused", "field", [".shadow(ring)"])), ...(hover === undefined ? [] : ["            .on_hover(on_hover)"]),
-    "            .child(gpui_kit::base::input::Input::new(&self.state));",
+    `            .child(gpui_kit::base::input::${area ? "Textarea" : "Input"}::new(&self.state));`,
     `        Bound::new(self.binder, self.${element.name}, field)`, '            .role("textbox")', "            .focus(&focus)",
     ...(disabled === undefined ? [] : [`            .disabled(self.${flagOf(component, "disabled").name})`]), "    }", "}");
   return lines.join("\n");
