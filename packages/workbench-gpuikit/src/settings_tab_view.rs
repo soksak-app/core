@@ -383,11 +383,7 @@ fn page_head_of(draw: &Draw, shown: &ShownPage) -> PageHead {
             press: draw.press("core.settings-tab.back", json!({})),
         },
         plugin.name.clone(),
-        description
-            .iter()
-            .cloned()
-            .map(SharedString::from)
-            .collect(),
+        description.clone().unwrap_or_default(),
     )
 }
 

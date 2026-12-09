@@ -852,6 +852,17 @@ export function settingsPageTitleElement(doc, { name, text } = {}) {
 }
 // generated:end settingsPageTitle
 
+// generated:begin settingsPageDescription by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the description of the head of a settings page, one paragraph whose line breaks stay inside it in the document doc, showing text, exposed when name is a string. */
+export function settingsPageDescriptionElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-head__desc";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsPageDescription
+
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인) in the document doc, showing text. */
 export function settingsMenuLabelElement(doc, { text } = {}) {
@@ -873,12 +884,9 @@ export function pageHead({ back = null, title, description, descriptionExpose = 
   // The title is the heading core.settings-tab.title (docs/spec/settings.md#page-head).
   text.append(settingsPageTitleElement(document, { name: "core.settings-tab.title", text: title }));
   // default: a head without a description, such as the page of a plugin without one, draws no description line.
-  if (description) {
-    const line = element("p", "set-head__desc", description);
-    // The description of a plugin is its description line, drawn once in the head (docs/spec/settings.md#plugin-page).
-    if (descriptionExpose !== null) line.dataset.expose = descriptionExpose;
-    text.append(line);
-  }
+  // The description is one paragraph, settingsPageDescription of the spec; on a plugin page it is the element descriptionExpose
+  // (docs/spec/settings.md#page-head).
+  if (description) text.append(settingsPageDescriptionElement(document, { name: descriptionExpose, text: description }));
   const side = element("div", "set-head__scope");
   if (scope !== null) side.append(scope);
   if (folder !== null) side.append(folderCaption(folder));

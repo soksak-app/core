@@ -37,6 +37,47 @@
       }
     },
     {
+      "name": "settingsPageDescription",
+      "family": "settings",
+      "summary": "the description of the head of a settings page, one paragraph whose line breaks stay inside it",
+      "element": "name",
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-sm",
+        "wrap": "anywhere",
+        "breaks": "keep",
+        "color": "fg2",
+        "padding": [
+          "set-head-desc-gap",
+          "u-0",
+          "u-0",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-head__desc"
+        }
+      }
+    },
+    {
       "name": "settingsMenuLabel",
       "family": "settings",
       "summary": "the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인)",

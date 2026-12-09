@@ -624,6 +624,20 @@ func (s *Shell) settingsPageTitle(c *ui.Context, name, text string) {
 
 // generated:end settingsPageTitle
 
+// generated:begin settingsPageDescription by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPageDescription draws the description of the head of a settings page, one paragraph whose line breaks stay inside it, showing
+// text in the color fg2. A nonempty name exposes the item as the element of that name, whose text the commands read.
+func (s *Shell) settingsPageDescription(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).Padding(s.metrics.setHeadDescGap, 0, 0, 0).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg2).Role(ui.RoleParagraph)
+}
+
+// generated:end settingsPageDescription
+
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsMenuLabel draws the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인), showing text in the color muted. It is no
@@ -638,23 +652,20 @@ func (s *Shell) settingsMenuLabel(c *ui.Context, text string) {
 func (s *Shell) drawSettingsTitle(c *ui.Context, pane settingsPane) {
 	// The title is the heading core.settings-tab.title, settingsPageTitle of the spec.
 	s.settingsPageTitle(c, "core.settings-tab.title", s.pageHeadTitle())
-	// The description is 12 points in fg2, 2 points below the title: the .set-head__desc of the design (set-text-sm, set-head-desc-gap).
-	if description := s.settingsPageDescription(); description != "" {
-		ui.Text(c, description).Margin(pane.headDescGap, 0, 0, 0).FontSize(s.settingsText("set-text-sm")).TextColor(s.palette.Fg2)
+	// The description is one paragraph of no element name, settingsPageDescription of the spec.
+	if description := s.pageHeadDescription(); description != "" {
+		s.settingsPageDescription(c, "", description)
 	}
 }
 
 // drawPluginHead draws the head of the page of a plugin as the head of every page (pageHead of the web tab): its back button, its name as
-// the title at set-head-title and weight 650, and its description lines as the caption at set-text-sm in fg2, set-head-desc-gap under the
-// title (docs/spec/settings.md#plugin-page). Each line is a named element; the item is the line number, so the lines stay apart.
+// the title at set-head-title and weight 650, and its description as one paragraph, the element core.settings-tab.plugins.about whose
+// line breaks stay inside it (settingsPageDescription; docs/spec/settings.md#plugin-page).
 func (s *Shell) drawPluginHead(c *ui.Context, plugin *pluginHead, pane settingsPane) {
 	s.drawBackLink(c, plugin.back, pane)
 	s.settingsPageTitle(c, "core.settings-tab.title", plugin.name)
-	for index, line := range plugin.about {
-		text := ui.Text(s.binder.Name(c, "core.settings-tab.plugins.about", fmt.Sprint(index)), line).Wrap().FontSize(s.settingsText("set-text-sm")).TextColor(s.palette.Fg2)
-		if index == 0 {
-			text.Margin(pane.headDescGap, 0, 0, 0)
-		}
+	if plugin.about != "" {
+		s.settingsPageDescription(c, "core.settings-tab.plugins.about", plugin.about)
 	}
 }
 

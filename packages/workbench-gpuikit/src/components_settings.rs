@@ -696,7 +696,7 @@ pub struct BackLink {
 /// ([page head](../../../docs/spec/settings.md#page-head)).
 pub struct PageHead {
     title: SharedString,
-    description: Vec<SharedString>,
+    description: Option<SharedString>,
     back: Option<BackLink>,
     badge: Option<AnyElement>,
     scope: Option<AnyElement>,
@@ -706,14 +706,9 @@ pub struct PageHead {
 impl PageHead {
     /// page returns the head of a core page with its title and its description, empty when the page has none.
     pub fn page(title: impl Into<SharedString>, description: impl Into<SharedString>) -> Self {
-        let description: SharedString = description.into();
         Self {
             title: title.into(),
-            description: if description.is_empty() {
-                Vec::new()
-            } else {
-                vec![description]
-            },
+            description: Some(description.into()).filter(|text: &SharedString| !text.is_empty()),
             back: None,
             badge: None,
             scope: None,
@@ -721,12 +716,16 @@ impl PageHead {
         }
     }
 
-    /// plugin returns the head of a plugin page: its back link, the name of the plugin and its description lines, each the element
-    /// core.settings-tab.plugins.about.
-    pub fn plugin(back: BackLink, name: impl Into<SharedString>, about: Vec<SharedString>) -> Self {
+    /// plugin returns the head of a plugin page: its back link, the name of the plugin and its description, one paragraph, the element
+    /// core.settings-tab.plugins.about, whose line breaks stay inside it; empty when the plugin has none.
+    pub fn plugin(
+        back: BackLink,
+        name: impl Into<SharedString>,
+        about: impl Into<SharedString>,
+    ) -> Self {
         Self {
             title: name.into(),
-            description: about,
+            description: Some(about.into()).filter(|text: &SharedString| !text.is_empty()),
             back: Some(back),
             badge: None,
             scope: None,
@@ -846,6 +845,67 @@ impl RenderOnce for SettingsPageTitle {
 
 // generated:end settingsPageTitle
 
+// generated:begin settingsPageDescription by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPageDescription is the description of the head of a settings page, one paragraph whose line breaks stay inside it, showing text
+/// in the color fg2. A named item is the element of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct SettingsPageDescription {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsPageDescription {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl SettingsPageDescription {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .min_w_0()
+            .text_size(declarations().length("set-text-sm"))
+            .text_color(self.look.palette.fg2)
+            .pt(declarations().length("set-head-desc-gap"))
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => {
+                let text = crate::components::accessible(
+                    text.id(ElementId::Name(name.clone())),
+                    "paragraph",
+                    self.text.clone(),
+                );
+                Bound::new(binder, name, text)
+                    .role("paragraph")
+                    .text(self.text)
+                    .into_any_element()
+            }
+            None => text.into_any_element(),
+        }
+    }
+}
+
+impl RenderOnce for SettingsPageDescription {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsPageDescription
+
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsMenuLabel is the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인), showing text in the color muted. It is no
@@ -891,30 +951,20 @@ impl RenderOnce for SettingsMenuLabel {
 /// page_head draws the head of a page, the .set-head of the design: the title block and the side, set-head-side-gap apart, the side
 /// beside the title with its top at the top of the title and below it when the width is short; the head is padded by u-8 above,
 /// set-pad-x at each side and set-head-pad-b below, and ends with the rule line. The title is set-head-title at weight 650 in the text
-/// color and each description line set-text-sm in fg2, the first set-head-desc-gap under the title. The side stacks the badge, the
+/// color and the description one paragraph at set-text-sm in fg2, set-head-desc-gap under the title. The side stacks the badge, the
 /// scope control and the folder caption, the element core.settings-tab.folder in the UI mono font at set-text-xs in the muted color
 /// ([page head](../../../docs/spec/settings.md#page-head)).
 pub fn page_head(binder: &Rc<Binder>, pane: &SettingsPane, head: PageHead) -> impl IntoElement {
     let plugin = head.back.is_some();
-    let lines = head
-        .description
-        .into_iter()
-        .enumerate()
-        .map(|(index, line)| {
-            let text = div()
-                .when(index == 0, |text| text.mt(pane.head_desc_gap))
-                .text_size(pane.text_sm)
-                .text_color(pane.fg2)
-                .child(line.clone())
-                .test_text(line.clone());
-            if plugin {
-                Bound::new(binder.clone(), "core.settings-tab.plugins.about", text)
-                    .text(line)
-                    .into_any_element()
-            } else {
-                text.into_any_element()
-            }
-        });
+    // The description is one paragraph, settingsPageDescription of the spec; on a plugin page it is core.settings-tab.plugins.about.
+    let description = head.description.map(|description| {
+        let text = SettingsPageDescription::new(description, pane.parts);
+        if plugin {
+            text.named(binder, "core.settings-tab.plugins.about")
+        } else {
+            text
+        }
+    });
     let title = div()
         .flex()
         .flex_col()
@@ -928,7 +978,7 @@ pub fn page_head(binder: &Rc<Binder>, pane: &SettingsPane, head: PageHead) -> im
             head.title,
             pane.parts,
         ))
-        .children(lines);
+        .children(description);
     let side = div()
         .flex()
         .flex_col()

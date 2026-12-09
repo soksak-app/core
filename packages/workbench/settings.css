@@ -143,13 +143,9 @@
 .set-head__title{font-size:var(--set-head-title);font-weight:var(--set-head-title-weight);margin:0;color:var(--fg)}
 /* generated:end settingsPageTitle */
 
-.set-head__desc {
-  margin: 0;
-  margin-top: var(--set-head-desc-gap);
-  color: var(--fg2);
-  font-size: var(--set-text-sm);
-  overflow-wrap: anywhere;
-}
+/* generated:begin settingsPageDescription by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-head__desc{font-size:var(--set-text-sm);overflow-wrap:anywhere;white-space:pre-line;padding:var(--set-head-desc-gap) 0 0 0;margin:0;color:var(--fg2)}
+/* generated:end settingsPageDescription */
 
 .set-caption {
   margin: 0;

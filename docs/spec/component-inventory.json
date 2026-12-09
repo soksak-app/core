@@ -7179,8 +7179,8 @@
     {
       "name": "settingsPageDescription",
       "family": "settings",
-      "summary": "the description line(s) under the page title",
-      "spec": null,
+      "summary": "the description under the page title, one paragraph whose line breaks stay inside it",
+      "spec": "settingsPageDescription",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7192,22 +7192,22 @@
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-head__desc"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPageDescriptionElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsTitle"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawPluginHead"
+          "symbol": "settingsPageDescription"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "page_head"
+          "symbol": "SettingsPageDescription"
         }
       ]
     },

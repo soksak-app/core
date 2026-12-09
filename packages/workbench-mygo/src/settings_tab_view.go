@@ -275,7 +275,7 @@ type settingsGroup struct {
 type pluginHead struct {
 	back  *SettingsControl
 	name  string
-	about []string
+	about string
 }
 
 // settingsModel is the card: its section buttons, its scope buttons, the folder of the project scope and its groups.
