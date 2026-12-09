@@ -189,3 +189,19 @@ test("the page rule of a field takes the font of its place before its own font",
   assert.ok(own.startsWith("input.sample-filled{box-sizing:border-box;font:inherit;letter-spacing:inherit;"), own);
   assert.ok(own.indexOf("font:inherit") < own.indexOf("font-family:"), own);
 });
+
+// A field of gpuikit takes the key of its item, so two fields of one element name in a list keep their own hover, mask and events, and
+// a value hook, which the binder runs when a command sets the value of the element, as the Text of the settings takes it (F1987-7.76).
+test("a gpuikit field takes the key of its item and a value hook", () => {
+  const [field] = readSpec({ components: [kitField] }, DECLARATION);
+  const native = rust(field);
+  for (const line of ["    key: SharedString,", "    value: Option<crate::binder::Value>,", "    pub fn key(mut self, key: impl Into<SharedString>) -> Self {",
+    "    pub fn on_value(mut self, value: crate::binder::Value) -> Self {",
+    '                gpui_kit::ElementId::Name(format!("{}/{}/masked", self.name, self.key).into()),']) {
+    assert.ok(native.split("\n").includes(line), `${line}\n${native}`);
+  }
+  const [filledField] = readSpec({ components: [filled] }, DECLARATION);
+  const hovered = rust(filledField);
+  assert.ok(hovered.includes('gpui_kit::ElementId::Name(format!("{}/{}/hover", self.name, self.key).into())'), hovered);
+  assert.ok(hovered.includes("        match self.value {\n            Some(value) if !disabled => bound.on_value(value),\n            _ => bound,\n        }"), hovered);
+});
