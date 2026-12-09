@@ -10,7 +10,7 @@ use std::path::PathBuf;
 
 use ::windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_NORMAL;
 use ::windows::Win32::System::Com::{IStream, STGM_READ, STGM_SHARE_DENY_WRITE};
-use ::windows::Win32::UI::Shell::SHCreateStreamOnFileEx;
+use ::windows::Win32::UI::Shell::{SHCreateMemStream, SHCreateStreamOnFileEx};
 use ::windows::core::{HSTRING, Interface, w};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL, ICoreWebView2, ICoreWebView2_2,
@@ -21,7 +21,7 @@ use webview2_com::{
     WebResourceRequestedEventHandler,
 };
 
-use super::{Region, binary, read_text, region_of};
+use super::{CORE_ROOT, Region, binary, read_text, region_of};
 use crate::platform::Handle;
 use crate::platform::windows::application_log::log_error;
 use crate::platform::windows::ui_thread::error;
@@ -29,8 +29,15 @@ use crate::platform::windows::ui_thread::error;
 /// The scheme of the plugin documents.
 pub(super) const SCHEME: &str = "soksak";
 
+/// The origins that may request the scheme: the documents of the scheme, so a view of `soksak://<plugin>` requests the core root.
+pub(super) const ALLOWED_ORIGIN: &str = "soksak://*";
+
+/// The owner of the core root in the addresses of the scheme.
+const CORE: &str = "core";
+
 /// The options of the environment of every region: the scheme soksak, secure, so a plugin document is a secure context as on Linux,
-/// with an authority, the plugin, and no allowed origin, so a page of another origin cannot request the files of a plugin.
+/// with an authority, the plugin, and the one allowed origin `soksak://*`, so a page of another scheme cannot request the scheme and
+/// a document of one authority can request the core root.
 pub(super) fn environment_options() -> CoreWebView2EnvironmentOptions {
     let options = CoreWebView2EnvironmentOptions::default();
     let registration = CoreWebView2CustomSchemeRegistration::new(SCHEME.to_string());
@@ -38,6 +45,7 @@ pub(super) fn environment_options() -> CoreWebView2EnvironmentOptions {
     unsafe {
         registration.set_treat_as_secure(true);
         registration.set_has_authority_component(true);
+        registration.set_allowed_origins(vec![ALLOWED_ORIGIN.to_string()]);
         options.set_scheme_registrations(vec![Some(registration.into())]);
         // A diagnostic build turns off the native window occlusion of Chromium, which no call can turn off for the regions of one
         // window, so the document of a region of a covered window stays visible (docs/spec/native-surfaces.md#document-regions-on-windows,
@@ -144,12 +152,74 @@ pub(super) fn response_headers(kind: &str, length: u64) -> String {
     format!("Content-Type: {kind}\r\nContent-Length: {length}")
 }
 
+/// The path `/<path>` of `soksak://core/<path>` without its query and fragment, which a view of the plugin view asks of the core root;
+/// none for a region that is not a view (view none or empty) and for another address.
+pub(super) fn core_path(view: Option<&str>, url: &str) -> Option<String> {
+    if view.is_none_or(str::is_empty) {
+        return None;
+    }
+    let (scheme, rest) = url.split_once("://")?;
+    if !scheme.eq_ignore_ascii_case(SCHEME) {
+        return None;
+    }
+    let rest = rest.split(['?', '#']).next().unwrap_or_default();
+    let (host, path) = rest.split_once('/')?;
+    if host != CORE || path.is_empty() {
+        return None;
+    }
+    Some(format!("/{path}"))
+}
+
+/// The headers of a core root file served to a view of plugin: its type and length, and the origin of the plugin.
+pub(super) fn core_headers(kind: &str, length: u64, plugin: &str) -> String {
+    format!(
+        "{}\r\nAccess-Control-Allow-Origin: {SCHEME}://{plugin}",
+        response_headers(kind, length)
+    )
+}
+
+/// The response of a view of plugin to the core root path: the file of the resolver in a memory stream, none when the resolver is not
+/// set or does not serve the path.
+fn answer_core(
+    environment: &ICoreWebView2Environment,
+    plugin: &str,
+    path: &str,
+) -> ::windows::core::Result<Option<ICoreWebView2WebResourceResponse>> {
+    let Some(resolve) = CORE_ROOT.get() else {
+        log_error(
+            "core root",
+            "a view requested the core root before the resolver was set",
+        );
+        return Ok(None);
+    };
+    let Some(file) = resolve(plugin, path) else {
+        return Ok(None);
+    };
+    let stream = unsafe { SHCreateMemStream(Some(file.data.as_slice())) };
+    let headers = core_headers(file.content_type, file.data.len() as u64, plugin);
+    unsafe {
+        environment.CreateWebResourceResponse(
+            stream.as_ref(),
+            200,
+            w!("OK"),
+            &HSTRING::from(headers),
+        )
+    }
+    .map(Some)
+}
+
 /// The response of region to url: the file of its plugin as a stream of the file, or 404 with an error record.
 fn answer(
     environment: &ICoreWebView2Environment,
     region: &Region,
     url: &str,
 ) -> ::windows::core::Result<ICoreWebView2WebResourceResponse> {
+    let view = region.view.then_some(region.plugin.as_str());
+    if let Some(path) = core_path(view, url)
+        && let Some(response) = answer_core(environment, &region.plugin, &path)?
+    {
+        return Ok(response);
+    }
     let opened = plugin_file(&region.folder, &region.plugin, url).and_then(|file| {
         let facts = std::fs::metadata(&file)
             .ok()

@@ -67,7 +67,7 @@ const CLASS: PCWSTR = w!("soksak-document");
 /// One document region: its controller once it arrived, the address, the zoom factor and the color scheme that it applies when the
 /// controller arrives, whether its background is enabled with the count of its stills, which drops a still that a later one replaced,
 /// whether a still covers it, its state and the receiver of its state, the plugin of its surface with its installed folder, which the
-/// soksak scheme serves, whether the world of its script exists (it loads nothing before), the channel of that script with the context of
+/// soksak scheme serves, whether it is a view, to which the scheme also serves the core root, whether the world of its script exists (it loads nothing before), the channel of that script with the context of
 /// its world, the receivers of the channel, and its binary store, which goes with the region.
 struct Region {
     controller: RefCell<Option<ICoreWebView2Controller>>,
@@ -81,6 +81,7 @@ struct Region {
     changed: Rc<dyn Fn(String)>,
     plugin: String,
     folder: String,
+    view: bool,
     opened: Cell<bool>,
     channel: RefCell<channel::Channel>,
     world: RefCell<channel::WorldContext>,
@@ -579,6 +580,7 @@ pub fn create_document(
                 changed: changed.into(),
                 plugin: options.plugin.to_string(),
                 folder: options.folder.to_string(),
+                view: options.channel.is_some(),
                 opened: Cell::default(),
                 channel: RefCell::default(),
                 world: RefCell::default(),
