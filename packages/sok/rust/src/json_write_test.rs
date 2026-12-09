@@ -1,8 +1,9 @@
 use std::collections::BTreeMap;
 
-use serde::Serialize;
+use serde::de::IntoDeserializer;
+use serde::{Deserialize, Serialize};
 
-use super::{json_number, json_value, write_json, write_json_string};
+use super::{Finite, json_number, json_value, write_json, write_json_string};
 
 #[derive(Serialize)]
 struct Rect {
@@ -85,4 +86,43 @@ fn a_json_number_refuses_a_number_json_cannot_carry_with_its_path() {
     );
     assert_eq!(json_number("x", 1.5f32), Ok(serde_json::json!(1.5)));
     assert_eq!(json_number("x", 2.0), Ok(serde_json::json!(2.0)));
+}
+
+#[test]
+fn a_finite_number_refuses_a_number_json_cannot_carry_with_its_path() {
+    assert_eq!(
+        Finite::at("window.width", f64::NAN),
+        Err("window.width is NaN, which JSON cannot carry".to_string())
+    );
+    assert_eq!(
+        Finite::at("scale", f32::INFINITY),
+        Err("scale is Infinity, which JSON cannot carry".to_string())
+    );
+    assert_eq!(
+        Finite::try_from(f64::NEG_INFINITY),
+        Err("the value is -Infinity, which JSON cannot carry".to_string())
+    );
+    assert_eq!(Finite::try_from(1.5f32).map(f64::from), Ok(1.5));
+    assert_eq!(Finite::at("x", 2.0).map(Finite::get), Ok(2.0));
+}
+
+#[test]
+fn a_json_member_of_a_finite_number_is_its_number() {
+    let width = Finite::at("width", 12.5f32).unwrap();
+    assert_eq!(
+        serde_json::json!({"width": width}),
+        serde_json::json!({"width": 12.5})
+    );
+    assert_eq!(write_json_string(&width), Ok("12.5".to_string()));
+}
+
+#[test]
+fn a_finite_number_read_from_configuration_refuses_a_number_json_cannot_carry() {
+    let read: Result<Finite, _> = serde_json::from_str("3.25");
+    assert_eq!(read.map(Finite::get).ok(), Some(3.25));
+    let refused = Finite::deserialize(f64::NAN.into_deserializer());
+    assert_eq!(
+        refused.map_err(|error: serde::de::value::Error| error.to_string()),
+        Err("the value is NaN, which JSON cannot carry".to_string())
+    );
 }
