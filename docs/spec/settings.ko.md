@@ -892,7 +892,7 @@ view component kit의 글꼴 `--ui-font`와 `--ui-mono-font`는 theme token이 �
 | `held` | `pluginsState`의 `held` 목록. 상태를 읽기 전이거나 host가 없으면 `[]` |
 | `outdated` | 오래된 사이드카를 `{sidecar, running, installed, sessions, surfaces}`로 사이드카 순서대로. host가 없으면 `[]`([영구 서비스](persistent-services.ko.md#updates)) |
 
-`core.settings`는 `values`에 `sets`, `links`, 배치 값을 포함한 모든 적용 값을, `common`에 모든 키의 전역 값을 보고한다. 전역 값은 저장된 전역 값이며, 전역 설정이 저장하지 않으면 기본값이다. 선택된 프로젝트가 덮어쓴 키는 `values`에 프로젝트 값을, `common`에 전역 값을 가진다. `core.themes`는 테마 카탈로그를 순서대로 보고한다. 각 테마의 `name`, `shape` 값, `dark`와 `light` 모드의 색 토큰이다.
+`core.settings`는 `values`에 `sets`, `links`, 배치 값을 포함한 모든 적용 값을, `common`에 모든 키의 전역 값을 보고한다. 전역 값은 저장된 전역 값이며, 전역 설정이 저장하지 않으면 기본값이다. 선택된 프로젝트가 덮어쓴 키는 `values`에 프로젝트 값을, `common`에 전역 값을 가진다. 값이 없는 plugin 설정([plugin categories](plugins.ko.md#plugin-categories))은 `values`에 member가 없다. 저장된 값이 없고 category의 plugin이 정확히 하나가 아니거나, 값이 category의 load되고 켜진 plugin을 가리키지 않는 경우다. `common`은 전역 설정이 그 키를 저장하는 동안 load가 유지하는 저장된 전역 값을 담고, 저장하지 않으면 그 키의 member가 없다. 그런 설정에는 기본값이 없기 때문이다. `core.themes`는 테마 카탈로그를 순서대로 보고한다. 각 테마의 `name`, `shape` 값, `dark`와 `light` 모드의 색 토큰이다.
 
 `core.setup`은 `{parts, running}`을 보고한다. `parts`는 마지막 읽기나 작업의 part를 `setupState()`가 반환한 대로 담으며, 첫 읽기 전에는 `[]`다. `running`은 현재 작업의 종류 목록 또는 `null`이다.
 
