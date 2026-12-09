@@ -35,7 +35,7 @@ func TestAViewRunsACommandOfADependencyUnderItsOwner(t *testing.T) {
 	for _, step := range []struct{ name, message string }{
 		{"boxprobe.open", "owner boxprobe has not registered command boxprobe.open"},
 		{"boxprobe.other", "view call boxprobe.other is not a declared command"},
-		{"sidecarprobe.open", "command sidecarprobe.open belongs to sidecarprobe, not textprobe"},
+		{"sidecarprobe.open", "view call sidecarprobe.open is not routed"},
 	} {
 		reply := viewCall(t, r.f, r.stored, surface, step.name, map[string]any{})
 		if failure, _ := reply["error"].(map[string]any); failure == nil || failure["message"] != step.message {
@@ -66,7 +66,7 @@ func TestAViewUsesThePluginThatACategorySettingOfItsPluginNames(t *testing.T) {
 		{"runtime.status.watch", "boxprobe.other", "view call runtime.status.watch boxprobe.other is not a declared status"},
 		{"boxprobe.open", "", "owner boxprobe has not registered command boxprobe.open"},
 		{"boxprobe.other", "", "view call boxprobe.other is not a declared command"},
-		{"sidecarprobe.open", "", "command sidecarprobe.open belongs to sidecarprobe, not textprobe"},
+		{"sidecarprobe.open", "", "view call sidecarprobe.open is not routed"},
 	} {
 		params := map[string]any{}
 		if step.name != "" {

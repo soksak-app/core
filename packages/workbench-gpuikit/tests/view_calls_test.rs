@@ -78,28 +78,26 @@ fn a_core_command_runs_and_the_calls_that_no_host_serves_are_refused() {
         route("runtime.log.levels"),
         Route::Refused("view call runtime.log.levels is not served".to_string())
     );
-    assert_eq!(route("runtime.data.get"), Route::Data);
-    assert_eq!(route("runtime.data.replace"), Route::Data);
-    assert_eq!(route("runtime.data.on"), Route::DataOn);
-    assert_eq!(route("runtime.native.call"), Route::Native);
-    assert_eq!(route("runtime.native.on"), Route::NativeOn);
-    assert_eq!(route("runtime.status.watch"), Route::StatusWatch);
-    assert_eq!(route("runtime.status.unwatch"), Route::StatusUnwatch);
-    for command in [
-        "tab.state.read",
-        "tab.state.write",
-        "overlay.state.read",
-        "overlay.state.write",
-    ] {
-        assert_eq!(route(command), Route::State, "{command}");
-    }
+    assert_eq!(route("runtime.data.get"), Route::RuntimeDataGet);
+    assert_eq!(route("runtime.data.replace"), Route::RuntimeDataReplace);
+    assert_eq!(route("runtime.data.on"), Route::RuntimeDataOn);
+    assert_eq!(route("runtime.native.call"), Route::RuntimeNativeCall);
+    assert_eq!(route("runtime.native.on"), Route::RuntimeNativeOn);
+    assert_eq!(route("runtime.status.watch"), Route::RuntimeStatusWatch);
+    assert_eq!(route("runtime.status.unwatch"), Route::RuntimeStatusUnwatch);
+    assert_eq!(route("tab.state.read"), Route::TabStateRead);
+    assert_eq!(route("tab.state.write"), Route::TabStateWrite);
+    assert_eq!(route("overlay.state.read"), Route::OverlayStateRead);
+    assert_eq!(route("overlay.state.write"), Route::OverlayStateWrite);
     assert_eq!(route("surface.menu"), Route::SurfaceMenu);
-    assert_eq!(
-        route("runtime.dialog.open"),
-        Route::Refused(
-            "view call runtime.dialog.open is not implemented in the gpuikit workbench".to_string()
-        )
-    );
+    // A row without a handler and a call that no row names are refused with the one text of an unrouted call.
+    for command in ["runtime.dialog.open", "probe.unrouted"] {
+        assert_eq!(
+            route(command),
+            Route::Refused(format!("view call {command} is not routed")),
+            "{command}"
+        );
+    }
 }
 
 /// `surface.menu` takes the point of a right click as two finite numbers `{x, y}`

@@ -511,7 +511,7 @@ test("a command of another plugin is refused and runs nothing", { timeout: 5000 
   const h = await mountView("other-plugin-command");
   const from = wire.calls.length;
   // other.run {}
-  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "other.run", params: {} } })).error.message, /belongs to other, not probe/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "other.run", params: {} } })).error.message, /^view call other\.run is not routed$/);
   assert.deepEqual(h.after(from), []);
   await h.close();
 });
@@ -819,7 +819,7 @@ test("runtime.log writer batches are not handled by the workbench view-call rela
   const h = await mountView("log-batch");
   const from = wire.calls.length;
   // runtime.log {action: "batch", events: []}
-  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.log", params: { action: "batch", events: [] } } })).error.message, "view call runtime.log is not served");
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.log", params: { action: "batch", events: [] } } })).error.message, "view call runtime.log is not routed");
   assert.deepEqual(h.after(from), []);
   await h.close();
 });
@@ -838,7 +838,7 @@ test("the workbench does not accept the earlier single-record runtime.log payloa
   const h = await mountView("log-single");
   const from = wire.calls.length;
   // runtime.log {level: "info", event: "saved", fields: {}}
-  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.log", params: { level: "info", event: "saved", fields: {} } } })).error.message, "view call runtime.log is not served");
+  assert.equal((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.log", params: { level: "info", event: "saved", fields: {} } } })).error.message, "view call runtime.log is not routed");
   assert.deepEqual(h.after(from), []);
   await h.close();
 });
@@ -953,7 +953,7 @@ test("runtime.shortcuts.missing and runtime.shortcuts.run are not served and wri
   const before = ran.core.length;
   // runtime.shortcuts.missing and runtime.shortcuts.run, each with {key: "cmd+j"}
   for (const command of ["runtime.shortcuts.missing", "runtime.shortcuts.run"]) {
-    assert.match((await h.call(notices814[next814++])).error.message, new RegExp(`view call ${command.replace(/\./g, "\\.")} is not served`));
+    assert.match((await h.call(notices814[next814++])).error.message, new RegExp(`view call ${command.replace(/\./g, "\\.")} is not routed`));
   }
   await flushEvents();
   assert.deepEqual(wire.calls.slice(from).filter(({ name, payload }) => name === "log" && payload.events.some(({ event }) => event === "workbench.input.shortcut.failed")), []);
@@ -1085,7 +1085,7 @@ test("a runtime or tab entry that the route does not serve is refused as not ser
   const h = await mountView("entry-not-served");
   const from = wire.calls.length;
   // runtime.unknown.run {}
-  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.unknown.run", params: {} } })).error.message, /runtime.unknown.run is not served/);
+  assert.match((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.unknown.run", params: {} } })).error.message, /runtime.unknown.run is not routed/);
   assert.deepEqual(h.after(from), []);
   await h.close();
 });

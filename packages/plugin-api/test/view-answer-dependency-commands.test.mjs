@@ -36,7 +36,7 @@ test("a name of a dependency that the dependency does not declare as a command i
 test("a command of a plugin that is not a dependency keeps the refusal of another owner and runs nothing", async () => {
   const runs = [];
   await assert.rejects(answerViewCall({ id: 3, command: "terminal.open", params: null }, launcherView(runs)),
-    /^Error: command terminal\.open belongs to terminal, not launcher$/);
+    /^Error: view call terminal\.open is not routed$/);
   assert.deepEqual(runs, []);
 });
 

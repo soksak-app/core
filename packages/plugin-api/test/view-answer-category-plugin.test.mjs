@@ -48,9 +48,9 @@ test("a name of the named plugin that it does not declare as a command is refuse
 test("a command of a plugin of the category that the setting does not name keeps the refusal of another owner", async () => {
   const runs = [];
   await assert.rejects(answerViewCall({ id: 3, command: "terminal.action.set", params: {} }, agentsView(runs, "term-other")),
-    /^Error: command terminal\.action\.set belongs to terminal, not agents$/);
+    /^Error: view call terminal\.action\.set is not routed$/);
   await assert.rejects(answerViewCall({ id: 4, command: "terminal.action.set", params: {} }, agentsView(runs, undefined)),
-    /^Error: command terminal\.action\.set belongs to terminal, not agents$/);
+    /^Error: view call terminal\.action\.set is not routed$/);
   assert.deepEqual(runs, []);
 });
 
@@ -83,7 +83,7 @@ test("the view test host reaches the plugin that a chosen fixture names while th
       /^Error: view call terminal\.close is not a declared command$/);
     host.change.settings({ terminalPlugin: "term-other" });
     await assert.rejects(answerViewCall({ id: 12, command: "terminal.action.set", params: { session: "s1" } }, host.options),
-      /^Error: command terminal\.action\.set belongs to terminal, not agents$/);
+      /^Error: view call terminal\.action\.set is not routed$/);
   } finally {
     host.close();
   }
