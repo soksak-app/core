@@ -92,7 +92,7 @@ const checks = {
 // The limits that the host libraries hold and the page does not: the URL that the host opens and the URL of a deep link; and the head
 // title of a core page, which the manifest reader of the SDK checks with its core option (packages/plugin-api/test/core-declarations.test.mjs);
 // and the description of the agent skill and a description of a registry index, which sok checks (packages/sok/go/src/text_lengths_test.go); and the label of a tab state entry, which the host stores.
-const HOST_LIMITS = ["url.link", "url.deep-link", "settings.page.title", "skill.description", "registry.description",
+const HOST_LIMITS = ["notifications.request.title", "notifications.request.body", "url.link", "url.deep-link", "settings.page.title", "skill.description", "registry.description",
   "tab.state.label"];
 
 test("each limit of a tab report and of a notice counts Unicode scalar values", () => {

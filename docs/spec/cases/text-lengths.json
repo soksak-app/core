@@ -25,7 +25,9 @@
     {"name": "skill.description", "min": 0, "max": 1024},
     {"name": "registry.description", "min": 1, "max": 200},
     {"name": "program.app", "min": 1, "max": 64},
-    {"name": "tab.state.label", "min": 1, "max": 256}
+    {"name": "tab.state.label", "min": 1, "max": 256},
+    {"name": "notifications.request.title", "min": 1, "max": 256},
+    {"name": "notifications.request.body", "min": 1, "max": 1024}
   ],
   "refusals": [
     {"prefix": "저장하지 못했습니다 · save: ", "count": 1100, "keep": 1004},

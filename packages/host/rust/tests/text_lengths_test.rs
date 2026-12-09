@@ -7,6 +7,7 @@
 use serde_json::{Value, json};
 use soksak_host::{
     deep_link::parse_deep_link, link::validate_link, sidecar_grant::check_grant_value_length,
+    notifications::{NotificationRequest, validate_notification},
     workspace::check_tab_state_entry,
 };
 
@@ -24,7 +25,7 @@ fn each_url_limit_of_the_host_counts_unicode_scalar_values() {
     let cases: Value =
         serde_json::from_str(&std::fs::read_to_string(path).expect("read text-lengths.json"))
             .expect("text-lengths.json is JSON");
-    let checks: [(&str, Check); 4] = [
+    let checks: [(&str, Check); 6] = [
         ("url.link", |text| validate_link(text).is_ok()),
         ("url.deep-link", |text| parse_deep_link(text).is_ok()),
         ("settings.value.folder", |text| {
@@ -33,6 +34,14 @@ fn each_url_limit_of_the_host_counts_unicode_scalar_values() {
         ("tab.state.label", |text| {
             let entry = json!({"kept": true, "label": text});
             check_tab_state_entry("tab-1", entry.as_object().expect("an object")).is_ok()
+        }),
+        ("notifications.request.title", |text| {
+            let notice = NotificationRequest { surface: "tab-1".into(), title: text.into(), body: "body".into() };
+            validate_notification(&notice, false).is_ok()
+        }),
+        ("notifications.request.body", |text| {
+            let notice = NotificationRequest { surface: "tab-1".into(), title: "title".into(), body: text.into() };
+            validate_notification(&notice, false).is_ok()
         }),
     ];
     // default: the case names its character.
