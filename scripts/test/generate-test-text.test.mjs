@@ -1,0 +1,54 @@
+// The text of a generated text part is read in the tests of gpuikit the same way for every part (F1987-7.02,
+// docs/spec/host-parity.md#components-from-one-spec): render draws the part through drawn and records the text of the part with the
+// test_text of gpui-base, which a build without test-support leaves out, so no caller attaches the text by hand.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import * as generator from "../generate-components.mjs";
+
+const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
+const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
+const rust = generator.TARGETS.find((entry) => entry.target === "gpuikit").write;
+
+/** A text of the family status of no element name, in fg3 at the caption step. */
+const sampleNote = {
+  name: "sampleNote",
+  family: "status",
+  summary: "a sample note",
+  element: null,
+  role: null,
+  params: [{ name: "text", kind: "text" }],
+  parts: { kind: "text", text: "text" },
+  look: { scale: "text-caption-at-base", color: "fg3" },
+  states: [],
+  behaviors: [],
+  targets: { page: { class: "sample-note" } },
+};
+
+test("a generated text part of gpuikit renders through drawn and records its text with test_text", () => {
+  const [component] = generator.readSpec({ components: [sampleNote] }, DECLARATION);
+  const written = rust(component);
+  assert.match(written, /impl SampleNote \{\n {4}fn drawn\(self, _: &mut Window, _: &mut App\) -> impl IntoElement \{/);
+  assert.ok(written.endsWith([
+    "impl RenderOnce for SampleNote {",
+    "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    "        let shown = self.text.clone();",
+    "        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)",
+    "    }",
+    "}",
+  ].join("\n")), written);
+});
+
+test("every text part of the spec records the text it shows, and no other part kind does", () => {
+  for (const component of generator.repositorySpec()) {
+    const written = rust(component);
+    const text = ["text", "button"].includes(component.parts.kind) && component.parts.icon === undefined ? component.parts.text : undefined;
+    if (text === undefined) {
+      assert.doesNotMatch(written, /TestTextExt/, component.name);
+      continue;
+    }
+    assert.match(written, new RegExp(`let shown = self\\.${text}\\.clone\\(\\);\\n {8}gpui_kit::base::TestTextExt::test_text\\(self\\.drawn\\(window, cx\\), shown\\)`), component.name);
+  }
+});
