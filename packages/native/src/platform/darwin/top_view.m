@@ -122,7 +122,7 @@ static NSView *topHitTest(NSView *self, SEL selector, NSPoint point) {
 
 // The class of view whose hit test is topHitTest (overridingClassOf).
 static Class topClassOf(NSView *view, BOOL *fresh) {
-    static const Override overrides[] = { { @selector(hitTest:), (IMP)topHitTest } };
+    const Override overrides[] = { { @selector(hitTest:), (IMP)topHitTest } };
     return overridingClassOf(view, "SPTopView", overrides, 1, fresh);
 }
 
@@ -177,7 +177,7 @@ static NSPoint ownMouseLocation(NSWindow *self, SEL selector) {
 
 // The class of own, the window of the layer, that states the window of its adopted view (overridingClassOf).
 static Class ownClassOf(NSWindow *own, BOOL *fresh) {
-    static const Override overrides[] = {
+    const Override overrides[] = {
         { @selector(occlusionState), (IMP)ownOcclusionState },
         { @selector(contentView), (IMP)ownContentView },
         { @selector(screen), (IMP)ownScreen },
