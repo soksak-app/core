@@ -397,10 +397,13 @@ pub fn tab_params(params: &Value) -> Result<&Value, String> {
 impl Model {
     /// replace_tab_params runs the call `tab.params` of the view of the tab surface: it checks params as the open of a tab checks
     /// them and stores them with the tab in the shown layout, removes them for null, and changes nothing for params equal to the
-    /// stored ones ([tab parameters](../../../docs/spec/plugins.md#pluginjson)). A tab that the shown layout of the window does not
-    /// hold is refused.
+    /// stored ones ([tab parameters](../../../docs/spec/plugins.md#pluginjson)). A section or a dialog, whose surface id holds a `/`,
+    /// which no tab id holds, has no tab and is refused, and so is a tab that the shown layout of the window does not hold.
     pub fn replace_tab_params(&mut self, surface: &str, params: &Value) -> Result<(), String> {
         let params = tab_params(params)?;
+        if surface.contains('/') {
+            return Err("view call tab.params is served to a tab only".to_string());
+        }
         let window = self.window.clone();
         let missing = || format!("tab {surface} is not in the layout of window {window}");
         let shown = self.shown.clone().ok_or_else(missing)?;

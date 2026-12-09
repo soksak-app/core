@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-1-5: gpuikit workbench는 section이나 dialog의 view call `tab.params`를 page와 mygo처럼 `view call tab.params is served to a tab only`로 거부한다.
 - F2059: gpuikit workbench는 set을 보이지 않는 창 sidebar의 머리 아래 set 자리를 page와 mygo처럼 보고한다.
 - F2054: card의 변은 어떤 순서로 보였든 워크벤치 순서에서 위, 아래, 왼쪽, 오른쪽으로 놓인다. page, mygo, gpuikit에서 그 element와 `core.sidebars`의 항목이 그렇다.
 - F1798-1-5: gpuikit workbench는 창 sidebar와 card의 각 변의 section을 set component 하나로 그리고, 보이는 각 section 본문을 그 section surface의 자리로 두며, 다른 section의 자리는 숨겨 두고, `core.sidebars`를 보고하며, space가 간직하는 `core.sidebar.section.select`를 실행한다.
