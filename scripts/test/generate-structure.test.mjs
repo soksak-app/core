@@ -614,6 +614,10 @@ test("the reader takes a field of a text value, a type, a placeholder, the role 
   refused(field({ look: { ...field().look, background: "nope" } }), /the look background color nope is no color parameter and no theme token/);
   refused(field({ modifiers: [{ modifier: "invalid", look: { size: "size-small" } }] }), /the modifier invalid draws only color, weight, background and border on a field/);
   refused(field({ modifiers: [{ modifier: "invalid", look: { border: "no" }, hover: { border: "no" } }] }), /the modifier invalid draws a hover only on a button part/);
+  // The text of a field is drawn by the editor of its input, which no hover of gpuikit reaches, so a hover of a field draws its box only.
+  for (const look of [{ color: "fg" }, { weight: "weight-strong" }, { underline: true }]) {
+    refused(field({ states: [{ state: "hover", look }, { state: "disabled", look: { color: "muted" } }] }), /the hover of a field draws only background and border/);
+  }
 });
 
 test("the page draws a field as an input of its type with its placeholder, its marks and its value", () => {
