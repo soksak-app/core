@@ -3,7 +3,7 @@
 // and open() tells whether the window has a settings tab. Each is injected so that the chip depends on no module that does not yet export it.
 import { bind } from "./commands.js";
 import { chromeSettingsChipCloseElement, chromeSettingsChipElement, chromeSettingsChipOpenElement, closedHintElement } from "./components-shell.js";
-import { closedHintContent } from "./settings-components.js";
+import { closedHintOpen } from "./settings-components.js";
 
 /**
  * The value of body[data-screen]: the settings tab is a tab of the work screen, so while it is in front on the project home, the
@@ -36,10 +36,10 @@ export function createSettingsChip(root, container, { mount, front, open, hint =
   let opened = false;
   let closed = false;
   if (hint) {
-    closedHintElement(hint);
-    const hintContent = closedHintContent();
-    hint.replaceChildren(...hintContent);
-    bind(hintContent[1], "core.settings.open", {});
+    const reopen = closedHintOpen();
+    hint.replaceChildren();
+    closedHintElement(hint, { text: "설정이 닫혀 있다", children: [reopen] });
+    bind(reopen, "core.settings.open", {});
   }
   /** Draws the chip for the current state. The content is mounted once, the first time the settings tab is in front. work tells whether the work screen is in front, where the hint shows. */
   function draw(work = false) {

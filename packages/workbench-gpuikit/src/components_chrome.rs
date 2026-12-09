@@ -1851,18 +1851,23 @@ impl RenderOnce for PickerItem {
 // generated:end pickerItem
 // generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
-/// ClosedHint is the box of the closed settings hint at the bottom right of the work screen: its text and its reopen button: a row of no
-/// element name. Its children are its items.
+/// ClosedHint is the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work
+/// screen: its text and its reopen button: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct ClosedHint {
+    text: SharedString,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl ClosedHint {
-    /// new returns the box of the closed settings hint at the bottom right of the work screen: its text and its reopen button.
-    pub fn new(look: FrameLook) -> Self {
+    /// LEVEL is the level of LAYERS of the part: its holder adds the siblings in the order of their LEVEL.
+    pub const LEVEL: u8 = 3;
+
+    /// new returns the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work screen: its text and its reopen button.
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
         Self {
+            text: text.into(),
             look: look.unframed(),
             children: Vec::new(),
         }
@@ -1901,6 +1906,9 @@ impl RenderOnce for ClosedHint {
             .border_l(p.bw)
             .border_color(p.line2)
             .rounded(self.look.step("r-1"))
+            .absolute()
+            .bottom(self.look.step("u-8"))
+            .right(self.look.step("u-8"))
             .shadow(vec![gpui_kit::BoxShadow {
                 color: gpui_kit::black().opacity(d.number("closed-hint-shadow-opacity")),
                 offset: gpui_kit::point(gpui_kit::px(0.), self.look.length("closed-hint-shadow-y")),
@@ -1908,6 +1916,14 @@ impl RenderOnce for ClosedHint {
                 spread_radius: gpui_kit::px(0.),
                 inset: false,
             }])
+            .child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(declarations().length("set-text-sm"))
+                    .text_color(self.look.palette.fg2)
+                    .child(self.text.clone()),
+            )
             .children(self.children)
     }
 }

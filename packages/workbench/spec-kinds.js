@@ -136,7 +136,7 @@ export const generatedSpecKinds = () => ({
   "pickerHead": (doc, n, children, ctx) => pickerHeadElement(doc, { text: specText(n, "text") }),
   "pickerGroup": (doc, n, children, ctx) => specParent(pickerGroupElement(specRoot(doc, n), { depth: specDepth(n, "depth") }), children),
   "pickerItem": (doc, n, children, ctx) => pickerItemElement(doc, { name: n.expose, key: n.item, label: specText(n, "label"), icon: specText(n, "icon"), bounds: specTextOr(n, "bounds", "0 0 16 16"), mark: specText(n, "mark"), depth: specDepth(n, "depth"), active: specFlag(n, "active"), highlighted: specFlag(n, "highlighted"), grouped: specFlag(n, "grouped") }),
-  "closedHint": (doc, n, children, ctx) => specParent(closedHintElement(specRoot(doc, n)), children),
+  "closedHint": (doc, n, children, ctx) => specParent(closedHintElement(specRoot(doc, n), { text: specText(n, "text"), children: specSlot(doc, children) }), children),
   "noticeHeading": (doc, n, children, ctx) => noticeHeadingElement(doc, { name: specOwn(n), text: specText(n, "text") }),
   "noticeGroupName": (doc, n, children, ctx) => noticeGroupNameElement(doc, { name: specOwn(n), text: specText(n, "text") }),
   "noticeEntryTitle": (doc, n, children, ctx) => noticeEntryTitleElement(doc, { name: specOwn(n), text: specText(n, "text") }),

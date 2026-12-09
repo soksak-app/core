@@ -2176,21 +2176,16 @@ func (s *Shell) drawSettingsFoot(c *ui.Context, pane settingsPane) {
 	})
 }
 
-// drawClosedHint draws the hint at the bottom right of the work screen: the text of the closed settings tab and the button that
-// opens it (docs/spec/settings.md#opening-and-closing). The box is the generated closedHint of the spec, which this places u-8 from the
-// right and above the status bar, so the status line keeps its own content.
+// drawClosedHint places the hint of the closed settings tab (docs/spec/settings.md#opening-and-closing): the generated closedHint of the
+// spec with its text and the primary sm reopen Button, in a holder of no size at the bottom right of the work screen above the status
+// bar, so the spec places the hint u-8 from the right and the bottom of the work screen.
 func (s *Shell) drawClosedHint(c *ui.Context) {
-	metric := func(name string) float32 { return float32(s.options.Declared.ChromeNumber(name, "px")) }
-	edge := s.step("u-8")
-	hint := s.closedHint(c, func() {
-		// The hint sets no font of its own on the page, so its text has the UI font of the page.
-		ui.Text(c, "설정이 닫혀 있다").SingleLine().Font(s.settingsFont()).FontSize(metric("set-text-sm")).TextColor(s.palette.Fg2)
-		// The open button is the primary Button of the component set at the size sm with the settings icon, as the page draws it
-		// (button({variant: "primary", size: "sm", icon: "settings"})).
-		s.settingsButton(c, &SettingsControl{Name: "core.settings-tab.reopen", Label: "설정 열기", Icon: "settings", Primary: true, small: true,
-			Command: &ControlCommand{Name: "core.settings.open"}})
+	ui.Box(c).Absolute().Right(0).Bottom(s.statusBarHeight()).Size(0, 0).Children(func() {
+		s.closedHint(c, "설정이 닫혀 있다", func() {
+			s.settingsButton(c, &SettingsControl{Name: "core.settings-tab.reopen", Label: "설정 열기", Icon: "settings", Primary: true, small: true,
+				Command: &ControlCommand{Name: "core.settings.open"}})
+		})
 	})
-	hint.Absolute().Right(edge).Bottom(edge + s.statusBarHeight())
 }
 
 // drawStatusList draws a Status as the wide row of the design: its label area over the list (.set-status), a box of the rule border and

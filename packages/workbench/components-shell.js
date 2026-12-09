@@ -81,7 +81,7 @@ export function workArea(doc = document) {
   const settingsTab = part("section", "settingsTab", "settings-tab", { "aria-label": "설정" }, doc);
   settingsTab.hidden = true;
   const work = part("div", "work", "work", {}, doc);
-  const hint = closedHintElement(part("div", "closedHint", null, {}, doc));
+  const hint = part("div", "closedHint", null, {}, doc);
   hint.hidden = true;
   const stage = planeStageElement(part("main", null, null, {}, doc));
   stage.append(part("div", "sidebarEdges", "sidebar-edges", {}, doc), plane(doc));
@@ -211,9 +211,14 @@ export function pickerItemElement(doc, { name, key = "", label, icon, bounds = "
 }
 // generated:end pickerItem
 // generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
-/** Sets the class of root to the box of the closed settings hint at the bottom right of the work screen: its text and its reopen button and returns root. */
-export function closedHintElement(root) {
+/** Sets the class of root to the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work screen: its text and its reopen button and returns root. */
+export function closedHintElement(root, { text, children = [] } = {}) {
   root.className = "closed-hint";
+  const doc = root.ownerDocument;
+  const textEl = doc.createElement("span");
+  textEl.className = "closed-hint__text";
+  textEl.textContent = text;
+  root.append(textEl, ...children);
   return root;
 }
 // generated:end closedHint

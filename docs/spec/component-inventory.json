@@ -5182,21 +5182,9 @@
         {
           "file": "packages/workbench/components-shell.js",
           "symbol": "closedHintElement"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "closedHintContent"
         }
       ],
       "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawClosedHint"
-        },
-        {
-          "file": "packages/workbench-mygo/src/closed_hint.go",
-          "symbol": "drawClosedSettingsHint"
-        },
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
           "symbol": "closedHint"
