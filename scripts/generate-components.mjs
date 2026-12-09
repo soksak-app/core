@@ -599,6 +599,12 @@ export function readSpec(spec, declaration) {
         if (value.padX !== undefined) refuse(name, `${where} has both padding and padX`);
       }
       for (const key of WIDTH_KEYS) {
+        // A ratio width is a declared ratio of the scale times the width of the holder (F1987-6.85).
+        if (value[key] !== null && typeof value[key] === "object") {
+          onlyKeys(name, `${where} ${key}`, value[key], ["ratio"]);
+          if (!(steps.has(value[key].ratio) && value[key].ratio.startsWith("ratio-"))) refuse(name, `${where} ${key} ratio ${value[key].ratio} is no ratio of the scale`);
+          continue;
+        }
         // The minWidth of a box of a text may be a chrome metric, as the count badge of the bell is at least as wide as high (F1987-6.23).
         const boxMetric = key === "minWidth" && value.fill !== undefined && typeof value[key] === "string" && Object.hasOwn(chrome, value[key]);
         if (value[key] !== undefined && !boxMetric && !(typeof value[key] === "string" && steps.has(value[key]) && value[key].startsWith("w-"))) {
@@ -1861,7 +1867,11 @@ function pageStructure(look) {
     const start = paddingSides(look.padding)[3];
     out.push(`padding-inline-start:calc(${start === "u-0" ? "" : `var(--${start}) + `}var(--depth) * var(--${look.indent}))`);
   }
-  for (const key of WIDTH_KEYS) if (look[key] !== undefined) out.push(`${key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}:var(--${look[key]})`);
+  for (const key of WIDTH_KEYS) {
+    if (look[key] === undefined) continue;
+    const value = typeof look[key] === "object" ? `calc(var(--${look[key].ratio}) * 100%)` : `var(--${look[key]})`;
+    out.push(`${key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}:${value}`);
+  }
   if (look.alignSelf !== undefined) out.push(`align-self:${SELF_ALIGNS[look.alignSelf].page}`);
   return out;
 }
@@ -2365,9 +2375,13 @@ function goStructure(look, frame = false, depth = "depth") {
   if (look.indent !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}float32(${depth})*${goLength(look.indent, frame)}`;
   if (look.padding !== undefined && look.fill === undefined) chain += `.Padding(${sides.join(", ")})`;
   // The widths of a box are those of the box, which the method draws around the text.
-  if (look.fill === undefined) for (const key of WIDTH_KEYS) if (look[key] !== undefined) chain += `.${key[0].toUpperCase()}${key.slice(1)}(${goLength(look[key], frame)})`;
+  if (look.fill === undefined) for (const key of WIDTH_KEYS) if (look[key] !== undefined) chain += goWidth(key, look[key], frame);
   return chain;
 }
+
+/** The call of a width field of a look in mygo: a length, or the percent of a ratio of the scale of the width of the holder (F1987-6.85). */
+const goWidth = (key, value, frame) => (typeof value === "object" ? `.${key[0].toUpperCase()}${key.slice(1)}Percent(100 * s.step(${JSON.stringify(value.ratio)}))`
+  : `.${key[0].toUpperCase()}${key.slice(1)}(${goLength(value, frame)})`);
 
 /** The call of the self alignment of a look in mygo, on the outer element of a text or a row (F1987-6.83). */
 const goSelf = (look) => (look.alignSelf === undefined ? "" : `.AlignSelf(ui.${SELF_ALIGNS[look.alignSelf].mygo})`);
@@ -3078,7 +3092,7 @@ function goTextMethod(component) {
       lines.push(`\tpad := [4]float32{${paddingSides(look.padding).map((side) => (side === "u-0" ? "0" : goLength(side, frame))).join(", ")}}`);
       const shrink = look.wrap === "none" ? ".Shrink(0)" : "";
       const sized = [...(look.height === undefined ? [] : [".Height(height)"]),
-        ...WIDTH_KEYS.filter((key) => look[key] !== undefined).map((key) => `.${key[0].toUpperCase()}${key.slice(1)}(${goLength(look[key], frame)})`),
+        ...WIDTH_KEYS.filter((key) => look[key] !== undefined).map((key) => goWidth(key, look[key], frame)),
         ...(look.align === "center" ? [".Center()"] : [])].join("");
       const fill = tone === undefined ? goColor(component, look.fill) : "fill";
       const box = `ui.Box(${at})${shrink}.Padding(pad[0], pad[1], pad[2], pad[3]).Radius(${goLength(look.radius, frame)}).Background(${fill})${sized}${tip}${goSelf(look)}`;
@@ -3321,7 +3335,9 @@ function rustStructure(look, metric = (name) => `declarations().length(${JSON.st
       else if (side !== "u-0") calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${step(side)})`);
     });
   }
-  for (const [key, call] of [["width", "w"], ["minWidth", "min_w"], ["maxWidth", "max_w"]]) if (look[key] !== undefined) calls.push(`.${call}(${step(look[key])})`);
+  // A ratio width is the relative length of the ratio, which reads no frame factor (F1987-6.85).
+  const width = (value) => (typeof value === "object" ? `gpui_kit::relative(self.look.ratio(${JSON.stringify(value.ratio)}))` : step(value));
+  for (const [key, call] of [["width", "w"], ["minWidth", "min_w"], ["maxWidth", "max_w"]]) if (look[key] !== undefined) calls.push(`.${call}(${width(look[key])})`);
   return calls;
 }
 
