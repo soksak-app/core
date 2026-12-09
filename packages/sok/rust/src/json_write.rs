@@ -105,6 +105,11 @@ impl Finite {
         }
     }
 
+    /// The whole number value, which is always finite, for a constant.
+    pub const fn whole(value: i32) -> Finite {
+        Finite(value as f64)
+    }
+
     /// The number.
     pub fn get(self) -> f64 {
         self.0
