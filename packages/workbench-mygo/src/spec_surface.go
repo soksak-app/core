@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
@@ -81,6 +83,34 @@ type SpecDrawn struct {
 	Inert    bool
 	Draft    string
 	commit   *specCommit
+	suggest  *drawnSuggest
+}
+
+// drawnSuggest is the suggestion list of a drawn text widget: the list of its rows, the command of a chosen row, the item that draws a row,
+// and the drawn path and the spec pointer of that item.
+type drawnSuggest struct {
+	list, command string
+	item          *specNode
+	path, at      string
+}
+
+// specSuggestState is the suggestion list of a text widget: the keys of the rows it shows, the marked row and whether Escape or a choice
+// closed it, until its rows change.
+type specSuggestState struct {
+	keys, mark string
+	closed     bool
+}
+
+// SpecSuggestRow is a row of an open suggestion list: its key and the nodes that the item of the suggest draws for it.
+type SpecSuggestRow struct {
+	Key   string
+	Nodes []SpecDrawn
+}
+
+// SpecSuggestion is the open suggestion list of a text widget: its rows and the key of its marked row; no rows while it is closed.
+type SpecSuggestion struct {
+	Rows []SpecSuggestRow
+	Mark string
 }
 
 // specEmptyRow is the kind of the empty row that stands for a row of the window that core does not hold.
@@ -113,9 +143,17 @@ type specNode struct {
 	Press    *specEvent          `json:"press"`
 	Select   *specEvent          `json:"select"`
 	Commit   *specCommit         `json:"commit"`
+	Suggest  *specSuggestSpec    `json:"suggest"`
 }
 
 // specMessage is a message of the service that waits for the next frame, with the function that answers its view call.
+// specSuggestSpec is the member suggest of a text widget: the list of its rows, the item that draws a row and the command of a choice.
+type specSuggestSpec struct {
+	List    string    `json:"list"`
+	Item    *specNode `json:"item"`
+	Command string    `json:"command"`
+}
+
 type specMessage struct {
 	call   string
 	params json.RawMessage
@@ -147,6 +185,7 @@ type SpecSurface struct {
 	asked    map[string]SpecRowsRequest
 	inFlight map[string]bool
 	drafts   map[string]*string
+	suggests map[string]*specSuggestState
 	updates  int
 	applied  int
 	refused  map[string]int
@@ -188,7 +227,7 @@ func NewSpecSurface(plugin, surface string, spec json.RawMessage, caps sok.UICap
 	return &SpecSurface{
 		plugin: plugin, surface: surface, spec: root, caps: caps, state: sok.NewUISurface(),
 		views: map[string]specView{}, scrolled: map[string]SpecScrolled{}, scrolls: map[string]string{}, asked: map[string]SpecRowsRequest{}, inFlight: map[string]bool{},
-		drafts: map[string]*string{}, refused: map[string]int{}, texts: map[string]string{}, reported: map[string]bool{},
+		drafts: map[string]*string{}, suggests: map[string]*specSuggestState{}, refused: map[string]int{}, texts: map[string]string{}, reported: map[string]bool{},
 	}, nil
 }
 
@@ -533,6 +572,10 @@ func (s *SpecSurface) resolve(node specNode, row any, item, path, at string, nod
 				commit.On = []string{"enter", "blur"}
 			}
 			drawn.commit = &commit
+		}
+		// A suggestion list names the list of its rows and the command that a chosen row runs (docs/spec/spec-renderer.md#generic-kinds).
+		if node.Suggest != nil && node.Suggest.List != "" && node.Suggest.Command != "" {
+			drawn.suggest = &drawnSuggest{list: node.Suggest.List, command: node.Suggest.Command, item: node.Suggest.Item, path: path + "/suggest", at: at + "/suggest/item"}
 		}
 	}
 	for i, child := range node.Children {
@@ -941,6 +984,164 @@ func (s *SpecSurface) CommitKey(expose, item, key string, composing, suggesting 
 		return SpecCall{}, false
 	}
 	return s.Commit(expose, item, "enter", composing)
+}
+
+// specSuggestWord is the rest of the word before caret, in code points, in draft while that word starts with @: the prefix that the
+// suggestion list filters by.
+func specSuggestWord(draft string, caret int) (string, bool) {
+	runes := []rune(draft)
+	caret = min(max(caret, 0), len(runes))
+	start := caret
+	for start > 0 && !unicode.IsSpace(runes[start-1]) {
+		start--
+	}
+	word := string(runes[start:caret])
+	if !strings.HasPrefix(word, "@") {
+		return "", false
+	}
+	return word[1:], true
+}
+
+// specSuggestSide is the side of the suggestion list of a text area: above the caret from top to bottom when the list of the height list
+// fits between the caret and the start edge of the window, else below when the window of the height window has more room below than
+// above, else above. The margin to the window is 0.
+func specSuggestSide(top, bottom, list, window float32) string {
+	if list <= top || window-bottom <= top {
+		return "above"
+	}
+	return "below"
+}
+
+// Suggestions is the suggestion list of the text widget expose in the row item at caret, in code points: while the word before the caret
+// starts with @, the rows of its list whose value name starts with the rest of the word, case-insensitive, each drawn by the item of the
+// suggest, and the key of the marked row, the first one unless the arrows moved it; no rows while the word starts with no @ and after
+// Escape or a choice until the choices change.
+func (s *SpecSurface) Suggestions(expose, item string, caret int) SpecSuggestion {
+	key := draftKey(expose, item)
+	drawn := s.drawnOf(expose, item)
+	word, ok := "", false
+	if drawn != nil && drawn.suggest != nil && !s.state.Inert {
+		word, ok = specSuggestWord(s.Draft(expose, item), caret)
+	}
+	if !ok {
+		delete(s.suggests, key)
+		return SpecSuggestion{}
+	}
+	suggest := *drawn.suggest
+	prefix := strings.ToLower(word)
+	var rows []sok.UIRow
+	var keys []string
+	for _, row := range s.held(suggest.list).Rows {
+		object, _ := row.Value.(map[string]any)
+		name, _ := specWord(object["name"]) // silent: a name of no text is the empty text, as the page reads it.
+		if strings.HasPrefix(strings.ToLower(name), prefix) {
+			rows = append(rows, row)
+			keys = append(keys, row.Key)
+		}
+	}
+	joined := strings.Join(keys, "\x00")
+	state := s.suggests[key]
+	if state == nil || state.keys != joined {
+		state = &specSuggestState{keys: joined}
+		if len(keys) > 0 {
+			state.mark = keys[0]
+		}
+		s.suggests[key] = state
+	}
+	if state.closed || len(rows) == 0 {
+		return SpecSuggestion{}
+	}
+	if !slices.Contains(keys, state.mark) {
+		state.mark = keys[0]
+	}
+	shown := SpecSuggestion{Mark: state.mark}
+	for i, row := range rows {
+		var nodes []SpecDrawn
+		if suggest.item != nil {
+			count := 0
+			nodes = s.resolve(*suggest.item, row.Value, row.Key, suggest.path+"/"+strconv.Itoa(i), suggest.at, &count)
+		}
+		shown.Rows = append(shown.Rows, SpecSuggestRow{Key: row.Key, Nodes: nodes})
+	}
+	return shown
+}
+
+// SuggestKey handles the key key of the open suggestion list of the text widget expose in the row item at caret: the arrows move the mark
+// and wrap, Escape closes the list until its choices change, and Enter or Tab run its command with {name, text: draft, caret} and close
+// it. It returns the command, and false for a key that runs none.
+func (s *SpecSurface) SuggestKey(expose, item, key string, caret int) (SpecCall, bool) {
+	shown := s.Suggestions(expose, item, caret)
+	if len(shown.Rows) == 0 {
+		return SpecCall{}, false
+	}
+	state := s.suggests[draftKey(expose, item)]
+	at := slices.IndexFunc(shown.Rows, func(row SpecSuggestRow) bool { return row.Key == shown.Mark })
+	switch key {
+	case "ArrowDown", "ArrowUp":
+		step := 1
+		if key == "ArrowUp" {
+			step = len(shown.Rows) - 1
+		}
+		state.mark = shown.Rows[(at+step)%len(shown.Rows)].Key
+		return SpecCall{}, false
+	case "Escape":
+		state.closed = true
+		return SpecCall{}, false
+	case "Enter", "Tab":
+	default:
+		return SpecCall{}, false
+	}
+	state.closed = true
+	drawn := s.drawnOf(expose, item)
+	name := ""
+	for _, row := range s.held(drawn.suggest.list).Rows {
+		if row.Key == shown.Rows[at].Key {
+			object, _ := row.Value.(map[string]any)
+			// A name of no text is the empty text, as the page reads it.
+			if word, ok := specWord(object["name"]); ok {
+				name = word
+			}
+		}
+	}
+	params := map[string]any{"name": name, "text": s.Draft(expose, item), "caret": caret}
+	return SpecCall{Command: drawn.suggest.command, Params: params, Revision: s.state.Revision}, true
+}
+
+// SuggestPick returns the command of a press of the row key of the open suggestion list of the text widget expose in the row item at
+// caret, as Enter on it.
+func (s *SpecSurface) SuggestPick(expose, item, key string, caret int) (SpecCall, bool) {
+	if !s.SuggestMark(expose, item, key, caret) && s.Suggestions(expose, item, caret).Mark != key {
+		return SpecCall{}, false
+	}
+	return s.SuggestKey(expose, item, "Enter", caret)
+}
+
+// SuggestMark marks the row key of the open suggestion list of the text widget expose in the row item at caret, and tells whether the
+// mark moved.
+func (s *SpecSurface) SuggestMark(expose, item, key string, caret int) bool {
+	shown := s.Suggestions(expose, item, caret)
+	if shown.Mark == key || !slices.ContainsFunc(shown.Rows, func(row SpecSuggestRow) bool { return row.Key == key }) {
+		return false
+	}
+	s.suggests[draftKey(expose, item)].mark = key
+	return true
+}
+
+// Suggested applies the answer {text, caret} of the command of a suggestion: the text becomes the draft of the text widget expose in the
+// row item, and the caret, in code points, is returned for the host to place; false for an answer of no text, which changes nothing.
+func (s *SpecSurface) Suggested(expose, item string, answer any) (int, bool) {
+	object, _ := answer.(map[string]any)
+	text, ok := object["text"].(string)
+	if !ok {
+		return 0, false
+	}
+	s.SetDraft(expose, item, text)
+	length := utf8.RuneCountInString(text)
+	caret, ok := object["caret"].(float64)
+	if !ok || caret != float64(int(caret)) {
+		return length, true
+	}
+	return min(max(int(caret), 0), length), true
 }
 
 // Committed clears the draft of the text widget expose in the row item after its commit ran.

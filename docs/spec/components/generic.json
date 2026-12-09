@@ -647,7 +647,8 @@
           "rows": "rows",
           "maxRows": "maxRows",
           "padding": "u-3"
-        }
+        },
+        "suggest": "genericSuggest"
       },
       "look": {
         "font": "ui-font",
@@ -714,6 +715,64 @@
       "targets": {
         "page": {
           "class": "spec-avatar"
+        }
+      }
+    },
+    {
+      "name": "genericSuggest",
+      "family": "generic",
+      "summary": "the suggestion list of a text area of a spec surface: a row per suggestion, drawn by the item of its suggest, the marked row highlighted, above the field where it fits and else below",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "suggest",
+        "list": {
+          "look": {
+            "padding": [
+              "u-2"
+            ],
+            "border": "edge",
+            "radius": "set-pop-r",
+            "background": "card",
+            "maxHeight": "set-pop-max-h",
+            "shadow": "set-pop-shadow",
+            "gap": "set-pop-gap",
+            "edge": "u-0"
+          }
+        },
+        "item": {
+          "look": {
+            "padding": [
+              "u-2",
+              "set-input-pad"
+            ],
+            "gap": "set-btn-gap",
+            "radius": "set-r-chip",
+            "color": "fg"
+          },
+          "states": [
+            {
+              "state": "highlighted",
+              "look": {
+                "background": "acc-soft"
+              },
+              "design": "docs/design/settings-projects-plugins.html:214 .c-opt.hi, the highlight of an option of a select"
+            }
+          ],
+          "design": "docs/design/settings-projects-plugins.html:213 .c-opt, an option of a select"
+        }
+      },
+      "look": {
+        "font": "ui-font",
+        "size": "set-text"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "spec-suggest",
+          "item": "spec-suggest__row"
         }
       }
     }

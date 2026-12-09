@@ -251,3 +251,32 @@ export function genericAvatarElement(doc, { text = "" } = {}) {
   return el;
 }
 // generated:end genericAvatar
+
+// generated:begin genericSuggest by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+/** Creates the suggestion list of a text area of a spec surface: a row per suggestion, drawn by the item of its suggest, the marked row
+ * highlighted, above the field where it fits and else below in the document doc: a row of the role option per row {key, children} of rows,
+ * the row of the key mark highlighted; a press of a row runs pick(key) and keeps the focus where it is, and the pointer over another row
+ * runs hover(key).
+ */
+export function genericSuggestElement(doc, { rows = [], mark = null, pick = () => {}, hover = () => {} } = {}) {
+  const list = doc.createElement("div");
+  list.className = "spec-suggest";
+  list.setAttribute("role", "listbox");
+  for (const { key, children } of rows) {
+    const row = doc.createElement("div");
+    row.className = "spec-suggest__row";
+    row.setAttribute("role", "option");
+    row.setAttribute("aria-selected", String(key === mark));
+    row.classList.toggle("spec-suggest__row--hi", key === mark);
+    row.dataset.key = key;
+    row.append(...children);
+    row.addEventListener("mousedown", (event) => event.preventDefault());
+    row.addEventListener("mousemove", () => {
+      if (key !== mark) hover(key);
+    });
+    row.addEventListener("click", () => pick(key));
+    list.append(row);
+  }
+  return list;
+}
+// generated:end genericSuggest

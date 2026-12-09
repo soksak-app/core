@@ -29,8 +29,26 @@ type specKindCase struct {
 			Command string         `json:"command"`
 			Params  map[string]any `json:"params"`
 		} `json:"call"`
-		After *string `json:"after"`
+		After  *string           `json:"after"`
+		Caret  int               `json:"caret"`
+		Pick   string            `json:"pick"`
+		Open   []string          `json:"open"`
+		Mark   string            `json:"mark"`
+		Drawn  [][]specKindDrawn `json:"drawn"`
+		Answer *struct {
+			Text  string `json:"text"`
+			Caret int    `json:"caret"`
+		} `json:"answer"`
 	} `json:"input"`
+	Place []struct {
+		Caret struct {
+			Top    float32 `json:"top"`
+			Bottom float32 `json:"bottom"`
+		} `json:"caret"`
+		List   float32 `json:"list"`
+		Window float32 `json:"window"`
+		Side   string  `json:"side"`
+	} `json:"place"`
 }
 
 type specKindDrawn struct {
@@ -170,6 +188,77 @@ func TestSpecKindTextAreaCommit(t *testing.T) {
 		}
 		if got := *surface.DraftOf(spec.Expose, ""); got != "hello" {
 			t.Fatalf("the bound draft %q, want hello", got)
+		}
+	}
+}
+
+// The suggestion list of a text area: it opens for a word that starts with @ and filters the rows of its list by the prefix of their name,
+// draws each row by its item, marks the first row, moves the mark with the arrows, closes on Escape, runs its command on Enter and on the
+// press of a row, applies the answer {text, caret} of the command and counts the caret in code points; it sits above where it fits.
+func TestSpecKindTextAreaSuggest(t *testing.T) {
+	for _, each := range specKindCases(t) {
+		if each.Member != "TextArea.suggest" {
+			continue
+		}
+		var spec struct {
+			Expose string `json:"expose"`
+		}
+		if err := json.Unmarshal(each.Spec, &spec); err != nil {
+			t.Fatal(err)
+		}
+		surface := specKindSurface(t, each)
+		surface.Tree()
+		for _, step := range each.Input {
+			surface.SetDraft(spec.Expose, "", step.Draft)
+			shown := surface.Suggestions(spec.Expose, "", step.Caret)
+			for i, want := range step.Drawn {
+				if i >= len(shown.Rows) || len(shown.Rows[i].Nodes) != len(want) {
+					t.Fatalf("%s: row %d drawn %v, want %v", step.Draft, i, shown.Rows, want)
+				}
+				for j, node := range want {
+					holdsDrawn(t, shown.Rows[i].Nodes[j], node, "suggest")
+				}
+			}
+			if step.Key != "" || step.Pick != "" {
+				var call SpecCall
+				var ok bool
+				if step.Pick != "" {
+					call, ok = surface.SuggestPick(spec.Expose, "", step.Pick, step.Caret)
+				} else {
+					call, ok = surface.SuggestKey(spec.Expose, "", step.Key, step.Caret)
+				}
+				if step.Call == nil && ok {
+					t.Fatalf("%s: a call %v, want none", step.Key, call)
+				}
+				if step.Call != nil && (!ok || call.Command != step.Call.Command || !sameJSON(call.Params, step.Call.Params)) {
+					t.Fatalf("%s%s: call %v %v, want %v", step.Key, step.Pick, call, ok, step.Call)
+				}
+				shown = surface.Suggestions(spec.Expose, "", step.Caret)
+			}
+			keys := []string{}
+			for _, row := range shown.Rows {
+				keys = append(keys, row.Key)
+			}
+			if !sameJSON(keys, step.Open) {
+				t.Fatalf("%s %s: open %v, want %v", step.Draft, step.Key, keys, step.Open)
+			}
+			if step.Mark != "" && shown.Mark != step.Mark {
+				t.Fatalf("%s %s: mark %q, want %q", step.Draft, step.Key, shown.Mark, step.Mark)
+			}
+			if step.Answer != nil {
+				answer := map[string]any{"text": step.Answer.Text, "caret": float64(step.Answer.Caret)}
+				if caret, ok := surface.Suggested(spec.Expose, "", answer); !ok || caret != step.Answer.Caret {
+					t.Fatalf("answer caret %d %v, want %d", caret, ok, step.Answer.Caret)
+				}
+				if got := surface.Draft(spec.Expose, ""); got != step.Answer.Text {
+					t.Fatalf("answer draft %q, want %q", got, step.Answer.Text)
+				}
+			}
+		}
+		for _, place := range each.Place {
+			if side := specSuggestSide(place.Caret.Top, place.Caret.Bottom, place.List, place.Window); side != place.Side {
+				t.Fatalf("%v: side %s, want %s", place, side, place.Side)
+			}
 		}
 	}
 }

@@ -48,7 +48,7 @@ test("page: an elapsed text draws its prefix and the label of the time since its
 test("page: the suggestion list opens for a word that starts with @ and filters the rows by the prefix of their name", () => {
   const each = CASES.cases.find((one) => one.member === "TextArea.suggest");
   const rows = each.lists.members.rows;
-  for (const step of each.input.filter((one) => one.key === undefined)) {
+  for (const step of each.input.filter((one) => one.key === undefined && one.pick === undefined)) {
     const word = specSuggestWord(step.draft, step.caret);
     const open = word === null ? [] : rows.filter((row) => row.value.name.toLowerCase().startsWith(word.toLowerCase())).map((row) => row.key);
     assert.deepEqual(open, step.open, `${step.draft} at ${step.caret}`);
@@ -92,15 +92,26 @@ test("page: the suggestion list marks its first row, moves the mark with the arr
   for (const step of each.input) {
     surface.setDraft(each.spec.expose, "", step.draft);
     let shown = surface.suggestions(each.spec.expose, "", step.caret);
-    if (step.key !== undefined) {
-      const call = surface.suggestKey(each.spec.expose, "", step.key, step.caret);
+    // Each row is drawn by the item of the suggest, resolved with the row as item:.
+    if (step.drawn !== undefined) {
+      assert.deepEqual(shown.rows.map((row) => row.nodes.map((node) => ({ kind: node.kind, props: node.props }))), step.drawn, `${step.draft} drawn`);
+    }
+    if (step.key !== undefined || step.pick !== undefined) {
+      // A press of a row picks it as Enter picks the marked row.
+      const call = step.pick !== undefined ? surface.suggestPick(each.spec.expose, "", step.pick, step.caret)
+        : surface.suggestKey(each.spec.expose, "", step.key, step.caret);
       if (step.call !== undefined) {
         assert.equal(call.command, step.call.command);
         assert.deepEqual(call.params, step.call.params);
       } else assert.equal(call, null, step.key);
       shown = surface.suggestions(each.spec.expose, "", step.caret);
     }
-    assert.deepEqual(shown.rows.map((row) => row.key), step.open, `${step.key ?? step.draft} open`);
+    assert.deepEqual(shown.rows.map((row) => row.key), step.open, `${step.key ?? step.pick ?? step.draft} open`);
     if (step.mark !== undefined) assert.equal(shown.mark, step.mark, `${step.key ?? step.draft} mark`);
+    // The answer {text, caret} of the command sets the draft and gives the caret, in code points as every caret here.
+    if (step.answer !== undefined) {
+      assert.equal(surface.suggested(each.spec.expose, "", step.answer), step.answer.caret, "answer caret");
+      assert.equal(surface.draft(each.spec.expose, ""), step.answer.text, "answer text");
+    }
   }
 });

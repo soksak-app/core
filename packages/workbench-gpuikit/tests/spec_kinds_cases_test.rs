@@ -5,7 +5,7 @@
 
 use serde_json::{Map, Value, json};
 use soksak_sok::ui_protocol::DEFAULT_UI_CAPS;
-use soksak_workbench_gpuikit::spec_surface::{SpecDrawn, SpecSurface};
+use soksak_workbench_gpuikit::spec_surface::{SpecDrawn, SpecSurface, spec_suggest_side};
 
 fn cases() -> Vec<Value> {
     let text = include_str!("../../../docs/spec/cases/spec-kinds.json");
@@ -111,4 +111,80 @@ fn a_text_area_commits_on_enter_of_no_modifier_and_clears_its_draft() {
             .is_none(),
         "an open suggestion list takes the Enter"
     );
+}
+
+/// The suggestion list of a text area opens for a word that starts with @ and filters the rows of its list by the prefix of their name,
+/// draws each row by its item, marks the first row, moves the mark with the arrows, closes on Escape, runs its command on Enter and on
+/// the press of a row, applies the answer {text, caret} of the command and counts the caret in code points; it sits above where it fits.
+#[test]
+fn a_text_area_suggests_the_rows_of_a_list_for_a_word_that_starts_with_at() {
+    let each = cases()
+        .into_iter()
+        .find(|each| each["member"] == "TextArea.suggest")
+        .unwrap();
+    let expose = each["spec"]["expose"].as_str().unwrap().to_string();
+    let mut surface = surface(&each);
+    surface.tree();
+    for step in each["input"].as_array().unwrap() {
+        let draft = step["draft"].as_str().unwrap();
+        let caret = step["caret"].as_u64().unwrap() as usize;
+        surface.set_draft(&expose, "", draft);
+        let mut shown = surface.suggestions(&expose, "", caret);
+        if let Some(drawn) = step.get("drawn").and_then(Value::as_array) {
+            for (i, want) in drawn.iter().enumerate() {
+                let want = want.as_array().unwrap();
+                assert_eq!(shown.rows[i].nodes.len(), want.len(), "{draft} row {i}");
+                for (j, node) in want.iter().enumerate() {
+                    holds(&shown.rows[i].nodes[j], node, "suggest");
+                }
+            }
+        }
+        let key = step.get("key").and_then(Value::as_str);
+        let pick = step.get("pick").and_then(Value::as_str);
+        if key.is_some() || pick.is_some() {
+            let call = match pick {
+                Some(pick) => surface.suggest_pick(&expose, "", pick, caret),
+                None => surface.suggest_key(&expose, "", key.unwrap(), caret),
+            };
+            match step.get("call") {
+                Some(want) => {
+                    let call = call.unwrap();
+                    assert_eq!(call.command, want["command"].as_str().unwrap());
+                    assert_eq!(Value::Object(call.params), want["params"]);
+                }
+                None => assert!(call.is_none(), "{draft} {key:?}"),
+            }
+            shown = surface.suggestions(&expose, "", caret);
+        }
+        let open: Vec<Value> = shown.rows.iter().map(|row| json!(row.key)).collect();
+        assert_eq!(Value::Array(open), step["open"], "{draft} {key:?} open");
+        if let Some(mark) = step.get("mark").and_then(Value::as_str) {
+            assert_eq!(shown.mark.as_deref(), Some(mark), "{draft} {key:?} mark");
+        }
+        if let Some(answer) = step.get("answer") {
+            assert_eq!(
+                surface.suggested(&expose, "", answer),
+                answer["caret"].as_u64().map(|caret| caret as usize),
+                "answer caret"
+            );
+            assert_eq!(
+                surface.draft(&expose, ""),
+                answer["text"].as_str().unwrap(),
+                "answer text"
+            );
+        }
+    }
+    for place in each["place"].as_array().unwrap() {
+        let at = |value: &Value| value.as_f64().unwrap() as f32;
+        assert_eq!(
+            spec_suggest_side(
+                at(&place["caret"]["top"]),
+                at(&place["caret"]["bottom"]),
+                at(&place["list"]),
+                at(&place["window"])
+            ),
+            place["side"].as_str().unwrap(),
+            "{place}"
+        );
+    }
 }

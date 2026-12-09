@@ -42,7 +42,26 @@ export function createSpecHost({ requestFrame, emit, report, showError, runUI })
     commit: (node, trigger, composing) => committing(entry, node, entry.surface.commit(node.expose, node.item, trigger, composing)),
     // An Enter of no modifier commits the draft, unless a composition or the open suggestion list takes it.
     key: (node, key, composing) => committing(entry, node, entry.surface.commitKey(node.expose, node.item, key, composing, false)),
+    // The suggestion list of a text widget (docs/spec/spec-renderer.md#generic-kinds): its rows at the caret, its keys, a press and a
+    // move of the pointer on a row, and the elements of the drawn nodes of a row. A chosen row runs the command of the suggest; the
+    // promise gives the caret of its answer {text, caret}, which set the draft, or null.
+    draftOf: (node) => entry.surface.draft(node.expose, node.item),
+    suggestions: (node, caret) => entry.surface.suggestions(node.expose, node.item, caret),
+    suggestKey: (node, key, caret) => suggesting(entry, node, entry.surface.suggestKey(node.expose, node.item, key, caret)),
+    suggestPick: (node, key, caret) => suggesting(entry, node, entry.surface.suggestPick(node.expose, node.item, key, caret)),
+    suggestMark: (node, key, caret) => entry.surface.suggestMark(node.expose, node.item, key, caret),
+    drawRows: (nodes) => dispatcher.draw(entry.root.ownerDocument, entry.id, nodes, contextOf(entry)),
   });
+
+  /** Runs the suggestion call of the text widget of node; the promise gives the caret of the answer that set the draft, or null. */
+  function suggesting(entry, node, call) {
+    if (call === null) return null;
+    return Promise.resolve(runUI(call.command, call.params, entry.plugin, entry.id, { surface: entry.id, revision: call.revision }))
+      .then((answer) => entry.surface.suggested(node.expose, node.item, answer), (error) => {
+        report(`${call.command}: ${error?.message ?? error}`);
+        return null;
+      });
+  }
 
   /** Runs the commit call of the text widget of node, and clears its draft when the command succeeded; tells whether a call ran. */
   function committing(entry, node, call) {
