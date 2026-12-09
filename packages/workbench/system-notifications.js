@@ -25,6 +25,11 @@ export function createSystemNotifications({ post, remove, notices, tabName, plug
     changed();
   };
 
+  // The denied line ends a tooltip only for a tab that keeps a notice, whose notification the denied permission holds back
+  // (docs/spec/plugins.md#tab-reports).
+  const tooltip = (text) => (current.authorization === "denied" ? `${text}\n${DENIED_LINE}` : text);
+  const keeps = (keys) => notices().some(([key]) => keys.includes(key));
+
   return {
     sync() {
       const now = new Map(notices());
@@ -59,11 +64,11 @@ export function createSystemNotifications({ post, remove, notices, tabName, plug
     },
     // No tab holds the notification of a plugin, so its activation selects none (docs/spec/notifications.md#plugin-notices).
     activated: ({ surface }) => (tabName(surface) === null ? Promise.resolve() : select(surface)),
-    tooltip: (text) => (current.authorization === "denied" ? `${text}\n${DENIED_LINE}` : text),
+    tooltip,
     /** The tooltip of the tab key with the text text: the denied line ends it while the permission is denied and the tab keeps a notice. */
-    tipOf: (key, text) => text,
+    tipOf: (key, text) => (keeps([key]) ? tooltip(text) : text),
     /** The tooltip of the tab list button with the text text of a card with the tabs keys: tipOf of the button for any of the tabs. */
-    listTip: (keys, text) => text,
+    listTip: (keys, text) => (keeps(keys) ? tooltip(text) : text),
     onChange(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

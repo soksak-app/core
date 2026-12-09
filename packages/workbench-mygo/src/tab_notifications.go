@@ -71,13 +71,27 @@ const deniedLine = "System notifications are turned off for this application."
 // tabTip returns the tooltip of the tab with the name: the name, and the denied line after it while the permission is denied and the
 // window keeps a system notice of the tab.
 func (s *Shell) tabTip(tab, name string) string {
-	return name
+	return s.deniedTip(name, []string{tab})
 }
 
 // tabListTip returns the tooltip of the tab list button with the label of a card with the tabs: the label, and the denied line after it
 // while the permission is denied and the window keeps a system notice of one of the tabs.
 func (s *Shell) tabListTip(tabs []string, label string) string {
-	return label
+	return s.deniedTip(label, tabs)
+}
+
+// deniedTip returns text, with the denied line after it while the permission is denied and the window keeps a system notice of one of
+// the tabs.
+func (s *Shell) deniedTip(text string, tabs []string) string {
+	if s.notices.authorization != "denied" {
+		return text
+	}
+	for _, tab := range tabs {
+		if _, kept := s.notices.kept[tab]; kept {
+			return text + "\n" + deniedLine
+		}
+	}
+	return text
 }
 
 // noticeBody is the body of the system notification of a notice: its text, or its title when it has no text. The host refuses a line
