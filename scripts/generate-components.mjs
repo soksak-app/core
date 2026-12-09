@@ -11717,6 +11717,8 @@ function rustSpecBuilder(component, method, name, type) {
   if (method === "on_choose") return { call: ".on_choose(spec_choose(&press, n))" };
   // A command is data that a host model gives (F2083); a spec node runs its press through on_press.
   if (method === "command") return null;
+  // The hold of an object reports to the model of its host, as a toast to the shell; a spec node holds nothing (F1987-25.29).
+  if (method === "hold") return null;
   // The focus handle of a part is the keyboard focus of a host list; a spec node shows its highlight by its flag.
   if (method === "focus" && type === "FocusHandle") return null;
   // A spec node commits the draft of its field through its surface (spec_input), so it takes no value hook of the caller (F1987-7.76).

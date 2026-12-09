@@ -1668,10 +1668,6 @@
         {
           "file": "packages/workbench/components-notice.js",
           "symbol": "toastStackElement"
-        },
-        {
-          "file": "packages/workbench/notice-view.js",
-          "symbol": "mountNoticeView"
         }
       ],
       "mygo": [
@@ -1682,20 +1678,12 @@
         {
           "file": "packages/workbench-mygo/src/components_errors.go",
           "symbol": "toastStackBehind"
-        },
-        {
-          "file": "packages/workbench-mygo/src/errors_screen.go",
-          "symbol": "drawErrorToasts"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_errors.rs",
           "symbol": "ToastStack"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/screens.rs",
-          "symbol": "error_toasts"
         }
       ]
     },

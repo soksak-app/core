@@ -31,6 +31,7 @@ pub struct ToastBox {
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
     top: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,
+    hold: Option<crate::components::Hold>,
 }
 
 impl ToastBox {
@@ -40,6 +41,7 @@ impl ToastBox {
             look: look.unframed(),
             children: Vec::new(),
             top: None,
+            hold: None,
         }
     }
 
@@ -58,7 +60,7 @@ impl ParentElement for ToastBox {
 }
 
 impl ToastBox {
-    fn object(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn object(self, _: &mut Window, _: &mut App) -> gpui_kit::Div {
         let d = declarations();
         let p = self.look.palette;
         div()
@@ -71,6 +73,7 @@ impl ToastBox {
             .pr(self.look.length("toast-pad-right"))
             .pb(self.look.length("toast-pad-bottom"))
             .pl(self.look.length("toast-pad-x"))
+            .w(self.look.length("toast-width"))
             .bg(p.card)
             .border_t(p.bw)
             .border_r(p.bw)
@@ -100,13 +103,21 @@ impl ToastBox {
         self.top = top.map(|slots| (slots.clone(), id.into()));
         self
     }
+
+    /// hold reports the pointer on the object to the handler of hold and keeps its focus handle, which holds the focus of its items.
+    pub fn hold(mut self, hold: crate::components::Hold) -> Self {
+        self.hold = Some(hold);
+        self
+    }
 }
 
 impl RenderOnce for ToastBox {
     fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let top = self.top.take();
+        let hold = self.hold.take();
         let radius = self.look.step("r-1");
-        crate::top_layer::TopShape::of(top, radius, self.object(window, cx))
+        let object = self.object(window, cx);
+        crate::top_layer::TopShape::of(top, radius, crate::components::Hold::on(hold, object))
     }
 }
 
@@ -121,6 +132,7 @@ pub struct ToastLine {
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
     top: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,
+    hold: Option<crate::components::Hold>,
 }
 
 impl ToastLine {
@@ -130,6 +142,7 @@ impl ToastLine {
             look: look.unframed(),
             children: Vec::new(),
             top: None,
+            hold: None,
         }
     }
 
@@ -148,7 +161,7 @@ impl ParentElement for ToastLine {
 }
 
 impl ToastLine {
-    fn object(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn object(self, _: &mut Window, _: &mut App) -> gpui_kit::Div {
         let d = declarations();
         let p = self.look.palette;
         div()
@@ -189,13 +202,21 @@ impl ToastLine {
         self.top = top.map(|slots| (slots.clone(), id.into()));
         self
     }
+
+    /// hold reports the pointer on the object to the handler of hold and keeps its focus handle, which holds the focus of its items.
+    pub fn hold(mut self, hold: crate::components::Hold) -> Self {
+        self.hold = Some(hold);
+        self
+    }
 }
 
 impl RenderOnce for ToastLine {
     fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let top = self.top.take();
+        let hold = self.hold.take();
         let radius = self.look.length("toast-line-h");
-        crate::top_layer::TopShape::of(top, radius, self.object(window, cx))
+        let object = self.object(window, cx);
+        crate::top_layer::TopShape::of(top, radius, crate::components::Hold::on(hold, object))
     }
 }
 
