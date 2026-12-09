@@ -10,6 +10,7 @@ use gpui_kit::{
     Context, IntoElement, ParentElement, Render, Styled, TestAppContext, Window, div, px, size,
 };
 use serde_json::{Map, Value, json};
+use soksak_workbench_gpuikit::spec_host::SpecInput;
 use soksak_workbench_gpuikit::{
     binder::Binder,
     layers::Frame,
@@ -18,7 +19,7 @@ use soksak_workbench_gpuikit::{
     spec_host::{
         SPEC_CALLS, SpecHost, SpecLayer, SpecMount, spec_layer_part, spec_request, spec_ui_of,
     },
-    spec_surface::{SpecCall, SpecInput, SpecReply},
+    spec_surface::{SpecCall, SpecReply},
     surfaces::SurfaceSlots,
     top_layer::Part,
     view_commands,

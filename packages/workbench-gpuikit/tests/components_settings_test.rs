@@ -3487,7 +3487,7 @@ fn the_plain_count_of_a_menu_item_is_settings_menu_count() {
                 binder,
                 &drawn_pane,
                 look(),
-                &|_| none(),
+                &|_: &Command| Rc::new(|_: &mut Window, _: &mut App| {}) as Press,
                 search,
                 groups,
             ))
@@ -3693,6 +3693,8 @@ fn the_menu_is_settings_menu_and_scrolls_its_items_in_its_height() {
             .child(menu(
                 binder,
                 &pane,
+                look(),
+                &|_: &Command| Rc::new(|_: &mut Window, _: &mut App| {}) as Press,
                 search,
                 vec![MenuGroup {
                     label: "설정".into(),
@@ -3733,6 +3735,8 @@ fn the_menu_item_is_settings_menu_item_with_its_end_at_the_end() {
             .child(menu(
                 binder,
                 &pane,
+                look(),
+                &|_: &Command| Rc::new(|_: &mut Window, _: &mut App| {}) as Press,
                 search,
                 vec![MenuGroup {
                     label: "플러그인".into(),
