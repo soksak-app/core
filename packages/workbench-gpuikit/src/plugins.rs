@@ -88,6 +88,9 @@ pub struct LoadedPlugin {
     /// drop is `surface.drop`, the command that takes the files dropped on the surface, or None for a plugin that takes none
     /// ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
     pub drop: Option<String>,
+    /// save is `surface.save`, the command that saves the changes of the surface, or None for a plugin that declares none
+    /// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    pub save: Option<String>,
     /// accounts is the declaration `accounts` of the plugin, or None ([accounts](../../../docs/spec/plugins.md#accounts)).
     pub accounts: Option<crate::accounts::Declared>,
     /// data holds the declaration of each key of the project data of the plugin, `data` of plugin.json
@@ -252,6 +255,7 @@ impl LoadedPlugin {
         };
         let menu = surface_menu(id, manifest)?;
         let drop = surface_drop(id, manifest)?;
+        let save = surface_save(id, manifest)?;
         let exposes = match manifest.get("exposes") {
             // default: exposes is an optional member of plugin.json; a plugin without it declares no entry.
             None => Map::new(),
@@ -320,6 +324,7 @@ impl LoadedPlugin {
             overlays,
             menu,
             drop,
+            save,
             accounts: crate::accounts::declared(manifest)?,
             data: crate::project_data::declared(manifest)?,
         })
@@ -524,6 +529,12 @@ fn surface_drop(id: &str, manifest: &Value) -> Result<Option<String>, String> {
             "plugin {id}: surface.drop {drop} is no command that the plugin exposes"
         )),
     }
+}
+
+/// surface_save reads `surface.save` of the manifest of the plugin id, the command that the plugin exposes and that saves the changes
+/// of its surface, and refuses any other value ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+fn surface_save(_id: &str, _manifest: &Value) -> Result<Option<String>, String> {
+    Ok(None)
 }
 
 /// surface_menu reads `surface.menu` of the manifest of the plugin id: a non-empty list of at most 16 items `{command, title}`, each

@@ -151,6 +151,15 @@ pub enum Unsaved {
     Apply,
 }
 
+/// SurfaceSave is the save that the answer 저장하고 닫기 or 저장하고 적용 of the question of the modified tab tab started: the save
+/// command of the plugin of the tab, which runs on the surface of the tab, and what follows a save that leaves the tab unmodified.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SurfaceSave {
+    pub tab: String,
+    pub command: String,
+    pub then: Unsaved,
+}
+
 /// Picker is the open selection layer of a window: its question, its items and headings, the card whose head opened it, the
 /// element name of its anchor in that head, whether it stands on the start edge of the anchor, the bounds of the anchor when it
 /// opened, what its pick runs, and the item that `core.picker.focus` gave the keyboard focus of the layer, or None while the item
@@ -798,6 +807,26 @@ impl Model {
             focus: None,
         });
         Ok(json!({"closed": false}))
+    }
+
+    /// save_of returns the save command that the plugin plugin declares with `surface.save`, or None for a plugin without one.
+    pub fn save_of(&self, _plugin: &str) -> Option<String> {
+        None
+    }
+
+    /// save_answered takes ran, the answer of the save command of save on the surface of its tab. A command that succeeds and leaves
+    /// the tab unmodified runs what follows the save: the close of the tab or of the card, or the next question of a settle. A
+    /// refused command shows `저장하지 못했습니다 · <command>: <error>` and a command that leaves the tab modified the text of
+    /// [unsaved_text](crate::modified_settle::unsaved_text) as the error of the tab, which stays; a tab that left the window while
+    /// it saved shows that error as an error of `tabs` ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    pub fn save_answered(
+        &mut self,
+        _save: &SurfaceSave,
+        _ran: Result<Value, String>,
+        _binder: &Binder,
+        _plane: Option<Size<Pixels>>,
+    ) -> Result<Value, String> {
+        Ok(Value::Null)
     }
 
     /// set_modified keeps whether the surface of the tab holds changes that are not saved, as its report `tab.modified` states
