@@ -135,6 +135,7 @@ pub mod surface_elements;
 pub mod surfaces;
 #[cfg(feature = "diagnostics")]
 pub mod test_mark;
+pub mod top_layer;
 pub mod view_lifecycle;
 pub mod window_background;
 pub mod window_events;
