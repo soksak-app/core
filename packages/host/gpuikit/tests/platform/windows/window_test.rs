@@ -947,3 +947,134 @@ pub fn the_surface_hosts_stay_above_the_wry_web_view() -> Result<(), String> {
         None => Ok(()),
     }
 }
+
+/// The client area of window in screen coordinates: its top left and its size in physical pixels.
+fn client_on_screen(window: usize) -> Result<(i32, i32, i32, i32), String> {
+    use ::windows::Win32::Foundation::{HWND, POINT, RECT};
+    use ::windows::Win32::Graphics::Gdi::ClientToScreen;
+    use ::windows::Win32::UI::WindowsAndMessaging::GetClientRect;
+    let window = HWND(window as *mut std::ffi::c_void);
+    let mut client = RECT::default();
+    // SAFETY: GetClientRect writes one RECT and fails for a handle that names no window.
+    unsafe { GetClientRect(window, &mut client) }
+        .map_err(|error| format!("the window {window:?} has no client area: {error}"))?;
+    let mut origin = POINT::default();
+    // SAFETY: ClientToScreen writes one POINT.
+    if !unsafe { ClientToScreen(window, &mut origin) }.as_bool() {
+        return Err(format!("the client area of {window:?} has no place on the screen"));
+    }
+    Ok((origin.x, origin.y, client.right - client.left, client.bottom - client.top))
+}
+
+/// The native view of the composition of window, checked to be a shown child window of window over its whole client area at the
+/// top of its child windows (a GPUI window of the test has no window buttons).
+fn composed_view(window: usize, step: &str) -> Result<usize, String> {
+    use ::windows::Win32::Foundation::HWND;
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        GWL_STYLE, GetParent, GetWindowLongPtrW, WS_VISIBLE,
+    };
+    let view = soksak_host::platform::native_view(window)?;
+    // SAFETY: GetParent accepts any handle.
+    let parent = unsafe { GetParent(HWND(view as *mut std::ffi::c_void)) }
+        .map(|parent| parent.0 as usize)
+        .map_err(|error| format!("after {step} the native view {view:#x} has no parent: {error}"))?;
+    if parent != window {
+        return Err(format!(
+            "after {step} the native view {view:#x} is a child of {parent:#x}, not of the GPUI window {window:#x}"
+        ));
+    }
+    // SAFETY: GetWindowLongPtrW reads the style of a window.
+    let style = unsafe { GetWindowLongPtrW(HWND(view as *mut std::ffi::c_void), GWL_STYLE) } as u32;
+    if style & WS_VISIBLE.0 == 0 {
+        return Err(format!("after {step} the native view {view:#x} is hidden"));
+    }
+    let (covered, client) = (client_on_screen(view)?, client_on_screen(window)?);
+    if covered != client {
+        return Err(format!(
+            "after {step} the native view covers {covered:?}, not the client area {client:?} of the GPUI window"
+        ));
+    }
+    let order = children_from_top(window);
+    if order.first() != Some(&view) {
+        return Err(format!(
+            "after {step} the order of the child windows from the top is {order:#x?}: the native view {view:#x} is not on top"
+        ));
+    }
+    Ok(view)
+}
+
+// A window of Windows has no main page: the composition of a GPUI window is the native view of the host library, a shown child
+// window of the GPUI window over its whole client area directly below the window buttons, placed again at each resize; the window that
+// the host reads is the GPUI window, and the workbench starts at the top of the client area, because the menu bar is hidden.
+// contract: gpuikit.platform.windows-composition-is-the-native-view
+pub fn the_composition_of_a_window_is_the_native_view_over_its_client_area() -> Result<(), String> {
+    use soksak_host::framework::LogicalSize;
+    use soksak_host_gpuikit::platform::windows::{self, window};
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    with_window(|gpui_window, _| {
+        let handle = windows::parent_window(gpui_window)?.window();
+        let insets: Rc<RefCell<Vec<f64>>> = Rc::new(RefCell::new(Vec::new()));
+        let sink = Rc::clone(&insets);
+        let composed = windows::compose(
+            gpui_window,
+            Box::new(move |inset| sink.borrow_mut().push(inset)),
+        )?;
+        if composed != handle {
+            return Err(format!(
+                "the composition answered the window {composed:?}, not the GPUI window {handle:?}"
+            ));
+        }
+        if *insets.borrow() != [0.0] {
+            return Err(format!("the composition gave the insets {:?}, not 0", insets.borrow()));
+        }
+        let view = composed_view(handle as usize, "the composition")?;
+        window::set_size(handle, LogicalSize::new(RESIZED.0, RESIZED.1))?;
+        if composed_view(handle as usize, "a resize")? != view {
+            return Err("the resize gave the window another native view".to_string());
+        }
+        let again = windows::compose(gpui_window, Box::new(|_| {}))?;
+        if again != handle || composed_view(handle as usize, "a second composition")? != view {
+            return Err("a second composition gave another window or another native view".to_string());
+        }
+        window::close_window(handle)
+    })
+}
+
+// A surface host of a composed window lies in its native view, and a resize of the window or a move of the keyboard to the workbench
+// keeps it there with the view over the client area (docs/spec/native-surfaces.md#surface-hosts-on-windows).
+// contract: gpuikit.platform.windows-surface-hosts-lie-in-the-native-view
+pub fn the_surface_hosts_of_a_composed_window_lie_in_its_native_view() -> Result<(), String> {
+    use ::windows::Win32::Foundation::HWND;
+    use ::windows::Win32::UI::WindowsAndMessaging::GetParent;
+    use soksak_host::framework::LogicalSize;
+    use soksak_host_gpuikit::platform::windows::{self, window};
+
+    with_window(|gpui_window, _| {
+        let handle = windows::compose(gpui_window, Box::new(|_| {}))?;
+        let window_id = handle as usize;
+        let platform = soksak_host::platform::current()?;
+        let surface = platform.create_surface(window_id)?;
+        platform.set_surface_hidden_handle(surface, false)?;
+        let require_inside = |step: &str| -> Result<(), String> {
+            let view = composed_view(window_id, step)?;
+            // SAFETY: GetParent accepts any handle.
+            let parent = unsafe { GetParent(HWND(surface as *mut std::ffi::c_void)) }
+                .map(|parent| parent.0 as usize)
+                .map_err(|error| format!("after {step} the surface host has no parent: {error}"))?;
+            if parent != view {
+                return Err(format!(
+                    "after {step} the surface host {surface:#x} is a child of {parent:#x}, not of the native view {view:#x}"
+                ));
+            }
+            Ok(())
+        };
+        require_inside("the creation")?;
+        window::set_size(handle, LogicalSize::new(RESIZED.0, RESIZED.1))?;
+        require_inside("a resize")?;
+        platform.focus_workbench(window_id)?;
+        require_inside("the keyboard of the workbench")?;
+        window::close_window(handle)
+    })
+}

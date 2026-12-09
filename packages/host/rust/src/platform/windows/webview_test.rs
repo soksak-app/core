@@ -336,3 +336,107 @@ fn a_destroyed_window_has_no_native_view() {
         "the native view answered {refused}"
     );
 }
+
+/// The client area of window in screen coordinates: its top left and its size.
+fn client_on_screen(window: HWND) -> (i32, i32, i32, i32) {
+    use ::windows::Win32::Foundation::{POINT, RECT};
+    use ::windows::Win32::Graphics::Gdi::ClientToScreen;
+    use ::windows::Win32::UI::WindowsAndMessaging::GetClientRect;
+    let mut client = RECT::default();
+    unsafe { GetClientRect(window, &mut client) }.expect("the window has no client area");
+    let mut origin = POINT::default();
+    assert!(
+        unsafe { ClientToScreen(window, &mut origin) }.as_bool(),
+        "the client area of {window:?} has no place on the screen"
+    );
+    (origin.x, origin.y, client.right - client.left, client.bottom - client.top)
+}
+
+/// The child windows of parent from the top of their order.
+fn children_from_top(parent: HWND) -> Vec<HWND> {
+    use ::windows::Win32::UI::WindowsAndMessaging::{GW_CHILD, GW_HWNDNEXT, GetWindow};
+    let mut children = Vec::new();
+    let mut child = unsafe { GetWindow(parent, GW_CHILD) }.ok();
+    while let Some(current) = child {
+        children.push(current);
+        child = unsafe { GetWindow(current, GW_HWNDNEXT) }.ok();
+    }
+    children
+}
+
+// The framework of a window without a main web view fills the client area of the window with its native view, directly below the
+// window buttons, and shows it; the same call after a resize places the view over the new client area.
+// contract: platform.windows.native-view.fills-the-client-area-below-the-buttons
+#[test]
+fn the_filled_native_view_covers_the_client_area_below_the_buttons() {
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        FindWindowExW, GWL_STYLE, GetWindowLongPtrW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOZORDER,
+        SetWindowPos, WS_VISIBLE,
+    };
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    super::super::titlebar::set_titlebar_height(window.handle(), 40.0)
+        .expect("the title bar was not set");
+    // default: FindWindowExW fails when the window has no child window of the class, which the test reports.
+    let buttons = unsafe {
+        FindWindowExW(
+            Some(window.0),
+            None,
+            super::super::window_buttons::CLASS,
+            None,
+        )
+    }
+    .expect("the window has no window of the class of the window buttons");
+    let view = HWND(
+        fill_native_view(window.handle()).expect("the native view was not placed") as *mut c_void,
+    );
+    assert_eq!(view, native_view_window(window.handle()), "the placed view is not the native view");
+    // The test window is hidden, so IsWindowVisible answers false for every child; the view itself carries WS_VISIBLE.
+    assert_ne!(
+        (unsafe { GetWindowLongPtrW(view, GWL_STYLE) }) as u32 & WS_VISIBLE.0,
+        0,
+        "the placed native view is not shown"
+    );
+    assert_eq!(client_on_screen(view), client_on_screen(window.0), "the view does not cover the client area");
+    assert_eq!(
+        &children_from_top(window.0)[..2],
+        &[buttons, view],
+        "the view is not directly below the window buttons"
+    );
+    unsafe { SetWindowPos(window.0, None, 0, 0, 500, 300, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE) }
+        .expect("the test window was not resized");
+    assert_eq!(fill_native_view(window.handle()), Ok(view.0 as Handle), "the second placement gave another view");
+    assert_eq!(
+        client_on_screen(view),
+        client_on_screen(window.0),
+        "the view does not cover the client area after the resize"
+    );
+    assert_eq!(&children_from_top(window.0)[..2], &[buttons, view], "the resize moved the view in the order");
+}
+
+// A window without window buttons has its native view at the top of its child windows.
+// contract: platform.windows.native-view.fills-the-client-area-below-the-buttons
+#[test]
+fn the_filled_native_view_of_a_window_without_buttons_is_its_top_child() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let _later = TestWindow::child_of(&window);
+    let view = HWND(
+        fill_native_view(window.handle()).expect("the native view was not placed") as *mut c_void,
+    );
+    assert_eq!(children_from_top(window.0).first(), Some(&view), "the view is not the top child window");
+    assert_eq!(client_on_screen(view), client_on_screen(window.0), "the view does not cover the client area");
+}
+
+// A handle that names no window has no native view to place.
+// contract: platform.windows.native-view.fills-the-client-area-below-the-buttons
+#[test]
+fn a_destroyed_window_places_no_native_view() {
+    use ::windows::Win32::UI::WindowsAndMessaging::DestroyWindow;
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let handle = window.handle();
+    unsafe { DestroyWindow(window.0) }.expect("the test window was not destroyed");
+    let refused = fill_native_view(handle).expect_err("a destroyed window placed a native view");
+    assert!(refused.contains("names no window"), "the placement answered {refused}");
+}

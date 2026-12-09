@@ -14,6 +14,14 @@ fn main() {
     #[cfg(windows)]
     main_thread::run(&[
         (
+            "the_composition_of_a_window_is_the_native_view_over_its_client_area",
+            window_test::the_composition_of_a_window_is_the_native_view_over_its_client_area,
+        ),
+        (
+            "the_surface_hosts_of_a_composed_window_lie_in_its_native_view",
+            window_test::the_surface_hosts_of_a_composed_window_lie_in_its_native_view,
+        ),
+        (
             "the_surface_hosts_stay_above_the_wry_web_view",
             window_test::the_surface_hosts_stay_above_the_wry_web_view,
         ),
