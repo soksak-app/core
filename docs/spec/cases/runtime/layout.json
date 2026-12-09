@@ -1,5 +1,5 @@
 {
-  "description": "The behavior of the layout plan, the apply and the close of a tab (docs/spec/cli.md#planning-an-arrangement, docs/spec/cli.md#acting-on-a-layout), which a plugin such as clubhouse runs through the endpoint. Each case starts from a fresh project of one card and opens tabs of the fixture plugin viewprobe.",
+  "description": "The behavior of the layout plan, the apply and the close of a tab (docs/spec/cli.md#planning-an-arrangement, docs/spec/cli.md#acting-on-a-layout), which a plugin such as clubhouse runs through the endpoint. Each case starts from a fresh project of one card and opens tabs of the fixture plugin viewprobe. A case that plans a count first resizes the content of the window to 1200 x 760 points, so its feasibility rests on that size and not on the size the window had: two cards side by side need two minimum widths and their corridors, far below that width, and one minimum height, far below that height (docs/spec/settings.md#layout-values).",
   "cases": [
     {
       "name": "layout.plan.refuses-tree-with-count",
@@ -26,6 +26,7 @@
       "name": "layout.plan.count-plans-one-card-per-count",
       "steps": [
         { "fixture": {} },
+        { "run": "host.window.resize", "params": {"width": 1200, "height": 760} },
         { "run": "core.layout.plan", "params": {"count": 2, "plugin": "viewprobe"}, "result": {"feasible": true, "cards": ["$any", "$any"]} }
       ]
     },
@@ -33,6 +34,7 @@
       "name": "layout.apply.builds-the-tree-of-its-plan",
       "steps": [
         { "fixture": {} },
+        { "run": "host.window.resize", "params": {"width": 1200, "height": 760} },
         { "run": "core.layout.plan", "params": {"count": 2, "plugin": "viewprobe"}, "as": "plan" },
         { "run": "core.layout.apply", "params": {"tree": "$plan.tree"}, "result": {"cards": ["$any", "$any"]} }
       ]
