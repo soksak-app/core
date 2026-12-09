@@ -10,7 +10,7 @@ import (
 )
 
 // previewCaseFile is docs/spec/cases/settings-plugin-preview.json: the plugin state of a window that loads no plugin, the rows of
-// 찾아보기 and the pages before installation (docs/spec/settings.md#browse, docs/spec/settings.md#plugin-page).
+// Browse and the pages before installation (docs/spec/settings.md#browse, docs/spec/settings.md#plugin-page).
 type previewCaseFile struct {
 	Description string          `json:"description"`
 	State       json.RawMessage `json:"state"`
@@ -85,7 +85,7 @@ func badgePairs(controls []*SettingsControl) [][2]string {
 	return pairs
 }
 
-// Every case of rows gives the row of 찾아보기 at its position in the default order: its name, badges, description, meta line and
+// Every case of rows gives the row of Browse at its position in the default order: its name, badges, description, meta line and
 // action (docs/spec/settings.md#browse).
 // contract: settings.plugins.page-before-installation
 func TestEachSharedPreviewCaseShowsTheRowOfBrowse(t *testing.T) {
@@ -134,7 +134,7 @@ func TestEachSharedPreviewCaseShowsTheRowOfBrowse(t *testing.T) {
 }
 
 // Every case of pages gives the page that core.settings-tab.plugin opens for a catalog plugin that is not installed: its card row, its
-// install button, its info rows, its row 필요 and the note under the box (docs/spec/settings.md#plugin-page).
+// install button, its info rows, its row Requires and the note under the box (docs/spec/settings.md#plugin-page).
 // contract: settings.plugins.page-before-installation
 func TestEachSharedPreviewCaseShowsThePageBeforeInstallation(t *testing.T) {
 	file, _ := previewCaseShell(t, "browse")

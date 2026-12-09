@@ -4694,6 +4694,7 @@ impl ControlsButton {
             .cursor_pointer()
             .flex()
             .items_center()
+            .flex_none()
             .gap(self.look.step("u-3"))
             .text_color(self.look.palette.fg)
             .pr(declarations().length("set-btn-pad"))

@@ -1088,7 +1088,7 @@ fn later() -> ZonedDateTime {
 
 #[test]
 fn a_card_sidebar_notice_is_a_toast_that_goes_to_its_card_and_a_window_sidebar_notice_is_none() {
-    // A warning of a card sidebar whose card lacks the focus is a toast with the action 카드로 가기, which runs core.card.focus of its
+    // A warning of a card sidebar whose card lacks the focus is a toast with the action Go to card, which runs core.card.focus of its
     // card, as page and mygo give it; the notice of a window sidebar is never a toast
     // (docs/spec/notifications.md#sidebar-notice, F1987-15.14).
     let mut model = model();

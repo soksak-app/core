@@ -250,6 +250,7 @@ pub fn class_of(name: &str) -> Option<Class> {
         "workbench.tab.unload.failed" => Some(Class::Lifecycle),
         "workbench.tab.unload.skipped" => Some(Class::Lifecycle),
         "workbench.tab.unloaded" => Some(Class::Lifecycle),
+        "workbench.top-layer.dropped" => Some(Class::Input),
         "workbench.trace.layout" => Some(Class::Frame),
         "workbench.trace.modal.answer" => Some(Class::Call),
         "workbench.trace.picker.close" => Some(Class::Call),

@@ -245,7 +245,7 @@ impl Model {
                 (line.after, 1, self.arrival(&line.id), toast)
             })
         }));
-        // A card sidebar's notice shows as a toast with its card, which gives it the action 카드로 가기, as a card notice does
+        // A card sidebar's notice shows as a toast with its card, which gives it the action Go to card, as a card notice does
         // ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
         toasts.extend(self.notices.sidebar_lines.iter().filter_map(|line| {
             let entry = self.notices.entry(&line.id)?;
