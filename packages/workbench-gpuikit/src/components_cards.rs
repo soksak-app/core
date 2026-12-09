@@ -1989,7 +1989,10 @@ impl RenderOnce for SideColumn {
 
 /// sided draws the room of a content card below its header with the sides of the card: the left and the right side run to the bottom
 /// edge of the card, and the content column between them holds the top side, the body, the bottom side and the content footer, so the
-/// status lines of the left and right sides and the content footer lie in one band at the bottom edge.
+/// status lines of the left and right sides and the content footer lie in one band at the bottom edge. The element tree holds the
+/// body, then the sides in the workbench order top, bottom, left, right whatever order they were shown in, then the footer, as the
+/// page holds them ([example model](../../../docs/spec/example-model.md#example-model)): each side and the footer stand in their
+/// places out of the flow, and the body keeps the room that they leave.
 pub fn sided(
     mut sides: Vec<SideColumn>,
     body: impl IntoElement,
@@ -2002,24 +2005,55 @@ pub fn sided(
             .map(|at| sides.remove(at))
     };
     let (top, bottom, left, right) = (take("top"), take("bottom"), take("left"), take("right"));
+    let extent =
+        |column: &Option<SideColumn>| column.as_ref().map_or(px(0.), |column| column.extent);
+    let (top_h, bottom_h, left_w, right_w) =
+        (extent(&top), extent(&bottom), extent(&left), extent(&right));
+    let foot = declarations().length("foot-h");
+    let across =
+        |column: SideColumn, place: Div| place.absolute().left(left_w).right(right_w).child(column);
+    let placed = [
+        top.map(|column| across(column, div().top_0().h(top_h))),
+        bottom.map(|column| across(column, div().bottom(foot).h(bottom_h))),
+        left.map(|column| {
+            div()
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .left_0()
+                .w(left_w)
+                .child(column)
+        }),
+        right.map(|column| {
+            div()
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .right_0()
+                .w(right_w)
+                .child(column)
+        }),
+    ];
     div()
+        .relative()
         .w_full()
         .flex_grow(1.)
         .min_h(px(0.))
         .flex()
-        .flex_row()
-        .children(left)
+        .flex_col()
+        .pl(left_w)
+        .pr(right_w)
+        .pt(top_h)
+        .pb(bottom_h + foot)
+        .child(body)
+        .children(placed.into_iter().flatten())
         .child(
             div()
-                .h_full()
-                .flex_grow(1.)
-                .min_w(px(0.))
-                .flex()
-                .flex_col()
-                .children(top)
-                .child(body)
-                .children(bottom)
+                .absolute()
+                .bottom_0()
+                .left(left_w)
+                .right(right_w)
+                .h(foot)
                 .child(footer),
         )
-        .children(right)
 }

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F2054: card의 변은 어떤 순서로 보였든 워크벤치 순서에서 위, 아래, 왼쪽, 오른쪽으로 놓인다. page, mygo, gpuikit에서 그 element와 `core.sidebars`의 항목이 그렇다.
 - F1798-1-5: gpuikit workbench는 창 sidebar와 card의 각 변의 section을 set component 하나로 그리고, 보이는 각 section 본문을 그 section surface의 자리로 두며, 다른 section의 자리는 숨겨 두고, `core.sidebars`를 보고하며, space가 간직하는 `core.sidebar.section.select`를 실행한다.
 - F2051: 모든 host는 저장 파일 각 object의 member를 이름 순서로 쓴다. Rust host가 직접 정렬해서, gpuikit 애플리케이션도 Go host와 `preserve_order` 없는 Rust 빌드와 같은 `projects.json` 글을 쓴다.
 - F2050: Go host는 저장 파일을 JSON.stringify가 값을 쓰는 대로 쓴다. 글 안의 `<`, `>`, `&`, U+2028, U+2029는 그대로, -0은 `0`으로 써서 page, mygo, gpuikit가 같은 `projects.json` 글을 쓴다.

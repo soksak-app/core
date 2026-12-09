@@ -1401,7 +1401,12 @@ function drawCardSidebars(el, card, rect) {
       // What follows the drawing area is the sidebar frame and not a surface, so it is placed at the end of the card and not after .slot.
       const status = el.querySelector(".status");
       if (!status) throw new Error(`card ${card.id} has no status region`);
-      status.before(body);
+      // The sides stand top, bottom, left, right in the document whatever order they were shown in, so a side goes before the first
+      // later side that the card already holds (docs/spec/example-model.md#example-model).
+      const later = SIDEBAR_SIDES.slice(SIDEBAR_SIDES.indexOf(side) + 1)
+        .map((next) => el.querySelector(`:scope > .card-sidebar[data-side-of="${next}"]`)).find((next) => next !== null);
+      // default: a card that holds no later side puts the side before its status region.
+      (later ?? status).before(body);
       bindSidebarGrip(el, handle, side, defaults, run);
     }
     const handle = body.querySelector(".card-sidebar__grip");

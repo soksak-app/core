@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2054: The sides of a card stand top, bottom, left, right in the workbench order whatever order they were shown in, their elements and their entries in `core.sidebars`, in page, mygo and gpuikit.
 - F1798-1-5: The gpuikit workbench draws the sections of a window sidebar and of each side of a card with one set component, seats the body of each shown section for its section surface, keeps the seats of the other sections hidden, reports `core.sidebars` and runs `core.sidebar.section.select`, which the space keeps.
 - F2051: Every host writes the members of each object of a stored file in the order of their names: the Rust host sorts them itself, so the gpuikit application writes the same `projects.json` text as the Go host and as a Rust build without `preserve_order`.
 - F2050: The Go host writes a stored file as JSON.stringify writes its value, with `<`, `>`, `&`, U+2028 and U+2029 in a text as themselves and -0 as `0`, so page, mygo and gpuikit write the same `projects.json` text.
