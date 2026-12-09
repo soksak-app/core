@@ -288,6 +288,11 @@ type surfaceState struct {
 	behindDialog []viewBehindDialog
 	drawnPlane   *layout.Grid
 	drawnHome    bool
+	// placeholderErrors holds the places of the error placeholders that the current frame draws, and shownPlaceholderErrors those that
+	// the error display shows, so a frame that draws the plane withdraws the error of a placeholder that it no longer draws
+	// (docs/spec/plugins.md#plugins-that-are-not-loaded).
+	placeholderErrors      map[string]bool
+	shownPlaceholderErrors map[string]bool
 	// dataWrites counts the writes of project data of each project that the store has not answered.
 	dataWrites map[string]int
 	// pluginData holds the plugin keys of the last snapshot by plugin and key, pluginDataError the error of a refused
@@ -412,7 +417,8 @@ type storedSession struct {
 func newSurfaceState() surfaceState {
 	return surfaceState{held: map[string]*heldSurface{}, drawn: map[string]layout.Rect{}, applied: map[string]layout.Rect{}, seated: map[string]SidebarSeat{},
 		views: map[string]*viewState{}, sources: map[string]viewSource{}, mounts: map[string][]func(MountedView, bool, error){}, reports: map[string]*tabReport{}, failed: map[string]string{}, documents: map[string]map[string]bool{},
-		detaching: map[string]bool{}, detachFailed: map[string]string{}, sessions: map[string]*storedSession{}, dataWrites: map[string]int{}}
+		detaching: map[string]bool{}, detachFailed: map[string]string{}, sessions: map[string]*storedSession{}, dataWrites: map[string]int{},
+		placeholderErrors: map[string]bool{}, shownPlaceholderErrors: map[string]bool{}}
 }
 
 // drawSeat draws the slot of a card: the native view of its active tab. box is the slot in window coordinates.
@@ -424,6 +430,11 @@ func (s *Shell) drawSeat(c *ui.Context, tab layout.Tab, box layout.Rect) {
 		return
 	case unit.Composition == nil:
 		s.surfaceStateText(c, tab.Plugin+" 플러그인에는 화면이 없습니다.")
+		return
+	}
+	// A stored tab whose params do not match the declaration of its plugin is the placeholder params and holds no view.
+	if problem := s.storedParamsProblem(tab); problem != "" {
+		s.drawErrorPlaceholder(c, tab, problem)
 		return
 	}
 	// A surface whose image detach is pending is not placed, so the host creates no view for it.
