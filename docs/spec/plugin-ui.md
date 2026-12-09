@@ -174,6 +174,8 @@ Reason: the person keeps reading what the screen showed, and nothing that the sc
 
 A node with an event slot (`press`, `commit`, `select`) runs the command that the slot names, a command of the plugin declared in `exposes.commands` and registered by the service, through the command registry on the service of the plugin, with the params of the slot after its slots are read. Its `caller` is `{kind: "surface", surface}` with the spec surface, and the request carries `ui: {surface, revision}`, the drawn revision, which the handler receives in its context as `ui`. The record is `workbench.command`. A command that the service has not registered is refused as for any command, and the press is recorded with the refusal.
 
+A `commit` slot is `{command, params?, valueName?, on?}` and has no other member: the draft of the field goes into the params under `valueName` (default `"value"`), and `on` names the keys that commit it, an array of `"enter"` and `"blur"` (default `["enter", "blur"]`), so the slot declares the whole shape of a commit and the renderer adds nothing of its own.
+
 ### Elements and statuses of a spec surface
 
 Core registers the elements of a spec surface itself, under the surface id and the owner of its plugin, from the `expose` names of the drawn tree; an agent sees one group of elements per spec surface. A service still registers no element ([no presentation](plugins.md#services)).

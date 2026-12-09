@@ -20,7 +20,7 @@
         "when": { "$ref": "#/$defs/test" },
         "expose": { "type": "string" },
         "press": { "$ref": "#/$defs/event" },
-        "commit": { "$ref": "#/$defs/event" },
+        "commit": { "$ref": "#/$defs/commit" },
         "select": { "$ref": "#/$defs/event" },
         "region": { "type": "object", "required": ["name"], "additionalProperties": false, "properties": { "name": { "type": "string" } } },
         "virtual": { "type": "object" },
@@ -36,6 +36,17 @@
       "properties": {
         "command": { "type": "string", "minLength": 1 },
         "params": { "type": "object", "additionalProperties": { "$ref": "#/$defs/value" } }
+      }
+    },
+    "commit": {
+      "type": "object",
+      "required": ["command"],
+      "additionalProperties": false,
+      "properties": {
+        "command": { "type": "string", "minLength": 1 },
+        "params": { "type": "object", "additionalProperties": { "$ref": "#/$defs/value" } },
+        "valueName": { "type": "string", "minLength": 1, "default": "value" },
+        "on": { "type": "array", "items": { "enum": ["enter", "blur"] }, "minItems": 1, "uniqueItems": true, "default": ["enter", "blur"] }
       }
     },
     "value": {
