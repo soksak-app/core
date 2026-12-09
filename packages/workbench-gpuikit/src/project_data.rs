@@ -301,10 +301,11 @@ impl Model {
         Ok(value.clone())
     }
 
-    /// data_entry returns the stored entry `{format, value}` of key of the project data of plugin for project, of a format up to the
-    /// declared one, or null when the key stores none ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)). A
-    /// higher format and a value stored without an entry are refused as data_value refuses them; the schema states the declared form,
-    /// so it is checked on an entry of the declared format only.
+    /// data_entry returns the stored entry `{format, declared, value}` of key of the project data of plugin for project, of a format
+    /// up to the declared one, or null when the key stores none
+    /// ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)). A higher format and a value stored without an
+    /// entry are refused as data_value refuses them; the schema states the declared form, so it is checked on an entry of the declared
+    /// format only.
     pub fn data_entry(
         &self,
         command: &str,
@@ -318,11 +319,11 @@ impl Model {
         };
         match stored_entry(entry) {
             Some((format, value)) if format < declared.format => {
-                Ok(json!({"format": format, "value": value}))
+                Ok(json!({"format": format, "declared": declared.format, "value": value}))
             }
             _ => self
                 .data_value(command, project, plugin, key)
-                .map(|value| json!({"format": declared.format, "value": value})),
+                .map(|value| json!({"format": declared.format, "declared": declared.format, "value": value})),
         }
     }
 

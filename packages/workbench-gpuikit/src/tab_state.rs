@@ -167,7 +167,7 @@ impl Model {
             // A read with entry answers the stored entry of a format up to the declared one
             // ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)).
             Some(format) if entry && format >= 1 && format <= declared.format => {
-                Ok(json!({"format": format, "value": state["value"]}))
+                Ok(json!({"format": format, "declared": declared.format, "value": state["value"]}))
             }
             Some(format) if format == declared.format => Ok(state["value"].clone()),
             _ => Err(format!(

@@ -1,8 +1,8 @@
 //! The older stored formats of the gpuikit workbench ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)): a
-//! read that asks for the stored entry answers an entry of a lower format as `{format, value}`, and `runtime.data.migrate` stores the
-//! migrated value only over the entry that the plugin read. Each row of `docs/spec/cases/stored-format/entries.json` runs through the
-//! reads of the model and the data requests of the view calls; the plugin keys, which the gpuikit view calls do not serve, are left to
-//! the other workbenches.
+//! read that asks for the stored entry answers an entry of a lower format as `{format, declared, value}`, and `runtime.data.migrate`
+//! stores the migrated value only over the entry that the plugin read. Each row of `docs/spec/cases/stored-format/entries.json` runs
+//! through the reads of the model and the data requests of the view calls; the plugin keys, which the gpuikit view calls do not serve,
+//! are left to the other workbenches.
 
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
