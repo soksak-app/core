@@ -899,7 +899,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/workbench/home.js", symbol: "parts.homeFootElement(" },
       { file: "packages/workbench-mygo/src/home_page.go", symbol: "s.homeFoot(c, func() {" },
-      { file: "packages/workbench-gpuikit/src/home_page.rs", symbol: "HomeFoot::new(look.frame)" },
+      { file: "packages/workbench-gpuikit/src/home_page.rs", symbol: "HomeFoot::new()" },
     ],
     tests: [
       { file: "scripts/test/components-home.test.mjs", id: "the key hints of the footer are homeFoot of the family home, a row that wraps of key caps in a box of the edge line" },
@@ -2172,7 +2172,7 @@ const FEATURE_LINKS = [
   {
     id: "F1966",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "box := ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Rule)" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.controlsBox(c, label, func() {" },
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "border = mixed(s.palette.Fg, s.palette.Line2, pane.hoverEdgeMix)" },
     ],
     tests: [
@@ -2681,7 +2681,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1668",
-    implementation: [{file: "packages/workbench-mygo/src/components_settings.go", symbol: "box.Role(ui.RoleGroup).Label(group.name + \" 카드\")"}],
+    implementation: [{file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.controlsBox(c, label, func() {"}],
     tests: [{file: "packages/workbench-mygo/tests/settings_section_test.go", id: "TestTheSectionDescriptionIsElevenPointFiveHighAndSitsBetweenTitleAndCard"}],
     expected: "The section drawing tests read the title and the description inside the group of their section, so the heading of the page is not read.",
     levels: ["unit"],
@@ -7297,7 +7297,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1259-5-3-12",
-    implementation: [{ file: "packages/workbench/settings.css", symbol: ".set-back {" }],
+    implementation: [{ file: "packages/workbench/settings.css", symbol: "button.set-back{" }],
     tests: [{ file: "packages/workbench/test/workbench-declaration.test.mjs", id: "every chrome metric is a CSS value that a stylesheet or a module of the workbench reads, and every metric that a stylesheet reads is declared" }],
     expected: "The web back link reads its accent from the declared rail token.",
     levels: ["unit"],

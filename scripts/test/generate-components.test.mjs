@@ -892,6 +892,108 @@ test("a row may have no element name and then has no role, and a row of an eleme
   assert.throws(() => readSpec({ components: [{ ...bar, role: null }] }, DECLARATION), /a row of an element needs the role group/);
 });
 
+/** A row of no element name that is a group named by its label and a query container of its width, as the box of a section (F1987-7.35). */
+const labelledBox = () => ({ ...bareRow({ direction: "column", border: { sides: ["top", "right", "bottom", "left"], color: "rule" }, radius: "set-box-r",
+  background: "card", container: true }), role: "group", params: [{ name: "label", kind: "text" }, { name: "children", kind: "children" }],
+parts: { kind: "row", children: "children", label: "label" } });
+
+test("a row of a label is a group of that name in each writer, and a row of container is a query container on the page", () => {
+  const [box] = readSpec({ components: [labelledBox()] }, DECLARATION);
+  assert.match(writerOf("page", 1)(box), /container-type:inline-size/);
+  const page = writerOf("page")(box);
+  assert.match(page, /export function sampleToolsElement\(root, \{ label = "" \} = \{\}\)/);
+  assert.match(page, /if \(label !== ""\) \{\n {4}root\.setAttribute\("role", "group"\);\n {4}root\.setAttribute\("aria-label", label\);/);
+  assert.match(writerOf("mygo")(box), /func \(s \*Shell\) sampleTools\(c \*ui\.Context, label string, children func\(\)\) \{/);
+  assert.match(writerOf("mygo")(box), /\.Radius\(s\.metrics\.setBoxR\)\.Role\(ui\.RoleGroup\)\.Label\(label\)\.Children\(children\)/);
+  const rust = rustTokens(writerOf("gpuikit")(box));
+  assert.match(rust, /crate::components::accessible\(div\(\)\.id\(id\),"group",self\.label\.clone\(\)\)/);
+  // A key tells two rows of one label apart (F1987-7.39).
+  assert.match(rust, /pubfnkeyed\(mutself,key:implInto<SharedString>\)->Self\{self\.key=Some\(key\.into\(\)\);self\}/);
+  assert.match(rust, /letid=ElementId::Name\(self\.key\.unwrap_or_else\(\|\|self\.label\.clone\(\)\)\);/);
+  assert.match(rust, /\.rounded\(d\.length\("set-box-r"\)\)\.children\(self\.children\)\}\}/);
+  assert.throws(() => readSpec({ components: [{ ...labelledBox(), role: null }] }, DECLARATION), /a row of a label and no element name needs the role group/);
+  assert.throws(() => readSpec({ components: [{ ...labelledBox(), look: { container: false } }] }, DECLARATION), /the look container is not true/);
+});
+
+test("the hover of a button of children underlines its text children, and after is the space below the button", () => {
+  const [link] = readSpec({ components: [repositorySpec().find((component) => component.name === "settingsBackLink")] }, DECLARATION);
+  assert.match(writerOf("page", 1)(link), /button\.set-back\{[^}]*margin:0 0 var\(--set-back-space\)/);
+  assert.match(writerOf("page", 1)(link), /button\.set-back:hover\{text-decoration:underline\}/);
+  const go = writerOf("mygo")(link);
+  assert.match(go, /\.Margin\(0, 0, s\.metrics\.setBackSpace, 0\)/);
+  assert.match(go, /labelText := ui\.Text\(c, label\)[^\n]*\n\t\tif hovered \{\n\t\t\tlabelText\.Underline\(\)\n\t\t\}/);
+  const rust = rustTokens(writerOf("gpuikit")(link));
+  assert.match(rust, /\.mb\(declarations\(\)\.length\("set-back-space"\)\)\.hover\(move\|style\|style\.underline\(\)\)/);
+  const { components } = JSON.parse(read("docs/spec/components/settings.json"));
+  const pressed = { ...components.find((component) => component.name === "settingsBackLink"), states: [{ state: "hover", look: { weight: 600 } }] };
+  assert.throws(() => readSpec({ components: [pressed] }, DECLARATION), /the state hover of a button of children draws only color, background, border, opacity, cursor, underline/);
+});
+
+test("a column of scroll scrolls its items in the height of its container, and a row may be as wide as a chrome metric", () => {
+  const [menu] = readSpec({ components: [repositorySpec().find((component) => component.name === "settingsMenu")] }, DECLARATION);
+  assert.match(writerOf("page", 1)(menu), /width:var\(--set-menu-w\);[^}]*height:var\(--fill\);min-height:0;overflow:auto\}/);
+  assert.match(writerOf("mygo")(menu), /ui\.Scroll\(c\)\.Shrink\(0\)\.FillHeight\(\)[^\n]*\.Width\(s\.metrics\.setMenuW\)/);
+  const rust = rustTokens(writerOf("gpuikit")(menu));
+  assert.match(rust, /div\(\)\.id\("settingsMenu"\)\.flex\(\)\.flex_col\(\)\.flex_none\(\)\.h_full\(\)\.overflow_y_scroll\(\)/);
+  assert.match(rust, /\.w\(declarations\(\)\.length\("set-menu-w"\)\)/);
+  assert.throws(() => readSpec({ components: [{ ...bareRow({ scroll: true }) }] }, DECLARATION), /the look scroll is true on a column only/);
+});
+
+test("a row of grow takes the room of its container, and a column of scroll keeps its position in a scroll parameter", () => {
+  const [main] = readSpec({ components: [bareRow({ direction: "column", grow: true, fillHeight: true })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(main), /\.sample-tools\{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;height:var\(--fill\)\}/);
+  assert.match(writerOf("mygo")(main), /ui\.Column\(c\)\.Grow\(1\)\.Basis\(0\)\.MinWidth\(0\)\.MinHeight\(0\)\.FillHeight\(\)\.Children\(children\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(main)),
+    /div\(\)\.flex\(\)\.flex_col\(\)\.flex_grow\(1\.\)\.flex_basis\(gpui_kit::px\(0\.\)\)\.min_w_0\(\)\.min_h_0\(\)\.h_full\(\)/);
+  const pane = { ...bareRow({ direction: "column", grow: true, scroll: true, padding: ["u-8"] }),
+    params: [{ name: "children", kind: "children" }, { name: "position", kind: "scroll" }] };
+  const [scrolled] = readSpec({ components: [pane] }, DECLARATION);
+  const go = writerOf("mygo")(scrolled);
+  assert.match(go, /func \(s \*Shell\) sampleTools\(c \*ui\.Context, children func\(\), position \*ui\.ScrollState\) \{/);
+  assert.match(go, /ui\.Scroll\(c\)\.TrackScroll\(position\)\.Grow\(1\)/);
+  const rust = rustTokens(writerOf("gpuikit")(scrolled));
+  assert.match(rust, /position:gpui_kit::ScrollHandle,/);
+  // gpuikit scrolls the items in a div inside the box of the row and draws the bar of gpui_base over them, as the pane of the tab did.
+  assert.match(rust, /div\(\)\.relative\(\)\.flex_grow\(1\.\)\.flex_basis\(gpui_kit::px\(0\.\)\)\.min_w_0\(\)\.min_h_0\(\)\.child\(div\(\)\.id\("sampleTools"\)\.size_full\(\)\.overflow_y_scroll\(\)\.track_scroll\(&self\.position\)\.flex\(\)\.flex_col\(\)/);
+  assert.match(rust, /\.child\(gpui_kit::base::Scrollbar::vertical\(&self\.position\)\)/);
+  assert.throws(() => readSpec({ components: [{ ...pane, look: { direction: "column" } }] }, DECLARATION), /a scroll parameter needs the look scroll/);
+  assert.throws(() => readSpec({ components: [bareRow({ grow: 1 })] }, DECLARATION), /the look grow is not true/);
+});
+
+test("a row of wrap lays its items on lines that wrap, at least as high as its minHeight", () => {
+  const [lab] = readSpec({ components: [bareRow({ align: "center", gap: "set-plugin-lab-gap", wrap: true, minHeight: "set-plugin-lab-min-h" })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(lab), /\.sample-tools\{display:flex;flex-wrap:wrap;align-items:center;gap:var\(--set-plugin-lab-gap\);min-height:var\(--set-plugin-lab-min-h\)\}/);
+  // mygo stretches the lines of a wrapping row to its height, as WebKit does (align-content: normal), so its items stand in the middle.
+  assert.match(writerOf("mygo")(lab), /ui\.Row\(c\)\.MinHeight\(s\.metrics\.setPluginLabMinH\)\.Wrap\(\)\.AlignContent\(ui\.Stretch\)\.AlignItems\(ui\.Center\)\.Gap\(s\.metrics\.setPluginLabGap\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(lab)), /div\(\)\.flex\(\)\.items_center\(\)\.flex_wrap\(\)\.min_h\(d\.length\("set-plugin-lab-min-h"\)\)\.gap\(d\.length\("set-plugin-lab-gap"\)\)/);
+  assert.throws(() => readSpec({ components: [bareRow({ wrap: true, direction: "column" })] }, DECLARATION), /the look wrap is true on a row only/);
+  assert.throws(() => readSpec({ components: [bareRow({ minHeight: "u-9x" })] }, DECLARATION), /minHeight/);
+});
+
+test("a slot child holds a children parameter at the end, and a selected button draws its weight and no hover", () => {
+  const [item] = readSpec({ components: [repositorySpec().find((component) => component.name === "settingsMenuItem")] }, DECLARATION);
+  assert.match(writerOf("page")(item), /endEl\.append\(\.\.\.end\);/);
+  const page = writerOf("page", 1)(item);
+  assert.match(page, /\.set-menu-item__end\{display:flex;align-items:center;margin-inline-start:auto\}/);
+  assert.match(page, /button\.set-menu-item\[data-on="true"\]\{color:var\(--fg\);font-weight:var\(--weight-strong\);background:var\(--acc-soft\)\}/);
+  assert.match(page, /button\.set-menu-item:hover:not\(\[data-on="true"\]\)\{/);
+  const go = writerOf("mygo")(item);
+  assert.match(go, /selected bool, end func\(\)\) ui\.Element \{/);
+  assert.match(go, /hovered := button\.Hovered\(\) && !selected/);
+  assert.match(go, /ui\.Text\(c, label\)[^\n]*\.FontWeight\(weight\)/);
+  assert.match(go, /ui\.Row\(c\)\.Margin\(0, 0, 0, ui\.Auto\)\.AlignItems\(ui\.Center\)\.Children\(end\)/);
+  const rust = rustTokens(writerOf("gpuikit")(item));
+  assert.match(rust, /\.group\("settingsMenuItem"\)/);
+  assert.match(rust, /leticon_hover=\(!self\.selected\)\.then_some\(fg\);/);
+  assert.match(rust, /\.group_hover\("settingsMenuItem",icon_hover\)/);
+  assert.match(rust, /\.when\(!self\.selected,\|button\|\{?button\.hover\(/);
+  assert.match(rust, /\.child\(div\(\)\.ml_auto\(\)\.flex\(\)\.items_center\(\)\.children\(self\.end\)\)/);
+  const { components } = JSON.parse(read("docs/spec/components/settings.json"));
+  const early = { ...components.find((component) => component.name === "settingsMenuItem") };
+  early.parts = { ...early.parts, children: [early.parts.children[2], ...early.parts.children.slice(0, 2)] };
+  assert.throws(() => readSpec({ components: [early] }, DECLARATION), /the slot child is the last child/);
+});
+
 test("the mygo writer draws a row of no element name as a ui.Row of the context, with no role and no label", () => {
   const [row] = readSpec({ components: [bareRow({ align: "center", gap: "tabs-gap" })] }, DECLARATION);
   assert.deepEqual(goStatements(writerOf("mygo")(row)), goStatements(`func (s *Shell) sampleTools(c *ui.Context, children func()) {
@@ -901,16 +1003,15 @@ test("the mygo writer draws a row of no element name as a ui.Row of the context,
 
 test("the gpuikit writer draws a row of no element name as a div of its look, with no binder, no name and no Bound", () => {
   const [row] = readSpec({ components: [bareRow({ align: "center", gap: "tabs-gap" })] }, DECLARATION);
-  assert.equal(rustTokens(writerOf("gpuikit")(row)), rustTokens(`#[derive(IntoElement)]
+  // A row that reads nothing of the frame look keeps none, and a row of no argument is its default too, as clippy asks.
+  assert.equal(rustTokens(writerOf("gpuikit")(row)), rustTokens(`#[derive(Default, IntoElement)]
 pub struct SampleTools {
-    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SampleTools {
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new() -> Self {
         Self {
-            look: look.unframed(),
             children: Vec::new(),
         }
     }

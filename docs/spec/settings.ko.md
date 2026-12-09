@@ -23,7 +23,7 @@
 
 메뉴는 탭의 왼쪽에 있다. 메뉴의 위쪽에는 검색칸이 있다.
 
-메뉴는 설정 design의 메뉴를 따른다. 폭은 204 point이고 탭의 맨 위에서 padding 10 × 8로 시작한다. 검색칸은 component set의 Search([컨트롤](#컨트롤))이며, field 높이(28)이고 시작 쪽에 검색 icon이 있다. group label은 강한 굵기(`weight-strong`, 600)의 작은 muted 글자로 된 paragraph이며, components spec의 `settingsMenuLabel`이다. 항목은 30 point 높이이고, 시작 쪽에 page의 선언된 icon(plugin 항목은 chevron), 이름, 끝에 badge, count 또는 dot이 있다. 보이는 page의 항목은 선택 색 위에 굵게 표시된다. 메뉴는 design의 `.c-nav`가 쓰는 `bg2`인 `card` 표면 위에 서고 오른쪽에 `rule` 선이 있으며, 탭의 나머지는 design의 창(`.win`) 표면인 `bg1` 위에 선다. 메뉴의 어떤 두 element도 겹치지 않는다.
+메뉴는 설정 design의 메뉴를 따른다. 폭은 204 point이고 탭의 맨 위에서 padding 10 × 8로 시작한다. 검색칸은 component set의 Search([컨트롤](#컨트롤))이며, field 높이(28)이고 시작 쪽에 검색 icon이 있다. group label은 강한 굵기(`weight-strong`, 600)의 작은 muted 글자로 된 paragraph이며, components spec의 `settingsMenuLabel`이다. 항목은 30 point 높이이고, 시작 쪽에 page의 선언된 icon(plugin 항목은 chevron), 이름, 끝에 badge, count 또는 dot이 있다. 색조 없는 count는 element가 아닌 글 하나로 `set-text-help`, muted 색, 한 줄로 그리며 디자인의 설명 글(`.c-desc`)이고, components spec의 `settingsMenuCount`다. 보이는 page의 항목은 선택 색 위에 굵게 표시된다. 메뉴는 design의 `.c-nav`가 쓰는 `bg2`인 `card` 표면 위에 서고 오른쪽에 `rule` 선이 있으며, 탭의 나머지는 design의 창(`.win`) 표면인 `bg1` 위에 선다. 메뉴의 어떤 두 element도 겹치지 않는다.
 
 | 요소 | 텍스트 | 명령 |
 | --- | --- | --- |
@@ -133,7 +133,7 @@
 
 설정 탭은 모든 페이지를 선언에서 그리며, [컴포넌트 집합](#컨트롤)으로만 구성한다. 어떤 페이지도 자체 마크업이나 코드 경로를 갖지 않는다. 핵심 페이지는 `packages/workbench/workbench.json`에, 플러그인 페이지는 `plugin.json`의 `settings`에 선언한다([선언](#선언)). 메뉴는 `settingsMenu`다: 그 group을 순서대로, 각 group의 label과 page를 순서대로 보인다. 어느 host도 group, page, label의 목록을 따로 두지 않는다. `settingsPages` 항목에 icon이 있는 핵심 페이지는 메뉴 항목(label과 icon)과 페이지를 그 항목에서 얻는다. icon이 없는 핵심 페이지는 icon을 선언할 때까지 메뉴 항목을 `rows.pages`에서 얻는다. 진단 페이지는 섹션을 `settingsPages`에서 그린다. 페이지, 섹션, 항목의 글은 선언된 글이며 사람에게 그대로 보인다.
 
-설정 탭은 글을 UI 글꼴인 chrome metric `ui-font`로 그리고, 코드 값(주소, 경로, 키)은 mono 글꼴인 chrome metric `ui-mono-font`로 그린다. 섹션은 라벨과 설명을 테두리와 둥근 모서리가 있는 상자 위에 보이고, 상자는 섹션의 행을 담으며 두 행 사이에 선 하나를 둔다. 행 라벨은 글자 색이고 굵기 550이다.
+설정 탭은 글을 UI 글꼴인 chrome metric `ui-font`로 그리고, 코드 값(주소, 경로, 키)은 mono 글꼴인 chrome metric `ui-mono-font`로 그린다. 섹션은 라벨과 설명을 테두리와 둥근 모서리가 있는 상자 위에 보이고, 상자는 섹션의 행을 담으며 두 행 사이에 선 하나를 둔다. 행 라벨은 글자 색, `set-text`, 굵기 `set-row-name-weight`(550)이며, element가 아닌 글 하나로 말줄임으로 끝나는 한 줄이다: [`components/controls.json`](components/controls.json)의 `controlsRowName`이다.
 
 
 페이지는 메뉴의 순서를 따른다. 큰따옴표 안의 글은 사람이 보는 라벨이다.

@@ -4,14 +4,14 @@ import { CHROME } from "./chrome-metrics.js";
 import { statusBarElement, statusButtonElement, statusDotElement, statusSpacerElement, statusTextElement } from "./components-bars.js";
 import { cardButtonElement, cardHeadDotElement, cardStatusTextElement } from "./components-card.js";
 import { debugActionsElement, debugBarElement, debugCaptionElement, debugChoiceRowElement, debugFileActionsElement, debugFileRowElement, debugFileSpaceElement, debugFileTextElement, debugFilterRowElement, debugHeadElement, debugNoteElement, debugPathElement, debugRowsElement, debugSaveRowElement, debugTimelineRowElement, debugTitleElement } from "./components-debug.js";
-import { controlsSectionDescriptionElement, controlsSectionTitleElement, formLink, formOverlayToggle, formSegmented, formSelect, formValue } from "./components-form.js";
+import { controlsBoxElement, controlsRowDescriptionElement, controlsRowNameElement, controlsSectionDescriptionElement, controlsSectionTitleElement, formLink, formOverlayToggle, formSegmented, formSelect, formValue } from "./components-form.js";
 import { genericButtonElement, genericColumnElement, genericRowElement, genericTextElement } from "./components-generic.js";
 import { homeCloneProgressElement, homeEntryElement, homeEntryHintElement, homeEntryValueElement, homeFootCapElement, homeFootElement, homeFootKeyElement, homeFootLabelElement, homeGroupTitleElement, homeListElement, homeNoResultsElement, homeRowActionsElement, homeRowMetaElement, homeRowMetaLineElement, homeRowMissingElement, homeRowPathElement, homeRowPinElement, homeRowRemoveElement } from "./components-home.js";
 import { noticeEmptyTextElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeProgressBarElement, noticeQuietLabelElement, noticeSourceElement, noticeTimeElement, noticeUnreadDotElement, toastActionElement, toastActionRowElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastTextElement, toastTitleElement } from "./components-notice.js";
 import { chromeActElement, chromeBarAddElement, chromeBellCountElement, chromeBellElement, chromeBrandElement, chromeSettingsChipCloseElement, chromeSettingsChipElement, chromeSettingsChipOpenElement, chromeSwitchElement, chromeToolSeparatorElement, chromeToolsElement, pickerGroupElement, pickerHeadElement, pickerItemElement } from "./components-shell.js";
 import { sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarHeadTitleElement, sidebarNoSetElement, sidebarSectionHeaderElement, sidebarSectionNameElement, sidebarStatusElement } from "./components-sidebar.js";
 import { designIcon } from "./icons.js";
-import { settingsMenuDotElement, settingsMenuLabelElement, settingsPageDescriptionElement, settingsPageTitleElement, settingsSectionNoteElement } from "./settings-components.js";
+import { settingsBackLinkElement, settingsMainElement, settingsMenuCountElement, settingsMenuDotElement, settingsMenuElement, settingsMenuItemElement, settingsMenuLabelElement, settingsPageDescriptionElement, settingsPageTitleElement, settingsPluginHeadElement, settingsPluginLabElement, settingsSectionNoteElement } from "./settings-components.js";
 import { specChoices, specChosen, specDepth, specFlag, specFraction, specNow, specOption, specOwn, specParent, specRadios, specRoot, specSelectBox, specSlot, specText, specTextOr } from "./spec-surface.js";
 
 /**
@@ -30,6 +30,9 @@ export const generatedSpecKinds = () => ({
   "controlsSelect": (doc, n, children, ctx) => specSelectBox(n, "current", formSelect(doc, { label: specNow(n, "label"), options: specChoices(n, "options"), now: specChosen(n, "now"), disabled: specFlag(n, "disabled"), report: ctx.report, chevron: designIcon("settings-down", "design"), check: designIcon("settings-check", "design"), gap: parseFloat(CHROME["set-pop-gap"]), edge: parseFloat(CHROME["set-pop-edge"]), choose: (value) => ctx.select(n, value), option: specOption(n, "option") })),
   "controlsSectionTitle": (doc, n, children, ctx) => controlsSectionTitleElement(doc, { name: specOwn(n), text: specText(n, "text") }),
   "controlsSectionDescription": (doc, n, children, ctx) => controlsSectionDescriptionElement(doc, { text: specText(n, "text") }),
+  "controlsRowName": (doc, n, children, ctx) => controlsRowNameElement(doc, { text: specText(n, "text") }),
+  "controlsRowDescription": (doc, n, children, ctx) => controlsRowDescriptionElement(doc, { text: specText(n, "text") }),
+  "controlsBox": (doc, n, children, ctx) => specParent(controlsBoxElement(specRoot(doc, n), { label: specText(n, "label") }), children),
   "debugCaption": (doc, n, children, ctx) => debugCaptionElement(doc, { text: specText(n, "text") }),
   "debugNote": (doc, n, children, ctx) => debugNoteElement(doc, { name: specOwn(n), text: specText(n, "text") }),
   "debugPath": (doc, n, children, ctx) => debugPathElement(doc, { text: specText(n, "text") }),
@@ -97,7 +100,14 @@ export const generatedSpecKinds = () => ({
   "settingsPageDescription": (doc, n, children, ctx) => settingsPageDescriptionElement(doc, { name: specOwn(n), text: specText(n, "text") }),
   "settingsMenuLabel": (doc, n, children, ctx) => settingsMenuLabelElement(doc, { text: specText(n, "text") }),
   "settingsMenuDot": (doc, n, children, ctx) => settingsMenuDotElement(doc, { name: n.expose, label: specText(n, "label"), item: n.item }),
+  "settingsMenuCount": (doc, n, children, ctx) => settingsMenuCountElement(doc, { text: specText(n, "text") }),
   "settingsSectionNote": (doc, n, children, ctx) => settingsSectionNoteElement(doc, { text: specText(n, "text") }),
+  "settingsBackLink": (doc, n, children, ctx) => settingsBackLinkElement(doc, { name: n.expose, label: specText(n, "label"), icon: specTextOr(n, "icon", "settings-left") }),
+  "settingsMenu": (doc, n, children, ctx) => specParent(settingsMenuElement(specRoot(doc, n)), children),
+  "settingsMenuItem": (doc, n, children, ctx) => settingsMenuItemElement(doc, { name: n.expose, label: specText(n, "label"), icon: specText(n, "icon"), selected: specFlag(n, "selected"), end: specSlot(doc, children) }),
+  "settingsMain": (doc, n, children, ctx) => specParent(settingsMainElement(specRoot(doc, n)), children),
+  "settingsPluginHead": (doc, n, children, ctx) => specParent(settingsPluginHeadElement(specRoot(doc, n)), children),
+  "settingsPluginLab": (doc, n, children, ctx) => specParent(settingsPluginLabElement(specRoot(doc, n)), children),
   "sidebarHeadOrder": (doc, n, children, ctx) => sidebarHeadOrderElement(doc, { text: specText(n, "text") }),
   "sidebarHeadTitle": (doc, n, children, ctx) => sidebarHeadTitleElement(doc, { text: specText(n, "text") }),
   "sidebarHeadLayout": (doc, n, children, ctx) => sidebarHeadLayoutElement(doc, { name: specOwn(n), text: specText(n, "text") }),

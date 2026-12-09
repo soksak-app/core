@@ -55,10 +55,8 @@ test("a section is the bordered box of the design with a line between its rows",
   const rows = [...card.children];
   assert.equal(rows.length, 2);
   assert.ok(rows.every((el) => el.classList.contains("set-row")), "the box holds only the rows");
-  const box = style(card);
   // .c-card{border:1px solid var(--line);border-radius:10px;background:var(--bg2)}
-  assert.equal(box.borderTopStyle, "solid");
-  assert.deepEqual([declared(".set-box", "border-width"), declared(".set-box", "border-color")], ["var(--bw)", "var(--rule)"]);
+  assert.equal(declared(".set-box", "border"), "var(--bw) solid var(--rule)");
   assert.deepEqual([declared(".set-box", "border-radius"), declared(".set-box", "background")], ["var(--set-box-r)", "var(--card)"]);
   assert.equal(chrome["set-box-r"], "10px");
   // .c-row{padding:10px 14px;gap:16px;border-top:1px solid var(--line)} and .c-row:first-child{border-top:0}
@@ -86,7 +84,8 @@ test("a section is the bordered box of the design with a line between its rows",
 test("a row label has the weight and size of the design's row label", () => {
   // .c-lab{font-weight:550;font-size:12.5px}, in the text color; .c-desc{color:var(--fg3);font-size:11.5px}
   const name = style(section.querySelector(".set-row__name"));
-  assert.deepEqual([name.fontSize, name.fontWeight, name.color], ["var(--set-text)", "550", "var(--fg)"]);
+  assert.deepEqual([name.fontSize, name.fontWeight, name.color], ["var(--set-text)", "var(--set-row-name-weight)", "var(--fg)"]);
+  assert.equal(chrome["set-row-name-weight"], "550");
   assert.equal(chrome["set-text"], "12.5px");
 });
 

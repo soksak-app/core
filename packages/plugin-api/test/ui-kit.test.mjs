@@ -230,7 +230,8 @@ test("Section draws the title and description outside the box and the rows in on
   const row = ui.Row({ label: "모델", description: "답하는 모델", control: ui.Badge({ text: "기본" }) });
   assert.equal(row.className, "set-row");
   assert.equal(row.querySelector(".set-row__name").textContent, "모델");
-  assert.equal(row.querySelector(".set-caption.set-caption--help").textContent, "답하는 모델");
+  // The description of a row is the paragraph controlsRowDescription of the spec (F1987-7.32).
+  assert.equal(row.querySelector(".set-row__label > p.set-row__desc").textContent, "답하는 모델");
   assert.ok(row.querySelector(".set-row__control > .set-badge"));
   const plain = ui.Section({ label: "세션", description: "지금 열린 세션", rows: [row] });
   assert.deepEqual([...plain.children].map((child) => child.className), ["set-group__name", "set-group__desc", "set-box"]);

@@ -23,9 +23,9 @@ use crate::{
         ScopeMark, SetCard, SetEditor, SettingsPane, SetupHandlers, ThemeSwatch, account_list,
         account_new, browse_card, browse_head, browse_more, contribution_line, field_error,
         find_card, foot, key_line, list_section, look_preview, main_column, menu, order_row,
-        page_column, page_head, pane, plugin_list, plugin_tool, result_row, scope_mark,
-        secret_control, section, set_editor, set_list, settings_row, settings_tab as tab,
-        setup_status_rows, side_list, theme_swatches, toast, value_chips, wide_row,
+        page_head, pane, plugin_list, plugin_tool, result_row, scope_mark, secret_control,
+        section, set_editor, set_list, settings_row, settings_tab as tab, setup_status_rows,
+        side_list, theme_swatches, toast, value_chips, wide_row,
     },
     components_setup::setup_status,
     contributions,
@@ -95,6 +95,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
             section(
                 draw.binder,
                 &look,
+                "accounts",
                 "계정",
                 "에이전트 CLI 계정.",
                 account_lists(
@@ -125,7 +126,17 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         })
         .collect();
     let lines = (!lines.is_empty()).then(|| {
-        section(draw.binder, &look, "", "", lines, None::<Caption>, false).into_any_element()
+        section(
+            draw.binder,
+            &look,
+            "contributions",
+            "",
+            "",
+            lines,
+            None::<Caption>,
+            false,
+        )
+        .into_any_element()
     });
     let mut body: Vec<_> = lines
         .into_iter()
@@ -143,6 +154,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
             section(
                 draw.binder,
                 &look,
+                "settings",
                 "설정",
                 "플러그인이 선언한 설정.",
                 [(
@@ -201,7 +213,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
                 model.settings.plugin.as_deref().unwrap_or_default(),
                 model.settings_scope()
             ),
-            page_column(body),
+            body,
         ),
         foot(
             &look,
@@ -453,7 +465,6 @@ fn page_head_of(draw: &Draw, shown: &ShownPage) -> PageHead {
     PageHead::plugin(
         BackLink {
             label: label.into(),
-            icon: "icons/settings-left.svg".into(),
             press: draw.press("core.settings-tab.back", json!({})),
         },
         plugin.name.clone(),
@@ -469,7 +480,7 @@ fn plugin_item(draw: &Draw, plugin: InstalledPlugin) -> MenuItem {
         "core.settings-tab.plugin-item",
         format!("plugin:{}", plugin.id),
         plugin.name,
-        "icons/chevron.svg",
+        "chevron",
         draw.press("core.settings-tab.plugin", json!({"plugin": plugin.id})),
     )
     .selected(
@@ -509,7 +520,7 @@ fn menu_item(draw: &Draw, page: &Value) -> MenuItem {
         "core.settings-tab.nav",
         id.clone(),
         text(&page["label"]).to_string(),
-        format!("icons/{}.svg", text(&page["icon"])),
+        text(&page["icon"]).to_string(),
         draw.press("core.settings-tab.nav", json!({"page": id})),
     )
     .selected(draw.model.settings.page == id && !searching(draw.model))
@@ -572,6 +583,7 @@ fn page_section(
         return section(
             draw.binder,
             look,
+            text(&declared["id"]),
             "",
             "",
             Vec::<(bool, Caption)>::new(),
@@ -593,6 +605,7 @@ fn page_section(
         return section(
             draw.binder,
             look,
+            text(&declared["id"]),
             text(&declared["label"]),
             text(&declared["description"]),
             Vec::<(bool, Caption)>::new(),
@@ -685,6 +698,7 @@ fn page_section(
     section(
         draw.binder,
         look,
+        text(&declared["id"]),
         text(&declared["label"]),
         text(&declared["description"]),
         rows,
@@ -1570,6 +1584,7 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
                 draw.binder,
                 look,
                 &group.heading,
+                &group.heading,
                 "",
                 rows,
                 None::<Caption>,
@@ -1595,6 +1610,7 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
             section(
                 draw.binder,
                 look,
+                "plugins",
                 "설치된 플러그인",
                 "",
                 Vec::<(bool, Caption)>::new(),
@@ -1638,7 +1654,7 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
             look,
             &draw.fields.settings_scroll,
             format!("find/{}", results.query),
-            page_column(body),
+            body,
         ),
         foot(
             look,

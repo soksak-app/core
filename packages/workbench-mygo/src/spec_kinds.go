@@ -37,6 +37,15 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["controlsSectionDescription"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsSectionDescription(c, specText(n, "text"))
 	}
+	kinds["controlsRowName"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsRowName(c, specText(n, "text"))
+	}
+	kinds["controlsRowDescription"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsRowDescription(c, specText(n, "text"))
+	}
+	kinds["controlsBox"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsBox(c, specText(n, "label"), children)
+	}
 	kinds["debugCaption"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugCaption(c, specText(n, "text"))
 	}
@@ -238,8 +247,29 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsMenuDot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsMenuDot(c, n.Expose, specText(n, "label"), n.Item)
 	}
+	kinds["settingsMenuCount"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsMenuCount(c, specText(n, "text"))
+	}
 	kinds["settingsSectionNote"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsSectionNote(c, specText(n, "text"))
+	}
+	kinds["settingsBackLink"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsBackLink(c, n.Expose, specCommand(n, "press"), specText(n, "label"), n.Item, specTextOr(n, "icon", "settings-left"), specParams(n, "press"))
+	}
+	kinds["settingsMenu"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsMenu(c, children)
+	}
+	kinds["settingsMenuItem"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsMenuItem(c, n.Expose, specCommand(n, "press"), specText(n, "label"), n.Item, specText(n, "icon"), specParams(n, "press"), specFlag(n, "selected"), children)
+	}
+	kinds["settingsMain"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsMain(c, children)
+	}
+	kinds["settingsPluginHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginHead(c, children)
+	}
+	kinds["settingsPluginLab"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginLab(c, children)
 	}
 	kinds["sidebarHeadOrder"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarHeadOrder(c, specText(n, "text"))
@@ -329,6 +359,9 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["controlsSelect"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
 	props["controlsSectionTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["controlsSectionDescription"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["controlsRowName"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["controlsRowDescription"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["controlsBox"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["debugCaption"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugNote"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugPath"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
@@ -375,7 +408,10 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsPageDescription"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsMenuLabel"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsMenuDot"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["settingsMenuCount"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsSectionNote"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsBackLink"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["settingsMenuItem"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["sidebarSectionHeader"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["sidebarStatus"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["statusBar"] = []SpecProp{{Name: "size", Kind: "size", Required: true}}

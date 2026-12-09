@@ -427,7 +427,7 @@ func markHue(id string) int {
 // homeFoot draws the key hints of the home footer, each a key cap and its label, which start a new line when they do not fit: a row of no
 // element name, and pairs draws its items.
 func (s *Shell) homeFoot(c *ui.Context, pairs func()) {
-	ui.Row(c).Padding(s.metrics.homeFootPadY, s.metrics.homeFootPadX, s.metrics.homeFootPadY, s.metrics.homeFootPadX).Wrap().AlignItems(ui.Center).Gap(s.metrics.homeFootGap).Children(pairs)
+	ui.Row(c).Padding(s.metrics.homeFootPadY, s.metrics.homeFootPadX, s.metrics.homeFootPadY, s.metrics.homeFootPadX).Wrap().AlignContent(ui.Stretch).AlignItems(ui.Center).Gap(s.metrics.homeFootGap).Children(pairs)
 }
 
 // generated:end homeFoot

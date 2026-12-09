@@ -175,11 +175,11 @@ func (s *Shell) drawWideRow(c *ui.Context, row settingsRow, pane settingsPane) {
 func (s *Shell) drawPluginLead(c *ui.Context, row settingsRow, pane settingsPane) {
 	ui.Row(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.pluginLeadGap).AlignItems(ui.Center).Children(func() {
 		s.drawMark(c, row.plugin, row.name)
-		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Children(func() {
-			// The lines of the name line stretch to its height, as WebKit stretches the lines of a wrapping flex container
-			// (align-content: normal), so the name and the badges stand in the middle of the whole line.
-			ui.Row(c).FillWidth().Wrap().Gap(pane.pluginLabGap).MinHeight(pane.pluginLabMinH).AlignItems(ui.Center).AlignContent(ui.Stretch).Children(func() {
-				ui.Text(c, row.name).SingleLine().Ellipsis("…").MinWidth(0).FontSize(s.settingsText("set-text")).FontWeight(550).TextColor(s.palette.Fg)
+		// The head is settingsPluginHead of the spec, its name line settingsPluginLab, and the name controlsRowName, the name of every
+		// settings row.
+		s.settingsPluginHead(c, func() {
+			s.settingsPluginLab(c, func() {
+				s.controlsRowName(c, row.name)
 				for _, badge := range row.badges {
 					s.drawControl(c, badge, pane)
 				}
@@ -204,13 +204,13 @@ func (s *Shell) drawLabelArea(c *ui.Context, name, description string, pane sett
 	}
 	ui.Column(c).Grow(1).Basis(0).Gap(pane.nameGap).Children(func() {
 		if name != "" {
-			// .set-row__name: one line that ends with an ellipsis, so a long label does not grow the row.
-			// The row label of the design (.c-lab): set-text at weight 550 in the text color.
-			ui.Text(c, name).SingleLine().Ellipsis("…").MinWidth(0).FontSize(s.settingsText("set-text")).FontWeight(550).TextColor(s.palette.Fg)
+			// The name line is the text controlsRowName of the spec, the .c-lab of the design: one line that ends with an ellipsis, so a
+			// long label does not grow the row.
+			s.controlsRowName(c, name)
 		}
 		if description != "" {
-			// The description of a row is the .c-desc of the design: 11.5 points in the foreground 3 color (set-text-help).
-			ui.Text(c, description).Wrap().FontSize(pane.helpSize).TextColor(s.palette.Fg3)
+			// The description of a row is the paragraph controlsRowDescription of the spec, the .c-desc of the design.
+			s.controlsRowDescription(c, description)
 		}
 	})
 }
@@ -552,11 +552,12 @@ func (s *Shell) drawSettingsTab(c *ui.Context, rect ui.Rect) {
 	// The tab stands on bg1, the surface of the window of the design (.win), and its menu on the card color (.c-nav).
 	tab.Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).Background(s.palette.Bg1).Font(s.settingsFont()).LineHeight(s.metrics.lineHeight).Clip().Row().Children(func() {
 		s.drawSettingsMenu(c, model, pane)
-		// The head takes the height of its content, the foot its own height, and the body the room between them.
-		ui.Column(c).FillWidth().Height(rect.H).Children(func() {
+		// The main column is settingsMain of the spec: the head takes the height of its content, the foot its own height, and the body
+		// the room between them.
+		s.settingsMain(c, func() {
 			width := rect.W - pane.menuW
 			s.drawSettingsHead(c, model, width, pane)
-			s.drawSettingsBody(c, model, width, pane)
+			s.drawSettingsBody(c, model, pane)
 			s.drawSettingsFoot(c, width, s.settingsFootHeight(pane), pane)
 		})
 	})
@@ -680,22 +681,10 @@ func (s *Shell) drawPluginHead(c *ui.Context, plugin *pluginHead, pane settingsP
 	}
 }
 
-// drawBackLink draws the back link of a plugin page, the design .vs-link.bl-back: the icon settings-left and the label in the accent
-// color at set-text-sm, set-back-gap apart, with set-back-pad-y above and below and set-back-space below it; it draws no border or fill,
-// and its label is underlined while the pointer is over it (docs/spec/settings.md#plugin-page).
+// drawBackLink draws the back link of a plugin page, settingsBackLink of the spec, at the start of its line (docs/spec/settings.md#plugin-page).
 func (s *Shell) drawBackLink(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	ui.Row(c).Children(func() {
-		link := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params).Label(control.Label).
-			AlignItems(ui.Center).Gap(pane.backGap).Padding(pane.backPadY, 0).Margin(0, 0, pane.backSpace, 0).
-			FontSize(s.settingsText("set-text-sm")).Cursor(ui.CursorPointer)
-		hovered := link.Hovered()
-		link.Children(func() {
-			ui.Icon(c, s.designIcon("settings-left")).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(s.palette.Rail)
-			label := ui.Text(c, control.Label).SingleLine().FontSize(s.settingsText("set-text-sm")).TextColor(s.palette.Rail)
-			if hovered {
-				label.Underline()
-			}
-		})
+		s.settingsBackLink(c, control.Name, control.Command.Name, control.Label, control.item(), "settings-left", control.Command.Params)
 	})
 }
 
@@ -721,8 +710,8 @@ func (s *Shell) settingsPath(text ui.Element) ui.Element {
 // drawSettingsMenu draws the menu at the left of the tab as the menu of the settings design: the search field on top, the group of
 // the core pages, the group of the plugin list pages, and the group of the plugins with settings (docs/spec/settings.md#menu).
 func (s *Shell) drawSettingsMenu(c *ui.Context, model *settingsModel, pane settingsPane) {
-	ui.Column(c).Width(pane.menuW).Shrink(0).FillHeight().Justify(ui.Start).Gap(pane.menuGap).Padding(pane.menuPadY, pane.menuPadX).
-		BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Rule).Background(s.palette.Card).Children(func() {
+	// The menu is settingsMenu of the spec, one column that scrolls in the height of the tab.
+	s.settingsMenu(c, func() {
 		s.drawSearchControl(c, model.find)
 		group := ""
 		for _, control := range model.nav {
@@ -735,33 +724,11 @@ func (s *Shell) drawSettingsMenu(c *ui.Context, model *settingsModel, pane setti
 	})
 }
 
-// drawSettingsNavItem draws an item of the menu, the .set-button--nav of packages/workbench/settings.css: its icon, its name, and its
-// badge, count or dot at the end. An item under the pointer stands on bg4 (.c-nav-i:hover), the shown page is bold on acc-soft
-// (.c-nav-i.on), and a focused item is ringed in rail inside its edge (:focus-visible of the design).
+// drawSettingsNavItem draws an item of the menu, settingsMenuItem of the spec: its icon, its name, and its badge, count or dot at the
+// end (docs/spec/settings.md#menu).
 func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pane settingsPane) {
-	m := s.metrics
 	on := control.On != nil && *control.On
-	button := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
-	button.FillWidth().Height(pane.menuItemH).Shrink(0).Padding(0, m.space2, 0, pane.menuItemPadStart).Gap(m.space2).Radius(pane.navR).
-		Row().Justify(ui.Start).AlignItems(ui.Center).Label(control.Label)
-	// The dot of an enabled plugin is an element of the button, which the element tree reports only when the button asks for its children.
-	button.ShowChildren().FocusRingColor(s.palette.Rail)
-	color := s.palette.Fg2
-	if button.Hovered() {
-		color = s.palette.Fg
-		button.Background(s.palette.Bg4)
-	}
-	if on {
-		color = s.palette.Fg
-		button.Background(s.palette.AccSoft)
-	}
-	button.Children(func() {
-		ui.Icon(c, s.designIcon(control.menuIcon)).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(color)
-		label := ui.Text(c, control.Label).FontSize(s.settingsText("set-text")).TextColor(color).NoWrap()
-		if on {
-			label.Bold()
-		}
-		ui.Box(c).Grow(1)
+	s.settingsMenuItem(c, control.Name, control.Command.Name, control.Label, control.item(), control.menuIcon, control.Command.Params, on, func() {
 		if control.dot {
 			// The dot of an enabled plugin, settingsMenuDot, stands at the end.
 			s.settingsMenuDot(c, "core.settings-tab.dot", "사용 중", control.item())
@@ -775,31 +742,27 @@ func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pan
 			}
 			s.drawBadge(c, box, control.Badge, control.tone, "", pane)
 		case control.Badge != "":
-			// A count without a tone is plain muted text (docs/spec/settings.md#menu).
-			ui.Text(c, control.Badge).NoWrap().FontSize(s.textCaption()).TextColor(s.palette.Muted)
+			// A count without a tone is the plain count settingsMenuCount (docs/spec/settings.md#menu).
+			s.settingsMenuCount(c, control.Badge)
 		}
 	})
 }
 
-func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, width float32, pane settingsPane) {
+func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, pane settingsPane) {
 	w := &s.settingsTab
 	key := fmt.Sprint(w.page, w.scope, w.chosen, w.editing)
 	if key != w.scrollKey {
 		w.scrollKey, w.scroll.X, w.scroll.Y = key, 0, 0
 	}
 	w.keepReveal()
-	scroll := ui.Scroll(c.Key(Exposed{Name: "core.settings-tab.pane"}))
-	// The pane takes all the room above the foot, so the foot stands at the bottom of the tab however short the page is.
-	scroll.TrackScroll(&w.scroll).Width(width).Grow(1).Basis(0).MinHeight(0).Children(func() {
-		// The pane fills the room the scroll container gives it, beside its classic bar when the content overflows, as the pane of
-		// packages/workbench/app.css does.
-		ui.Column(c).FillWidth().Padding(pane.paneTop, pane.paneX, pane.paneBottom, pane.paneX).Children(func() {
-			for index, group := range model.groups {
-				// Only a group that core.settings-tab.nav names is revealed; the card of a plugin has no name, which no request names.
-				s.drawSettingsGroup(c, group, pane, index == len(model.groups)-1, w.revealGroup != "" && group.name == w.revealGroup)
-			}
-		})
-	})
+	// The pane is settingsBody of the spec, the element core.settings-tab.pane: it takes all the room above the foot, so the foot stands
+	// at the bottom of the tab however short the page is, and scrolls the groups inside its padding at the position of the tab.
+	s.settingsBody(c.Key(Exposed{Name: "core.settings-tab.pane"}), func() {
+		for index, group := range model.groups {
+			// Only a group that core.settings-tab.nav names is revealed; the card of a plugin has no name, which no request names.
+			s.drawSettingsGroup(c, group, pane, index == len(model.groups)-1, w.revealGroup != "" && group.name == w.revealGroup)
+		}
+	}, &w.scroll)
 }
 
 // drawSettingsGroup draws a section of a page as the group of the design (.c-grp, .c-grp-t, .c-grp-d): its label in the text color and
@@ -948,13 +911,13 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 			after = append([]settingsRow{rows[len(rows)-1]}, after...)
 			rows = rows[:len(rows)-1]
 		}
-		// The box is the card of the rows, a group named after the section, so the rows of a section stay one exposed card.
-		// The box and the line between two rows are in the rule color (.c-card, .c-row of the design).
-		box := ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Rule).Radius(pane.boxR).Background(s.palette.Card).Clip()
+		// The box is the card of the rows, controlsBox of the spec, a group named after the section, so the rows of a section stay one
+		// exposed card. The line between two rows is in the rule color (.c-row of the design).
+		label := ""
 		if group.name != "" {
-			box.Role(ui.RoleGroup).Label(group.name + " 카드")
+			label = group.name + " 카드"
 		}
-		box.Children(func() {
+		s.controlsBox(c, label, func() {
 			if group.order {
 				// The rows of a side list stand directly in the card, as the design's .sl in its .c-card.
 				s.drawSideList(c, rows, inner)
@@ -1928,3 +1891,106 @@ func (s *Shell) settingsMenuDot(c *ui.Context, name, label, item string) ui.Elem
 }
 
 // generated:end settingsMenuDot
+// generated:begin settingsMenuCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsMenuCount draws the plain count at the end of a menu item when no badge tone applies, the description text of the design
+// (.c-desc), showing text in the color muted. It is no element.
+func (s *Shell) settingsMenuCount(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted)
+}
+
+// generated:end settingsMenuCount
+// generated:begin settingsBackLink by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsBackLink draws the back link above the title of a plugin page, the arrow and the name of the page it returns to in the accent,
+// underlined under the pointer (.vs-link, .bl-back), showing label in the color rail. It presses the command command with params under the
+// element name name.
+func (s *Shell) settingsBackLink(c *ui.Context, name, command, label, item, icon string, params any) ui.Element {
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).AlignItems(ui.Center).Gap(s.step("u-4")).Padding(s.metrics.setBackPadY, 0, s.metrics.setBackPadY, 0).Margin(0, 0, s.metrics.setBackSpace, 0)
+	s.partFocus(button, button.FocusVisible(), 0)
+	// The hover draws underlines it (docs/design/settings-projects-plugins.html:386 .vs-link:hover).
+	hovered := button.Hovered()
+	button.Children(func() {
+		ui.Icon(c, s.declaredIcon(icon, "design")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).TextColor(s.palette.Rail)
+		labelText := ui.Text(c, label).SingleLine().FontSize(s.metrics.setTextSm).TextColor(s.palette.Rail)
+		if hovered {
+			labelText.Underline()
+		}
+	})
+	return button
+}
+
+// generated:end settingsBackLink
+// generated:begin settingsMenu by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsMenu draws the side menu of the settings tab (.c-nav): the search field on top, then the label and the items of each group, in
+// one column that scrolls: a row of no element name, and children draws its items.
+func (s *Shell) settingsMenu(c *ui.Context, children func()) {
+	ui.Scroll(c).Shrink(0).FillHeight().Padding(s.metrics.setMenuPadY, s.metrics.setMenuPadX, s.metrics.setMenuPadY, s.metrics.setMenuPadX).Width(s.metrics.setMenuW).Gap(s.metrics.setMenuGap).Background(s.palette.Card).BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Rule).Children(children)
+}
+
+// generated:end settingsMenu
+// generated:begin settingsMenuItem by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsMenuItem draws one item of the settings menu (.c-nav-i): its icon, its page name and its end, a badge, a count or a dot; on bg4
+// in fg under the pointer and bold in fg on acc-soft while it is the shown page, showing label in the color fg2. It presses the command
+// command with params under the element name name.
+func (s *Shell) settingsMenuItem(c *ui.Context, name, command, label, item, icon string, params any, selected bool, end func()) ui.Element {
+	color, weight, background := s.palette.Fg2, s.weight("weight-regular"), ui.Color{}
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).FontWeight(weight).ShowChildren().Shrink(0).AlignItems(ui.Center).Gap(s.step("u-4")).Padding(0, s.step("u-4"), 0, s.metrics.setMenuItemPadStart).FillWidth().Radius(s.metrics.setR)
+	s.partFocus(button, button.FocusVisible(), s.metrics.setR)
+	button.Height(s.metrics.setMenuItemH)
+	// The hover draws the label in the token fg and the background in bg4 (docs/design/settings-projects-plugins.html:300 .c-nav-i:hover).
+	hovered := button.Hovered() && !selected
+	if hovered {
+		color, background = s.palette.Fg, s.palette.Bg4
+	}
+	if selected {
+		color, weight, background = s.palette.Fg, s.weight("weight-strong"), s.palette.AccSoft
+	}
+	button.Background(background)
+	button.Children(func() {
+		ui.Icon(c, s.declaredIcon(icon, "design")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).TextColor(color)
+		ui.Text(c, label).SingleLine().FontSize(s.metrics.setText).FontWeight(weight).TextColor(color)
+		ui.Row(c).Margin(0, 0, 0, ui.Auto).AlignItems(ui.Center).Children(end)
+	})
+	return button
+}
+
+// generated:end settingsMenuItem
+// generated:begin settingsMain by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsMain draws the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the
+// other in the room beside the menu and the height of the tab: a row of no element name, and children draws its items.
+func (s *Shell) settingsMain(c *ui.Context, children func()) {
+	ui.Column(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).FillHeight().Children(children)
+}
+
+// generated:end settingsMain
+// generated:begin settingsBody by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsBody draws the pane of the settings tab (.c-scroll): the sections of the page or the search result in one column that takes the
+// room between the head and the foot and scrolls them: a row of no element name, and children draws its items.
+func (s *Shell) settingsBody(c *ui.Context, children func(), position *ui.ScrollState) {
+	ui.Scroll(c).TrackScroll(position).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Padding(s.step("u-8"), s.metrics.setPadX, s.metrics.setPanePadB, s.metrics.setPadX).Children(children)
+}
+
+// generated:end settingsBody
+// generated:begin settingsPluginHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPluginHead draws the head of a plugin row (.c-lab-row): the name line, the meta line and the line of its operation, one under the
+// other in the room beside the Mark: a row of no element name, and children draws its items.
+func (s *Shell) settingsPluginHead(c *ui.Context, children func()) {
+	ui.Column(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Children(children)
+}
+
+// generated:end settingsPluginHead
+// generated:begin settingsPluginLab by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPluginLab draws the name line of a plugin row (.c-lab): the name and the badges on lines that wrap: a row of no element name, and
+// children draws its items.
+func (s *Shell) settingsPluginLab(c *ui.Context, children func()) {
+	ui.Row(c).MinHeight(s.metrics.setPluginLabMinH).Wrap().AlignContent(ui.Stretch).AlignItems(ui.Center).Gap(s.metrics.setPluginLabGap).Children(children)
+}
+
+// generated:end settingsPluginLab

@@ -92,7 +92,7 @@ func (s *Shell) debugTitle(c *ui.Context, text string) {
 // debugActions draws the row of the actions of the list of the diagnostic files, which starts a new line when its buttons do not fit: a row
 // of no element name, and buttons draws its items.
 func (s *Shell) debugActions(c *ui.Context, buttons func()) {
-	ui.Row(c).Margin(0, 0, s.metrics.setActionsMargin, 0).Wrap().Gap(s.metrics.setActionsGap).Children(buttons)
+	ui.Row(c).Margin(0, 0, s.metrics.setActionsMargin, 0).Wrap().AlignContent(ui.Stretch).Gap(s.metrics.setActionsGap).Children(buttons)
 }
 
 // generated:end debugActions
@@ -247,7 +247,7 @@ func (s *Shell) drawDebugRowText(c *ui.Context, st DebugStyle, row DebugRow) {
 // debugFilterRow draws the wrapping row of the controls of the timeline filter, whose items share its lines: a row of no element name, and
 // items draws its items.
 func (s *Shell) debugFilterRow(c *ui.Context, items ...func()) {
-	ui.Row(c).Padding(0, 0, s.step("u-6"), 0).FillWidth().Wrap().AlignItems(ui.Center).Gap(s.step("u-4")).Children(func() {
+	ui.Row(c).Padding(0, 0, s.step("u-6"), 0).FillWidth().Wrap().AlignContent(ui.Stretch).AlignItems(ui.Center).Gap(s.step("u-4")).Children(func() {
 		basis := s.step("w-sort")
 		for _, item := range items {
 			ui.Box(c).Basis(basis).Grow(1).Shrink(1).MinWidth(0).Children(item)

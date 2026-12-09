@@ -432,17 +432,15 @@ impl RenderOnce for DebugTitle {
 
 /// DebugActions is the row of the actions of the list of the diagnostic files, which starts a new line when its buttons do not fit: a row
 /// of no element name. Its children are its items.
-#[derive(IntoElement)]
+#[derive(Default, IntoElement)]
 pub struct DebugActions {
-    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl DebugActions {
     /// new returns the row of the actions of the list of the diagnostic files, which starts a new line when its buttons do not fit.
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new() -> Self {
         Self {
-            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -528,7 +526,6 @@ pub struct DebugRows {
     binder: Rc<Binder>,
     name: SharedString,
     label: SharedString,
-    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
@@ -538,13 +535,11 @@ impl DebugRows {
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
         label: impl Into<SharedString>,
-        look: FrameLook,
     ) -> Self {
         Self {
             binder: binder.clone(),
             name: name.into(),
             label: label.into(),
-            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -652,7 +647,6 @@ pub struct DebugFileRow {
     name: SharedString,
     item: SharedString,
     label: SharedString,
-    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
@@ -663,14 +657,12 @@ impl DebugFileRow {
         name: impl Into<SharedString>,
         item: impl Into<SharedString>,
         label: impl Into<SharedString>,
-        look: FrameLook,
     ) -> Self {
         Self {
             binder: binder.clone(),
             name: name.into(),
             item: item.into(),
             label: label.into(),
-            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -834,13 +826,7 @@ pub fn debug_file_row(
     save: CardButton,
 ) -> impl IntoElement {
     let file: SharedString = file.into();
-    DebugFileRow::new(
-        binder,
-        "core.debug.file",
-        file.clone(),
-        file.clone(),
-        style.look.unframed(),
-    )
+    DebugFileRow::new(binder, "core.debug.file", file.clone(), file.clone())
     .child(DebugPath::new(file, style.look.unframed()))
     .child(DebugNote::new(facts, style.look.unframed()))
     .child(

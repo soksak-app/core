@@ -398,7 +398,7 @@ test("every host draws the key hints of the footer from the spec, and homeHint, 
   assert.match(read("packages/workbench-mygo/src/home_page.go"), /s\.homeFoot\(c, func\(\) \{/);
   assert.equal(read(GPUIKIT).includes("pub fn home_keys("), false, "gpuikit keeps home_keys");
   assert.equal(read(GPUIKIT).includes("pub foot_gap: f32,"), false, "HomeLook keeps foot_gap");
-  assert.ok(rustTokens(read("packages/workbench-gpuikit/src/home_page.rs")).includes(rustTokens("HomeFoot::new(look.frame)")));
+  assert.ok(rustTokens(read("packages/workbench-gpuikit/src/home_page.rs")).includes(rustTokens("HomeFoot::new()")));
 });
 
 // The buttons of a project row (F1987-6.72): homeRowActions, a row of the pin and remove buttons kept in its place at no opacity and shown

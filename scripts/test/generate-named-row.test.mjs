@@ -102,7 +102,7 @@ test("the roles listitem and status belong to a named row, and the label of a ro
     [sampleName({ role: "listitem" }), /the role listitem needs a row of an element name/],
     [sampleRow("listitem", { parts: { kind: "row", children: "children", label: "missing" } }), /its row is labelled by missing, which is no text parameter/],
     [sampleRow("listitem", { element: null, role: null, params: [{ name: "label", kind: "text" }, { name: "children", kind: "children" }] }),
-      /a row of no element name has no label/],
+      /a row of a label and no element name needs the role group/],
   ]) {
     assert.throws(() => readOne(component), refusal);
   }
