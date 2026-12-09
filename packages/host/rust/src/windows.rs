@@ -1405,7 +1405,10 @@ pub(crate) fn register(window: Window) -> Result<(), String> {
                 log_failure("shape", platform.destroy_shape(shape.view));
             }
             drop(shapes);
-            crate::top_layer::close(&context.top_layer, platform);
+            crate::top_layer::close(
+                &context.top_layer,
+                crate::top_layer::platform_of(crate::top_layer::provided(), platform),
+            );
             log_failure(
                 "sidecar retain",
                 host.state::<WindowSidecars>().window_closed(&host),

@@ -5,7 +5,7 @@
 //! equal.
 
 use std::collections::HashSet;
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Mutex, OnceLock, PoisonError};
 
 use serde::{Deserialize, Serialize};
 
@@ -102,6 +102,35 @@ fn holds(item: &TopLayerItem, x: f64, y: f64) -> bool {
     };
     let (dx, dy) = (x - cx, y - cy);
     dx * dx + dy * dy <= radius * radius
+}
+
+/// The top layer of a framework that draws it itself, which takes the place of the platform for the top layer of every window.
+pub type Provider = &'static (dyn TopLayerPlatform + Send + Sync);
+
+/// The provider of the framework, given once at the start of the application.
+static PROVIDER: OnceLock<Provider> = OnceLock::new();
+
+/// provide gives the host library the top layer of a framework that draws it itself, such as the second GPUI window of the
+/// gpuikit adapter on Linux; it is given once, before the first window opens.
+pub fn provide(provider: Provider) -> Result<(), String> {
+    PROVIDER
+        .set(provider)
+        .map_err(|_| "the top layer has a provider already".to_string())
+}
+
+/// provided is the provider of the framework, when one was given.
+pub(crate) fn provided() -> Option<&'static dyn TopLayerPlatform> {
+    PROVIDER
+        .get()
+        .map(|provider| *provider as &dyn TopLayerPlatform)
+}
+
+/// platform_of is what makes the top layer of a window: the provider of the framework when one was given, else the platform.
+pub(crate) fn platform_of<'a>(
+    provider: Option<&'a dyn TopLayerPlatform>,
+    platform: &'a dyn TopLayerPlatform,
+) -> &'a dyn TopLayerPlatform {
+    provider.unwrap_or(platform)
 }
 
 /// The top layer of a window: whether it exists and the items of the last applied request, which the facts of the window

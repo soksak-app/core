@@ -3118,7 +3118,10 @@ fn window_status(window: &Window) -> Result<Value, Failure> {
         "documents": attached,
         "regions": regions,
         "modal": modal,
-        "topLayer": crate::top_layer::status(&context.top_layer, platform),
+        "topLayer": crate::top_layer::status(
+            &context.top_layer,
+            crate::top_layer::platform_of(crate::top_layer::provided(), platform),
+        ),
     });
     for (name, value) in window_frame_counters(window) {
         status[name] = value;

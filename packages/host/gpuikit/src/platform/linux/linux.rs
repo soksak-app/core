@@ -83,6 +83,8 @@ pub fn application() -> Result<gpui::Application, String> {
             return Err("the GPUI host runs on an X11 display, and DISPLAY names none".to_string());
         }
     }
+    // default: a second application of the same process, as in a test, keeps the provider that the first gave.
+    let _ = soksak_host::top_layer::provide(&top_layer::LinuxTopLayer);
     // GPUI does not start GTK, so the shared native library selects the X11 backend, starts GTK and checks the default display.
     soksak_host::platform::start_display()?;
     Ok(gpui::platform::linux(gpui::WindowingModes::X11))
@@ -139,6 +141,17 @@ thread_local! {
     /// The composition window of each GPUI window by the X window id of the GPUI window, which the adapter holds until the GPUI
     /// window ends (`end_window`).
     static COMPOSITIONS: RefCell<HashMap<u32, Composition>> = RefCell::new(HashMap::new());
+}
+
+/// The X window id of the GPUI window whose composition window is composition, the window that the host library reads.
+pub(super) fn gpui_of_composition(composition: *mut c_void) -> Option<u32> {
+    COMPOSITIONS.with(|compositions| {
+        compositions
+            .borrow()
+            .iter()
+            .find(|(_, open)| open.window == composition)
+            .map(|(gpui, _)| *gpui)
+    })
 }
 
 /// Creates the composition window of the GPUI window parent through the native library and returns it, the GtkWindow that the host

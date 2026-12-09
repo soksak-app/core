@@ -106,6 +106,25 @@ bool sp_foreign_top_parent(uint32_t top, void **parent, char **failure);
 // the window. Returns false for a window that sp_foreign_top_parent did not make, which it leaves as it is.
 bool sp_foreign_top_parent_release(void *parent, char **failure);
 
+// A rectangle of a region of a foreign top-level window in the pixels of the X server, from its top left.
+typedef struct {
+    int16_t x;
+    int16_t y;
+    uint16_t width;
+    uint16_t height;
+} sp_foreign_top_rect;
+
+// Stacks top directly above sibling, a window with the same parent, through a ConfigureWindow with the sibling and the stack mode
+// Above, which the X server applies at once to an override-redirect window such as the top layer of a GPUI window.
+bool sp_foreign_top_stack_above(uint32_t top, uint32_t sibling, char **failure);
+
+// Sets the input region of top to the union of the count rectangles of rects, and with bounding its bounding shape too, through the
+// SHAPE extension; count 0 leaves top without input and, with bounding, without a drawn pixel.
+bool sp_foreign_top_shape(uint32_t top, const sp_foreign_top_rect *rects, uint32_t count, bool bounding, char **failure);
+
+// Sets *composited to whether a compositing manager runs on the screen of top: the selection _NET_WM_CM_S<screen> has an owner.
+bool sp_foreign_top_composited(uint32_t top, bool *composited, char **failure);
+
 // The functions above for the framework adapters, which run them on the thread of the default main context (main_thread_linux.h).
 bool main_sp_foreign_top_read(uint32_t top, sp_foreign_top_state *state, char **failure);
 bool main_sp_foreign_top_title(uint32_t top, char **title, char **failure);
@@ -116,3 +135,6 @@ bool main_sp_foreign_top_resize(uint32_t top, uint32_t width, uint32_t height, c
 bool main_sp_foreign_top_move(uint32_t top, int32_t x, int32_t y, char **failure);
 bool main_sp_foreign_top_maximize(uint32_t top, bool maximized, char **failure);
 bool main_sp_foreign_top_observe(uint32_t top, sp_foreign_top_changed changed, void *context, char **failure);
+bool main_sp_foreign_top_stack_above(uint32_t top, uint32_t sibling, char **failure);
+bool main_sp_foreign_top_shape(uint32_t top, const sp_foreign_top_rect *rects, uint32_t count, bool bounding, char **failure);
+bool main_sp_foreign_top_composited(uint32_t top, bool *composited, char **failure);

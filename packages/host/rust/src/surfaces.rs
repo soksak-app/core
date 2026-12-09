@@ -2208,7 +2208,10 @@ fn sync_surfaces(window: &Window, request: SyncRequest) -> Result<PreparedSurfac
                                 )?;
                                 crate::top_layer::apply(
                                     &held.top_layer,
-                                    platform,
+                                    crate::top_layer::platform_of(
+                                        crate::top_layer::provided(),
+                                        platform,
+                                    ),
                                     owner,
                                     &request.top_layer,
                                 )
