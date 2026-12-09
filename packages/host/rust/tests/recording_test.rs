@@ -419,7 +419,45 @@ fn the_stop_payload_reports_the_stills() {
 // contract: diagnostics.layout-trace.reply-reports-layouts
 #[test]
 fn a_layout_trace_without_transactions_reports_an_empty_list() {
-    assert_eq!(layout_trace(&[], &HashMap::new()), serde_json::json!([]));
+    assert_eq!(
+        layout_trace(&[], &HashMap::new()),
+        Ok(serde_json::json!([]))
+    );
+}
+
+// A time or viewport that JSON cannot carry is refused with its path, never written as null; NaN of a time stays the stage that did
+// not happen.
+#[test]
+fn a_layout_trace_refuses_a_number_json_cannot_carry_with_its_path() {
+    let record = |requested: f64| LayoutRecord {
+        ticket: 7,
+        begun: 10.0,
+        requested,
+        presented: f64::NAN,
+        committed: f64::NAN,
+        commit_path: None,
+        open_at_commit: f64::NAN,
+        flushed: f64::NAN,
+        displayed: f64::NAN,
+        refreshed: f64::NAN,
+    };
+    let viewport = |width: f64| {
+        HashMap::from([(
+            7,
+            LayoutViewport {
+                width,
+                height: 1081.0,
+            },
+        )])
+    };
+    assert_eq!(
+        layout_trace(&[record(f64::INFINITY)], &viewport(1800.0)),
+        Err("[0].requested is Infinity, which JSON cannot carry".to_string())
+    );
+    assert_eq!(
+        layout_trace(&[record(15.0)], &viewport(f64::NAN)),
+        Err("[0].viewport.width is NaN, which JSON cannot carry".to_string())
+    );
 }
 
 // contract: diagnostics.layout-trace.reply-preserves-layout-stages
@@ -461,7 +499,8 @@ fn a_layout_trace_keeps_the_stages_of_each_transaction() {
             },
         ],
         &viewports,
-    );
+    )
+    .expect("the layouts of finite times");
     assert_eq!(
         layouts,
         serde_json::json!([
