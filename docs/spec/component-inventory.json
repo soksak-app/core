@@ -1794,7 +1794,7 @@
       "name": "toastMark",
       "family": "toast",
       "summary": "kind icon before the toast title",
-      "spec": null,
+      "spec": "toastMark",
       "design": [],
       "page": [
         {
@@ -1802,16 +1802,22 @@
           "symbol": ".toast__mark"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".toast[data-kind=\"error\"] .toast__mark"
-        },
-        {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeToastMark"
+          "symbol": "toastMarkElement"
         }
       ],
-      "mygo": [],
-      "gpuikit": []
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_errors.go",
+          "symbol": "toastMark"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_errors.rs",
+          "symbol": "ToastMark"
+        }
+      ]
     },
     {
       "name": "toastTitle",

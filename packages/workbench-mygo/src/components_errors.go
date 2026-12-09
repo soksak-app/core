@@ -17,6 +17,11 @@ func drawToastBody(c *ui.Context, s *Shell, textWidth float32, children func()) 
 	ui.Column(c).Width(textWidth).Shrink(0).Gap(s.metrics.toastGap).Children(children)
 }
 
+// drawToastHead draws the head of a toast, the .toast__head of the page: the mark of its kind, then its title.
+func drawToastHead(c *ui.Context, children func()) {
+	ui.Row(c).AlignItems(ui.Start).Shrink(0).Children(children)
+}
+
 // drawToastText draws the body text of a toast in fg, as the design's .c-toast draws its text (docs/design/settings-projects-plugins.html, line 324).
 func drawToastText(c *ui.Context, s *Shell, text string, textWidth float32) {
 	ui.Text(c, text).Wrap().TextColor(s.palette.Fg).Label(text).Width(textWidth).Shrink(0).LineHeight(s.metrics.lineHeight).KeepAll()
@@ -108,3 +113,37 @@ func toastStack(popup ui.Element, line bool, gap float32, children func()) {
 	}
 	popup.PassThrough().Column().AlignItems(align).Gap(gap).Children(children)
 }
+
+// generated:begin toastMark by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+// toastMark draws the mark of the kind of a toast before its title: the icon of kind of the table of the spec, and returns it.
+func (s *Shell) toastMark(c *ui.Context, kind string) ui.Element {
+	icon := "notice-success"
+	switch kind {
+	case "info":
+		icon = "notice-info"
+	case "warning":
+		icon = "notice-warning"
+	case "error":
+		icon = "notice-error"
+	case "progress":
+		icon = "notice-progress"
+	}
+	color := s.palette.Rail
+	if kind == "success" {
+		color = s.palette.Ok
+	}
+	if kind == "warning" {
+		color = s.palette.Warn
+	}
+	if kind == "error" {
+		color = s.palette.No
+	}
+	drawn := ui.Icon(c, s.declaredIcon(icon, "icon")).Size(s.metrics.noticeGlyph, s.metrics.noticeGlyph).Shrink(0).TextColor(color)
+	if kind == "progress" && !effectiveReduceMotion(s.reduceMotionOverride(), c.Preferences().ReduceMotion) {
+		drawn.Rotate(drawn.Loop("toastMark", s.metrics.spinnerTurn, ui.Linear) * 360)
+	}
+	return drawn
+}
+
+// generated:end toastMark

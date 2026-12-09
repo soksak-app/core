@@ -2318,8 +2318,9 @@ function pageIconTurnRules(component) {
 function pageIconPartRules(component) {
   const selector = `.${component.targets.page.class}`;
   const { size, color } = component.look;
-  return [`${selector}{display:flex;flex:none;width:${pageLength(size)};height:${pageLength(size)};color:${cssColor(color)}}`,
-    `${selector} > svg{width:100%;height:100%}`,
+  // inline-flex keeps an icon in the line of a text that follows it, as the mark before the title of a toast; in a row it is a flex item.
+  return [`${selector}{display:inline-flex;flex:none;width:${pageLength(size)};height:${pageLength(size)};color:${cssColor(color)}}`,
+    `${selector} > svg{width:var(--fill);height:var(--fill)}`,
     // A modifier of the choice of a table colors the icon of its value (F1987-12.18).
     ...overLooks(component).map((each) => `${selector}${each.page}{${pageOver(component, each.look)}}`),
     ...pageIconTurnRules(component)].join("\n");

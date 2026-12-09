@@ -7,13 +7,14 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, Bounds, InteractiveElement, IntoElement, ParentElement, Pixels, Rgba, SharedString,
-    StatefulInteractiveElement, Styled, base::Button, div, px, relative,
+    AnyElement, App, Bounds, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce,
+    Rgba, SharedString, StatefulInteractiveElement, Styled, Window, base::Button, div, px,
+    relative,
 };
 
 use crate::{
     binder::{Binder, Press},
-    components::{Icon, Look, mix, transparent},
+    components::{FrameLook, Icon, Look, mix, transparent},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -58,6 +59,17 @@ pub fn toast_body(content: impl IntoElement) -> impl IntoElement {
         .flex_col()
         .gap(declarations().length("toast-gap"))
         .child(content)
+}
+
+/// toast_head draws the head of a toast, the `.toast__head` of the page: the mark of its kind, then its title, which takes the rest of
+/// the width and wraps under its own start ([toasts](../../../docs/spec/notifications.md#toasts)).
+pub fn toast_head(mark: impl IntoElement, title: impl IntoElement) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_row()
+        .items_start()
+        .child(mark)
+        .child(div().flex_1().min_w_0().child(title))
 }
 
 /// toast_title draws the title of a toast, wrapped, in tone, the color of the kind of its notice: no for an error and warn for a
@@ -234,3 +246,85 @@ pub fn toast_deck_behind(toast: impl IntoElement) -> impl IntoElement {
         .mb(declarations().length("toast-deck-lift"))
         .child(toast)
 }
+
+// generated:begin toastMark by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastMark is the mark of the kind of a toast before its title: the icon of kind of the table of the spec, which turns once in each
+/// spinner-turn while kind is progress and the motion is not reduced.
+#[derive(IntoElement)]
+pub struct ToastMark {
+    look: FrameLook,
+    kind: SharedString,
+    reduce_motion: bool,
+    id: SharedString,
+}
+
+impl ToastMark {
+    pub fn new(
+        look: FrameLook,
+        kind: impl Into<SharedString>,
+        reduce_motion: bool,
+        id: impl Into<SharedString>,
+    ) -> Self {
+        Self {
+            look,
+            kind: kind.into(),
+            reduce_motion,
+            id: id.into(),
+        }
+    }
+}
+
+impl RenderOnce for ToastMark {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let size = declarations().length("notice-glyph");
+        let icon = match &*self.kind {
+            "info" => "notice-info",
+            "warning" => "notice-warning",
+            "error" => "notice-error",
+            "progress" => "notice-progress",
+            _ => "notice-success",
+        };
+        let mut color = self.look.palette.rail;
+        if &*self.kind == "success" {
+            color = self.look.palette.ok;
+        }
+        if &*self.kind == "warning" {
+            color = self.look.palette.warn;
+        }
+        if &*self.kind == "error" {
+            color = self.look.palette.no;
+        }
+        let icon = crate::components::Icon::new(icon, size, color);
+        if &*self.kind == "progress" && !self.reduce_motion {
+            use gpui_kit::AnimationExt as _;
+            let turn = std::time::Duration::from_secs_f32(declarations().unit("spinner-turn", "s"));
+            let path = icon.drawn("icon").path();
+            let drawn = gpui_kit::svg()
+                .path(path)
+                .flex_none()
+                .size(size)
+                .text_color(color);
+            return div()
+                .flex_none()
+                .size(size)
+                .child(drawn.with_animation(
+                    gpui_kit::ElementId::Name(format!("toastMark:{}", self.id).into()),
+                    gpui_kit::Animation::new(turn).repeat(),
+                    |drawn, delta| {
+                        drawn.with_transformation(gpui_kit::Transformation::rotate(
+                            gpui_kit::percentage(delta),
+                        ))
+                    },
+                ))
+                .into_any_element();
+        }
+        div()
+            .flex_none()
+            .size(size)
+            .child(icon.drawn("icon"))
+            .into_any_element()
+    }
+}
+
+// generated:end toastMark

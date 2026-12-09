@@ -12,7 +12,8 @@ test("the icon table declares the progress ring as a drawn path", () => {
 
 test("the stylesheet turns the progress ring and stops the turn under reduced motion", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
-  assert.match(css, /\.toast\[data-kind="progress"\] \.toast__mark svg[^{]*\{[^}]*animation: surface-status-spin/);
+  // The mark of a toast is the generated toastMark, whose turn the spec names (F1987-16).
+  assert.match(css, /\.toast__mark\[data-kind="progress"\] > svg\{animation:toast__mark-turn var\(--spinner-turn\) linear infinite\}/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[^}]*\[data-kind="progress"\][^}]*animation: none/);
 });
 

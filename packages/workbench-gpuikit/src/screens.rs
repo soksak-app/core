@@ -18,8 +18,8 @@ use crate::{
         debug_progress, debug_rows, debug_save_row, debug_timeline_row, debug_view,
     },
     components_errors::{
-        Align, toast_action_row, toast_body, toast_box, toast_close, toast_deck_behind, toast_line,
-        toast_more, toast_popup, toast_stack, toast_text, toast_title,
+        Align, ToastMark, toast_action_row, toast_body, toast_box, toast_close, toast_deck_behind,
+        toast_head, toast_line, toast_more, toast_popup, toast_stack, toast_text, toast_title,
     },
     components_notice::{
         FilterChoice, HeadButton, NoticeButton, NoticeEntryText, NoticeEntryTitle, NoticeFootText,
@@ -71,8 +71,18 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
             1 => toast.title.clone(),
             count => format!("{} ×{count}", toast.title),
         };
+        // The head of a toast: the mark of its kind before its title (docs/spec/notifications.md#toasts).
+        let head = toast_head(
+            ToastMark::new(
+                draw.frame,
+                toast.kind.clone(),
+                draw.reduce_motion,
+                toast.id.clone(),
+            ),
+            toast_title(tone, title),
+        );
         let mut parts = vec![
-            toast_title(tone, title).into_any_element(),
+            head.into_any_element(),
             toast_text(&draw.look, toast.text.clone()).into_any_element(),
         ];
         parts.extend(toast.card.as_ref().map(|card| {

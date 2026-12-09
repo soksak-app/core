@@ -722,15 +722,22 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 #toasts .toast__list[hidden] { display: none; }
 #toasts[data-style="line"] .toast { width: max-content; max-width: var(--toast-width); height: var(--toast-line-h); padding-block: 0; align-items: center; border-radius: var(--toast-line-h); }
 .toast[hidden] { display: none; }
-.toast__mark { display: inline-grid; place-items: center; width: var(--notice-glyph); height: var(--notice-glyph); color: var(--focus); }
-.toast__mark svg, .notice-center__mark svg, .notice-line__dot svg, .toast__close svg, .notice-center__close svg { display: block; width: inherit; height: inherit; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke-icon); stroke-linecap: round; stroke-linejoin: round; }
-.toast[data-kind="success"] .toast__mark { color: var(--ok); }
-.toast[data-kind="warning"] .toast__mark { color: var(--warn); }
-.toast[data-kind="error"] .toast__mark { color: var(--no); }
-.toast[data-kind="progress"] .toast__mark svg, .notice-center__entry[data-kind="progress"] .notice-center__mark svg { animation: surface-status-spin var(--spinner-turn) linear infinite; }
+/* generated:begin toastMark by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+.toast__mark{display:inline-flex;flex:none;width:var(--notice-glyph);height:var(--notice-glyph);color:var(--rail)}
+.toast__mark > svg{width:var(--fill);height:var(--fill)}
+.toast__mark[data-kind="success"]{color:var(--ok)}
+.toast__mark[data-kind="warning"]{color:var(--warn)}
+.toast__mark[data-kind="error"]{color:var(--no)}
+@keyframes toast__mark-turn{to{transform:rotate(360deg)}}
+.toast__mark[data-kind="progress"] > svg{animation:toast__mark-turn var(--spinner-turn) linear infinite}
+@media (prefers-reduced-motion: reduce){:root:not([data-reduce-motion]) .toast__mark[data-kind="progress"] > svg{animation:none}}
+:root[data-reduce-motion="true"] .toast__mark[data-kind="progress"] > svg{animation:none}
+/* generated:end toastMark */
+.notice-center__mark svg, .notice-line__dot svg, .toast__close svg, .notice-center__close svg { display: block; width: inherit; height: inherit; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke-icon); stroke-linecap: round; stroke-linejoin: round; }
+.notice-center__entry[data-kind="progress"] .notice-center__mark svg { animation: surface-status-spin var(--spinner-turn) linear infinite; }
 /* The root attribute holds the effective reduced motion: the override of the application, else the platform value (host.js watchReduceMotion). */
-@media (prefers-reduced-motion: reduce) { :root:not([data-reduce-motion]) .toast[data-kind="progress"] .toast__mark svg, :root:not([data-reduce-motion]) .notice-center__entry[data-kind="progress"] .notice-center__mark svg { animation: none; } }
-:root[data-reduce-motion="true"] .toast[data-kind="progress"] .toast__mark svg, :root[data-reduce-motion="true"] .notice-center__entry[data-kind="progress"] .notice-center__mark svg { animation: none; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-reduce-motion]) .notice-center__entry[data-kind="progress"] .notice-center__mark svg { animation: none; } }
+:root[data-reduce-motion="true"] .notice-center__entry[data-kind="progress"] .notice-center__mark svg { animation: none; }
 .toast__title { font-weight: 600; font-size: var(--text-small); }
 .toast__text { color: var(--muted); font-size: var(--text-small); overflow-wrap: anywhere; }
 .toast__actions { display: flex; gap: var(--toast-gap); margin-top: var(--toast-gap); }

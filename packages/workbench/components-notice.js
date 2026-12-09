@@ -82,12 +82,21 @@ export function noticeToastHead(document) {
   return node;
 }
 
-/** The kind mark of a toast, which carries the icon of its kind. */
-export function noticeToastMark(document) {
-  const node = document.createElement("span");
-  node.className = "toast__mark";
-  return node;
+// generated:begin toastMark by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** The declared icon of each value of kind of toastMark, the table of the spec. */
+const toastMarkIcons = Object.freeze({"success":"notice-success","info":"notice-info","warning":"notice-warning","error":"notice-error","progress":"notice-progress"});
+
+/** Creates the mark of the kind of a toast before its title in the document doc: the icon of kind of the table toastMarkIcons, which iconOf draws at the stroke icon. */
+export function toastMarkElement(doc, { kind, iconOf }) {
+  const el = doc.createElement("span");
+  el.className = "toast__mark";
+  el.setAttribute("aria-hidden", "true");
+  el.dataset.kind = kind;
+  const icon = toastMarkIcons[kind];
+  el.innerHTML = iconOf(icon, "icon");
+  return el;
 }
+// generated:end toastMark
 
 /** The title of a toast. */
 export function noticeToastTitle(document) {

@@ -534,7 +534,8 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 		built := make([]toastRow, 0, len(list))
 		for _, status := range list {
 			toast := s.errors.toastByID(status.ID)
-			titleH := measure.block(status.Title, textWidth)
+			// The title stands after the mark of its kind, so it wraps in the width that the mark leaves and is no lower than the mark.
+			titleH := max(m.noticeGlyph, measure.block(status.Title, textWidth-m.noticeGlyph))
 			bodyH := float32(0)
 			if toast.text != "" && rowStyle != "line" {
 				bodyH = measure.block(toast.text, textWidth)
@@ -594,7 +595,11 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 			stackHovered = stackHovered || held
 			box.Children(func() {
 				drawToastBody(c, s, row.titleWidth, func() {
-					drawErrorText(c, row.status.Title).Width(row.titleWidth).Shrink(0).LineHeight(m.lineHeight).KeepAll()
+					// The head of a toast: the mark of its kind before its title (docs/spec/notifications.md#toasts).
+					drawToastHead(c, func() {
+						s.toastMark(c, row.status.Kind)
+						drawErrorText(c, row.status.Title).Width(max(1, row.titleWidth-m.noticeGlyph)).Shrink(0).LineHeight(m.lineHeight).KeepAll()
+					})
 					if row.body != "" && row.form != "line" {
 						drawToastText(c, s, row.body, textWidth)
 					}

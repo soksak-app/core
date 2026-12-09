@@ -58,7 +58,7 @@ test("the page chooses the icon of the kind from the table and marks the kind", 
   assert.ok(factory.includes('iconOf(icon, "icon")'), factory);
   assert.ok(factory.includes("el.dataset.kind = kind;"), factory);
   const rules = writerOf("page", 1)(component);
-  assert.ok(rules.includes(".sample-mark{display:flex;flex:none;width:var(--notice-glyph);height:var(--notice-glyph);color:var(--rail)}"), rules);
+  assert.ok(rules.includes(".sample-mark{display:inline-flex;flex:none;width:var(--notice-glyph);height:var(--notice-glyph);color:var(--rail)}"), rules);
   assert.ok(rules.includes('.sample-mark[data-kind="error"]{color:var(--no)}'), rules);
 });
 

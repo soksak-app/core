@@ -1,0 +1,76 @@
+{
+  "family": "toast",
+  "components": [
+    {
+      "name": "toastMark",
+      "family": "toast",
+      "summary": "the mark of the kind of a toast before its title",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "kind",
+          "kind": "choice",
+          "values": [
+            "success",
+            "info",
+            "warning",
+            "error",
+            "progress"
+          ],
+          "default": "info"
+        }
+      ],
+      "parts": {
+        "kind": "icon",
+        "icon": "kind",
+        "icons": {
+          "success": "notice-success",
+          "info": "notice-info",
+          "warning": "notice-warning",
+          "error": "notice-error",
+          "progress": "notice-progress"
+        },
+        "turn": {
+          "value": "progress",
+          "period": "spinner-turn"
+        }
+      },
+      "look": {
+        "stroke": "icon",
+        "size": "notice-glyph",
+        "color": "rail"
+      },
+      "states": [],
+      "modifiers": [
+        {
+          "modifier": "kind",
+          "value": "success",
+          "look": {
+            "color": "ok"
+          }
+        },
+        {
+          "modifier": "kind",
+          "value": "warning",
+          "look": {
+            "color": "warn"
+          }
+        },
+        {
+          "modifier": "kind",
+          "value": "error",
+          "look": {
+            "color": "no"
+          }
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "toast__mark"
+        }
+      }
+    }
+  ]
+}

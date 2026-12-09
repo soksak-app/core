@@ -17,7 +17,7 @@ const rustScreen = read("../../workbench-gpuikit/src/screens.rs");
 
 /** The generated block of name in source. */
 function block(source, name) {
-  const match = source.match(new RegExp(`generated:begin ${name} [\\s\\S]*?generated:end ${name}\\n`));
+  const match = source.match(new RegExp(`generated:begin ${name} [\\s\\S]*?generated:end ${name}[^\\n]*\\n`));
   assert.ok(match, `no block ${name}`);
   return match[0];
 }

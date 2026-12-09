@@ -3,7 +3,8 @@
 // into a declared command. Elements are bound through the shared binder, so every press runs a declared command (AGENTS.md).
 import { bind, mark } from "./commands.js";
 import { chromeBellCountElement } from "./components-shell.js";
-import { bellFace, noticeButton, noticeCenter, noticeCenterActions, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterFilters, noticeCenterFoot, noticeCenterGroup, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterMeta, noticeCenterSide, noticeCenterSpacer, noticeDot, noticeEmptyTextElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeLine, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSourceElement, noticeTab, noticeText, noticeTimeElement, noticeTitle, noticeToast, noticeToastActions, noticeToastBar, noticeToastBody, noticeToastHead, noticeToastList, noticeToastMark, noticeToastText, noticeToastTitle, noticeToasts, noticeUnreadDotElement, runToastBar, setIcon } from "./components-notice.js";
+import { bellFace, noticeButton, noticeCenter, noticeCenterActions, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterFilters, noticeCenterFoot, noticeCenterGroup, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterMeta, noticeCenterSide, noticeCenterSpacer, noticeDot, noticeEmptyTextElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeLine, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSourceElement, noticeTab, noticeText, noticeTimeElement, noticeTitle, noticeToast, noticeToastActions, noticeToastBar, noticeToastBody, noticeToastHead, noticeToastList, noticeToastText, noticeToastTitle, noticeToasts, noticeUnreadDotElement, runToastBar, setIcon, toastMarkElement } from "./components-notice.js";
+import { designIcon } from "./icons.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 
@@ -97,9 +98,8 @@ export function mountNoticeView(document, store) {
     node.dataset.notice = notice.id;
     const body = noticeToastBody(document);
     const head = noticeToastHead(document);
-    const mark = noticeToastMark(document);
-    setIcon(mark, glyphOf(notice.kind));
-    head.append(mark, noticeToastTitle(document));
+    // The mark of the kind; each fill draws it for the kind of the notice, as a progress notice ends in success or error.
+    head.append(toastMarkElement(document, { kind: notice.kind, iconOf: designIcon }), noticeToastTitle(document));
     const message = noticeToastText(document);
     const actions = noticeToastActions(document);
     body.append(head, message, actions);
@@ -122,6 +122,8 @@ export function mountNoticeView(document, store) {
   // Draws the content of a toast from the notice record, with the first action only in the line form.
   function fill(node, notice, toast, style) {
     node.dataset.kind = notice.kind;
+    const drawnMark = node.querySelector(".toast__mark");
+    if (drawnMark.dataset.kind !== notice.kind) drawnMark.replaceWith(toastMarkElement(document, { kind: notice.kind, iconOf: designIcon }));
     node.querySelector(".toast__title").textContent = toast.title;
     node.querySelector(".toast__text").textContent = notice.text;
     node.querySelector(".toast__text").hidden = notice.text === "";
