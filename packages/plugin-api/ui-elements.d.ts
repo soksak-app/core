@@ -49,6 +49,31 @@ declare global {
 }
 // generated:end controlsOverlayToggle
 
+// generated:begin toastUndo by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-toast-undo>: the undo toast of the settings tab foot, a status of its text and its undo button. */
+export interface SokToastUndoElement extends HTMLElement {
+  name: string | null;
+  text: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-toast-undo": SokToastUndoElement;
+  }
+}
+// generated:end toastUndo
+
+// generated:begin toastUndoText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-toast-undo-text>: the text of the undo toast, which wraps. */
+export interface SokToastUndoTextElement extends HTMLElement {
+  text: string;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-toast-undo-text": SokToastUndoTextElement;
+  }
+}
+// generated:end toastUndoText
+
 // generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** <sok-controls-value>: a read-only value of a row. */
 export interface SokControlsValueElement extends HTMLElement {

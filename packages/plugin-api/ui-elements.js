@@ -138,6 +138,36 @@ ELEMENTS.set("sok-controls-overlay-toggle", (Base) => class extends Base {
 });
 // generated:end controlsOverlayToggle
 
+// generated:begin toastUndo by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-toast-undo>: the undo toast of the settings tab foot, a status of its text and its undo button. */
+ELEMENTS.set("sok-toast-undo", (Base) => class extends Base {
+  static observedAttributes = ["name", "text"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  draw(doc) {
+    const root = shapes.toastUndoElement(doc.createElement("div"));
+    root.append(doc.createElement("slot"));
+    return root;
+  }
+});
+// generated:end toastUndo
+
+// generated:begin toastUndoText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-toast-undo-text>: the text of the undo toast, which wraps. */
+ELEMENTS.set("sok-toast-undo-text", (Base) => class extends Base {
+  static observedAttributes = ["text"];
+  static required = [];
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  draw(doc) {
+    return shapes.toastUndoTextElement(doc, { text: this.text });
+  }
+});
+// generated:end toastUndoText
+
 // generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** <sok-controls-value>: a read-only value of a row. */
 ELEMENTS.set("sok-controls-value", (Base) => class extends Base {

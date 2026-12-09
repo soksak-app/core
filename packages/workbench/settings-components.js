@@ -6,7 +6,7 @@ import { isSettingAddress } from "@soksak/plugin-api";
 import { CHROME } from "./chrome-metrics.js";
 import { bind, mark } from "./commands.js";
 import { formBadge, formButton, formCaption, formChip, formChoice, formField, formLink, formHelp, formHelpText, formKeyLine, formSection, formSegmented,
-  formSelect, formText, formToast, formToggle, formValue } from "./components-form.js";
+  formSelect, formText, formToggle, formValue, toastUndoElement, toastUndoTextElement } from "./components-form.js";
 import { designIcon, icon } from "./icons.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
 import { showError } from "./shown-errors.js";
@@ -71,8 +71,9 @@ let foldCount = 0;
  */
 export function toast({ text }) {
   const undo = button({ label: "되돌리기", variant: "ghost", size: "sm", command: "core.settings-tab.undo", params: {}, expose: "core.settings-tab.undo" });
-  const el = formToast(document, { text, actions: [undo] });
+  const el = toastUndoElement(document.createElement("div"));
   el.dataset.expose = "core.settings-tab.toast";
+  el.append(toastUndoTextElement(document, { text }), undo);
   return el;
 }
 

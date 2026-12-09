@@ -151,6 +151,25 @@ func controlsOverlayToggleTitle(label string, pressed bool) string {
 
 // generated:end controlsOverlayToggle
 
+// generated:begin toastUndo by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// toastUndo draws the undo toast of the settings tab foot, a status of its text and its undo button as the element name of the role status,
+// labelled by text: a row at least set-toast-h high that grows to hold its items, and items draws its items.
+func (s *Shell) toastUndo(c *ui.Context, name, text string, items func()) {
+	ui.Row(s.binder.Name(c, name, "")).MinHeight(s.metrics.setToastH).Padding(0, s.step("u-2"), 0, s.metrics.setToastPadL).AlignItems(ui.Center).Gap(s.step("u-4")).Background(s.palette.Bg4).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Role(ui.RoleStatus).Label(text).Children(items)
+}
+
+// generated:end toastUndo
+
+// generated:begin toastUndoText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// toastUndoText draws the text of the undo toast, which wraps, showing text in the color fg. It is no element.
+func (s *Shell) toastUndoText(c *ui.Context, text string) {
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Fg)
+}
+
+// generated:end toastUndoText
+
 // generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 // controlsValue draws a read-only value of a row, showing text in the color fg. It is the element name.

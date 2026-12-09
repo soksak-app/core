@@ -2613,6 +2613,107 @@ pub fn controls_overlay_toggle_title(label: &str, pressed: bool) -> String {
 
 // generated:end controlsOverlayToggle
 
+// generated:begin toastUndo by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ToastUndo is the undo toast of the settings tab foot, a status of its text and its undo button: a row in bg4 at least set-toast-h high
+/// that grows to hold its items, recorded as the element of its name with the role status and text as its label. Its children are its
+/// items.
+#[derive(IntoElement)]
+pub struct ToastUndo {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ToastUndo {
+    /// new returns the undo toast of the settings tab foot, a status of its text and its undo button of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ToastUndo {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ToastUndo {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let id = ElementId::Name(self.name.clone());
+        let row = crate::components::accessible(div().id(id), "status", self.text.clone())
+            .flex()
+            .items_center()
+            .min_h(d.length("set-toast-h"))
+            .gap(self.look.step("u-4"))
+            .pr(self.look.step("u-2"))
+            .pl(declarations().length("set-toast-pad-l"))
+            .bg(p.bg4)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.edge)
+            .rounded(d.length("set-r"))
+            .children(self.children);
+        Bound::new(self.binder, self.name, row).role("status")
+    }
+}
+
+// generated:end toastUndo
+
+// generated:begin toastUndoText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ToastUndoText is the text of the undo toast, which wraps, showing text in the color fg. It is no element.
+#[derive(IntoElement)]
+pub struct ToastUndoText {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl ToastUndoText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for ToastUndoText {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .text_size(declarations().length("set-text-help"))
+            .text_color(self.look.palette.fg)
+            .child(self.text)
+    }
+}
+
+// generated:end toastUndoText
+
 // generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 /// ControlsValue is a read-only value of a row, showing text in the color fg. It is the element of its name.

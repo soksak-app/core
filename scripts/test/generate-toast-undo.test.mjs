@@ -76,7 +76,7 @@ test("a status row of the page has the role status and grows from its least heig
 
 test("a status row of mygo has ui.RoleStatus, its text as its label and a least height", () => {
   const out = written("mygo", readFirst(sampleStatus()));
-  has(out, "func (s *Shell) sampleStatus(c *ui.Context, name string, text string, children func())", "mygo");
+  has(out, "func (s *Shell) sampleStatus(c *ui.Context, name, text string, children func())", "mygo");
   has(out, ".MinHeight(s.metrics.setToastH)", "mygo");
   has(out, ".Role(ui.RoleStatus).Label(text)", "mygo");
   assert.ok(!out.includes(".Height(s.metrics.setToastH)"), "mygo fixes the height");

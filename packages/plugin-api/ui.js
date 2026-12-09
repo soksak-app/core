@@ -10,7 +10,7 @@
 
 import {
   BUTTON_SIZES, BUTTON_VARIANTS, TONES, contextIconMarkup, designIconMarkup, formBadge, formButton, formCaption, formChip, formField, formHelp,
-  formHelpText, formIcon, formKeyLine, formLink, formOverlayToggle, formPath, formRow, formSection, formSegmented, formSelect, formSurface, formText, formToast, formToggle, formValue, formChoice, setFormFolded,
+  formHelpText, formIcon, formKeyLine, formLink, formOverlayToggle, formPath, formRow, formSection, formSegmented, formSelect, formSurface, formText, formToggle, formValue, formChoice, setFormFolded, toastUndoElement, toastUndoTextElement,
 } from "./ui-shapes.js";
 import { createBinder } from "./binder.js";
 import { CONTEXT_ICONS, DESIGN_ICONS, ICON_STROKES } from "./ui-icons.js";
@@ -376,7 +376,9 @@ export function createUi({ root, binder, report }) {
   function Toast({ text, actions = [] }) {
     requireText("Toast", "text", text);
     requireNodes("Toast", "actions", actions);
-    return formToast(doc, { text, actions });
+    const el = toastUndoElement(doc.createElement("div"));
+    el.append(toastUndoTextElement(doc, { text }), ...actions);
+    return el;
   }
 
   /** KeyLine: a wrapping line of pairs [key text, label], each key in a key box followed by its label, then the controls. */

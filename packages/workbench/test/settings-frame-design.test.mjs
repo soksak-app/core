@@ -121,8 +121,8 @@ test("the dot of an enabled plugin is 6 points across", () => {
   assert.equal(points(declaration(body, "height")), 6);
 });
 
-test("the undo toast is 26 points high with padding 0, 4 and 0, 10 points", () => {
+test("the undo toast is at least 26 points high with padding 0, 4 and 0, 10 points", () => {
   const body = rule(".set-toast");
-  assert.equal(points(declaration(body, "height")), 26);
+  assert.equal(points(declaration(body, "min-height")), 26);
   assert.deepEqual(sides(body, "padding"), [0, 4, 0, 10]);
 });

@@ -13,10 +13,11 @@ use soksak_workbench_gpuikit::{
     binder::{Binder, Element as Recorded, Facts},
     components::{Palette, read_font_families},
     components_binder::Root,
+    components_controls::{ToastUndo, ToastUndoText},
     components_settings::{
         BackLink, KeyPair, MenuGroup, MenuItem, PageHead, PaneScroll, PreviewCard, PreviewLook,
         PreviewTone, SettingsPane, foot, key_line, look_preview, main_column, menu, page_head,
-        pane as settings_pane, section, settings_row, settings_tab, toast, wide_row,
+        pane as settings_pane, section, settings_row, settings_tab, wide_row,
     },
     declarations::declarations,
 };
@@ -659,7 +660,16 @@ fn the_main_column_gives_the_pane_the_room_between_the_head_and_the_foot() {
                 pane,
                 "icons/badge-ok.svg",
                 "saved at once",
-                Some(toast(binder, pane, "theme changed", undo)),
+                Some(
+                    ToastUndo::new(
+                        binder,
+                        "core.settings-tab.toast",
+                        "theme changed",
+                        look().unframed(),
+                    )
+                    .part(ToastUndoText::new("theme changed", look().unframed()))
+                    .part(undo),
+                ),
             ),
         );
         settings_tab(pane, menu(binder, pane, search, Vec::new()), column).into_any_element()
@@ -3036,7 +3046,11 @@ fn tab_page(binder: &Rc<Binder>) -> AnyElement {
         &pane,
         "icons/chevron.svg",
         "저장됨",
-        Some(toast(binder, &pane, "바꿈", div())),
+        Some(
+            ToastUndo::new(binder, "core.settings-tab.toast", "바꿈", look().unframed())
+                .part(ToastUndoText::new("바꿈", look().unframed()))
+                .part(div()),
+        ),
     );
     div()
         .size_full()

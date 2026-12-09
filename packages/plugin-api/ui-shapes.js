@@ -286,13 +286,24 @@ export function formRow(doc, { label = "", description = null, meta = null, lead
   return el;
 }
 
-/** Toast: the status line with its text and its actions after it. */
-export function formToast(doc, { text, actions = [] }) {
-  const el = part(doc, "div", "set-toast");
-  el.setAttribute("role", "status");
-  el.append(part(doc, "span", "set-toast__text", text), ...actions);
+// generated:begin toastUndo by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Sets the class of root to the undo toast of the settings tab foot, a status of its text and its undo button and returns root. */
+export function toastUndoElement(root) {
+  root.className = "set-toast";
+  root.setAttribute("role", "status");
+  return root;
+}
+// generated:end toastUndo
+
+// generated:begin toastUndoText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the text of the undo toast, which wraps in the document doc, showing text. */
+export function toastUndoTextElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-toast__text";
+  el.textContent = text;
   return el;
 }
+// generated:end toastUndoText
 
 /** KeyLine: a wrapping line of pairs [key text, label], each key in a key box followed by its label, then the controls. */
 export function formKeyLine(doc, pairs, controls = []) {

@@ -293,6 +293,93 @@
           "kit": "formOverlayToggle"
         }
       }
+    },
+    {
+      "name": "toastUndo",
+      "family": "controls",
+      "summary": "the undo toast of the settings tab foot, a status of its text and its undo button",
+      "element": "name",
+      "role": "status",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items",
+        "label": "text"
+      },
+      "look": {
+        "minHeight": "set-toast-h",
+        "align": "center",
+        "gap": "u-4",
+        "padding": [
+          "u-0",
+          "u-2",
+          "u-0",
+          "set-toast-pad-l"
+        ],
+        "background": "bg4",
+        "text": {
+          "color": "fg"
+        },
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "radius": "set-r"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-toast"
+        }
+      }
+    },
+    {
+      "name": "toastUndoText",
+      "family": "controls",
+      "summary": "the text of the undo toast, which wraps",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-help",
+        "wrap": "anywhere",
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-toast__text"
+        }
+      }
     }
   ]
 }

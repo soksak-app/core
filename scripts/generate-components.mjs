@@ -180,7 +180,7 @@ const INTOS = Object.freeze(["href", "title"]);
 // A row may also grow to the room that its siblings leave, down to no width, cast a declared shadow under it, and clip what it holds as
 // the holder of an absolute part, as the box of a toast holds its bar at its bottom edge (F1987-7.50).
 const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", ...STRUCTURE_KEYS,
-  ...ROW_STRUCTURE_KEYS, "grow", "shadow", "clip"]);
+  ...ROW_STRUCTURE_KEYS, "grow", "shadow", "clip", "minHeight"]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
 const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
@@ -259,9 +259,10 @@ const BEHAVIORS = Object.freeze(["press"]);
 // A radio is a button that one of its row checks (F1987-6.4). A link is a text whose press opens the web address of its parameter into
 // href. image is the role of a dot that is an element, as the dot of an enabled plugin of the settings menu (F1987-6.8). progressbar is
 // the role of a progress bar (F1987-6.22). A textbox is a field (F1987 kinds). A slider is a range (F1987-6.10).
-// A combobox is the box of a select (F1987-6.19).
+// A combobox is the box of a select (F1987-6.19). status is the role of a row that names its text as its label, as the undo toast of the
+// settings tab (F1987-7.55).
 const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "heading", "paragraph", "link", "image", "progressbar", "textbox", "slider",
-  "combobox"]);
+  "combobox", "status"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
   "targets", "title"]);
@@ -497,8 +498,14 @@ export function readSpec(spec, declaration) {
     } else if (kind === "row") {
       // A row that its caller places (placed: true) is a box that the caller sizes, reads the hover of and moves, as the stack places the
       // box of a toast, so mygo returns its element (F1987-7.50).
-      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed"]);
+      // A row of the role status names a text parameter as its label, its accessible name in mygo and gpuikit (F1987-7.55).
+      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label"]);
       if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
+      if (component.role === "status" && component.parts.label === undefined) refuse(name, "a row of the role status needs a label");
+      if (component.parts.label !== undefined && component.role !== "status") refuse(name, "a label of a row needs the role status");
+      if (component.parts.label !== undefined && params.get(component.parts.label)?.kind !== "text") {
+        refuse(name, `its row is labelled by ${component.parts.label}, which is no text parameter`);
+      }
       if (component.parts.placed !== undefined && component.parts.placed !== true) refuse(name, "the part placed is not true");
     } else if (kind === "dot") {
       // A dot of an element has the role image, a text parameter as its label and may have another as its item, which tells it from the
@@ -610,7 +617,8 @@ export function readSpec(spec, declaration) {
     if (bare && component.role !== null && !(kind === "text" && component.role === "paragraph") && kind !== "progress") {
       refuse(name, `a ${kind} without an element has no role`);
     }
-    if (kind === "row" && !bare && component.role !== "group") refuse(name, "a row of an element needs the role group");
+    if (kind === "row" && !bare && component.role !== "group" && component.role !== "status") refuse(name, "a row of an element needs the role group or status");
+    if (component.role === "status" && kind !== "row") refuse(name, "the role status needs a row");
     if (component.role === "heading" && !(Number.isInteger(component.level) && component.level >= 1 && component.level <= 6)) {
       refuse(name, "a heading needs a level of one to six");
     }
@@ -835,6 +843,11 @@ export function readSpec(spec, declaration) {
       // A height is a chrome metric, or the line of a text step and twice a space step, u-0 for none (heightOf of scale.js).
       if (typeof value.height === "string") metric(name, "height", value.height);
       else if (value.height !== undefined) textHeight(value.height);
+      // A least height is a chrome metric from which the row grows to hold its items, as the undo toast holds its wrapped text (F1987-7.55).
+      if (value.minHeight !== undefined) {
+        if (typeof value.minHeight !== "string" || !Object.hasOwn(chrome, value.minHeight)) refuse(name, `the look minHeight ${value.minHeight} is no chrome metric`);
+        if (value.height !== undefined) refuse(name, "the look has both height and minHeight");
+      }
       // A row aligns its items at the center, or at the start, as the head of a toast holds its mark at the first line of its title
       // (F1987-6.34).
       if (value.align !== undefined && value.align !== "center" && value.align !== "start") refuse(name, `the look align ${value.align} is not center or start`);
@@ -1679,6 +1692,8 @@ function pageRowFactory(component) {
     `/** Sets the class of root to ${component.summary} and returns root. */`,
     `export function ${component.name}Element(root${flags.length === 0 ? "" : `, { ${flags.map((flag) => `${flag.name} = false`).join(", ")} } = {}`}) {`,
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    // A row of the role status is named by its content on the page, so it sets the role and no label.
+    ...(component.role === "status" ? ['  root.setAttribute("role", "status");'] : []),
     ...flagStates(component).map((state) => `  ${FLAG_STATES[state.state].mark(flagOf(component, state.state).name).replace(/^el\./, "root.")}`),
     "  return root;",
     "}",
@@ -2772,6 +2787,8 @@ function pageRules(component) {
     if (look.grow === true) out.push("flex:1 1 0", "min-width:0");
     if (look.clip === true) out.push("position:relative", "overflow:hidden");
     if (typeof look.height === "string") out.push(`height:var(--${look.height})`);
+    // A least height holds the border inside it, as the kit draws the row in a page of no global box sizing.
+    else if (look.minHeight !== undefined) out.push("box-sizing:border-box", `min-height:var(--${look.minHeight})`);
     else if (look.height !== undefined) {
       out.push(look.height.space === "u-0" ? `height:var(--line-${look.height.text})` : `height:calc(var(--line-${look.height.text}) + var(--${look.height.space}) + var(--${look.height.space}))`);
     }
@@ -3411,7 +3428,7 @@ function goRow(component) {
   const look = component.look;
   const params = [["c", "*ui.Context"]];
   for (const param of component.params) {
-    if (param.kind === "element") params.push([param.name, "string"]);
+    if (param.kind === "element" || param.kind === "text") params.push([param.name, "string"]);
     else if (param.kind === "size") params.push(["width", "float32"], ["height", "float32"]);
     else if (param.kind === "length") params.push([param.name, "float32"]);
     else if (param.kind === "children") params.push([param.name, "func()"]);
@@ -3428,6 +3445,7 @@ function goRow(component) {
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
   // A row of no size parameter takes the height of its chrome metric, as the line of a toast is toast-line-h high (F1987-7.50).
   else if (typeof look.height === "string") chain += `.Height(${length(look.height)})`;
+  if (look.minHeight !== undefined) chain += `.MinHeight(${length(look.minHeight)})`;
   // A fixed row does not shrink (flex:0 0 auto of the page); a ui.Row shrinks by 1 unless it is told otherwise.
   if (look.fixed === true) chain += ".Shrink(0)";
   // A row that grows takes the room that its siblings leave, down to no width (flex:1 1 0 of the page).
@@ -3451,7 +3469,8 @@ function goRow(component) {
   }
   // A row that clips holds an absolute part inside its box, as the box of a toast holds its bar.
   if (look.clip === true) chain += ".Clip()";
-  if (!bare) chain += `.Role(ui.RoleGroup).Label(${component.element})`;
+  if (component.role === "status") chain += `.Role(ui.RoleStatus).Label(${component.parts.label})`;
+  else if (!bare) chain += `.Role(ui.RoleGroup).Label(${component.element})`;
   // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
   const focused = look.focusWithin === true;
   // A state of a flag draws its background and its line of bw on the row while its flag is set.
@@ -3470,6 +3489,7 @@ function goRow(component) {
   else if (placed && (focused || framed.length > 0)) chain += `\n\treturn row.Children(${component.parts.children})`;
   else chain = `${placed ? "return " : ""}${chain}.Children(${component.parts.children})`;
   const comment = (bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${component.parts.children} draws its items.`
+    : component.role === "status" ? `${component.name} draws ${component.summary} as the element ${component.element} of the role status, labelled by ${component.parts.label}: a row${look.minHeight === undefined ? "" : ` at least ${look.minHeight} high that grows to hold its items`}, and ${component.parts.children} draws its items.`
     : `${component.name} draws ${component.summary} as the element ${component.element}, which is also its label: a row of the size width by height whose top line has the width ${look.borderTop?.width}, and ${component.parts.children} draws its items.`)
     + (placed ? " It returns the row, which its caller places." : "");
   return [
@@ -5029,14 +5049,15 @@ function rustRow(component) {
   const lengths = paramsOf(component, "length").map((param) => rustSnake(param.name));
   const flags = paramsOf(component, "flag").map((param) => rustSnake(param.name));
   const hasSize = paramsOf(component, "size").length > 0;
-  // A row of no element name keeps no binder and no name, and Bound records nothing of it.
+  // A row of no element name keeps no binder and no name, and Bound records nothing of it; a row of the role status keeps its label.
   const bare = element === null;
+  const label = component.parts.label === undefined ? [] : [rustSnake(component.parts.label)];
   const named = (items) => (bare ? [] : items);
-  const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
+  const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...label.map((name) => `${name}: SharedString`), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
     ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), "look: FrameLook", "children: Vec<gpui_kit::AnyElement>"];
-  const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
+  const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...label.map((name) => `${name}: impl Into<SharedString>`), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
     ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), "look: FrameLook"];
-  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...(hasSize ? ["size"] : []), ...lengths, ...flags, rustLookValue(look),
+  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...label.map((name) => `${name}: ${name}.into()`), ...(hasSize ? ["size"] : []), ...lengths, ...flags, rustLookValue(look),
     "children: Vec::new()"];
   // A row of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step of the scale.
   const rowLength = (value) => rustLength(value, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `d.length(${JSON.stringify(name)})`));
@@ -5054,6 +5075,7 @@ function rustRow(component) {
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
   // A row of no size parameter takes the height of its chrome metric, as the line of a toast is toast-line-h high (F1987-7.50).
   else if (typeof look.height === "string") calls.push(`.h(${rowLength(look.height)})`);
+  if (look.minHeight !== undefined) calls.push(`.min_h(${rowLength(look.minHeight)})`);
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
   if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
   calls.push(...rustStructure(look));
@@ -5101,6 +5123,7 @@ function rustRow(component) {
   // A row of no element name returns its div, so its chain ends without the statement end.
   if (bare) calls.push(calls.pop().replace(/;$/, ""));
   const doc = bare ? `${type} is ${component.summary}: a row of no element name. Its children are its items.`
+    : component.role === "status" ? `${type} is ${component.summary}: a row in ${colorWords(look.background)}${look.minHeight === undefined ? "" : ` at least ${look.minHeight} high that grows to hold its items`}, recorded as the element of its name with the role status and ${label[0]} as its label. Its children are its items.`
     : `${type} is ${component.summary}: a row of its size in ${colorWords(look.background)} whose top line has the width ${rustSnake(look.borderTop?.width ?? "")}, recorded as the element of its name with the role ${component.role}. Its children are its items.`;
   return [
     ...rustDoc("", doc),
@@ -5142,7 +5165,7 @@ function rustRow(component) {
     // A row of no element name is its div, which the render returns as it is.
     ...(bare ? ["        div()", ...calls.map((call) => `            ${call}`)]
       : [...(focused ? [] : [`        let id = ElementId::Name(self.${element}.clone());`]),
-        ...rustAccessibleLines(component, "row", `self.${element}.clone()`, calls.map((call) => `            ${call}`)),
+        ...rustAccessibleLines(component, "row", `self.${label[0] ?? element}.clone()`, calls.map((call) => `            ${call}`)),
         `        Bound::new(self.binder, self.${element}, row).role(${JSON.stringify(component.role)})`]),
     "    }",
     "}",

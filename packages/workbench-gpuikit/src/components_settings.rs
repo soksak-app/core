@@ -109,10 +109,6 @@ pub struct SettingsPane {
     /// The foot: its height and the padding at its sides (set-foot-h, u-8).
     pub foot_h: Pixels,
     pub foot_pad_x: Pixels,
-    /// The undo toast: its height and its padding at its start and its end (set-toast-h, set-toast-pad-l, u-2).
-    pub toast_h: Pixels,
-    pub toast_pad_l: Pixels,
-    pub toast_pad_r: Pixels,
     /// The key line: its gaps, the corner of a key box and the key text size (set-keys-gap-x, set-keys-gap-y,
     /// set-r-in, set-text-kbd).
     pub keys_gap_x: Pixels,
@@ -171,9 +167,6 @@ impl SettingsPane {
             pane_bottom: declared.length("set-pane-pad-b"),
             foot_h: declared.length("set-foot-h"),
             foot_pad_x: declared.length("u-8"),
-            toast_h: declared.length("set-toast-h"),
-            toast_pad_l: declared.length("set-toast-pad-l"),
-            toast_pad_r: declared.length("u-2"),
             keys_gap_x: declared.length("set-keys-gap-x"),
             keys_gap_y: declared.length("set-keys-gap-y"),
             kbd_r: declared.length("set-r-in"),
@@ -953,48 +946,6 @@ pub fn pane(
             .child(content)
             .child(Scrollbar::vertical(&scroll.handle)),
     )
-}
-
-/// toast draws the undo toast of the last change, the element core.settings-tab.toast with the role status: one box of set-toast-h on
-/// the bg4 color with the edge line and the set-r corner, its text on one line at set-text-help in the text color, and the undo button
-/// ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
-pub fn toast(
-    binder: &Rc<Binder>,
-    pane: &SettingsPane,
-    text: impl Into<SharedString>,
-    undo: impl IntoElement,
-) -> impl IntoElement {
-    let text: SharedString = text.into();
-    Bound::new(
-        binder.clone(),
-        "core.settings-tab.toast",
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .flex_shrink(1.)
-            .min_w(px(0.))
-            .h(pane.toast_h)
-            .gap(pane.row_gap)
-            .pl(pane.toast_pad_l)
-            .pr(pane.toast_pad_r)
-            .border(pane.border)
-            .border_color(pane.edge)
-            .rounded(pane.menu_item_r)
-            .bg(pane.bg4)
-            .child(
-                div()
-                    .min_w(px(0.))
-                    .flex_shrink(1.)
-                    .truncate()
-                    .text_size(pane.text_help)
-                    .text_color(pane.fg)
-                    .child(text.clone())
-                    .test_text(text),
-            )
-            .child(undo),
-    )
-    .role("status")
 }
 
 /// foot draws the foot of the tab, the line of saving (.c-foot): set-foot-h high on bg1 under the rule line, padded by u-8 at each

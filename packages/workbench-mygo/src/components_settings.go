@@ -599,20 +599,6 @@ func (s *Shell) exposedBox(c *ui.Context, name, command, item string) ui.Element
 	return ui.Box(c.Key(Exposed{Name: name, Command: command, Item: item}))
 }
 
-// drawSettingsToast draws the undo toast, the .set-toast of the web tab: one box of set-toast-h on bg4 with the edge, its text and
-// the ghost sm button core.settings-tab.undo, which runs the command core.settings-tab.undo (docs/spec/settings.md#saving-and-undo).
-func (s *Shell) drawSettingsToast(c *ui.Context, toast *settingsUndo, pane settingsPane) {
-	text := toast.text
-	// The row is a status with the text as its label, so the element tree keeps it (an unnamed container is not kept).
-	row := ui.Row(s.binder.Name(c, "core.settings-tab.toast", "")).Role(ui.RoleStatus).Label(text).Shrink(1).MinWidth(0).Height(pane.toastH).
-		Padding(0, pane.toastPadR, 0, pane.toastPadL).Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.toastR).Background(s.palette.Bg4)
-	row.AlignItems(ui.Center).Gap(pane.rowGap).Children(func() {
-		ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Fg)
-		s.drawButton(c, &SettingsControl{Name: "core.settings-tab.undo", Label: "되돌리기", Command: settingCommand("core.settings-tab.undo", nil),
-			kind: controlButton, small: true, variant: "ghost"}, pane)
-	})
-}
-
 // drawSettingsHead draws the head of the page: the title, the description, the badge of the head and the scope tabs, then the folder
 // caption of the project scope. Each part is one object of the design and has its own component.
 func (s *Shell) drawSettingsHead(c *ui.Context, model *settingsModel, width float32, pane settingsPane) {
@@ -1769,8 +1755,14 @@ func (s *Shell) drawSettingsFoot(c *ui.Context, width, height float32, pane sett
 				ui.Icon(c, s.designIcon("badge-ok")).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(s.badgeColor("ok"))
 				ui.Text(c, "바꾼 값은 바로 저장된다").SingleLine().Shrink(0).FontSize(pane.helpSize).TextColor(s.palette.Muted)
 			})
+			// The undo toast is the status row toastUndo of its text and the ghost sm button core.settings-tab.undo
+			// (docs/spec/settings.md#saving-and-undo).
 			if toast := s.settingsTab.undo; toast != nil {
-				s.drawSettingsToast(c, toast, pane)
+				s.toastUndo(c, "core.settings-tab.toast", toast.text, func() {
+					s.toastUndoText(c, toast.text)
+					s.drawButton(c, &SettingsControl{Name: "core.settings-tab.undo", Label: "되돌리기", Command: settingCommand("core.settings-tab.undo", nil),
+						kind: controlButton, small: true, variant: "ghost"}, pane)
+				})
 			}
 		})
 	})

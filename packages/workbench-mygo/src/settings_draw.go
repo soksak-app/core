@@ -102,9 +102,9 @@ type settingsPane struct {
 	sideN, sideNameW, sideRowMinH, sidePadY, sidePadEnd, sidePadStart float32
 	// grpDescW is the widest that the description of a section is (.set-group__desc).
 	grpDescW float32
-	// footH is the height of the foot of the tab with its rule, and footPadX its side padding; toastH is the height of the undo toast,
-	// toastPadL its start padding, toastPadR its end padding and toastR its radius (.set-foot and .set-toast, docs/spec/settings.md#saving-and-undo).
-	footH, footPadX, toastH, toastPadL, toastPadR, toastR float32
+	// footH is the height of the foot of the tab with its rule, and footPadX its side padding (.set-foot,
+	// docs/spec/settings.md#saving-and-undo).
+	footH, footPadX float32
 	// columnGap is the gap between the label and the control of a row. A section of a declared page is the group of the design
 	// (.c-grp): its gap below, the gap and the indent of its label and its description, and the box of its rows with its radius and the
 	// gap between label and control; a row of the box has the padding rowPadY and rowPadX (docs/spec/settings.md#pages).
@@ -163,7 +163,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 		orderPadStart: metric("set-order-pad-start"), orderPadEnd: metric("set-order-pad-end"), orderN: metric("set-order-n"),
 		sideN: metric("set-side-n"), sideNameW: metric("set-side-name-w"), sideRowMinH: metric("set-side-row-min-h"), sidePadY: metric("set-side-pad-y"),
 		sidePadEnd: metric("set-side-pad-end"), sidePadStart: metric("set-side-pad-start"), grpDescW: metric("set-grp-d-w"),
-		footH: metric("set-foot-h"), footPadX: metric("u-8"), toastH: metric("set-toast-h"), toastPadL: metric("set-toast-pad-l"), toastPadR: metric("u-2"), toastR: metric("set-r"),
+		footH: metric("set-foot-h"), footPadX: metric("u-8"),
 		columnGap: metric("u-4"), grpTitleGap: metric("set-grp-t-gap"), grpTextGap: metric("set-grp-d-gap"),
 		grpIndent: metric("set-grp-indent"), boxR: metric("set-box-r"),
 		boxColumnGap: metric("set-row-gap"),
