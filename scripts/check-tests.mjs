@@ -676,6 +676,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.69",
+    implementation: [
+      { file: "docs/spec/components/home.json", symbol: "\"name\": \"homeEntry\"" },
+    ],
+    tests: [
+      { file: "scripts/test/components-home.test.mjs", id: "the lines that stand in for the rows and the clone line state the width fill, which every host draws" },
+    ],
+    expected: "The row of a typed path or git address, the line of no results and the clone line of the home are as wide as the project list in the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-6.62",
     implementation: [
       { file: "packages/workbench/components-home.js", symbol: "export function homeRowPathElement(doc, { name, text } = {}) {" },

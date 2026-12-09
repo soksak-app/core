@@ -321,7 +321,7 @@ test("mygo and gpuikit draw the project list from the spec, and drawHomeList and
 test("the path row and the git row are the row homeEntry of a hint and a value of the family home", () => {
   const spec = repositorySpec();
   const entry = spec.find((component) => component.name === "homeEntry");
-  assert.deepEqual(entry?.look, { align: "center", gap: "home-empty-gap", padding: ["home-empty-pad-y", "home-empty-pad-x"] });
+  assert.deepEqual(entry?.look, { align: "center", gap: "home-empty-gap", padding: ["home-empty-pad-y", "home-empty-pad-x"], width: "fill" });
   assert.deepEqual(spec.find((component) => component.name === "homeEntryHint")?.look, { size: "set-text", line: "line-height", wrap: "none", color: "fg2" });
   assert.deepEqual(spec.find((component) => component.name === "homeEntryValue")?.look,
     { font: "ui-mono-font", size: "set-text", line: "line-height", wrap: "anywhere", color: "fg2" });
@@ -353,4 +353,17 @@ test("mygo and gpuikit draw the path row and the git row from the spec, and thei
   const page = rustTokens(read("packages/workbench-gpuikit/src/home_page.rs"));
   assert.ok(page.includes(rustTokens('HomeEntryHint::new("이 경로를 프로젝트로 연다:", look.frame)')), "gpuikit draws the hint of the spec");
   assert.ok(page.includes(rustTokens("HomeEntryValue::new(query.to_string(), look.frame)")), "gpuikit draws the value of the spec");
+});
+
+// The lines that stand in for the rows and the clone line (F1987-6.69): each is as wide as the list in every host, which the spec states
+// by the width fill, so the value wraps and the clone line cuts at the width of the list; mygo gives a row or a text in a column no
+// stretch of its own.
+test("the lines that stand in for the rows and the clone line state the width fill, which every host draws", () => {
+  const spec = repositorySpec();
+  for (const name of ["homeEntry", "homeNoResults", "homeCloneProgress"]) {
+    assert.equal(spec.find((component) => component.name === name)?.look.width, "fill", `${name} states the width fill`);
+    assert.match(blockOf(MYGO, name), /\.FillWidth\(\)/, `mygo ${name}`);
+    assert.match(blockOf(GPUIKIT, name), /\.w_full\(\)/, `gpuikit ${name}`);
+  }
+  for (const selector of [".home-entry", ".home-no-results", ".home-clone-progress"]) assert.equal(declarationsOf(read(CSS), selector).get("width"), "var(--fill)", selector);
 });
