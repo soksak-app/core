@@ -675,6 +675,34 @@
       }
     },
     {
+      "name": "settingsHeadScope",
+      "family": "settings",
+      "summary": "the side of the page head, the scope control or the badge 전역 전용 with the folder caption under it, stacked at its start with no space between them",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "parts",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "parts"
+      },
+      "look": {
+        "direction": "column",
+        "align": "start"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-head__scope"
+        }
+      }
+    },
+    {
       "name": "settingsPluginTool",
       "family": "settings",
       "summary": "the toolbar of Installed, the search, the filter, the free room and Update all u-4 apart on one line that wraps, with u-6 under it",

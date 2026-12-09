@@ -7352,7 +7352,7 @@
       "name": "settingsHeadScope",
       "family": "settings",
       "summary": "the scope side of the page head: the scope segmented 전역 | <project> · n, or the badge 전역 전용",
-      "spec": null,
+      "spec": "settingsHeadScope",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7362,28 +7362,24 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/settings-pages.js",
-          "symbol": "headScope"
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-head__scope"
         },
         {
-          "file": "packages/workbench/settings-pages.js",
-          "symbol": "scopeSegment"
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsHeadScopeElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsScopeRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsHead"
+          "symbol": "settingsHeadScope"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/settings_tab_view.rs",
-          "symbol": "head_scope"
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsHeadScope"
         }
       ]
     },

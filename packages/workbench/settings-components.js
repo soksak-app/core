@@ -870,6 +870,14 @@ export function settingsSectionNoteElement(doc, { text } = {}) {
 }
 // generated:end settingsSectionNote
 
+// generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the side of the page head, the scope control or the badge 전역 전용 with the folder caption under it, stacked at its start with no space between them and returns root. */
+export function settingsHeadScopeElement(root) {
+  root.className = "set-head__scope";
+  return root;
+}
+// generated:end settingsHeadScope
+
 // generated:begin settingsSearchCrumb by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the group name above a row of a search result, the page and the group of its setting at set-text-help in fg3 on one line that ends with an ellipsis in the document doc, showing text. */
 export function settingsSearchCrumbElement(doc, { text } = {}) {
@@ -1127,7 +1135,7 @@ export function pageHead({ back = null, title, description, descriptionExpose = 
   // The description is one paragraph, settingsPageDescription of the spec; on a plugin page it is the element descriptionExpose
   // (docs/spec/settings.md#page-head).
   if (description) text.append(settingsPageDescriptionElement(document, { name: descriptionExpose, text: description }));
-  const side = element("div", "set-head__scope");
+  const side = settingsHeadScopeElement(document.createElement("div"));
   if (scope !== null) side.append(scope);
   if (folder !== null) side.append(folderCaption(folder));
   head.append(text, side);

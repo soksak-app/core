@@ -108,7 +108,7 @@ test("the group name above a row of a search result is the line settingsSearchCr
 test("the side of the page head is the column settingsHeadScope on the page", () => {
   generated("settingsHeadScope", ".set-head__scope");
   assert.equal(parts.settingsHeadScopeElement(document.createElement("div")).className, "set-head__scope");
-  assert.match(blockOf(CSS, "settingsHeadScope"), /\.set-head__scope\{display:flex;flex-direction:column\}/);
+  assert.match(blockOf(CSS, "settingsHeadScope"), /\.set-head__scope\{display:flex;flex-direction:column;align-items:flex-start\}/);
   const components = read("packages/workbench/settings-components.js");
   assert.match(handOf(components), /const side = settingsHeadScopeElement\(document\.createElement\("div"\)\);/);
   assert.ok(!handOf(components).includes('element("div", "set-head__scope")'), "the page keeps a hand side of the head");

@@ -283,6 +283,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsSearchCrumb"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsSearchCrumb(c, specText(n, "text"))
 	}
+	kinds["settingsHeadScope"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsHeadScope(c, children)
+	}
 	kinds["settingsPluginTool"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPluginTool(c, children)
 	}

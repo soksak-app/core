@@ -664,8 +664,8 @@ func (s *Shell) drawSettingsHead(c *ui.Context, model *settingsModel, width floa
 				s.drawSettingsTitle(c, pane)
 			}
 		})
-		ui.Column(c).Shrink(1).MinWidth(0).Children(func() {
-			// The side stacks its parts with no space between them or under them, as the side of the web head (docs/spec/settings.md#page-head).
+		// The side stacks its parts with no space between them or under them, as the side of the web head (docs/spec/settings.md#page-head).
+		s.settingsHeadScope(c, func() {
 			if model.headBadge != nil {
 				ui.Row(c).FillWidth().Children(func() {
 					s.drawControl(c, model.headBadge, pane)
@@ -714,6 +714,16 @@ func (s *Shell) settingsSectionNote(c *ui.Context, text string) {
 }
 
 // generated:end settingsSectionNote
+
+// generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsHeadScope draws the side of the page head, the scope control or the badge 전역 전용 with the folder caption under it, stacked at its
+// start with no space between them: a row of no element name, and parts draws its items.
+func (s *Shell) settingsHeadScope(c *ui.Context, parts func()) {
+	ui.Column(c).AlignItems(ui.Start).Children(parts)
+}
+
+// generated:end settingsHeadScope
 
 // generated:begin settingsSearchCrumb by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 

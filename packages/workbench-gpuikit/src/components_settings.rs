@@ -987,6 +987,51 @@ impl RenderOnce for SettingsSectionNote {
 
 // generated:end settingsSectionNote
 
+// generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsHeadScope is the side of the page head, the scope control or the badge 전역 전용 with the folder caption under it, stacked at its
+/// start with no space between them: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsHeadScope {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsHeadScope {
+    /// new returns the side of the page head, the scope control or the badge 전역 전용 with the folder caption under it, stacked at its start with no space between them.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsHeadScope {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsHeadScope {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .items_start()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsHeadScope
+
 // generated:begin settingsSearchCrumb by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsSearchCrumb is the group name above a row of a search result, the page and the group of its setting at set-text-help in fg3 on
@@ -2209,11 +2254,7 @@ pub fn page_head(binder: &Rc<Binder>, pane: &SettingsPane, head: PageHead) -> im
             pane.parts,
         ))
         .children(description);
-    let side = div()
-        .flex()
-        .flex_col()
-        .flex_shrink(1.)
-        .min_w(px(0.))
+    let side = SettingsHeadScope::new(pane.parts)
         .children(
             head.badge
                 .map(|badge| div().flex().flex_row().w_full().child(badge)),

@@ -1818,3 +1818,7 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
 /* generated:begin settingsSearchCrumb by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-search__crumb{font-size:var(--set-text-help);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0;color:var(--fg3)}
 /* generated:end settingsSearchCrumb */
+
+/* generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-head__scope{display:flex;flex-direction:column;align-items:flex-start}
+/* generated:end settingsHeadScope */
