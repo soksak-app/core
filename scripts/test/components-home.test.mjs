@@ -464,3 +464,19 @@ test("every host draws the buttons of a row from the spec, and homeRowAction, dr
   assert.ok(rustTokens(read(GPUIKIT)).includes(rustTokens("HomeRowPin::new(")), "gpuikit draws no HomeRowPin");
   assert.ok(rustTokens(read(GPUIKIT)).includes(rustTokens("HomeRowRemove::new(")), "gpuikit draws no HomeRowRemove");
 });
+
+// The row of the launcher buttons (F1987-34.00): homeActions is a row of the family home, home-acts-gap apart, which starts a new line
+// when its buttons do not fit, as the design .ln-acts (gap 6, flex-wrap). mygo and gpuikit drew it by hand and did not wrap.
+test("the row of the launcher buttons is the row homeActions of the family home, which wraps", () => {
+  const actions = repositorySpec().find((component) => component.name === "homeActions");
+  assert.deepEqual(actions?.look, { gap: "home-acts-gap", wrap: true });
+  assert.equal(declarationsOf(read(CSS), ".home__actions").get("flex-wrap"), "wrap");
+  assert.notEqual(blockOf(PAGE, "homeActions"), "", `${PAGE} has no generated block homeActions`);
+  assert.equal(read(PAGE).includes("export function homeRegion("), false, "the page keeps homeRegion");
+  assert.match(read("packages/workbench/home.js"), /parts\.homeActionsElement\(document\.createElement\('div'\)\)/);
+  assert.notEqual(blockOf(MYGO, "homeActions"), "", `${MYGO} has no generated block homeActions`);
+  assert.equal(read(MYGO).includes("ui.Row(c).Gap(s.metrics.homeActsGap).Children("), false, "mygo draws the row of the buttons by hand");
+  assert.match(read(MYGO), /s\.homeActions\(c, func\(\) \{/);
+  assert.equal(read(GPUIKIT).includes("pub fn home_actions("), false, "gpuikit keeps home_actions");
+  assert.ok(rustTokens(read("packages/workbench-gpuikit/src/home_page.rs")).includes(rustTokens("HomeActions::new(look.frame)")), "gpuikit draws the row of the spec");
+});
