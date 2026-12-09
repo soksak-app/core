@@ -2603,3 +2603,6 @@ Each row is a case that `scripts/check-parity-runtime.mjs` runs as its ordered s
 | `notices.show.marks-the-entry-as-shown-in-an-open-center` | `docs/spec/cases/runtime/notices.json` | the steps of this case run in order: notices show marks the entry as shown in an open center ([runtime cases](#runtime-cases)). |
 | `notices.clear-all.removes-every-entry` | `docs/spec/cases/runtime/notices.json` | the steps of this case run in order: notices clear all removes every entry ([runtime cases](#runtime-cases)). |
 | `toasts.list.shows-and-hides-the-other-toasts` | `docs/spec/cases/runtime/notices.json` | the steps of this case run in order: toasts list shows and hides the other toasts ([runtime cases](#runtime-cases)). |
+| `text.larger.enlarges-the-frame-to-the-next-step` | `docs/spec/cases/runtime/text.json` | the steps of this case run in order: text larger enlarges the frame to the next step ([runtime cases](#runtime-cases)). |
+| `text.smaller.reduces-the-frame-to-the-next-step` | `docs/spec/cases/runtime/text.json` | the steps of this case run in order: text smaller reduces the frame to the next step ([runtime cases](#runtime-cases)). |
+| `text.reset.restores-factor-1` | `docs/spec/cases/runtime/text.json` | the steps of this case run in order: text reset restores factor 1 ([runtime cases](#runtime-cases)). |

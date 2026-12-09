@@ -154,9 +154,6 @@
     "core.tab.role.confirm": "no runtime case runs it yet",
     "core.tab.select": "no runtime case runs it yet",
     "core.tab.unload": "no runtime case runs it yet",
-    "core.text.larger": "no runtime case runs it yet",
-    "core.text.reset": "no runtime case runs it yet",
-    "core.text.smaller": "no runtime case runs it yet",
     "core.url.open": "no runtime case runs it yet",
     "core.window.new": "no runtime case runs it yet"
   }
