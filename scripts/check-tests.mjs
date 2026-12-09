@@ -25820,6 +25820,8 @@ export function inventorySummary({ trackCount, implementationCount, testCount },
  * for the inline program kind. The line patterns are matched without a parser: the detector reads the text as data.
  */
 const STAND_IN_PARTS = new Set(["fake", "fakes", "faked", "faking", "stub", "stubs", "stubbed", "stubbing", "mock", "mocks", "mocked", "mocking"]);
+// Every word of STAND_IN_PARTS starts with one of these letters, so a line without them holds no stand-in name and skips the split.
+const STAND_IN_HINT = /fak|stub|mock/i;
 // Global objects whose methods a test may not replace with `t.mock.method`.
 const GLOBAL_OBJECTS = "globalThis|global|window|self|document|process|console|Date|performance|Math|JSON|Reflect|Intl|crypto|fetch|structuredClone|setTimeout|setInterval|setImmediate|clearTimeout|clearInterval|queueMicrotask";
 const MODULE_REPLACEMENT = /\bmock\.module\b/;
@@ -25896,7 +25898,7 @@ export function findStandIns(file, text, dependencies = new Set()) {
   const findings = [];
   lines.forEach((line, index) => {
     const kinds = [];
-    if (!recorded.has(index) && standInParts(withoutDependencyNames(line, dependencies)).length) kinds.push("stand-in-name");
+    if (!recorded.has(index) && STAND_IN_HINT.test(line) && standInParts(withoutDependencyNames(line, dependencies)).length) kinds.push("stand-in-name");
     if (testSource) {
       if (MODULE_REPLACEMENT.test(line)) kinds.push("module-replacement");
       if (TIMER_REPLACEMENT.test(line)) kinds.push("timer-replacement");
@@ -25954,15 +25956,17 @@ function declaredDependencies(files, readSource, findings) {
 export { MATRIX, repositoryFiles };
 
 if (isProgram(import.meta.url)) {
-  const { errors, warnings, uncoveredImplementations, uncoveredTests, featureErrors, featureLinks, requirementCoverage, trackCount, implementationCount, testCount } = auditInventory(repositoryFiles());
-  errors.push(...auditGeneratedOutputTracking(repositoryFiles()));
-  errors.push(...auditTestModuleGuards(repositoryFiles().filter((path) => /(^|\/)src\/.*\.rs$/.test(path)).map((path) => ({ path, text: readFileSync(`${ROOT}${path}`, "utf8") }))));
+  // git ls-files runs once; every audit reads the same list of files.
+  const files = repositoryFiles();
+  const { errors, warnings, uncoveredImplementations, uncoveredTests, featureErrors, featureLinks, requirementCoverage, trackCount, implementationCount, testCount } = auditInventory(files);
+  errors.push(...auditGeneratedOutputTracking(files));
+  errors.push(...auditTestModuleGuards(files.filter((path) => /(^|\/)src\/.*\.rs$/.test(path)).map((path) => ({ path, text: readFileSync(`${ROOT}${path}`, "utf8") }))));
   const adapterManifestFile = `${ROOT}scripts/language-test-cases.json`;
   try {
     const adapterManifest = JSON.parse(readFileSync(adapterManifestFile, "utf8"));
     if (!Array.isArray(adapterManifest.cases)) errors.push(`${adapterManifestFile}: cases must be an array`);
     else {
-      errors.push(...auditExecutableLanguageCoverage(repositoryFiles(), adapterManifest.cases.map(({ language }) => language)));
+      errors.push(...auditExecutableLanguageCoverage(files, adapterManifest.cases.map(({ language }) => language)));
       errors.push(...auditLanguageCaseCounts(adapterManifest.cases, (file) => readFileSync(`${ROOT}${file}`, "utf8")));
     }
   } catch (error) {
@@ -25971,15 +25975,15 @@ if (isProgram(import.meta.url)) {
   errors.push(...auditCompletedFeatureLinks(featureLinks));
   errors.push(...auditFeatureKeys(featureLinks));
   errors.push(...auditDeclaredContractCases(readFileSync(`${ROOT}docs/spec/host-contract.md`, "utf8"),
-    repositoryFiles().filter((path) => CONTRACT_DECLARATION_SOURCES.some(({ directory, file }) => path.startsWith(directory) && file.test(path)))
+    files.filter((path) => CONTRACT_DECLARATION_SOURCES.some(({ directory, file }) => path.startsWith(directory) && file.test(path)))
       .map((path) => ({ path, text: readFileSync(`${ROOT}${path}`, "utf8") }))));
   const sides = workbenchCaseSides(repositoryWorkbenches(ROOT));
   errors.push(...auditWorkbenchCases(readFileSync(`${ROOT}docs/spec/host-contract.md`, "utf8"),
-    repositoryFiles().filter((path) => sideOf(sides, path)).map((path) => ({ path, text: readFileSync(`${ROOT}${path}`, "utf8") })),
+    files.filter((path) => sideOf(sides, path)).map((path) => ({ path, text: readFileSync(`${ROOT}${path}`, "utf8") })),
     sides, repositoryExemptions(ROOT, repositoryWorkbenches(ROOT))));
   // F795-3 to F795-10 replace the stand-ins that this audit finds; until they are complete the check prints the count of
   // each kind, and F795-11 makes every finding an error when they are complete.
-  const standIns = auditStandIns(repositoryFiles());
+  const standIns = auditStandIns(files);
   const standInKinds = new Map();
   for (const { kind } of standIns) standInKinds.set(kind, (standInKinds.get(kind) ?? 0) + 1);
   if (standIns.length) console.log(`Stand-in findings: ${standIns.length} (${[...standInKinds].map(([kind, count]) => `${kind} ${count}`).join(", ")})`);
