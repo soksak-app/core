@@ -282,7 +282,8 @@ pub struct SidebarLine {
 }
 
 /// SideNotice is a notice that a sidebar gives: its sidebar, its card, null for a window sidebar, the plugin that it comes from,
-/// its kind, its title, its text and its actions ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
+/// its kind, its title, its text, its actions and the full cause of a text that cut it, which the log line of the occurrence holds
+/// after the text ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
 #[derive(Clone, Debug, PartialEq)]
 pub struct SideNotice {
     pub sidebar: String,
@@ -292,6 +293,7 @@ pub struct SideNotice {
     pub title: String,
     pub text: String,
     pub actions: Vec<Value>,
+    pub cause: Option<String>,
 }
 
 /// CardNotice is a notice that a tab of a card gives: its card and its tab, its kind, its title, its text and its actions
