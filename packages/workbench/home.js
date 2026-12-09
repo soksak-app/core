@@ -95,7 +95,7 @@ export function createHome(root) {
   panel.append(brand, parts.homeSearch(), actionsRow, list, homeFoot());
   const pad = parts.homePadApply(document.createElement("main"));
   pad.append(panel);
-  parts.homeScreenElement(root).replaceChildren(pad);
+  parts.homeScreenApply(root).replaceChildren(pad);
   const search = root.querySelector('[data-expose="core.home.search"]');
   // Cmd+Backspace in the search field runs the declared command of its shortcut row, core.home.confirm {answer: ask}, which asks the removal
   // of the selected row, as the design's launcher input does; the field keeps its text (docs/spec/projects.md#project-home). The event

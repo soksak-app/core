@@ -2,7 +2,7 @@
 // status and the surface placeholder and host, and the retained surface mounts. Each object of these modules is drawn here once, and the
 // modules compose these components. A component carries its element name, and a command is bound by the module that owns it.
 import { planeDropPreviewElement, planeFocusMarkElement, planeStageElement } from "./components-card.js";
-import { projectRowElement } from "./components-home.js";
+import { projectRowApply } from "./components-home.js";
 import { designIcon, iconMarkup } from "./icons.js";
 
 /** Creates an element with a class and a text, in the document that owns the picker or the page. */
@@ -87,7 +87,7 @@ export function workArea(doc = document) {
   const stage = planeStageElement(part("main", null, null, {}, doc));
   stage.append(part("div", "sidebarEdges", "sidebar-edges", {}, doc), plane(doc));
   // The row of the project tabs is projectRow of the spec; bar-tabs.js takes it out of the work screen while the tabs stand elsewhere.
-  const bottom = projectRowElement(part("div", "projectRow", null, {}, doc), { label: "프로젝트 탭" });
+  const bottom = projectRowApply(part("div", "projectRow", null, {}, doc), { label: "프로젝트 탭" });
   work.append(hint, part("div", "spaceBar", "tabs tabs--space", {}, doc), stage, bottom);
   area.append(settingsTab, work);
   return area;

@@ -21,7 +21,7 @@ export function statusBarApply(root) {
  */
 export function createWorkStatusBar(root, { values, bind }) {
   const doc = root.ownerDocument;
-  statusBarElement(root);
+  statusBarApply(root);
   const slots = [
     statusButtonElement(doc, { name: "core.statusbar.home", label: "홈" }),
     statusTextElement(doc, { name: "core.statusbar.project" }),
@@ -53,7 +53,7 @@ export function createWorkStatusBar(root, { values, bind }) {
  */
 export function createHomeStatusBar(root, { values, bind }) {
   const doc = root.ownerDocument;
-  statusBarElement(root);
+  statusBarApply(root);
   const slots = [
     statusTextElement(doc, { name: "core.home.status.projects" }),
     statusTextElement(doc, { text: "·" }),

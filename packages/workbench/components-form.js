@@ -893,7 +893,7 @@ export function formHelp(doc) {
  * (controlsHelpLine). */
 export function formHelpText(line, icon, message, warn = false) {
   line.replaceChildren();
-  controlsHelpLineElement(line, { shown: message !== null });
+  controlsHelpLineApply(line, { shown: message !== null });
   if (message === null) return;
   const doc = line.ownerDocument;
   const tone = warn ? "warn" : "no";
