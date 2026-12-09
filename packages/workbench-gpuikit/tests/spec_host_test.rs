@@ -573,10 +573,10 @@ fn the_text_widget_reports_drive_its_suggestion_list() {
     assert_eq!(input(&mut host, "draft", Some("hi @b")), Some(SpecInput::Drafted));
     assert_eq!(input(&mut host, "caret", Some("5")), Some(SpecInput::Kept));
     assert_eq!(input(&mut host, "pick", Some("c")), Some(mention("Bob", "hi @b", 5)));
-    assert_eq!(input(&mut host, "draft", Some("hi @b")), Some(SpecInput::Drafted));
-    assert_eq!(input(&mut host, "caret", Some("5")), Some(SpecInput::Kept));
-    assert_eq!(input(&mut host, "Tab", None), Some(mention("albert", "hi @b", 5)));
-    assert_eq!(input(&mut host, "caret", Some("5")), Some(SpecInput::Kept));
+    assert_eq!(input(&mut host, "draft", Some("x @a")), Some(SpecInput::Drafted));
+    assert_eq!(input(&mut host, "caret", Some("4")), Some(SpecInput::Kept));
+    assert_eq!(input(&mut host, "Tab", None), Some(mention("Alice", "x @a", 4)));
+    assert_eq!(input(&mut host, "caret", Some("4")), Some(SpecInput::Kept));
     assert_eq!(input(&mut host, "blur", None), Some(SpecInput::Kept));
     assert!(
         host.surface_mut("tab-one").unwrap().caret("boxprobe.note", "").is_none(),
