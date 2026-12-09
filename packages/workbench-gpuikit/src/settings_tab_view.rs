@@ -210,7 +210,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
     tab(&look, menu(draw.binder, &look, find, groups), column).into_any_element()
 }
 
-/// undo_toast returns the undo toast of the last change that the tab made, with the ghost sm button 되돌리기, the element
+/// undo_toast returns the undo toast of the last change that the tab made, with the ghost sm button (label of core.settings-tab.undo), the element
 /// core.settings-tab.undo, which runs `core.settings-tab.undo`, or None while the tab shows no toast
 /// ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
 fn undo_toast(draw: &Draw, look: &SettingsPane) -> Option<impl IntoElement> {
@@ -656,7 +656,7 @@ fn page_section(
         })
         // default: a section without items draws no row.
         .unwrap_or_default();
-    // A violated rule with a fix shows the button 범위 안으로 맞추기 after the box, which writes the value cut to the range in the
+    // A violated rule with a fix shows the range-fix button after the box, which writes the value cut to the range in the
     // common scope; its line is an error of the tab ([layout values](../../../docs/spec/settings.md#layout-values)).
     let fix = draw
         .model
@@ -704,7 +704,7 @@ fn declared_command(item: &Value, position: usize) -> &str {
 /// browse_page draws Browse from its items BrowseHead, whose one command is the browse, and BrowseRow, whose three commands are the
 /// install, the plugin page and the next rows: the head with the search core.settings-tab.browse-search, the sort, the chips of the
 /// categories with their counts, the segment of the maker, the switch and the count line; the rows that show, each with its name
-/// button core.settings-tab.browse-row, the badge 공식 of the maker soksak, the badges of its missing required plugins, its
+/// button core.settings-tab.browse-row, the official badge (choice key official) of the maker soksak, the badges of its missing required plugins, its
 /// description, its meta line and the install of a plugin that is not installed or the badge of its install state; the line of no
 /// match; and the button of the next rows while more rows match ([browse](../../../docs/spec/settings.md#browse)).
 fn browse_page(draw: &Draw, head: &Value, list: &Value) -> impl IntoElement {
@@ -852,7 +852,7 @@ fn browse_page(draw: &Draw, head: &Value, list: &Value) -> impl IntoElement {
 
 /// installed_page draws Installed from its items PluginHead, whose commands are by position the search, the filter and the update of
 /// all, and InstalledList, whose sixth command opens Browse: the tool row with the search core.settings-tab.search, the filter with
-/// the count of each choice and the button 모두 업데이트 while rows have an update; the rows that the filter and the search keep, as
+/// the count of each choice and the update-all button (its label is core.settings-tab.plugins.update-all) while rows have an update; the rows that the filter and the search keep, as
 /// installed_row draws them, or the line of no match; and the card that opens Browse with the count of the catalog and of the catalog
 /// plugins that are not installed ([installed](../../../docs/spec/settings.md#installed)).
 fn installed_page(draw: &Draw, head: &Value, list: &Value) -> impl IntoElement {
@@ -926,7 +926,7 @@ fn installed_page(draw: &Draw, head: &Value, list: &Value) -> impl IntoElement {
 }
 
 /// app_rows returns the core update row of Installed while the registry index lists a newer core release: the name core, the badge
-/// `업데이트 <available>`, the meta line `core · v<running>`, the link to the release page that runs release while the release has a
+/// the update badge (the update label followed by the available version), the meta line `core · v<running>`, the link to the release page that runs release while the release has a
 /// page, the button Update that runs update, disabled while the update stages or applies, the line of the running update, and the
 /// notice of each installed plugin that the release does not fit ([installed](../../../docs/spec/settings.md#installed)).
 fn app_rows(draw: &Draw, release: &str, update: &str) -> Option<PluginRow> {
@@ -970,8 +970,8 @@ fn app_rows(draw: &Draw, release: &str, update: &str) -> Option<PluginRow> {
 }
 
 /// outdated_rows returns the row of each outdated sidecar of the plugin state, in its order: the sidecar id as its name, the badge
-/// `업데이트 <installed>` or `업데이트 선언 없음` for a sidecar that is no longer declared, the meta line `사이드카 · <id> · v<running>`
-/// or `이전 버전` for a running side that the service did not report, and the button that ends its sessions and applies or ends it,
+/// the update badge with the installed version, or the not-declared update label for a sidecar that is no longer declared, the meta line of the sidecar kind (`<kind> · <id> · v<running>`)
+/// or the previous-version label (the fallback of the running version) for a running side that the service did not report, and the button that ends its sessions and applies or ends it,
 /// which runs replace with the sidecar ([installed](../../../docs/spec/settings.md#installed)).
 fn outdated_rows(draw: &Draw, replace: &str) -> Vec<PluginRow> {
     let status = match draw.model.plugins_status() {
@@ -1027,7 +1027,7 @@ const HELD_ACTIONS: [(&str, &str, &str); 3] = [
     ("enable", "core.plugins.enable", "사용"),
 ];
 
-/// held_action returns the label and the press of the action of the operation of plugin that the host holds: `세션 <n>개를 끝내고
+/// held_action returns the label and the press of the action of the operation of plugin that the host holds: `<session-count label (the format built by held_action)>
 /// <action>`, where `<n>` is the sum of the sessions of its sidecars, which runs the command of the held action with `{plugin, end:
 /// true}`; None without a held operation or while a count of sessions is unknown
 /// ([installed](../../../docs/spec/settings.md#installed)).
@@ -1116,7 +1116,7 @@ fn setup_rows(draw: &Draw, look: &SettingsPane, item: &Value) -> Vec<gpui_kit::A
 }
 
 /// category_choices returns the choices of the select of a setting with category whose value is value, each (value, text): the choice
-/// 선택 of the empty value first while value is null, then the plugins of plugins that serve category by name, in the order of their
+/// the empty-value prompt choice (the `prompt` label) first while value is null, then the plugins of plugins that serve category by name, in the order of their
 /// ids ([plugins](../../../docs/spec/settings.md#plugins)).
 pub fn category_choices(
     plugins: &[LoadedPlugin],
@@ -1213,7 +1213,7 @@ fn item_row(
             json!({"key": key, "value": value, "scope": scope}),
         )
     };
-    // A Select of a category lists the loaded plugins of the category, after the choice 선택 of the empty value while the setting has no
+    // A Select of a category lists the loaded plugins of the category, after the empty-value prompt choice (the `prompt` label) while the setting has no
     // value ([plugins](../../../docs/spec/settings.md#plugins)).
     let category = item["category"].as_str();
     let choices: Vec<(String, String)> = match category {
@@ -1256,7 +1256,7 @@ fn item_row(
                 .collect(),
         }
     };
-    // The choice 선택 of a category select without a value is the empty value.
+    // The empty-value prompt choice (the `prompt` label) of a category select without a value is the empty value.
     let now = match (category, &value) {
         (Some(_), Value::Null) => String::new(),
         _ => value_text(&value),

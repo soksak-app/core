@@ -268,7 +268,7 @@ impl Model {
     }
 
     /// wants_toast returns whether a new notice of kind, of the card card or of no card, shows as a toast: none while the center is
-    /// open, only an error while the setting 조용히 is on, and of a card only a warning or an error while the card does not have the
+    /// open, only an error while the quietToasts setting is on, and of a card only a warning or an error while the card does not have the
     /// focus ([toasts](../../../docs/spec/notifications.md#toasts), [places](../../../docs/spec/notifications.md#places)).
     pub(crate) fn wants_toast(&self, kind: &str, card: Option<&str>) -> bool {
         let quiet = self.applied("quietToasts").0.as_bool() == Some(true);
@@ -282,7 +282,7 @@ impl Model {
     }
 
     /// toast_span returns the milliseconds that a toast of kind shows, or None while it waits for the person: a `success` or `info`
-    /// toast shows [TOAST_MS], and a `warning` or `error` toast the delay of 오류·경고 자동 닫힘 while that setting is on
+    /// toast shows [TOAST_MS], and a `warning` or `error` toast the delay of the auto-close setting for warnings and errors (label in workbench.json) while that setting is on
     /// ([places](../../../docs/spec/notifications.md#places)).
     pub fn toast_span(&self, kind: &str) -> Option<i64> {
         match kind {

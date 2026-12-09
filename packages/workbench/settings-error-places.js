@@ -1,6 +1,6 @@
 // The place keys and texts of the settings errors that every host shows alike (docs/spec/settings.md, the status field `errors`).
 
-/** The error of a failed core update: the place settings core app with `<version> 업데이트하지 못했습니다: <error>`. */
+/** The error of a failed core update: the place settings core app with `<version> <update-failed label>: <error>`. */
 export const appUpdateError = (operation) => ({ key: "settings core app", text: `${operation.version} 업데이트하지 못했습니다: ${operation.error}` });
 
 /** The error of the held operation of a plugin: the place settings plugin <id> with the error of the operation. */

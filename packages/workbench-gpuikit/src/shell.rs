@@ -2010,7 +2010,7 @@ impl Model {
     }
 
     /// app_update_failed shows the failure of a step of `core.app.update` as the error of the core update row of Installed, `<version>
-    /// 업데이트하지 못했습니다: <error>` at the place `settings core app`, which the status `core.settings-tab` lists in `errors`, as
+    /// `<version> <update-failed label>: <error>` at the place `settings core app`, which the status `core.settings-tab` lists in `errors`, as
     /// mygo shows it ([plugins](../../../docs/spec/settings.md#plugins)).
     pub(crate) fn app_update_failed(&mut self, stepped: Result<(), String>) {
         if let Err(error) = stepped {

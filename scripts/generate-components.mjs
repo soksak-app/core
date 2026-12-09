@@ -620,7 +620,7 @@ export function readSpec(spec, declaration) {
     if (title !== undefined && component.look.wrap === "elide-start") refuse(name, "a text cut at its start has its text as its title");
     // A title of the component is the tooltip of a pressed element, a template whose {<param>} names a text parameter that is always
     // given; one state of a flag may hold its own title, which the element shows while its flag is set, as the toggle of a tab overlay
-    // shows "<label> 닫고 탭 보기" while it is pressed.
+    // shows the pressed-state title template of the control (docs/spec/components/controls.json) while it is pressed.
     if (component.title !== undefined) {
       if (typeof component.title !== "string" || component.title === "") refuse(name, "the title is no text");
       if (title !== undefined) refuse(name, "a title stands with no parameter into title");
