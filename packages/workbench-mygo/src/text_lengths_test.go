@@ -150,6 +150,14 @@ func textLengthChecks(t *testing.T, name string) []func(text string) error {
 		return []func(string) error{func(text string) error {
 			return validateDeclared(SettingDefinition{Key: "probe.folder", Type: "folder"}, text)
 		}}
+	case "program.app":
+		// The app of a program state value (docs/spec/program-state.md#value).
+		return []func(string) error{func(text string) error {
+			if _, problem := ProgramValue(map[string]any{"state": "idle", "pid": nil, "app": text}); problem != "" {
+				return errors.New(problem)
+			}
+			return nil
+		}}
 	case "url.open":
 		// The address of core.url.open (docs/spec/cli.md#opening-an-address).
 		return []func(string) error{CheckURL}

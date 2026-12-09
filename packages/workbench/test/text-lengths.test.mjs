@@ -1,7 +1,8 @@
 // The length in characters of a tab report, of a notice, of a group, of a card badge, of an account status, of a sidebar set, of a
-// setting value and of an address counts Unicode scalar values (docs/spec/plugins.md#tab-reports, docs/spec/notifications.md#notices,
+// setting value, of an address and of the app of a program state counts Unicode scalar values (docs/spec/plugins.md#tab-reports, docs/spec/notifications.md#notices,
 // docs/spec/groups.md#commands, docs/spec/groups.md#owned-groups, docs/spec/plugins.md#accounts,
-// docs/spec/settings.md#stored-sets-and-links, docs/spec/settings.md#controls, docs/spec/cli.md#opening-an-address): each limit and
+// docs/spec/settings.md#stored-sets-and-links, docs/spec/settings.md#controls, docs/spec/cli.md#opening-an-address,
+// docs/spec/program-state.md#value): each limit and
 // each cut of docs/spec/cases/text-lengths.json, on the checks of the page and of the plugin SDK.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -18,6 +19,7 @@ import { updateSet } from "../sidebar-sets.js";
 import { refusalText, reportError, reportFooter, reportTitle } from "../tab-reports.js";
 import { urlRefusal } from "../url-open.js";
 import { statusReason } from "../accounts.js";
+import { programValue } from "../activity.js";
 
 installExposure(JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")));
 const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/text-lengths.json", import.meta.url), "utf8"));
@@ -84,6 +86,8 @@ const checks = {
   "settings.value.folder": settingValue("folder"),
   // The address of core.url.open (docs/spec/cli.md#opening-an-address).
   "url.open": [(text) => { if (urlRefusal(text) !== null) throw new Error(urlRefusal(text)); }],
+  // The app of a program state value (docs/spec/program-state.md#value).
+  "program.app": [(text) => refuseReason(programValue({ state: "idle", pid: null, app: text }).problem)],
 };
 // The limits that the host libraries hold and the page does not: the URL that the host opens and the URL of a deep link; and the head
 // title of a core page, which the manifest reader of the SDK checks with its core option (packages/plugin-api/test/core-declarations.test.mjs);

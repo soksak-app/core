@@ -15,6 +15,7 @@ use soksak_workbench_gpuikit::{
     card_commands::group_request,
     layout::groups::{GroupOptions, GroupTree, group_name},
     notices::Notice,
+    program_state::program_value,
     settings_plugins::{Form, PluginSetting},
     settings_sets::validate_sidebars,
     tab_errors,
@@ -78,6 +79,10 @@ fn accepted(name: &str, text: &str) -> Option<bool> {
         "settings.value.folder" => Some(value_accepted(Form::Folder, text)),
         // The address of `core.url.open`.
         "url.open" => Some(url_open::check_url(text).is_ok()),
+        // The app of a program state value.
+        "program.app" => {
+            Some(program_value(&json!({"state": "idle", "pid": null, "app": text})).is_ok())
+        }
         other => panic!("the limit {other} has no check in the gpuikit workbench"),
     }
 }
