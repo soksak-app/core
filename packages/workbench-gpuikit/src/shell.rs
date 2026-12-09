@@ -64,9 +64,8 @@ use crate::{
     program_state::ProgramState,
     project_data::{self, Request as DataRequest},
     projects::{
-        Added, Before, NEW_FOLDER_NAME, NewProject, Opened, Opening, PROJECT_OPEN_COLOR, Random,
-        add_through, issue_id, open_through, project_color, remove_through, repository_name,
-        system_random,
+        Added, Before, NEW_FOLDER_NAME, NewProject, Opened, Opening, Random, add_through, issue_id,
+        open_through, project_color, remove_through, repository_name, system_random,
     },
     registry::{self, Changed, Refusal, Statuses},
     rename::Committed,
@@ -728,10 +727,7 @@ impl Model {
     /// take_added puts the answer of an add into the model: nothing for an add that the person cancelled, and else the stored
     /// project, which a project of the window with its id takes the settings of, and its open as take_opened puts it.
     pub fn take_added(&mut self, added: Result<Option<Added>, String>) -> Result<(), String> {
-        let Some(Added {
-            project, opened, ..
-        }) = added?
-        else {
+        let Some(Added { project, opened }) = added? else {
             return Ok(());
         };
         let id = project.id.clone();
@@ -1577,24 +1573,6 @@ impl Model {
             .project(id)
             .ok_or_else(|| format!("{COMMAND}: no project {id}"))?;
         Ok((project.id.clone(), !project.pinned))
-    }
-
-    /// move_project moves the project id by delta in the saved order, which the host stored, as the store moves it: a project that
-    /// the model does not hold and a move past either end move nothing.
-    pub fn move_project(&mut self, id: &str, delta: i64) {
-        let Some(at) = self.projects.iter().position(|project| project.id == id) else {
-            return;
-        };
-        let to = i64::try_from(at)
-            .ok()
-            .and_then(|at| at.checked_add(delta))
-            .and_then(|to| usize::try_from(to).ok());
-        if let Some(to) = to
-            && to < self.projects.len()
-        {
-            let project = self.projects.remove(at);
-            self.projects.insert(to, project);
-        }
     }
 
     /// take_pin puts the pin pinned, which the host stored for the project id, into the model.
@@ -6364,93 +6342,6 @@ impl Shell {
                     cx,
                 )
             }),
-            // The open of a root stores its folder as a project of the color, `#ffb36b` without one, on a fresh layout and opens it,
-            // and its request answers the project that the host stored, as the page and mygo answer it
-            // ([project folder](../../../docs/spec/projects.md#project-folder)).
-            ShellCommand::ProjectOpen => {
-                let root = params["root"]
-                    .as_str()
-                    .ok_or_else(|| format!("{command}: the parameter root is no text"))?;
-                if root.trim().is_empty() {
-                    return Err("Project directory is empty".to_string());
-                }
-                let color = match params.get("color") {
-                    // default: an open without a color takes the color of the page and mygo.
-                    None => PROJECT_OPEN_COLOR.to_string(),
-                    Some(color) => color
-                        .as_str()
-                        .ok_or_else(|| format!("{command}: the parameter color is no text"))?
-                        .to_string(),
-                };
-                let root = root.to_string();
-                let answered = command.to_string();
-                self.add_folder_then(
-                    command,
-                    Some(color),
-                    cx,
-                    move |calls| calls("projectFolder", json!(root)).map(Some),
-                    move |model, added| {
-                        let stored = added
-                            .as_ref()
-                            .ok()
-                            .and_then(Option::as_ref)
-                            .map(|added| added.stored.clone());
-                        model.take_added(added)?;
-                        if let Some(stored) = stored {
-                            model.answers.insert(answered, stored);
-                        }
-                        Ok(())
-                    },
-                )
-            }
-            // A move stores the saved order through `workspace move`, and the model moves the project when the host answers, as the
-            // store moves it: a project that the model does not hold and a move past either end move nothing.
-            ShellCommand::ProjectMove => {
-                let id = params["id"]
-                    .as_str()
-                    .ok_or_else(|| format!("{command}: the parameter id is no text"))?
-                    .to_string();
-                let delta = params["delta"]
-                    .as_i64()
-                    .ok_or_else(|| format!("{command}: the parameter delta is no integer"))?;
-                let request = json!({"kind": "move", "id": id, "delta": delta});
-                self.call_in_order(
-                    "projects",
-                    command,
-                    move |calls| calls("workspace", request),
-                    move |model, answer| answer.map(|_| model.move_project(&id, delta)),
-                    cx,
-                );
-                Ok(())
-            }
-            // The pin of `core.project.pin` stores the pin that it names through `workspace patch`, as `core.home.pin` stores it; a
-            // project that the model does not hold changes nothing in the model, as the store patches no such project.
-            ShellCommand::ProjectPin => {
-                let id = params["id"]
-                    .as_str()
-                    .ok_or_else(|| format!("{command}: the parameter id is no text"))?
-                    .to_string();
-                let pinned = params["pinned"]
-                    .as_bool()
-                    .ok_or_else(|| format!("{command}: the parameter pinned is no boolean"))?;
-                let request = json!({"kind": "patch", "id": id, "patch": {"pinned": pinned}});
-                self.call_in_order(
-                    "projects",
-                    command,
-                    move |calls| calls("workspace", request),
-                    move |model, answer| {
-                        answer.and_then(|_| {
-                            if model.project(&id).is_some() {
-                                model.take_pin(&id, pinned)
-                            } else {
-                                Ok(())
-                            }
-                        })
-                    },
-                    cx,
-                );
-                Ok(())
-            }
             ShellCommand::DebugOpen => {
                 if self.model.debug_opening() {
                     self.record_debug(cx);
@@ -6752,7 +6643,6 @@ impl Shell {
                     };
                     let cloning = self.add_folder_then(
                         command,
-                        None,
                         cx,
                         move |calls| {
                             let destination = match calls("folderChoose", Value::Null)? {
@@ -7613,23 +7503,18 @@ impl Shell {
         cx: &mut Context<Self>,
         choose: impl FnOnce(&Calls) -> Result<Option<Value>, String> + Send + 'static,
     ) -> Result<(), String> {
-        self.add_folder_then(command, None, cx, choose, Model::take_added)
+        self.add_folder_then(command, cx, choose, Model::take_added)
     }
 
-    /// add_folder_then is add_folder whose answer answered puts into the model, and whose project takes color, or the color that the
-    /// model chooses for None.
+    /// add_folder_then is add_folder whose answer answered puts into the model.
     fn add_folder_then(
         &mut self,
         command: &str,
-        color: Option<String>,
         cx: &mut Context<Self>,
         choose: impl FnOnce(&Calls) -> Result<Option<Value>, String> + Send + 'static,
         answered: impl FnOnce(&mut Model, Result<Option<Added>, String>) -> Result<(), String> + 'static,
     ) -> Result<(), String> {
-        let mut new = self.model.new_project()?;
-        if let Some(color) = color {
-            new.color = color;
-        }
+        let new = self.model.new_project()?;
         let separate = self.model.separate();
         let before = self.model.before();
         let command = command.to_string();

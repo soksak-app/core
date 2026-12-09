@@ -10,9 +10,6 @@ use serde_json::{Map, Value, json};
 
 use crate::{host_calls::Calls, shell::Project};
 
-/// PROJECT_OPEN_COLOR is the color of a project that `core.project.open` opens without one, the color of the page and mygo.
-pub const PROJECT_OPEN_COLOR: &str = "#ffb36b";
-
 /// NEW_FOLDER_NAME is the folder name that the save panel of `core.home.add` suggests for a new project folder.
 pub const NEW_FOLDER_NAME: &str = "my-project";
 
@@ -181,9 +178,6 @@ pub fn read_project(record: &Value) -> Result<Project, String> {
 pub struct Added {
     pub project: Project,
     pub opened: Result<Opened, String>,
-    /// stored is the answer of `workspace add`: the project that the host stored, without the settings of its folder, which
-    /// `core.project.open` answers.
-    pub stored: Value,
 }
 
 /// add_through adds folder, the answer `{root, identity}` of the host, as the project new through calls: `workspace add` stores the
@@ -210,11 +204,7 @@ pub fn add_through(
     let project = read_project(record)?;
     let opened = Opening::of(&project, separate)
         .and_then(|opening| open_through(calls, &opening.after(before)));
-    Ok(Added {
-        project,
-        opened,
-        stored,
-    })
+    Ok(Added { project, opened })
 }
 
 /// Before is what an open does with the project that the window shows: `kept` names that project and its stored geometry, `None`
