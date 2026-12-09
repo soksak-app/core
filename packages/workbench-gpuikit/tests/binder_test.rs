@@ -1,8 +1,11 @@
 //! The binder holds the element tree of the last frame that its window drew, with each element that an open dialog makes inert
 //! ([gpuikit decisions](../../../docs/spec/hosts.md#gpuikit-decisions), [exposure](../../../docs/spec/exposure.md)).
 
+use std::rc::Rc;
+
 use gpui_kit::{Bounds, point, px, size};
-use soksak_workbench_gpuikit::binder::{Binder, Facts};
+use serde_json::json;
+use soksak_workbench_gpuikit::binder::{Binder, Facts, Press, Value};
 
 #[test]
 fn each_element_takes_the_next_index_of_its_name_in_the_order_of_the_records() {
@@ -254,4 +257,115 @@ fn an_element_keeps_the_facts_that_its_component_states() {
         (Some(true), Some((13., 600)), Some([6., 6., 0., 0.]))
     );
     assert_eq!(tree[1].facts, Facts::default());
+}
+
+/// The audit lists each interactive element of the last frame that runs no declared command and that no open dialog makes inert, as
+/// `{role, expose, command, text}` with the text trimmed and cut to 40 characters
+/// ([user interface](../../../docs/spec/exposure.md#user-interface)).
+#[test]
+fn the_audit_lists_each_interactive_element_without_a_command_outside_an_inert_part() {
+    let laid = Some(Bounds::new(point(px(0.), px(0.)), size(px(10.), px(10.))));
+    let press: Press = Rc::new(|_, _| {});
+    let value: Value = Rc::new(|_, _, _| {});
+    let text = |text: &str| Facts {
+        text: Some(text.into()),
+        ..Facts::default()
+    };
+    let binder = Binder::default();
+    binder.begin();
+    // A press without a command is unbound, its text cut to its first 40 characters.
+    binder.record(
+        "core.card.tab".into(),
+        laid,
+        Some("button"),
+        None,
+        Some(press.clone()),
+        None,
+        false,
+        text("  Close this tab and keep the other tabs of the card open  "),
+    );
+    // A press with its command is bound.
+    binder.record(
+        "core.tab.close".into(),
+        laid,
+        Some("button"),
+        Some("core.tab.close".into()),
+        Some(press.clone()),
+        None,
+        false,
+        text("Close"),
+    );
+    // An element without a handler is no control.
+    binder.record(
+        "core.card".into(),
+        laid,
+        None,
+        None,
+        None,
+        None,
+        false,
+        text("Card"),
+    );
+    // A value input without a command and without a role or a text.
+    binder.record(
+        "core.settings.value".into(),
+        laid,
+        None,
+        None,
+        None,
+        Some(value),
+        false,
+        Facts::default(),
+    );
+    binder.commit();
+    assert_eq!(
+        binder.audit(),
+        [
+            json!({"role": "button", "expose": "core.card.tab", "command": null,
+                "text": "Close this tab and keep the other tabs o"}),
+            json!({"role": null, "expose": "core.settings.value", "command": null, "text": ""}),
+        ]
+    );
+
+    // An open dialog makes the press outside it inert, and the audit lists the one inside it.
+    binder.begin();
+    binder.record(
+        "core.card.tab".into(),
+        laid,
+        Some("button"),
+        None,
+        Some(press.clone()),
+        None,
+        false,
+        text("Outside"),
+    );
+    binder.record(
+        "core.debug.card".into(),
+        laid,
+        Some("dialog"),
+        None,
+        None,
+        None,
+        false,
+        Facts::default(),
+    );
+    binder.open_dialog();
+    binder.record(
+        "core.debug.close".into(),
+        laid,
+        Some("button"),
+        None,
+        Some(press),
+        None,
+        false,
+        text("Inside"),
+    );
+    binder.close_dialog();
+    binder.commit();
+    assert_eq!(
+        binder.audit(),
+        [
+            json!({"role": "button", "expose": "core.debug.close", "command": null, "text": "Inside"})
+        ]
+    );
 }

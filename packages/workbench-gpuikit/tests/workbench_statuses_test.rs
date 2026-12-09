@@ -290,3 +290,18 @@ fn the_workbench_status_reports_the_start_and_the_window() {
         status(&other, cx, "core.window.workbench").expect("the status core.window.workbench");
     assert_ne!(again["start"], json!(start), "a new build of the workbench");
 }
+
+/// `core.workbench.audit` reports the audit of the last frame as `{unbound}`
+/// ([user interface](../../../docs/spec/exposure.md#user-interface)).
+#[test]
+fn the_audit_status_reports_the_unbound_elements_of_the_last_frame() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, model(Some("p")));
+    let audit = status(&shell, cx, "core.workbench.audit");
+    assert!(
+        audit
+            .as_ref()
+            .is_ok_and(|audit| audit["unbound"].is_array()),
+        "{audit:?}"
+    );
+}

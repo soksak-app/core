@@ -4063,10 +4063,10 @@ fn a_status_request_is_refused_as_the_page_refuses_it() {
         Err((UNKNOWN_NAME, "unknown status core.nothing".into()))
     );
     assert_eq!(
-        refused("status.watch", json!({"name": "core.workbench.audit"})),
+        refused("status.watch", json!({"name": "core.tab.memory"})),
         Err((
             UNREGISTERED,
-            "status core.workbench.audit is not registered".into()
+            "status core.tab.memory is not registered".into()
         ))
     );
     assert_eq!(
