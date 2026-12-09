@@ -22542,7 +22542,7 @@ const FEATURE_LINKS = [
   {
     id: "F1844",
     implementation: [
-      { file: "packages/plugin-api/index.js", symbol: "function checkTabOverlays(where, overlays, sidecars) {" },
+      { file: "packages/plugin-api/index.js", symbol: "function checkTabOverlays(where, overlays, sidecars, uiSurfaces) {" },
       { file: "packages/workbench/tab-overlays.js", symbol: "export function overlaysOnTab(declared, categories, program, open, shown) {" },
       { file: "packages/workbench/plane.js", symbol: "export function showTabOverlay(tabId, name, shown) {" },
     ],
@@ -22557,9 +22557,9 @@ const FEATURE_LINKS = [
   {
     id: "F1844-1",
     implementation: [
-      { file: "packages/plugin-api/index.js", symbol: "function checkTabOverlays(where, overlays, sidecars) {" },
-      { file: "packages/sok/go/src/manifest.go", symbol: "func checkTabOverlays(where string, raw any, sidecars []string) error {" },
-      { file: "packages/sok/rust/src/manifest.rs", symbol: "fn check_tab_overlays(where_: &str, raw: &Value, sidecars: &[&str]) -> Result<(), String> {" },
+      { file: "packages/plugin-api/index.js", symbol: "function checkTabOverlays(where, overlays, sidecars, uiSurfaces) {" },
+      { file: "packages/sok/go/src/manifest.go", symbol: "func checkTabOverlays(where string, raw any, sidecars []string, uiSurfaces map[string]any) error {" },
+      { file: "packages/sok/rust/src/manifest.rs", symbol: "fn check_tab_overlays(" },
     ],
     tests: [
       { file: "packages/plugin-api/test/manifest-validation.test.mjs", id: "manifest validation" },
