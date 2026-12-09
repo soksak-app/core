@@ -16,25 +16,55 @@ pub const FOOTER_MAX: usize = 1024;
 /// reported reads the params of the view call command, `tab.title` or `tab.footer`: a text of 1 to [TITLE_MAX] or [FOOTER_MAX]
 /// characters without a control character (U+0000 to U+001F and U+007F to U+009F), or null, which removes the text, and refuses
 /// another value.
-pub fn reported(_command: &str, _params: &Value) -> Result<Option<String>, String> {
-    Ok(None)
+pub fn reported(command: &str, params: &Value) -> Result<Option<String>, String> {
+    let max = match command {
+        "tab.title" => TITLE_MAX,
+        _ => FOOTER_MAX,
+    };
+    match params {
+        Value::Null => Ok(None),
+        Value::String(text)
+            if (1..=max).contains(&text.chars().count()) && !text.chars().any(char::is_control) =>
+        {
+            Ok(Some(text.clone()))
+        }
+        _ => Err(format!(
+            "view call {command} requires a text of 1 to {max} characters without control characters or null, not {params}"
+        )),
+    }
 }
 
 impl Model {
     /// set_tab_label makes title the title that the tab tab shows in place of its name, and None removes it.
-    pub fn set_tab_label(&mut self, _tab: &str, _title: Option<String>) {}
+    pub fn set_tab_label(&mut self, tab: &str, title: Option<String>) {
+        match title {
+            Some(title) => self.tab_labels.insert(tab.to_string(), title),
+            None => self.tab_labels.remove(tab),
+        };
+    }
 
     /// tab_label returns the title that the tab tab shows in place of its name, or None.
-    pub fn tab_label(&self, _tab: &str) -> Option<&str> {
-        None
+    pub fn tab_label(&self, tab: &str) -> Option<&str> {
+        self.tab_labels.get(tab).map(String::as_str)
     }
 
     /// set_tab_footer makes text the footer text of the tab tab, and None removes it.
-    pub fn set_tab_footer(&mut self, _tab: &str, _text: Option<String>) {}
+    pub fn set_tab_footer(&mut self, tab: &str, text: Option<String>) {
+        match text {
+            Some(text) => self.tab_footers.insert(tab.to_string(), text),
+            None => self.tab_footers.remove(tab),
+        };
+    }
 
     /// tab_footer returns the footer text of the tab tab, which the content footer of its card shows while the tab is active, or
     /// None.
-    pub fn tab_footer(&self, _tab: &str) -> Option<&str> {
-        None
+    pub fn tab_footer(&self, tab: &str) -> Option<&str> {
+        self.tab_footers.get(tab).map(String::as_str)
+    }
+
+    /// forget_tab_texts removes the title and the footer of the tab tab, which left the window.
+    pub(crate) fn forget_tab_texts(&mut self, tab: &str) {
+        self.tab_labels.remove(tab);
+        self.tab_footers.remove(tab);
     }
 }

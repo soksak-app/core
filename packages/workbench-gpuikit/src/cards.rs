@@ -563,7 +563,7 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
             .iter()
             .filter_map(|tab| {
                 let tab_id = tab["id"].as_str()?;
-                let mut entry = card_data::tab_description(&data, tab_id, None)?;
+                let mut entry = card_data::tab_description(&data, tab_id, model.tab_label(tab_id))?;
                 let program = model
                     .program(tab_id)
                     .map_or(Value::Null, ProgramState::value);
@@ -573,8 +573,18 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
                     .map(TabOverlayState::value)
                     .collect::<Vec<_>>();
                 for (key, value) in [
-                    ("label", Value::Null),
-                    ("footer", Value::Null),
+                    (
+                        "label",
+                        model
+                            .tab_label(tab_id)
+                            .map_or(Value::Null, |title| json!(title)),
+                    ),
+                    (
+                        "footer",
+                        model
+                            .tab_footer(tab_id)
+                            .map_or(Value::Null, |text| json!(text)),
+                    ),
                     ("modified", json!(model.modified.contains(tab_id))),
                     (
                         "error",
@@ -601,7 +611,7 @@ pub fn grid(model: &Model, binder: &Binder, plane: Option<Size<Pixels>>) -> Resu
                 Value::Null,
                 json!({"id": entry.id, "kind": entry.kind, "title": entry.title}),
             ),
-            None => (json!(status_text(&data)), Value::Null),
+            None => (json!(status_text(model, &data)), Value::Null),
         };
         cards.push(json!({
             "fullscreen": fullscreen == Some(id.as_str()), "id": id, "x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h,
@@ -700,11 +710,17 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
     notice_hold(key, true, holder, line)
 }
 
-/// status_text returns the text that the status line of a card with data shows: the plugin of its active tab, empty without one.
-fn status_text(data: &Value) -> String {
+/// status_text returns the text that the status line of a card with data shows: the footer text that its active tab reported, empty
+/// without one ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+fn status_text(model: &Model, data: &Value) -> String {
     card_data::active_tab(data)
-        .and_then(|tab| tab["plugin"].as_str().map(str::to_string))
-        // default: a card without an active tab names no plugin.
+        .and_then(|tab| {
+            tab["id"]
+                .as_str()
+                .and_then(|tab| model.tab_footer(tab))
+                .map(str::to_string)
+        })
+        // default: a card without an active tab, or whose active tab reported no footer, shows the empty text.
         .unwrap_or_default()
 }
 
@@ -1151,7 +1167,11 @@ fn card(
         CardTab::new(
             draw.binder,
             key.clone(),
-            card_data::tab_name(&tab, None, draw.model.modified.contains(&key)),
+            card_data::tab_name(
+                &tab,
+                draw.model.tab_label(&key),
+                draw.model.modified.contains(&key),
+            ),
             draw.look,
         )
         .on(key == active_id)
@@ -1196,8 +1216,14 @@ fn card(
     // The status line shows the newest notice of the card that is not closed, and else the status text of the card.
     let status = match draw.model.card_line(id) {
         Some((line, entry)) => notice_line(draw, line, entry, data).into_any_element(),
-        None => card_status(draw.binder, &draw.look, status_text(data), p.muted, failed)
-            .into_any_element(),
+        None => card_status(
+            draw.binder,
+            &draw.look,
+            status_text(draw.model, data),
+            p.muted,
+            failed,
+        )
+        .into_any_element(),
     };
     // The body of the card draws at the effective factor of the card; the slot of the card keeps its rectangle.
     let content = draw.look.scaled(card_data::card_text_size(data) as f32);

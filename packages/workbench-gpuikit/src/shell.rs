@@ -1583,6 +1583,7 @@ impl Model {
                 self.overlays_open.remove(&tab);
                 self.modified.remove(&tab);
                 self.tab_errors.remove(&tab);
+                self.forget_tab_texts(&tab);
             }
         }
         self.fullscreen = None;
@@ -1604,6 +1605,7 @@ impl Model {
                     self.modified.remove(&tab);
                     self.directories.remove(&tab);
                     self.tab_errors.remove(&tab);
+                    self.forget_tab_texts(&tab);
                 }
             }
         }
@@ -4281,6 +4283,21 @@ impl Shell {
             Route::CommandRegister => self
                 .register_command(&call)
                 .map(|()| Value::Null)
+                .map_err(view_calls::failed),
+            // The tab of a view is the tab whose identifier is the surface of the view.
+            Route::TabTitle => crate::tab_texts::reported(&call.command, &call.params)
+                .map(|title| {
+                    self.model.set_tab_label(&call.surface, title);
+                    cx.notify();
+                    Value::Null
+                })
+                .map_err(view_calls::failed),
+            Route::TabFooter => crate::tab_texts::reported(&call.command, &call.params)
+                .map(|text| {
+                    self.model.set_tab_footer(&call.surface, text);
+                    cx.notify();
+                    Value::Null
+                })
                 .map_err(view_calls::failed),
             // The tab of a view is the tab whose identifier is the surface of the view.
             Route::TabError => crate::tab_errors::reported(&call.params)
