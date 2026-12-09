@@ -155,6 +155,9 @@ pub struct Binder {
     covered: Cell<bool>,
     above: Cell<usize>,
     commands: RefCell<HashMap<usize, Commanded>>,
+    /// layer is the binder of the top layer of the window, whose elements follow those of the window in the tree
+    /// ([top layer](../../../docs/spec/native-surfaces.md#top-layer)).
+    layer: RefCell<Option<Rc<Binder>>>,
     failures: RefCell<Vec<(String, String)>>,
     failed: RefCell<HashSet<String>>,
 }
@@ -190,6 +193,16 @@ impl Binder {
         let open = self.above.get();
         assert!(open > 0, "close_above ran without open_above");
         self.above.set(open - 1);
+    }
+
+    /// set_layer makes layer the binder of the top layer of the window.
+    pub fn set_layer(&self, layer: Rc<Binder>) {
+        *self.layer.borrow_mut() = Some(layer);
+    }
+
+    /// layer returns the binder of the top layer of the window, or None before the top layer draws.
+    fn layer(&self) -> Option<Rc<Binder>> {
+        self.layer.borrow().clone()
     }
 
     /// fail queues the error text of a part at the place place, once for each text, as a part draws each frame; the shell takes the
@@ -236,6 +249,7 @@ impl Binder {
             .iter()
             .find(|report| report.name == name && report.key == key)
             .map(|report| report.value.clone())
+            .or_else(|| self.layer().and_then(|layer| layer.reported(name, key)))
     }
 
     /// reported_bounds returns the bounds in window points of the element of the name name that reported a value for the object key
@@ -309,10 +323,14 @@ impl Binder {
 
     /// pressed_command returns the command and the params that press runs, or None for a press that runs no kept command.
     pub fn pressed_command(&self, press: &Press) -> Option<(SharedString, serde_json::Value)> {
-        let commands = self.commands.borrow();
-        let kept = commands.get(&address(press))?;
-        let alive = kept.press.upgrade()?;
-        Rc::ptr_eq(&alive, press).then(|| (kept.command.clone(), kept.params.clone()))
+        let own = {
+            let commands = self.commands.borrow();
+            commands.get(&address(press)).and_then(|kept| {
+                let alive = kept.press.upgrade()?;
+                Rc::ptr_eq(&alive, press).then(|| (kept.command.clone(), kept.params.clone()))
+            })
+        };
+        own.or_else(|| self.layer().and_then(|layer| layer.pressed_command(press)))
     }
 
     /// open_dialog starts the children of a dialog element: each element that the frame records until close_dialog lies in it.
@@ -367,11 +385,17 @@ impl Binder {
             .iter()
             .find(|element| element.focused)
             .cloned()
+            .or_else(|| self.layer().and_then(|layer| layer.focused()))
     }
 
-    /// tree returns the elements of the last frame in the order of their prepaints.
+    /// tree returns the elements of the last frame in the order of their prepaints, followed by those of the last frame of the top
+    /// layer of the window.
     pub fn tree(&self) -> Vec<Element> {
-        self.last.borrow().clone()
+        let mut tree = self.last.borrow().clone();
+        if let Some(layer) = self.layer() {
+            tree.extend(layer.tree());
+        }
+        tree
     }
 
     /// audit returns the rows of `core.workbench.audit` for the last frame

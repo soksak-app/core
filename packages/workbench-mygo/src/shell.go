@@ -894,6 +894,8 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	// An element request reads the last frame, so it waits for the frame that is due (docs/spec/exposure.md#registration). The
 	// placement of that frame can end inside the view function, where the element tree refuses to be read, so the request runs
 	// in the step after the frame.
+	s.registry.SpecInert(s.specInertRefusal)
+	s.registry.SpecGroup(s.specGroupOf)
 	s.registry.AwaitDrawn(func(run func()) {
 		if s.frameRequests.Load() == s.drawnRequests.Load() {
 			run()

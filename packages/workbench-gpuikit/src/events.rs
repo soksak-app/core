@@ -20,6 +20,20 @@ pub const BATCH_EVENTS: usize = 256;
 /// URL is the address of the start of a workbench that is no document.
 pub const URL: &str = "gpuikit://workbench";
 
+/// command_event returns `workbench.command` of a command request that ended after micros: its name and ok, at the level debug, or
+/// at the level warn with error, the code and the text of its failure ([entrances](../../../docs/spec/logging.md#entrances)).
+pub fn command_event(name: &str, micros: u64, error: Option<&str>) -> Event {
+    let mut fields = json!({"name": name, "micros": micros, "ok": error.is_none()});
+    let level = match error {
+        Some(error) => {
+            fields["error"] = json!(error);
+            "warn"
+        }
+        None => "debug",
+    };
+    Event::now(level, "workbench.command", fields)
+}
+
 /// Event is one queued event of the workbench: the clocks at its occurrence, its level, its name and its fields.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Event {

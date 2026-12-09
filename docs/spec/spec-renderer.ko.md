@@ -25,6 +25,10 @@ node는 그려지기 전에 state에 대해 해석된다.
 
 dispatcher는 해석된 각 node를 그 kind의 generated component, 곧 workbench가 그리는 code로 그린다. kind는 두 출처 중 하나가 dispatcher에 등록한다. 앱의 generated code(core kind와 번들 plugin의 kind), 또는 실행 중 설치된 plugin이면 plan interpreter다. 두 출처는 dispatcher에 같은 해석된 node를 주므로, kind는 어느 출처에서든 같게 그려진다. 어느 출처도 등록하지 않은 kind는 아무것도 그리지 않는다. dispatcher는 그것을 surface의 gap으로 기록하고 error `ui <surface>: kind <kind> has no component in <host>`를 kind마다 한 번 보고하며, surface는 다른 node를 계속 그린다. 어떤 workbench도 kind를 손으로 그리지 않는다. node가 빠뜨린 prop은 spec에 있는 component param의 default를 읽는다. 예를 들어 status bar의 윗선은 theme 길이 `bw`를, status button의 색은 token `fg2`를 읽는다. default가 없는 param은 flag(false), element, row의 item, optional param을 빼면 필수다. mount는 그것을 빠뜨린 node를 JSON pointer와 함께 `ui <surface>: node <kind> at <pointer> misses the prop <name>`로 거부하고, 어떤 reader도 값을 대신 채우지 않는다. color prop은 theme token을 가리킨다. mount는 token이 아닌 literal을 `ui <surface>: color <token> at <pointer> is no theme token`으로 거부하고, state나 row에서 읽은 token이 token이 아니면 apply를 같은 글과 reason `shape`로 거부하므로 surface는 마지막 tree를 지킨다. 모르는 token 대신 쓰이는 색은 없다. generator는 각 kind의 필수 prop과 color prop을 그 drawer와 함께 쓴다.
 
+## View 없는 seat
+
+spec surface에는 view가 없다. window가 tab, layer, tab overlay, section의 seat에 그 seat의 frame으로 tree를 직접 그린다. 어떤 host도 보이든 숨겨지든 spec surface를 `syncSurfaces`로 받지 않으므로, 어떤 host도 그 surface의 view를 만들거나 놓거나 붙잡거나 올리지 않는다. window는 seat를 잡을 때 surface를 mount하고 seat가 끝날 때 unmount한다. spec tab의 보이는 layer는 window가 다른 부분을 그리듯 layer의 frame에, card 위에, layer의 raise 순서대로 그린다. 이 layer는 그 card의 [최상위 층](native-surfaces.ko.md#최상위-층) 부분이므로 card의 native view 위에 놓이고 그 frame이 layer의 item이 된다. dialog surface가 덮는 동안에는 selection layer처럼 기본 층에 남는다.
+
 ## Spec surface의 element
 
 renderer는 surface spec이 선언한 element 이름(`expose`)을 surface가 mount될 때 그 surface에 등록하고 unmount될 때 지운다. service는 아무것도 등록하지 않는다([service](plugins.ko.md#services)). spec surface의 element는 그 event slot의 선언된 command를 해석된 params로 command registry를 통해 실행한다. window snapshot은 spec surface의 element를 surface마다 한 group으로, 그려진 element만 나열한다. list의 window 밖 row는 item이 없다.

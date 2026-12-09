@@ -48,12 +48,24 @@ type SpecRowsRequest struct {
 	Revision int64  `json:"revision"`
 }
 
+// SpecScrolled is the event ui.scrolled: the visible rows of a drawn list, the length of the list and whether its last row is visible
+// (docs/spec/plugin-ui.md#messages).
+type SpecScrolled struct {
+	Surface string `json:"surface"`
+	List    string `json:"list"`
+	First   int    `json:"first"`
+	Visible int    `json:"visible"`
+	Length  int    `json:"length"`
+	AtEnd   bool   `json:"atEnd"`
+}
+
 // SpecFrame is what a frame of a surface did: whether a message applied, whether a reply asked the service for the whole state, the
-// windows to ask for and the refusals.
+// windows to ask for, the views of the lists that changed and the refusals.
 type SpecFrame struct {
 	Applied   bool
 	NeedState bool
 	Rows      []SpecRowsRequest
+	Scrolled  []SpecScrolled
 	Refused   []string
 }
 
@@ -167,13 +179,16 @@ type SpecSurface struct {
 	dirty                            bool
 	builds                           int
 	views                            map[string]specView
-	asked                            map[string]SpecRowsRequest
-	inFlight                         map[string]bool
-	drafts                           map[string]*string
-	suggests                         map[string]*specSuggestState
-	updates                          int
-	applied                          int
-	refused                          map[string]int
+	// scrolled holds the last ui.scrolled of each list, and scrolls the ui.scroll of each list that its drawer has not taken.
+	scrolled map[string]SpecScrolled
+	scrolls  map[string]string
+	asked    map[string]SpecRowsRequest
+	inFlight map[string]bool
+	drafts   map[string]*string
+	suggests map[string]*specSuggestState
+	updates  int
+	applied  int
+	refused  map[string]int
 	// texts holds the last text of each format by drawn path and spec pointer, which a format of a value that is no text keeps.
 	texts map[string]string
 	// problems are the errors of drawing, each reported once.
@@ -211,7 +226,7 @@ func NewSpecSurface(plugin, surface string, spec json.RawMessage, caps sok.UICap
 	}
 	return &SpecSurface{
 		plugin: plugin, surface: surface, spec: root, caps: caps, state: sok.NewUISurface(),
-		views: map[string]specView{}, asked: map[string]SpecRowsRequest{}, inFlight: map[string]bool{},
+		views: map[string]specView{}, scrolled: map[string]SpecScrolled{}, scrolls: map[string]string{}, asked: map[string]SpecRowsRequest{}, inFlight: map[string]bool{},
 		drafts: map[string]*string{}, suggests: map[string]*specSuggestState{}, refused: map[string]int{}, texts: map[string]string{}, reported: map[string]bool{},
 	}, nil
 }
@@ -342,7 +357,56 @@ func (s *SpecSurface) Frame() SpecFrame {
 		}
 	}
 	frame.Rows = s.ask()
+	frame.Scrolled = s.scrolledViews()
 	return frame
+}
+
+// scrolledViews returns the ui.scrolled of each drawn list whose view or length changed since its last ui.scrolled, by list name.
+func (s *SpecSurface) scrolledViews() []SpecScrolled {
+	lists := make([]string, 0, len(s.views))
+	for list := range s.views {
+		lists = append(lists, list)
+	}
+	slices.Sort(lists)
+	var changed []SpecScrolled
+	for _, list := range lists {
+		view, length := s.views[list], s.held(list).Length
+		now := SpecScrolled{Surface: s.surface, List: list, First: view.first, Visible: view.visible, Length: length,
+			AtEnd: view.first+view.visible >= length}
+		if last, sent := s.scrolled[list]; !sent || last != now {
+			s.scrolled[list] = now
+			changed = append(changed, now)
+		}
+	}
+	return changed
+}
+
+// Unview forgets the view of list, which the host no longer draws; its next View is reported again.
+func (s *SpecSurface) Unview(list string) {
+	delete(s.views, list)
+	delete(s.scrolled, list)
+	delete(s.scrolls, list)
+}
+
+// Scroll keeps the ui.scroll of the service to the start or the end of the drawn list for its drawer, which takes it with ScrollRequest
+// at the next frame (docs/spec/plugin-ui.md#messages).
+func (s *SpecSurface) Scroll(list, to string) error {
+	if to != "start" && to != "end" {
+		return fmt.Errorf("view call ui.scroll params must be {surface, list, to} with to start or end")
+	}
+	if _, drawn := s.views[list]; !drawn {
+		return fmt.Errorf("ui %s: list %s is not drawn", s.surface, list)
+	}
+	s.scrolls[list] = to
+	s.dirty = true
+	return nil
+}
+
+// ScrollRequest takes the scroll that the service asked for list, "start" or "end", and "" when it asked none.
+func (s *SpecSurface) ScrollRequest(list string) string {
+	to := s.scrolls[list]
+	delete(s.scrolls, list)
+	return to
 }
 
 // applyMessage applies one message with the reader of the protocol and returns its reply and its undo. Params that are no JSON are
@@ -878,6 +942,19 @@ func draftKey(expose, item string) string { return expose + "\x00" + item }
 func (s *SpecSurface) SetDraft(expose, item, value string) {
 	*s.DraftOf(expose, item) = value
 	s.dirty = true
+}
+
+// SetField sets the draft of the drawn text field expose in the row item to value, as core.ui.field.set does; a name that is no drawn
+// Field or TextArea of the surface is refused (docs/spec/spec-renderer.md#local-input).
+func (s *SpecSurface) SetField(expose, item, value string) error {
+	if node := s.drawnOf(expose, item); node == nil || node.Kind != "Field" && node.Kind != "TextArea" {
+		if item == "" {
+			return fmt.Errorf("ui %s: %s is no drawn text field", s.surface, expose)
+		}
+		return fmt.Errorf("ui %s: %s of row %s is no drawn text field", s.surface, expose, item)
+	}
+	s.SetDraft(expose, item, value)
+	return nil
 }
 
 // Draft is the draft of the text widget expose in the row item.

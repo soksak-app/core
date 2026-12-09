@@ -11,6 +11,11 @@ typedef struct {
     uint32_t width, height;
     int32_t x, y;
     bool maximized;
+    uint32_t sibling;
+    const sp_foreign_top_rect *rects;
+    uint32_t count;
+    bool bounding;
+    bool *composited;
     sp_foreign_top_changed changed;
     void *context;
     char **failure;
@@ -44,6 +49,18 @@ static void resizeOnMain(void *context) {
 static void moveOnMain(void *context) {
     topCall *call = context;
     call->done = sp_foreign_top_move(call->top, call->x, call->y, call->failure);
+}
+static void stackAboveOnMain(void *context) {
+    topCall *call = context;
+    call->done = sp_foreign_top_stack_above(call->top, call->sibling, call->failure);
+}
+static void shapeOnMain(void *context) {
+    topCall *call = context;
+    call->done = sp_foreign_top_shape(call->top, call->rects, call->count, call->bounding, call->failure);
+}
+static void compositedOnMain(void *context) {
+    topCall *call = context;
+    call->done = sp_foreign_top_composited(call->top, call->composited, call->failure);
 }
 static void maximizeOnMain(void *context) {
     topCall *call = context;
@@ -105,5 +122,23 @@ bool main_sp_foreign_top_maximize(uint32_t top, bool maximized, char **failure) 
 bool main_sp_foreign_top_observe(uint32_t top, sp_foreign_top_changed changed, void *context, char **failure) {
     topCall call = {.top = top, .changed = changed, .context = context, .failure = failure};
     hostRunOnMain(observeOnMain, &call);
+    return call.done;
+}
+
+bool main_sp_foreign_top_stack_above(uint32_t top, uint32_t sibling, char **failure) {
+    topCall call = {.top = top, .sibling = sibling, .failure = failure};
+    hostRunOnMain(stackAboveOnMain, &call);
+    return call.done;
+}
+
+bool main_sp_foreign_top_shape(uint32_t top, const sp_foreign_top_rect *rects, uint32_t count, bool bounding, char **failure) {
+    topCall call = {.top = top, .rects = rects, .count = count, .bounding = bounding, .failure = failure};
+    hostRunOnMain(shapeOnMain, &call);
+    return call.done;
+}
+
+bool main_sp_foreign_top_composited(uint32_t top, bool *composited, char **failure) {
+    topCall call = {.top = top, .composited = composited, .failure = failure};
+    hostRunOnMain(compositedOnMain, &call);
     return call.done;
 }

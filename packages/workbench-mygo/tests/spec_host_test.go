@@ -208,3 +208,116 @@ func TestAHiddenSpecTabStaysMounted(t *testing.T) {
 		t.Fatalf("ui.mounted names %v, want the hidden tab %s and the new one", surfaces, first)
 	}
 }
+
+// When the service ends, its spec surfaces stay drawn and become inert: element.act on one of their elements is refused with the text
+// of the protocol (docs/spec/plugin-ui.md#service-end).
+func TestAnElementOfAnInertSpecSurfaceRefusesAnAct(t *testing.T) {
+	w := newServiceWindowOf(t, &surfaceHost{}, specHostDocument(t, t.TempDir()))
+	tab := pluginTab(t, w.f, "boxprobe")
+	w.mustCall(boxService, "boxprobe", "ui.on", map[string]any{})
+	w.mustCall(boxService, "boxprobe", "ui.state", map[string]any{"surface": tab, "revision": 1, "state": map[string]any{"title": "hello"}})
+	if _, ok := drawnText(w, "boxprobe.go"); !ok {
+		t.Fatal("the window draws no element boxprobe.go of the spec surface")
+	}
+	w.emit("view-process-ended", map[string]any{"surface": boxService, "generation": 1})
+	w.ask(78, "element.act", `{"name": "boxprobe.go", "action": "click"}`)
+	reply := w.answer(78)
+	want := "element boxprobe.go of " + tab + " is inert: the service of boxprobe is not running"
+	if failure, _ := reply["error"].(map[string]any); failure == nil || failure["message"] != want {
+		t.Fatalf("element.act on an inert spec element replied %v, want %q", reply, want)
+	}
+}
+
+// A spec surface has no view, so no syncSurfaces request holds it, shown or hidden, while the services of the window stay
+// placed (docs/spec/spec-renderer.md#seats-without-a-view).
+func TestASpecSurfaceIsNeverGivenToSyncSurfaces(t *testing.T) {
+	stored := &surfaceHost{}
+	w := newServiceWindowOf(t, stored, specHostDocument(t, t.TempDir()))
+	first := pluginTab(t, w.f, "boxprobe")
+	if err := w.f.runQuiet("core.layout.open", map[string]any{"card": cardOfTab(t, w, first), "plugin": "boxprobe"}); err != nil {
+		t.Fatal(err)
+	}
+	w.mustCall(boxService, "boxprobe", "ui.on", map[string]any{})
+	if _, ok := drawnText(w, "boxprobe.title"); !ok {
+		t.Fatal("the window draws no element boxprobe.title of the spec surface")
+	}
+	if !stored.holds(boxService) {
+		t.Fatalf("the last syncSurfaces does not hold the service %s", boxService)
+	}
+	for index, request := range stored.requests {
+		for _, item := range request["surfaces"].([]any) {
+			if surface := item.(map[string]any); surface["plugin"] == "boxprobe" && surface["id"] != boxService {
+				t.Fatalf("syncSurfaces %d holds the spec surface %v", index, surface["id"])
+			}
+		}
+	}
+}
+
+// A spec surface is one group of the window snapshot whose elements the window registered from its drawn tree, and once its service
+// ends each item is inert (docs/spec/exposure.md#window-snapshot, docs/spec/plugin-ui.md#service-end).
+func TestASpecSurfaceIsOneSnapshotGroupInertAfterItsService(t *testing.T) {
+	w := newServiceWindowOf(t, &surfaceHost{}, specHostDocument(t, t.TempDir()))
+	tab := pluginTab(t, w.f, "boxprobe")
+	w.mustCall(boxService, "boxprobe", "ui.on", map[string]any{})
+	w.mustCall(boxService, "boxprobe", "ui.state", map[string]any{"surface": tab, "revision": 1, "state": map[string]any{"title": "hello"}})
+	if _, ok := drawnText(w, "boxprobe.go"); !ok {
+		t.Fatal("the window draws no element boxprobe.go of the spec surface")
+	}
+	inertOf := func(id uint64) []any {
+		w.ask(id, "exposure.snapshot", `{}`)
+		reply := w.answer(id)
+		result, _ := reply["result"].(map[string]any)
+		groups, _ := result["groups"].([]any)
+		for _, each := range groups {
+			group, _ := each.(map[string]any)
+			if group["surface"] != tab {
+				continue
+			}
+			entries, _ := group["element"].([]any)
+			for _, entry := range entries {
+				if row, _ := entry.(map[string]any); row["name"] == "boxprobe.go" {
+					var inert []any
+					for _, item := range row["items"].([]any) {
+						inert = append(inert, item.(map[string]any)["inert"])
+					}
+					return inert
+				}
+			}
+			t.Fatalf("the group of %s lists no element boxprobe.go: %v", tab, group)
+		}
+		t.Fatalf("the snapshot has no group of %s: %v", tab, reply)
+		return nil
+	}
+	if inert := inertOf(81); !reflect.DeepEqual(inert, []any{false}) {
+		t.Fatalf("a live spec element snapshots inert %v", inert)
+	}
+	w.emit("view-process-ended", map[string]any{"surface": boxService, "generation": 1})
+	if inert := inertOf(82); !reflect.DeepEqual(inert, []any{true}) {
+		t.Fatalf("an element of an inert spec surface snapshots inert %v", inert)
+	}
+}
+
+// A service asks for the start or the end of a drawn list with ui.scroll; a list that the surface does not draw and params of another
+// form are refused (docs/spec/plugin-ui.md#messages).
+func TestAServiceScrollsOnlyADrawnListOfItsSpecSurface(t *testing.T) {
+	w := newServiceWindowOf(t, &surfaceHost{}, specHostDocument(t, t.TempDir()))
+	tab := pluginTab(t, w.f, "boxprobe")
+	w.mustCall(boxService, "boxprobe", "ui.on", map[string]any{})
+	for _, refused := range []struct {
+		params map[string]any
+		want   string
+	}{
+		{map[string]any{"surface": tab, "list": "lines", "to": "end"}, "ui " + tab + ": list lines is not drawn"},
+		{map[string]any{"surface": tab, "list": "lines", "to": "middle"}, "view call ui.scroll params must be {surface, list, to} with to start or end"},
+		{map[string]any{"surface": "tab-none", "list": "lines", "to": "end"}, "ui tab-none: not a mounted spec surface of boxprobe"},
+	} {
+		reply := w.callOf(boxService, "boxprobe", "ui.scroll", refused.params)
+		if failure, _ := reply["error"].(map[string]any); failure == nil || failure["message"] != refused.want {
+			t.Errorf("ui.scroll %v replied %v, want the error %q", refused.params, reply, refused.want)
+		}
+	}
+	if reply := w.callOf(tab, "boxprobe", "ui.scroll", map[string]any{"surface": tab, "list": "lines", "to": "end"}); reply["error"] == nil ||
+		reply["error"].(map[string]any)["message"] != "view call ui.scroll is served only to a service" {
+		t.Fatalf("a view other than the service was served ui.scroll: %v", reply)
+	}
+}

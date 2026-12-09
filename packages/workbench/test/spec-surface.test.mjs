@@ -180,3 +180,33 @@ test("the dispatcher draws each kind with its generated factory, marks names, ke
   act.click();
   assert.deepEqual(pressed, ["probe.go"]);
 });
+
+test("a frame reports ui.scrolled of each drawn list whose view or length changed, and keeps a ui.scroll for its drawer", () => {
+  const { surface } = mounted();
+  offer(surface, "ui.state", STATE);
+  surface.frame();
+  assert.throws(() => surface.scroll("lines", "end"), /^Error: ui tab-1: list lines is not drawn$/);
+  surface.view("lines", 0, 2);
+  assert.deepEqual(surface.frame().scrolled, [{ surface: "tab-1", list: "lines", first: 0, visible: 2, length: 3, atEnd: false }]);
+  assert.deepEqual(surface.frame().scrolled, [], "an unchanged view is not reported again");
+  surface.view("lines", 1, 2);
+  assert.deepEqual(surface.frame().scrolled, [{ surface: "tab-1", list: "lines", first: 1, visible: 2, length: 3, atEnd: true }]);
+  assert.throws(() => surface.scroll("lines", "middle"), /^Error: view call ui\.scroll params must be \{surface, list, to\} with to start or end$/);
+  surface.scroll("lines", "start");
+  assert.equal(surface.scrollRequest("lines"), "start");
+  assert.equal(surface.scrollRequest("lines"), "", "the drawer takes a scroll once");
+  surface.unview("lines");
+  assert.deepEqual(surface.frame().scrolled, []);
+  surface.view("lines", 1, 2);
+  assert.equal(surface.frame().scrolled.length, 1, "a list drawn again is reported again");
+});
+
+test("core.ui.field.set sets the draft of a drawn text field only, and commits nothing", () => {
+  const { surface } = mounted();
+  offer(surface, "ui.state", STATE);
+  surface.frame();
+  surface.setField("probe.text", "", "메모");
+  assert.equal(surface.draft("probe.text", ""), "메모");
+  assert.throws(() => surface.setField("probe.title", "", "x"), /^Error: ui tab-1: probe.title is no drawn text field$/);
+  assert.throws(() => surface.setField("probe.text", "r9", "x"), /^Error: ui tab-1: probe.text of row r9 is no drawn text field$/);
+});

@@ -71,6 +71,9 @@ pub struct Request {
     pub params: Value,
     pub caller: Value,
     pub cids: Option<Value>,
+    /// ui is `{surface, revision}` of a run of an event of a spec surface, the drawn revision, and None for any other run
+    /// ([events of the tree](../../../docs/spec/plugin-ui.md#events-of-the-tree)).
+    pub ui: Option<Value>,
 }
 
 /// argument returns the argument of the host call `viewRequest` that delivers request with the id id to the view of generation
@@ -80,6 +83,9 @@ pub fn argument(surface: &str, generation: u64, id: u64, request: Request) -> Va
         "params": request.params, "caller": request.caller});
     if let Some(cids) = request.cids {
         argument["cids"] = cids;
+    }
+    if let Some(ui) = request.ui {
+        argument["ui"] = ui;
     }
     argument
 }

@@ -49,7 +49,7 @@ type specHost struct {
 }
 
 // specCalls are the view calls of the protocol that a service makes.
-var specCalls = map[string]bool{"ui.on": true, "ui.state": true, "ui.patch": true, "ui.rows.reply": true}
+var specCalls = map[string]bool{"ui.on": true, "ui.state": true, "ui.patch": true, "ui.rows.reply": true, "ui.scroll": true}
 
 func (s *Shell) specs() *specHost {
 	if s.spec == nil {
@@ -65,7 +65,8 @@ func specUIOf(held *heldSurface) (string, bool) {
 		Kind string `json:"kind"`
 		UI   string `json:"ui"`
 	}
-	if held.service || held.section != nil || held.dialog != nil || held.overlay != nil || json.Unmarshal(held.composition, &composition) != nil ||
+	// A tab, a section and a tab overlay draw a spec composition; a dialog stays a view, and the service draws nothing.
+	if held.service || held.dialog != nil || json.Unmarshal(held.composition, &composition) != nil ||
 		composition.Kind != "spec" {
 		return "", false
 	}
@@ -139,9 +140,18 @@ func (s *Shell) sendMounted(plugin, id string) {
 	if held == nil || surface == nil {
 		return
 	}
-	start := map[string]any{"params": tabMember(held.tab, "params", "null"), "origin": tabMember(held.tab, "origin", `{"directory":null}`),
-		"project": held.project, "section": nil, "dialog": nil}
-	s.pushService(plugin, "ui.mounted", map[string]any{"surface": id, "ui": s.spec.names[id], "start": start, "revision": surface.Revision()})
+	s.pushService(plugin, "ui.mounted", map[string]any{"surface": id, "ui": s.spec.names[id], "start": specStart(held), "revision": surface.Revision()})
+}
+
+// specStart is the start value of the spec surface held, as of a view of that surface: params, origin, project, section and dialog. A
+// section carries its section start value; a tab and a tab overlay carry none (docs/spec/plugin-ui.md#messages).
+func specStart(held *heldSurface) map[string]any {
+	var section any
+	if held.section != nil {
+		section = held.section
+	}
+	return map[string]any{"params": tabMember(held.tab, "params", "null"), "origin": tabMember(held.tab, "origin", `{"directory":null}`),
+		"project": held.project, "section": section, "dialog": nil}
 }
 
 // pushService pushes the view event name of the ui.on subscription to the service of plugin.
@@ -197,6 +207,23 @@ func (s *Shell) runSpecCall(call viewCallEvent, service bool, answer viewAnswer)
 	if err != nil {
 		return true, err
 	}
+	// A scroll applies to the drawn list at once and is drawn at the next frame (docs/spec/plugin-ui.md#messages).
+	if call.Command == "ui.scroll" {
+		var scroll struct {
+			List *string `json:"list"`
+			To   *string `json:"to"`
+		}
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(call.Params, &fields) != nil || len(fields) != 3 || json.Unmarshal(call.Params, &scroll) != nil || scroll.List == nil || scroll.To == nil {
+			return true, fmt.Errorf("view call ui.scroll params must be {surface, list, to} with to start or end")
+		}
+		if err := surface.Scroll(*scroll.List, *scroll.To); err != nil {
+			return true, err
+		}
+		answer(nil, nil)
+		s.options.Invalidate()
+		return true, nil
+	}
 	surface.Offer(call.Command, call.Params, func(reply SpecReply, err error) {
 		if err != nil {
 			answer(nil, err)
@@ -222,6 +249,9 @@ func (s *Shell) specFrame() {
 	clear(s.spec.drawn)
 	for _, surface := range s.spec.surfaces {
 		frame := surface.Frame()
+		for _, scrolled := range frame.Scrolled {
+			s.pushService(surface.plugin, "ui.scrolled", scrolled)
+		}
 		for _, rows := range frame.Rows {
 			s.pushService(surface.plugin, "ui.rows", rows)
 		}
@@ -253,6 +283,23 @@ func (s *Shell) specElementOf(name string) (string, *SpecSurface) {
 		}
 	}
 	return "", nil
+}
+
+// specInertRefusal refuses an action on the element name of a spec surface whose service is not running, and is nil for any other
+// element (docs/spec/plugin-ui.md#service-end).
+func (s *Shell) specInertRefusal(name string) error {
+	if id, surface := s.specElementOf(name); surface != nil && surface.Inert() {
+		return Refuse(Inert, "element %s of %s is inert: the service of %s is not running", name, id, surface.plugin)
+	}
+	return nil
+}
+
+// specGroupOf gives the element names of the mounted spec surface id and whether it is inert, and false for any other surface.
+func (s *Shell) specGroupOf(id string) ([]string, bool, bool) {
+	if s.spec == nil || s.spec.surfaces[id] == nil {
+		return nil, false, false
+	}
+	return s.spec.elements.Groups()[id], s.spec.surfaces[id].Inert(), true
 }
 
 // specPress runs the event of the element name in the row item of a spec surface, and tells whether name is an element of one. The
@@ -547,4 +594,35 @@ type specRoute interface {
 // specDeclares reports whether a mounted spec surface declares the element name.
 func (s *Shell) specDeclares(name string) bool {
 	return s.spec != nil && s.spec.elements.Declares(name)
+}
+
+// registerSpecCommands registers core.ui.field.set, which sets the draft of a drawn text field of a mounted spec surface as typing does
+// and commits nothing (docs/spec/spec-renderer.md#local-input).
+func (s *Shell) registerSpecCommands() {
+	s.registry.Command("core.ui.field.set", func(raw json.RawMessage) (any, error) {
+		var params struct {
+			Surface string `json:"surface"`
+			Name    string `json:"name"`
+			Item    string `json:"item"`
+			Value   string `json:"value"`
+		}
+		if err := json.Unmarshal(raw, &params); err != nil {
+			return nil, Refuse(InvalidParams, "%s", err)
+		}
+		var surface *SpecSurface
+		if s.spec != nil {
+			surface = s.spec.surfaces[params.Surface]
+		}
+		if surface == nil {
+			return nil, Refuse(InvalidParams, "ui %s: not a mounted spec surface", params.Surface)
+		}
+		if surface.Inert() {
+			return nil, Refuse(Inert, "element %s of %s is inert: the service of %s is not running", params.Name, params.Surface, surface.plugin)
+		}
+		if err := surface.SetField(params.Name, params.Item, params.Value); err != nil {
+			return nil, Refuse(InvalidParams, "%s", err)
+		}
+		s.options.Invalidate()
+		return nil, nil
+	})
 }

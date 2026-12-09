@@ -150,6 +150,7 @@ named! {
         FindFocus = "core.settings-tab.find.focus",
         ProjectRename = "core.project.rename",
         FocusSet = "core.focus.set",
+        UiFieldSet = "core.ui.field.set",
     }
 }
 

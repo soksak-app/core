@@ -420,6 +420,26 @@ pub fn surface_group(surface: &Value) -> Value {
     })
 }
 
+/// spec_group fills group, the head of the group of a spec surface, with the elements that the window registered from its drawn tree:
+/// `{name, items}` for each name of drawn, its items as [drawn_items] gives them, each item `inert` while the surface is inert, as its
+/// service is not running ([window snapshot](../../../docs/spec/exposure.md#window-snapshot),
+/// [service end](../../../docs/spec/plugin-ui.md#service-end)).
+pub fn spec_group(mut group: Value, drawn: Vec<(String, Vec<Value>)>, inert: bool) -> Value {
+    let entries = drawn
+        .into_iter()
+        .map(|(name, mut items)| {
+            if inert {
+                for item in &mut items {
+                    item["inert"] = json!(true);
+                }
+            }
+            json!({"name": name, "items": items})
+        })
+        .collect();
+    group["element"] = Value::Array(entries);
+    group
+}
+
 /// view_part fills group, the head of the group of a surface, from answer, the group that the view of the surface answered to the
 /// forwarded `exposure.snapshot`: `{status, commands, element}`, whose items carry `rect` in the coordinates of the document of the
 /// view. origin, the applied origin of the view, moves each rect into the window, and each item takes inert, whether the window

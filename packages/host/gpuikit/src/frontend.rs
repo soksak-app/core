@@ -202,6 +202,14 @@ pub(crate) fn record(label: &str) -> Option<Arc<Record>> {
     read_locked(windows(), "windows").get(label).cloned()
 }
 
+/// The record of the window whose host window, the window that the host library reads, is host.
+pub(crate) fn windows_of_host(host: usize) -> Option<Arc<Record>> {
+    read_locked(windows(), "windows")
+        .values()
+        .find(|record| record.host_window() as usize == host)
+        .cloned()
+}
+
 /// Ends the window with label after its close: removes its record, so the host no longer lists the window, forgets its native
 /// window, so a later operation of the window fails instead of reading a closed window, and closes each web view of the window,
 /// the web views above the main web view first. A web view that its window held ends its page and its web process only when

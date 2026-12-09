@@ -185,6 +185,7 @@ func (s *Shell) register() {
 	})
 	s.registerProjectClose()
 	s.registerNotices()
+	s.registerSpecCommands()
 	s.registerSidebarToggle()
 	s.registry.Command("core.notices.close", func(raw json.RawMessage) (any, error) {
 		var params struct {

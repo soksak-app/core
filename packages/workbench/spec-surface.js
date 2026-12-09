@@ -154,6 +154,9 @@ export class SpecSurface {
     this.dirty = false;
     this.builds = 0;
     this.views = new Map();
+    // scrolled holds the last ui.scrolled of each list, and scrolls the ui.scroll of each list that its drawer has not taken.
+    this.scrolled = new Map();
+    this.scrolls = new Map();
     this.asked = new Map();
     this.inFlight = new Set();
     this.drafts = new Map();
@@ -263,6 +266,7 @@ export class SpecSurface {
       for (const answer of answers) answer.message.answer?.(answer.error === null ? answer.reply : null, answer.error);
     }
     frame.rows = this.ask();
+    frame.scrolled = this.scrolledViews();
     return frame;
   }
 
@@ -288,6 +292,45 @@ export class SpecSurface {
       this.views.set(list, { first, visible });
       this.dirty = true;
     }
+  }
+
+  /** The ui.scrolled of each drawn list whose view or length changed since its last ui.scrolled, by list name. */
+  scrolledViews() {
+    const changed = [];
+    for (const list of [...this.views.keys()].sort()) {
+      const view = this.views.get(list);
+      const length = this.held(list).length;
+      const now = { surface: this.surface, list, first: view.first, visible: view.visible, length, atEnd: view.first + view.visible >= length };
+      const last = this.scrolled.get(list);
+      if (last === undefined || Object.keys(now).some((key) => last[key] !== now[key])) {
+        this.scrolled.set(list, now);
+        changed.push(now);
+      }
+    }
+    return changed;
+  }
+
+  /** Forgets the view of list, which the host no longer draws; its next view is reported again. */
+  unview(list) {
+    this.views.delete(list);
+    this.scrolled.delete(list);
+    this.scrolls.delete(list);
+  }
+
+  /** Keeps the ui.scroll of the service to the start or the end of the drawn list for its drawer, which takes it with scrollRequest. */
+  scroll(list, to) {
+    if (to !== "start" && to !== "end") throw new Error("view call ui.scroll params must be {surface, list, to} with to start or end");
+    if (!this.views.has(list)) throw new Error(`ui ${this.surface}: list ${list} is not drawn`);
+    this.scrolls.set(list, to);
+    this.dirty = true;
+  }
+
+  /** Takes the scroll that the service asked for list, "start" or "end", and "" when it asked none. */
+  scrollRequest(list) {
+    // default: a list that the service asked no scroll of has none.
+    const to = this.scrolls.get(list) ?? "";
+    this.scrolls.delete(list);
+    return to;
   }
 
   /** The range [from, end) of list that the renderer draws: the window around the visible rows when reported, else the held window. */
@@ -479,6 +522,16 @@ export class SpecSurface {
   setDraft(expose, item, value) {
     this.drafts.set(draftKey(expose, item), value);
     this.dirty = true;
+  }
+
+  /** Sets the draft of the drawn text field expose in the row item to value, as core.ui.field.set does; throws for a name that is no
+   * drawn Field or TextArea of the surface (docs/spec/spec-renderer.md#local-input). */
+  setField(expose, item, value) {
+    const node = this.drawnOf(expose, item);
+    if (node === null || (node.kind !== "Field" && node.kind !== "TextArea")) {
+      throw new Error(`ui ${this.surface}: ${item === "" ? expose : `${expose} of row ${item}`} is no drawn text field`);
+    }
+    this.setDraft(expose, item, value);
   }
 
   /** The draft of the text widget expose in the row item. */
