@@ -97,7 +97,7 @@ func TestTheProjectHomeDrawsTheLauncherValuesOfTheDesign(t *testing.T) {
 	palette := f.palette()
 	tree := f.tester.ElementTree()
 
-	list, ok := findNode(tree, func(n ui.ElementNode) bool { return n.Label == "프로젝트" && n.Role == ui.RoleList })
+	list, ok := findNode(tree, func(n ui.ElementNode) bool { return n.Label == "프로젝트" && n.Role == ui.RoleListBox })
 	if !ok {
 		t.Fatal("the project home has no list")
 	}

@@ -493,9 +493,11 @@ func TestAnAbsentElementHoldsItsIndexWithoutAPlace(t *testing.T) {
 	}
 }
 
-// A group and a text answer null as a div and a span of a page do, and other roles answer their ARIA names.
+// A group and a text answer null as a div and a span of a page do, and other roles answer their ARIA names: a list box and its
+// options apart from a list and its items, as a page reads listbox and option apart from ul and li.
 func TestElementRoleOfElementRect(t *testing.T) {
-	for role, want := range map[ui.Role]any{ui.RoleGroup: nil, ui.RoleText: nil, ui.RoleButton: "button", ui.RoleList: "list", ui.RoleTab: "tab"} {
+	for role, want := range map[ui.Role]any{ui.RoleGroup: nil, ui.RoleText: nil, ui.RoleButton: "button", ui.RoleList: "list", ui.RoleListBox: "listbox",
+		ui.RoleOption: "option", ui.RoleTab: "tab"} {
 		if got := workbench.ElementRole(role); got != want {
 			t.Fatalf("role %v answers %v, want %v", role, got, want)
 		}

@@ -417,7 +417,7 @@ func TestALongSelectStaysInsideTheWindow(t *testing.T) {
 	var find func(nodes []ui.ElementNode)
 	find = func(nodes []ui.ElementNode) {
 		for _, node := range nodes {
-			if node.Role == ui.RoleList { // The element tree reads the list box of a select as a list.
+			if node.Role == ui.RoleListBox { // The list box of a select.
 				bottom = max(bottom, node.Bounds.Y+node.Bounds.H)
 			}
 			find(node.Children)

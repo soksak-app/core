@@ -621,7 +621,7 @@ const FEATURE_LINKS = [
     tests: [
       { file: "scripts/test/generate-list.test.mjs", id: "the reader takes a row of the role listbox with its label, align end and clip" },
       { file: "scripts/test/generate-list.test.mjs", id: "the page writes the list box with its role and label, and the rules of clip and align end" },
-      { file: "scripts/test/generate-list.test.mjs", id: "mygo writes the list box as RoleList labelled by its label, the clip and align end" },
+      { file: "scripts/test/generate-list.test.mjs", id: "mygo writes the list box as RoleListBox labelled by its label, the clip and align end" },
       { file: "scripts/test/generate-list.test.mjs", id: "gpuikit writes the list box with the role listbox and its label as the accessible name, the clip and align end" },
     ],
     expected: "A row of the spec may be a list box of an element name and a label, stand its items at the end of its cross axis and cut what they draw outside it, in the page, mygo and gpuikit alike.",

@@ -15,7 +15,7 @@ func TestTheHomePathRowLabelIsInsetAndHasTheColon(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)
 	f.run("core.home.search", map[string]string{"query": "/work/none"})
 	f.settle()
-	list, ok := findNode(f.tester.ElementTree(), func(n ui.ElementNode) bool { return n.Label == "프로젝트" && n.Role == ui.RoleList })
+	list, ok := findNode(f.tester.ElementTree(), func(n ui.ElementNode) bool { return n.Label == "프로젝트" && n.Role == ui.RoleListBox })
 	if !ok {
 		t.Fatal("the home draws no project list")
 	}

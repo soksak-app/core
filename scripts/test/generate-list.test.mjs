@@ -75,12 +75,12 @@ test("the page writes the list box with its role and label, and the rules of cli
   assert.equal(writerOf("page")(read(column())).includes("role"), false, "a row of no element name has no role");
 });
 
-test("mygo writes the list box as RoleList labelled by its label, the clip and align end", () => {
+test("mygo writes the list box as RoleListBox labelled by its label, the clip and align end", () => {
   const drawn = writerOf("mygo")(read(list()));
   assert.ok(drawn.includes("func (s *Shell) sampleList(c *ui.Context, name, label string, rows func()) {"), drawn);
   assert.ok(drawn.includes(".Clip()"), drawn);
   assert.ok(drawn.includes(".Radius(s.metrics.homeListR)"), drawn);
-  assert.ok(drawn.includes(".Role(ui.RoleList).Label(label)"), drawn);
+  assert.ok(drawn.includes(".Role(ui.RoleListBox).Label(label)"), drawn);
   assert.ok(writerOf("mygo")(read(column())).includes(".AlignItems(ui.End)"));
 });
 

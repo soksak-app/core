@@ -305,7 +305,7 @@ test("the page draws the project list from the spec as the list box of core.home
 });
 
 test("mygo and gpuikit draw the project list from the spec, and drawHomeList and home_list are gone", () => {
-  assert.match(blockOf(MYGO, "homeList"), /ui\.Column\(s\.binder\.Name\(c, name, ""\)\).*\.Clip\(\).*\.Role\(ui\.RoleList\)\.Label\(label\)\.Children\(rows\)/);
+  assert.match(blockOf(MYGO, "homeList"), /ui\.Column\(s\.binder\.Name\(c, name, ""\)\).*\.Clip\(\).*\.Role\(ui\.RoleListBox\)\.Label\(label\)\.Children\(rows\)/);
   assert.equal(read(MYGO).includes("func (s *Shell) drawHomeList("), false, "mygo keeps drawHomeList");
   assert.match(read("packages/workbench-mygo/src/home_page.go"), /s\.homeList\(c, "core\.home\.list", "프로젝트", func\(\) \{/);
   const list = rustTokens(blockOf(GPUIKIT, "homeList"));

@@ -18,7 +18,7 @@ func TestTheGroupCaptionIsInsetFromTheListBorder(t *testing.T) {
 	var walk func(nodes []ui.ElementNode)
 	walk = func(nodes []ui.ElementNode) {
 		for _, node := range nodes {
-			if node.Role == ui.RoleList && node.Label == "프로젝트" && !found {
+			if node.Role == ui.RoleListBox && node.Label == "프로젝트" && !found {
 				list, found = node, true
 			}
 			walk(node.Children)
