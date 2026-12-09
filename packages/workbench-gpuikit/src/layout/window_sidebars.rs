@@ -259,3 +259,120 @@ fn inserts_at(grid: &mut Grid, axis: Axis, line: f64, side: &str, px: f64) -> Re
     *grid = trial;
     Ok(true)
 }
+
+/// The place that the order gives the sidebar of an arranged side, in lines of the grid: the axis of the side, the line of its side
+/// on that axis, and its range on the other axis.
+struct Place {
+    axis: Axis,
+    line: usize,
+    from: usize,
+    to: usize,
+}
+
+/// The place of the sidebar of each side of `arranged`, in that order: the line of its side on its axis, and on the other axis the
+/// range from the border, or from the inner line of the sidebar of an earlier side of that axis, to the opposite border, or to the
+/// inner line of such a sidebar ([fixed placement and persistence](../../../../docs/spec/external-sidebars.md#fixed-placement-and-persistence)).
+fn arranged_places(grid: &Grid, arranged: &[String]) -> Vec<Place> {
+    let last = |axis: Axis| grid.lines(axis).len().saturating_sub(1);
+    arranged
+        .iter()
+        .enumerate()
+        .map(|(index, side)| {
+            let axis = axis_of(side);
+            let (cross, low, high) = match axis {
+                Axis::X => (Axis::Y, "top", "bottom"),
+                Axis::Y => (Axis::X, "left", "right"),
+            };
+            let earlier = &arranged[..index];
+            let card = |name: &str| {
+                earlier
+                    .iter()
+                    .any(|side| side == name)
+                    .then(|| grid.card(name))
+                    .flatten()
+            };
+            Place {
+                axis,
+                line: if side == "left" || side == "top" {
+                    0
+                } else {
+                    last(axis)
+                },
+                from: card(low).map_or(0, |card| card.hi(cross)),
+                to: card(high).map_or(last(cross), |card| card.lo(cross)),
+            }
+        })
+        .collect()
+}
+
+/// Whether the window sidebars of `grid` stand where the order places the sides of `arranged`, and no other window sidebar stands on
+/// the plane: each is fixed, at the line of its side and across its range.
+fn sidebars_arranged(grid: &Grid, arranged: &[String]) -> bool {
+    let present: Vec<&str> = grid
+        .cards()
+        .iter()
+        .filter(|card| SIDES.contains(&card.id.as_str()))
+        .map(|card| card.id.as_str())
+        .collect();
+    if present.len() != arranged.len()
+        || arranged
+            .iter()
+            .any(|side| !present.contains(&side.as_str()))
+    {
+        return false;
+    }
+    arranged
+        .iter()
+        .zip(arranged_places(grid, arranged))
+        .all(|(side, place)| {
+            let Some(card) = grid.card(side) else {
+                return false;
+            };
+            let cross = match place.axis {
+                Axis::X => Axis::Y,
+                Axis::Y => Axis::X,
+            };
+            let at_side = match side.as_str() {
+                "left" | "top" => card.lo(place.axis) == place.line,
+                _ => card.hi(place.axis) == place.line,
+            };
+            card.fixed && at_side && card.lo(cross) == place.from && card.hi(cross) == place.to
+        })
+}
+
+/// window_sidebars_placed returns whether the window sidebars of `grid` stand where `order` places them
+/// ([verification](../../../../docs/spec/external-sidebars.md#verification)): each is fixed, stands at the border line of its side,
+/// reaches along the other axis between the sidebars of earlier sides of that axis, and is drawn no larger on its axis than its saved
+/// size.
+pub fn window_sidebars_placed(grid: &Grid, order: &[String]) -> bool {
+    let rects = grid.rects();
+    let extent = |id: &str| {
+        let card = grid.card(id);
+        let drawn = rects
+            .iter()
+            .find(|(card, _)| card == id)
+            .map(|(_, rect)| *rect);
+        match (card.and_then(|card| card.size(axis_of(id))), drawn) {
+            (Some(saved), Some(rect)) => {
+                let size = match axis_of(id) {
+                    Axis::X => rect.w,
+                    Axis::Y => rect.h,
+                };
+                size <= saved + 0.5
+            }
+            _ => true,
+        }
+    };
+    let places: Vec<&str> = grid
+        .cards()
+        .iter()
+        .map(|card| card.id.as_str())
+        .filter(|id| SIDES.contains(id))
+        .collect();
+    let arranged: Vec<String> = order
+        .iter()
+        .filter(|side| places.contains(&side.as_str()))
+        .cloned()
+        .collect();
+    places.iter().all(|id| extent(id)) && sidebars_arranged(grid, &arranged)
+}

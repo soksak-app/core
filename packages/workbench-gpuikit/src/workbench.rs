@@ -56,6 +56,7 @@ pub mod notices;
 pub mod owned_sessions;
 pub mod placement;
 pub mod plane_drag;
+pub mod plane_verify;
 #[path = "platform/platform.rs"]
 pub mod platform;
 pub mod plugin_apply;
@@ -93,6 +94,7 @@ pub mod toasts;
 pub mod view_calls;
 pub mod view_commands;
 pub mod view_exposure;
+pub mod verify;
 pub mod view_stopped;
 pub mod window_close;
 pub mod window_ready;

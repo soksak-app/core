@@ -117,6 +117,7 @@ struct Report {
     name: SharedString,
     key: SharedString,
     value: serde_json::Value,
+    bounds: Option<Bounds<Pixels>>,
 }
 
 /// Commanded is the command and the params that a press runs, which the binder keeps for the press while a handle of it lives.
@@ -160,7 +161,24 @@ impl Binder {
 
     /// report adds to the frame the value that the component of the element of the name name reports for the object key.
     pub fn report(&self, name: SharedString, key: SharedString, value: serde_json::Value) {
-        self.reports.borrow_mut().push(Report { name, key, value });
+        self.report_at(name, key, value, None);
+    }
+
+    /// report_at adds to the frame the value that the component of the element of the name name reports for the object key, with the
+    /// bounds that GPUI gave that element in window points, None for an element out of the layout.
+    pub fn report_at(
+        &self,
+        name: SharedString,
+        key: SharedString,
+        value: serde_json::Value,
+        bounds: Option<Bounds<Pixels>>,
+    ) {
+        self.reports.borrow_mut().push(Report {
+            name,
+            key,
+            value,
+            bounds,
+        });
     }
 
     /// reported returns the value that the component of the element of the name name reported for the object key in the last
@@ -171,6 +189,16 @@ impl Binder {
             .iter()
             .find(|report| report.name == name && report.key == key)
             .map(|report| report.value.clone())
+    }
+
+    /// reported_bounds returns the bounds in window points of the element of the name name that reported a value for the object key
+    /// in the last frame, or None when the last frame drew no such element or kept it out of the layout.
+    pub fn reported_bounds(&self, name: &str, key: &str) -> Option<Bounds<Pixels>> {
+        self.last_reports
+            .borrow()
+            .iter()
+            .find(|report| report.name == name && report.key == key)
+            .and_then(|report| report.bounds)
     }
 
     /// record adds an element to the tree of the frame, with the next index of its name, whether it holds the keyboard focus of the

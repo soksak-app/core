@@ -55,6 +55,7 @@ use crate::{
     notices::{self, Clock, Notices, system_clock},
     owned_sessions,
     placement::{self, Held},
+    plane_verify::Verifying,
     plugin_apply::{self, PluginsApply, Restart},
     plugin_counts::PluginCounts,
     plugin_processes::PluginProcesses,
@@ -2315,6 +2316,8 @@ pub struct Shell {
     services_failed: bool,
     /// last_placement is the end of the last placement that ended, Ok before the first one.
     last_placement: Result<(), String>,
+    /// verifying holds what the verification of the plane reads from the placements of the window ([plane_verify]).
+    verifying: Verifying,
     /// placement_waits holds the requests `workbench.placement.last` that wait for the end of the running placement.
     placement_waits: Vec<u64>,
     /// keyboard is the state of the keyboard calls of the window ([keyboard](crate::keyboard)).
@@ -2428,10 +2431,12 @@ impl Shell {
             cx.bind_keys(bindings);
             cx.set_global(KeysBound);
         }
+        let surfaces: Rc<SurfaceSlots> = Rc::default();
         let mut shell = Self {
             binder,
             caller: json!({"kind": "core"}),
-            surfaces: Rc::default(),
+            verifying: Verifying::new(surfaces.clone()),
+            surfaces,
             held: Held::default(),
             placing: false,
             run: Run::Idle,
@@ -3169,12 +3174,18 @@ impl Shell {
     /// and then lists the files of `logs/` through `debugFiles`; a failed step does not stop the next
     /// ([opening](../../../docs/spec/debug.md#opening)).
     fn record_debug(&mut self, cx: &mut Context<Self>) {
-        let (model, binder, plane, held) = (&self.model, &self.binder, self.plane, &self.held);
+        let (model, binder, plane, held, verifying) = (
+            &self.model,
+            &self.binder,
+            self.plane,
+            &self.held,
+            &self.verifying,
+        );
         let statuses: Vec<Value> = declarations()
             .statuses()
             .into_iter()
             .filter_map(|name| {
-                read_status(model, binder, plane, held, name).map(|read| match read {
+                read_status(model, binder, plane, held, verifying, name).map(|read| match read {
                     Ok(value) => json!({"name": name, "surface": null, "result": value}),
                     Err(error) => {
                         json!({"name": name, "surface": null, "error": {"message": error}})
@@ -3326,9 +3337,15 @@ impl Shell {
         params: &Value,
         changed: &Changed,
     ) -> Result<Value, Refusal> {
-        let (model, binder, plane, held) = (&self.model, &self.binder, self.plane, &self.held);
+        let (model, binder, plane, held, verifying) = (
+            &self.model,
+            &self.binder,
+            self.plane,
+            &self.held,
+            &self.verifying,
+        );
         self.statuses.answer(method, params, changed, &|name| {
-            read_status(model, binder, plane, held, name)
+            read_status(model, binder, plane, held, verifying, name)
         })
     }
 
@@ -3370,10 +3387,16 @@ impl Shell {
             cx.notify();
         }
         self.settle_frame(cx);
-        let (model, binder, plane, held) = (&self.model, &self.binder, self.plane, &self.held);
+        let (model, binder, plane, held, verifying) = (
+            &self.model,
+            &self.binder,
+            self.plane,
+            &self.held,
+            &self.verifying,
+        );
         let mut failures = self
             .statuses
-            .publish(&|name| read_status(model, binder, plane, held, name));
+            .publish(&|name| read_status(model, binder, plane, held, verifying, name));
         failures.extend(
             self.surfaces
                 .take_failures()
@@ -3663,18 +3686,21 @@ impl Shell {
                     self.model.fail("surface placement", refusal.clone());
                 }
                 self.model.memory_placing(&built.held);
+                self.verifying.placing(&lines.slots, &built.held);
                 let (declares, request) = (built.declares, built.request);
                 let opened = lines.opened;
                 reloads = built.reloads;
                 (
-                    Box::new(move |calls| send_placement(calls, &declares, request, opened)),
+                    Box::new(move |calls| {
+                        send_placement(calls, &declares, request, opened).map(Some)
+                    }),
                     Some(built.held),
                 )
             }
             None => match lines.opened {
                 Some(ticket) => (
                     Box::new(move |calls| {
-                        calls("cancelSurfaces", json!({ "ticket": ticket })).map(drop)
+                        calls("cancelSurfaces", json!({ "ticket": ticket })).map(|_| None)
                     }),
                     None,
                 ),
@@ -3696,9 +3722,10 @@ impl Shell {
                 .update(cx, |shell, cx| {
                     shell.placing = false;
                     shell.surfaces.placement_ended();
-                    shell.last_placement = placed.clone();
+                    shell.last_placement = placed.clone().map(drop);
+                    shell.verifying.placed(&placed);
                     match placed {
-                        Ok(()) => {
+                        Ok(_) => {
                             if let Some(held) = held {
                                 shell.held = held;
                                 shell.forget_left_surfaces(cx);
@@ -3980,10 +4007,16 @@ impl Shell {
                 message: format!("exposure.list of a window takes no params, not {params}"),
             });
         }
-        let (model, binder, plane, held) = (&self.model, &self.binder, self.plane, &self.held);
+        let (model, binder, plane, held, verifying) = (
+            &self.model,
+            &self.binder,
+            self.plane,
+            &self.held,
+            &self.verifying,
+        );
         let drawn = binder.tree();
         exposure_list::list(model, &|kind, name| match kind {
-            "status" => read_status(model, binder, plane, held, name).is_some(),
+            "status" => read_status(model, binder, plane, held, verifying, name).is_some(),
             "element" => drawn.iter().any(|element| element.name == name),
             _ => commands::runner(name).is_some(),
         })
@@ -4101,7 +4134,13 @@ impl Shell {
             code: registry::FAILED,
             message,
         };
-        let (model, binder, plane, held) = (&self.model, &self.binder, self.plane, &self.held);
+        let (model, binder, plane, held, verifying) = (
+            &self.model,
+            &self.binder,
+            self.plane,
+            &self.held,
+            &self.verifying,
+        );
         let surfaces = view_exposure::surfaces_status(model, held);
         // default: a placement without surfaces lists none.
         let surfaces = surfaces.as_array().cloned().unwrap_or_default();
@@ -4115,7 +4154,7 @@ impl Shell {
         let mut groups = Vec::new();
         if chosen.is_none() {
             let read = |name: &str| {
-                read_status(model, binder, plane, held, name)
+                read_status(model, binder, plane, held, verifying, name)
                     // default: a status that is not registered is the error of its read.
                     .unwrap_or_else(|| Err(format!("status {name} is not registered")))
             };
@@ -5288,7 +5327,17 @@ impl Shell {
         let owner = self.model.watched_status(&call.plugin, name)?;
         let named = status_watches::named_surface(&call.params, &call.plugin, &owner, &self.held)?;
         let core = owner == Owner::Core;
-        if core && read_status(&self.model, &self.binder, self.plane, &self.held, name).is_none() {
+        if core
+            && read_status(
+                &self.model,
+                &self.binder,
+                self.plane,
+                &self.held,
+                &self.verifying,
+                name,
+            )
+            .is_none()
+        {
             return Err(format!(
                 "view call {} {name} is not implemented in the gpuikit workbench",
                 call.command
@@ -5347,6 +5396,7 @@ impl Shell {
                     &self.binder,
                     self.plane,
                     &self.held,
+                    &self.verifying,
                     &watch.name,
                 )
                 // default: a status that is not registered is the error of its read.
@@ -7735,17 +7785,18 @@ enum Asker {
     View(Call),
 }
 
-/// PlacementWork is the host calls of a placement, which a thread of the background executor runs.
-type PlacementWork = Box<dyn FnOnce(&Calls) -> Result<(), String> + Send>;
+/// PlacementWork is the host calls of a placement, which a thread of the background executor runs: the preparation that the host
+/// answered for a request that it presented, or None for a placement that sent no request.
+type PlacementWork = Box<dyn FnOnce(&Calls) -> Result<Option<Value>, String> + Send>;
 
-/// send_placement declares each composition of declares, sends the preparation request and presents the preparation that the host
-/// answered. A declaration that fails cancels the transaction opened, which no preparation took over.
+/// send_placement declares each composition of declares, sends the preparation request, presents the preparation that the host
+/// answered and returns that preparation. A declaration that fails cancels the transaction opened, which no preparation took over.
 fn send_placement(
     calls: &Calls,
     declares: &[Value],
     request: Value,
     opened: Option<u64>,
-) -> Result<(), String> {
+) -> Result<Value, String> {
     for declare in declares {
         if let Err(error) = calls("compositionDeclare", declare.clone()) {
             return match opened {
@@ -7768,8 +7819,8 @@ fn send_placement(
     calls(
         "presentSurfaces",
         json!({"ticket": ticket, "placements": placements, "settled": true}),
-    )
-    .map(drop)
+    )?;
+    Ok(prepared)
 }
 
 /// now_ms returns the time of the wall clock in milliseconds since the epoch, the start of an open command of a view.
@@ -7815,6 +7866,7 @@ fn read_status(
     binder: &Binder,
     plane: Option<Size<Pixels>>,
     held: &Held,
+    verifying: &Verifying,
     name: &str,
 ) -> Option<Result<Value, String>> {
     match name {

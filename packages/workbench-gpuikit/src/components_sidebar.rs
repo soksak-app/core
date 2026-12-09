@@ -212,9 +212,11 @@ impl SidebarLook {
 }
 
 /// card_surface draws the surface of the card id in its rectangle with the card background, the card line and the card radius, and
-/// clips its children (element `core.card`).
+/// clips its children (element `core.card`), whose bounds the binder keeps for id ([Binder::reported_bounds]).
+#[allow(clippy::too_many_arguments)]
 pub fn card_surface(
     binder: &Rc<Binder>,
+    id: &str,
     rect: Bounds<Pixels>,
     inset: f32,
     border: f32,
@@ -240,6 +242,7 @@ pub fn card_surface(
             .flex_col()
             .children(children),
     )
+    .report(id.to_string(), serde_json::Value::Null)
 }
 
 /// sidebar_content draws the box in which the frame of a sidebar is drawn.

@@ -202,28 +202,9 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
             let corner = draw.model.applied("focusInd").0 == "corner";
             let mut marks = Vec::new();
             if seam && fullscreen.is_none() {
-                let heads = tree.head_rects();
-                for line in grid.rules() {
-                    if line["virtual"] == true {
-                        continue;
-                    }
-                    // default: a member that the line does not report is 0.
-                    let number = |key: &str| line[key].as_f64().unwrap_or_default();
-                    let whole = Rect {
-                        x: number("x"),
-                        y: number("y"),
-                        w: number("w"),
-                        h: number("h"),
-                    };
-                    // A rule no wider than it is high is the rule of a line of the axis x.
-                    let axis = if whole.w <= whole.h { Axis::X } else { Axis::Y };
-                    for (from, to) in clear_of_heads(axis, whole, &heads) {
-                        let rect = match axis {
-                            Axis::X => at(whole.x, from, whole.w, to - from),
-                            Axis::Y => at(from, whole.y, to - from, whole.h),
-                        };
-                        parts.push(rule(&draw.look, rect, false).into_any_element());
-                    }
+                for stretch in plane_rules(&tree) {
+                    let rect = at(stretch.x, stretch.y, stretch.w, stretch.h);
+                    parts.push(rule(&draw.look, rect, false).into_any_element());
                 }
             }
             for (id, rect) in shown_cards(&tree, fullscreen) {
@@ -415,6 +396,7 @@ fn window_sidebar(
     };
     card_surface(
         draw.binder,
+        side,
         rect,
         0.,
         f32::from(frame.border),
@@ -477,6 +459,45 @@ fn focus_mark_rect(rect: Bounds<Pixels>, border: Pixels) -> Bounds<Pixels> {
             height: body + out * 2.,
         },
     }
+}
+
+/// plane_rules returns the stretches of the boundary lines that the plane of tree draws at the seam, in plane points: each rule of a
+/// line that is not virtual, cut where it would cross the header of a group card ([drawing](../../../docs/spec/groups.md#drawing)).
+pub fn plane_rules(tree: &GroupTree) -> Vec<Rect> {
+    let heads = tree.head_rects();
+    let mut stretches = Vec::new();
+    for line in tree.grid().rules() {
+        if line["virtual"] == true {
+            continue;
+        }
+        // default: a member that the line does not report is 0.
+        let number = |key: &str| line[key].as_f64().unwrap_or_default();
+        let whole = Rect {
+            x: number("x"),
+            y: number("y"),
+            w: number("w"),
+            h: number("h"),
+        };
+        // A rule no wider than it is high is the rule of a line of the axis x.
+        let axis = if whole.w <= whole.h { Axis::X } else { Axis::Y };
+        for (from, to) in clear_of_heads(axis, whole, &heads) {
+            stretches.push(match axis {
+                Axis::X => Rect {
+                    x: whole.x,
+                    y: from,
+                    w: whole.w,
+                    h: to - from,
+                },
+                Axis::Y => Rect {
+                    x: from,
+                    y: whole.y,
+                    w: to - from,
+                    h: whole.h,
+                },
+            });
+        }
+    }
+    stretches
 }
 
 /// shown_cards returns the content cards and the group cards that the plane of tree draws, in workbench order, each at its drawn
