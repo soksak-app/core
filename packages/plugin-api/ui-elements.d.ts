@@ -613,6 +613,7 @@ declare global {
 export interface SokControlsButtonElement extends HTMLElement {
   name: string | null;
   label: string;
+  tip: string | null;
   variant: "secondary" | "primary" | "ghost" | "danger";
   size: "md" | "sm";
   iconOnly: boolean;

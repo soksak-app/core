@@ -150,7 +150,7 @@ func (s *Shell) drawHomeNoRows(c *ui.Context) {
 			// The git address that matches no project, with the button that clones it (docs/spec/projects.md#project-folder).
 			s.homeEntry(c, func() {
 				s.homeEntryValue(c, query)
-				s.controlsButton(c, "core.home.clone", "core.home.clone", "git 저장소 가져오기", query, "", map[string]any{"address": query}, false, false, false, "primary", "md")
+				s.controlsButton(c, "core.home.clone", "core.home.clone", "git 저장소 가져오기", query, "", "", map[string]any{"address": query}, false, false, false, "primary", "md")
 			})
 			return
 		}
@@ -161,7 +161,7 @@ func (s *Shell) drawHomeNoRows(c *ui.Context) {
 	s.homeEntry(c, func() {
 		s.homeEntryHint(c, "이 경로를 프로젝트로 연다:")
 		s.homeEntryValue(c, query)
-		s.controlsButton(c, "core.home.path", "core.home.open-path", "열기", "", "", map[string]any{"path": query}, false, false, false, "primary", "md")
+		s.controlsButton(c, "core.home.path", "core.home.open-path", "열기", "", "", "", map[string]any{"path": query}, false, false, false, "primary", "md")
 	})
 }
 
@@ -245,8 +245,8 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 		}
 		confirm.Children(func() {
 			ui.Text(c, project.Title+" — 목록에서 뺄까? 폴더는 그대로 둔다.").SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(s.textControl()).TextColor(s.palette.Fg).FillWidth()
-			s.controlsButton(c, "core.home.confirm", "core.home.confirm", "취소", project.ID, "", confirmParam{project.ID, "no"}, false, false, false, "secondary", "md")
-			s.controlsButton(c, "core.home.confirm", "core.home.confirm", "빼기", project.ID+":yes", "", confirmParam{project.ID, "yes"}, false, false, false, "danger", "md")
+			s.controlsButton(c, "core.home.confirm", "core.home.confirm", "취소", project.ID, "", "", confirmParam{project.ID, "no"}, false, false, false, "secondary", "md")
+			s.controlsButton(c, "core.home.confirm", "core.home.confirm", "빼기", project.ID+":yes", "", "", confirmParam{project.ID, "yes"}, false, false, false, "danger", "md")
 		})
 		return
 	}

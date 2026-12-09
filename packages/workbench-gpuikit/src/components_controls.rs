@@ -63,67 +63,8 @@ impl Variant {
     }
 }
 
-/// ButtonLook is the colors and the measures of a Button in its variant and size (`.set-btn` of the page workbench).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct ButtonLook {
-    pub height: f32,
-    pub padding_x: f32,
-    pub text: f32,
-    pub edge: Rgba,
-    pub fill: Rgba,
-    pub ink: Rgba,
-    /// hover is the fill under the pointer, and hover_ink the color of the label under the pointer.
-    pub hover: Rgba,
-    pub hover_ink: Rgba,
-}
-
-/// button_look returns the look of a Button of the variant variant, small when small is true.
-pub fn button_look(look: &Look, variant: Variant, small: bool) -> ButtonLook {
-    let d = declarations();
-    let p = &look.palette;
-    let (height, padding_x, text) = if small {
-        ("button-sm-h", "set-btn-sm-pad", "set-text-sm")
-    } else {
-        ("field-h", "set-btn-pad", "set-text")
-    };
-    let base = ButtonLook {
-        height: d.number(height),
-        padding_x: d.number(padding_x),
-        text: d.number(text),
-        edge: p.edge,
-        fill: p.card,
-        ink: p.fg,
-        hover: p.bg4,
-        hover_ink: p.fg,
-    };
-    match variant {
-        Variant::Secondary => base,
-        Variant::Primary => ButtonLook {
-            edge: p.rail,
-            fill: p.rail,
-            ink: p.acc_fg,
-            hover: p.rail,
-            hover_ink: p.acc_fg,
-            ..base
-        },
-        Variant::Ghost => ButtonLook {
-            edge: transparent(),
-            fill: transparent(),
-            ink: p.fg2,
-            ..base
-        },
-        Variant::Danger => ButtonLook {
-            edge: mix(p.no, d.share("set-danger-edge-mix"), p.edge),
-            ink: p.no,
-            hover: mix(p.no, d.share("set-danger-hover-mix"), transparent()),
-            hover_ink: p.no,
-            ..base
-        },
-    }
-}
-
-/// Button is the Button of the component set: a label in the variant and the size of the button, an optional declared icon before
-/// the label, and the square icon form that draws only the icon and keeps the label as its name. Its press runs its handler; a
+/// Button is the Button of the component set, drawn by ControlsButton of the spec: a label in the variant and the size of the button,
+/// an optional declared icon before the label, and the square icon form that draws only the icon and keeps the label as its name. Its press runs its handler; a
 /// disabled button takes no press and dims at the chrome opacity set-disabled-opacity. A title shows as its Tooltip, also while the
 /// button is disabled, as the page shows the `title` of a button.
 #[derive(IntoElement)]
@@ -207,42 +148,35 @@ impl Button {
 
 impl RenderOnce for Button {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
-        let look = button_look(&self.look, self.variant, self.small);
-        let press = self.press.filter(|_| !self.disabled);
-        let icon_size = d.length("set-menu-icon");
-        let hover = (look.hover, look.hover_ink);
-        let base = ButtonBase::new(element_id(&self.name, &self.key))
-            .accessibility_label(self.label.clone())
-            .disabled(self.disabled)
-            .flex_none()
-            .gap(d.length("set-btn-gap"))
-            .h(px(look.height))
-            .border(self.look.palette.bw)
-            .border_color(look.edge)
-            .rounded(d.length("set-r"))
-            .bg(look.fill)
-            .text_color(look.ink)
-            .text_size(px(look.text))
-            .font_weight(FontWeight(d.number("set-btn-weight")))
-            .whitespace_nowrap()
-            .hover(move |style| style.bg(hover.0).text_color(hover.1))
-            .when(self.disabled, |button| {
-                button.opacity(d.number("set-disabled-opacity"))
-            })
-            .px(px(look.padding_x))
-            .when_some(self.icon, |button, icon| {
-                button.child(Icon::new(icon, icon_size, look.ink))
-            })
-            .child(self.label.clone())
-            .when_some(self.title, |button, title| button.tipped(title, self.look))
-            .when_some(press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
-            });
-        Bound::new(self.binder, self.name, base)
-            .role("button")
-            .text(self.label)
-            .map_press(press)
+        if self.icon_only && self.icon.is_none() {
+            panic!("the icon-only button {} names no icon", self.label);
+        }
+        // The button is ControlsButton of the spec (docs/spec/components/controls.json); the tip of an icon-only button is its label,
+        // which the part gives it, and another button shows its title as its tip.
+        let tip = if self.icon_only {
+            SharedString::default()
+        } else {
+            // default: a button without a title shows no tip.
+            self.title.unwrap_or_default()
+        };
+        let button = ControlsButton::new(
+            &self.binder,
+            self.name,
+            self.label,
+            self.key,
+            tip,
+            self.icon,
+            self.icon_only,
+            self.disabled,
+            false,
+            self.variant.name(),
+            if self.small { "sm" } else { "md" },
+            self.look.unframed(),
+        );
+        match self.press {
+            Some(press) => button.on_press(press),
+            None => button,
+        }
     }
 }
 
@@ -5039,6 +4973,7 @@ pub struct ControlsButton {
     name: SharedString,
     label: SharedString,
     item: SharedString,
+    tip: SharedString,
     icon: Option<SharedString>,
     icon_only: bool,
     disabled: bool,
@@ -5057,6 +4992,7 @@ impl ControlsButton {
         name: impl Into<SharedString>,
         label: impl Into<SharedString>,
         item: impl Into<SharedString>,
+        tip: impl Into<SharedString>,
         icon: Option<SharedString>,
         icon_only: bool,
         disabled: bool,
@@ -5070,6 +5006,7 @@ impl ControlsButton {
             name: name.into(),
             label: label.into(),
             item: item.into(),
+            tip: tip.into(),
             icon,
             icon_only,
             disabled,
@@ -5148,6 +5085,9 @@ impl ControlsButton {
             .aria_disabled(self.disabled)
             .track_focus(&focus)
             .cursor_pointer()
+            .when(!self.tip.is_empty(), |button| {
+                button.tipped(self.tip.clone(), self.look.look())
+            })
             .flex()
             .items_center()
             .flex_none()

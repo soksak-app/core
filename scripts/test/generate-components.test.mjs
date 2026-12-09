@@ -1646,7 +1646,7 @@ test("gpuikit marks a part of a disabled flag disabled in its accessibility tree
 });
 
 // A row may draw a branch line before its items: from the line above the row down to its middle, turning toward the row, as the sub row
-// of a box draws it (.set-box > .set-row--indent::before of settings.css, drawBoxRow of mygo; F1987-25.21).
+// of a box draws it (settingsRowBranch of the settings spec; F1987-25.21).
 test("a row draws a branch line before its items, on every host", () => {
   const branch = { x: "set-row-sub-branch-x", width: "set-row-sub-branch-w", radius: "set-row-sub-branch-r", color: "edge" };
   const [row] = readSpec({ components: [bareRow({ branch })] }, DECLARATION);
@@ -1654,7 +1654,7 @@ test("a row draws a branch line before its items, on every host", () => {
   assert.match(rules, /^\.sample-tools\{[^}]*position:relative[^}]*\}$/m);
   assert.match(rules, /^\.sample-tools::before\{content:"";position:absolute;left:var\(--set-row-sub-branch-x\);top:calc\(0px - var\(--bw\)\);height:calc\(var\(--center\) \+ var\(--bw\)\);width:var\(--set-row-sub-branch-w\);border-left:var\(--bw\) solid var\(--edge\);border-bottom:var\(--bw\) solid var\(--edge\);border-bottom-left-radius:var\(--set-row-sub-branch-r\);pointer-events:none\}$/m);
   const go = writerOf("mygo")(row);
-  assert.match(go, /ui\.Box\(c\)\.Absolute\(\)\.Left\(float32\(s\.options\.Declared\.ChromeNumber\("set-row-sub-branch-x", "px"\)\)\)\.Top\(-s\.palette\.BorderWidth\)\.BottomPercent\(50\)\.Width\(float32\(s\.options\.Declared\.ChromeNumber\("set-row-sub-branch-w", "px"\)\)\)\.BorderWidth\(0, 0, s\.palette\.BorderWidth, s\.palette\.BorderWidth\)\.BorderColor\(s\.palette\.Edge\)\.Radius\(0, 0, 0, float32\(s\.options\.Declared\.ChromeNumber\("set-row-sub-branch-r", "px"\)\)\)/);
+  assert.match(go, /ui\.Box\(c\)\.Absolute\(\)\.Left\(s\.metrics\.setRowSubBranchX\)\.Top\(-s\.palette\.BorderWidth\)\.BottomPercent\(50\)\.Width\(s\.metrics\.setRowSubBranchW\)\.BorderWidth\(0, 0, s\.palette\.BorderWidth, s\.palette\.BorderWidth\)\.BorderColor\(s\.palette\.Edge\)\.Radius\(0, 0, 0, s\.metrics\.setRowSubBranchR\)/);
   const rust = rustTokens(writerOf("gpuikit")(row));
   assert.match(rust, /\.relative\(\)\.child\(div\(\)\.absolute\(\)\.left\(self\.look\.length\("set-row-sub-branch-x"\)\)\.top\(-self\.look\.palette\.bw\)\.bottom\(gpui_kit::relative\(0\.5\)\)\.w\(self\.look\.length\("set-row-sub-branch-w"\)\)\.border_l\(self\.look\.palette\.bw\)\.border_b\(self\.look\.palette\.bw\)\.border_color\([^)]*\)\.rounded_bl\(self\.look\.length\("set-row-sub-branch-r"\)\)\)/);
   assert.throws(() => readSpec({ components: [bareRow({ branch: { ...branch, x: "nowhere-x" } })] }, DECLARATION), /the look branch x nowhere-x is no chrome metric/);

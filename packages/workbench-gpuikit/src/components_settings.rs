@@ -38,13 +38,6 @@ pub struct SettingsPane {
     pub row_pad_x: Pixels,
     /// The gap between the label area and the control column of a row in a box (set-row-gap).
     pub row_column_gap: Pixels,
-    /// The sub row of an item that depends on a switch (.c-row.sub of the design): its padding at its start (set-row-sub-pad), and its
-    /// branch line, which starts set-row-sub-branch-x inside the row and is set-row-sub-branch-w wide with the corner
-    /// set-row-sub-branch-r (set-row-sub-branch-x, set-row-sub-branch-w, set-row-sub-branch-r).
-    pub sub_pad: Pixels,
-    pub sub_branch_x: Pixels,
-    pub sub_branch_w: Pixels,
-    pub sub_branch_r: Pixels,
     /// The gap between the controls of a row and between the label and the control of a wide row (u-4).
     pub row_gap: Pixels,
     /// The gap between the name and the description of a row (u-2).
@@ -145,10 +138,6 @@ impl SettingsPane {
             row_pad_y: declared.length("set-row-pad-y"),
             row_pad_x: declared.length("set-row-pad-x"),
             row_column_gap: declared.length("set-row-gap"),
-            sub_pad: declared.length("set-row-sub-pad"),
-            sub_branch_x: declared.length("set-row-sub-branch-x"),
-            sub_branch_w: declared.length("set-row-sub-branch-w"),
-            sub_branch_r: declared.length("set-row-sub-branch-r"),
             row_gap: declared.length("u-4"),
             name_gap: declared.length("u-2"),
             caption_gap: declared.length("set-caption-gap"),
@@ -400,6 +389,7 @@ pub fn scope_mark(binder: &Rc<Binder>, look: &Look, mark: ScopeMark) -> AnyEleme
             "core.settings-tab.reset",
             format!("{label} 전역 값으로 되돌리기"),
             label,
+            "",
             Some("settings-reset".into()),
             true,
             false,
@@ -435,8 +425,8 @@ pub fn scope_mark(binder: &Rc<Binder>, look: &Look, mark: ScopeMark) -> AnyEleme
 /// core.settings-tab.section-title of ControlsSectionTitle, the description, the paragraph of ControlsSectionDescription, and the rows in one box on the card color with
 /// the rule line around it and one rule line between two rows (.c-card, .c-row); the parts that the design draws under the box follow it
 /// ([controls](../../../docs/spec/settings.md#controls)). A section without rows draws no box, as the section of the look preview,
-/// whose preview is its own box ([look](../../../docs/spec/settings.md#look)). A section stands set-grp-gap above the next one; the last one has no space under
-/// it. A section without a title is the plugin information box under the page head; key, the id of the section, tells its box apart from
+/// whose preview is its own box ([look](../../../docs/spec/settings.md#look)). A section is SettingsSection of the spec, set-grp-gap above
+/// the next one, as the page draws it. A section without a title is the plugin information box under the page head; key, the id of the section, tells its box apart from
 /// the box of another section without a title. Each row comes with whether it is a sub row, the
 /// row of an item that depends on a switch, which the design draws as .c-row.sub: the row starts at set-row-sub-pad, and a branch line
 /// in the edge color runs from the line above the row down to its middle, set-row-sub-branch-x inside the row, and turns toward the
@@ -450,37 +440,21 @@ pub fn section(
     description: &str,
     rows: impl IntoIterator<Item = (bool, impl IntoElement)>,
     after: impl IntoIterator<Item = impl IntoElement>,
-    last: bool,
 ) -> impl IntoElement {
     let rows: Vec<_> = rows
         .into_iter()
         .enumerate()
         .map(|(index, (sub, row))| {
-            div()
-                .relative()
-                .flex()
-                .flex_col()
-                .w_full()
-                .when(index > 0, |line| {
-                    line.border_t(pane.border).border_color(pane.rule)
-                })
-                .px(pane.row_pad_x)
-                .py(pane.row_pad_y)
-                .when(sub, |line| {
-                    line.pl(pane.sub_pad).child(
-                        div()
-                            .absolute()
-                            .left(pane.sub_branch_x)
-                            .top(-pane.border)
-                            .bottom(relative(0.5))
-                            .w(pane.sub_branch_w)
-                            .border_l(pane.border)
-                            .border_b(pane.border)
-                            .border_color(pane.edge)
-                            .rounded_bl(pane.sub_branch_r),
-                    )
-                })
-                .child(row)
+            // A sub row stands in the line SettingsRowBranch of the spec, which draws its branch and its start; the box draws the rule
+            // between two lines.
+            let line = div().flex().flex_col().w_full().when(index > 0, |line| {
+                line.border_t(pane.border).border_color(pane.rule)
+            });
+            if sub {
+                line.child(SettingsRowBranch::new(pane.parts).child(row))
+            } else {
+                line.px(pane.row_pad_x).py(pane.row_pad_y).child(row)
+            }
         })
         .collect();
     // The box of the rows is ControlsBox of the spec, a group named after the section.
@@ -496,7 +470,7 @@ pub fn section(
             .children(rows)
             .into_any_element()
     });
-    group(binder, pane, title, description, boxed, after, last)
+    group(binder, pane, key, title, description, boxed, after)
 }
 
 /// list_section draws a section whose box holds list, such as the side list of a sidebar group, with no padding of a row around it:
@@ -509,7 +483,6 @@ pub fn list_section(
     description: &str,
     list: impl IntoElement,
     after: impl IntoIterator<Item = impl IntoElement>,
-    last: bool,
 ) -> impl IntoElement {
     let boxed = div()
         .flex()
@@ -522,37 +495,38 @@ pub fn list_section(
         .overflow_hidden()
         .child(list)
         .into_any_element();
-    group(binder, pane, title, description, Some(boxed), after, last)
+    group(binder, pane, title, title, description, Some(boxed), after)
 }
 
 /// group draws the title and the description of a section, its box when it has one, and the parts under the box.
 fn group(
     binder: &Rc<Binder>,
     pane: &SettingsPane,
+    key: &str,
     title: &str,
     description: &str,
     boxed: Option<AnyElement>,
     after: impl IntoIterator<Item = impl IntoElement>,
-    last: bool,
-) -> gpui_kit::Div {
-    div()
-        .flex()
-        .flex_col()
-        .w_full()
-        .line_height(relative(pane.line_height))
-        .when(!last, |column| column.mb(pane.section_gap))
-        .when(!title.is_empty(), |column| {
-            column.child(
-                controls::ControlsSectionTitle::new(shown(title), pane.parts)
-                    .named(binder, "core.settings-tab.section-title"),
-            )
-        })
-        .when(!description.is_empty(), |column| {
-            column.child(controls::ControlsSectionDescription::new(
-                shown(description),
-                pane.parts,
-            ))
-        })
+) -> SettingsSection {
+    // The section is SettingsSection of the spec, a group named after its title and keyed by the section, so two sections of no
+    // title are two elements.
+    let mut parts: Vec<AnyElement> = Vec::new();
+    if !title.is_empty() {
+        parts.push(
+            controls::ControlsSectionTitle::new(shown(title), pane.parts)
+                .named(binder, "core.settings-tab.section-title")
+                .into_any_element(),
+        );
+    }
+    if !description.is_empty() {
+        parts.push(
+            controls::ControlsSectionDescription::new(shown(description), pane.parts)
+                .into_any_element(),
+        );
+    }
+    SettingsSection::new(shown(title), pane.parts)
+        .keyed(format!("group:{key}"))
+        .children(parts)
         .children(boxed)
         .children(after)
 }
@@ -3034,6 +3008,7 @@ fn move_buttons(
             "core.settings-tab.order",
             format!("{label} {title}"),
             format!("{key}:{direction}"),
+            "",
             Some(icon.into()),
             true,
             press.is_none(),
@@ -3118,69 +3093,36 @@ pub fn order(
     key: impl Into<SharedString>,
     rows: Vec<OrderItem>,
 ) -> impl IntoElement {
-    let d = chrome();
-    let p = look.palette;
     let key: SharedString = key.into();
+    let list_key = key.clone();
+    // The box is settingsOrderList of the spec and each row settingsOrderRow (F1987-31.03).
     let rows = rows.into_iter().enumerate().map(|(index, row)| {
         let key = SharedString::from(format!("{key}:{index}"));
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .w_full()
-            .h(d.length("set-order-row-h"))
-            .flex_shrink_0()
-            .gap(d.length("u-4"))
-            .pl(d.length("set-order-pad-start"))
-            .pr(d.length("set-order-pad-end"))
-            .when(index > 0, |line| line.border_t(p.bw).border_color(p.rule))
-            .child(special_text(
-                div()
-                    .w(d.length("set-order-n"))
-                    .flex_shrink_0()
-                    .stack_font(&mono_font()),
-                SharedString::from((index + 1).to_string()),
-                d.length("set-text-xs"),
-                p.muted,
-            ))
-            .child(
-                div()
-                    .flex()
-                    .flex_row()
-                    .items_center()
-                    .flex_grow(1.)
-                    .flex_basis(px(0.))
-                    .min_w(px(0.))
-                    .gap(d.length("u-2"))
-                    .child(special_text(
-                        div().flex_grow(1.),
-                        row.label.clone(),
-                        d.length("set-text"),
-                        p.fg,
-                    ))
-                    .when_some(row.note, |line, note| {
-                        line.child(special_text(
-                            div().flex_shrink_0(),
-                            note,
-                            look.text("text-caption-at-base"),
-                            p.muted,
-                        ))
-                    })
-                    .children(row.marks),
-            )
-            .child(move_buttons(
-                binder, look, &key, &row.label, row.up, row.down,
-            ))
+        let mut line = SettingsOrderRow::new(
+            binder,
+            "core.settings-tab.order-row",
+            key.clone(),
+            SharedString::from((index + 1).to_string()),
+            row.label.clone(),
+            look.unframed(),
+        );
+        if let Some(note) = row.note {
+            line = line.marks(special_text(
+                div().flex_shrink_0(),
+                note,
+                look.text("text-caption-at-base"),
+                look.palette.muted,
+            ));
+        }
+        for mark in row.marks {
+            line = line.marks(mark);
+        }
+        line.moves(move_buttons(
+            binder, look, &key, &row.label, row.up, row.down,
+        ))
     });
-    div()
-        .flex()
-        .flex_col()
-        .w_full()
-        .border(p.bw)
-        .border_color(p.line2)
-        .rounded(d.length("set-r"))
-        .bg(p.card)
-        .overflow_hidden()
+    SettingsOrderList::new("순서", look.unframed())
+        .keyed(list_key)
         .children(rows)
 }
 
@@ -3331,12 +3273,13 @@ pub fn side_list(
 
 /// order_row draws an Order card as one row of a list of rows, such as a search result: the card and the line under its box, such as
 /// the shortcut line, u-4 apart ([frame components](../../../docs/spec/settings.md#frame-components)).
-pub fn order_row(card: impl IntoElement, after: Option<impl IntoElement>) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_col()
-        .w_full()
-        .gap(chrome().length("u-4"))
+pub fn order_row(
+    look: &Look,
+    card: impl IntoElement,
+    after: Option<impl IntoElement>,
+) -> impl IntoElement {
+    // The block is settingsOrderBlock of the spec (F1987-31.03).
+    SettingsOrderBlock::new(look.unframed())
         .child(card)
         .children(after)
 }
@@ -3365,69 +3308,42 @@ pub fn status(
     label: impl Into<SharedString>,
     lines: Vec<StatusLine>,
 ) -> impl IntoElement {
-    let d = chrome();
-    let p = look.palette;
     let empty = lines.is_empty();
+    // Each row is settingsStatusRow of the spec: the badge column, the label over the path, its tooltip, and the action (F1987-31.01).
     let rows = lines.into_iter().enumerate().map(|(index, line)| {
-        let row = div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .w_full()
-            .gap(d.length("set-slider-gap"))
-            .py(d.length("set-status-pad-y"))
-            .px(d.length("set-input-pad"))
-            .bg(p.bg)
-            .child(
-                div()
-                    .flex()
-                    .flex_row()
-                    .w(d.length("set-status-badge-w"))
-                    .flex_shrink_0()
-                    .child(
-                        controls::Badge::new(line.state, line.tone, *look)
-                            .named(binder, "core.settings-tab.badge"),
-                    ),
-            )
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .flex_grow(1.)
-                    .flex_basis(px(0.))
-                    .min_w(px(0.))
-                    .child(special_text(
-                        div().font_weight(FontWeight(550.)),
-                        line.label,
-                        d.length("set-text"),
-                        p.fg,
-                    ))
-                    .child(special_text(
-                        div().stack_font(&mono_font()),
-                        line.path,
-                        d.length("set-text-xs"),
-                        p.muted,
-                    )),
-            )
-            .when_some(line.action, |row, (label, press)| {
-                row.child(
-                    controls::ControlsButton::new(
-                        binder,
-                        "core.settings-tab.button",
-                        label,
-                        SharedString::from(index.to_string()),
-                        None,
-                        false,
-                        false,
-                        false,
-                        "secondary",
-                        "sm",
-                        look.unframed(),
-                    )
-                    .on_press(press),
+        let key = SharedString::from(index.to_string());
+        let row = SettingsStatusRow::new(
+            binder,
+            "core.settings-tab.status-row",
+            key.clone(),
+            line.label,
+            line.path,
+            look.unframed(),
+        )
+        .badge(
+            controls::Badge::new(line.state, line.tone, *look)
+                .named(binder, "core.settings-tab.badge"),
+        );
+        match line.action {
+            Some((label, press)) => row.part(
+                controls::ControlsButton::new(
+                    binder,
+                    "core.settings-tab.button",
+                    label,
+                    key,
+                    "",
+                    None,
+                    false,
+                    false,
+                    false,
+                    "secondary",
+                    "sm",
+                    look.unframed(),
                 )
-            });
-        Bound::new(binder.clone(), "core.settings-tab.status-row", row).role("listitem")
+                .on_press(press),
+            ),
+            None => row,
+        }
     });
     div().w_full().when(!empty, |list| {
         list.child(SettingsStatusList::new(label, look.unframed()).children(rows))
@@ -3480,6 +3396,7 @@ pub fn setup_status_rows(
                 "core.settings-tab.setup-check",
                 "다시 확인",
                 "",
+                "",
                 Some("settings-refresh".into()),
                 false,
                 false,
@@ -3495,6 +3412,7 @@ pub fn setup_status_rows(
                 binder,
                 "core.settings-tab.setup-install-all",
                 "모두 설치",
+                "",
                 "",
                 None,
                 false,
@@ -3550,6 +3468,7 @@ pub fn setup_status_rows(
                 name,
                 label,
                 SharedString::from(index.to_string()),
+                "",
                 None,
                 false,
                 false,
@@ -3796,6 +3715,7 @@ fn set_card(binder: &Rc<Binder>, look: &Look, card: SetCard) -> impl IntoElement
                         "core.settings-tab.confirm-no",
                         "취소",
                         id.clone(),
+                        "",
                         None,
                         false,
                         false,
@@ -3812,6 +3732,7 @@ fn set_card(binder: &Rc<Binder>, look: &Look, card: SetCard) -> impl IntoElement
                         "core.settings-tab.confirm-yes",
                         "삭제",
                         id.clone(),
+                        "",
                         None,
                         false,
                         false,
@@ -3830,6 +3751,7 @@ fn set_card(binder: &Rc<Binder>, look: &Look, card: SetCard) -> impl IntoElement
                     "core.settings-tab.edit",
                     if card.editing { "완료" } else { "편집" },
                     id.clone(),
+                    "",
                     None,
                     false,
                     false,
@@ -3846,6 +3768,7 @@ fn set_card(binder: &Rc<Binder>, look: &Look, card: SetCard) -> impl IntoElement
                     "core.settings-tab.delete",
                     "삭제",
                     id.clone(),
+                    "",
                     None,
                     false,
                     false,
@@ -3916,6 +3839,7 @@ pub fn set_list(
                     binder,
                     "core.settings-tab.create",
                     "새 세트",
+                    "",
                     "",
                     Some("settings-plus".into()),
                     false,
@@ -4171,6 +4095,7 @@ pub fn set_editor(binder: &Rc<Binder>, look: &Look, editor: SetEditor) -> impl I
                         "core.settings-tab.edit",
                         "완료",
                         format!("done:{id}"),
+                        "",
                         None,
                         false,
                         false,
@@ -4439,6 +4364,7 @@ fn plugin_action(
             element,
             label,
             key,
+            "",
             icon.map(|icon| SharedString::from(icon.to_string())),
             false,
             busy,
@@ -4490,6 +4416,7 @@ fn plugin_action(
             "core.settings-tab.plugin",
             format!("{name} 정보와 설정"),
             format!("plugin:{key}"),
+            "",
             Some("settings-right".into()),
             true,
             busy,
@@ -4790,6 +4717,7 @@ pub fn plugin_tool(binder: &Rc<Binder>, look: &Look, tool: PluginTool) -> impl I
                     "core.settings-tab.plugins.update-all",
                     format!("모두 업데이트 ({count})"),
                     "",
+                    "",
                     None,
                     false,
                     busy,
@@ -4832,6 +4760,7 @@ pub fn browse_card(
                     "core.settings-tab.nav",
                     "찾아보기",
                     "browse",
+                    "",
                     Some("search".into()),
                     false,
                     false,
@@ -5241,6 +5170,7 @@ pub fn browse_more(binder: &Rc<Binder>, look: &Look, next: usize, more: Press) -
         "core.settings-tab.browse-more",
         format!("{next}개 더 보기"),
         "",
+        "",
         None,
         false,
         false,
@@ -5355,6 +5285,7 @@ fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoE
             name,
             label.to_string(),
             id.clone(),
+            "",
             None,
             false,
             false,
@@ -5455,6 +5386,7 @@ fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoE
                         "core.settings-tab.account-remove",
                         format!("{id} 계정 제거"),
                         id.clone(),
+                        "",
                         Some("settings-close".into()),
                         true,
                         false,
@@ -5514,6 +5446,7 @@ pub fn account_new(
         binder,
         "core.settings-tab.account-add",
         "추가",
+        "",
         "",
         Some("settings-plus".into()),
         false,
@@ -6443,6 +6376,376 @@ impl RenderOnce for SettingsStatusList {
 }
 
 // generated:end settingsStatusList
+// generated:begin settingsStatusRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsStatusRow is one row of a Status (.integ-row): the badge column set-status-badge-w wide, the label over the path in the mono
+/// font, which take the rest of the line, and the action, the parts of the caller, at its end, on the background color; the path is the
+/// tooltip of the row: a row in bg, recorded as the element of its name keyed by its item with the role listitem and the label title. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct SettingsStatusRow {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
+    title: SharedString,
+    path: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    badge: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsStatusRow {
+    /// new returns one row of a Status (.integ-row): the badge column set-status-badge-w wide, the label over the path in the mono font, which take the rest of the line, and the action, the parts of the caller, at its end, on the background color; the path is the tooltip of the row of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        title: impl Into<SharedString>,
+        path: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            title: title.into(),
+            path: path.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+            badge: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// badge adds part as the next part of the badge of the row.
+    pub fn badge(mut self, part: impl IntoElement) -> Self {
+        self.badge.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsStatusRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsStatusRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let row = crate::components::accessible(div().id(id), "listitem", self.title.clone())
+            .flex()
+            .items_center()
+            .gap(self.look.length("set-slider-gap"))
+            .pt(self.look.length("set-status-pad-y"))
+            .pr(self.look.length("set-input-pad"))
+            .pb(self.look.length("set-status-pad-y"))
+            .pl(self.look.length("set-input-pad"))
+            .w_full()
+            .bg(p.bg)
+            .when(!self.path.is_empty(), |row| {
+                row.tipped(self.path.clone(), self.look.look())
+            })
+            .child(
+                div()
+                    .flex()
+                    .w(self.look.length("set-status-badge-w"))
+                    .flex_none()
+                    .children(self.badge),
+            )
+            .child(
+                div()
+                    .flex()
+                    .min_w_0()
+                    .flex_col()
+                    .flex_grow(1.)
+                    .flex_basis(gpui_kit::px(0.))
+                    .min_w_0()
+                    .min_h_0()
+                    .child(
+                        div()
+                            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+                            .min_w_0()
+                            .overflow_hidden()
+                            .whitespace_nowrap()
+                            .text_ellipsis()
+                            .text_size(declarations().length("set-text"))
+                            .font_weight(FontWeight(declarations().number("set-row-name-weight")))
+                            .text_color(self.look.palette.fg)
+                            .child(self.title.clone()),
+                    )
+                    .child(
+                        div()
+                            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+                            .min_w_0()
+                            .overflow_hidden()
+                            .whitespace_nowrap()
+                            .text_ellipsis()
+                            .text_size(declarations().length("set-text-xs"))
+                            .text_color(self.look.palette.muted)
+                            .child(self.path.clone()),
+                    ),
+            )
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .item(self.item.clone())
+            .role("listitem")
+            .text(self.title)
+    }
+}
+
+// generated:end settingsStatusRow
+// generated:begin settingsOrderRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsOrderRow is one row of an Order (.c-order-row): its number in the mono font, its label that fills the row with its marks, its
+/// buttons up and down side by side, and the further controls of the caller, u-4 apart: a row, recorded as the element of its name keyed by
+/// its item with the role listitem and the label label. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsOrderRow {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
+    number: SharedString,
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    marks: Vec<gpui_kit::AnyElement>,
+    moves: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsOrderRow {
+    /// new returns one row of an Order (.c-order-row): its number in the mono font, its label that fills the row with its marks, its buttons up and down side by side, and the further controls of the caller, u-4 apart of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        number: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            number: number.into(),
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+            marks: Vec::new(),
+            moves: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// marks adds part as the next part of the marks of the row.
+    pub fn marks(mut self, part: impl IntoElement) -> Self {
+        self.marks.push(part.into_any_element());
+        self
+    }
+
+    /// moves adds part as the next part of the moves of the row.
+    pub fn moves(mut self, part: impl IntoElement) -> Self {
+        self.moves.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsOrderRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsOrderRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let row = crate::components::accessible(div().id(id), "listitem", self.label.clone())
+            .flex()
+            .items_center()
+            .flex_none()
+            .h(self.look.length("set-order-row-h"))
+            .gap(self.look.step("u-4"))
+            .pr(self.look.length("set-order-pad-end"))
+            .pl(self.look.length("set-order-pad-start"))
+            .w_full()
+            .child(
+                div()
+                    .flex()
+                    .w(self.look.length("set-order-n"))
+                    .flex_none()
+                    .child(
+                        div()
+                            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+                            .flex_none()
+                            .whitespace_nowrap()
+                            .text_size(declarations().length("set-text-xs"))
+                            .text_color(self.look.palette.muted)
+                            .child(self.number.clone()),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .min_w_0()
+                    .flex_grow(1.)
+                    .flex_basis(gpui_kit::px(0.))
+                    .min_w_0()
+                    .min_h_0()
+                    .items_center()
+                    .gap(self.look.step("u-2"))
+                    .child(
+                        div()
+                            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+                            .min_w_0()
+                            .overflow_hidden()
+                            .whitespace_nowrap()
+                            .text_ellipsis()
+                            .text_size(declarations().length("set-text"))
+                            .text_color(self.look.palette.fg)
+                            .child(self.label.clone()),
+                    )
+                    .children(self.marks),
+            )
+            .child(div().flex().flex_none().children(self.moves))
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .item(self.item.clone())
+            .role("listitem")
+            .text(self.label)
+    }
+}
+
+// generated:end settingsOrderRow
+// generated:begin settingsOrderList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsOrderList is the box of the rows of an Order (.c-order): its rows one under the other in the edge border and the set-r corner on
+/// the background color, the rule line between two: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsOrderList {
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    key: Option<SharedString>,
+}
+
+impl SettingsOrderList {
+    /// new returns the box of the rows of an Order (.c-order): its rows one under the other in the edge border and the set-r corner on the background color, the rule line between two.
+    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+            key: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// keyed keys the row by key in place of its label, so two rows of one label are two elements.
+    pub fn keyed(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+}
+
+impl ParentElement for SettingsOrderList {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsOrderList {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        // default: a row without its own key is keyed by its label, unique in its group.
+        let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
+        crate::components::accessible(div().id(id), "list", self.label.clone())
+            .flex()
+            .flex_col()
+            .relative()
+            .overflow_hidden()
+            .w_full()
+            .bg(p.bg)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.edge)
+            .rounded(self.look.length("set-r"))
+            .children(self.children.into_iter().enumerate().map(|(at, child)| {
+                div()
+                    .flex()
+                    .flex_col()
+                    .when(at > 0, |cell| cell.border_t(p.bw).border_color(p.rule))
+                    .child(child)
+            }))
+    }
+}
+
+// generated:end settingsOrderList
+// generated:begin settingsOrderBlock by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsOrderBlock is the block of an Order (.set-order-block): the box of the rows over the line under it, such as the shortcut line,
+/// u-4 apart: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsOrderBlock {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsOrderBlock {
+    /// new returns the block of an Order (.set-order-block): the box of the rows over the line under it, such as the shortcut line, u-4 apart.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsOrderBlock {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsOrderBlock {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .gap(self.look.step("u-4"))
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsOrderBlock
 // generated:begin settingsFold by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsFold is the head of a folding section (.set-fold): the chevron that turns down while the box shows, the title on one line, and
@@ -6610,6 +6913,157 @@ impl RenderOnce for SettingsFold {
 }
 
 // generated:end settingsFold
+
+// generated:begin settingsSection by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSection is a section of a settings page (.c-grp): the title or the fold head, the description, the parts before the box, the box
+/// of its rows and the parts after it, set-grp-gap above the next section; a group named after its title: a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct SettingsSection {
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    key: Option<SharedString>,
+}
+
+impl SettingsSection {
+    /// new returns a section of a settings page (.c-grp): the title or the fold head, the description, the parts before the box, the box of its rows and the parts after it, set-grp-gap above the next section; a group named after its title.
+    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+            key: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// keyed keys the row by key in place of its label, so two rows of one label are two elements.
+    pub fn keyed(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+}
+
+impl ParentElement for SettingsSection {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsSection {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        // default: a row without its own key is keyed by its label, unique in its group.
+        let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
+        crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .flex_col()
+            .mb(self.look.length("set-grp-gap"))
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsSection
+
+// generated:begin settingsFoldTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsFoldTitle is the title heading of a folding section, which holds its fold head across the section from its start
+/// (.set-group__name--fold): a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsFoldTitle {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsFoldTitle {
+    /// new returns the title heading of a folding section, which holds its fold head across the section from its start (.set-group__name--fold).
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsFoldTitle {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsFoldTitle {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .pb(self.look.length("set-grp-t-gap"))
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsFoldTitle
+
+// generated:begin settingsFoldBox by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsFoldBox is the holder of the box of a folding section, which shows while the section is open and takes no place while it is
+/// folded (.set-group[data-folded="true"] > .set-box): a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsFoldBox {
+    open: bool,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsFoldBox {
+    /// new returns the holder of the box of a folding section, which shows while the section is open and takes no place while it is folded (.set-group[data-folded="true"] > .set-box).
+    pub fn new(open: bool, _look: FrameLook) -> Self {
+        Self {
+            open,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsFoldBox {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsFoldBox {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .w_full()
+            .when(!(self.open), |row| row.hidden())
+            .children(self.children)
+    }
+}
+
+// generated:end settingsFoldBox
 // generated:begin settingsPageHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsPageHead is the page head: title block (back link, title, description) and the side block (scope control or badge, folder
@@ -6710,3 +7164,67 @@ impl RenderOnce for SettingsBrowseColumn {
 }
 
 // generated:end settingsBrowseColumn
+
+// generated:begin settingsRowBranch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsRowBranch is the line of a sub row in the box of its section (.c-row.sub): it starts set-row-sub-pad inside the box, and a
+/// branch line in edge runs from the line above the row down to its middle and turns toward the row: a row of no element name. Its children
+/// are its items.
+#[derive(IntoElement)]
+pub struct SettingsRowBranch {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsRowBranch {
+    /// new returns the line of a sub row in the box of its section (.c-row.sub): it starts set-row-sub-pad inside the box, and a branch line in edge runs from the line above the row down to its middle and turns toward the row.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsRowBranch {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsRowBranch {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .flex()
+            .flex_col()
+            .pt(self.look.length("set-row-pad-y"))
+            .pr(self.look.length("set-row-pad-x"))
+            .pb(self.look.length("set-row-pad-y"))
+            .pl(self.look.length("set-row-sub-pad"))
+            .w_full()
+            .relative()
+            .child(
+                div()
+                    .absolute()
+                    .left(self.look.length("set-row-sub-branch-x"))
+                    .top(-self.look.palette.bw)
+                    .bottom(gpui_kit::relative(0.5))
+                    .w(self.look.length("set-row-sub-branch-w"))
+                    .border_l(self.look.palette.bw)
+                    .border_b(self.look.palette.bw)
+                    .border_color(p.edge)
+                    .rounded_bl(self.look.length("set-row-sub-branch-r")),
+            )
+            .children(self.children)
+    }
+}
+
+// generated:end settingsRowBranch

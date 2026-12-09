@@ -1656,6 +1656,14 @@
           "kind": "item"
         },
         {
+          "name": "tip",
+          "kind": "text",
+          "optional": true,
+          "into": [
+            "title"
+          ]
+        },
+        {
           "name": "icon",
           "kind": "icon",
           "optional": true
