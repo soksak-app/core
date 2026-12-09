@@ -1189,18 +1189,23 @@ pub(crate) fn editor_style(look: &Look) -> InputEditorStyle {
 pub(crate) type Slot<T> = Rc<RefCell<Option<Change<T>>>>;
 
 /// FieldEvents is the subscription of a field component to the events of its input, kept in the element state of the field, with
-/// the handlers of the last frame that drew it. sent holds the text that the field last sent or showed as its value.
+/// the handlers of the last frame that drew it. sent holds the text that the field last sent or showed as its value, and limit the
+/// most characters that the field holds, or none.
 pub(crate) struct FieldEvents {
     submit: Slot<SharedString>,
     pub(crate) change: Slot<SharedString>,
     pub(crate) sent: Rc<RefCell<SharedString>>,
+    pub(crate) limit: Rc<Cell<Option<usize>>>,
     _subscription: Subscription,
 }
 
 /// field_events returns the subscription of the field id to the events of state: a change of the text runs the change handler with
 /// the text, and Enter and the loss of the focus run the submit handler with the text when it differs from the text that the field
 /// last sent or showed. The input also reports a change for a key that leaves the text as it was, such as Enter, so the field
-/// compares the text and counts no event.
+/// compares the text and counts no event. A field with a limit holds that many characters, Unicode scalar values: at each event
+/// outside a composition a longer text keeps its first characters before a handler reads it. An input method composes without a
+/// change event and ends its composition with one, so a composed text is cut when the composition ends and never while it is
+/// composed ([controls](../../../docs/spec/settings.md#controls)).
 pub(crate) fn field_events(
     id: ElementId,
     state: &Entity<InputState>,
@@ -1212,10 +1217,19 @@ pub(crate) fn field_events(
         let submit: Slot<SharedString> = Rc::default();
         let change: Slot<SharedString> = Rc::default();
         let sent = Rc::new(RefCell::new(state.read(cx).value()));
+        let limit: Rc<Cell<Option<usize>>> = Rc::default();
         let subscription = cx.subscribe_in(&state, window, {
-            let (submit, change, sent) = (submit.clone(), change.clone(), sent.clone());
+            let (submit, change, sent, limit) =
+                (submit.clone(), change.clone(), sent.clone(), limit.clone());
             move |_, state, event: &InputEvent, window, cx| {
-                let text = state.read(cx).value();
+                let mut text = state.read(cx).value();
+                if let Some(most) = limit.get()
+                    && !state.read(cx).is_composing()
+                    && text.chars().count() > most
+                {
+                    text = text.chars().take(most).collect::<String>().into();
+                    state.update(cx, |state, cx| state.set_value(text.clone(), window, cx));
+                }
                 let handler = match event {
                     InputEvent::PressEnter { .. } | InputEvent::Blur => {
                         if *sent.borrow() == text {
@@ -1237,6 +1251,7 @@ pub(crate) fn field_events(
             submit,
             change,
             sent,
+            limit,
             _subscription: subscription,
         }
     })
@@ -1303,6 +1318,7 @@ pub struct Text {
     disabled: bool,
     value: Option<SharedString>,
     placeholder: Option<SharedString>,
+    max_length: Option<usize>,
     validate: Option<Validate>,
     submit: Option<Change<SharedString>>,
     change: Option<Change<SharedString>>,
@@ -1331,10 +1347,18 @@ impl Text {
             disabled: false,
             value: None,
             placeholder: None,
+            max_length: None,
             validate: None,
             submit: None,
             change: None,
         }
+    }
+
+    /// max_length sets the most characters, Unicode scalar values, that the field holds; a composed text is cut when its composition
+    /// ends ([controls](../../../docs/spec/settings.md#controls)).
+    pub fn max_length(mut self, most: usize) -> Self {
+        self.max_length = Some(most);
+        self
     }
 
     /// validate sets the function that gives the message of a typed text that the field does not submit.
@@ -1415,6 +1439,7 @@ impl RenderOnce for Text {
         });
         let events = field_events(element_id(&self.name, &self.key), &self.state, window, cx);
         *events.read(cx).submit.borrow_mut() = submit.clone();
+        events.read(cx).limit.set(self.max_length);
         // A field with a validate function draws its message again at each change of its text.
         let changed = self.change.clone().filter(|_| !self.disabled);
         *events.read(cx).change.borrow_mut() = match (self.validate.is_some(), changed) {

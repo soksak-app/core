@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2070: A Text field of the settings with `maxLength` holds that many characters, Unicode scalar values, on mygo and gpuikit as on the page: a longer typed or pasted text keeps its first characters, and a text that an input method composes is cut when the composition ends.
 - F2068: The gpuikit workbench serves `core.url.open`: `sok open` and the link of a view open a web address in the web plugin of the window, as a modal or a tab that the target chooses, with the address and target rules and the refusals of page and mygo; a modal that a surface opens names that surface as its opener, as on page and mygo.
 - F2063: The `length` of the shown file in the status `core.debug` counts the characters of its text, Unicode scalar values, on the page, mygo and gpuikit, which counted UTF-16 units.
 - F2063: A Text field of the settings and of the view component kit holds its `maxLength` in characters, Unicode scalar values, instead of the UTF-16 count of the maxlength attribute, and cuts a text that an input method composes only when the composition ends, so a Hangul syllable is not broken.

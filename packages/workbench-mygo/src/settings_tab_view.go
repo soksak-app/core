@@ -155,8 +155,8 @@ type SettingsControl struct {
 	step       float64           // the change of a stepper by one of its buttons, and the step a slider snaps to (docs/spec/settings.md#controls)
 	unit       string
 	theme      *CatalogTheme // the theme of a swatch
-	maxLength  int
-	searchable bool // a field that runs its command for each change, as the plugin search does
+	maxLength  int           // the most characters of a text field, Unicode scalar values, none when 0 (docs/spec/settings.md#controls)
+	searchable bool          // a field that runs its command for each change, as the plugin search does
 	// draft is the key of the text of a plugin Search in settingsTab.drafts, empty for the search of the menu (docs/spec/settings.md#declarations).
 	draft    string
 	tone     string      // the tone of a badge: ok, acc, warn, err or neutral (docs/spec/settings.md#controls)

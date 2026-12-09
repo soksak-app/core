@@ -22,6 +22,9 @@ pub const ACCOUNT_COMMANDS: [&str; 5] = [
     "core.accounts.logout",
 ];
 
+/// ID_MAX is the most characters of an account identifier, ASCII characters of the form `^[a-z0-9_-]{1,40}$`.
+pub const ID_MAX: usize = 40;
+
 /// ID_FORM is the line that an identifier outside the form `^[a-z0-9_-]{1,40}$` shows.
 pub const ID_FORM: &str = "소문자, 숫자, _ - 만 쓸 수 있다.";
 
@@ -466,7 +469,7 @@ impl Model {
 
 /// is_account_id returns whether id has the form `^[a-z0-9_-]{1,40}$` of an account identifier.
 pub fn is_account_id(id: &str) -> bool {
-    (1..=40).contains(&id.len())
+    (1..=ID_MAX).contains(&id.len())
         && id
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')

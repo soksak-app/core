@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -1643,6 +1644,12 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 			field = field.Password()
 		}
 		if field.Changed() {
+			// A field of a maxLength holds that many characters, Unicode scalar values: its value holds no text that an input method
+			// composes, which the composition commits when it ends, so the cut never splits a composed syllable
+			// (docs/spec/settings.md#controls).
+			if control.maxLength > 0 && !field.Composing() {
+				value = cutAtLength(value, control.maxLength)
+			}
 			w.drafts[key] = value
 			drafted = true
 		}
@@ -1959,4 +1966,13 @@ func (s *Shell) badgeColor(tone string) ui.Color {
 		return s.palette.No
 	}
 	return s.palette.Fg2
+}
+
+// cutAtLength returns the first most characters of text, Unicode scalar values (docs/spec/text-limits.md#unit), or text when it has
+// no more.
+func cutAtLength(text string, most int) string {
+	if utf8.RuneCountInString(text) <= most {
+		return text
+	}
+	return string([]rune(text)[:most])
 }

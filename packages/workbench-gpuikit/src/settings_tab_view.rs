@@ -9,7 +9,7 @@ use gpui_kit::{IntoElement, SharedString};
 use serde_json::{Value, json};
 
 use crate::{
-    accounts::is_account_id,
+    accounts::{ID_MAX, is_account_id},
     binder::Press,
     components::Palette,
     components_controls::{
@@ -711,6 +711,10 @@ fn item_row(
                 ));
             if let Some(placeholder) = item["placeholder"].as_str() {
                 text = text.placeholder(placeholder.to_string());
+            }
+            // A Text of a maxLength holds that many characters ([controls](../../../docs/spec/settings.md#controls)).
+            if let Some(most) = item["maxLength"].as_u64() {
+                text = text.max_length(usize::try_from(most).unwrap_or(usize::MAX));
             }
             if item["kind"] == "address" {
                 text = text.validate(|typed: &str| {
@@ -1432,6 +1436,8 @@ fn account_lists(
             )
             .key(plugin.clone())
             .mono()
+            // The field holds the most characters of an identifier, as the page holds it.
+            .max_length(ID_MAX)
             .placeholder("새 계정 식별자")
             .on_change(typed.clone())
             .on_submit(typed);
