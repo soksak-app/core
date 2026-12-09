@@ -4143,7 +4143,8 @@ function goRow(component) {
   const track = (value) => (value === "fr" ? "ui.Fr(1)" : value === "auto" ? "ui.FitContent()" : `ui.Fixed(${length(value)})`);
   if (look.columns !== undefined) chain += `.ColumnTracks(${look.columns.map(track).join(", ")})`;
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
-  // A row of no size parameter takes the height of its chrome metric, as the line of a toast is toast-line-h high (F1987-7.50).
+  // A row of no size parameter takes the height of its chrome metric, as the page does and as the line of a toast is toast-line-h
+  // high (F1987-6.50, F1987-7.50).
   else if (typeof look.height === "string") chain += `.Height(${length(look.height)})`;
   // A fixed row does not shrink (flex:0 0 auto of the page); a ui.Row shrinks by 1 unless it is told otherwise.
   if (look.fixed === true) chain += ".Shrink(0)";
@@ -4154,8 +4155,6 @@ function goRow(component) {
   // A row of the height of its padding has the height that its method gives a layout (F1987-6.46).
   const padded = paddedHeight(look);
   if (padded !== undefined) chain += `.Height(s.${component.name}Height())`;
-  // A row of a chrome metric height draws it, as the page does, unless the caller gives its size (F1987-6.50).
-  if (typeof look.height === "string" && paramsOf(component, "size").length === 0) chain += `.Height(${length(look.height)})`;
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
   if (look.align === "start") chain += ".AlignItems(ui.Start)";
   if (look.align === "end") chain += ".AlignItems(ui.End)";
@@ -5974,7 +5973,8 @@ function rustRow(component) {
   if (look.clip === true) calls.push(".relative()", ".overflow_hidden()");
   if (look.wrap === true) calls.push(".flex_wrap()");
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
-  // A row of no size parameter takes the height of its chrome metric, as the line of a toast is toast-line-h high (F1987-7.50).
+  // A row of no size parameter takes the height of its chrome metric, as the page does and as the line of a toast is toast-line-h
+  // high (F1987-6.50, F1987-7.50).
   else if (typeof look.height === "string") calls.push(`.h(${rowLength(look.height)})`);
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
   if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
@@ -7071,6 +7071,8 @@ export function goSpecArg(component, name, type) {
   if (type === "*string") return `specNow(n, ${prop})`;
   if (type === "*float64") return `specFraction(n, ${prop})`;
   if (type === "float32" && (name === "width" || name === "height")) return `specAxis(n, "size", ${name === "width" ? 0 : 1})`;
+  // A number of the spec (the time of a countdown) reads as a length does, 0 when the node gives none.
+  if (type === "float64") return `float64(specLength(n, ${prop}, 0))`;
   if (type === "float32") return `specLength(n, ${prop}, ${specLengthDefault(component, name, "mygo")})`;
   if (type === "ui.Color") return `specColor(s, n, ${prop}, ${specColorDefault(component, name)})`;
   if (type === "func(value string) map[string]any") return "specSelect(n)";
@@ -7121,6 +7123,8 @@ export function rustSpecArg(component, name, type) {
   if (type === "u32" && specParam(component, rustCamel(name))?.kind === "depth") return `spec_depth(n, ${prop})`;
   if (type === "Option<f32>") return `spec_fraction(n, ${prop})`;
   if (type === "(Pixels, Pixels)") return `spec_size(n, ${prop})`;
+  // A number of the spec (the time of a countdown) reads as a length does, 0 when the node gives none.
+  if (type === "f32") return `f32::from(spec_length(n, ${prop}, px(0.)))`;
   if (type === "Pixels") return `spec_length(n, ${prop}, ${specLengthDefault(component, rustCamel(name), "gpuikit")})`;
   if (type === "Rgba") return `spec_color(&look, n, ${prop}, ${specColorDefault(component, rustCamel(name))})`;
   throw new Error(`${component.name}: the gpuikit parameter ${name} of type ${type} has no reading from a spec node`);
@@ -7128,7 +7132,8 @@ export function rustSpecArg(component, name, type) {
 
 /** The Rust builder call of component for its method method that takes the parameter name of type type, or null for one it skips. */
 function rustSpecBuilder(component, method, name, type) {
-  if (method === "part") return null;
+  // A builder of an element (part, the count of a bell) takes a child that a spec node gives as its children, not as a prop.
+  if (method === "part" || type === "impl IntoElement") return null;
   if (method === "named") return { call: ".named(&binder, n.expose.clone())" };
   if (method === "on_press") return { call: `.on_press(spec_press(&press, n, ${JSON.stringify(specEvent(component))}))` };
   if (method === "on_choose") return { call: ".on_choose(spec_choose(&press, n))" };
@@ -7167,7 +7172,9 @@ function rustSpecCall(component) {
   return `{ let part = ${made}; ${optional.join(" ")} part${calls.join("")}.into_any_element() }`;
 }
 
-const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null;
+// A stack places the items of the window over every card, with a scroll that the shell keeps, so a spec surface draws no stack.
+const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
+  && component.parts.kind !== "stack";
 
 /** The two files of the drawers of the spec kinds for components: path → text. */
 export function specKindFiles(components) {

@@ -10,6 +10,12 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["cardHeadDot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.cardHeadDot(c)
 	}
+	kinds["cardStatusText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.cardStatusText(c, specText(n, "text"), specColor(s, n, "color", "fg"))
+	}
+	kinds["cardButton"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.cardButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), n.Item, specText(n, "title"), specText(n, "accessible"), specParams(n, "press"), specFlag(n, "disabled"), specFlag(n, "fill"))
+	}
 	kinds["controlsLink"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsLink(c, n.Expose, specText(n, "text"), specText(n, "url"))
 	}
@@ -25,11 +31,77 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["controlsSelect"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsSelect(c, n.Expose, specName(n, "option"), specName(n, "current"), specText(n, "label"), n.Item, specChoices(n, "options"), specNow(n, "now"), specFlag(n, "disabled"), specCommand(n, "press"), specSelect(n))
 	}
+	kinds["controlsSectionTitle"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsSectionTitle(c, n.Expose, specText(n, "text"))
+	}
+	kinds["controlsSectionDescription"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsSectionDescription(c, specText(n, "text"))
+	}
 	kinds["debugCaption"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugCaption(c, specText(n, "text"))
 	}
 	kinds["debugNote"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugNote(c, n.Expose, specText(n, "text"))
+	}
+	kinds["debugPath"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugPath(c, specText(n, "text"))
+	}
+	kinds["debugTitle"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugTitle(c, specText(n, "text"))
+	}
+	kinds["homeList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeList(c, n.Expose, specText(n, "label"), children)
+	}
+	kinds["homeGroupTitle"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeGroupTitle(c, specText(n, "text"))
+	}
+	kinds["homeEntry"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeEntry(c, children)
+	}
+	kinds["homeEntryHint"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeEntryHint(c, specText(n, "text"))
+	}
+	kinds["homeEntryValue"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeEntryValue(c, specText(n, "text"))
+	}
+	kinds["homeNoResults"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeNoResults(c, n.Expose, specText(n, "text"))
+	}
+	kinds["homeCloneProgress"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeCloneProgress(c, n.Expose, specText(n, "text"))
+	}
+	kinds["homeRowPath"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeRowPath(c, n.Expose, specText(n, "text"))
+	}
+	kinds["homeRowMissing"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeRowMissing(c, n.Expose, specText(n, "text"))
+	}
+	kinds["homeRowMeta"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeRowMeta(c, children)
+	}
+	kinds["homeRowMetaLine"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeRowMetaLine(c, specText(n, "text"))
+	}
+	kinds["homeRowActions"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeRowActions(c, children, specFlag(n, "selected"), specFlag(n, "pinned"), specFlag(n, "hovered"))
+	}
+	kinds["homeRowPin"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeRowPin(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), n.Item, specParams(n, "press"), specFlag(n, "pressed"))
+	}
+	kinds["homeRowRemove"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeRowRemove(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), n.Item, specParams(n, "press"))
+	}
+	kinds["homeFoot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeFoot(c, children)
+	}
+	kinds["homeFootKey"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeFootKey(c, children)
+	}
+	kinds["homeFootCap"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeFootCap(c, specText(n, "text"))
+	}
+	kinds["homeFootLabel"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeFootLabel(c, specText(n, "text"))
 	}
 	kinds["chromeBrand"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.chromeBrand(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), specParams(n, "press"))
@@ -45,6 +117,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["chromeToolSeparator"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.chromeToolSeparator(c)
+	}
+	kinds["chromeBell"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.chromeBell(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), specParams(n, "press"), specFlag(n, "pressed"), children)
 	}
 	kinds["chromeBellCount"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.chromeBellCount(c, specTextOr(n, "tone", "focus"), specText(n, "text"))
@@ -112,6 +187,30 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsMenuDot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsMenuDot(c, n.Expose, specText(n, "label"), n.Item)
 	}
+	kinds["settingsSectionNote"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSectionNote(c, specText(n, "text"))
+	}
+	kinds["sidebarHeadOrder"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarHeadOrder(c, specText(n, "text"))
+	}
+	kinds["sidebarHeadTitle"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarHeadTitle(c, specText(n, "text"))
+	}
+	kinds["sidebarHeadLayout"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarHeadLayout(c, n.Expose, specText(n, "text"))
+	}
+	kinds["sidebarNoSet"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarNoSet(c, specText(n, "text"))
+	}
+	kinds["sidebarSectionHeader"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarSectionHeader(c, n.Expose, specText(n, "label"), n.Item, children)
+	}
+	kinds["sidebarSectionName"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarSectionName(c, n.Expose, specText(n, "text"), n.Item)
+	}
+	kinds["sidebarStatus"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarStatus(c, n.Expose, specText(n, "label"), n.Item, specLength(n, "topLine", s.palette.BorderWidth), children)
+	}
 	kinds["statusBar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.statusBar(c, n.Expose, specAxis(n, "size", 0), specAxis(n, "size", 1), specLength(n, "topLine", s.palette.BorderWidth), children)
 	}
@@ -126,6 +225,45 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["statusDot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.statusDot(c, specTextOr(n, "state", "edge"))
+	}
+	kinds["toastBox"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.toastBox(c, children)
+	}
+	kinds["toastLine"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.toastLine(c, children)
+	}
+	kinds["toastBody"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.toastBody(c, children)
+	}
+	kinds["toastActionRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.toastActionRow(c, children)
+	}
+	kinds["toastHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.toastHead(c, children)
+	}
+	kinds["toastMark"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.toastMark(c, specText(n, "icon"), specTextOr(n, "kind", "focus"), specFlag(n, "turning"))
+	}
+	kinds["toastTitle"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.toastTitle(c, specText(n, "text"), specColor(s, n, "color", "fg"))
+	}
+	kinds["toastText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.toastText(c, specText(n, "text"))
+	}
+	kinds["toastAction"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.toastAction(c, n.Expose, specCommand(n, "press"), specText(n, "text"), n.Item, specParams(n, "press"))
+	}
+	kinds["toastClose"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.toastClose(c, n.Expose, specCommand(n, "press"), specText(n, "text"), specTextOr(n, "icon", "settings-close"), n.Item, specParams(n, "press"))
+	}
+	kinds["toastLineClose"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.toastLineClose(c, n.Expose, specCommand(n, "press"), specText(n, "text"), specTextOr(n, "icon", "settings-close"), n.Item, specParams(n, "press"))
+	}
+	kinds["toastMore"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.toastMore(c, n.Expose, specCommand(n, "press"), specText(n, "text"), specText(n, "tone"), specParams(n, "press"))
+	}
+	kinds["toastBar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.toastBar(c, specFraction(n, "left"), float64(specLength(n, "time", 0)), specFlag(n, "held"), specColor(s, n, "color", "fg"))
 	}
 	return kinds
 }

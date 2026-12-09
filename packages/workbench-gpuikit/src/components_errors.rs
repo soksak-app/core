@@ -135,6 +135,7 @@ impl RenderOnce for ToastLine {
             .gap(d.length("toast-gap"))
             .pr(declarations().length("toast-pad-right"))
             .pl(declarations().length("toast-pad-x"))
+            .h(d.length("toast-line-h"))
             .bg(p.fg)
             .border_t(p.bw)
             .border_r(p.bw)
