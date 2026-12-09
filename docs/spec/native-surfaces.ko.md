@@ -340,6 +340,32 @@ layer 20의 host는 `Main.dc.html`의 캔버스 9가 그리는 대로 레이어�
 
 language host library의 darwin platform layer는 Surface layout group의 operation으로 이 함수들을 부르고, mygo framework adapter도 이를 통해 observer를 등록하고 block을 만든다. layer는 그런 observer나 block의 각 Go 함수를 `hostRunOnWorker`로 worker에서 실행하고, 어떤 framework adapter도 `packages/native`의 함수를 부르지 않는다. block의 Go 함수는 block의 completion을 `hostRunOnMain`으로 main thread에서 실행하는 layer의 함수를 통해 callback하고, main-thread audit은 block 호출을 native 함수 호출로 센다. mygo host는 `sp_surface_set_window_overlays`와 `sp_window_file_drop`을 부르지 않는다. workbench는 framework의 cover로 native view 위에 그리고, mygo surface view는 drop된 파일을 workbench event로 받는다. native view는 Wails와 Tauri host의 native view가 window overlay 바깥에서 page 위에 서는 것처럼, 보이고 workbench가 그 위에 pointer를 받는 element를 그리지 않은 모든 곳에서 pointer를 받는다. plane boundary의 grab area는 그 영역 전체에서 그런 element이므로, window overlay가 Wails와 Tauri host의 page에 그 영역을 주는 것처럼 옆 card의 native view 가장자리 위에서도 pointer를 받는다.
 
+## 최상위 층
+
+각 window는 같은 renderer가 그리는 두 drawing 층을 가진다: 네이티브 뷰 아래의 기본 층과 그 위의 최상위 층이다. 네이티브 뷰는 view page, 문서 영역, 그림 영역을 가진 surface host다([surface host container](#surface-host-container)). 기본 층은 plane, card, 제목줄, 그리고 네이티브 뷰가 덮을 수 있는 모든 drawing을 담는다. 최상위 층은 workbench가 네이티브 뷰 위에 그리는 것을 담는다: dialog, tab overlay, layer, picker, menu, 오류 toast, 알림 센터이며, core가 띄우든 [spec plugin](plugins.ko.md#dialogs)이 띄우든 같다. 최상위 층은 기본 층과 같은 생성된 component로 이것들을 실시간으로 그리고, 그 아래의 네이티브 뷰는 계속 실행되고 그린다. 최상위 층의 어떤 부분도 네이티브 뷰의 snapshot이 아니다.
+
+frame의 layout request는 최상위 층에 그려진 item을 멤버 `topLayer`로 싣는다: 뒤에서 앞 순서의 `{id, rect, radius}` 배열이며, `rect`는 surface 사각형 좌표의 `{x, y, w, h}`, `radius`는 item의 모서리 반지름(point)이다. item은 dialog의 card, content 전체를 덮는 그 backdrop, menu, toast처럼 최상위 층에 그려진 객체 하나의 경계다. 최상위 층이 아무것도 그리지 않는 동안 멤버는 없다. layout transaction이 시작되기 전에 실행되는 검사는 id가 비었거나 반복된 item을 `top layer item "<id>" is empty or repeated`로, 유한하지 않은 사각형을 `top layer item "<id>" geometry must contain finite numbers`로, 빈 사각형을 `top layer item "<id>" rectangle is empty`로, 음수이거나 유한하지 않은 반지름을 `top layer item "<id>" radius <radius> is not a finite number from 0`으로 거부하고, request는 아무것도 바꾸지 않는다. `docs/spec/cases/top-layer.json`의 case가 검사, hit test, 최상위 층의 수명을 정하고, Go와 Rust 언어 host 라이브러리의 test가 이를 읽는다.
+
+- **수명.** host는 item을 담은 첫 layout request에서 window의 최상위 층을 만들고 window가 닫힐 때까지 유지한다. item이 없는 request는 그것을 비운다: 아무것도 그리지 않고 어떤 point도 받지 않으며, host는 그것을 제거하지 않으므로 다시 열리는 dialog는 생성 비용이 없다.
+- **Hit.** window의 point는 최상위 층의 item 하나 안에서만 최상위 층으로 간다: 사각형 안이며, 왼쪽과 위쪽 가장자리는 안, 오른쪽과 아래쪽 가장자리는 밖이고, 변이 짧은 변의 절반으로 제한된 반지름인 각 모서리 정사각형 안에서는 그 모서리 중심에서 반지름 안쪽일 때만이다. 다른 모든 point는 최상위 층이 없을 때 가던 곳으로 간다: 네이티브 뷰, window overlay, 또는 기본 층이다.
+- **키보드.** dialog, picker, menu처럼 키보드를 받는 item은 [surface의 키보드](#surface의-키보드) 규칙에 따라 최상위 층에서 키보드를 받는다. item이 끝나면 키보드는 그 전에 가졌던 view나 element로 돌아간다.
+- **접근성.** 최상위 층의 element는 보조 기술과 `exposure.snapshot`이 읽는 순서에서 기본 층과 네이티브 뷰의 element 뒤에, item 순서로 온다. dialog 뒤에서는 [dialog](plugins.ko.md#dialogs)가 정한 대로 다른 모든 element가 inert다.
+- **Fact와 still.** window의 fact는 `topLayer`를 밝힌다: 최상위 층이 생기기 전에는 `null`, 그 뒤에는 `{items, blended}`이며, items는 마지막으로 적용된 request의 item이고 `blended`는 system이 최상위 층을 alpha 없이 보여 주는 곳에서만 false다. window의 still과 recording은 window가 보여 주는 대로 최상위 층을 네이티브 뷰 위에 보여 준다.
+
+host별:
+
+| Host | 최상위 층 |
+| --- | --- |
+| Wails, Tauri | 최상위 층의 workbench DOM을 보여 주는 core의 투명 web view가 window composition에서 surface host container 위에 놓인다. core 자신의 renderer이며 plugin의 view가 아니다. item 밖에서는 hit test가 view를 반환하지 않으므로 pointer는 아래 view에 닿는다. `cut`이 true인 window overlay와 toast cut을 대체한다. |
+| mygo | window의 Metal surface는 composition 위에 놓이고 각 네이티브 뷰 element에 구멍을 칠하므로([hosts](hosts.ko.md#native-view)의 U2), 구멍 뒤에 칠하는 모든 element는 네이티브 뷰 위에 그려지고 framework의 cover를 통해 그곳의 pointer를 받는다. 따라서 하나의 surface가 칠하는 순서로 두 층을 모두 담고, host는 두 번째 surface를 만들지 않는다. workbench는 `topLayer`를 보내지 않고 window의 fact에 최상위 층을 밝힌다. |
+| gpuikit, Linux | composition window 위의 두 번째 GPUI window([gpuikit 결정](hosts.ko.md#gpuikit-결정), K2): GPUI window의 frame을 따르고 바로 위에 놓이는 ARGB visual의 override-redirect window이며, input region은 item의 영역이다. X server는 형제 window를 섞지 않으므로 compositing manager만 그 alpha를 보여 준다. compositing manager가 없으면 bounding shape가 item의 영역이 되고 alpha는 보이지 않으며, fact는 `blended` false를 밝힌다. |
+| gpuikit, macOS | composition의 `NSView` 위의 두 번째 GPUI view이며 F1798-1-24 뒤에 온다. item 밖에서는 hit test가 view를 반환하지 않는다. |
+| gpuikit, Windows | surface host composition 위의 layered child window이며 F2116 뒤에 온다. item 밖에서는 `WM_NCHITTEST`에 `HTTRANSPARENT`로 답한다. |
+
+[Shape](hosts.ko.md#플랫폼-인터페이스)는 최상위 층으로 흡수된다: shape는 surface host 위에 component의 rounded rectangle 하나만 반복하고, 최상위 층은 그곳에 component 전체를 그린다. host의 workbench는 그 host가 최상위 층을 그리면 `shapes`를 보내지 않고, 어떤 host도 보내지 않으면 shape 연산은 제거된다.
+
+규칙의 이유: workbench의 모든 drawing이 모든 네이티브 뷰 아래에 있었으므로 네이티브 뷰를 가진 card를 덮는 dialog, menu, layer는 그 뷰에 덮였고, window overlay의 cut은 실행 중인 view 대신 구멍으로 기본 층을 보여 주었으며, shape는 component를 실을 수 없었다. 같은 renderer의 최상위 층은 기본 층과 같은 component를 그리므로 어떤 host도 두 번째 look을 그리지 않는다. hit은 pixel이 아니라 item이 정한다. 모든 renderer는 자신이 보내는 frame에서 그리는 것의 경계를 알고, pixel을 읽으면 presentation을 기다리게 되기 때문이다. 최상위 층은 window만큼 산다. 그렇지 않으면 다시 열리는 dialog가 새 view나 window를 기다리기 때문이다. mygo는 두 번째 surface가 필요 없다. 그 하나의 surface가 이미 네이티브 뷰 위에 있기 때문이다.
+
 ## Drawing presentation
 
 Preparation의 drawing presentation은 그 preparation의 그림을 보이는 main page의 첫 rendering update의 presentation이며, host는 그때 그 ticket의 layout을 commit한다. `-[WKWebView _doAfterNextPresentationUpdate:]`는 web content process에 요청을 보내고, 그 process는 요청을 받은 뒤 처음 flush하는 layer-tree commit에 그것을 더하며, UI process는 그 commit을 적용할 때 block을 부른다. Page가 그린 뒤 host가 보내는 요청은, 그림과 요청 사이의 page 작업이 긴 만큼 자주 그림을 보이는 rendering update가 시작된 뒤 도착하고, 그러면 그 block은 display refresh 하나 뒤의 commit에 속한다.
