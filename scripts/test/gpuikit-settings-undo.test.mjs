@@ -1,0 +1,26 @@
+// The undo toast of the settings tab in gpuikit (F1987-7.58, docs/spec/settings.md#saving-and-undo): the page and mygo keep the toast of
+// the last change of the open tab for five seconds and run core.settings-tab.undo; gpuikit kept no such state, so its foot never showed
+// the toast. Hosts complete each other: gpuikit keeps the same state, runs the same command and draws the toast in its foot.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
+const read = (path) => readFileSync(join(REPOSITORY, path), "utf8");
+const GPUIKIT = "packages/workbench-gpuikit/src/";
+
+test("gpuikit keeps the undo toast of the open settings tab, runs core.settings-tab.undo and draws the toast in its foot", () => {
+  const undo = read(`${GPUIKIT}settings_undo.rs`);
+  for (const part of ["pub const DELAY: Duration = Duration::from_millis(5000);", "pub fn undo_of(&self, command: &str, params: &Value, serial: u64) -> Option<Undo>",
+    "pub fn command(&self) -> (&'static str, Value)", "pub fn quiet(key: &str) -> bool"]) assert.ok(undo.includes(part), `settings_undo.rs lacks ${part}`);
+  const shell = read(`${GPUIKIT}shell.rs`);
+  assert.ok(shell.includes("pub undo: Option<Undo>,"), "SettingsTab keeps no undo toast");
+  assert.ok(shell.includes('SettingsTabUndo = "core.settings-tab.undo"') || read(`${GPUIKIT}commands.rs`).includes('SettingsTabUndo = "core.settings-tab.undo"'),
+    "gpuikit does not run core.settings-tab.undo");
+  assert.ok(shell.includes("fn show_undo("), "the shell does not show the undo toast with its deadline");
+  const view = read(`${GPUIKIT}settings_tab_view.rs`);
+  assert.ok(!view.includes("None::<Caption>"), "the foot of gpuikit never holds the undo toast");
+  assert.ok(view.includes("ToastUndo::new("), "the foot of gpuikit does not draw ToastUndo");
+});
