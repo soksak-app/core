@@ -21,10 +21,10 @@ function variable(name) {
 /** The length name of the case at the frame factor, as the page writes it. */
 const framed = (name) => `calc(var(${variable(name)}) * var(--frame-text))`;
 
-/** The declarations of the rule whose selector is selector exactly. */
+/** The declarations of the rule whose selector is selector exactly, not a selector that ends a list of selectors. */
 function rule(selector) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = css.match(new RegExp(`(^|[\\s}])${escaped}\\s*\\{([^}]*)\\}`, "m"));
+  const match = css.match(new RegExp(`(^|\\})\\s*${escaped}\\s*\\{([^}]*)\\}`, "m"));
   assert.ok(match, `app.css has no rule ${selector}`);
   return match[2].replace(/\s+/g, "");
 }
@@ -70,6 +70,6 @@ test("the layer carries the frame factor on its own element and stands the frame
   const plane = read("../plane.js");
   assert.match(plane, /pickerEl\.style\.setProperty\("--frame-text", String\(drawnFrameText\(\)\)\)/, "openLayer sets no --frame-text on the layer");
   assert.doesNotMatch(plane, /CHROME\["picker-anchor-gap"\]/, "openLayer reads the chrome metric picker-anchor-gap");
-  assert.match(plane, /parseFloat\(getComputedStyle\(pickerEl\)\.getPropertyValue\("--u-3"\)\) \* drawnFrameText\(\)/,
+  assert.match(plane, /parseFloat\(scaleProperties\(\)\["u-3"\]\) \* drawnFrameText\(\)/,
     "openLayer stands the layer no framed u-3 below its anchor");
 });
