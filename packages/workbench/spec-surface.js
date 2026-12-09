@@ -4,6 +4,7 @@
 // @soksak/plugin-api), windows every list, keeps the drafts of the text widgets, and gives the dispatcher the resolved nodes that the
 // generated factories of the page draw (spec-kinds.js). The mygo workbench holds the same structure in spec_surface.go.
 import { UI_CAPS, UiRefusal, applyUiMessageUndoable, newUiSurface, uiSurfaceBytes } from "@soksak/plugin-api/ui-protocol";
+import { genericColumnElement } from "./components-generic.js";
 
 /** The kind of the empty row that stands for a row of the window that core does not hold. */
 export const SPEC_EMPTY_ROW = "ListEmptyRow";
@@ -433,6 +434,8 @@ export class SpecSurface {
       const held = this.held(node.id);
       drawn.props.length = held.length;
       drawn.props.from = from;
+      // The drawer of the list reports its view and takes its scroll by the surface and the name of the list.
+      drawn.list = { surface: this.surface, id: node.id, stick: node.stick === "end" ? "end" : "" };
       for (let index = from; index < end; index++) {
         const rowPath = `${path}/${index}`;
         if (index < held.from || index >= held.from + held.rows.length) {
@@ -993,4 +996,57 @@ export function specSuggestWord(draft, caret) {
 export function specSuggestSide(caret, list, window) {
   if (list <= caret.top) return "above";
   return window - caret.bottom > caret.top ? "below" : "above";
+}
+
+/**
+ * The view of a drawn list from its scroll (docs/spec/spec-renderer.md#windowed-lists): from and count are the first drawn row and the
+ * number of drawn rows, length the length of the list, top the scroll offset, viewport the visible height and content the scrolled
+ * height, which holds the space before and after the drawn rows. The height of a row is the drawn height over the drawn rows, 0 while
+ * none is known; with it, the first visible row is the row at the offset and the visible rows the rows that fill the viewport, else the
+ * drawn rows. The list is at its end when the viewport reaches the end of the content, and before and after are the space of the rows
+ * before and after the drawn rows at the height of a row.
+ */
+export function specListMeasure({ from, count, length, top, viewport, content, before, after }) {
+  const drawn = content - before - after;
+  const row = count > 0 && drawn > 0 ? drawn / count : 0;
+  const first = row > 0 ? Math.min(Math.max(Math.floor(top / row), 0), Math.max(length - 1, 0)) : from;
+  const visible = row > 0 ? Math.min(Math.max(Math.ceil(viewport / row), 1), length - first) : count;
+  return { row, first, visible, atEnd: top + viewport >= content - 0.5, before: from * row, after: Math.max(length - from - count, 0) * row };
+}
+
+/** Whether the drawn list n keeps its view at its end: a list of stick end whose view was at its end. */
+export const specStickEnd = (n, atEnd) => n.list?.stick === "end" && atEnd;
+
+/**
+ * Draws the rows of the drawn list n, the elements children, each in a row box of row(), in box, the generated list box, and returns
+ * the scroller of the list, a generated column that scrolls on y and fills its room (docs/spec/spec-renderer.md#windowed-lists). The
+ * space of the rows before and after the window is a margin of box at the height of a row that the last draw measured. Once the host
+ * placed the tree, the scroller takes the ui.scroll of the service, else keeps the end of a list of stick end that was at its end, else
+ * its last offset, and reports its view; each scroll reports the view again. A node of no list, or a context of no host, draws box.
+ */
+export function specList(ctx, n, box, children, row) {
+  for (const child of children) box.append(specParent(row(), [child]));
+  if (n.list == null || ctx.listDrawn === undefined) return box;
+  const doc = box.ownerDocument;
+  const kept = ctx.listKept(n);
+  const from = Number.isSafeInteger(n.props.from) ? n.props.from : 0;
+  const length = Number.isSafeInteger(n.props.length) ? n.props.length : 0;
+  const count = children.length;
+  const before = from * kept.row;
+  const after = Math.max(length - from - count, 0) * kept.row;
+  box.style.marginTop = `${before}px`;
+  box.style.marginBottom = `${after}px`;
+  const scroller = genericColumnElement(doc.createElement("div"), { fill: true, scroll: "y" });
+  scroller.append(box);
+  const report = () => ctx.listView(n, specListMeasure({ from, count, length, top: scroller.scrollTop, viewport: scroller.clientHeight,
+    content: scroller.scrollHeight, before, after }), scroller.scrollTop);
+  scroller.addEventListener("scroll", report, { passive: true });
+  ctx.listDrawn(n, () => {
+    const to = ctx.scrollRequest(n);
+    if (to === "start") scroller.scrollTop = 0;
+    else if (to === "end" || specStickEnd(n, kept.atEnd)) scroller.scrollTop = scroller.scrollHeight;
+    else scroller.scrollTop = kept.top;
+    report();
+  });
+  return scroller;
 }

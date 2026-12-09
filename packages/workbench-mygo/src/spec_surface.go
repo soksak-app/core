@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"math"
 	"slices"
 	"sort"
 	"strconv"
@@ -84,6 +85,13 @@ type SpecDrawn struct {
 	Draft    string
 	commit   *specCommit
 	suggest  *drawnSuggest
+	// List names the list of a drawn List, whose drawer reports its view and takes its scroll by it.
+	List *SpecListOf
+}
+
+// SpecListOf is the list of a drawn List: its surface, its name and its stick, "end" or none.
+type SpecListOf struct {
+	Surface, ID, Stick string
 }
 
 // drawnSuggest is the suggestion list of a drawn text widget: the list of its rows, the command of a chosen row, the item that draws a row,
@@ -144,6 +152,7 @@ type specNode struct {
 	Select   *specEvent          `json:"select"`
 	Commit   *specCommit         `json:"commit"`
 	Suggest  *specSuggestSpec    `json:"suggest"`
+	Stick    string              `json:"stick"`
 }
 
 // specMessage is a message of the service that waits for the next frame, with the function that answers its view call.
@@ -585,6 +594,11 @@ func (s *SpecSurface) resolve(node specNode, row any, item, path, at string, nod
 		from, end := s.window(node.ID)
 		held := s.held(node.ID)
 		drawn.Props["length"], drawn.Props["from"] = held.Length, from
+		stick := ""
+		if node.Stick == "end" {
+			stick = "end"
+		}
+		drawn.List = &SpecListOf{Surface: s.surface, ID: node.ID, Stick: stick}
 		for index := from; index < end; index++ {
 			rowPath := path + "/" + strconv.Itoa(index)
 			if index < held.From || index >= held.From+len(held.Rows) {
@@ -1535,4 +1549,52 @@ func specSelect(n SpecDrawn) func(value string) map[string]any {
 		params["value"] = value
 		return params
 	}
+}
+
+// SpecListMeasure is the scroll of a drawn list: From and Count are the first drawn row and the number of drawn rows, Length the length
+// of the list, Top the scroll offset, Viewport the visible height and Content the scrolled height, which holds the space Before and
+// After the drawn rows (docs/spec/spec-renderer.md#windowed-lists).
+type SpecListMeasure struct {
+	From     int     `json:"from"`
+	Count    int     `json:"count"`
+	Length   int     `json:"length"`
+	Top      float32 `json:"top"`
+	Viewport float32 `json:"viewport"`
+	Content  float32 `json:"content"`
+	Before   float32 `json:"before"`
+	After    float32 `json:"after"`
+}
+
+// SpecListView is the view of a drawn list that its scroll measures: the height of a row, 0 while none is known, the first visible row,
+// the number of visible rows, whether the view is at the end, and the space of the rows before and after the drawn rows.
+type SpecListView struct {
+	Row     float32 `json:"row"`
+	First   int     `json:"first"`
+	Visible int     `json:"visible"`
+	AtEnd   bool    `json:"atEnd"`
+	Before  float32 `json:"before"`
+	After   float32 `json:"after"`
+}
+
+// specListMeasure is the view of a drawn list from its scroll m: the height of a row is the drawn height over the drawn rows; with it,
+// the first visible row is the row at the offset and the visible rows those that fill the viewport, else the drawn rows. The list is at
+// its end when the viewport reaches the end of the content.
+func specListMeasure(m SpecListMeasure) SpecListView {
+	drawn := m.Content - m.Before - m.After
+	var row float32
+	if m.Count > 0 && drawn > 0 {
+		row = drawn / float32(m.Count)
+	}
+	first, visible := m.From, m.Count
+	if row > 0 {
+		first = min(max(int(math.Floor(float64(m.Top/row))), 0), max(m.Length-1, 0))
+		visible = min(max(int(math.Ceil(float64(m.Viewport/row))), 1), m.Length-first)
+	}
+	return SpecListView{Row: row, First: first, Visible: visible, AtEnd: m.Top+m.Viewport >= m.Content-0.5,
+		Before: float32(m.From) * row, After: float32(max(m.Length-m.From-m.Count, 0)) * row}
+}
+
+// specStickEnd tells whether the drawn list n keeps its view at its end: a list of stick end whose view was at its end.
+func specStickEnd(n SpecDrawn, atEnd bool) bool {
+	return n.List != nil && n.List.Stick == "end" && atEnd
 }

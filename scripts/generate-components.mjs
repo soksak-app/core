@@ -215,8 +215,9 @@ const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", 
   ...ROW_STRUCTURE_KEYS, "grow", "shadow", "clip"]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The fields of a look that a modifier of a row draws (docs/spec/spec-renderer.md#generic-kinds): the alignment of its items, its growth
-// to the room that its siblings leave, and the scroll of its items on the y axis, as a Column of a spec surface takes them from its props.
-const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "scroll"]);
+// to the room that its siblings leave, and the scroll of its items on the y axis, as a Column of a spec surface takes them from its props;
+// flow wrap lays a column out as lines of its items that wrap, as the layout grid of a List takes them.
+const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "scroll", "flow"]);
 // The look of a dot: its diameter, a space step, and its fill.
 const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
 // The look of a rule: its length and the space on both sides across it, space steps, its fill, and whether it follows the frame.
@@ -375,6 +376,8 @@ export function readSpec(spec, declaration) {
   const seen = new Set();
   const kits = new Set();
   const kinds = new Set();
+  // The row boxes that a List names, parts of it and no kinds of their own.
+  const rowBoxes = new Set(spec.components.flatMap((component) => (typeof component.parts?.rows === "string" ? [component.parts.rows] : [])));
   return readBars(spec.components.map((component) => {
     const { name } = component;
     if (typeof name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(name)) throw new Error(`${SPEC}: a component has the name ${name}`);
@@ -382,8 +385,10 @@ export function readSpec(spec, declaration) {
     seen.add(name);
     onlyKeys(name, "the component", component, COMPONENT_KEYS);
     // A generic component draws the spec kind of its kind, a name that starts with a capital, once (docs/spec/spec-renderer.md#generic-kinds);
-    // the suggestion list is a part of the TextArea, which draws it, and no kind of its own.
-    if ((component.kind !== undefined) !== (component.family === "generic" && component.parts?.kind !== "suggest")) refuse(name, "names a kind exactly when its family is generic");
+    // the suggestion list is a part of the TextArea and the row box a part of the List, which draw them, and no kinds of their own.
+    if ((component.kind !== undefined) !== (component.family === "generic" && component.parts?.kind !== "suggest" && !rowBoxes.has(name))) {
+      refuse(name, "names a kind exactly when its family is generic");
+    }
     if (component.kind !== undefined) {
       if (typeof component.kind !== "string" || !/^[A-Z][A-Za-z]*$/.test(component.kind)) refuse(name, `has the kind ${component.kind}`);
       if (kinds.has(component.kind)) refuse(name, `draws the kind ${component.kind}, which another component draws`);
@@ -620,8 +625,11 @@ export function readSpec(spec, declaration) {
       // box of a toast, so mygo returns its element (F1987-7.50).
       // A row of the role listbox names its accessible name, a text parameter that is always given, in label (F1987-6.61).
       // A named row may be labelled by a text parameter, its accessible name in place of its element name (F1987-6.45).
-      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label"]);
+      // A row of rows is the box of the rows of a List: the host draws each row of its window in the row box rows, a row of children of
+      // the same family, and scrolls them (docs/spec/spec-renderer.md#windowed-lists).
+      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label", "rows"]);
       if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
+      if (component.parts.rows !== undefined && (typeof component.parts.rows !== "string" || component.kind !== "List")) refuse(name, "only the row of a List has a row box of its rows");
       if (component.parts.placed !== undefined && component.parts.placed !== true) refuse(name, "the part placed is not true");
       const { label } = component.parts;
       if (component.role === "listbox" && label === undefined) refuse(name, "a row of the role listbox needs a label");
@@ -1492,6 +1500,8 @@ export function readSpec(spec, declaration) {
         if (modifier.look.align !== undefined && !["start", "center", "end"].includes(modifier.look.align)) refuse(name, `${where} align ${modifier.look.align} is not start, center or end`);
         if (modifier.look.grow !== undefined && modifier.look.grow !== true) refuse(name, `${where} grow is not true`);
         if (modifier.look.scroll !== undefined && modifier.look.scroll !== "y") refuse(name, `${where} scroll is not y`);
+        if (modifier.look.flow !== undefined && modifier.look.flow !== "wrap") refuse(name, `${where} flow is not wrap`);
+        if (modifier.look.flow !== undefined && component.look.direction !== "column") refuse(name, `${where} flow wraps only a column`);
         continue;
       }
       // The children of a button draw their own text size and weight, so a modifier of such a button draws neither.
@@ -3662,7 +3672,7 @@ function pageRulesOf(component) {
     const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((step) => `var(--${step})`).join(" + ")})}`];
     // A modifier of a row draws the alignment of its items, its growth and its scroll on y over the look.
     const rowCss = { align: { start: "align-items:flex-start", center: "align-items:center", end: "align-items:flex-end" }, grow: { true: "flex:1 1 0;min-width:0;min-height:0" },
-      scroll: { y: "overflow-y:auto;min-height:0" } };
+      scroll: { y: "overflow-y:auto;min-height:0" }, flow: { wrap: "flex-direction:row;flex-wrap:wrap;align-items:flex-start" } };
     const modified = rowModifiers(component).map((each) => `${selector}${each.page}{${Object.entries(each.look).map(([key, value]) => rowCss[key][String(value)]).join(";")}}`);
     return [...root, `${selector}{${out.join(";")}}`, ...frame, ...focus, ...states, ...shown, ...modified].join("\n");
   }
@@ -4426,12 +4436,15 @@ function goRow(component) {
   // container of the direction of the row.
   const modified = rowModifiers(component);
   const scrolls = modified.filter((each) => each.look.scroll === "y");
+  // A column that flows wraps its items into lines: a row of wrap in place of the column.
+  const flows = modified.filter((each) => each.look.flow === "wrap");
   if (modified.length > 0) {
     const goAlign = { start: "ui.Start", center: "ui.Center", end: "ui.End" };
-    const opened = scrolls.length === 0 ? `row := ${chain}`
+    let opened = scrolls.length === 0 ? `row := ${chain}`
       : `row := ${chain}\n\tif ${scrolls.map((each) => each.go).join(" || ")} {\n\t\trow = ${chain.replace(/^ui\.(Row|Column)\(c\)/, (_, kind) => `ui.Scroll(c).${kind}()`)}\n\t}`;
+    if (flows.length > 0) opened += `\n\tif ${flows.map((each) => each.go).join(" || ")} {\n\t\trow = ${chain.replace(/^ui\.Column\(c\)/, "ui.Row(c)")}.Wrap()\n\t}`;
     chain = opened;
-    for (const each of modified.filter((one) => one.look.scroll === undefined)) {
+    for (const each of modified.filter((one) => one.look.scroll === undefined && one.look.flow === undefined)) {
       const calls = [...(each.look.align === undefined ? [] : [`.AlignItems(${goAlign[each.look.align]})`]), ...(each.look.grow === true ? [".Grow(1).Shrink(1).MinWidth(0).MinHeight(0)"] : [])];
       chain += `\n\tif ${each.go} {\n\t\trow${calls.join("")}\n\t}`;
     }
@@ -6429,7 +6442,7 @@ function rustRow(component) {
   const rustAlign = { start: "items_start", center: "items_center", end: "items_end" };
   for (const each of modified) {
     const over = [...(each.look.align === undefined ? [] : [`.${rustAlign[each.look.align]}()`]), ...(each.look.grow === true ? [".flex_1()", ".min_w_0()", ".min_h_0()"] : []),
-      ...(each.look.scroll === "y" ? [".overflow_y_scroll()"] : [])];
+      ...(each.look.scroll === "y" ? [".overflow_y_scroll()"] : []), ...(each.look.flow === "wrap" ? [".flex_row()", ".flex_wrap()"] : [])];
     calls.push(`.when(${each.rust}, |row| row${over.join("")})`);
   }
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
@@ -7589,6 +7602,10 @@ function goSpecCall(component) {
     waiting = [];
   }
   const call = `${signature[1] === undefined ? "" : "s."}${component.name}(${args.join(", ")})`;
+  // A List draws the rows of its window through the list of its host, each in its row box, in its box (docs/spec/spec-renderer.md#windowed-lists).
+  if (component.parts.rows !== undefined) {
+    return `s.specList(c, n, func(rows func()) { ${call.replace(/\bchildren\b/, "rows")} }, func(row func()) { s.${component.parts.rows}(c, row) })`;
+  }
   // A field commits its draft by the keys and the blur of its text widget through the surface (docs/spec/spec-renderer.md#generic-kinds).
   // A field of a suggestion list shows the suggestions of its surface in it.
   if (component.parts.kind !== "field") return call;
@@ -7672,6 +7689,11 @@ function rustSpecCall(component) {
   }
   if (new RegExp(`^impl ParentElement for ${type} \\{`, "m").test(text)) calls.push(".children(children)");
   const made = `${path}::new(${args.join(", ")})`;
+  // A List draws the rows of its window through the list of its host, each in its row box, in its box (docs/spec/spec-renderer.md#windowed-lists).
+  if (component.parts.rows !== undefined) {
+    const rows = `crate::${FAMILIES[component.family].gpuikit.replace(/^.*\//, "").replace(/\.rs$/, "")}::${rustType(component.parts.rows)}`;
+    return `spec_list(n, children, window, cx, |rows| ${made}${calls.map((each) => (each === ".children(children)" ? ".children(rows)" : each)).join("")}.into_any_element(), |row| ${rows}::new(look).child(row).into_any_element())`;
+  }
   const drawn = optional.length === 0 ? `${made}${calls.join("")}.into_any_element()` : `{ let part = ${made}; ${optional.join(" ")} part${calls.join("")}.into_any_element() }`;
   // A field of a suggestion list shows the suggestions of its surface, the drawn rows that are its children, in it.
   if (component.parts.kind === "field" && component.parts.suggest !== undefined) {
@@ -7759,6 +7781,10 @@ function pageSpecCall(component) {
   const call = `${factory}(${args.join(", ")})`;
   if (component.parts.kind === "radios") return `specRadios(ctx, n, ${JSON.stringify(component.parts.item.element)}, ${call})`;
   if (component.parts.kind === "select") return `specSelectBox(n, ${JSON.stringify(component.parts.value.element)}, ${call})`;
+  // A List draws the rows of its window through the list of its host, each in its row box, in its box (docs/spec/spec-renderer.md#windowed-lists).
+  if (component.parts.kind === "row" && component.parts.rows !== undefined) {
+    return `specList(ctx, n, ${call}, children, () => ${component.parts.rows}Element(specRoot(doc, n)))`;
+  }
   if (component.parts.kind === "row") return `specParent(${call}, children)`;
   // A field of a suggestion list shows the suggestions of its surface in it (docs/spec/spec-renderer.md#generic-kinds).
   if (component.parts.kind === "field" && component.parts.suggest !== undefined) {
@@ -7778,6 +7804,7 @@ function pageSpecKinds(components) {
   for (const [component, call] of calls) {
     add(`./${FAMILIES[component.family].page.replace(/^.*\//, "")}`, pageFactoryName(component));
     if (component.parts.kind === "field" && component.parts.suggest !== undefined) add(`./${FAMILIES[component.family].page.replace(/^.*\//, "")}`, `${component.parts.suggest}Element`);
+    if (component.parts.rows !== undefined) add(`./${FAMILIES[component.family].page.replace(/^.*\//, "")}`, `${component.parts.rows}Element`);
     for (const [, reader] of call.matchAll(/\b(spec[A-Z]\w*)\(/g)) add("./spec-surface.js", reader);
     if (call.includes("designIcon(")) add("./icons.js", "designIcon");
     if (call.includes("CHROME[")) add("./chrome-metrics.js", "CHROME");
@@ -7798,8 +7825,10 @@ function pageSpecKinds(components) {
 
 // A stack is the top layer of a window that holds the toasts of the workbench, and a countdown is the bar of a toast that the timer of
 // the toast drives, so no spec surface draws either; a spec shows a time with ElapsedText.
+// A component of the family generic of no kind is a part of a kind (the suggestion list of a TextArea, the row box of a List).
 export const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
-  && component.parts.kind !== "stack" && component.parts.kind !== "countdown" && component.parts.kind !== "suggest";
+  && component.parts.kind !== "stack" && component.parts.kind !== "countdown" && component.parts.kind !== "suggest"
+  && !(component.family === "generic" && component.kind === undefined);
 
 /**
  * The theme tokens that a color prop of a spec may name, in the order of themeTokens of the declaration: a token that a mode of a theme

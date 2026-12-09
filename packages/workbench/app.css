@@ -1042,6 +1042,15 @@ textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 
 .spec-avatar{font-size:var(--text-caption);flex:none;white-space:nowrap;padding:0 var(--set-badge-pad);min-width:var(--set-badge-h);display:inline-block;height:var(--set-badge-h);line-height:var(--set-badge-h);text-align:center;border-radius:var(--set-r-pill);background:var(--bg4);color:var(--fg)}
 /* generated:end genericAvatar */
 
+/* generated:begin genericList by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-list{display:flex;flex-direction:column}
+.spec-list[data-layout="grid"]{flex-direction:row;flex-wrap:wrap;align-items:flex-start}
+/* generated:end genericList */
+
+/* generated:begin genericListRow by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-list__row{display:flex;flex-direction:column;padding:0 var(--u-3) var(--u-3) 0}
+/* generated:end genericListRow */
+
 /* generated:begin genericSuggest by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
 .spec-suggest{position:fixed;z-index:1000;box-sizing:border-box;max-height:var(--set-pop-max-h);overflow:auto;padding:var(--u-2);border:var(--bw) solid var(--edge);border-radius:var(--set-pop-r);background:var(--card);box-shadow:0 var(--set-pop-shadow-y) var(--set-pop-shadow-blur) rgb(0 0 0 / var(--set-pop-shadow-opacity));font-family:var(--ui-font);font-size:var(--set-text)}
 .spec-suggest__row{display:flex;align-items:center;gap:var(--set-btn-gap);padding-top:var(--u-2);padding-right:var(--set-input-pad);padding-bottom:var(--u-2);padding-left:var(--set-input-pad);border-radius:var(--set-r-chip);color:var(--fg);white-space:nowrap;cursor:pointer}

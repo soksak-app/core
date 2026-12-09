@@ -13,12 +13,13 @@ use std::{
 
 use gpui_kit::{
     AnyElement, App, AppContext, Bounds, ElementId, Entity, InteractiveElement, IntoElement,
-    KeyDownEvent, ParentElement, Pixels, Rgba, SharedString, Styled, Subscription, Window,
+    KeyDownEvent, ParentElement, Pixels, Rgba, ScrollHandle, SharedString,
+    StatefulInteractiveElement, Styled, Subscription, Window,
     base::{
         ElementExt,
         input::{InputEvent, InputState},
     },
-    div, px,
+    div, point, px,
 };
 
 use crate::binder::Press;
@@ -114,6 +115,59 @@ pub struct SpecDrawn {
     /// caret is the caret, in code points, of the text widget that its host reported or that the answer of a suggestion gave, which
     /// the input places when its text follows a draft that the surface changed.
     pub caret: Option<usize>,
+    /// list names the list of a drawn List, whose drawer reports its view and takes its scroll through it.
+    pub list: Option<DrawnList>,
+}
+
+/// DrawnList is the list of a drawn List: its surface, its name, its stick ("end" or empty), the ui.scroll of the service that its
+/// drawer has not taken ("start", "end" or empty), and the reports of the drawers of the surface, which its next frame reads.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DrawnList {
+    pub surface: String,
+    pub id: String,
+    pub stick: String,
+    pub scroll: String,
+    pub reports: SpecListReports,
+}
+
+/// SpecListReports holds what the List drawers of a surface reported in a draw: the view of each drawn list, the lists that took the
+/// ui.scroll of the service, and whether a draw ran since the last frame. A drawer reports here because it draws while the window
+/// renders, where nothing can reach the surface.
+#[derive(Clone, Default)]
+pub struct SpecListReports(Rc<RefCell<ListReports>>);
+
+#[derive(Default)]
+struct ListReports {
+    drew: bool,
+    views: BTreeMap<String, (usize, usize)>,
+    taken: BTreeSet<String>,
+}
+
+impl PartialEq for SpecListReports {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl std::fmt::Debug for SpecListReports {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("SpecListReports")
+    }
+}
+
+impl SpecListReports {
+    /// view reports the visible rows of the drawn list.
+    pub fn view(&self, list: &str, first: usize, visible: usize) {
+        self.0
+            .borrow_mut()
+            .views
+            .insert(list.to_string(), (first, visible));
+    }
+
+    /// took reports that the drawer of list took the ui.scroll of the service.
+    pub fn took(&self, list: &str) {
+        self.0.borrow_mut().taken.insert(list.to_string());
+    }
 }
 
 /// DrawnSuggest is the suggestion list of a drawn text widget: the list of its rows, the command of a chosen row, the item that draws a
@@ -225,6 +279,8 @@ struct SpecNode {
     commit: Option<SpecCommit>,
     #[serde(default)]
     suggest: Option<SpecSuggestSpec>,
+    #[serde(default)]
+    stick: String,
 }
 
 /// A message of the service that waits for the next frame, with the function that answers its view call.
@@ -257,6 +313,8 @@ pub struct SpecSurface {
     /// scrolled holds the last ui.scrolled of each list, and scrolls the ui.scroll of each list that its drawer has not taken.
     scrolled: HashMap<String, SpecScrolled>,
     scrolls: HashMap<String, String>,
+    /// lists holds what the List drawers reported since the last frame.
+    lists: SpecListReports,
     asked: HashMap<String, SpecRowsRequest>,
     in_flight: BTreeSet<String>,
     drafts: HashMap<(String, String), String>,
@@ -317,6 +375,7 @@ impl SpecSurface {
             views: BTreeMap::new(),
             scrolled: HashMap::new(),
             scrolls: HashMap::new(),
+            lists: SpecListReports::default(),
             asked: HashMap::new(),
             in_flight: BTreeSet::new(),
             drafts: HashMap::new(),
@@ -585,6 +644,39 @@ impl SpecSurface {
                 from: 0,
                 rows: &[],
             },
+        }
+    }
+
+    /// drawing records that the host draws the tree of the surface, so its next frame reads the reports of its List drawers.
+    pub fn drawing(&self) {
+        self.lists.0.borrow_mut().drew = true;
+    }
+
+    /// take_list_reports applies what the List drawers reported in the draw since the last frame: the view of each drawn list, and the
+    /// ui.scroll that a drawer took; a list that the draw left out forgets its view, which its next draw reports again. Without a draw
+    /// since the last frame it changes nothing.
+    pub fn take_list_reports(&mut self) {
+        let reports = std::mem::take(&mut *self.lists.0.borrow_mut());
+        if !reports.drew {
+            return;
+        }
+        let left: Vec<String> = self
+            .views
+            .keys()
+            .filter(|list| !reports.views.contains_key(*list))
+            .cloned()
+            .collect();
+        for list in left {
+            self.unview(&list);
+        }
+        for (list, (first, visible)) in reports.views {
+            self.view(&list, first, visible);
+        }
+        for list in reports.taken {
+            // The tree drawn again leaves the scroll that the drawer took.
+            if self.scrolls.remove(&list).is_some() {
+                self.dirty = true;
+            }
         }
     }
 
@@ -1039,6 +1131,17 @@ impl SpecSurface {
             let held = self.held(&node.id);
             drawn.props.insert("length".into(), held.length.into());
             drawn.props.insert("from".into(), from.into());
+            drawn.list = Some(DrawnList {
+                surface: self.surface.clone(),
+                id: node.id.clone(),
+                stick: if node.stick == "end" {
+                    "end".into()
+                } else {
+                    String::new()
+                },
+                scroll: self.scrolls.get(&node.id).cloned().unwrap_or_default(),
+                reports: self.lists.clone(),
+            });
             let item_at = format!("{at}/item");
             for index in from..end {
                 let row_path = format!("{path}/{index}");
@@ -2144,4 +2247,176 @@ pub fn spec_choose(
 ) -> Rc<dyn Fn(SharedString, &mut Window, &mut App)> {
     let (press, expose, item) = (press.clone(), n.expose.clone(), n.item.clone());
     Rc::new(move |value, window, cx| press(&expose, &item, "select", Some(value), window, cx))
+}
+
+/// SpecListMeasure is the scroll of a drawn list: from and count are the first drawn row and the number of drawn rows, length the length
+/// of the list, top the scroll offset, viewport the visible height and content the scrolled height, which holds the space before and
+/// after the drawn rows ([windowed lists](../../../docs/spec/spec-renderer.md#windowed-lists)).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SpecListMeasure {
+    pub from: usize,
+    pub count: usize,
+    pub length: usize,
+    pub top: f32,
+    pub viewport: f32,
+    pub content: f32,
+    pub before: f32,
+    pub after: f32,
+}
+
+/// SpecListView is the view of a drawn list that its scroll measures: the height of a row, 0 while none is known, the first visible
+/// row, the number of visible rows, whether the view is at the end, and the space of the rows before and after the drawn rows.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SpecListView {
+    pub row: f32,
+    pub first: usize,
+    pub visible: usize,
+    pub at_end: bool,
+    pub before: f32,
+    pub after: f32,
+}
+
+/// spec_list_measure is the view of a drawn list from its scroll m: the height of a row is the drawn height over the drawn rows; with
+/// it, the first visible row is the row at the offset and the visible rows those that fill the viewport, else the drawn rows. The list
+/// is at its end when the viewport reaches the end of the content.
+pub fn spec_list_measure(m: &SpecListMeasure) -> SpecListView {
+    let drawn = m.content - m.before - m.after;
+    let row = if m.count > 0 && drawn > 0.0 {
+        drawn / m.count as f32
+    } else {
+        0.0
+    };
+    let (first, visible) = if row > 0.0 {
+        // The offset and the viewport are not negative here, so the floor and the ceiling are whole numbers of rows.
+        let first = ((m.top / row).floor().max(0.0) as usize).min(m.length.saturating_sub(1));
+        let visible = ((m.viewport / row).ceil().max(1.0) as usize).min(m.length - first);
+        (first, visible)
+    } else {
+        (m.from, m.count)
+    };
+    SpecListView {
+        row,
+        first,
+        visible,
+        at_end: m.top + m.viewport >= m.content - 0.5,
+        before: m.from as f32 * row,
+        after: m.length.saturating_sub(m.from + m.count) as f32 * row,
+    }
+}
+
+/// spec_stick_end tells whether the drawn list n keeps its view at its end: a list of stick end whose view was at its end.
+pub fn spec_stick_end(n: &SpecDrawn, at_end: bool) -> bool {
+    n.list.as_ref().is_some_and(|list| list.stick == "end") && at_end
+}
+
+/// SpecListKept is the scroll of a drawn list, which its scroll container keeps, the geometry of its last draw (its drawn rows, its
+/// length, the space before and after them), the height of a row, whether its view was at its end, and its last reported view.
+struct SpecListKept {
+    scroll: ScrollHandle,
+    from: usize,
+    count: usize,
+    length: usize,
+    before: f32,
+    after: f32,
+    row: f32,
+    at_end: bool,
+    reported: Option<(usize, usize)>,
+}
+
+/// spec_list draws the rows of the drawn List n, the elements children, each in the row box of row, in the generated list box of
+/// list_box, inside a scroll container that fills its room ([windowed lists](../../../docs/spec/spec-renderer.md#windowed-lists)). The
+/// space of the rows before and after the window is a box at the height of a row that the last draw measured. The scroll and the bounds
+/// of the last draw give the view of the list, which the drawer reports to the surface for its next frame and asks a frame for when it
+/// changed; the container then takes the ui.scroll of the service, else keeps the end of a list of stick end whose view was at its end.
+pub fn spec_list(
+    n: &SpecDrawn,
+    children: Vec<AnyElement>,
+    window: &mut Window,
+    cx: &mut App,
+    list_box: impl FnOnce(Vec<AnyElement>) -> AnyElement,
+    row: impl Fn(AnyElement) -> AnyElement,
+) -> AnyElement {
+    let rows: Vec<AnyElement> = children.into_iter().map(row).collect();
+    let Some(list) = n.list.clone() else {
+        return list_box(rows);
+    };
+    let id = format!("spec-list {} {}", list.surface, list.id);
+    let kept = window.use_keyed_state(ElementId::Name(id.clone().into()), cx, |_, _| {
+        SpecListKept {
+            scroll: ScrollHandle::new(),
+            from: 0,
+            count: 0,
+            length: 0,
+            before: 0.0,
+            after: 0.0,
+            row: 0.0,
+            at_end: true,
+            reported: None,
+        }
+    });
+    // default: a list node always holds its from and its length, whole numbers that the surface wrote.
+    let count_of = |prop: &str| {
+        n.props
+            .get(prop)
+            .and_then(Value::as_u64)
+            .unwrap_or_default() as usize
+    };
+    let (from, count, length) = (count_of("from"), rows.len(), count_of("length"));
+    let (scroll, before, after, changed) = kept.update(cx, |kept, _| {
+        // The view of the last draw, from the scroll that the container laid out and the geometry that it drew; a list of no last draw
+        // has no bounds and shows its drawn rows.
+        let viewport = f32::from(kept.scroll.bounds().size.height);
+        let view = spec_list_measure(&SpecListMeasure {
+            from: kept.from,
+            count: kept.count,
+            length: kept.length,
+            top: -f32::from(kept.scroll.offset().y),
+            viewport,
+            content: f32::from(kept.scroll.max_offset().y) + viewport,
+            before: kept.before,
+            after: kept.after,
+        });
+        let seen = if viewport > 0.0 {
+            (view.first, view.visible)
+        } else {
+            (from, count)
+        };
+        kept.at_end = view.at_end;
+        if view.row > 0.0 {
+            kept.row = view.row;
+        }
+        let changed = kept.reported != Some(seen);
+        kept.reported = Some(seen);
+        list.reports.view(&list.id, seen.0, seen.1);
+        (kept.from, kept.count, kept.length) = (from, count, length);
+        kept.before = from as f32 * kept.row;
+        kept.after = length.saturating_sub(from + count) as f32 * kept.row;
+        // The container lays the frame out after this draw, at the offset that it reads then.
+        if list.scroll == "start" {
+            kept.scroll.set_offset(point(px(0.0), px(0.0)));
+        } else if list.scroll == "end" || (list.scroll.is_empty() && spec_stick_end(n, kept.at_end))
+        {
+            kept.scroll.scroll_to_bottom();
+        }
+        (kept.scroll.clone(), kept.before, kept.after, changed)
+    });
+    if !list.scroll.is_empty() {
+        list.reports.took(&list.id);
+    }
+    if changed || !list.scroll.is_empty() {
+        window.request_animation_frame();
+    }
+    div()
+        .id(ElementId::Name(id.into()))
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_w_0()
+        .min_h_0()
+        .overflow_y_scroll()
+        .track_scroll(&scroll)
+        .child(div().flex_none().h(px(before)))
+        .child(list_box(rows))
+        .child(div().flex_none().h(px(after)))
+        .into_any_element()
 }

@@ -3,6 +3,7 @@ package workbench
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -46,6 +47,19 @@ type specHost struct {
 	// carets holds the caret, in code points, that the answer of a suggestion gave a text widget, by element name and row item, which its
 	// next frame places.
 	carets map[string]int
+	// lists holds the scroll and the last geometry of each drawn list by surface and list name, and listsDrawn the lists that a frame
+	// drew since the last specFrame, whose others forget their view.
+	lists      map[string]*specListKept
+	listsDrawn map[string]bool
+}
+
+// specListKept is the scroll of a drawn list, which its scroll container keeps, and the geometry of its last frame: its drawn rows, its
+// length, the space before and after them, the height of a row and whether its view was at its end.
+type specListKept struct {
+	scroll              ui.ScrollState
+	from, count, length int
+	before, after, row  float32
+	atEnd               bool
 }
 
 // specCalls are the view calls of the protocol that a service makes.
@@ -247,6 +261,16 @@ func (s *Shell) specFrame() {
 		}
 	}
 	clear(s.spec.drawn)
+	// A list that the last frame did not draw forgets its view, which its next draw reports again.
+	for id, surface := range s.spec.surfaces {
+		for list := range surface.views {
+			if key := id + "\x00" + list; !s.spec.listsDrawn[key] {
+				surface.Unview(list)
+				delete(s.spec.lists, key)
+			}
+		}
+	}
+	clear(s.spec.listsDrawn)
 	for _, surface := range s.spec.surfaces {
 		frame := surface.Frame()
 		for _, scrolled := range frame.Scrolled {
@@ -625,4 +649,68 @@ func (s *Shell) registerSpecCommands() {
 		s.options.Invalidate()
 		return nil, nil
 	})
+}
+
+// specList draws the rows of the drawn List n, each in a row box of row, in box, the generated list box, inside a scroll container that
+// fills its room (docs/spec/spec-renderer.md#windowed-lists). The space of the rows before and after the window is a box at the height
+// of a row that the last frame measured. The scroll and the bounds of the last frame give the view of the list, which the surface
+// records; the container then takes the ui.scroll of the service, else keeps the end of a list of stick end whose view was at its end.
+func (s *Shell) specList(c *ui.Context, n SpecDrawn, box func(rows func()), row func(item func())) {
+	if s.spec == nil || n.List == nil {
+		box(func() {})
+		return
+	}
+	rows := func() {
+		for _, child := range n.Children {
+			row(func() { s.spec.dispatcher.Draw(s, c, n.List.Surface, []SpecDrawn{child}) })
+		}
+	}
+	key := n.List.Surface + "\x00" + n.List.ID
+	if s.spec.lists == nil {
+		s.spec.lists, s.spec.listsDrawn = map[string]*specListKept{}, map[string]bool{}
+	}
+	kept := s.spec.lists[key]
+	if kept == nil {
+		kept = &specListKept{atEnd: true}
+		s.spec.lists[key] = kept
+	}
+	s.spec.listsDrawn[key] = true
+	// The geometry and the scroll of the last frame, before this frame draws its own.
+	last := SpecListMeasure{From: kept.from, Count: kept.count, Length: kept.length, Top: kept.scroll.Y, Before: kept.before, After: kept.after}
+	scrolled := kept.scroll.MaxY
+	kept.from, kept.count, kept.length = specCount(n, "from"), len(n.Children), specCount(n, "length")
+	kept.before = float32(kept.from) * kept.row
+	kept.after = float32(max(kept.length-kept.from-kept.count, 0)) * kept.row
+	scroller := ui.Scroll(c).Grow(1).Shrink(1).MinWidth(0).MinHeight(0).TrackScroll(&kept.scroll).Children(func() {
+		ui.Box(c).Height(kept.before).Shrink(0)
+		box(rows)
+		ui.Box(c).Height(kept.after).Shrink(0)
+	})
+	// The view of the last frame, from the scroll that the container wrote and the geometry that it drew; a list of no last frame has
+	// no bounds and shows its drawn rows.
+	viewport := scroller.LayoutBounds().H
+	last.Viewport, last.Content = viewport, scrolled+viewport
+	view := specListMeasure(last)
+	if viewport == 0 {
+		view.First, view.Visible = kept.from, kept.count
+	}
+	kept.atEnd = view.AtEnd
+	if view.Row > 0 {
+		kept.row = view.Row
+	}
+	if surface := s.spec.surfaces[n.List.Surface]; surface != nil {
+		if surface.views[n.List.ID] != (specView{view.First, view.Visible}) {
+			surface.View(n.List.ID, view.First, view.Visible)
+			if s.options.Invalidate != nil {
+				s.options.Invalidate()
+			}
+		}
+		// The container lays the frame out after this build, at the offset that it reads then.
+		switch to := surface.ScrollRequest(n.List.ID); {
+		case to == "start":
+			kept.scroll.Y = 0
+		case to == "end" || specStickEnd(n, kept.atEnd):
+			kept.scroll.Y = math.MaxFloat32
+		}
+	}
 }

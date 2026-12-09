@@ -73,6 +73,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["Avatar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericAvatar(c, specText(n, "text"))
 	}
+	kinds["List"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.specList(c, n, func(rows func()) { s.genericList(c, rows, specTextOr(n, "layout", "column")) }, func(row func()) { s.genericListRow(c, row) })
+	}
 	kinds["homeList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.homeList(c, n.Expose, specText(n, "label"), children)
 	}

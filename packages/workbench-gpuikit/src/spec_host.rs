@@ -509,9 +509,13 @@ impl SpecHost {
 
     /// frame applies the held messages of every mounted surface and returns the frame of each by its id.
     pub fn frame(&mut self) -> Vec<(String, SpecFrame)> {
+        // The views that the List drawers reported in the last draw apply before the frame reports them.
         self.surfaces
             .iter_mut()
-            .map(|(id, surface)| (id.clone(), surface.frame()))
+            .map(|(id, surface)| {
+                surface.take_list_reports();
+                (id.clone(), surface.frame())
+            })
             .collect()
     }
 
@@ -524,7 +528,10 @@ impl SpecHost {
 
     /// tree returns the drawn tree of the mounted surface id, None for a surface that is not mounted.
     pub fn tree(&mut self, id: &str) -> Option<Vec<SpecDrawn>> {
-        self.surfaces.get_mut(id).map(SpecSurface::tree)
+        self.surfaces.get_mut(id).map(|surface| {
+            surface.drawing();
+            surface.tree()
+        })
     }
 
     /// surface_mut returns the mounted surface id.
