@@ -67,3 +67,31 @@ test("each host gives the items of a row the color of the row", () => {
   assert.match(rust(muted), /\.text_color\(p\.muted\)/);
   assert.match(rust(muted), /let p = self\.look\.palette;/);
 });
+
+// ---- the shrink of a part ------------------------------------------------------------------------------------------------------------
+
+test("a row and a text take shrink width, height or both and refuse another value and a least width", () => {
+  assert.equal(read(row({ shrink: "both" })).look.shrink, "both");
+  assert.equal(read(text({ color: "fg", shrink: "width" })).look.shrink, "width");
+  refused(row({ shrink: true }), /the look shrink true is not width, height or both/);
+  refused(row({ shrink: "width", minWidth: "w-label" }), /the look has both shrink width and minWidth/);
+  refused(row({ shrink: "both", grow: true }), /a row of grow shrinks already/);
+});
+
+test("each host draws the least size zero of a part that shrinks", () => {
+  const both = read(row({ shrink: "both" }));
+  assert.match(css(both), /^\.sample-row\{display:flex;min-width:0;min-height:0\}$/m);
+  assert.match(go(both), /\.MinWidth\(0\)\.MinHeight\(0\)/);
+  assert.match(rust(both), /\.min_w_0\(\)\s*\.min_h_0\(\)/);
+  const height = read(row({ shrink: "height", direction: "column" }));
+  assert.match(css(height), /min-height:0/);
+  assert.doesNotMatch(css(height), /min-width/);
+  assert.match(go(height), /\.MinHeight\(0\)/);
+  assert.doesNotMatch(go(height), /\.MinWidth\(/);
+  assert.match(rust(height), /\.min_h_0\(\)/);
+  assert.doesNotMatch(rust(height), /\.min_w_0\(\)/);
+  const label = read(text({ color: "fg", shrink: "width" }));
+  assert.match(css(label), /\.sample-text\{[^}]*min-width:0/);
+  assert.match(go(label), /\.MinWidth\(0\)/);
+  assert.match(rust(label), /\.min_w_0\(\)/);
+});
