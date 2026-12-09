@@ -735,7 +735,7 @@ const FEATURE_LINKS = [
     id: "F1987-6.68",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "function pageStructure(look) {" },
-      { file: "scripts/generate-components.mjs", symbol: "function goStructure(look, frame = false, depth = \"depth\") {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goStructure(look, frame = false, depth = \"depth\", boxed = isBox(look)) {" },
       { file: "scripts/generate-components.mjs", symbol: "function rustStructure(" },
     ],
     tests: [
