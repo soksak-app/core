@@ -1,5 +1,5 @@
 {
-  "description": "The suggestion list of a field (docs/spec/host-parity.md#components-from-one-spec, plugin UI kind fixture): a field of suggest lists the choices of an options parameter above itself at its start, the highlighted one filled; Down and Up move the highlight round, Enter and a press choose, and Escape hides the list until its choices change. The page writes a listbox after the field, mygo a PopoverBase attached to the top start of the field, and gpuikit an absolute list over the top of a relative wrap that takes the keys before the text area. Each case gives a part of the component spec and, per host, the fragments its writer emits, or the refusal of the reader.",
+  "description": "The suggestion list of a field (docs/spec/host-parity.md#components-from-one-spec, plugin UI kind fixture): a field of suggest lists the choices of an options parameter above itself, its start edge on the start edge of the field, and flips below the field where the window has no room above and more below, the highlighted one filled; Down and Up move the highlight round, Enter and a press choose, and Escape hides the list until its choices change. The page writes a listbox after the field, which it measures as it shows and marks below where it flips, mygo a PopoverBase attached to the top start of the field, which flips by the window with no edge margin, and gpuikit a Positioner on the top of the bounds of the field, which flips by the window, in a relative wrap that takes the keys before the text area. Each case gives a part of the component spec and, per host, the fragments its writer emits, or the refusal of the reader.",
   "kind": "suggest",
   "since": "F1987-6.92",
   "cases": [
@@ -95,8 +95,105 @@
           "field.Shortcut(0, ui.KeyEnter)"
         ],
         "gpuikit": [
-          ".bottom(gpui_kit::relative(1.))",
+          ".placement(gpui_kit::base::Placement::Top)",
           ".capture_key_down("
+        ]
+      }
+    },
+    {
+      "name": "flips below",
+      "part": {
+        "name": "sampleComposer",
+        "family": "room",
+        "summary": "a sample composer",
+        "element": "name",
+        "role": "textbox",
+        "params": [
+          {
+            "name": "name",
+            "kind": "element"
+          },
+          {
+            "name": "value",
+            "kind": "text"
+          },
+          {
+            "name": "people",
+            "kind": "options"
+          },
+          {
+            "name": "person",
+            "kind": "element"
+          }
+        ],
+        "parts": {
+          "kind": "field",
+          "value": "value",
+          "type": "text",
+          "rows": 1,
+          "maxRows": 8,
+          "suggest": {
+            "options": "people",
+            "element": "person",
+            "list": {
+              "look": {
+                "padding": [
+                  "u-1"
+                ],
+                "border": "edge",
+                "radius": "r-2",
+                "background": "card",
+                "gap": "u-1",
+                "maxHeight": "u-32"
+              }
+            },
+            "item": {
+              "look": {
+                "height": "u-6",
+                "padding": [
+                  "u-0",
+                  "u-2"
+                ],
+                "radius": "r-1",
+                "color": "fg"
+              },
+              "states": [
+                {
+                  "state": "highlighted",
+                  "look": {
+                    "background": "bg4"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "look": {
+          "size": "size-base",
+          "color": "fg",
+          "border": "edge",
+          "radius": "r-2"
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-composer"
+          }
+        }
+      },
+      "expect": {
+        "page": [
+          ".sample-composer-sug--below{top:calc(100% + var(--u-1));bottom:auto}",
+          "list.classList.add(\"sample-composer-sug--below\")"
+        ],
+        "mygo": [
+          "panel.AttachTo(field, ui.AnchorTopStart, ui.AnchorBottomStart).AttachEdgeMargin(0)"
+        ],
+        "gpuikit": [
+          "gpui_kit::base::Positioner::side(bounds)",
+          ".margin(gpui_kit::px(0.))",
+          ".offset(self.look.step(\"u-1\"))"
         ]
       }
     },

@@ -57,22 +57,32 @@ test("the page lists the choices after the field, above it at its start, and mov
   assert.match(css, /\.sample-composer-opt--hi\{background:var\(--bg4\)\}/);
 });
 
+test("the page flips the list below the field where the window has no room above it and more below", () => {
+  const js = write("page", "js")(one(field()));
+  assert.match(js, /const box = list\.getBoundingClientRect\(\);/);
+  assert.match(js, /if \(box\.top < 0 && doc\.defaultView\.innerHeight - near\.bottom > near\.top\) list\.classList\.add\("sample-composer-sug--below"\);/);
+  const css = write("page", "css")(one(field()));
+  assert.match(css, /\.sample-composer-sug--below\{top:calc\(100% \+ var\(--u-1\)\);bottom:auto\}/);
+});
+
 test("mygo attaches a popover of the choices to the top start of the field", () => {
   const go = write("mygo", "go")(one(field()));
   assert.match(go, /func \(s \*Shell\) sampleComposer\(c \*ui\.Context, name string, value \*string, people \[\]RadioChoice, person string, choose func\(value string\)/);
   assert.match(go, /ui\.PopoverBase\(c, field, &open, func\(panel ui\.Element\) \{/);
-  assert.match(go, /panel\.AttachTo\(field, ui\.AnchorTopStart, ui\.AnchorBottomStart\)/);
+  assert.match(go, /panel\.AttachTo\(field, ui\.AnchorTopStart, ui\.AnchorBottomStart\)\.AttachEdgeMargin\(0\)\.Margin/);
   assert.match(go, /field\.Shortcut\(0, ui\.KeyDown\)/);
   assert.match(go, /field\.Shortcut\(0, ui\.KeyEnter\)/);
   assert.match(go, /field\.Shortcut\(0, ui\.KeyEscape\)/);
   assert.match(go, /s\.binder\.Bound\(ui\.Row\(c\), person\)\.Role\(ui\.RoleOption\)/);
 });
 
-test("gpuikit draws the choices over the top of a relative wrap and takes the keys before the text area", () => {
+test("gpuikit places the choices on the top of the field by a Positioner that flips, and takes the keys before the text area", () => {
   const rust = write("gpuikit", "rust")(one(field()));
   assert.match(rust, /people: Vec<crate::components_controls::SelectOption>,/);
   assert.match(rust, /choose: Option<Rc<dyn Fn\(SharedString, &mut Window, &mut App\)>>,/);
-  assert.match(rust, /\.bottom\(gpui_kit::relative\(1\.\)\)/);
+  assert.doesNotMatch(rust, /\.bottom\(gpui_kit::relative\(1\.\)\)/);
+  assert.match(rust, /gpui_kit::deferred\(\s*gpui_kit::base::Positioner::side\(bounds\)\s*\.placement\(gpui_kit::base::Placement::Top\)\s*\.align\(gpui_kit::base::Align::Start\)\s*\.offset\(self\.look\.step\("u-1"\)\)\s*\.margin\(gpui_kit::px\(0\.\)\)/);
+  assert.match(rust, /\.on_prepaint\(/);
   assert.match(rust, /\.capture_key_down\(/);
   assert.match(rust, /"down" =>/);
   assert.match(rust, /"enter" =>/);
