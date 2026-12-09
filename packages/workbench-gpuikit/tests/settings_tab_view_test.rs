@@ -561,3 +561,53 @@ fn a_text_row_holds_its_max_length_and_cuts_a_composition_when_it_ends() {
     redraw(cx);
     assert_eq!(tab.written(), [json!({"links.title": "가나だ"})]);
 }
+
+/// focus_set runs `core.focus.set` with params on the window and draws the next frame.
+fn focus_set(tab: &Tab, cx: &mut VisualTestContext, params: Value) -> Result<Value, String> {
+    let answer = cx.update(|_, cx| {
+        tab.shell
+            .update(cx, |shell, cx| shell.answer("core.focus.set", &params, cx))
+    });
+    redraw(cx);
+    answer
+}
+
+/// `core.focus.set` gives the keyboard focus to the exposed element at its index, 0 when the index is left out, and refuses an
+/// unknown name, an index that the frame did not draw and an element that takes no keyboard focus
+/// ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
+#[test]
+fn core_focus_set_gives_the_keyboard_focus_to_an_exposed_element() {
+    let mut app = TestAppContext::single();
+    let (tab, cx) = open(&mut app, "look");
+    let focused = |tab: &Tab| {
+        tab.binder
+            .focused()
+            .map(|element| (element.name.to_string(), element.index))
+    };
+    let field = "core.settings-tab.number-value";
+    assert_eq!(
+        focus_set(&tab, cx, json!({"name": field, "index": 1})),
+        Ok(Value::Null)
+    );
+    assert_eq!(focused(&tab), Some((field.to_string(), 1)));
+    assert_eq!(focus_set(&tab, cx, json!({"name": field})), Ok(Value::Null));
+    assert_eq!(focused(&tab), Some((field.to_string(), 0)));
+    assert_eq!(
+        focus_set(&tab, cx, json!({"name": "core.nothing", "index": 0})),
+        Err("unknown element core.nothing".to_string())
+    );
+    assert_eq!(
+        focus_set(&tab, cx, json!({"name": field, "index": 9})),
+        Err(format!("element {field} has no element at index 9"))
+    );
+    assert_eq!(
+        focus_set(
+            &tab,
+            cx,
+            json!({"name": "core.settings-tab.step", "index": 0})
+        ),
+        Err("element core.settings-tab.step at index 0 takes no keyboard focus".to_string())
+    );
+    // A refusal leaves the focus where it was.
+    assert_eq!(focused(&tab), Some((field.to_string(), 0)));
+}
