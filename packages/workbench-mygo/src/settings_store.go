@@ -662,13 +662,24 @@ func (s *SettingsStore) Status() SettingsStatus {
 	}
 	overridden := nonNil(slices.Sorted(maps.Keys(s.overrides)))
 	values := s.effective(s.common, s.overrides)
-	// A missing plugin setting has no value (docs/spec/plugins.md#plugin-categories), so values holds no member for its key.
-	for key := range s.missing {
-		delete(values, key)
-	}
 	common := make(map[string]any, len(values))
 	for key := range values {
 		common[key] = s.Scoped(key, "common")
+	}
+	// A plugin setting without a value (docs/spec/plugins.md#plugin-categories) has no member in values, and common holds its stored
+	// common value, which the load keeps, or no member while the common settings store none (docs/spec/settings.md#status).
+	for _, definition := range s.Definitions {
+		if definition.Type != "plugin" {
+			continue
+		}
+		if _, missing := s.missing[definition.Key]; missing || values[definition.Key] == nil {
+			delete(values, definition.Key)
+		}
+		if stored, ok := s.common[definition.Key]; ok {
+			common[definition.Key] = stored
+		} else if common[definition.Key] == nil {
+			delete(common, definition.Key)
+		}
 	}
 	return SettingsStatus{Values: values, Common: common, Project: project, Overridden: overridden, Saving: s.saving > 0}
 }

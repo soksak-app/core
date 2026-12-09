@@ -266,7 +266,7 @@ fn agent_model(stored: Option<&str>) -> Model {
 }
 
 /// A plugin setting without a value has no member in `values`; `common` holds its stored common value while one is stored and has
-/// no member otherwise ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
+/// no member otherwise ([status](../../../docs/spec/settings.md#status)).
 #[test]
 fn the_settings_status_reports_no_value_of_a_plugin_setting_without_one() {
     let mut app = TestAppContext::single();

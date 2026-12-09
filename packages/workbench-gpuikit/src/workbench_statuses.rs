@@ -7,6 +7,7 @@ use serde_json::{Map, Value, json};
 
 use crate::{
     declarations::declarations,
+    settings_plugins::Form,
     shell::{Model, Project, Screen},
 };
 
@@ -98,16 +99,26 @@ impl Model {
                 .keys()
                 .filter(|key| !declarations().defaults().contains_key(*key)),
         );
+        // A plugin setting without a value has no member in values, and no member in common while the common settings store none
+        // ([status](../../../docs/spec/settings.md#status)).
+        let choice = |key: &str| {
+            self.plugin_settings
+                .iter()
+                .any(|setting| setting.key == key && matches!(setting.form, Form::Plugin(_)))
+        };
         for key in keys {
-            if !missing.contains(&key.as_str()) {
-                values.insert(key.clone(), self.applied(key).0);
+            let value = self.applied(key).0;
+            if !missing.contains(&key.as_str()) && !(value.is_null() && choice(key)) {
+                values.insert(key.clone(), value);
             }
             let stored = self
                 .common
                 .get(key)
                 // default: a key that the common settings do not store takes its default.
                 .unwrap_or_else(|| self.default(key));
-            common.insert(key.clone(), stored.clone());
+            if !(stored.is_null() && choice(key)) {
+                common.insert(key.clone(), stored.clone());
+            }
         }
         let project = self.settings_project();
         json!({

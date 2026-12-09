@@ -676,7 +676,7 @@ func TestTheCategoryLabelIsDeclaredAndUnlabelledCategoriesShowTheirName(t *testi
 }
 
 // A plugin setting without a value has no member in values; common holds its stored common value while one is stored and has no
-// member otherwise (docs/spec/settings.md#scope-of-a-control).
+// member otherwise (docs/spec/settings.md#status).
 func TestAPluginSettingWithoutAValueHasNoValueAndKeepsItsStoredCommonValue(t *testing.T) {
 	agent := workbench.SettingDefinition{Key: "plain.agent", Plugin: "plain", Type: "plugin", Category: "agent"}
 	for _, stored := range []map[string]any{{}, {"plain.agent": "gone"}} {
