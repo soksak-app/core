@@ -204,7 +204,7 @@ test("the padding of a box takes one to four space steps or u-0, a box needs it,
   assert.deepEqual(read(box(["u-0", "u-3"])).look.padding, ["u-0", "u-3"]);
   refused(box(["u-0", "r-2"]), /the look padding r-2 is no step u- of the scale/);
   refused(box(["u-0", "u-0", "u-0", "u-0", "u-0"]), /the look padding holds one to four sides/);
-  refused(text({ fill: "bg4", radius: "r-0", color: "muted" }), /a box needs fill, padding and radius/);
+  refused(text({ fill: "bg4", radius: "r-0", color: "muted" }), /a box needs a fill or a border, padding and radius/);
   refused(text({ fill: "bg4", pad: "u-2", radius: "r-0", color: "muted" }), /the look pad is no field: a box names its sides in padding/);
 });
 
@@ -279,7 +279,9 @@ const flagged = (state, look = { color: "fg" }) => ({
 });
 
 test("a state of a flag needs the flag of its name, and expanded and disabled need a button part", () => {
-  for (const state of ["expanded", "disabled", "active", "highlighted"]) assert.equal(read(flagged(state)).states[0].state, state);
+  for (const state of ["expanded", "disabled", "active"]) assert.equal(read(flagged(state)).states[0].state, state);
+  // The keys move among the instances of an item by the behavior focus, which the state highlighted draws (F1987-6.35).
+  refused(flagged("highlighted"), /the state highlighted of a button needs the behavior focus/);
   const unflagged = flagged("expanded");
   unflagged.params = unflagged.params.slice(0, 2);
   refused(unflagged, /the state expanded needs the flag parameter expanded/);
@@ -291,8 +293,7 @@ test("a state of a flag needs the flag of its name, and expanded and disabled ne
 test("the page marks the element by its flag and draws each state by that mark", () => {
   const marks = { expanded: ['el.setAttribute("aria-expanded", String(expanded));', 'button.sample-button[aria-expanded="true"]{color:var(--fg)}'],
     disabled: ["el.disabled = disabled;", "button.sample-button:disabled{color:var(--fg)}"],
-    active: ['el.toggleAttribute("data-active", active);', "button.sample-button[data-active]{color:var(--fg)}"],
-    highlighted: ['el.toggleAttribute("data-highlighted", highlighted);', "button.sample-button[data-highlighted]{color:var(--fg)}"] };
+    active: ['el.toggleAttribute("data-active", active);', "button.sample-button[data-active]{color:var(--fg)}"] };
   for (const [state, [mark, rule]] of Object.entries(marks)) {
     const component = read(flagged(state));
     assert.ok(page(component).includes(`export function sampleButtonElement(doc, { name, label, ${state} = false } = {}) {`), page(component));
@@ -314,7 +315,7 @@ test("mygo marks the pressed element by expanded and disabled and draws each sta
 
 test("gpuikit draws each state while its flag is set, and a disabled button takes no press", () => {
   const squeeze = (value) => value.replace(/\s+/g, "");
-  for (const state of ["expanded", "active", "highlighted"]) {
+  for (const state of ["expanded", "active"]) {
     assert.ok(squeeze(rust(read(flagged(state)))).includes(`.when(self.${state},|button|{button.text_color(self.look.palette.fg)})`), rust(read(flagged(state))));
   }
   const disabled = squeeze(rust(read(flagged("disabled"))));
@@ -467,7 +468,7 @@ test("a modifier reads a flag or a value of a choice parameter and draws color, 
   refused(modified([{ ...PRIMARY, value: "loud" }], [VARIANT]), /the modifier variant has the value loud, which is none of its values/);
   refused(modified([{ modifier: "sm", value: "on", look: { color: "fg" } }], [SMALL]), /the modifier sm of a flag takes no value/);
   refused(modified([{ modifier: "variant", look: { color: "fg" } }], [VARIANT]), /the modifier variant of a choice needs a value/);
-  refused(modified([{ modifier: "sm", look: { underline: true } }], [SMALL]), /the modifier sm draws only color, weight, background, border, size, height, padding, width, square, font and mono/);
+  refused(modified([{ modifier: "sm", look: { underline: true } }], [SMALL]), /the modifier sm draws only color, weight, background, border, size, height, padding, width, square, font, mono and alignSelf/);
   refused(modified([PRIMARY], [{ ...VARIANT, default: "nope" }]), /the choice parameter variant defaults to nope, which is none of its values/);
   refused(modified([PRIMARY], [{ ...VARIANT, values: [] }]), /the choice parameter variant has no values/);
   refused(modified([], [VARIANT]), /the choice parameter variant is read by no modifier/);
@@ -621,7 +622,8 @@ test("an indent is a space step that a depth parameter reads, on a padded text o
   refused(without("indent"), /the depth parameter depth is read by no indent/);
   refused(indented({}, [DEPTH, { name: "level", kind: "depth" }]), /has the two depth parameters depth and level/);
   refused(indented({}, [{ ...DEPTH, default: 1 }]), /the parameter depth has the unknown field default/);
-  refused({ ...row({ padding: ["u-2"], indent: "u-6" }), params: [...row({}).params, DEPTH] }, /the look has the unknown field indent/);
+  // A row grows its start side by its depth as well (F1987-6.31).
+  assert.equal(read({ ...row({ padding: ["u-2"], indent: "u-6" }), params: [...row({}).params, DEPTH] }).look.indent, "u-6");
   refused(text({ padding: ["u-2"], indent: "u-6", fill: "bg4", radius: "r-1", color: "fg" }, { params: [...text({}).params, DEPTH] }),
     /a part of an indent draws no box/);
   refused(indented({}, [DEPTH, SMALL], { modifiers: [{ modifier: "sm", look: { padding: ["u-0"] } }] }), /an indent takes no modifier that draws a padding/);
@@ -754,7 +756,7 @@ test("a button part holds text children, each in its own look, and a look of the
   refused(withChildren([ENTRY_CHILDREN[0], { ...ENTRY_CHILDREN[1], place: "start" }]), /the child mark place start is not end/);
   refused(entry({ look: { padding: ["u-3"], size: "size-base" } }), /the look of a button of children has the field size/);
   refused(entry({ look: { padding: ["u-3"], gap: "picker-gap" } }), /the look gap picker-gap is no step u- of the scale/);
-  refused(entry({ states: [{ state: "active", look: { weight: 600 } }] }), /the state active of a button of children draws only color, background and border/);
+  refused(entry({ states: [{ state: "active", look: { weight: 600 } }] }), /the state active of a button of children draws only color, background, border, opacity and cursor/);
   refused(entry({ params: [...entry().params.slice(0, 3), { name: "sm", kind: "flag" }], states: [], modifiers: [{ modifier: "sm", look: { size: "size-small" } }] }),
     /the modifier sm of a button of children draws no size/);
   refused(text({ color: "fg" }, { parts: { kind: "text", text: "text", children: ENTRY_CHILDREN } }), /the part has the unknown field children/);
@@ -800,7 +802,8 @@ test("a modifier takes the height of a chrome metric and the width fill, and ref
   refused(placed({ height: "nope-h" }), /the modifier place height nope-h is no chrome metric/);
   refused(placed({ height: "u-4" }), /the modifier place height u-4 is no chrome metric/);
   refused(placed({ width: "auto" }), /the modifier place width auto is no width step w- of the scale/);
-  refused({ ...placed(), look: { wrap: "none", color: "muted", padding: ["u-0", "u-4"], width: "fill" } }, /the look width fill is no width step w- of the scale/);
+  // The part itself fills its row by the width fill too.
+  assert.equal(read({ ...placed(), look: { wrap: "none", color: "muted", padding: ["u-0", "u-4"], width: "fill" } }).look.width, "fill");
 });
 
 test("the page draws the height of a chrome metric and the width fill of a modifier", () => {
@@ -826,7 +829,7 @@ test("a button part takes a radius step or a chrome metric as its radius, and a 
   for (const part of [cornered("bar-tab-radius"), cornered("r-2"), entry({ look: { ...entry().look, radius: "r-2" } })]) assert.doesNotThrow(() => read(part));
   refused(cornered("u-2"), /the look radius u-2 is no step r- of the scale/);
   refused(cornered("nope"), /look radius names nope, which is no chrome metric/);
-  refused(text({ color: "fg", radius: "r-2" }), /a box needs fill, padding and radius/);
+  refused(text({ color: "fg", radius: "r-2" }), /a box needs a fill or a border, padding and radius/);
   refused({ ...cornered("r-2"), states: [{ state: "hover", look: { radius: "r-1" } }] }, /the state hover has the unknown field radius/);
   refused(modified([{ modifier: "sm", look: { radius: "r-1" } }], [SMALL]), /the modifier sm draws only/);
 });
@@ -901,11 +904,13 @@ test("the reader takes a field of a text value, a type, a placeholder, the role 
   refused({ ...text({ color: "muted" }), role: "textbox" }, /the role textbox needs a field part/);
   refused(field({ look: { ...field().look, wrap: "none" } }), /the look has the unknown field wrap/);
   refused(field({ look: { ...field().look, height: { text: "huge", space: "u-2" } } }), /the look height text huge is no text step of the scale/);
-  refused(field({ look: { ...field().look, radius: "set-r" } }), /the look radius set-r is no step r- of the scale/);
+  // A radius may be a chrome metric too, as the field of the settings is set-r round (F1987-7.70).
+  assert.equal(read(field({ look: { ...field().look, radius: "set-r" } })).look.radius, "set-r");
+  refused(field({ look: { ...field().look, radius: "nope" } }), /the look radius nope is no step r- of the scale and no chrome metric/);
   refused(field({ look: { ...field().look, border: "nope" } }), /the look border color nope is no color parameter and no theme token/);
   refused(field({ look: { ...field().look, placeholder: "nope" } }), /the look placeholder color nope is no color parameter and no theme token/);
   refused(field({ look: { ...field().look, background: "nope" } }), /the look background color nope is no color parameter and no theme token/);
-  refused(field({ modifiers: [{ modifier: "invalid", look: { padding: ["u-2"] } }] }), /the modifier invalid draws only color, weight, background, border, font, mono and size on a field/);
+  refused(field({ modifiers: [{ modifier: "invalid", look: { padding: ["u-2"] } }] }), /the modifier invalid draws only color, weight, background, border, font, mono, size and ring on a field/);
   refused(field({ modifiers: [{ modifier: "invalid", look: { border: "no" }, hover: { border: "no" } }] }), /the modifier invalid draws a hover only on a button part/);
   // The input of gpuikit draws its text with no underline (gpui-base 0.12.0 src/input/base/element.rs:3972), so a hover of a field draws
   // none; it draws a color and a weight as the other states do.
@@ -924,6 +929,8 @@ test("the page draws a field as an input of its type with its placeholder, its m
     "  el.disabled = disabled;",
     '  el.classList.toggle("sample-field--invalid", invalid);',
     "  el.dataset.expose = name;",
+    "  el.spellcheck = false;",
+    '  el.autocomplete = "off";',
     "  if (hint !== null) el.placeholder = hint;",
     "  el.value = value;",
     "  return el;",
@@ -939,9 +946,10 @@ test("the page draws the look of a field, its placeholder, its hover under its m
       + "color:var(--fg);background:var(--bg);border:var(--bw) solid var(--edge);border-radius:var(--r-2)}",
     "input.sample-field::placeholder{color:var(--muted)}",
     "input.sample-field:hover:not(:focus):not(.sample-field--invalid):not(:disabled){border-color:color-mix(in srgb, var(--fg) var(--mix-3), var(--edge))}",
+    // The focus draws its line as the border, before the modifiers, so an invalid field keeps its border under the focus (F1987-6.38).
+    "input.sample-field:focus{outline:none;border-color:var(--rail);box-shadow:0 0 0 var(--set-focus-ring) var(--acc-soft)}",
     "input.sample-field.sample-field--invalid{border-color:var(--no)}",
     "input.sample-field:disabled{color:var(--muted);opacity:var(--alpha-5)}",
-    "input.sample-field:focus{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}",
   ]);
 });
 
@@ -1109,7 +1117,7 @@ test("each host draws the cursor not-allowed of a state of a field", () => {
   const blocked = read(field({ states: [field().states[0], { state: "disabled", look: { color: "muted", opacity: "alpha-5", cursor: "not-allowed" } }] }));
   assert.ok(css(blocked).split("\n").includes("input.sample-field:disabled{color:var(--muted);opacity:var(--alpha-5);cursor:not-allowed}"), css(blocked));
   const drawn = go(blocked);
-  assert.ok(drawn.includes("\tif disabled {\n\t\tfield.Cursor(ui.CursorNotAllowed)\n\t}\n\ts.partFocus("), drawn);
+  assert.ok(drawn.includes("\tif disabled {\n\t\tfield.Cursor(ui.CursorNotAllowed)\n\t}\n\ts.edgeFocus("), drawn);
   const rendered = rust(blocked).split("\n");
   assert.ok(rendered.join("\n").includes("            .when(self.disabled, |field| {\n                field\n"), rendered.join("\n"));
   assert.ok(rendered.includes("                    .cursor_not_allowed()"), rendered.join("\n"));
