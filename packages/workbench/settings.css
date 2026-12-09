@@ -410,7 +410,6 @@
 .set-chips,
 .set-chip-group,
 .set-actions,
-.set-plugin-row__actions,
 /* The head of an account row: the name and the kind value in the UI mono font, then the login badge (docs/spec/settings.md#plugin-page). */
 .set-account__head {
   display: flex;
@@ -421,11 +420,9 @@
 
 /* The actions of a plugin row stand in one line at the start of the action column, u-4 apart, as the design's .pl-go
    (docs/spec/settings.md#installed). */
-.set-plugin-row__actions {
-  flex-wrap: nowrap;
-  justify-content: flex-start;
-  gap: var(--u-4);
-}
+/* generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-plugin-row__actions{display:flex;align-items:center;gap:var(--u-4);flex:0 0 auto;width:var(--set-control-w)}
+/* generated:end settingsPluginActions */
 
 .set-account__name,
 .set-account__kind {

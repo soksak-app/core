@@ -4,8 +4,8 @@ import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js";
 import { CATEGORY_LABELS, settingDefinitions } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
-import { badge, button as componentButton, caption, chipRow, entryName, letterMark, section, settingsAccountListElement, settingsPluginListElement, settingsPluginMetaElement, settingsSectionNoteElement, toggle } from "./settings-components.js";
-import { plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugWarn, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
+import { badge, button as componentButton, caption, chipRow, entryName, letterMark, section, settingsAccountListElement, settingsPluginActionsElement, settingsPluginListElement, settingsPluginMetaElement, settingsSectionNoteElement, toggle } from "./settings-components.js";
+import { plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugHead, plugLab, plugLead, plugWarn, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
 import { iconButton, row } from "./settings-controls.js";
 import { pluginSideSection } from "./settings-sides.js";
@@ -59,6 +59,13 @@ function badgesOf(row) {
 
 
 /** The sidecars of a plugin as their names and ranges, or none without a sidecar (docs/spec/settings.md#plugin-page). */
+/** The actions of a plugin row, the line settingsPluginActions of the spec in the action column of the row (docs/spec/settings.md#installed). */
+function pluginActionsOf(actions) {
+  const line = settingsPluginActionsElement(document.createElement("div"));
+  line.append(...actions);
+  return line;
+}
+
 /** The list of plugin rows rows, the column settingsPluginList of the spec (docs/spec/settings.md#installed). */
 function pluginListOf(rows) {
   const list = settingsPluginListElement(document.createElement("div"));
@@ -185,7 +192,7 @@ function pluginActions(row, commands) {
   if (ending) actions.push(ending);
   if (row.installed) actions.push(enableSwitch(row, commands));
   actions.push(iconButton("settings-right", `${row.name} 정보와 설정`, { expose: "core.settings-tab.plugin", command: commands.open, params: { plugin: row.id }, key: `plugin:${row.id}` }));
-  return plugActions(actions);
+  return pluginActionsOf(actions);
 }
 
 /** PluginRow: one row of Installed (docs/spec/settings.md#plugins), the letter, the head and the actions, which run the declared commands of
@@ -243,7 +250,7 @@ function appRows(release, update) {
     actions.push(componentButton({ label: "릴리스 페이지", expose: "core.settings-tab.plugins.app-release", command: release, params: {}, variant: "ghost", size: "md" }));
   }
   actions.push(componentButton({ label: "업데이트", expose: "core.settings-tab.plugins.app-update", command: update, params: {}, disabled: busyUpdate || busy(), variant: "secondary", size: "sm" }));
-  const children = [plugLead([letterMark({ name: "core", id: "core" }), plugHead(head)]), plugActions(actions)];
+  const children = [plugLead([letterMark({ name: "core", id: "core" }), plugHead(head)]), pluginActionsOf(actions)];
   const notices = app.incompatible.map((item) => plugCaption(`${item.id} ${item.installed} (${item.range}): ${app.available.version}에 맞는 ${item.compatible ? `최신 버전 ${item.compatible}` : "버전 없음"}`, "core.settings-tab.plugins.incompatible"));
   return [appUpdateRow(children), ...notices];
 }
@@ -260,7 +267,7 @@ function outdatedRows(replace) {
     const action = componentButton({ label: `세션 ${item.sessions}개를 끝내고 ${declared ? "적용" : "종료"}`,
       expose: "core.settings-tab.plugins.replace", command: replace, params: { sidecar: item.sidecar }, key: item.sidecar, disabled: busy(), variant: "secondary", size: "sm",
     });
-    return outdatedRow({ sidecar: item.sidecar, children: [plugLead([letterMark({ name: item.sidecar, id: item.sidecar }), plugHead(head)]), plugActions([action])] });
+    return outdatedRow({ sidecar: item.sidecar, children: [plugLead([letterMark({ name: item.sidecar, id: item.sidecar }), plugHead(head)]), pluginActionsOf([action])] });
   });
 }
 
@@ -457,7 +464,7 @@ export function browseRow(input, [install, open]) {
   if (item.installed === null) actions.push(action(item.id, "install", "설치", install, { plugin: item.id }, "primary", "settings-plus"));
   else if (item.installed.enabled) actions.push(badge({ text: "설치됨", tone: "ok" }));
   else actions.push(badge({ text: "설치됨 · 꺼짐" }));
-  return plugRow({ plugin: item.id, children: [plugLead([letterMark(item), plugHead(head)]), plugActions(actions)] });
+  return plugRow({ plugin: item.id, children: [plugLead([letterMark(item), plugHead(head)]), pluginActionsOf(actions)] });
 }
 
 /** The page of one plugin: its info card, then the groups Accounts, Settings, Sections, window sidebar and card sidebar (docs/spec/settings.md#plugin-page). */

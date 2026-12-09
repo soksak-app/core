@@ -964,6 +964,53 @@ impl RenderOnce for SettingsSectionNote {
 
 // generated:end settingsSectionNote
 
+// generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginActions is the actions of a plugin row, its buttons and its switch in one line at the start of the action column of the
+/// row, set-control-w wide: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsPluginActions {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPluginActions {
+    /// new returns the actions of a plugin row, its buttons and its switch in one line at the start of the action column of the row, set-control-w wide.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsPluginActions {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPluginActions {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .flex_none()
+            .gap(self.look.step("u-4"))
+            .w(declarations().length("set-control-w"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsPluginActions
+
 // generated:begin settingsAccountList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsAccountList is the list of the account rows of a plugin, or of one row for each plugin of the agent page, one column that fills
@@ -3186,18 +3233,11 @@ fn plugin_row_lines(
                 .child(head),
         )
         .child(
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .w(d.length("set-control-w"))
-                .flex_shrink_0()
-                .gap(d.length("u-4"))
-                .children(
-                    actions
-                        .into_iter()
-                        .map(|action| plugin_action(binder, look, &key, &name, busy, action)),
-                ),
+            SettingsPluginActions::new(look.unframed()).children(
+                actions
+                    .into_iter()
+                    .map(|action| plugin_action(binder, look, &key, &name, busy, action)),
+            ),
         );
     let mut lines = vec![match element {
         Some(element) => Bound::new(binder.clone(), element, line).into_any_element(),

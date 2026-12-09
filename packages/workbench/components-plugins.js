@@ -47,13 +47,6 @@ export function plugHead(children) {
   return head;
 }
 
-/** The actions of a plugin row (docs/spec/settings.md#plugins). */
-export function plugActions(children) {
-  const actions = element("div", "set-plugin-row__actions");
-  actions.append(...children);
-  return actions;
-}
-
 /** The core update row of Installed (docs/spec/settings.md#plugins). */
 export function appUpdateRow(children) {
   const el = element("div", "set-plugin-row set-app-update");

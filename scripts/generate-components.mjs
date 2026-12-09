@@ -762,7 +762,9 @@ export function readSpec(spec, declaration) {
         const boxMetric = key === "minWidth" && isBox(value) && typeof value[key] === "string" && Object.hasOwn(chrome, value[key]);
         // The width fill is as wide as the holder, which each host draws itself (F1987-6.68).
         const fill = key === "width" && value[key] === "fill";
-        if (value[key] !== undefined && !boxMetric && !fill && !(typeof value[key] === "string" && steps.has(value[key]) && value[key].startsWith("w-"))) {
+        // The width of a row may be a chrome metric, as the action column of a plugin row is set-control-w wide (F1987-8.04).
+        const rowMetric = key === "width" && component.parts.kind === "row" && typeof value[key] === "string" && Object.hasOwn(chrome, value[key]);
+        if (value[key] !== undefined && !boxMetric && !fill && !rowMetric && !(typeof value[key] === "string" && steps.has(value[key]) && value[key].startsWith("w-"))) {
           refuse(name, `${where} ${key} ${value[key]} is no width step w- of the scale${isBox(value) ? " and no chrome metric" : ""}${key === "width" ? " and not fill" : ""}`);
         }
       }

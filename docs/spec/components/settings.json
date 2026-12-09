@@ -277,6 +277,36 @@
           "class": "set-accounts-list"
         }
       }
+    },
+    {
+      "name": "settingsPluginActions",
+      "family": "settings",
+      "summary": "the actions of a plugin row, its buttons and its switch in one line at the start of the action column of the row, set-control-w wide",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "actions",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "actions"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4",
+        "fixed": true,
+        "width": "set-control-w"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-row__actions"
+        }
+      }
     }
   ]
 }

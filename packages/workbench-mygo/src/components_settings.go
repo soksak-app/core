@@ -98,11 +98,17 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		// A disabled row dims nothing itself: each control dims at its own disabled opacity (.set-btn:disabled, .set-toggle:disabled,
 		// .set-input:disabled), and the label of the row stays at full opacity.
 		drawControls := func() {
-			area := ui.Row(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.Center).Justify(ui.End).Disabled(row.disabled).DimDisabled(false)
+			// The actions of a row of Installed are the line settingsPluginActions of the spec at the start of the action column, as the
+			// design's .pl-go (docs/spec/settings.md#installed).
 			if row.plugin != "" {
-				// The actions of a row of Installed stand at the start of the action column, as the design's .pl-go (docs/spec/settings.md#installed).
-				area.Justify(ui.Start)
+				s.settingsPluginActions(c, func() {
+					for _, control := range row.controls {
+						s.drawControl(c, control, pane)
+					}
+				})
+				return
 			}
+			area := ui.Row(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.Center).Justify(ui.End).Disabled(row.disabled).DimDisabled(false)
 			if marked {
 				area.Wrap()
 			}
@@ -648,6 +654,16 @@ func (s *Shell) settingsSectionNote(c *ui.Context, text string) {
 }
 
 // generated:end settingsSectionNote
+
+// generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPluginActions draws the actions of a plugin row, its buttons and its switch in one line at the start of the action column of the
+// row, set-control-w wide: a row of no element name, and actions draws its items.
+func (s *Shell) settingsPluginActions(c *ui.Context, actions func()) {
+	ui.Row(c).Shrink(0).Width(s.metrics.setControlW).AlignItems(ui.Center).Gap(s.step("u-4")).Children(actions)
+}
+
+// generated:end settingsPluginActions
 
 // generated:begin settingsAccountList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 

@@ -864,6 +864,14 @@ export function settingsSectionNoteElement(doc, { text } = {}) {
 }
 // generated:end settingsSectionNote
 
+// generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the actions of a plugin row, its buttons and its switch in one line at the start of the action column of the row, set-control-w wide and returns root. */
+export function settingsPluginActionsElement(root) {
+  root.className = "set-plugin-row__actions";
+  return root;
+}
+// generated:end settingsPluginActions
+
 // generated:begin settingsAccountList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Sets the class of root to the list of the account rows of a plugin, or of one row for each plugin of the agent page, one column that fills the width of its section and returns root. */
 export function settingsAccountListElement(root) {

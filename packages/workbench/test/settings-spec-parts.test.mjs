@@ -61,3 +61,12 @@ test("the list of account rows is the column settingsAccountList on the page and
   assert.match(read("packages/workbench/settings-declared.js"), /set\.settingsAccountListElement\(document\.createElement\("div"\)\)/);
   assert.match(handOf(RUST), /SettingsAccountList::new\(look\.unframed\(\)\)/);
 });
+
+test("the actions of a plugin row are the line settingsPluginActions in every workbench, set-control-w wide", () => {
+  generated("settingsPluginActions", ".set-plugin-row__actions");
+  assert.match(blockOf(CSS, "settingsPluginActions"), /gap:var\(--u-4\);flex:0 0 auto;width:var\(--set-control-w\)/);
+  assert.ok(!read("packages/workbench/components-plugins.js").includes("function plugActions("), "the page keeps plugActions");
+  assert.match(read("packages/workbench/settings-plugins.js"), /settingsPluginActionsElement\(document\.createElement\("div"\)\)/);
+  assert.match(handOf(GO), /s\.settingsPluginActions\(c, func\(\) \{/);
+  assert.match(handOf(RUST), /SettingsPluginActions::new\(look\.unframed\(\)\)/);
+});
