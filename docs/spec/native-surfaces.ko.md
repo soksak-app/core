@@ -775,11 +775,13 @@ Windows의 document region은 그 surface host 안의 class `soksak-document`의
 - **배치.** inset은 surface host client 영역의 가장자리에서 잰 CSS pixel이다. host는 창의 DPI로 변환하고, surface host처럼 각 가장자리를 가장 가까운 물리 pixel로 반올림하며, `SetWindowPos`(`SWP_NOZORDER | SWP_NOACTIVATE`)로 window를 놓는다. 보이는 region은 `SW_SHOWNA`로 보이고 숨은 region은 `SW_HIDE`로 숨기며, controller의 `IsVisible`이 따르므로 숨은 region은 아무것도 render하지 않는다. 넓이가 없는 region은 숨는다. surface host의 window region은 host의 모든 보이는 child window를 따르듯 document window를 따른다.
 - **주소.** `load`는 `http`, `https`, `file` 주소로 `Navigate`하고 다른 scheme의 주소에는 false를 돌려준다. `soksak` 주소는 Windows의 view가 Windows의 [application 주소](native-host.ko.md#애플리케이션-주소)를 제공할 때까지 오류로 거부한다.
 - **닫기.** 닫기는 controller를 닫고 document window를 파괴한다. surface host의 파괴는 그 region을 함께 파괴한다. host는 window가 파괴된 region을 잊으므로 그 handle로 하는 나중 operation은 오류로 거부된다.
+- **상태.** region은 그 WebView2의 event가 상태를 바꿀 때마다 다른 system과 같은 모양의 상태를 receiver에 알린다. navigation id가 직전 것과 다른 `NavigationStarting`은 navigation을 시작한다. `navigations`가 하나 오르고, `loading`은 true, `progress`는 0.1, `error`는 null이 된다. redirect는 id를 유지하므로 navigation을 시작하지 않는다. `ContentLoading`은 `progress`를 0.5로 한다. 마지막으로 시작한 navigation의 `NavigationCompleted`는 `loading`을 false, `progress`를 1로 하고, 성공 뒤에는 `error`를 null로, 실패 뒤에는 그 `COREWEBVIEW2_WEB_ERROR_STATUS`로 `navigation failed: web error status <n>`으로 한다. 앞선 navigation의 완료는 아무것도 바꾸지 않는다. `SourceChanged`는 `url`을, `DocumentTitleChanged`는 `title`과 현재 history 항목의 title을 정하고, `HistoryChanged`는 `canGoBack`과 `canGoForward`를 정하고 history를 옮긴다. WebView2는 back-forward 목록을 내주지 않으므로 host가 이 event로 history를 유지한다. 첫 항목은 index 0으로 시작한다. web view가 앞으로 갈 수 있을 때 현재 항목 앞 항목과 같은 주소는 한 항목 뒤로 옮긴다. web view가 뒤로 갈 수 있을 때 현재 항목 다음 항목과 같은 주소는 한 항목 앞으로 옮긴다. 현재 항목의 주소는 그 항목을 유지한다. 다른 주소는 현재 항목 뒤의 항목을 버리고 자신을 덧붙인다. `scroll`과 `link`는 channel과 함께 오는 region의 script에서 오며, 그때까지 `{x: 0, y: 0}`과 빈 글이다. 첫 load 전 `history`는 `{entries: [], index: -1}`이고, 생성에 실패한 상태도 그렇다.
 - **Hit.** hit의 chain은 점 아래의 window와 top-level window까지의 그 각 parent window를 나열하므로, document window 안의 점, 또는 그 안의 WebView2 browser process window 안의 점은 그 region을 이름한다(`host.hit`의 `{kind: "document"}`).
 
 이유:
 
 - host의 window는 WebView2가 답하기 전, 그 turn에 region의 handle이므로, page는 controller가 아직 오지 않은 region을 놓고 숨기고 닫는다. 다른 system의 region이 생성부터 존재하는 것과 같다.
+- history는 host가 유지한다. WebView2는 그 web view가 뒤로 또는 앞으로 갈 수 있는지만 알려 주며, 위 규칙은 navigation, 한 걸음 뒤, 한 걸음 앞에서 web view의 back-forward 목록이 움직이는 대로 유지한 목록을 옮긴다.
 - data folder마다 environment 하나: WebView2는 한 user data folder의 browser process를 그 controller들이 함께 쓰게 하고, 사용 중인 folder에 다른 option의 environment를 거부한다.
 
 #### Windows의 image frame
