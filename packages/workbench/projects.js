@@ -377,10 +377,10 @@ export function begin(snapshot) {
  * Stores one entry of a plugin key through the store, which decides a replace against the writes of every window, and takes a stored
  * entry into the plugin keys that the window holds (docs/spec/plugins.md#plugin-data). Resolves whether the store stored it.
  */
-async function putPluginKey(plugin, key, entry, base, fallback) {
+async function putPluginKey(plugin, key, entry, base, fallback, from) {
   pluginWrites += 1;
   try {
-    const stored = await store.pluginData(plugin, key, entry, base, fallback);
+    const stored = await store.pluginData(plugin, key, entry, base, fallback, from);
     if (stored) pluginEntries = { ...pluginEntries, [plugin]: { ...pluginEntries[plugin], [key]: entry } };
     return stored;
   } finally {

@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -436,9 +437,15 @@ func putPluginData(path string, req WorkspaceRequest) (bool, error) {
 	case req.From == nil && (req.Base == nil) != (req.Default == nil):
 		return false, errors.New("pluginData requires base and default")
 	}
-	// Red: the migration of an older stored format stores nothing yet (docs/spec/plugins.md#older-stored-formats).
+	var from int
 	if req.From != nil {
-		return false, nil
+		// The migration of an older stored format compares the format and the value of the stored entry with from and base
+		// (docs/spec/plugins.md#older-stored-formats).
+		var number float64
+		if req.Base == nil || req.Default != nil || json.Unmarshal(req.From, &number) != nil || number < 1 || number != math.Trunc(number) {
+			return false, errors.New("pluginData takes base with default or with from")
+		}
+		from = int(number)
 	}
 	plugins, err := readPluginData(path)
 	if err != nil {
@@ -448,7 +455,17 @@ func putPluginData(path string, req WorkspaceRequest) (bool, error) {
 	if keys == nil {
 		keys = map[string]any{}
 	}
-	if req.Base != nil {
+	if req.From != nil {
+		var base any
+		if err := json.Unmarshal(req.Base, &base); err != nil {
+			return false, fmt.Errorf("pluginData base: %w", err)
+		}
+		stored, held := keys[req.Key].(map[string]any)
+		// The format and both values are decoded JSON, as for a replace below, so a number compares as a double-precision number.
+		if !held || stored["format"] != float64(from) || !reflect.DeepEqual(stored["value"], base) {
+			return false, nil
+		}
+	} else if req.Base != nil {
 		var standing, base any
 		if err := json.Unmarshal(req.Default, &standing); err != nil {
 			return false, fmt.Errorf("pluginData default: %w", err)

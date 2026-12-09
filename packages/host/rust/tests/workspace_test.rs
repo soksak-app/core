@@ -1142,9 +1142,15 @@ fn a_plugin_data_migration_stores_only_over_its_format_and_base() {
             &Workspace::new(config.path().into()),
             json!({"kind": "snapshot"}),
         );
-        assert_eq!(snapshot["pluginData"]["probe"]["marks"], row["stored"], "row {i}");
+        assert_eq!(
+            snapshot["pluginData"]["probe"]["marks"], row["stored"],
+            "row {i}"
+        );
     }
-    assert!(rows > 0, "entries.json holds no migration that the store answers");
+    assert!(
+        rows > 0,
+        "entries.json holds no migration that the store answers"
+    );
     let config = folder::Folder::new();
     let store = Workspace::new(config.path().into());
     for members in [
@@ -1154,11 +1160,17 @@ fn a_plugin_data_migration_stores_only_over_its_format_and_base() {
         json!({"base": "x", "from": "2"}),
     ] {
         let mut request = json!({"kind": "pluginData", "plugin": "probe", "key": "marks", "entry": {"format": 3, "value": "x"}});
-        request.as_object_mut().unwrap().extend(members.as_object().unwrap().clone());
+        request
+            .as_object_mut()
+            .unwrap()
+            .extend(members.as_object().unwrap().clone());
         let refusal = store
             .apply(serde_json::from_value(request).unwrap())
             .unwrap_err();
-        assert_eq!(refusal, "pluginData takes base with default or with from", "{members}");
+        assert_eq!(
+            refusal, "pluginData takes base with default or with from",
+            "{members}"
+        );
     }
 }
 

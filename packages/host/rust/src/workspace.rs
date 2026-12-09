@@ -277,10 +277,15 @@ fn put_plugin_data(path: &Path, req: Request) -> Result<Value, String> {
     if req.from.is_none() && req.base.is_some() != req.default.is_some() {
         return Err("pluginData requires base and default".into());
     }
-    // Red: the migration of an older stored format stores nothing yet (docs/spec/plugins.md#older-stored-formats).
-    if req.from.is_some() {
-        return Ok(false.into());
-    }
+    // The migration of an older stored format compares the format and the value of the stored entry with from and base
+    // (docs/spec/plugins.md#older-stored-formats).
+    let from = match &req.from {
+        None => None,
+        Some(from) => match (from.as_f64(), &req.base, &req.default) {
+            (Some(number), Some(_), None) if number >= 1.0 && number.fract() == 0.0 => Some(number),
+            _ => return Err("pluginData takes base with default or with from".into()),
+        },
+    };
     let mut plugins = read_plugin_data(path)?;
     let keys = plugins
         .entry(plugin.clone())
@@ -291,7 +296,16 @@ fn put_plugin_data(path: &Path, req: Request) -> Result<Value, String> {
             path.display()
         ));
     };
-    if let (Some(base), Some(default)) = (&req.base, &req.default) {
+    if let (Some(from), Some(base)) = (from, &req.base) {
+        let stored = keys.get(&key);
+        let format = stored
+            .and_then(|stored| stored.get("format"))
+            .and_then(Value::as_f64);
+        let value = stored.and_then(|stored| stored.get("value"));
+        if format != Some(from) || !value.is_some_and(|value| same_value(value, base)) {
+            return Ok(false.into());
+        }
+    } else if let (Some(base), Some(default)) = (&req.base, &req.default) {
         let standing = keys
             .get(&key)
             .and_then(|stored| stored.get("value"))

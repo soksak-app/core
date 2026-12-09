@@ -396,12 +396,19 @@ async function run(command, params, { plugin, surface, tab, overlay, page, short
         throw new Error(`view call ${command} ${fields.plugin} is read-only for ${plugin}: a view changes only the project data of its own plugin`);
       }
       const owner = dataOwnerOf(command, fields.plugin, plugin, runtime.dependsOn);
+      // Only the plugin of a key knows its forms, so no view reads the stored entry of a dependency (docs/spec/plugins.md#older-stored-formats).
+      if (owner !== plugin && readOptionsOf(command, { entry: fields.entry }).entry) {
+        throw new Error(`view call ${command} ${owner}: only ${owner} migrates its data`);
+      }
       const data = runtime.data.of(project, owner);
       if (!data.declares(fields.key)) throw new Error(`view call ${command} ${fields.key} is not a data key of ${owner}`);
       // A plugin key belongs to no project, and a project key needs the project of the view (docs/spec/plugins.md#plugin-data).
       if (project === null && data.scope(fields.key) === "project") throw new Error(`view call ${command} requires a project`);
       if (command === "runtime.data.get") return data.get(fields.key, readOptionsOf(command, { entry: fields.entry }));
-      if (command === "runtime.data.migrate") return data.migrate(fields.key, fields.from, fields.base, fields.value);
+      if (command === "runtime.data.migrate") {
+        if (!Object.hasOwn(fields, "base")) throw new TypeError(`view call ${command} requires base`);
+        return data.migrate(fields.key, fields.from, fields.base, fields.value);
+      }
       if (command === "runtime.data.replace") {
         if (!Object.hasOwn(fields, "base")) throw new TypeError(`view call ${command} requires base`);
         return data.replace(fields.key, fields.base, fields.value);
@@ -702,10 +709,16 @@ function dataOwnerOf(command, named, plugin, dependsOn) {
 
 /**
  * The options of a read of a stored state or data key: {entry: true} asks for the stored entry {format, value}, which passes an entry of
- * a lower format to the plugin (docs/spec/plugins.md#older-stored-formats). Red: not read yet.
+ * a lower format to the plugin (docs/spec/plugins.md#older-stored-formats).
  */
 function readOptionsOf(command, params) {
-  return {};
+  // default: a read without params, as the SDK sends it, asks for the value of the declared format.
+  if (params === null || params === undefined) return { entry: false };
+  const { entry } = objectOf(command, params);
+  // default: a read whose params name no entry asks for the value of the declared format.
+  if (entry === undefined) return { entry: false };
+  if (typeof entry !== "boolean") throw new TypeError(`view call ${command} entry must be a boolean`);
+  return { entry };
 }
 
 /** The params of a call that takes named fields. Any other value is refused. */

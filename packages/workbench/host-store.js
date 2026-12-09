@@ -42,10 +42,14 @@ export class HostWorkspaceStore {
   snapshot() { return this.host.call("workspace", { kind: "snapshot" }); }
   add(project) { return this.host.call("workspace", { kind: "add", project }); }
   patch(id, patch) { return this.host.call("workspace", { kind: "patch", id, patch }); }
-  /** Stores one entry of a plugin key, against base and the declared default when they are given (docs/spec/plugins.md#plugin-data). */
-  pluginData(plugin, key, entry, base, fallback) {
+  /**
+   * Stores one entry of a plugin key, against base and the declared default when they are given (docs/spec/plugins.md#plugin-data), or
+   * against base and the format from of the stored entry that a migration replaces (docs/spec/plugins.md#older-stored-formats).
+   */
+  pluginData(plugin, key, entry, base, fallback, from) {
     const request = { kind: "pluginData", plugin, key, entry };
-    if (base !== undefined) Object.assign(request, { base, default: fallback });
+    if (from !== undefined) Object.assign(request, { base, from });
+    else if (base !== undefined) Object.assign(request, { base, default: fallback });
     return this.host.call("workspace", request);
   }
   tabState() { return this.host.call("workspace", { kind: "tabState" }); }

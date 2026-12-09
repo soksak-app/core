@@ -4170,7 +4170,7 @@ const FEATURE_LINKS = [
     id: "F1210-3",
     implementation: [
       { file: "packages/workbench/plugin-data.js", symbol: "export function comparePluginData(before, after) {" },
-      { file: "packages/workbench/projects.js", symbol: "async function putPluginKey(plugin, key, entry, base, fallback) {" },
+      { file: "packages/workbench/projects.js", symbol: "async function putPluginKey(plugin, key, entry, base, fallback, from) {" },
     ],
     tests: [
       { file: "packages/workbench/test/plugin-keys.test.mjs", id: "a view without a project reads, writes and replaces a plugin key through the plugin store" },
