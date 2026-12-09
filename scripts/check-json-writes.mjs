@@ -71,25 +71,31 @@ function unsettled(body) {
   return text;
 }
 
-/** The fields of every struct of the files: struct name -> field name -> declared type. */
+/** The field types of every struct of the files: struct name -> field name -> the declared types, one for each struct of that name
+ * that declares the field, since structs of one name in several files are told apart only by a type checker. */
 function structFields(sources) {
   const structs = new Map();
   for (const source of sources) {
     for (const item of source.matchAll(/\bstruct\s+(\w+)[^{;(]*\{([^}]*)\}/g)) {
-      const fields = new Map();
-      for (const field of item[2].matchAll(/(?:pub(?:\([^)]*\))?\s+)?(\w+)\s*:\s*([^,\n]+)/g)) fields.set(field[1], field[2].trim());
+      const fields = structs.get(item[1]) ?? new Map();
+      for (const field of item[2].matchAll(/(?:pub(?:\([^)]*\))?\s+)?(\w+)\s*:\s*([^,\n]+)/g)) {
+        fields.set(field[1], [...(fields.get(field[1]) ?? []), field[2].trim()]);
+      }
       structs.set(item[1], fields);
     }
   }
   return structs;
 }
 
+/** The float type of types when every one of them is that float type, or undefined. */
+const floatOf = (types) => (types.length > 0 && types.every((type) => FLOAT_TYPE.test(type)) ? types[0] : types.length === 1 ? types[0] : undefined);
+
 /** The type of a field read where the struct of the receiver is unknown: the field's type when every struct that declares a field of
  * that name declares the same float type, or undefined. */
 function fieldTypeByName(structs) {
   const named = new Map();
   for (const fields of structs.values()) {
-    for (const [name, type] of fields) named.set(name, [...(named.get(name) ?? []), type]);
+    for (const [name, types] of fields) named.set(name, [...(named.get(name) ?? []), ...types]);
   }
   return (name) => {
     const types = named.get(name) ?? [];
@@ -129,7 +135,7 @@ function floatMember(body, bindings, structs, byName) {
     }
     for (const field of fields) {
       const struct = structs.get((type ?? "").replace(/^&\s*(?:mut\s+)?/, ""));
-      type = struct ? struct.get(field) : byName(field);
+      type = struct ? floatOf(struct.get(field) ?? []) : byName(field);
     }
     if (FLOAT_TYPE.test(type ?? "")) return path;
   }
