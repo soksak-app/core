@@ -672,7 +672,7 @@ test("mygo draws a field as a text input of the value that the caller keeps and 
     "\t}",
     '\tfield.Height(s.step("line-base")+2*s.step("u-2")).Padding(0, s.step("u-4"), 0, s.step("u-4")).FontSize(s.step("size-control"))'
       + '.TextColor(color).PlaceholderColor(s.palette.Muted).Background(s.palette.Bg).Border(s.palette.BorderWidth, edge).Radius(s.step("r-2"))'
-      + ".Placeholder(hint).Disabled(disabled)",
+      + ".Placeholder(hint).Disabled(disabled).DimDisabled(false)",
     '\ts.partFocus(field, field.Focused(), s.step("r-2"))',
     "\treturn field",
     "}",
@@ -802,6 +802,23 @@ test("each host draws the cursor not-allowed of a state of a field", () => {
   refused(field({ states: [{ state: "disabled", look: { cursor: "wait" } }] }), /the state disabled cursor wait is not not-allowed/);
   refused(text({ color: "muted" }, { params: [...text({}).params, { name: "disabled", kind: "flag" }], states: [{ state: "disabled", look: { cursor: "not-allowed" } }] }),
     /the state disabled draws a cursor only on a field, a range or a button part/);
+});
+
+// A disabled button of the design is drawn at the opacity .45 with the cursor not-allowed (.c-btn:disabled), so a state of a button part
+// draws its opacity and its cursor in each host. mygo marks a disabled part DimDisabled(false) as well, since Disabled alone draws the
+// element at half its opacity (ui/paint.go:314 of the mygo fork) where the page draws none.
+test("each host draws the opacity and the cursor not-allowed of a state of a button, and mygo keeps the opacity of a disabled part", () => {
+  const blocked = read(flagged("disabled", { color: "fg", opacity: "alpha-2", cursor: "not-allowed" }));
+  assert.ok(css(blocked).split("\n").includes("button.sample-button:disabled{color:var(--fg);opacity:var(--alpha-2);cursor:not-allowed}"), css(blocked));
+  const drawn = go(blocked);
+  for (const part of [".Label(label).Disabled(disabled).DimDisabled(false)\n",
+    '\ts.partFocus(button, button.FocusVisible(), 0)\n\tif disabled {\n\t\tbutton.Opacity(s.step("alpha-2")).Cursor(ui.CursorNotAllowed)\n\t}\n']) {
+    assert.ok(drawn.includes(part), `${part}\n---\n${drawn}`);
+  }
+  assert.ok(go(read(field())).includes(".Disabled(disabled).DimDisabled(false)"), go(read(field())));
+  const rendered = rust(blocked);
+  assert.ok(rendered.includes(["            .when(self.disabled, |button| {", "                button", "                    .text_color(self.look.palette.fg)",
+    '                    .opacity(self.look.opacity("alpha-2"))', "                    .cursor_not_allowed()", "            })"].join("\n")), rendered);
 });
 
 // The mono field of the design (settings.css .set-input--mono) draws the mono font of the chrome and its small text over the font and the
