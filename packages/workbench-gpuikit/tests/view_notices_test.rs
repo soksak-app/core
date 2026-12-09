@@ -227,7 +227,9 @@ fn a_view_reports_the_footer_of_its_tab() {
     ] {
         assert_eq!(
             views.call(cx, "a1", "tab.footer", refused.clone()),
-            Err("a tab footer must be 1 to 1024 characters without control characters".to_string()),
+            Err(format!(
+                "view call tab.footer requires a text of 1 to 1024 characters without control characters or null, not {refused}"
+            )),
             "{refused}"
         );
     }

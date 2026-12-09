@@ -747,7 +747,7 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 					}
 					// The close control of the line is toastLineClose of the spec, in the inverted foregrounds of the line.
 					s.toastLineClose(c, "core.notices.close", "core.notices.close", "닫기", "settings-close", row.status.ID, map[string]any{"id": row.status.ID})
-					s.toastBar(c, left, wait, toast.held, s.palette.Bg)
+					s.toastBar(c, left, wait, toast.held(), s.palette.Bg)
 				})
 			} else {
 				// The card and the deck forms draw toastBox of the spec: toastBody of the head, the text and toastActionRow, the close control
@@ -767,7 +767,7 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 						}
 					})
 					closeControl()
-					s.toastBar(c, left, wait, toast.held, s.palette.Fg)
+					s.toastBar(c, left, wait, toast.held(), s.palette.Fg)
 				})
 			}
 			box.Size(row.width, row.height).Shrink(0)

@@ -167,7 +167,7 @@ fn check_card(card: &Card, plugins: &[LoadedPlugin]) -> Result<(), String> {
 /// that no card and no earlier entry holds.
 fn check_stored_layers(
     members: &Map<String, Value>,
-    cards: &[Card],
+    cards: &[&Card],
     plugins: &[LoadedPlugin],
 ) -> Result<(), String> {
     let Some(layers) = members.get("layers") else {

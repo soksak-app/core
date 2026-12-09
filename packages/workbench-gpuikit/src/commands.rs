@@ -236,7 +236,7 @@ pub enum Checked {
 }
 
 /// TABLES are the tables of the modules whose function runs each command of its table, with the runner of their commands.
-const TABLES: [(&[&str], Runner); 14] = [
+const TABLES: [(&[&str], Runner); 16] = [
     (&CARD_COMMANDS, Runner::Checked(Checked::Card)),
     (&LAYOUT_COMMANDS, Runner::Checked(Checked::Layout)),
     (&MOVE_COMMANDS, Runner::Checked(Checked::Move)),

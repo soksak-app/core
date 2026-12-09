@@ -546,7 +546,7 @@ fn the_reply_and_the_changed_value_write_each_number_as_the_page_writes_it() {
         )
     );
     assert_eq!(
-        change("core.grid", &value),
+        change("core.grid", None, &value),
         json!({"name": "core.grid", "value": r#"{"size":190,"share":0.5,"zero":0,"large":1e+21,"list":[240,1]}"#})
     );
 }

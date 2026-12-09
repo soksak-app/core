@@ -65,7 +65,7 @@ test("each family of the inventory names the target files of the page, mygo and 
     "packages/plugin-api/ui-elements.d.ts"]);
   assert.equal(generator.FAMILIES.controls.page, "packages/workbench/components-form.js");
   assert.equal(generator.FAMILIES.controls.css, "packages/workbench/settings.css");
-  const [bar] = JSON.parse(read("docs/spec/components/status.json")).components;
+  const [{ bars: _bars, ...bar }] = JSON.parse(read("docs/spec/components/status.json")).components;
   assert.throws(() => readSpec({ components: [{ ...bar, family: "bars" }] }, DECLARATION), /component statusBar: has the family bars, which is no family of/);
   const files = generator.TARGETS.map((target) => target.file("menu"));
   assert.deepEqual(files, [generator.FAMILIES.menu.page, generator.FAMILIES.menu.css, generator.FAMILIES.menu.mygo, generator.FAMILIES.menu.gpuikit, null, null]);
@@ -225,7 +225,9 @@ test("the mygo writer draws statusText and statusButton with the builder chains 
   };
   for (const [name, text] of Object.entries(hand)) {
     const { start, end } = blocksOf(go, "components_bars.go").get(name);
-    assert.deepEqual(goStatements(go.split("\n").slice(start, end + 1).join("\n")), goStatements(text), `${name} draws another chain`);
+    // The block of statusBar goes on with the bars that draw it (F2083), which generate-bars.test.mjs checks.
+    const expected = goStatements(text);
+    assert.deepEqual(goStatements(go.split("\n").slice(start, end + 1).join("\n")).slice(0, expected.length), expected, `${name} draws another chain`);
   }
 });
 
@@ -404,7 +406,9 @@ test("the mygo writer draws statusBar and statusSpacer with the builder chains o
   };
   for (const [name, text] of Object.entries(hand)) {
     const { start, end } = blocksOf(go, "components_bars.go").get(name);
-    assert.deepEqual(goStatements(go.split("\n").slice(start, end + 1).join("\n")), goStatements(text), `${name} draws another chain`);
+    // The block of statusBar goes on with the bars that draw it (F2083), which generate-bars.test.mjs checks.
+    const expected = goStatements(text);
+    assert.deepEqual(goStatements(go.split("\n").slice(start, end + 1).join("\n")).slice(0, expected.length), expected, `${name} draws another chain`);
   }
 });
 
@@ -475,7 +479,9 @@ impl RenderOnce for StatusBar {
         Bound::new(self.binder, self.name, bar).role("group")
     }
 }`.replace("let bar = div()", 'let id = ElementId::Name(self.name.clone());\n        let row = crate::components::accessible(div().id(id), "group", self.name.clone())').replace("Bound::new(self.binder, self.name, bar)", "Bound::new(self.binder, self.name, row)");
-  assert.equal(rustTokens(block("statusBar")), rustTokens(hand));
+  // The block of StatusBar goes on with the bars that draw it (F2083), which generate-bars.test.mjs checks.
+  const expected = rustTokens(hand);
+  assert.equal(rustTokens(block("statusBar")).slice(0, expected.length), expected);
   assert.equal(rustTokens(block("statusSpacer")), rustTokens(`#[derive(IntoElement)]
 pub struct StatusSpacer;
 
@@ -515,10 +521,11 @@ test("the spec reader takes weight, scale, wrap, mono, a box and the page tag, a
     [{ ...CHIP_LOOK, mono: false }, undefined, /the look mono is not true/],
     [{ ...CHIP_LOOK, weight: "bold" }, undefined, /the look weight bold is no font weight/],
     [{ ...CHIP_LOOK, wrap: "clip" }, undefined, /the look wrap clip is not none or wrap/],
-    [{ ...CHIP_LOOK, fill: undefined }, undefined, /a box needs fill, padding and radius/],
+    [{ ...CHIP_LOOK, fill: undefined }, undefined, /a box needs a fill or a border, padding and radius/],
     [{ ...CHIP_LOOK, pad: "u-2" }, undefined, /the look pad is no field: a box names its sides in padding/],
     [{ ...CHIP_LOOK, fill: "bg9" }, undefined, /the look fill bg9 is no theme token/],
-    [{ ...CHIP_LOOK, size: undefined, scale: "text-caption-at-base", line: "line-height" }, undefined, /the look line needs a size/],
+    // A scale gives the size of its text, so only a line with neither a size nor a scale is refused (F2071).
+    [{ ...CHIP_LOOK, size: undefined, line: "line-height" }, undefined, /the look line needs a size or a scale/],
     [CHIP_LOOK, { class: "sample-chip", tag: "p" }, /the target page has the tag p/],
   ]) {
     assert.throws(() => read(JSON.parse(JSON.stringify(look)), page), refusal);
@@ -692,7 +699,9 @@ test("the notice pieces have no hand-written helper beside their generated block
 /** The status bar of the spec with a look that names steps of the scale (docs/spec/host-parity.md#the-scale). */
 function scaleBar() {
   const bar = JSON.parse(read("docs/spec/components/status.json")).components.find((component) => component.name === "statusBar");
-  return { ...bar, look: { ...bar.look, height: { text: "small", space: "u-2" }, padX: "u-3", gap: "u-4",
+  // The bars of the status bar draw the other status components, which this spec of one component lacks (F1987-7.05).
+  const { bars: _bars, ...alone } = bar;
+  return { ...alone, look: { ...bar.look, height: { text: "small", space: "u-2" }, padX: "u-3", gap: "u-4",
     text: { font: "ui-mono-font", size: "size-small", line: "line-small", weight: "weight-strong", color: "fg3" } } };
 }
 const SCALE_CHIP_LOOK = { mono: true, size: "size-caption", line: "line-caption", weight: "weight-strong", wrap: "none", color: "fg2", fill: "bg4",
@@ -884,7 +893,7 @@ test("a row may have no element name and then has no role, and a row of an eleme
   assert.equal(row.element, null);
   assert.equal(writerOf("page", 1)(row), ".sample-tools{display:flex;align-items:center;gap:var(--tabs-gap);flex:0 0 auto}");
   assert.throws(() => readSpec({ components: [{ ...bareRow(), role: "group" }] }, DECLARATION), /a row without an element has no role/);
-  const [bar] = JSON.parse(read("docs/spec/components/status.json")).components;
+  const [{ bars: _bars, ...bar }] = JSON.parse(read("docs/spec/components/status.json")).components;
   assert.throws(() => readSpec({ components: [{ ...bar, role: null }] }, DECLARATION), /a row of an element needs the role group/);
 });
 
@@ -895,18 +904,17 @@ test("the mygo writer draws a row of no element name as a ui.Row of the context,
 }`));
 });
 
+// A row whose render reads nothing of its look keeps no look, as rustc warns of a field that is never read; its new still takes the look.
 test("the gpuikit writer draws a row of no element name as a div of its look, with no binder, no name and no Bound", () => {
   const [row] = readSpec({ components: [bareRow({ align: "center", gap: "tabs-gap" })] }, DECLARATION);
   assert.equal(rustTokens(writerOf("gpuikit")(row)), rustTokens(`#[derive(IntoElement)]
 pub struct SampleTools {
-    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SampleTools {
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new(_look: FrameLook) -> Self {
         Self {
-            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -1071,7 +1079,7 @@ test("a text of no element name is no heading, as gpuikit records a heading only
 // chromeBarAdd is the add button + of the tab strips and of the column of the projects (F1987-4.7). The hosts drew it by hand with
 // three differences, which the design decides: the corner is bar-tab-radius of the design .ptab (5px) in place of r-2 of mygo and
 // gpuikit, the font is the mono of the design .ptab in place of the UI font of mygo and gpuikit, and the page zooms it once, through the
-// strips and the column that hold it. The heights are those of each place: space-tab-h beside the space tabs, project-chip-h beside the
+// strips and the column that hold it. The hover fills bg4 as the ghost buttons of the design do (F1987-6.36). The heights are those of each place: space-tab-h beside the space tabs, project-chip-h beside the
 // project tabs of a row, and project-tab-add-h at the width fill in the column.
 const barAdd = () => repositorySpec().find((component) => component.name === "chromeBarAdd");
 
@@ -1081,7 +1089,7 @@ test("the writers draw chromeBarAdd with the corner and the font of the design a
   const css = writerOf("page", 1)(add);
   for (const rule of ['button.bar-tab-add[data-place="space"]{height:var(--space-tab-h)}', 'button.bar-tab-add[data-place="project"]{height:var(--project-chip-h)}',
     'button.bar-tab-add[data-place="column"]{height:var(--project-tab-add-h);width:var(--fill)}',
-    "button.bar-tab-add:hover{background:color-mix(in srgb, var(--fg) var(--alpha-2), transparent)}"]) {
+    "button.bar-tab-add:hover{background:var(--bg4)}"]) {
     assert.ok(css.split("\n").includes(rule), `${rule} in ${css}`);
   }
   for (const part of ["font-family:var(--font-mono)", "font-size:var(--size-title)", "padding:0 var(--u-4)", "border-radius:var(--bar-tab-radius)", "color:var(--muted)"]) {
@@ -1090,7 +1098,7 @@ test("the writers draw chromeBarAdd with the corner and the font of the design a
   assert.ok(!css.includes("zoom"), css);
   const go = writerOf("mygo")(add);
   for (const part of ['.Radius(s.frameLength(s.metrics.barTabRadius))', 'Font(s.fontStack("mono-system"))', '.Height(s.frameLength(s.metrics.spaceTabH))',
-    '.Height(s.frameLength(s.metrics.projectChipH))', '.Height(s.frameLength(s.metrics.projectTabAddH)).FillWidth()', 's.alpha(s.palette.Fg, "alpha-2")']) {
+    '.Height(s.frameLength(s.metrics.projectChipH))', '.Height(s.frameLength(s.metrics.projectTabAddH)).FillWidth()', "s.palette.Bg4"]) {
     assert.ok(go.includes(part), `${part} in ${go}`);
   }
   const rust = rustTokens(writerOf("gpuikit")(add));

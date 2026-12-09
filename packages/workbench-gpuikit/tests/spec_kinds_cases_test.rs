@@ -316,3 +316,26 @@ fn a_list_measures_its_view_from_its_scroll_and_the_space_of_the_rows_it_does_no
         );
     }
 }
+
+/// The clock of a window stops at the end of a frame that drew no elapsed text of a start, as the ticker of mygo and of the page does,
+/// and the next drawn label arms it again (docs/spec/spec-renderer.md#generic-kinds).
+#[test]
+fn the_clock_stops_at_the_end_of_a_frame_that_drew_no_elapsed_text() {
+    let mut clock = SpecClock::default();
+    clock.frame();
+    assert!(clock.wants(7000), "a drawn label arms the timer");
+    assert!(!clock.framed(), "a frame that drew a label keeps the timer");
+    clock.frame();
+    assert!(clock.framed(), "a frame of no elapsed text stops the timer");
+    clock.frame();
+    assert!(
+        !clock.framed(),
+        "a frame of no elapsed text and no timer stops nothing"
+    );
+    clock.frame();
+    assert!(
+        clock.wants(7000),
+        "after it stopped, the next drawn label arms it"
+    );
+    assert!(!clock.framed());
+}

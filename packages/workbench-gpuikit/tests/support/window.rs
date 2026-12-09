@@ -1,5 +1,8 @@
 //! A window of the GPUI test platform that draws components under the root of the binder, for the tests of the component set.
 
+// Each test binary that includes the window uses a part of it.
+#![allow(dead_code)]
+
 use std::rc::Rc;
 
 use gpui_kit::{

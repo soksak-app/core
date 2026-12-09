@@ -506,6 +506,9 @@ pub struct Model {
     /// spec_surfaces holds each spec surface that the window mounts by its id: its plugin, and None once its spec mounted or the
     /// error that its mount ended with, which `core.surfaces` shows as the status of the surface ([spec_host](crate::spec_host)).
     pub spec_surfaces: BTreeMap<String, (String, Option<String>)>,
+    /// spec_load is the value of `core.ui.load`, read after the spec surfaces applied the messages of a frame, so it changes at most
+    /// once per frame ([load](../../../docs/spec/plugin-ui.md#load)).
+    pub spec_load: Value,
     /// answers holds the answer of a command that calls the host, by command, until its request answers with it.
     pub answers: HashMap<String, Value>,
     /// settings_saving counts the settings writes that the window started and the host has not answered, which `core.settings`
@@ -572,6 +575,8 @@ pub struct Model {
     pub pointer: PointerSequence,
     /// tab_errors holds the error of each tab that has one ([tab errors](crate::tab_errors)).
     pub tab_errors: HashMap<String, crate::tab_errors::TabError>,
+    /// system_notices is the state of the notification center for the window ([system notices](crate::system_notices)).
+    pub system_notices: crate::system_notices::SystemNotices,
     /// closing is the step that the close of the window waits for, which `core.window.close` reports, or None while no close is
     /// pending ([workbench statuses](../../../docs/spec/exposure.md#workbench-statuses)).
     pub closing: Option<&'static str>,
@@ -800,6 +805,7 @@ impl Model {
             packages: BTreeMap::new(),
             folders: BTreeMap::new(),
             spec_surfaces: BTreeMap::new(),
+            spec_load: json!({"plugins": []}),
             answers: HashMap::new(),
             settings_saving: 0,
             request_places: HashMap::new(),
@@ -823,6 +829,7 @@ impl Model {
             processes: PluginProcesses::default(),
             pointer: PointerSequence::default(),
             tab_errors: HashMap::new(),
+            system_notices: crate::system_notices::SystemNotices::default(),
             closing: None,
             directories: HashMap::new(),
             labels: HashMap::new(),
@@ -1981,6 +1988,7 @@ impl Model {
                 self.overlays_open.remove(&tab);
                 self.modified.remove(&tab);
                 self.tab_errors.remove(&tab);
+                self.forget_tab_texts(&tab);
             }
         }
         self.fullscreen = None;
@@ -2001,9 +2009,8 @@ impl Model {
                     self.overlays_open.remove(&tab);
                     self.modified.remove(&tab);
                     self.directories.remove(&tab);
-                    self.labels.remove(&tab);
-                    self.footers.remove(&tab);
                     self.tab_errors.remove(&tab);
+                    self.forget_tab_texts(&tab);
                 }
             }
         }
@@ -2860,6 +2867,9 @@ type SettleDone = Box<dyn FnOnce(&mut Shell, bool, &mut Context<Shell>)>;
 /// modified tabs ([Shell::hold]).
 const HELD: &str = "held";
 
+/// NOTIFICATIONS is the order of the calls of the notification center, so its posts and removals keep the order of the frames.
+const NOTIFICATIONS: &str = "notifications";
+
 /// APP_UPDATE_PLACE is the place of the error of a failed `core.app.update`.
 pub const APP_UPDATE_PLACE: &str = "settings core app";
 
@@ -3208,6 +3218,7 @@ impl Shell {
             cx,
         );
         shell.read_app_update(cx);
+        shell.read_notification_state(cx);
         shell.read_plugins(cx);
         shell.read_roles(cx);
         shell
@@ -4291,7 +4302,10 @@ impl Shell {
             false => Vec::new(),
         };
         let ids = layers.iter().map(|layer| layer.surface.clone()).collect();
+        // The top layer is a window of its own, whose clock counts the elapsed texts of its frame.
+        crate::spec_surface::spec_clock_frame(window, cx);
         let mut trees = self.spec_draw(binder.clone(), frame, ids, window, cx);
+        crate::spec_surface::spec_clock_framed(window, cx);
         let spec = layers
             .into_iter()
             .filter_map(|layer| {
@@ -4469,6 +4483,9 @@ impl Shell {
             cx.notify();
         }
         self.settle_frame(cx);
+        // A frame that shows the tab of a kept system notice removes its notification
+        // ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+        self.sync_system_notices(cx);
         let (model, binder, plane, held, verifying) = (
             &self.model,
             &self.binder,
@@ -4916,7 +4933,6 @@ impl Shell {
                         let placed = match &answered {
                             Some(Err(error)) if views => {
                                 refuse_placement(calls, format!("setTheme: {error}"), opened)
-                                    .map(|()| None)
                             }
                             _ => send_placement(calls, &declares, request, opened).map(Some),
                         };
@@ -5888,6 +5904,75 @@ impl Shell {
         );
     }
 
+    /// notification_event takes the event name of the notification center with payload: `notification-state` gives its state,
+    /// `notification-posted` names a tab whose notification it accepted, and `notification-activated` runs `core.tab.select` for the
+    /// tab of the pressed notification ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    pub fn notification_event(&mut self, name: &str, payload: &Value, cx: &mut Context<Self>) {
+        let surface = payload["surface"].as_str().map(str::to_string);
+        match (name, surface) {
+            ("notification-state", _) => {
+                if let Err(error) = self.model.notification_state(payload) {
+                    self.model.notification_failed("state", &error);
+                }
+            }
+            ("notification-posted", Some(surface)) => self.model.notification_posted(&surface),
+            // A notification of a plugin names no tab, so its press selects none.
+            ("notification-activated", Some(surface)) if self.model.holds_tab(&surface) => {
+                if let Err(error) = self.answer("core.tab.select", &json!({"tab": surface}), cx) {
+                    self.model.notification_failed("activate", &error);
+                }
+            }
+            ("notification-activated", Some(_)) => {}
+            (name, None) => self
+                .model
+                .notification_failed(name, &format!("the event names no surface: {payload}")),
+            _ => {}
+        }
+        cx.notify();
+    }
+
+    /// read_notification_state reads the state of the notification center through `notificationState` when the window starts
+    /// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    fn read_notification_state(&mut self, cx: &mut Context<Self>) {
+        self.call_in_order(
+            NOTIFICATIONS,
+            "notification state",
+            |calls| calls("notificationState", Value::Null),
+            |model, answer| {
+                let read = answer.and_then(|state| model.notification_state(&state));
+                if let Err(error) = read {
+                    model.notification_failed("state", &error);
+                }
+                Ok(())
+            },
+            cx,
+        );
+    }
+
+    /// sync_system_notices brings the notification center to the kept system notices of the window after a frame: it posts each new
+    /// or changed one through `notify` and removes each one that left through `notificationRemove`, and records a refused call in
+    /// `core.notifications` ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    fn sync_system_notices(&mut self, cx: &mut Context<Self>) {
+        for (name, request) in self.model.system_calls() {
+            let operation = match name {
+                "notify" => "post",
+                _ => "remove",
+            };
+            self.call_in_order(
+                NOTIFICATIONS,
+                name,
+                move |calls| calls(name, request),
+                move |model, sent| {
+                    if let Err(error) = sent {
+                        model.notification_failed(operation, &error);
+                    }
+                    Ok(())
+                },
+                cx,
+            );
+        }
+    }
+
     /// view_call answers payload, the value of the event `view-call` that the host sent to the window
     /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)): a core command runs as the request `command.run`
     /// runs it and is answered after the next frame, `tab.params` changes the params of the tab of the view and writes the layout,
@@ -5982,17 +6067,6 @@ impl Shell {
                 }
                 changed.map(|()| Value::Null).map_err(view_calls::failed)
             }
-            // The view reports the title that its tab shows in place of its name, or removes it with null.
-            Route::TabTitle => view_calls::title(&call.params)
-                .map(|title| {
-                    match title {
-                        Some(title) => self.model.labels.insert(call.surface.clone(), title),
-                        None => self.model.labels.remove(&call.surface),
-                    };
-                    cx.notify();
-                    Value::Null
-                })
-                .map_err(view_calls::failed),
             // The tab of a view is the tab whose identifier is the surface of the view.
             Route::TabModified => view_calls::modified(&call.params)
                 .map(|modified| {
@@ -6012,6 +6086,38 @@ impl Shell {
                 .register_command(&call)
                 .map(|()| Value::Null)
                 .map_err(view_calls::failed),
+            // The tab of a view is the tab whose identifier is the surface of the view.
+            // The tab state store keeps the title of a tab of a plugin with surface.unload, so the call waits for the store.
+            Route::TabTitle => match crate::tab_texts::reported(&call.command, &call.params) {
+                Ok(title) if self.model.keeps_label(&call.plugin) => {
+                    self.stored_call(call, cx, move |model, call| {
+                        model
+                            .report_tab_title(&call.surface, &call.plugin, title)
+                            .map_err(view_calls::failed)
+                    });
+                    return;
+                }
+                Ok(title) => {
+                    self.model.set_tab_label(&call.surface, title);
+                    cx.notify();
+                    Ok(Value::Null)
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
+            // The notice calls of a view run the path of core.notices.add, core.notices.progress and core.notices.done
+            // ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
+            Route::TabNotify => {
+                let given = self
+                    .model
+                    .tab_notify(&call.surface, &call.plugin, &call.params);
+                cx.notify();
+                given.map(Value::from).map_err(view_calls::failed)
+            }
+            Route::PageNotify => {
+                let given = self.model.page_notify(&call.plugin, &call.params);
+                cx.notify();
+                given.map(Value::from).map_err(view_calls::failed)
+            }
             // The tab of a view is the tab whose identifier is the surface of the view.
             Route::TabError => crate::tab_errors::reported(&call.params)
                 .map(|error| {
@@ -6135,30 +6241,11 @@ impl Shell {
                 Err(error) => Err(view_calls::failed(error)),
             },
             // The view reports the footer text of its tab, or removes it with null.
-            Route::TabFooter => view_runtime::footer(&call.params)
-                .map(|footer| {
-                    match footer {
-                        Some(footer) => self.model.footers.insert(call.surface.clone(), footer),
-                        None => self.model.footers.remove(&call.surface),
-                    };
+            Route::TabFooter => crate::tab_texts::reported(&call.command, &call.params)
+                .map(|text| {
+                    self.model.set_tab_footer(&call.surface, text);
                     cx.notify();
                     Value::Null
-                })
-                .map_err(view_calls::failed),
-            Route::TabNotify => self
-                .model
-                .tab_notify(&call.surface, &call.params)
-                .map(|id| {
-                    cx.notify();
-                    id
-                })
-                .map_err(view_calls::failed),
-            Route::PageNotify => self
-                .model
-                .page_notify(&call.plugin, &call.params)
-                .map(|id| {
-                    cx.notify();
-                    id
                 })
                 .map_err(view_calls::failed),
             Route::NoticeReport => self
@@ -6496,13 +6583,24 @@ impl Shell {
     /// [overlay state](../../../docs/spec/plugins.md#overlay-state)). A store that fails to open answers the call with its error and
     /// shows it.
     fn state_call(&mut self, call: Call, cx: &mut Context<Self>) {
-        let answer = |model: &mut Model, call: &Call| {
+        self.stored_call(call, cx, |model, call| {
             match call.command.starts_with("tab.") {
                 true => model.tab_state(&call.surface, &call.plugin, &call.command, &call.params),
                 false => model.overlay_state(&call.surface, &call.command, &call.params),
             }
             .map_err(view_calls::failed)
-        };
+        });
+    }
+
+    /// stored_call answers the view call call with answer on the open tab state store of the window: a call before the store is
+    /// open waits for its read, `workspace {kind: "tabState"}`, in the order of the store. A store that fails to open answers the
+    /// call with its error and shows it.
+    fn stored_call(
+        &mut self,
+        call: Call,
+        cx: &mut Context<Self>,
+        answer: impl FnOnce(&mut Model, &Call) -> Result<Value, Refusal> + 'static,
+    ) {
         if self.model.tab_states.is_open() {
             let answered = answer(&mut self.model, &call);
             self.send_view_reply(&call, &answered, cx);
@@ -6641,6 +6739,21 @@ impl Shell {
             focus.insert(id, handle);
         }
         self.line_focus = focus;
+        // A place that is no longer drawn holds its notice no more, as the page releases the hold of an element that it removes.
+        let released: Vec<(String, NoticePlace)> = self
+            .model
+            .notices
+            .timers
+            .iter()
+            .flat_map(|(id, timer)| timer.holders.iter().map(move |place| (id.clone(), *place)))
+            .filter(|(id, place)| match place {
+                NoticePlace::Toast => !self.toast_focus.contains_key(id),
+                NoticePlace::Line => !self.line_focus.contains_key(id),
+            })
+            .collect();
+        for (id, place) in released {
+            self.model.hold_notice(&id, place, false);
+        }
     }
 
     /// point_line records that the pointer is on the status line of the notice id while on holds and that it left the line otherwise,
@@ -7896,7 +8009,7 @@ impl Shell {
                 // default: a status that is not registered is the error of its read.
                 .unwrap_or_else(|| Err(format!("status {} is not registered", watch.name)))
                 .map(Some),
-                false => self
+                (false, _) => self
                     .status_target(watch, &visible)
                     .map(|target| match target {
                         Some(surface) => {
@@ -11059,6 +11172,7 @@ fn read_status(
         "core.plugin.losses" => Some(Ok(model.processes.losses())),
         "core.plugin.views" => Some(Ok(model.processes.views())),
         "core.pointer" => Some(Ok(model.pointer.status())),
+        "core.ui.load" => Some(Ok(model.spec_load.clone())),
         "core.surfaces" => {
             let mut listed = view_exposure::surfaces_status(model, held);
             if let Some(rows) = listed.as_array_mut() {
@@ -11102,6 +11216,7 @@ fn read_status(
         }),
         "core.toasts" => Some(Ok(model.toasts_status())),
         "core.notices" => Some(Ok(model.notices_status())),
+        "core.notifications" => Some(Ok(model.notifications_status())),
         "core.home" => Some(Ok(model.home_status())),
         "core.screen" => Some(Ok(model.screen_status())),
         "core.themes" => Some(Ok(json!(declarations().themes()))),
@@ -11239,7 +11354,17 @@ impl Shell {
         self.model.spec_surfaces = statuses;
         self.push_spec(pushes, cx);
         let mut rows = Vec::new();
-        for (id, frame) in self.spec.frame() {
+        let framed = self.spec.frame();
+        // Each process of the load is the service of its plugin.
+        let services = &self.spec_services;
+        let load = self.spec.load(|plugin| {
+            services
+                .get(plugin)
+                .map(|(service, _)| service.clone())
+                .unwrap_or_default()
+        });
+        self.model.spec_load = json!({"plugins": load});
+        for (id, frame) in framed {
             // default: a surface that the frame just mounted has its mount, so its plugin is known.
             let plugin = self
                 .model
@@ -11341,16 +11466,24 @@ impl Shell {
             return;
         };
         // A text widget reports its text and its keys as events of its own; a commit by Enter clears the draft once it ran.
-        let (call, clear) = match self.spec.input(&id, expose, item, event, chosen.as_deref()) {
-            Some(SpecInput::Commit(call, clear)) => (Some(call), clear),
-            Some(SpecInput::Drafted | SpecInput::Kept) => (None, false),
-            None => (
-                self.spec
-                    .surface_mut(&id)
-                    .and_then(|surface| surface.press(expose, item, event)),
-                false,
-            ),
-        };
+        // A row of the suggestion list runs its suggest command, whose answer becomes the draft and the caret.
+        let (call, clear, suggest) =
+            match self.spec.input(&id, expose, item, event, chosen.as_deref()) {
+                Some(SpecInput::Commit(call, clear)) => (Some(call), clear, false),
+                Some(SpecInput::Suggest(call)) => (Some(call), false, true),
+                Some(SpecInput::Drafted | SpecInput::Kept) => {
+                    // The caret, the mark or the keys of the suggestion list change what the tree draws.
+                    cx.notify();
+                    (None, false, false)
+                }
+                None => (
+                    self.spec
+                        .surface_mut(&id)
+                        .and_then(|surface| surface.press(expose, item, event)),
+                    false,
+                    false,
+                ),
+            };
         let Some(call) = call else {
             self.model.events.extend(self.spec.take_events());
             return;
@@ -11387,7 +11520,7 @@ impl Shell {
                     micros,
                     error.as_deref(),
                 ));
-                spec_answered(shell, answer, &id, &expose, &item, clear, cx)
+                spec_answered(shell, answer, &id, &expose, &item, (clear, suggest), cx)
             },
             cx,
         );
@@ -11395,19 +11528,24 @@ impl Shell {
 }
 
 /// spec_answered takes the answer of the service to the press of the element expose in the row item of the spec surface id: a refusal
-/// is the error of the surface, and a commit by Enter that ran clears the draft when clear holds.
+/// is the error of the surface, a commit by Enter that ran clears the draft when clear holds, and the answer {text, caret} of a suggest
+/// command becomes the draft and the caret when suggest holds.
 fn spec_answered(
     shell: &mut Shell,
     answer: Result<Value, Refusal>,
     id: &str,
     expose: &str,
     item: &str,
-    clear: bool,
+    (clear, suggest): (bool, bool),
     cx: &mut Context<Shell>,
 ) {
     match answer {
         Err(refusal) => {
             shell.model.fail(&format!("ui {id}"), refusal.message);
+            cx.notify();
+        }
+        Ok(answer) if suggest => {
+            shell.spec.suggested(id, expose, item, &answer);
             cx.notify();
         }
         Ok(_) if clear => {
@@ -11449,10 +11587,13 @@ impl Render for Shell {
             .look()
             .expect("the applied look")
             .map(|applied| applied.frame().expect("the applied theme"));
+        // The clock of the window counts the elapsed texts of this frame: none drawn stops its timer.
+        crate::spec_surface::spec_clock_frame(window, cx);
         let spec_drawn = RefCell::new(match spec_look {
             Some(look) => self.spec_frame(look, window, cx),
             None => BTreeMap::new(),
         });
+        crate::spec_surface::spec_clock_framed(window, cx);
         self.hold_toasts(window, cx);
         self.drive_toasts(cx);
         let model = &self.model;

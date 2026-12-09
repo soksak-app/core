@@ -273,7 +273,7 @@ func TestTheHeaderFitOfAnOwnedGroupCountsItsChoices(t *testing.T) {
 	// button stands after the choices and inside the header (docs/spec/groups.md#owned-groups).
 	stages := map[any]bool{}
 	for width := float32(1400); width >= 500; width -= 10 {
-		f.tester.SetSize(width, 700)
+		f.tester.SetSize(int(width), 700)
 		f.settle()
 		out, stage := f.headerOverlaps(room)
 		stages[stage] = true

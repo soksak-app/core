@@ -264,24 +264,26 @@ test("the writers draw a heading with its level and a paragraph with its role", 
 // disabled mark a button for the person who hears it, and active and highlighted mark an item that the person sees chosen or under the
 // keys. The page marks the element by aria-expanded, disabled, data-active and data-highlighted and draws the state by that mark; mygo
 // marks the pressed element and reads the flag; gpuikit draws the state while the flag is set, and a disabled button takes no press.
+// A highlighted button is an item under the keys, so it takes the behavior focus and an item parameter as well (F1987-6.35).
 const flagged = (state, look = { color: "fg" }) => ({
   name: "sampleButton",
   family: "settings",
   summary: "a sample button",
   element: "name",
   role: "button",
-  params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: state, kind: "flag" }],
+  params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: state, kind: "flag" },
+    ...(state === "highlighted" ? [{ name: "item", kind: "item" }] : [])],
   parts: { kind: "button", text: "label" },
   look: { wrap: "none", color: "muted" },
   states: [{ state, look }],
-  behaviors: ["press"],
+  behaviors: state === "highlighted" ? ["press", "focus"] : ["press"],
   targets: { page: { class: "sample-button" } },
 });
 
 test("a state of a flag needs the flag of its name, and expanded and disabled need a button part", () => {
-  for (const state of ["expanded", "disabled", "active"]) assert.equal(read(flagged(state)).states[0].state, state);
+  for (const state of ["expanded", "disabled", "active", "highlighted"]) assert.equal(read(flagged(state)).states[0].state, state);
   // The keys move among the instances of an item by the behavior focus, which the state highlighted draws (F1987-6.35).
-  refused(flagged("highlighted"), /the state highlighted of a button needs the behavior focus/);
+  refused({ ...flagged("highlighted"), behaviors: ["press"] }, /the state highlighted of a button needs the behavior focus/);
   const unflagged = flagged("expanded");
   unflagged.params = unflagged.params.slice(0, 2);
   refused(unflagged, /the state expanded needs the flag parameter expanded/);
@@ -293,7 +295,9 @@ test("a state of a flag needs the flag of its name, and expanded and disabled ne
 test("the page marks the element by its flag and draws each state by that mark", () => {
   const marks = { expanded: ['el.setAttribute("aria-expanded", String(expanded));', 'button.sample-button[aria-expanded="true"]{color:var(--fg)}'],
     disabled: ["el.disabled = disabled;", "button.sample-button:disabled{color:var(--fg)}"],
-    active: ['el.toggleAttribute("data-active", active);', "button.sample-button[data-active]{color:var(--fg)}"] };
+    active: ['el.toggleAttribute("data-active", active);', "button.sample-button[data-active]{color:var(--fg)}"],
+    highlighted: ['el.toggleAttribute("data-highlighted", highlighted);', "button.sample-button[data-highlighted],button.sample-button:focus-visible{outline:0;color:var(--fg)}"] };
+  // A highlighted button takes the focus, so the keys and the focus ring draw the same state (F1987-6.35).
   for (const [state, [mark, rule]] of Object.entries(marks)) {
     const component = read(flagged(state));
     assert.ok(page(component).includes(`export function sampleButtonElement(doc, { name, label, ${state} = false } = {}) {`), page(component));
@@ -639,7 +643,7 @@ test("an indent is a space step that a depth parameter reads, on a padded text o
   refused(without("indent"), /the depth parameter depth is read by no indent/);
   refused(indented({}, [DEPTH, { name: "level", kind: "depth" }]), /has the two depth parameters depth and level/);
   refused(indented({}, [{ ...DEPTH, default: 1 }]), /the parameter depth has the unknown field default/);
-  // A row grows its start side by its depth as well (F1987-6.31).
+  // A row indents by its depth as well (F1987-6.31).
   assert.equal(read({ ...row({ padding: ["u-2"], indent: "u-6" }), params: [...row({}).params, DEPTH] }).look.indent, "u-6");
   refused(text({ padding: ["u-2"], indent: "u-6", fill: "bg4", radius: "r-1", color: "fg" }, { params: [...text({}).params, DEPTH] }),
     /a part of an indent draws no box/);
@@ -819,7 +823,7 @@ test("a modifier takes the height of a chrome metric and the width fill, and ref
   refused(placed({ height: "nope-h" }), /the modifier place height nope-h is no chrome metric/);
   refused(placed({ height: "u-4" }), /the modifier place height u-4 is no chrome metric/);
   refused(placed({ width: "auto" }), /the modifier place width auto is no width step w- of the scale/);
-  // The part itself fills its row by the width fill too.
+  // The look of the part may fill the width of its holder too (F1987-6.68).
   assert.equal(read({ ...placed(), look: { wrap: "none", color: "muted", padding: ["u-0", "u-4"], width: "fill" } }).look.width, "fill");
 });
 
@@ -921,9 +925,9 @@ test("the reader takes a field of a text value, a type, a placeholder, the role 
   refused({ ...text({ color: "muted" }), role: "textbox" }, /the role textbox needs a field part/);
   refused(field({ look: { ...field().look, wrap: "none" } }), /the look has the unknown field wrap/);
   refused(field({ look: { ...field().look, height: { text: "huge", space: "u-2" } } }), /the look height text huge is no text step of the scale/);
-  // A radius may be a chrome metric too, as the field of the settings is set-r round (F1987-7.70).
+  // A field may take a chrome metric as its radius, as the field of the settings takes set-r (F1987-7.70).
   assert.equal(read(field({ look: { ...field().look, radius: "set-r" } })).look.radius, "set-r");
-  refused(field({ look: { ...field().look, radius: "nope" } }), /the look radius nope is no step r- of the scale and no chrome metric/);
+  refused(field({ look: { ...field().look, radius: "nope-r" } }), /the look radius nope-r is no step r- of the scale and no chrome metric/);
   refused(field({ look: { ...field().look, border: "nope" } }), /the look border color nope is no color parameter and no theme token/);
   refused(field({ look: { ...field().look, placeholder: "nope" } }), /the look placeholder color nope is no color parameter and no theme token/);
   refused(field({ look: { ...field().look, background: "nope" } }), /the look background color nope is no color parameter and no theme token/);

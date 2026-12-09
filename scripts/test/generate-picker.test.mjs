@@ -174,7 +174,7 @@ test("the page draws the svg child in its box and marks each named child", () =>
 test("mygo lays the press over the row of a button of named children and binds each named child by the item", () => {
   const method = writerOf("mygo")(readOk(item()));
   for (const line of [
-    "func (s *Shell) sampleItem(c *ui.Context, name, command, key, label, icon, bounds, mark string, params any) {",
+    "func (s *Shell) sampleItem(c *ui.Context, name, command, key, label, icon, bounds, mark string, params any) ui.Element {",
     "\tui.Box(c).FillWidth().Children(func() {",
     "\t\trow := ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.step(\"u-4\"))",
     "\t\tbutton := s.binder.Press(c, name, command, key, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer)",

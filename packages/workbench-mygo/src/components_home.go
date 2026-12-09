@@ -322,7 +322,7 @@ func (s *Shell) homeRowActions(c *ui.Context, buttons func(), selected, pinned, 
 
 // homeRowPin draws the pin button of a project row, pressed while the project is pinned: the declared icon icon at the named stroke home in
 // the color fg2, and label is its name and its tooltip. It presses the command command with params under the element name name.
-func (s *Shell) homeRowPin(c *ui.Context, name, command, label, icon, item string, params any, pressed bool) {
+func (s *Shell) homeRowPin(c *ui.Context, name, command, label, icon, item string, params any, pressed bool) ui.Element {
 	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer).Checked(pressed)
 	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
 	button.Size(s.metrics.actW, s.metrics.buttonSmH).Shrink(0).Center().Radius(s.step("r-2"))
@@ -340,6 +340,7 @@ func (s *Shell) homeRowPin(c *ui.Context, name, command, label, icon, item strin
 		size := s.metrics.actIcon
 		ui.Icon(c, s.declaredIcon(icon, "home")).Size(size, size).TextColor(color)
 	})
+	return button
 }
 
 // generated:end homeRowPin
@@ -349,7 +350,7 @@ func (s *Shell) homeRowPin(c *ui.Context, name, command, label, icon, item strin
 // homeRowRemove draws the remove button of a project row, which asks before the project leaves the list: the declared icon icon at the
 // named stroke home in the color fg2, and label is its name and its tooltip. It presses the command command with params under the element
 // name name.
-func (s *Shell) homeRowRemove(c *ui.Context, name, command, label, icon, item string, params any) {
+func (s *Shell) homeRowRemove(c *ui.Context, name, command, label, icon, item string, params any) ui.Element {
 	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer)
 	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
 	button.Size(s.metrics.actW, s.metrics.buttonSmH).Shrink(0).Center().Radius(s.step("r-2"))
@@ -364,6 +365,7 @@ func (s *Shell) homeRowRemove(c *ui.Context, name, command, label, icon, item st
 		size := s.metrics.actIcon
 		ui.Icon(c, s.declaredIcon(icon, "home")).Size(size, size).TextColor(color)
 	})
+	return button
 }
 
 // generated:end homeRowRemove

@@ -84,7 +84,7 @@ impl Model {
             .ok_or_else(refused)?;
         let size = params["size"].as_f64().ok_or_else(refused)?;
         let before = tree.stored();
-        if !tree.set_size(card, axis, size) {
+        if !tree.set_size(card, Some(axis), Some(size)) {
             return Err(refused());
         }
         if tree.stored() != before {

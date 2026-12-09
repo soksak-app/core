@@ -44,11 +44,11 @@ type specHost struct {
 	// focused holds the text widgets of a commit that held the focus at the last frame, by element name and row item, whose loss of the
 	// focus commits on blur.
 	focused map[string]bool
-	// ticker is the one timer of the host that draws the elapsed texts again at the next change of a label.
-	ticker *specTicker
 	// carets holds the caret, in code points, that the answer of a suggestion gave a text widget, by element name and row item, which its
 	// next frame places.
 	carets map[string]int
+	// ticker is the one timer of the host that draws the elapsed texts again at the next change of a label.
+	ticker *specTicker
 	// lists holds the scroll and the last geometry of each drawn list by surface and list name, and listsDrawn the lists that a frame
 	// drew since the last specFrame, whose others forget their view.
 	lists      map[string]*specListKept
@@ -679,6 +679,18 @@ func (s *Shell) specDeclares(name string) bool {
 // registerSpecCommands registers core.ui.field.set, which sets the draft of a drawn text field of a mounted spec surface as typing does
 // and commits nothing (docs/spec/spec-renderer.md#local-input).
 func (s *Shell) registerSpecCommands() {
+	// core.ui.load is the load of the plugins of the mounted spec surfaces, each process the service of its plugin; the watchers read it
+	// after each frame (docs/spec/plugin-ui.md#load).
+	s.registry.Status("core.ui.load", func() any {
+		var surfaces []*SpecSurface
+		if s.spec != nil {
+			for _, surface := range s.spec.surfaces {
+				surfaces = append(surfaces, surface)
+			}
+		}
+		process := func(surface *SpecSurface) string { return s.serviceID(surface.plugin) }
+		return map[string]any{"plugins": SpecLoadOf(surfaces, process, specMonotonic())}
+	})
 	s.registry.Command("core.ui.field.set", func(raw json.RawMessage) (any, error) {
 		var params struct {
 			Surface string `json:"surface"`
