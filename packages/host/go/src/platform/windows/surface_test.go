@@ -616,3 +616,44 @@ func TestTheTestExecutableMakesLayeredChildWindows(t *testing.T) {
 		t.Fatal("the test executable may not make a child window layered: its manifest declares no Windows 8 or later")
 	}
 }
+
+// contract: platform.windows.window.facts-list-the-surface-hosts
+func TestTheFactsOfAWindowListItsSurfaceHostsFromTheBottom(t *testing.T) {
+	holdDesktop(t)
+	window := topLevelWindow(t)
+	implementation{}.NativeView(window)
+	lower := testSurface(t, window)
+	upper := testSurface(t, window)
+	if err := placeSurface(windowPointer(lower), 5, 6, 50, 40); err != nil {
+		t.Fatalf("the lower host was not placed: %v", err)
+	}
+	if err := placeSurface(windowPointer(upper), 10, 20, 30, 30); err != nil {
+		t.Fatalf("the upper host was not placed: %v", err)
+	}
+	implementation{}.SetSurfaceHiddenHandle(windowPointer(upper), false)
+	surfaces, ok := readFacts(t, uintptr(window))["nativeSurfaces"].([]any)
+	if !ok || len(surfaces) != 2 {
+		t.Fatalf("the facts list the surface hosts %v, want two", surfaces)
+	}
+	scale, err := windowScale(uintptr(window))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for index, host := range []uintptr{lower, upper} {
+		listed := surfaces[index].(map[string]any)
+		if listed["view"] != float64(host) {
+			t.Fatalf("the host %d is %v, want %#x from the bottom", index, listed["view"], host)
+		}
+		if listed["hidden"] != (index == 0) {
+			t.Fatalf("the host %d is hidden %v", index, listed["hidden"])
+		}
+		frame := frameIn(t, host, uintptr(window))
+		want := map[string]float64{"x": float64(frame.left) / scale, "y": float64(frame.top) / scale,
+			"width": float64(frame.right-frame.left) / scale, "height": float64(frame.bottom-frame.top) / scale}
+		for key, value := range want {
+			if read, isNumber := listed[key].(float64); !isNumber || math.Abs(read-value) >= 0.01 {
+				t.Fatalf("%s of the host %d is %v, want %v", key, index, listed[key], value)
+			}
+		}
+	}
+}
