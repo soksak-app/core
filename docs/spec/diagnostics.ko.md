@@ -148,6 +148,7 @@ Still은 녹화 창과 그 child window를 window server가 합성한 그대로 
 | Windows 에서 gpuikit adapter 가 창의 크기 변화에서 그 창의 native view 를 다시 놓지 못한다 | `error host window composition: <reason>` |
 | Windows 에서 Rust host 가 document region 의 controller 를 그 창에 맞추지 못하거나 창이 파괴될 때 닫지 못한다 | `error host document region: <reason>` |
 | Windows 에서 Go host 가 document region 의 navigation event 에서 navigation id, 완료, history 를 읽지 못한다 | `error native document state: <reason>` |
+| macOS library 의 activity event 나 `native.observe.*` record 의 field 가 JSON 이 아니다 | `sp_log_error` 의 `error native activity observers: activity event <name> is not JSON: <refusal>` 또는 `error native observe: the record of <source> is not JSON: <refusal>`; event 나 record 는 저장되지 않는다 |
 | Windows 에서 Rust host 가 application 의 light 또는 dark mode 를 읽거나 감시하지 못하거나, 그 감시의 handle 을 닫지 못한다 | `error host application appearance: <reason>` |
 | Windows 에서 Rust host 가 memory resource notification 을 만들거나 기다리거나 닫지 못하거나, 새 pressure level 을 UI thread 에 전달하지 못한다 | `error host memory pressure: <reason>` |
 | Windows 에서 Rust host 가 quit request 가 window 의 save 를 기다리는 동안 session 의 끝을 막거나 풀지 못하거나, 그 save 가 끝나기 전에 session 이 끝난다 | `error host quit request: <reason>`; save 전에 session 이 끝나면 process 는 status 1 로 끝난다 |
