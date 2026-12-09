@@ -667,11 +667,11 @@
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".notice-center__filters button"
+          "symbol": ".notice-center__filter"
         },
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".notice-center__filters button[aria-checked=\"true\"]"
+          "symbol": ".notice-center__filter[aria-checked=\"true\"]"
         },
         {
           "file": "packages/workbench/components-notice.js",

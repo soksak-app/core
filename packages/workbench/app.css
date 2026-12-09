@@ -827,8 +827,8 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 .notice-center__settings svg { width: var(--act-icon); height: var(--act-icon); }
 .notice-center__read:disabled { opacity: var(--button-disabled-opacity); cursor: not-allowed; }
 .notice-center__filters { display: flex; align-items: center; gap: var(--toast-gap); height: var(--notice-seg-h); padding: var(--notice-bar-pad); border-bottom: var(--bw) solid var(--rule); }
-.notice-center__filters button { border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--text-caption); cursor: pointer; padding: 0 var(--notice-filter-pad); height: var(--notice-seg-h); }
-.notice-center__filters button[aria-checked="true"] { color: var(--fg); font-weight: 600; }
+.notice-center__filter { border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--text-caption); cursor: pointer; padding: 0 var(--notice-filter-pad); height: var(--notice-seg-h); }
+.notice-center__filter[aria-checked="true"] { color: var(--fg); font-weight: 600; }
 .notice-center__spacer { flex: 1; }
 /* generated:begin noticeQuietLabel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__quiet-label{font-size:var(--text-caption);flex:none;white-space:nowrap;color:var(--fg2)}
