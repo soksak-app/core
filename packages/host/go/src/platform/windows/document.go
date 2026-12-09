@@ -148,8 +148,8 @@ func fitDocument(window uintptr, region *documentRegion) error {
 	if read, _, err := procGetClientRect.Call(window, uintptr(unsafe.Pointer(&client))); read == 0 {
 		return fmt.Errorf("document client area: %w", err)
 	}
-	// RECT is passed by value; on the system ABI a structure of 16 bytes is passed as the address of a copy.
-	if result := comCall(region.controller, controllerPutBounds, uintptr(unsafe.Pointer(&client))); failedResult(result) {
+	// put_Bounds takes RECT by value, in the convention of the architecture.
+	if result := comCallRect(region.controller, controllerPutBounds, client); failedResult(result) {
 		return resultError("document bounds", result)
 	}
 	return nil

@@ -4,6 +4,7 @@ package windows
 
 import (
 	"fmt"
+	"runtime"
 	"sync"
 	"syscall"
 	"unsafe"
@@ -103,6 +104,30 @@ func comCall(object uintptr, slot int, args ...uintptr) uintptr {
 	// default: a COM method reports its failure in the HRESULT that it returns, which every caller checks, not through GetLastError.
 	result, _, _ := syscall.SyscallN(method, all...)
 	return result
+}
+
+// rectArguments are the arguments of a RECT passed by value on architecture, and false when the architecture passes the address of a
+// copy instead. x64 passes a structure of 16 bytes as the address of a copy; arm64 passes it in two registers, the first holding left
+// and top and the second right and bottom; x86 passes its four fields on the stack.
+func rectArguments(architecture string, value rect) ([]uintptr, bool) {
+	switch architecture {
+	case "arm64":
+		low := uint64(uint32(value.left)) | uint64(uint32(value.top))<<32
+		high := uint64(uint32(value.right)) | uint64(uint32(value.bottom))<<32
+		return []uintptr{uintptr(low), uintptr(high)}, true
+	case "386":
+		return []uintptr{uintptr(value.left), uintptr(value.top), uintptr(value.right), uintptr(value.bottom)}, true
+	}
+	return nil, false
+}
+
+// comCallRect calls slot of the vtable of object with a RECT argument passed by value in the convention of the process architecture.
+func comCallRect(object uintptr, slot int, value rect) uintptr {
+	if values, byValue := rectArguments(runtime.GOARCH, value); byValue {
+		return comCall(object, slot, values...)
+	}
+	copied := value
+	return comCall(object, slot, uintptr(unsafe.Pointer(&copied)))
 }
 
 // failedResult tells whether an HRESULT is a failure.
