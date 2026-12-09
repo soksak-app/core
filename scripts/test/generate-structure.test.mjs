@@ -614,10 +614,11 @@ test("the reader takes a field of a text value, a type, a placeholder, the role 
   refused(field({ look: { ...field().look, background: "nope" } }), /the look background color nope is no color parameter and no theme token/);
   refused(field({ modifiers: [{ modifier: "invalid", look: { size: "size-small" } }] }), /the modifier invalid draws only color, weight, background and border on a field/);
   refused(field({ modifiers: [{ modifier: "invalid", look: { border: "no" }, hover: { border: "no" } }] }), /the modifier invalid draws a hover only on a button part/);
-  // The text of a field is drawn by the editor of its input, which no hover of gpuikit reaches, so a hover of a field draws its box only.
-  for (const look of [{ color: "fg" }, { weight: "weight-strong" }, { underline: true }]) {
-    refused(field({ states: [{ state: "hover", look }, { state: "disabled", look: { color: "muted" } }] }), /the hover of a field draws only background and border/);
-  }
+  // The input of gpuikit draws its text with no underline (gpui-base 0.12.0 src/input/base/element.rs:3972), so a hover of a field draws
+  // none; it draws a color and a weight as the other states do.
+  const hovered = (look) => field({ states: [{ state: "hover", look }, { state: "disabled", look: { color: "muted" } }] });
+  refused(hovered({ underline: true }), /the hover of a field draws no underline/);
+  assert.equal(read(hovered({ color: "rail", weight: "weight-strong" })).states[0].look.color, "rail");
 });
 
 test("the page draws a field as an input of its type with its placeholder, its marks and its value", () => {
@@ -700,8 +701,13 @@ test("gpuikit draws a field as the input of the state that the caller keeps, in 
     "            state.set_editor_style(editor);",
     "            state.set_disabled(disabled, cx);",
     "        let p = self.look.palette;",
-    '        let hover_border = self.look.mix(p.fg, "mix-3", p.edge);',
+    "        let (hovered, on_hover) = crate::components::hovered(",
+    '            gpui_kit::ElementId::Name(format!("{}/hover", self.name).into()),',
+    "            window,",
+    "            cx,",
+    "        let hover = hovered && !focused && !self.invalid && !self.disabled;",
     "        let field = div()",
+    "            .id(gpui_kit::ElementId::Name(self.name.clone()))",
     "            .flex()",
     "            .items_center()",
     '            .h(self.look.step("line-base") + self.look.step("u-2") * 2.)',
@@ -712,8 +718,9 @@ test("gpuikit draws a field as the input of the state that the caller keeps, in 
     "            .border(self.look.palette.bw)",
     "            .border_color(self.look.palette.edge)",
     '            .rounded(self.look.step("r-2"))',
-    "            .when(!focused && !self.invalid && !self.disabled, |field| {",
-    "                field.hover(move |style| style.border_color(hover_border))",
+    "            .when(hover, |field| {",
+    '                field.border_color(self.look.mix(p.fg, "mix-3", p.edge))',
+    "            .on_hover(on_hover)",
     "            .when(self.invalid, |field| {",
     "                field.border_color(self.look.palette.no)",
     "            .when(focused, |field| field.shadow(ring))",
@@ -723,7 +730,32 @@ test("gpuikit draws a field as the input of the state that the caller keeps, in 
     "            .focus(&focus)",
     "            .disabled(self.disabled)",
   ]) assert.ok(drawn.split("\n").includes(line), `${line}\n---\n${drawn}`);
-  assert.ok(!drawn.includes("hint") && !drawn.includes("value"), drawn);
+  assert.ok(!drawn.includes("hint") && !drawn.includes("value") && !drawn.includes(".hover("), drawn);
+});
+
+// The frame of a field keeps whether the pointer is over it (hovered of components.rs), so the render sets the color of the editor of the
+// input while the hover draws; the editor takes a new style at each render (gpui-base 0.12.0 src/input/base/state.rs:1206), and the input
+// draws in the weight of the frame (src/input/base/element.rs:3757 and 3974).
+test("each host draws the color and the weight of the hover of a field", () => {
+  const strong = read(field({ states: [{ state: "hover", look: { color: "rail", weight: "weight-strong", border: "rail" } }, { state: "disabled", look: { color: "muted" } }] }));
+  assert.ok(css(strong).split("\n").includes(
+    "input.sample-field:hover:not(:focus):not(.sample-field--invalid):not(:disabled){color:var(--rail);font-weight:var(--weight-strong);border-color:var(--rail)}"), css(strong));
+  const drawn = go(strong).split("\n");
+  for (const line of ['\tcolor, weight, edge := s.palette.Fg, s.weight("weight-regular"), s.palette.Edge',
+    '\t\tcolor, weight, edge = s.palette.Rail, s.weight("weight-strong"), s.palette.Rail']) assert.ok(drawn.includes(line), `${line}\n---\n${drawn.join("\n")}`);
+  assert.ok(go(strong).includes(".FontWeight(weight)"), go(strong));
+  const rendered = rust(strong).split("\n");
+  for (const line of ["        if hover {", "            color = self.look.palette.rail;", "            .when(hover, |field| {", "                field",
+    "                    .border_color(self.look.palette.rail)", '                    .font_weight(self.look.weight("weight-strong"))']) {
+    assert.ok(rendered.includes(line), `${line}\n---\n${rendered.join("\n")}`);
+  }
+});
+
+// A modifier of the weight of a field draws its weight in mygo too.
+test("mygo draws the weight of a modifier of a field", () => {
+  const heavy = read(field({ modifiers: [{ modifier: "invalid", look: { border: "no", weight: "weight-strong" } }] }));
+  const drawn = go(heavy);
+  assert.ok(drawn.includes('\t\tweight, edge = s.weight("weight-strong"), s.palette.No') && drawn.includes(".FontWeight(weight)"), drawn);
 });
 
 test("the custom element of a field draws the page factory of the field", () => {
