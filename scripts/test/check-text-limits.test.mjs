@@ -45,9 +45,12 @@ test("a platform limit whose sentence does not state its unit fails the inventor
   assert.deepEqual(inventoryProblems(root), ["a.md:1 states the platform limit 260 without its unit UTF-16 code units"]);
 });
 
-test("a text limit counted in code points fails the inventory", (t) => {
-  const root = repository(t, { "docs/spec/a.md": "A name has 1 to 40 code points.\n", "docs/spec/text-limits.json": { limits: [NAME] } });
-  assert.deepEqual(inventoryProblems(root), ["a.md:1 counts the text limit 40 in another unit than Unicode scalar values"]);
+test("a text limit stated in another word than characters fails the inventory", (t) => {
+  const root = repository(t, { "docs/spec/a.md": "A name has 1 to 40 code points.\nA name has 1 to 40 Unicode scalar values.\n", "docs/spec/text-limits.json": { limits: [NAME, NAME] } });
+  assert.deepEqual(inventoryProblems(root), [
+    "a.md:1 states the text limit 40 in code points, not in characters",
+    "a.md:2 states the text limit 40 in Unicode scalar values, not in characters",
+  ]);
 });
 
 test("an entry of an unknown class or a platform entry without a unit fails the inventory", (t) => {

@@ -167,7 +167,7 @@ grid의 모든 operation은 각 group card를 tree의 box 하나로 유지하므
 | `core.group.create` | `plugin`이나 `params`가 거부됨 | 그 plugin이나 parameter에 대한 `core.card.split`의 문구([layout에 대한 동작](cli.ko.md#레이아웃에-동작하기)) |
 | `core.group.dissolve`, `core.group.rename`, `core.group.menu` | `group`이 content card나 window sidebar | `card <id> is not a group` |
 | `core.group.menu` | card나 group card가 fullscreen | `card <id>: the layout does not change while card <fullscreen card> is fullscreen; restore the arrangement first` |
-| `core.group.rename` | 양끝 공백을 지운 이름이 Unicode scalar value 1개 미만이거나 40개 초과 | `group name must be 1 to 40 characters: <name>`, `<name>`은 양끝 공백을 지운 이름 |
+| `core.group.rename` | 양끝 공백을 지운 이름이 1자 미만이거나 40자 초과 | `group name must be 1 to 40 characters: <name>`, `<name>`은 양끝 공백을 지운 이름 |
 | `core.group.leader` | `card`가 window sidebar | `card <id> is a window sidebar and cannot lead a level` |
 | `core.card.move` | `card`가 window sidebar | `card <id> is a window sidebar and does not move` |
 | `core.card.move` | `target`이 window sidebar | `card <target> is a window sidebar; a card does not move beside it` |

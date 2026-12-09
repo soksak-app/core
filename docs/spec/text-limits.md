@@ -6,7 +6,7 @@ This specification owns the unit in which every other specification counts the l
 
 ## Unit
 
-A length in characters, of a limit or of a cut of a text that a person reads or writes, counts Unicode scalar values: a character outside the basic multilingual plane, such as an emoji, counts as one, as a person reads it, and a cut never splits it. Every host, the workbenches, the command line and the plugin SDK count the same way.
+The specifications state a length of a text that a person reads or writes, of a limit or of a cut, in characters, and a character is a Unicode scalar value: a character outside the basic multilingual plane, such as an emoji, counts as one, as a person reads it, and a cut never splits it. Every host, the workbenches, the command line and the plugin SDK count the same way.
 
 A limit that a platform or another program sets counts in the unit of that platform, and its sentence names that unit: a Windows path, application identifier or notification tag counts UTF-16 code units, as the Windows API does, and the folder name that Claude Code derives from a working directory counts the UTF-16 code units of a JavaScript string.
 

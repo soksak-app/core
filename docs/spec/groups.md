@@ -167,7 +167,7 @@ The refusals, in the order in which each command checks them:
 | `core.group.create` | `plugin` or `params` is refused | the text of `core.card.split` for that plugin or those parameters ([acting on a layout](cli.md#acting-on-a-layout)) |
 | `core.group.dissolve`, `core.group.rename`, `core.group.menu` | `group` names a content card or a window sidebar | `card <id> is not a group` |
 | `core.group.menu` | a card or a group card is fullscreen | `card <id>: the layout does not change while card <fullscreen card> is fullscreen; restore the arrangement first` |
-| `core.group.rename` | the name has fewer than 1 or more than 40 Unicode scalar values after the white space at both ends is removed | `group name must be 1 to 40 characters: <name>`, with `<name>` the name after the white space at both ends is removed |
+| `core.group.rename` | the name has fewer than 1 or more than 40 characters after the white space at both ends is removed | `group name must be 1 to 40 characters: <name>`, with `<name>` the name after the white space at both ends is removed |
 | `core.group.leader` | `card` is a window sidebar | `card <id> is a window sidebar and cannot lead a level` |
 | `core.card.move` | `card` is a window sidebar | `card <id> is a window sidebar and does not move` |
 | `core.card.move` | `target` is a window sidebar | `card <target> is a window sidebar; a card does not move beside it` |

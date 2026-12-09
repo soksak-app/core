@@ -2,7 +2,8 @@
 // states a number of characters, Unicode scalar values, UTF-16 code units or code points, and requires an entry of
 // docs/spec/text-limits.json for it: the file, a text of the line that names the place of the limit, and the number. An entry whose
 // text or number the specification no longer holds fails too, so the list and the specification change together. An entry of the
-// class platform names the unit of its platform, which its line states. The coverage check (--coverage) requires for each entry of the
+// class platform names the unit of its platform, which its line states, and an entry of the class text is stated in characters, the
+// one word of docs/spec/text-limits.md#unit for Unicode scalar values. The coverage check (--coverage) requires for each entry of the
 // class text a case of docs/spec/cases/text-lengths.json, a limit or a cut by its name, and a replay of that case in each host that the
 // entry names: the test file of the host in `replays` holds the name of the case as a quoted text.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -13,13 +14,13 @@ import { fileURLToPath } from "node:url";
 const LIMIT = /(\d[\d,]*) (characters|Unicode scalar values|UTF-16 code units|code points)\b/g;
 const CLASSES = new Set(["observed", "ascii", "platform", "text"]);
 
-/** limitsOf returns each limit sentence of the English specification files of root: {spec, line, number, text}. */
+/** limitsOf returns each limit sentence of the English specification files of root: {spec, line, number, unit, text}. */
 export function limitsOf(root) {
   const directory = join(root, "docs/spec");
   const found = [];
   for (const spec of readdirSync(directory).filter((name) => name.endsWith(".md") && !name.endsWith(".ko.md")).sort()) {
     readFileSync(join(directory, spec), "utf8").split("\n").forEach((text, index) => {
-      for (const match of text.matchAll(LIMIT)) found.push({ spec, line: index + 1, number: Number(match[1].replaceAll(",", "")), text });
+      for (const match of text.matchAll(LIMIT)) found.push({ spec, line: index + 1, number: Number(match[1].replaceAll(",", "")), unit: match[2], text });
     });
   }
   return found;
@@ -44,7 +45,8 @@ export function inventoryProblems(root) {
     used.add(at);
     const entry = entries[at];
     if (entry.class === "platform" && !limit.text.includes(entry.unit)) problems.push(`${limit.spec}:${limit.line} states the platform limit ${limit.number} without its unit ${entry.unit}`);
-    if (entry.class === "text" && /\b(code points|UTF-16 code units)\b/.test(limit.text)) problems.push(`${limit.spec}:${limit.line} counts the text limit ${limit.number} in another unit than Unicode scalar values`);
+    // A text limit is stated in characters, which docs/spec/text-limits.md#unit defines as Unicode scalar values.
+    if (entry.class === "text" && limit.unit !== "characters") problems.push(`${limit.spec}:${limit.line} states the text limit ${limit.number} in ${limit.unit}, not in characters`);
   }
   entries.forEach((entry, index) => {
     if (!used.has(index)) problems.push(`entry ${index} (${entry.spec}: ${entry.where}, ${entry.number}) names no limit of the specification`);

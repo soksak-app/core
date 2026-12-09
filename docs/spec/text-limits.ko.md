@@ -6,7 +6,7 @@
 
 ## 단위
 
-사람이 읽거나 쓰는 텍스트의 한도와 자르기에서 글자 수는 Unicode scalar value로 센다. 이모지처럼 기본 다국어 평면 밖의 글자는 사람이 읽는 대로 하나로 세고, 자르기는 그것을 쪼개지 않는다. 모든 host, 워크벤치, 명령줄, plugin SDK가 같은 방식으로 센다.
+명세는 사람이 읽거나 쓰는 텍스트의 한도와 자르기의 길이를 글자 수로 적고, 글자 하나는 Unicode scalar value 하나다. 이모지처럼 기본 다국어 평면 밖의 글자는 사람이 읽는 대로 하나로 세고, 자르기는 그것을 쪼개지 않는다. 모든 host, 워크벤치, 명령줄, plugin SDK가 같은 방식으로 센다.
 
 플랫폼이나 다른 program이 정한 한도는 그 플랫폼의 단위로 세고, 그 문장이 단위를 적는다. Windows의 경로, application identifier, 알림 tag는 Windows API처럼 UTF-16 code unit으로 세고, Claude Code가 작업 디렉터리에서 만드는 folder 이름은 JavaScript 문자열의 UTF-16 code unit으로 센다.
 
