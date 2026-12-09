@@ -26,11 +26,30 @@ func (s *Shell) verifyStatus() any {
 		return nil
 	}
 	if !s.building {
-		if err := s.verification.Update(s.drawnPlaneShown(), s.verifyPlane, s.surfaces.failure); err != nil {
+		drawn := s.drawnPlaneShown()
+		if err := s.verification.Update(drawn, s.verifyPlane, s.surfaces.failure); err != nil {
 			s.failWindowRead(err)
+		}
+		// The read verified the drawn plane, so a changed line is its record (docs/spec/surface-composition.md#failure-behavior).
+		// A state without a drawn plane writes nothing and keeps the last line.
+		if drawn {
+			s.recordVerification()
 		}
 	}
 	return s.verification.Status()
+}
+
+// recordVerification writes the line of the verification of the drawn plane when it changed: a failure at level error and a pass
+// at level info (docs/spec/surface-composition.md#failure-behavior).
+func (s *Shell) recordVerification() {
+	line, failed, changed := s.verification.Line()
+	switch {
+	case !changed:
+	case failed:
+		s.events.Error(line)
+	default:
+		s.events.Info(line)
+	}
 }
 
 // failWindowRead shows err, the failure of a read of this window. A read that a step or a watcher started before the window closed
