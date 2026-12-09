@@ -1822,7 +1822,7 @@ func (s *Shell) drawStatusList(c *ui.Context, row settingsRow, pane settingsPane
 			for _, control := range row.controls {
 				line := control.status
 				s.exposedBox(c, control.Name, "", control.item()).FillWidth().Row().AlignItems(ui.Center).Gap(pane.sliderGap).
-					Padding(pane.statusPadY, pane.statusPadX, pane.statusPadY, pane.statusPadX).Background(s.palette.Bg).Role(ui.RoleGroup).Label(control.Label).Children(func() {
+					Padding(pane.statusPadY, pane.statusPadX, pane.statusPadY, pane.statusPadX).Background(s.palette.Bg).Role(ui.RoleListItem).Label(control.Label).Children(func() {
 					ui.Row(c).Width(pane.statusBadgeW).Shrink(0).Children(func() { s.drawControl(c, line.badge, pane) })
 					ui.Column(c).Grow(1).Basis(0).MinWidth(0).Children(func() {
 						ui.Text(c, line.label).SingleLine().Ellipsis("…").MinWidth(0).Font(s.settingsFont()).FontSize(s.settingsText("set-text")).FontWeight(550).TextColor(s.palette.Fg)

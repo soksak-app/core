@@ -746,6 +746,7 @@ export function status({ rows, label = "" }) {
   const list = settingsStatusListElement(document.createElement("div"), { label });
   for (const part of rows) {
     const row = element("div", "set-status__row");
+    row.setAttribute("role", "listitem");
     row.dataset.expose = "core.settings-tab.status-row";
     row.dataset.key = part.key;
     const body = element("div", "");

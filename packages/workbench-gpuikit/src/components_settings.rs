@@ -1703,7 +1703,7 @@ pub struct StatusLine {
 
 /// status draws a Status, the design's .integ-list: settingsStatusList of the spec, a list named label with the rule edge and the
 /// set-status-r corner whose rows stand on the background color with a rule line between two rows (F1987-8.83). A row is the element
-/// core.settings-tab.status-row with the role status, padded
+/// core.settings-tab.status-row with the role listitem, padded
 /// by set-status-pad-y above and below and set-input-pad at its sides, whose columns, set-slider-gap apart, are the state badge
 /// core.settings-tab.badge in set-status-badge-w, the label at set-text in weight 550 over the path in the UI mono font at set-text-xs
 /// in the muted color, each on one line that ends with an ellipsis, and the small action Button core.settings-tab.button. A Status
@@ -1766,7 +1766,7 @@ pub fn status(
                         .on_press(press),
                 )
             });
-        Bound::new(binder.clone(), "core.settings-tab.status-row", row).role("status")
+        Bound::new(binder.clone(), "core.settings-tab.status-row", row).role("listitem")
     });
     div().w_full().when(!empty, |list| {
         list.child(SettingsStatusList::new(label, look.unframed()).children(rows))
