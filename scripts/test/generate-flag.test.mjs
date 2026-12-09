@@ -123,3 +123,11 @@ test("a column of scroll draws its head before its items, above the scrolling bo
   assert.match(rust, /\.when\(empty,\|items\|\{?items\.pt\(/);
   assert.throws(() => pane("children"), /its head children is no other children parameter/);
 });
+
+// An opacity that is no step of the scale is a declared number: gpuikit reads it from the declarations, as the scale holds no such
+// step and panics by name (F1987-35.15).
+test("gpuikit reads an opacity outside the scale as a declared number", () => {
+  const rust = writerOf("gpuikit")(readOne(tab()));
+  assert.match(rust, /\.opacity\(declarations\(\)\.number\("sidebar-tab-miss-opacity"\)\)/);
+  assert.doesNotMatch(rust, /self\.look\.opacity\("sidebar-tab-miss-opacity"\)/);
+});
