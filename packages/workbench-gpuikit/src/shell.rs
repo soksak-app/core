@@ -18,8 +18,8 @@ use std::{
 };
 
 use gpui_kit::{
-    App, Bounds, Context, FocusHandle, Global, IntoElement, Keystroke, Pixels, Point, Render,
-    ScrollHandle, SharedString, Size, Task, WeakEntity, Window, px,
+    App, Bounds, Context, ElementId, FocusHandle, Global, IntoElement, Keystroke, Pixels, Point,
+    Render, ScrollHandle, SharedString, Size, Task, WeakEntity, Window, px,
 };
 use jiff::Timestamp;
 use serde_json::{Map, Value, json};
@@ -35,7 +35,10 @@ use crate::{
     cards,
     chrome::{self, chrome_bar},
     commands::{self, Checked, CheckedCommand, ModelCommand, Runner, ShellCommand},
-    components::{FontStack, FrameLook, Look, Palette, accent_foreground_text, read_font_families},
+    components::{
+        FontStack, FrameLook, Look, Palette, accent_foreground_text, part_focus_handle,
+        read_font_families,
+    },
     components_binder::Root,
     components_cards::StageDrag,
     components_chrome::{WindowRoot, chrome_height},
@@ -2351,6 +2354,12 @@ pub struct Shell {
     /// toast_expiry holds the timer of the first deadline of a toast that runs, with the instant it ends
     /// ([drive_toasts](Shell::drive_toasts)).
     toast_expiry: Option<(Instant, Task<()>)>,
+    /// toast_pointer holds the ids of the shown toasts under the pointer, apart from their hold: a toast is held while the pointer is
+    /// on it or the keyboard focus is in it ([hold_toasts](Shell::hold_toasts)).
+    toast_pointer: Vec<String>,
+    /// toast_focus holds the focus handle of each shown toast by its id, which the element of the toast tracks, so the focus of its
+    /// close control or of its action is in it.
+    toast_focus: HashMap<String, FocusHandle>,
     /// logins holds the task of each running login of an account by its run, which runs beside the ordered calls until its program
     /// exits or a cancel ends it.
     logins: HashMap<u64, Task<()>>,
@@ -2464,6 +2473,8 @@ impl Shell {
             orders: HashMap::new(),
             tab_state_delay: None,
             toast_expiry: None,
+            toast_pointer: Vec::new(),
+            toast_focus: HashMap::new(),
             logins: HashMap::new(),
             accounts_shown: Vec::new(),
             statuses: Statuses::default(),
@@ -4769,13 +4780,46 @@ impl Shell {
         self.toast_expiry = Some((end, task));
     }
 
-    /// hold_toast stands the deadline of the toast id while the pointer is on it and runs it on when the pointer leaves, and draws the
-    /// window again.
-    pub fn hold_toast(&mut self, id: &str, held: bool, cx: &mut Context<Self>) {
-        if self.model.toast_held(id) != held {
-            self.model.hold_toast(id, held, Instant::now());
-            cx.notify();
+    /// point_toast records that the pointer is on the toast id while on holds and that it left the toast otherwise, and draws the
+    /// window again, whose frame holds the toast ([hold_toasts](Shell::hold_toasts)).
+    pub fn point_toast(&mut self, id: &str, on: bool, cx: &mut Context<Self>) {
+        if self.toast_pointer.iter().any(|item| item == id) == on {
+            return;
         }
+        match on {
+            true => self.toast_pointer.push(id.to_string()),
+            false => self.toast_pointer.retain(|item| item != id),
+        }
+        cx.notify();
+    }
+
+    /// hold_toasts gives each shown toast its focus handle and stands the deadline of a toast while the pointer is on it or the
+    /// keyboard focus is in it, and runs it on when both left, as the page holds a toast by `:hover` and `:focus-within` and mygo by
+    /// `Hovered() || FocusWithin()` ([toasts](../../../docs/spec/notifications.md#toasts)). The focus of the last frame tells whether
+    /// the focus is in a toast, as the element of the toast tracked its handle there.
+    fn hold_toasts(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let now = Instant::now();
+        let shown: Vec<String> = self
+            .model
+            .toasts()
+            .iter()
+            .map(|toast| toast.id.clone())
+            .collect();
+        self.toast_pointer.retain(|id| shown.contains(id));
+        let mut focus = HashMap::with_capacity(shown.len());
+        for id in shown {
+            let name = ElementId::Name(format!("toast-focus/{id}").into());
+            let handle = part_focus_handle(name, false, window, cx);
+            let held = self.toast_pointer.contains(&id) || handle.contains_focused(window, cx);
+            self.model.hold_toast(&id, held, now);
+            focus.insert(id, handle);
+        }
+        self.toast_focus = focus;
+    }
+
+    /// toast_focus returns the focus handle of the shown toast id, which its element tracks.
+    pub fn toast_focus(&self, id: &str) -> Option<&FocusHandle> {
+        self.toast_focus.get(id)
     }
 
     /// flush_tab_states writes each entry of the tab state store that changed at once, in the order of the writes of the store,
@@ -7933,6 +7977,7 @@ impl Render for Shell {
             }
             _ => self.model.folders_hidden(),
         }
+        self.hold_toasts(window, cx);
         self.drive_toasts(cx);
         let model = &self.model;
         // A window whose look is not known yet, because its mode is system and the host has not reported the appearance yet, draws
@@ -8060,7 +8105,13 @@ impl Render for Shell {
         let root = root.part(chrome::status_bar(&draw, width, bar));
         let root = match model.toasts().is_empty() {
             true => root,
-            false => root.part(screens::error_toasts(&draw, width, top, height - bar)),
+            false => root.part(screens::error_toasts(
+                &draw,
+                &self.toast_focus,
+                width,
+                top,
+                height - bar,
+            )),
         };
         let root = match model.notices.open {
             true => root.part(screens::notice_center(&draw, top, height - top)),

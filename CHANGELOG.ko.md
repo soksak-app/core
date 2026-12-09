@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1987-7.52: gpuikit workbench에서 닫기 control이나 action이 키보드 포커스를 가진 toast는 포인터 아래의 toast처럼 닫히지 않고 남아요. page와 mygo workbench도 그래요.
 - F1987-7.51: line 모양 toast의 닫기 control을 page, mygo, gpuikit workbench가 뒤집힌 보조 전경색으로 그려서, 뒤집힌 줄 위에서도 잘 보여요. 전에는 card 위 toast의 색을 써서 줄 위에서 흐릿했어요. 모든 테마에 새 token `fg2-inv`가 있고, view는 그것을 `--fg2-inv`로 받아요.
 - F1987-7.50: toast의 상자, body, action 줄, line 모양의 줄을 page, mygo, gpuikit workbench가 component spec으로 그려요. line 모양은 page가 그린 것처럼 모든 workbench에서 색을 뒤집은 한 줄이에요. 전에는 mygo와 gpuikit이 card toast처럼 그렸어요. card와 deck 모양의 toast는 mygo와 gpuikit에서도 page의 가장자리와 그림자를 가지고, page에서 title이 짧아도 닫기 control이 오른쪽 끝에 있어요.
 - F1987-6.34: toast의 남은 시간 bar와 head를 page, mygo, gpuikit workbench가 component spec에서 그려요. 스스로 닫히는 toast는 mygo와 gpuikit에서도 아래 가장자리에 얇은 bar를 보여 주고, timer가 시작하면 가득 차서 끝나면 비며, pointer가 toast를 붙잡은 동안 멈춰요. motion을 줄이면 어느 workbench도 bar를 그리지 않고, 진행 toast의 도는 mark는 gpuikit에서도 멈춰요. gpuikit은 이제 문제 toast 자동 닫기 설정의 지연 뒤에 경고와 오류 toast를 닫고 `core.toasts`에 남은 시간을 알려요.

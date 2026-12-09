@@ -28,6 +28,7 @@ test("each gpuikit toast tracks its focus handle and reports the pointer to the 
   const screens = read("packages/workbench-gpuikit/src/screens.rs");
   assert.ok(screens.includes("shell.point_toast(&id, *hovered, cx)"), "a toast does not report the pointer through point_toast");
   assert.ok(!screens.includes("shell.hold_toast(&id, *hovered, cx)"), "a toast still holds itself by the pointer alone");
-  const tracked = screens.match(/\.track_focus\(/g) ?? [];
-  assert.ok(tracked.length >= 2, "the card and the line toasts do not track their focus handles");
+  // One holder tracks the focus handle of a toast, and the card and the line forms both hold their toasts in it.
+  assert.ok(screens.includes("Some(handle) => held.track_focus(handle),"), "the holder of a toast tracks no focus handle");
+  assert.ok((screens.match(/holder\(toast\)/g) ?? []).length >= 2, "the card and the line toasts are not held by the holder");
 });
