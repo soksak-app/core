@@ -35,7 +35,6 @@ test("the reader takes a dot of a diameter step filled with a token or a tone, a
     [stateDot({ look: { diameter: "set-dot", fill: "state" } }), /the look diameter set-dot is no step u- of the scale/],
     [stateDot({ look: { diameter: "r-3", fill: "state" } }), /the look diameter r-3 is no step u- of the scale/],
     [stateDot({ look: { diameter: "u-3", fill: "state", width: "w-1" } }), /the look has the unknown field width/],
-    [stateDot({ element: "name", params: [{ name: "name", kind: "element" }, ...stateDot().params] }), /a dot is no element/],
     [stateDot({ params: [{ name: "state", kind: "tone", tones: { work: "railway" }, default: "edge" }] }), /the tone work of state is railway, which is no theme token/],
     [stateDot({ params: [{ name: "state", kind: "tone", tones: { work: "rail" }, default: "edges" }] }), /the parameter state defaults to edges, which is no theme token/],
     [stateDot({ params: [{ name: "state", kind: "tone", tones: { work: "rail" } }] }), /the tone parameter state has no default/],
@@ -43,6 +42,45 @@ test("the reader takes a dot of a diameter step filled with a token or a tone, a
     [stateDot({ look: { diameter: "u-3", fill: "ok" } }), /the tone parameter state is read by no fill/],
     [stateDot({ look: { diameter: "u-3", fill: "tone" } }), /color tone is no color parameter and no theme token/],
     [stateDot({ states: [{ state: "hover", look: { color: "fg" } }] }), /a dot has no state/],
+  ]) {
+    assert.throws(() => read(component), refusal);
+  }
+});
+
+/** A dot that is an element: the exposed dot of the role image, labelled by label and told from the dots of its name by item. */
+const elementDot = (change = {}) => ({
+  name: "sampleMark",
+  family: "settings",
+  summary: "a sample exposed dot",
+  element: "name",
+  role: "image",
+  params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "item", kind: "text" }],
+  parts: { kind: "dot", label: "label", item: "item" },
+  look: { diameter: "u-3", fill: "ok" },
+  states: [],
+  behaviors: [],
+  targets: { page: { class: "sample-mark" } },
+  ...change,
+});
+
+// A dot may be an exposed element, as the dot of an enabled plugin of the settings menu: the element of an element parameter, of the
+// role image, with a text parameter as its label and another as its item; a dot of no element has none of them.
+test("the reader takes a dot that is an element of the role image with a label and an item, and refuses the rest", () => {
+  const read = (component) => readSpec({ components: [component] }, DECLARATION);
+  assert.doesNotThrow(() => read(elementDot()));
+  assert.doesNotThrow(() => read(elementDot({ params: elementDot().params.slice(0, 2), parts: { kind: "dot", label: "label" } })));
+  const label = { name: "label", kind: "text" };
+  for (const [component, refusal] of [
+    [stateDot({ role: "image" }), /a dot of no element has no role/],
+    [stateDot({ params: [...stateDot().params, label], parts: { kind: "dot", label: "label" } }), /a dot of no element has no label/],
+    [stateDot({ params: [...stateDot().params, { name: "item", kind: "text" }], parts: { kind: "dot", item: "item" } }), /a dot of no element has no item/],
+    [elementDot({ role: null }), /a dot of an element needs the role image/],
+    [elementDot({ parts: { kind: "dot", item: "item" } }), /a dot of an element needs a label/],
+    [elementDot({ parts: { kind: "dot", label: "name", item: "item" } }), /its label name is no text parameter/],
+    [elementDot({ parts: { kind: "dot", label: "label", item: "other" } }), /its item other is no text parameter/],
+    [elementDot({ params: [{ name: "name", kind: "element", optional: true }, ...elementDot().params.slice(1)] }), /the element of a dot is not optional/],
+    [elementDot({ element: "label" }), /its element label is no parameter of the kind element/],
+    [{ ...stateDot(), name: "sampleText", element: null, role: "image", params: [label], parts: { kind: "text", text: "label" }, look: {} }, /the role image needs a dot part/],
   ]) {
     assert.throws(() => read(component), refusal);
   }
