@@ -565,7 +565,7 @@ func (s *Shell) genericListScroll(c *ui.Context, children func(), position *ui.S
 // where above overflows more, at no distance from the window edge, a row of the role option per key of keys, the row of mark highlighted,
 // whose content row(index) draws. A press of a row runs pick(key) and keeps the focus in the text area; the pointer over another row runs
 // hover(key).
-func (s *Shell) genericSuggest(c *ui.Context, anchor ui.Element, keys []string, mark string, row func(index int), pick, hover func(key string)) {
+func (s *Shell) genericSuggest(c *ui.Context, anchor ui.Element, name string, keys []string, mark string, row func(index int), pick, hover func(key string)) {
 	ui.Overlay(c, func() {
 		list := ui.Column(c).AttachTo(anchor, ui.AnchorTopLeft, ui.AnchorBottomLeft).AttachEdgeMargin(0).Margin(0, 0, s.metrics.setPopGap, 0).KeepFocus().Role(ui.RoleListBox)
 		list.Padding(s.step("u-2"), s.step("u-2"), s.step("u-2"), s.step("u-2")).Background(s.palette.Card).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.metrics.setPopR).Shadow(0, s.metrics.setPopShadowY, s.metrics.setPopShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("set-pop-shadow-opacity", ""))))
@@ -573,7 +573,12 @@ func (s *Shell) genericSuggest(c *ui.Context, anchor ui.Element, keys []string, 
 			// The rows past the most height of the list scroll.
 			ui.Scroll(c).FillWidth().MaxHeight(s.metrics.setPopMaxH - s.step("u-2") - s.step("u-2") - 2*s.palette.BorderWidth).Children(func() {
 				for index, key := range keys {
-					option := ui.ButtonBase(c).Role(ui.RoleOption).Justify(ui.Start).AlignItems(ui.Center).Padding(s.step("u-2"), s.metrics.setInputPad, s.step("u-2"), s.metrics.setInputPad).Gap(s.metrics.setBtnGap).Radius(s.metrics.setRChip).TextColor(s.palette.Fg).Cursor(ui.CursorPointer)
+					// Each row is the element name of the list, the item of its row key, which a press of the element picks.
+					at := c
+					if name != "" {
+						at = s.binder.Name(c, name, key)
+					}
+					option := ui.ButtonBase(at).Role(ui.RoleOption).Justify(ui.Start).AlignItems(ui.Center).Padding(s.step("u-2"), s.metrics.setInputPad, s.step("u-2"), s.metrics.setInputPad).Gap(s.metrics.setBtnGap).Radius(s.metrics.setRChip).TextColor(s.palette.Fg).Cursor(ui.CursorPointer)
 					if key == mark {
 						option.Background(s.palette.AccSoft)
 					} else if option.Hovered() {

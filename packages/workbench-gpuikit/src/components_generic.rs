@@ -1680,6 +1680,7 @@ pub struct GenericSuggest {
     look: FrameLook,
     pick: Option<Rc<dyn Fn(&SharedString, &mut Window, &mut App)>>,
     hover: Option<Rc<dyn Fn(&SharedString, &mut Window, &mut App)>>,
+    named: Option<(Rc<Binder>, SharedString)>,
 }
 
 impl GenericSuggest {
@@ -1697,6 +1698,7 @@ impl GenericSuggest {
             look,
             pick: None,
             hover: None,
+            named: None,
         }
     }
 
@@ -1720,17 +1722,24 @@ impl GenericSuggest {
         self.hover = Some(Rc::new(hover));
         self
     }
+
+    /// named names each row the element name, the item of its row key, which a press of the element picks; an empty name names none.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
 }
 
 impl RenderOnce for GenericSuggest {
     fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
         let d = declarations();
         let p = self.look.palette;
-        let (id, mark, pick, hover) = (
+        let (id, mark, pick, hover, named) = (
             self.id.clone(),
             self.mark.clone(),
             self.pick.clone(),
             self.hover.clone(),
+            self.named.clone(),
         );
         let rows = self
             .rows
@@ -1739,7 +1748,8 @@ impl RenderOnce for GenericSuggest {
             .map(move |(index, (key, content))| {
                 let marked = mark.as_ref() == Some(&key);
                 let (pick, hover, hovered) = (pick.clone(), hover.clone(), key.clone());
-                div()
+                let (pressed, picked) = (pick.clone(), key.clone());
+                let row = div()
                     .id(ElementId::Name(format!("{id}/row/{index}").into()))
                     .flex()
                     .items_center()
@@ -1763,7 +1773,21 @@ impl RenderOnce for GenericSuggest {
                             pick(&key, window, cx);
                         }
                     })
-                    .child(content)
+                    .child(content);
+                // Each row is the element name of the list, the item of its row key, which a press of the element picks (F2117).
+                match &named {
+                    Some((binder, name)) if !name.is_empty() => {
+                        Bound::new(binder.clone(), name.clone(), row)
+                            .role("option")
+                            .on_press(Rc::new(move |window: &mut Window, cx: &mut App| {
+                                if let Some(pick) = pressed.as_ref() {
+                                    pick(&picked, window, cx);
+                                }
+                            }))
+                            .into_any_element()
+                    }
+                    _ => row.into_any_element(),
+                }
             });
         let pop = div()
             .id(ElementId::Name(format!("{}/list", self.id).into()))

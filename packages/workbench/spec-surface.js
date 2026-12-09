@@ -694,6 +694,8 @@ export class SpecSurface {
     const walk = (node) => {
       if (!isObject(node)) return;
       if (typeof node.expose === "string" && node.expose !== "") names.add(node.expose);
+      // The rows of the suggestion list of a text widget are its element <expose>.suggest, the item of each row key.
+      if (typeof node.expose === "string" && node.expose !== "" && isObject(node.suggest)) names.add(specSuggestName({ expose: node.expose }));
       for (const child of Array.isArray(node.children) ? node.children : []) walk(child);
       for (const each of Object.values(isObject(node.cases) ? node.cases : {})) walk(each);
       walk(node.item);
@@ -798,6 +800,9 @@ const specCaretUnits = (text, caret) => [...text].slice(0, caret).join("").lengt
  * arrows, Escape, Enter and Tab are its keys and type nothing; a chosen row runs the command of the suggest through ctx, whose answer
  * {text, caret} sets the draft and the caret. A node of no suggest draws no list.
  */
+/** The element name of the rows of the suggestion list of the text widget n, <expose>.suggest; none for a node of no name. */
+export const specSuggestName = (n) => (n.expose === "" || n.expose == null ? "" : `${n.expose}.suggest`);
+
 export function specSuggest(ctx, n, el, list) {
   if (n.suggest == null || ctx.suggestions === undefined) return el;
   let shown = null;

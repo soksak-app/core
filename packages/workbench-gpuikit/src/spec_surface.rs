@@ -1435,6 +1435,10 @@ impl SpecSurface {
             if !node.expose.is_empty() {
                 names.insert(node.expose.clone());
             }
+            // The rows of the suggestion list of a text widget are its element <expose>.suggest, the item of each row key.
+            if !node.expose.is_empty() && node.suggest.is_some() {
+                names.insert(format!("{}.suggest", node.expose));
+            }
             node.children
                 .iter()
                 .chain(node.cases.values())
@@ -2092,6 +2096,16 @@ pub fn spec_input(
         });
     }
     state
+}
+
+/// spec_suggest_name is the element name of the rows of the suggestion list of the text widget n, `<expose>.suggest`; none for a node of
+/// no name.
+pub fn spec_suggest_name(n: &SpecDrawn) -> String {
+    if n.expose.is_empty() {
+        String::new()
+    } else {
+        format!("{}.suggest", n.expose)
+    }
 }
 
 /// SPEC_SUGGEST_KEYS are the keys that an open suggestion list takes, by the name of GPUI and the name of the surface.

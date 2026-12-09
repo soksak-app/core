@@ -186,5 +186,5 @@ test("each row of a suggestion list is the element <expose>.suggest of the item 
   assert.match(files[SPEC_KIND_FILES.page], /genericSuggestElement\(doc, \{ name: specSuggestName\(n\), rows, mark, pick, hover \}\)/);
   assert.match(files[SPEC_KIND_FILES.gpuikit], /GenericSuggest::new\(id, anchor, rows, look\)\.named\(&binder, spec_suggest_name\(n\)\)/);
   const surfaces = { page: "packages/workbench/spec-surface.js", mygo: "packages/workbench-mygo/src/spec_surface.go", gpuikit: "packages/workbench-gpuikit/src/spec_surface.rs" };
-  for (const [host, path] of Object.entries(surfaces)) assert.match(readFileSync(join(REPOSITORY, path), "utf8"), /\.suggest`|"\.suggest"|\{\}\.suggest/, host);
+  for (const [host, path] of Object.entries(surfaces)) assert.match(readFileSync(join(REPOSITORY, path), "utf8"), /\.suggest`|"\.suggest"|\{\}\.suggest|specSuggestName\(node\.Expose\)/, host);
 });

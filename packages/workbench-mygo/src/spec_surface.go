@@ -1234,6 +1234,10 @@ func (s *SpecSurface) Elements() []string {
 		if node.Expose != "" {
 			names[node.Expose] = true
 		}
+		// The rows of the suggestion list of a text widget are its element <expose>.suggest, the item of each row key.
+		if node.Expose != "" && node.Suggest != nil {
+			names[specSuggestName(node.Expose)] = true
+		}
 		for i := range node.Children {
 			walk(&node.Children[i])
 		}

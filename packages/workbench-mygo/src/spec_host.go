@@ -455,7 +455,16 @@ func (s *Shell) specDraft(n SpecDrawn) *string {
 
 // specSuggestDraw draws a suggestion list of the generated components (genericSuggest) attached to anchor: a row of the content row(index)
 // per key of keys, the row of mark highlighted; pick runs at the press of a row and hover at the pointer over another.
-type specSuggestDraw func(c *ui.Context, anchor ui.Element, keys []string, mark string, row func(index int), pick, hover func(key string))
+// name is the element name of each row, the item of its row key; an empty name names none.
+type specSuggestDraw func(c *ui.Context, anchor ui.Element, name string, keys []string, mark string, row func(index int), pick, hover func(key string))
+
+// specSuggestName is the element name of the rows of the suggestion list of the text widget expose, <expose>.suggest; none for no name.
+func specSuggestName(expose string) string {
+	if expose == "" {
+		return ""
+	}
+	return expose + ".suggest"
+}
 
 // specSuggestKeys is the name of each key that an open suggestion list takes, as the surface names it.
 var specSuggestKeys = map[ui.Key]string{ui.KeyDown: "ArrowDown", ui.KeyUp: "ArrowUp", ui.KeyEscape: "Escape", ui.KeyEnter: "Enter", ui.KeyTab: "Tab"}
@@ -530,7 +539,7 @@ func (s *Shell) specField(c *ui.Context, n SpecDrawn, field ui.Element, suggest 
 	for i, row := range shown.Rows {
 		keys[i] = row.Key
 	}
-	suggest(c, field, keys, shown.Mark, func(index int) {
+	suggest(c, field, specSuggestName(expose), keys, shown.Mark, func(index int) {
 		s.spec.dispatcher.Draw(s, c, id, shown.Rows[index].Nodes)
 	}, func(row string) {
 		if call, ok := surface.SuggestPick(expose, item, row, caret()); ok {

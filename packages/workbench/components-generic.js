@@ -365,7 +365,7 @@ export function genericListScrollElement(root) {
  * the row of the key mark highlighted; a press of a row runs pick(key) and keeps the focus where it is, and the pointer over another row
  * runs hover(key).
  */
-export function genericSuggestElement(doc, { rows = [], mark = null, pick = () => {}, hover = () => {} } = {}) {
+export function genericSuggestElement(doc, { name = "", rows = [], mark = null, pick = () => {}, hover = () => {} } = {}) {
   const list = doc.createElement("div");
   list.className = "spec-suggest";
   list.setAttribute("role", "listbox");
@@ -376,6 +376,9 @@ export function genericSuggestElement(doc, { rows = [], mark = null, pick = () =
     row.setAttribute("aria-selected", String(key === mark));
     row.classList.toggle("spec-suggest__row--hi", key === mark);
     row.dataset.key = key;
+    if (name !== "") {
+      row.dataset.expose = name;
+    }
     row.append(...children);
     row.addEventListener("mousedown", (event) => event.preventDefault());
     row.addEventListener("mousemove", () => {
