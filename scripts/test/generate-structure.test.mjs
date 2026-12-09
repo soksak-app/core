@@ -867,6 +867,21 @@ test("a disabled button draws no hover in each host", () => {
   assert.ok(!rendered.includes("            .hover(move |style| style.text_color(fg).bg(hover_background))"), rendered.join("\n"));
 });
 
+// A press part shows the pointer, as the design draws a button (.c-btn, .c-step, cursor:pointer): mygo shows the default cursor over a
+// clickable element without a cursor of its own (ui/runtime.go:1638 and :1655 of the mygo fork), so the pressed element sets the pointer,
+// and gpuikit sets it on its div; the cursor of a state draws over it (F1987-6.16).
+test("a press part shows the pointer in each host, under the cursor of its state", () => {
+  const blocked = read(flagged("disabled", { opacity: "alpha-2", cursor: "not-allowed" }));
+  assert.ok(css(blocked).split("\n")[0].includes("cursor:pointer"), css(blocked));
+  const drawn = go(blocked);
+  assert.ok(drawn.includes('\tbutton := s.binder.Press(c, name, command, "", nil).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer)'), drawn);
+  assert.ok(drawn.indexOf(".Cursor(ui.CursorPointer)") < drawn.indexOf(".Cursor(ui.CursorNotAllowed)"), drawn);
+  const rendered = rust(blocked).split("\n");
+  const at = rendered.indexOf("            .track_focus(&focus)");
+  assert.equal(rendered[at + 1], "            .cursor_pointer()", rendered.join("\n"));
+  assert.ok(rendered.indexOf("            .cursor_pointer()") < rendered.indexOf("                    .cursor_not_allowed()"), rendered.join("\n"));
+});
+
 // The mono field of the design (settings.css .set-input--mono) draws the mono font of the chrome and its small text over the font and the
 // text of the field: a modifier of a field draws its font and its text size, and the input of gpuikit reads both from the text style of
 // its frame (gpui-base 0.12.0 src/input/base/element.rs:3757-3759).
