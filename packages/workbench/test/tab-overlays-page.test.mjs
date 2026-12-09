@@ -142,7 +142,7 @@ test("a tab overlay is offered on the tabs of its category whose program state n
   assert.equal(toggle.tagName, "BUTTON", "a toggle is a control that the Tab key reaches");
   assert.equal(toggle.getAttribute("aria-label"), "GUI");
   assert.equal(toggle.title, "GUI 보기");
-  assert.ok(toggle.classList.contains("ui-button"), "a toggle has the look of the workbench button");
+  assert.equal(toggle.className, "set-overlay-toggle", "a toggle is not the OverlayToggle of the view kit");
   assert.ok(toggle.parentElement.nextElementSibling.classList.contains("chrome__acts"), "the toggles stand before the card tools");
   assert.ok(toggle.parentElement.previousElementSibling.classList.contains("chrome__tabs"), "the toggles stand after the tab strip");
   // The program of the tab ends: an overlay that matched the tab stays an overlay of it, which the tab stores, so the person still shows it.

@@ -376,8 +376,8 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .tab__x{border:0;background:transparent;color:inherit;padding:0 var(--tab-x-pad);line-height:var(--line-height-tight);
   font-size:var(--text-small);border-radius:var(--r-xs);opacity:var(--tab-x-opacity);cursor:pointer}
 .tab__x:hover{opacity:var(--opaque);background:color-mix(in srgb,var(--no) var(--tab-x-hover-mix),transparent)}
-/* The overlay toggles of the shown tab stand after the tab strip and before the card tools, with the frame and the fill of the workbench
-   button at the height of a card button; the shown overlay fills its toggle with chip-on over bg (docs/spec/plugins.md#tab-overlays). */
+/* The overlay toggles of the shown tab stand after the tab strip and before the card tools; each is the OverlayToggle of the view kit,
+   which settings.css draws as .set-overlay-toggle (docs/spec/plugins.md#tab-overlays). */
 .chrome__overlays{margin-left:auto;display:flex;align-items:center;gap:var(--card-acts-gap);flex:0 0 auto}
 .chrome__overlays[hidden]{display:none}
 /* A head too narrow for the toggles beside the grab width of its tab and ⋯ folds them into ⋯ (docs/spec/example-model.md#card-tabs). */
@@ -387,11 +387,6 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
    the tools, and the head gap alone stands between it and them, as the design .chead places it (docs/spec/groups.md#owned-groups). */
 .chrome__badge{margin-left:auto}
 .chrome__overlays:not([hidden]) + .chrome__badge,.chrome__badge + .chrome__acts{margin-left:0}
-/* The toggle takes the frame and fill of .ui-button, which this rule follows in the cascade, and the size of a card button: it overrides
-   the field padding of .ui-button with its own and centres its label. */
-.chrome__overlays > .chrome__overlay{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:var(--card-button);
-  padding:0 var(--space-2);font-size:var(--text-small);line-height:var(--line-height-tight);white-space:nowrap;flex:0 0 auto}
-.chrome__overlays > .chrome__overlay[aria-pressed=true]{background:color-mix(in srgb,var(--rail) var(--chip-on-mix),var(--bg));border-color:var(--rail)}
 .chrome__acts{margin-left:auto;display:flex;align-items:center;gap:var(--card-acts-gap);padding:var(--card-acts-pad);border-radius:var(--r-xs);
   flex:0 0 auto;border:var(--bw) solid var(--edge)}
 /* One rounded frame encloses the two group split buttons, with the padding card-group-frame-pad between the frame and the buttons

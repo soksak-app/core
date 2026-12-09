@@ -292,7 +292,7 @@ function createCard(card) {
     const id = el.dataset.cardId;
     // The pressed card is the scope of the text size (docs/spec/text-size.md).
     if (id) setTextScope({ kind: "card", card: id });
-    if (!id || isPlace(id) || e.target.closest(".tab__x, .chrome__overlay, .chrome__act, .chrome__ham, .card-sidebar__grip, .set button")) return;
+    if (!id || isPlace(id) || e.target.closest(".tab__x, .set-overlay-toggle, .chrome__act, .chrome__ham, .card-sidebar__grip, .set button")) return;
     if (focusedId !== id) {
       return Promise.resolve(run("core.card.focus", { card: id }));
     }
@@ -2572,7 +2572,7 @@ export function openCardTools(id) {
   const kept = shownKept(holder.querySelector(".chrome__more").parentElement, acts);
   // A head that folded its overlay toggles lists them first, in their order, under their tooltips (docs/spec/plugins.md#tab-overlays).
   const toggles = !group && holder.querySelector(".chrome").dataset.overlays === "menu"
-    ? [...holder.querySelectorAll(":scope > .chrome > .chrome__overlays > .chrome__overlay")] : [];
+    ? [...holder.querySelectorAll(":scope > .chrome > .chrome__overlays > .set-overlay-toggle")] : [];
   const overlayItems = toggles.map((b, index) => ({ key: `overlay-${index}`, name: b.title, mark: "", svg: "",
     active: b.getAttribute("aria-pressed") === "true" }));
   const items = [...overlayItems, ...[...acts.querySelectorAll(".chrome__act")].filter((b) => !b.disabled && !b.hidden && !kept.includes(b)).map((b) => ({

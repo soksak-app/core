@@ -135,6 +135,19 @@ export function formLink(doc, { text, url }) {
   return el;
 }
 
+/**
+ * OverlayToggle: the toggle of a tab overlay of a card head (docs/spec/plugins.md#tab-overlays), a button whose text and accessible name
+ * are the label, pressed while the overlay is shown, with the tooltip that names what a press shows.
+ */
+export function formOverlayToggle(doc, { label, shown }) {
+  const el = part(doc, "button", "set-overlay-toggle", label);
+  el.type = "button";
+  el.title = shown ? `${label} 닫고 탭 보기` : `${label} 보기`;
+  el.setAttribute("aria-label", label);
+  el.setAttribute("aria-pressed", String(shown));
+  return el;
+}
+
 /** Toggle: the switch of the design, a button with the role switch whose aria-checked holds its state. */
 export function formToggle(doc, { now, label, disabled = false }) {
   const el = part(doc, "button", "set-toggle");

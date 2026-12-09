@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { installLayerFrame } from "../layer-frame.js";
 import { openView, turn } from "../testing.js";
+import { UI_STYLE } from "../ui.js";
 
 const TAB = "tab-b";
 const ICON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>';
@@ -217,7 +218,7 @@ test("the head of a layer draws one toggle for each overlay of its tab, which ru
   assert.deepEqual(toggles(head), [["LOG", "LOG", "false", "LOG 보기"]]);
   // The toggle is the OverlayToggle of the kit, which the stylesheet of the kit draws; the head adds no look of its own.
   assert.equal(head.querySelector('[data-expose="core.tab.overlay"]').className, "set-overlay-toggle");
-  assert.ok(![...head.getRootNode().querySelectorAll("style")].some((style) => style.textContent.includes("toggle")),
+  assert.ok(![...head.getRootNode().querySelectorAll("style")].some((style) => style.textContent !== UI_STYLE && style.textContent.includes("toggle")),
     "the head styles the toggle itself");
   assert.ok(exposed.has("core.tab.overlay"), "the toggles are not exposed");
   assert.equal(exposed.get("core.tab.overlay")().length, 1);

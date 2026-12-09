@@ -10,7 +10,7 @@
 
 import {
   BUTTON_SIZES, BUTTON_VARIANTS, TONES, contextIconMarkup, designIconMarkup, formBadge, formButton, formCaption, formChip, formField, formHelp,
-  formHelpText, formIcon, formKeyLine, formLink, formPath, formRow, formSection, formSegmented, formSelect, formSurface, formText, formToast, formToggle, formValue, formChoice, setFormFolded,
+  formHelpText, formIcon, formKeyLine, formLink, formOverlayToggle, formPath, formRow, formSection, formSegmented, formSelect, formSurface, formText, formToast, formToggle, formValue, formChoice, setFormFolded,
 } from "./ui-shapes.js";
 import { createBinder } from "./binder.js";
 import { CONTEXT_ICONS, DESIGN_ICONS } from "./ui-icons.js";
@@ -185,6 +185,14 @@ export function createUi({ root, binder, report }) {
   function IconButton({ icon: name, label, variant = "ghost", size = "sm", disabled = false, command, params = {}, expose }) {
     requireText("IconButton", "icon", name);
     return Button({ label, variant, size, icon: name, iconOnly: true, disabled, command, params, expose });
+  }
+
+  /** OverlayToggle: the toggle of a tab overlay of a card head, whose press runs command with params and the other state as valueName. */
+  function OverlayToggle({ label, shown, command, params = {}, valueName = "shown", expose }) {
+    requireText("OverlayToggle", "label", label);
+    requireBoolean("OverlayToggle", "shown", shown);
+    requireParams("OverlayToggle", params);
+    return bind("OverlayToggle", formOverlayToggle(doc, { label, shown }), command, { ...params, [valueName]: !shown }, expose);
   }
 
   /** Toggle: the switch, whose press runs command with params and the other state as valueName. */
@@ -412,6 +420,6 @@ export function createUi({ root, binder, report }) {
   }
 
   return Object.freeze({
-    Surface, Section, setFolded, Row, Choice, Caption, Value, Button, IconButton, Link, Toggle, Segmented, Select, Text, Badge, Chip, Toast, KeyLine, Path, Icon, DesignIcon,
+    Surface, Section, setFolded, Row, Choice, Caption, Value, Button, IconButton, Link, OverlayToggle, Toggle, Segmented, Select, Text, Badge, Chip, Toast, KeyLine, Path, Icon, DesignIcon,
   });
 }

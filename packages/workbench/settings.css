@@ -957,6 +957,7 @@
 /* The controls of the component set take the font of their place, as every control of the page does (app.css), also in a document that
    does not load app.css; each rule below sets its own family and size after it. */
 .set-btn,
+.set-overlay-toggle,
 .set-toggle,
 .set-segmented__b,
 .set-chip__x,
@@ -1062,6 +1063,43 @@
   flex: none;
   width: var(--set-menu-icon);
   height: var(--set-menu-icon);
+}
+
+/* The toggle of a tab overlay of a card head and of the head of a layer (docs/spec/plugins.md#tab-overlays): the frame of the workbench
+   button at the height of a card button with the small text, the border edge that turns rail under the pointer, the fill bg, and while
+   its overlay is shown the fill rail mixed with bg at chip-on-mix and the border rail. */
+.set-overlay-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: var(--card-button);
+  padding-top: 0;
+  padding-right: var(--space-2);
+  padding-bottom: 0;
+  padding-left: var(--space-2);
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--r-xs);
+  background: var(--bg);
+  color: var(--fg);
+  font-size: var(--text-small);
+  line-height: var(--line-height-tight);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.set-overlay-toggle:hover:not(:disabled) {
+  border-color: var(--rail);
+}
+
+.set-overlay-toggle[aria-pressed="true"] {
+  border-color: var(--rail);
+  background: color-mix(in srgb, var(--rail) var(--chip-on-mix), var(--bg));
+}
+
+.set-overlay-toggle:focus-visible {
+  outline: var(--bw) solid var(--focus);
 }
 
 .set-btn:disabled,
