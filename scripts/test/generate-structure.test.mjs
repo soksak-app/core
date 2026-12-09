@@ -834,3 +834,23 @@ test("gpuikit draws the radius of a button part", () => {
   assert.ok(squeezed(rust(cornered("bar-tab-radius", { frame: true }))).includes('.rounded(self.look.length("bar-tab-radius"))'), rust(cornered("bar-tab-radius", { frame: true })));
   assert.ok(squeezed(rust(cornered("r-2"))).includes('.rounded(self.look.step("r-2"))'), rust(cornered("r-2")));
 });
+
+// ---- a part of the frame in a zoomed container ------------------------------------------------------------------------------------------
+
+// The add button stands in the strips and in the column of the projects, which the page zooms by --frame-text already: a zoom of its own
+// would apply the factor twice on the page. Such a part names frame in inherits of its page target, so the page writes no zoom, while
+// mygo and gpuikit still read its lengths at the frame factor. The writer tests give the part as written.
+const zoomedIn = (targets = { page: { class: "sample-text", inherits: ["frame"], reason: "the strip that holds it zooms" } }, look = {}) =>
+  text({ size: "statusbar-text", line: "line-height", color: "fg", frame: true, ...look }, { targets });
+
+test("the page target inherits the frame of a part of the frame only", () => {
+  assert.doesNotThrow(() => read(zoomedIn()));
+  refused(zoomedIn(undefined, { frame: undefined }), /the target page inherits frame of a part that is not of the frame/);
+  refused(zoomedIn({ page: { class: "sample-text" }, gpuikit: { inherits: ["frame"], reason: "no" } }), /the target gpuikit inherits frame/);
+});
+
+test("the page writes no zoom of a part of the frame in a zoomed container, and mygo and gpuikit read its lengths at the frame factor", () => {
+  assert.ok(!css(zoomedIn()).includes("zoom"), css(zoomedIn()));
+  assert.ok(go(zoomedIn()).includes(".FontSize(s.frameLength(s.metrics.statusbarText))"), go(zoomedIn()));
+  assert.ok(squeezed(rust(zoomedIn())).includes('.text_size(self.look.length("statusbar-text"))'), rust(zoomedIn()));
+});
