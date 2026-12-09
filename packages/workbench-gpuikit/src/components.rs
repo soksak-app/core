@@ -290,6 +290,18 @@ pub fn part_focus(look: &FrameLook) -> Vec<BoxShadow> {
         .collect()
 }
 
+/// edge_ring returns a line of the color color as wide as width around a box, drawn as a shadow, as the page draws
+/// `box-shadow: 0 0 0 width color`: the line around the thumb of a generated range.
+pub fn edge_ring(color: Rgba, width: Pixels) -> Vec<BoxShadow> {
+    vec![BoxShadow {
+        color: color.into(),
+        offset: point(px(0.), px(0.)),
+        blur_radius: px(0.),
+        spread_radius: width,
+        inset: false,
+    }]
+}
+
 /// part_focus_handle returns the focus handle of the generated part of the id id, which the window keeps while it draws the part in
 /// consecutive frames, so the part holds the keyboard focus from frame to frame; the keys stop at the part while stop holds.
 pub fn part_focus_handle(
@@ -376,6 +388,11 @@ impl FrameLook {
             scale_step(self.size, f32::from(self.palette.r), name),
             transparent(),
         )
+    }
+
+    /// opacity returns the alpha step name of the scale as an opacity, such as `alpha-5`, the opacity of a disabled control.
+    pub fn opacity(&self, name: &str) -> f32 {
+        scale_step(self.size, f32::from(self.palette.r), name)
     }
 
     /// ratio returns the named ratio name of the scale, such as `ratio-activity-icon`, without the frame factor: the length that it
@@ -635,6 +652,20 @@ pub trait StackFont: Styled + Sized {
 }
 
 impl<E: Styled> StackFont for E {}
+
+/// INPUT_DIM is the alpha at which the input of gpui-base draws its text and its placeholder while it is disabled (gpui-base 0.12.0
+/// src/input/base/element.rs:3792 and :4004): a generated field draws its frame at the opacity of its disabled state over this half
+/// ([host parity](../../../docs/spec/host-parity.md#components-from-one-spec)).
+pub const INPUT_DIM: f32 = 0.5;
+
+/// input_dim returns color at INPUT_DIM of its alpha, the background and the border of the frame of a disabled field, so they show at
+/// the opacity of the state as its text does.
+pub fn input_dim(color: Rgba) -> Rgba {
+    Rgba {
+        a: color.a * INPUT_DIM,
+        ..color
+    }
+}
 
 /// transparent returns the color `transparent` of CSS.
 pub fn transparent() -> Rgba {

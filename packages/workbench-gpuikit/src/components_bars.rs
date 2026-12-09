@@ -180,6 +180,7 @@ impl RenderOnce for StatusButton {
         let fg = self.look.palette.fg;
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
+            .cursor_pointer()
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("statusbar-text"))

@@ -2482,6 +2482,7 @@ impl RenderOnce for ControlsLink {
         let ring = crate::components::part_focus(&self.look);
         let link = crate::components::accessible(div().id(id), "link", self.text.clone())
             .track_focus(&focus)
+            .cursor_pointer()
             .tipped(self.url.clone(), self.look.look())
             .min_w_0()
             .underline()
@@ -2717,6 +2718,7 @@ impl RenderOnce for ControlsSegmented {
                 .set_position(index + 1, count)
                 .accessibility_label(option.text.clone())
                 .track_focus(&handles[index])
+                .cursor_pointer()
                 .flex()
                 .items_center()
                 .gap(d.length("set-seg-b-gap"))

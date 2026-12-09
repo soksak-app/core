@@ -144,6 +144,10 @@ type metrics struct {
 	// The colour of the letter of a mark (mark-fg) and its size (set-text-sm), which the size setting does not change.
 	markFg    string
 	setTextSm float32
+	// The lengths of a range of the spec in the chrome metrics of the Slider of the settings, which a generated range reads
+	// (docs/spec/host-parity.md#components-from-one-spec): the height, the radius and the least width of its track, the diameter of its thumb and the
+	// ring inside the edge of the thumb (set-range-h, set-range-r, set-range-min-w, set-range-thumb and set-range-thumb-ring).
+	setRangeH, setRangeR, setRangeMinW, setRangeThumb, setRangeThumbRing float32
 	// The lengths of the Segmented of the component set, which the generated controlsSegmented reads
 	// (docs/spec/components/controls.json): the padding and the gap of its box, its height and radius, and the radius, the side
 	// padding, the gap before the label and the icon of a segment.
@@ -328,6 +332,11 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("home-acts-h", &m.homeActsH)
 	read("mark", &m.markSize)
 	read("set-text-sm", &m.setTextSm)
+	read("set-range-h", &m.setRangeH)
+	read("set-range-r", &m.setRangeR)
+	read("set-range-min-w", &m.setRangeMinW)
+	read("set-range-thumb", &m.setRangeThumb)
+	read("set-range-thumb-ring", &m.setRangeThumbRing)
 	read("set-seg-pad", &m.setSegPad)
 	read("field-h", &m.fieldH)
 	read("set-r", &m.setR)

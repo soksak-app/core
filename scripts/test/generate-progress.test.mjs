@@ -1,4 +1,4 @@
-// The progress bar of the components spec (F1987-6.10, docs/spec/host-parity.md#components-from-one-spec): a bar of the role progressbar
+// The progress bar of the components spec (F1987-6.22, docs/spec/host-parity.md#components-from-one-spec): a bar of the role progressbar
 // as wide as its holder, of a height of a space step, whose fill covers the share of a fraction parameter from its start, and which draws
 // the empty track and reports no value while the fraction is null.
 import assert from "node:assert/strict";

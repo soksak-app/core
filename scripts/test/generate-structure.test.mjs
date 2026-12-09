@@ -305,8 +305,8 @@ test("mygo marks the pressed element by expanded and disabled and draws each sta
   const expanded = go(read(flagged("expanded", { color: "fg", weight: "weight-strong" })));
   assert.ok(expanded.includes("func (s *Shell) sampleButton(c *ui.Context, name, command, label string, params any, expanded bool) {"), expanded);
   assert.ok(expanded.includes('\tcolor, weight := s.palette.Muted, s.weight("weight-regular")\n\tif expanded {\n\t\tcolor, weight = s.palette.Fg, s.weight("weight-strong")\n\t}'), expanded);
-  assert.match(expanded, /\.Role\(ui\.RoleButton\)\.Label\(label\)\.FontWeight\(weight\)\.Expanded\(expanded\)/);
-  assert.match(go(read(flagged("disabled"))), /\.Role\(ui\.RoleButton\)\.Label\(label\)\.Disabled\(disabled\)/);
+  assert.match(expanded, /\.Role\(ui\.RoleButton\)\.Label\(label\)\.Cursor\(ui\.CursorPointer\)\.FontWeight\(weight\)\.Expanded\(expanded\)/);
+  assert.match(go(read(flagged("disabled"))), /\.Role\(ui\.RoleButton\)\.Label\(label\)\.Cursor\(ui\.CursorPointer\)\.Disabled\(disabled\)/);
   const active = go(read(flagged("active")));
   assert.ok(active.includes("\tcolor := s.palette.Muted\n\tif active {\n\t\tcolor = s.palette.Fg\n\t}"), active);
   assert.ok(active.includes(".TextColor(color)"), active);
@@ -475,6 +475,18 @@ test("a modifier reads a flag or a value of a choice parameter and draws color, 
     /the flag parameter active is read by both a state and a modifier/);
   refused({ ...text({ color: "muted" }), params: [...text({}).params, SMALL], modifiers: [{ modifier: "sm", look: { background: "bg4" } }] },
     /the modifier sm draws a background or a border only on a button part/);
+});
+
+// A flag that names the state it sets is read by that state, so the reader judges a flag read by a state and a modifier by the name
+// of the state, not by the name of the flag.
+test("a flag that names the state it sets is read by that state, so a modifier of the flag is refused", () => {
+  const ACTIVE = { state: "active", look: { color: "fg" } };
+  refused(modified([{ modifier: "now", look: { color: "fg" } }], [{ name: "now", kind: "flag", state: "active" }], { states: [ACTIVE] }),
+    /the flag parameter now is read by both a state and a modifier/);
+  refused(modified([{ modifier: "active", look: { color: "fg" } }], [{ name: "now", kind: "flag", state: "active" }], { states: [ACTIVE] }),
+    /the modifier active names no flag and no choice parameter/);
+  const read1 = read(modified([{ modifier: "sm", look: { color: "fg" } }], [SMALL, { name: "now", kind: "flag", state: "active" }], { states: [ACTIVE] }));
+  assert.deepEqual(read1.modifiers.map((each) => each.modifier), ["sm"]);
 });
 
 test("the page marks the element by the class of a flag modifier and the data of a choice, and draws each modifier before the states", () => {
@@ -857,4 +869,326 @@ test("the page writes no zoom of a part of the frame in a zoomed container, and 
   assert.ok(!css(zoomedIn()).includes("zoom"), css(zoomedIn()));
   assert.ok(go(zoomedIn()).includes(".FontSize(s.frameLength(s.metrics.statusbarText))"), go(zoomedIn()));
   assert.ok(squeezed(rust(zoomedIn())).includes('.text_size(self.look.length("statusbar-text"))'), rust(zoomedIn()));
+});
+
+// A field is one line of text that the person types (F1987 kinds): the page draws an input of its type, mygo a text input of the value
+// that the caller keeps, and gpuikit the input of the state that the caller keeps, which holds the value and the placeholder. The hover
+// draws only while no focus, no modifier and no state of a flag holds, so a modifier and a state draw over the plain look alone.
+const field = (extra = {}) => ({
+  name: "sampleField",
+  family: "settings",
+  summary: "a sample field",
+  element: "name",
+  role: "textbox",
+  params: [{ name: "name", kind: "element" }, { name: "value", kind: "text" }, { name: "hint", kind: "text", optional: true },
+    { name: "disabled", kind: "flag" }, { name: "invalid", kind: "flag" }],
+  parts: { kind: "field", value: "value", type: "text", placeholder: "hint" },
+  look: { height: { text: "base", space: "u-2" }, padding: ["u-0", "u-4"], size: "size-control", color: "fg", background: "bg", border: "edge",
+    radius: "r-2", placeholder: "muted" },
+  states: [{ state: "hover", look: { border: { mix: "mix-3", of: "fg", with: "edge" } } }, { state: "disabled", look: { color: "muted", opacity: "alpha-5" } }],
+  modifiers: [{ modifier: "invalid", look: { border: "no" } }],
+  behaviors: [],
+  targets: { page: { class: "sample-field" } },
+  ...extra,
+});
+
+test("the reader takes a field of a text value, a type, a placeholder, the role textbox and the look of a field", () => {
+  assert.equal(read(field()).parts.kind, "field");
+  refused(field({ parts: { kind: "field", value: "name", type: "text" } }), /its field shows name, which is no text parameter/);
+  refused(field({ parts: { kind: "field", value: "value", type: "date" } }), /the field type date is not text or number/);
+  refused(field({ parts: { kind: "field", value: "value", type: "text", placeholder: "name" } }), /its field placeholder name is no text parameter/);
+  refused(field({ role: "button", behaviors: ["press"] }), /a field part needs the role textbox/);
+  refused({ ...text({ color: "muted" }), role: "textbox" }, /the role textbox needs a field part/);
+  refused(field({ look: { ...field().look, wrap: "none" } }), /the look has the unknown field wrap/);
+  refused(field({ look: { ...field().look, height: { text: "huge", space: "u-2" } } }), /the look height text huge is no text step of the scale/);
+  refused(field({ look: { ...field().look, radius: "set-r" } }), /the look radius set-r is no step r- of the scale/);
+  refused(field({ look: { ...field().look, border: "nope" } }), /the look border color nope is no color parameter and no theme token/);
+  refused(field({ look: { ...field().look, placeholder: "nope" } }), /the look placeholder color nope is no color parameter and no theme token/);
+  refused(field({ look: { ...field().look, background: "nope" } }), /the look background color nope is no color parameter and no theme token/);
+  refused(field({ modifiers: [{ modifier: "invalid", look: { padding: ["u-2"] } }] }), /the modifier invalid draws only color, weight, background, border, font, mono and size on a field/);
+  refused(field({ modifiers: [{ modifier: "invalid", look: { border: "no" }, hover: { border: "no" } }] }), /the modifier invalid draws a hover only on a button part/);
+  // The input of gpuikit draws its text with no underline (gpui-base 0.12.0 src/input/base/element.rs:3972), so a hover of a field draws
+  // none; it draws a color and a weight as the other states do.
+  const hovered = (look) => field({ states: [{ state: "hover", look }, { state: "disabled", look: { color: "muted", opacity: "alpha-5" } }] });
+  refused(hovered({ underline: true }), /the hover of a field draws no underline/);
+  assert.equal(read(hovered({ color: "rail", weight: "weight-strong" })).states[0].look.color, "rail");
+});
+
+test("the page draws a field as an input of its type with its placeholder, its marks and its value", () => {
+  assert.equal(page(read(field())), [
+    "/** Creates a sample field in the document doc, showing value, exposed as the element name. */",
+    'export function sampleFieldElement(doc, { name, value = "", hint = null, disabled = false, invalid = false } = {}) {',
+    '  const el = doc.createElement("input");',
+    '  el.className = "sample-field";',
+    '  el.type = "text";',
+    "  el.disabled = disabled;",
+    '  el.classList.toggle("sample-field--invalid", invalid);',
+    "  el.dataset.expose = name;",
+    "  if (hint !== null) el.placeholder = hint;",
+    "  el.value = value;",
+    "  return el;",
+    "}",
+  ].join("\n"));
+  const number = page(read(field({ parts: { kind: "field", value: "value", type: "number" } })));
+  assert.ok(number.includes('  el.type = "number";') && !number.includes("placeholder"), number);
+});
+
+test("the page draws the look of a field, its placeholder, its hover under its modifiers and its states, and the focus of a part", () => {
+  assert.deepEqual(css(read(field())).split("\n"), [
+    "input.sample-field{box-sizing:border-box;height:calc(var(--line-base) + var(--u-2) + var(--u-2));font-size:var(--size-control);padding:0 var(--u-4);"
+      + "color:var(--fg);background:var(--bg);border:var(--bw) solid var(--edge);border-radius:var(--r-2)}",
+    "input.sample-field::placeholder{color:var(--muted)}",
+    "input.sample-field:hover:not(:focus):not(.sample-field--invalid):not(:disabled){border-color:color-mix(in srgb, var(--fg) var(--mix-3), var(--edge))}",
+    "input.sample-field.sample-field--invalid{border-color:var(--no)}",
+    "input.sample-field:disabled{color:var(--muted);opacity:var(--alpha-5)}",
+    "input.sample-field:focus{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}",
+  ]);
+});
+
+test("mygo draws a field as a text input of the value that the caller keeps and returns it", () => {
+  assert.equal(go(read(field())), [
+    "// sampleField draws a sample field, a text input of value in the color fg. It is the element name; the caller keeps value and reads the",
+    "// field that it returns.",
+    "func (s *Shell) sampleField(c *ui.Context, name string, value *string, hint string, disabled, invalid bool) ui.Element {",
+    "\tfield := s.binder.Bound(ui.TextInputBase(c, value), name)",
+    "\tcolor, edge, opacity := s.palette.Fg, s.palette.Edge, float32(1)",
+    "\t// The hover draws the border in fg mixed with edge at mix-3 while no focus, no modifier and no state of a flag holds.",
+    "\tif field.Hovered() && !field.Focused() && !invalid && !disabled {",
+    '\t\tedge = s.mix(s.palette.Fg, "mix-3", s.palette.Edge)',
+    "\t}",
+    "\tif invalid {",
+    "\t\tedge = s.palette.No",
+    "\t}",
+    "\tif disabled {",
+    '\t\tcolor, opacity = s.palette.Muted, s.step("alpha-5")',
+    "\t}",
+    '\tfield.Height(s.step("line-base")+2*s.step("u-2")).Padding(0, s.step("u-4"), 0, s.step("u-4")).FontSize(s.step("size-control"))'
+      + '.TextColor(color).PlaceholderColor(s.palette.Muted).Background(s.palette.Bg).Border(s.palette.BorderWidth, edge).Radius(s.step("r-2"))'
+      + ".Opacity(opacity).Placeholder(hint).Disabled(disabled).DimDisabled(false)",
+    '\ts.partFocus(field, field.Focused(), s.step("r-2"))',
+    "\treturn field",
+    "}",
+  ].join("\n"));
+});
+
+test("gpuikit draws a field as the input of the state that the caller keeps, in the frame of the look", () => {
+  const drawn = rust(read(field()));
+  for (const line of [
+    "pub struct SampleField {",
+    "    state: gpui_kit::Entity<gpui_kit::base::input::InputState>,",
+    "        state: &gpui_kit::Entity<gpui_kit::base::input::InputState>,",
+    "            state: state.clone(),",
+    "        let focus = gpui_kit::Focusable::focus_handle(&self.state, cx);",
+    "        let focused = focus.is_focused(window);",
+    "        let ring = crate::components::part_focus(&self.look);",
+    "        let mut color = self.look.palette.fg;",
+    "        if self.disabled {",
+    "            color = self.look.palette.muted;",
+    "        let editor = gpui_kit::base::input::InputEditorStyle {",
+    "            foreground: color.into(),",
+    "            muted_foreground: self.look.palette.muted.into(),",
+    "            caret: color.into(),",
+    "            ..Default::default()",
+    "        let disabled = self.disabled;",
+    "        self.state.update(cx, |state, cx| {",
+    "            state.set_editor_style(editor);",
+    "            state.set_disabled(disabled, cx);",
+    "        let p = self.look.palette;",
+    "        let (hovered, on_hover) = crate::components::hovered(",
+    '            gpui_kit::ElementId::Name(format!("{}/hover", self.name).into()),',
+    "            window,",
+    "            cx,",
+    "        let hover = hovered && !focused && !self.invalid && !self.disabled;",
+    "        let field = div()",
+    "            .id(gpui_kit::ElementId::Name(self.name.clone()))",
+    "            .flex()",
+    "            .items_center()",
+    '            .h(self.look.step("line-base") + self.look.step("u-2") * 2.)',
+    '            .text_size(self.look.step("size-control"))',
+    '            .pr(self.look.step("u-4"))',
+    '            .pl(self.look.step("u-4"))',
+    "            .bg(self.look.palette.bg)",
+    "            .border(self.look.palette.bw)",
+    "            .border_color(self.look.palette.edge)",
+    '            .rounded(self.look.step("r-2"))',
+    "            .when(hover, |field| {",
+    '                field.border_color(self.look.mix(p.fg, "mix-3", p.edge))',
+    "            .on_hover(on_hover)",
+    "            .when(self.invalid, |field| {",
+    "                field.border_color(self.look.palette.no)",
+    "            .when(focused, |field| field.shadow(ring))",
+    "            .child(gpui_kit::base::input::Input::new(&self.state));",
+    "        Bound::new(self.binder, self.name, field)",
+    '            .role("textbox")',
+    "            .focus(&focus)",
+    "            .disabled(self.disabled)",
+  ]) assert.ok(drawn.split("\n").includes(line), `${line}\n---\n${drawn}`);
+  assert.ok(!drawn.includes("hint") && !drawn.includes("value") && !drawn.includes(".hover("), drawn);
+});
+
+// The frame of a field keeps whether the pointer is over it (hovered of components.rs), so the render sets the color of the editor of the
+// input while the hover draws; the editor takes a new style at each render (gpui-base 0.12.0 src/input/base/state.rs:1206), and the input
+// draws in the weight of the frame (src/input/base/element.rs:3757 and 3974).
+test("each host draws the color and the weight of the hover of a field", () => {
+  const strong = read(field({ states: [{ state: "hover", look: { color: "rail", weight: "weight-strong", border: "rail" } }, { state: "disabled", look: { color: "muted", opacity: "alpha-5" } }] }));
+  assert.ok(css(strong).split("\n").includes(
+    "input.sample-field:hover:not(:focus):not(.sample-field--invalid):not(:disabled){color:var(--rail);font-weight:var(--weight-strong);border-color:var(--rail)}"), css(strong));
+  const drawn = go(strong).split("\n");
+  for (const line of ['\tcolor, weight, edge, opacity := s.palette.Fg, s.weight("weight-regular"), s.palette.Edge, float32(1)',
+    '\t\tcolor, weight, edge = s.palette.Rail, s.weight("weight-strong"), s.palette.Rail']) assert.ok(drawn.includes(line), `${line}\n---\n${drawn.join("\n")}`);
+  assert.ok(go(strong).includes(".FontWeight(weight)"), go(strong));
+  const rendered = rust(strong).split("\n");
+  for (const line of ["        if hover {", "            color = self.look.palette.rail;", "            .when(hover, |field| {", "                field",
+    "                    .border_color(self.look.palette.rail)", '                    .font_weight(self.look.weight("weight-strong"))']) {
+    assert.ok(rendered.includes(line), `${line}\n---\n${rendered.join("\n")}`);
+  }
+});
+
+// A modifier of the weight of a field draws its weight in mygo too.
+test("mygo draws the weight of a modifier of a field", () => {
+  const heavy = read(field({ modifiers: [{ modifier: "invalid", look: { border: "no", weight: "weight-strong" } }] }));
+  const drawn = go(heavy);
+  assert.ok(drawn.includes('\t\tweight, edge = s.weight("weight-strong"), s.palette.No') && drawn.includes(".FontWeight(weight)"), drawn);
+});
+
+test("the custom element of a field draws the page factory of the field", () => {
+  const drawn = write("plugin", "js")(read(field({ family: "controls" })));
+  assert.ok(drawn.includes("    return shapes.sampleFieldElement(doc, { name: this.name, value: this.value, hint: this.hint, disabled: this.disabled, invalid: this.invalid });"), drawn);
+});
+
+// The custom element of a part draws the page factory with every parameter of the factory, a choice too, so a modifier of a choice draws
+// in a plugin as on the page.
+test("the custom element of a part passes its choice to the page factory", () => {
+  const drawn = write("plugin", "js")(read(modified([PRIMARY], [VARIANT], { family: "controls" })));
+  assert.ok(drawn.includes("    return this.pressOn(shapes.sampleButtonElement(doc, { name: this.name, label: this.label, variant: this.variant }));"), drawn);
+});
+
+// A disabled field of the design is drawn at half its opacity (settings.css .set-input:disabled), the step alpha-5 of the scale; each host
+// draws the opacity of a state of a field, and the reader takes it on a field only.
+test("each host draws the opacity of a state of a field at an alpha step", () => {
+  const faded = read(field({ states: [field().states[0], { state: "disabled", look: { color: "muted", opacity: "alpha-5" } }] }));
+  assert.ok(css(faded).split("\n").includes("input.sample-field:disabled{color:var(--muted);opacity:var(--alpha-5)}"), css(faded));
+  const drawn = go(faded);
+  for (const part of ["\tcolor, edge, opacity := s.palette.Fg, s.palette.Edge, float32(1)", '\t\tcolor, opacity = s.palette.Muted, s.step("alpha-5")', ".Opacity(opacity)"]) {
+    assert.ok(drawn.includes(part), `${part}\n---\n${drawn}`);
+  }
+  const rendered = rust(faded).split("\n");
+  // The input of gpuikit draws a disabled text at half its alpha (gpui-base 0.12.0 src/input/base/element.rs:3792), so the frame draws its
+  // background and its border at that half and its opacity over the half, and the text shows at alpha-5 as on the page (F1987-6.14).
+  assert.ok(rendered.join("\n").includes([
+    "        let background = self.look.palette.bg;",
+    "        let mut border = self.look.palette.edge;",
+    "        if self.invalid {",
+    "            border = self.look.palette.no;",
+    "        }",
+  ].join("\n")), rendered.join("\n"));
+  assert.ok(rendered.join("\n").includes([
+    "            .when(self.disabled, |field| {",
+    "                field",
+    '                    .opacity(self.look.opacity("alpha-5") / crate::components::INPUT_DIM)',
+    "                    .bg(crate::components::input_dim(background))",
+    "                    .border_color(crate::components::input_dim(border))",
+    "            })",
+  ].join("\n")), rendered.join("\n"));
+  const kit = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components.rs"), "utf8");
+  assert.ok(kit.includes("pub const INPUT_DIM: f32 = 0.5;") && kit.includes("pub fn input_dim(color: Rgba) -> Rgba {"), "components.rs has no INPUT_DIM and input_dim");
+  refused(field({ states: [{ state: "disabled", look: { opacity: "mix-2" } }] }), /the state disabled opacity mix-2 is no step alpha- of the scale/);
+  // The input of gpuikit draws a disabled text at half its alpha by itself (gpui-base 0.12.0 src/input/base/element.rs:3792), so a disabled
+  // field draws an opacity of at most .5 (F1987-6.14).
+  refused(field({ states: [{ state: "disabled", look: { color: "muted" } }] }), /the state disabled of a field draws an opacity of at most 0.5/);
+  refused(field({ states: [{ state: "disabled", look: { opacity: "alpha-6" } }] }), /the state disabled of a field draws an opacity of at most 0.5/);
+  assert.equal(read(field({ states: [{ state: "disabled", look: { opacity: "alpha-3" } }] })).states[0].look.opacity, "alpha-3");
+  refused(text({ color: "muted" }, { params: [...text({}).params, { name: "disabled", kind: "flag" }], states: [{ state: "disabled", look: { opacity: "alpha-5" } }] }),
+    /the state disabled draws an opacity only on a field, a range or a button part/);
+});
+
+// A disabled field of the design shows the cursor not-allowed (settings.css .set-input:disabled). mygo sets the cursor of the element,
+// which an editable element takes in place of the text cursor (mygo ui/element.go:1628, ui/runtime.go:1471), and the input of gpuikit sets
+// no cursor while it is disabled (gpui-base 0.12.0 src/input/base/state.rs:5762), so the cursor of the frame shows.
+test("each host draws the cursor not-allowed of a state of a field", () => {
+  const blocked = read(field({ states: [field().states[0], { state: "disabled", look: { color: "muted", opacity: "alpha-5", cursor: "not-allowed" } }] }));
+  assert.ok(css(blocked).split("\n").includes("input.sample-field:disabled{color:var(--muted);opacity:var(--alpha-5);cursor:not-allowed}"), css(blocked));
+  const drawn = go(blocked);
+  assert.ok(drawn.includes("\tif disabled {\n\t\tfield.Cursor(ui.CursorNotAllowed)\n\t}\n\ts.partFocus("), drawn);
+  const rendered = rust(blocked).split("\n");
+  assert.ok(rendered.join("\n").includes("            .when(self.disabled, |field| {\n                field\n"), rendered.join("\n"));
+  assert.ok(rendered.includes("                    .cursor_not_allowed()"), rendered.join("\n"));
+  refused(field({ states: [{ state: "disabled", look: { cursor: "wait" } }] }), /the state disabled cursor wait is not not-allowed/);
+  refused(text({ color: "muted" }, { params: [...text({}).params, { name: "disabled", kind: "flag" }], states: [{ state: "disabled", look: { cursor: "not-allowed" } }] }),
+    /the state disabled draws a cursor only on a field, a range or a button part/);
+});
+
+// A disabled button of the design is drawn at the opacity .45 with the cursor not-allowed (.c-btn:disabled), so a state of a button part
+// draws its opacity and its cursor in each host. mygo marks a disabled part DimDisabled(false) as well, since Disabled alone draws the
+// element at half its opacity (ui/paint.go:314 of the mygo fork) where the page draws none.
+test("each host draws the opacity and the cursor not-allowed of a state of a button, and mygo keeps the opacity of a disabled part", () => {
+  const blocked = read(flagged("disabled", { color: "fg", opacity: "alpha-4", cursor: "not-allowed" }));
+  assert.ok(css(blocked).split("\n").includes("button.sample-button:disabled{color:var(--fg);opacity:var(--alpha-4);cursor:not-allowed}"), css(blocked));
+  const drawn = go(blocked);
+  for (const part of [".Label(label).Cursor(ui.CursorPointer).Disabled(disabled).DimDisabled(false)\n",
+    '\ts.partFocus(button, button.FocusVisible(), 0)\n\tif disabled {\n\t\tbutton.Opacity(s.step("alpha-4")).Cursor(ui.CursorNotAllowed)\n\t}\n']) {
+    assert.ok(drawn.includes(part), `${part}\n---\n${drawn}`);
+  }
+  assert.ok(go(read(field())).includes(".Disabled(disabled).DimDisabled(false)"), go(read(field())));
+  const rendered = rust(blocked);
+  assert.ok(rendered.includes(["            .when(self.disabled, |button| {", "                button", "                    .text_color(self.look.palette.fg)",
+    '                    .opacity(self.look.opacity("alpha-4"))', "                    .cursor_not_allowed()", "            })"].join("\n")), rendered);
+});
+
+// A disabled button draws no hover, as the design draws its hover by :hover:not(:disabled) (.c-btn, .c-step): the page writes the hover of
+// the part and of each modifier with :not(:disabled), mygo reads Hovered after it marks the element Disabled, which answers false for a
+// disabled element (ui/input.go:1528 of the mygo fork), and gpuikit gives a hover only while the flag is not set (F1987-6.15).
+test("a disabled button draws no hover in each host", () => {
+  const stepped = read({ name: "sampleStep", family: "settings", summary: "a sample step", element: "name", role: "button",
+    params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "disabled", kind: "flag" }, { name: "primary", kind: "flag" }],
+    parts: { kind: "button", text: "label" }, look: { wrap: "none", size: "size-lead", color: "fg2", padding: ["u-0", "u-6"] },
+    states: [{ state: "hover", look: { color: "fg", background: "bg4" } }, { state: "disabled", look: { opacity: "alpha-4", cursor: "not-allowed" } }],
+    modifiers: [{ modifier: "primary", look: { color: "fg" }, hover: { background: "rail" } }],
+    behaviors: ["press"], targets: { page: { class: "sample-step" } } });
+  const rules = css(stepped).split("\n");
+  for (const rule of ["button.sample-step:hover:not(:disabled){color:var(--fg);background:var(--bg4)}",
+    "button.sample-step.sample-step--primary:hover:not(:disabled){background:var(--rail)}"]) assert.ok(rules.includes(rule), `${rule}\n---\n${rules.join("\n")}`);
+  const drawn = go(stepped);
+  assert.ok(drawn.indexOf(".Disabled(disabled).DimDisabled(false)") < drawn.indexOf("\thovered := button.Hovered()") && drawn.includes("\thovered := button.Hovered()"), drawn);
+  const rendered = rust(stepped).split("\n");
+  for (const line of [
+    "            .when(!self.disabled, |button| {",
+    "                button.hover(move |style| style.text_color(fg).bg(hover_background))",
+    "            .when(self.primary && !self.disabled, |button| {",
+  ]) assert.ok(rendered.includes(line), `${line}\n---\n${rendered.join("\n")}`);
+  assert.ok(!rendered.includes("            .hover(move |style| style.text_color(fg).bg(hover_background))"), rendered.join("\n"));
+});
+
+// A press part shows the pointer, as the design draws a button (.c-btn, .c-step, cursor:pointer): mygo shows the default cursor over a
+// clickable element without a cursor of its own (ui/runtime.go:1638 and :1655 of the mygo fork), so the pressed element sets the pointer,
+// and gpuikit sets it on its div; the cursor of a state draws over it (F1987-6.16).
+test("a press part shows the pointer in each host, under the cursor of its state", () => {
+  const blocked = read(flagged("disabled", { opacity: "alpha-4", cursor: "not-allowed" }));
+  assert.ok(css(blocked).split("\n")[0].includes("cursor:pointer"), css(blocked));
+  const drawn = go(blocked);
+  assert.ok(drawn.includes('\tbutton := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer)'), drawn);
+  assert.ok(drawn.indexOf(".Cursor(ui.CursorPointer)") < drawn.indexOf(".Cursor(ui.CursorNotAllowed)"), drawn);
+  const rendered = rust(blocked).split("\n");
+  const at = rendered.indexOf("            .track_focus(&focus)");
+  assert.equal(rendered[at + 1], "            .cursor_pointer()", rendered.join("\n"));
+  assert.ok(rendered.indexOf("            .cursor_pointer()") < rendered.indexOf("                    .cursor_not_allowed()"), rendered.join("\n"));
+});
+
+// The mono field of the design (settings.css .set-input--mono) draws the mono font of the chrome and its small text over the font and the
+// text of the field: a modifier of a field draws its font and its text size, and the input of gpuikit reads both from the text style of
+// its frame (gpui-base 0.12.0 src/input/base/element.rs:3757-3759).
+test("each host draws the font and the text size of a modifier of a field", () => {
+  const mono = read(field({ params: [...field().params, { name: "mono", kind: "flag" }], look: { ...field().look, font: "ui-font", size: "set-text" },
+    modifiers: [...field().modifiers, { modifier: "mono", look: { font: "ui-mono-font", size: "set-text-sm" } }] }));
+  assert.ok(css(mono).split("\n").includes("input.sample-field.sample-field--mono{font-family:var(--ui-mono-font);font-size:var(--set-text-sm)}"), css(mono));
+  const drawn = go(mono);
+  for (const part of ['\tfont, size := s.options.Declared.ChromeValue("ui-font"), s.metrics.setText',
+    '\tif mono {\n\t\tfont, size = s.options.Declared.ChromeValue("ui-mono-font"), s.metrics.setTextSm\n\t}', ".Font(font).FontSize(size)"]) {
+    assert.ok(drawn.includes(part), `${part}\n---\n${drawn}`);
+  }
+  const rendered = rust(mono).split("\n");
+  for (const line of ['        let mono_stack = FontStack::declared(declarations().token("ui-mono-font"));', "            .when(self.mono, |field| {",
+    "                field", "                    .stack_font(&mono_stack)", '                    .text_size(declarations().length("set-text-sm"))']) {
+    assert.ok(rendered.includes(line), `${line}\n---\n${rendered.join("\n")}`);
+  }
 });

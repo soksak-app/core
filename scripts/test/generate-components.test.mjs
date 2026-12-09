@@ -206,7 +206,7 @@ test("the mygo writer draws statusText and statusButton with the builder chains 
 	ui.Text(at, text).SingleLine().Font(${mono}).FontSize(s.metrics.statusbarText).FixedLineHeight(${line}).TextColor(color)
 }`,
     statusButton: `func (s *Shell) statusButton(c *ui.Context, name, command, label string, params any, color ui.Color) {
-	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).FontSize(s.metrics.statusbarText)
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).FontSize(s.metrics.statusbarText)
 	s.partFocus(button, button.FocusVisible(), 0)
 	hovered := button.Hovered()
 	if hovered {
@@ -325,6 +325,7 @@ impl RenderOnce for StatusButton {
         let fg = self.look.palette.fg;
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
+            .cursor_pointer()
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("statusbar-text"))

@@ -149,7 +149,7 @@ func (s *Shell) drawChromeActs(c *ui.Context, browsing bool) {
 // chromeAct draws an icon button of the title bar, the settings button: the declared icon icon at the named stroke act in the color fg2,
 // and label is its name and its tooltip. It presses the command command with params under the element name name.
 func (s *Shell) chromeAct(c *ui.Context, name, command, label, icon string, params any) {
-	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label)
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer)
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.step("r-2")))
 	button.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.frameLength(s.step("r-2")))
 	color := s.palette.Fg2
@@ -172,7 +172,7 @@ func (s *Shell) chromeAct(c *ui.Context, name, command, label, icon string, para
 // chromeSwitch draws a side switch of the title bar, pressed while its window sidebar shows: the declared icon icon at the named stroke act
 // in the color fg2, and label is its name and its tooltip. It presses the command command with params under the element name name.
 func (s *Shell) chromeSwitch(c *ui.Context, name, command, label, icon string, params any, pressed bool) {
-	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Checked(pressed)
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer).Checked(pressed)
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.step("r-2")))
 	button.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.frameLength(s.step("r-2")))
 	color := s.palette.Fg2
@@ -255,7 +255,7 @@ func (s *Shell) chromeSettingsChipOpen(c *ui.Context, name, command, label, icon
 	if active {
 		color = s.palette.Fg
 	}
-	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).AlignItems(ui.Center).Gap(s.frameLength(s.step("u-3"))).Padding(0, s.frameLength(s.step("u-6")), 0, s.frameLength(s.step("u-6"))).Radius(s.frameLength(s.step("r-2")))
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).AlignItems(ui.Center).Gap(s.frameLength(s.step("u-3"))).Padding(0, s.frameLength(s.step("u-6")), 0, s.frameLength(s.step("u-6"))).Radius(s.frameLength(s.step("r-2")))
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.step("r-2")))
 	button.Height(s.frameLength(s.step("line-base") + 2*s.step("u-1")))
 	button.Border(s.palette.BorderWidth, edge)
@@ -271,7 +271,7 @@ func (s *Shell) chromeSettingsChipOpen(c *ui.Context, name, command, label, icon
 // chromeSettingsChipClose draws the close button of the settings tab chip: the declared icon icon at the named stroke design in the color
 // fg3, and label is its name and its tooltip. It presses the command command with params under the element name name.
 func (s *Shell) chromeSettingsChipClose(c *ui.Context, name, command, label, icon string, params any) {
-	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label)
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer)
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.metrics.setRIn))
 	button.Size(s.frameLength(s.step("size-control")+2*s.step("u-2")), s.frameLength(s.step("size-control")+2*s.step("u-2"))).Shrink(0).Center().Radius(s.frameLength(s.metrics.setRIn))
 	color := s.palette.Fg3
@@ -293,7 +293,7 @@ func (s *Shell) chromeSettingsChipClose(c *ui.Context, name, command, label, ico
 // presses the command command with params under the element name name.
 func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params any, place string) {
 	background := ui.Color{}
-	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).FontSize(s.frameLength(s.step("size-title"))).AlignItems(ui.Center).Justify(ui.Center).Radius(s.frameLength(s.metrics.barTabRadius))
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.frameLength(s.step("size-title"))).AlignItems(ui.Center).Justify(ui.Center).Radius(s.frameLength(s.metrics.barTabRadius))
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.metrics.barTabRadius))
 	if place == "project" {
 		button.Height(s.frameLength(s.metrics.projectChipH))

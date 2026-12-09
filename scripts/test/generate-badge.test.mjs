@@ -1,4 +1,4 @@
-// The box of a text that is a count badge (F1987-6.11, docs/spec/host-parity.md#structure-fields): a box of a height that is the line of
+// The box of a text that is a count badge (F1987-6.23, docs/spec/host-parity.md#structure-fields): a box of a height that is the line of
 // its text, at least as wide as a chrome metric, its text in the middle, its lengths at the frame text factor of the title bar, and filled
 // by the token of the value of a tone parameter, as the count of the bell is in focus, or in the error color while a warning is unread.
 import assert from "node:assert/strict";

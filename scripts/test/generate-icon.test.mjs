@@ -102,7 +102,7 @@ test("a button of an icon in mygo presses its command with params and draws the 
     "// sampleAct draws a sample icon switch: the declared icon icon at the named stroke act in the color fg2, and label is its name and its",
     "// tooltip. It presses the command command with params under the element name name.",
     "func (s *Shell) sampleAct(c *ui.Context, name, command, label, icon string, params any, pressed bool) {",
-    '\tbutton := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Checked(pressed)',
+    '\tbutton := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer).Checked(pressed)',
     "\ts.partFocus(button, button.FocusVisible(), s.frameLength(s.step(\"r-2\")))",
     "\tbutton.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.frameLength(s.step(\"r-2\")))",
     "\tcolor := s.palette.Fg2",
@@ -156,6 +156,48 @@ test("a button of an icon in gpuikit draws the declared icon at its stroke in a 
 // The title bar draws its icon buttons from the spec in the three hosts: chromeSwitch, the four side switches, pressed while their sidebar
 // shows (.tb-tg[aria-pressed] of the design), and chromeAct, the settings button, a plain button of the design (UI.button ghost sm icon)
 // that is no toggle.
+// A button of an icon is a press part: it shows the pointer in each host, as the page draws cursor:pointer, and while a disabled state holds
+// it draws no hover, as the design draws a hover by :hover:not(:disabled); mygo reads Hovered after Disabled, which answers false for a
+// disabled element (ui/input.go:1528 of the mygo fork) (F1987-6.17).
+test("a button of an icon shows the pointer in each host and draws no hover while it is disabled", () => {
+  const [disabled] = readSpec({ components: [iconButton({ params: [...iconButton().params, { name: "disabled", kind: "flag" }],
+    states: [...iconButton().states, { state: "disabled", look: {} }] })] }, DECLARATION);
+  const write = (target, at = 0) => generator.TARGETS.filter((each) => each.target === target)[at].write;
+  const rules = write("page", 1)(disabled).split("\n");
+  assert.ok(rules[0].includes("cursor:pointer"), rules.join("\n"));
+  assert.ok(rules.includes("button.sample-act:hover:not(:disabled){color:var(--fg);background:var(--inset)}"), rules.join("\n"));
+  const go = write("mygo")(disabled);
+  assert.ok(go.includes(".Tooltip(label).Cursor(ui.CursorPointer).Checked(pressed).Disabled(disabled).DimDisabled(false)"), go);
+  assert.ok(go.indexOf(".Disabled(disabled)") < go.indexOf("button.Hovered()"), go);
+  const rust = write("gpuikit")(disabled).split("\n");
+  assert.equal(rust[rust.indexOf("            .track_focus(&focus)") + 1], "            .cursor_pointer()", rust.join("\n"));
+  assert.ok(rust.includes("        let hover = hovered && !self.disabled;"), rust.join("\n"));
+});
+
+// A disabled button of an icon takes no press and is no stop of the keys, as every disabled press part: the page disables its button,
+// mygo marks the pressed element Disabled, and gpuikit gives its focus handle no stop and its click and the press of Bound only while the
+// flag is not set (F1987-6.18).
+test("a button of an icon of a disabled state takes no press and no focus in each host", () => {
+  const [disabled] = readSpec({ components: [iconButton({ params: [...iconButton().params, { name: "disabled", kind: "flag" }],
+    states: [...iconButton().states, { state: "disabled", look: {} }] })] }, DECLARATION);
+  const write = (target, at = 0) => generator.TARGETS.filter((each) => each.target === target)[at].write;
+  assert.ok(write("page")(disabled).includes("  el.disabled = disabled;"), write("page")(disabled));
+  assert.ok(write("mygo")(disabled).includes(".Disabled(disabled)"), write("mygo")(disabled));
+  const rust = write("gpuikit")(disabled);
+  for (const line of [
+    "        let focus = crate::components::part_focus_handle(id.clone(), !self.disabled, window, cx);",
+    "                self.press.clone().filter(|_| !self.disabled),",
+    "            .disabled(self.disabled || self.press.is_none());",
+    "            Some(press) if !self.disabled => bound.on_press(press),",
+  ]) {
+    assert.ok(rust.includes(`${line}\n`), `${line}\n${rust}`);
+  }
+  // A button of an icon of no disabled state keeps its stop and its press.
+  const plain = write("gpuikit")(readSpec({ components: [iconButton()] }, DECLARATION)[0]);
+  assert.ok(plain.includes("part_focus_handle(id.clone(), true, window, cx);"), plain);
+  assert.ok(plain.includes("            Some(press) => bound.on_press(press),\n"), plain);
+});
+
 test("the switches and the settings button of the title bar are the buttons of an icon chromeSwitch and chromeAct of the spec", () => {
   const menu = readSpec(JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/menu.json"), "utf8")), DECLARATION);
   const look = { icon: { size: "act-icon", stroke: "act", width: "act-w", height: "act-h" }, radius: "r-2", color: "fg2", frame: true };

@@ -678,6 +678,7 @@ impl RenderOnce for ChromeAct {
         let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
+            .cursor_pointer()
             .flex()
             .flex_none()
             .items_center()
@@ -774,6 +775,7 @@ impl RenderOnce for ChromeSwitch {
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .aria_toggled(crate::components::toggled(self.pressed))
             .track_focus(&focus)
+            .cursor_pointer()
             .flex()
             .flex_none()
             .items_center()
@@ -1003,6 +1005,7 @@ impl RenderOnce for ChromeSettingsChipOpen {
         }
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
+            .cursor_pointer()
             .flex()
             .items_center()
             .gap(self.look.step("u-3"))
@@ -1108,6 +1111,7 @@ impl RenderOnce for ChromeSettingsChipClose {
         let icon = crate::components::Icon::new(self.icon, size, color).drawn("design");
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
+            .cursor_pointer()
             .flex()
             .flex_none()
             .items_center()
@@ -1183,6 +1187,7 @@ impl RenderOnce for ChromeBarAdd {
         let hover_background = self.look.alpha(p.fg, "alpha-2");
         let button = crate::components::accessible(div().id(id), "button", self.text.clone())
             .track_focus(&focus)
+            .cursor_pointer()
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.step("size-title"))

@@ -71,7 +71,7 @@ const MATRIX = [
     "scripts/component-coverage.mjs",
     "scripts/check-hosts-same.mjs",
     "scripts/mygo-path.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
@@ -711,6 +711,145 @@ const FEATURE_LINKS = [
     id: "F1987-6.10",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function pageRangeFactory(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function pageRangeRules(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goRange(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustRange(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function pluginProperty(param) {" },
+      { file: "packages/workbench-gpuikit/src/components.rs", symbol: "pub fn edge_ring(color: Rgba, width: Pixels) -> Vec<BoxShadow> {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-range.test.mjs", id: "the reader takes a range of number parameters with a label, the role slider and the look of a range" },
+      { file: "scripts/test/generate-range.test.mjs", id: "the page draws a range as an input of the type range with its bounds, its step, its value, its label and its fill" },
+      { file: "scripts/test/generate-range.test.mjs", id: "the page draws the track, the fill and the thumb of a range, its disabled state and the focus of a part by the keys" },
+      { file: "scripts/test/generate-range.test.mjs", id: "mygo draws a range as a slider of the value that the caller keeps, painted as the track, the fill and the thumb" },
+      { file: "scripts/test/generate-range.test.mjs", id: "gpuikit draws a range as the slider of the state that the caller keeps, with a track, a fill and a thumb" },
+      { file: "scripts/test/generate-range.test.mjs", id: "the custom element of a range draws the page factory of the range with its numbers" },
+    ],
+    expected: "A range is a number between two bounds of the role slider with a label, whose look names steps of the scale and theme tokens: the page draws an input of the type range with a fill up to --fill-to and the thumb of the design, mygo a SliderBase of the value that the caller keeps painted as the track, the fill and the thumb, gpuikit the Slider of gpui-base of the state that the caller keeps; the disabled state draws its opacity and its cursor, and the focus of a part shows by the keys.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.11",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goTextMethod(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustTextComponent(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-structure.test.mjs", id: "each host draws the opacity and the cursor not-allowed of a state of a button, and mygo keeps the opacity of a disabled part" },
+    ],
+    expected: "A state of a button part draws an opacity at an alpha step and the cursor not-allowed in each host, and mygo marks a disabled part DimDisabled(false), so only the opacity of a state dims it, as on the page.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.12",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function pageFieldRules(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goField(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustFieldComponent(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-assembly.test.mjs", id: "the kinds hold the pieces of a stepper and of the box of a slider" },
+      { file: "scripts/test/generate-assembly.test.mjs", id: "the page draws the number of a box at the end of its line, bare in its row, which draws the focus" },
+      { file: "scripts/test/generate-assembly.test.mjs", id: "mygo draws the number of a box at the end of its line with no focus of its own" },
+      { file: "scripts/test/generate-assembly.test.mjs", id: "gpuikit draws the number of a box at the end of its line with no focus of its own" },
+    ],
+    expected: "A stepper and the value box of a slider are assembled from a row of focusWithin, buttons, a field, a text and a range; a field keeps its text to the end of its line by align end, and a field of no border is bare in its row, which draws its focus, in the three hosts.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.13",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustRange(component) {" },
+      { file: "packages/workbench-mygo/src/shell.go", symbol: "read(\"set-range-h\", &m.setRangeH)" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-range.test.mjs", id: "the reader takes a range of number parameters with a label, the role slider and the look of a range" },
+      { file: "scripts/test/generate-range.test.mjs", id: "each host draws the chrome metrics of a range: the page by var, mygo from the metrics of its shell, gpuikit by length" },
+    ],
+    expected: "Each length of the look of a range is a step of its kind or a declared chrome metric, which the page reads by var(), mygo from the metrics of its shell and gpuikit by length of the frame look.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.14",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustFieldComponent(component) {" },
+      { file: "packages/workbench-gpuikit/src/components.rs", symbol: "pub fn input_dim(color: Rgba) -> Rgba {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-structure.test.mjs", id: "each host draws the opacity of a state of a field at an alpha step" },
+    ],
+    expected: "A disabled field shows its text, its background and its border at the opacity of its state in each host; gpuikit draws its frame colors at the half of its input and the frame at the opacity over the half, and the reader refuses a disabled field of no opacity or one above .5.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.15",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function pageRules(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustTextComponent(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-structure.test.mjs", id: "a disabled button draws no hover in each host" },
+    ],
+    expected: "A disabled button part draws no hover in each host, as the design draws its hover by :hover:not(:disabled).",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.16",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function goTextMethod(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustTextComponent(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-structure.test.mjs", id: "a press part shows the pointer in each host, under the cursor of its state" },
+    ],
+    expected: "A press part shows the pointer in each host, as the page and the design draw cursor:pointer, under the cursor of its state.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.17",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function pageIconRules(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goRadios(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustRadios(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-icon.test.mjs", id: "a button of an icon shows the pointer in each host and draws no hover while it is disabled" },
+      { file: "packages/plugin-api/test/ui-radios.test.mjs", id: "each radio shows the pointer in each host" },
+    ],
+    expected: "A button of an icon and each radio show the pointer in each host, and a button of an icon of a disabled state draws no hover.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.18",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function rustIconComponent(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-icon.test.mjs", id: "a button of an icon of a disabled state takes no press and no focus in each host" },
+    ],
+    expected: "A button of an icon of a disabled state takes no press and is no stop of the keys in each host.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.19",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "const SELECT_LIST_KEYS" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-select.test.mjs", id: "the reader takes a select of a box, a chevron, a list and an option of chrome metrics and theme colors" },
+      { file: "scripts/test/generate-select.test.mjs", id: "the reader refuses a select whose parts, looks or states are not those of a select" },
+    ],
+    expected: "The reader takes a select of a box, a chevron, a list and an option of steps, chrome metrics and theme colors, and refuses the rest.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.22",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
     ],
     tests: [
       { file: "scripts/test/generate-progress.test.mjs", id: "the reader takes a progress bar of a height step, a track and a fill token, and refuses the rest" },
@@ -723,7 +862,7 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
-    id: "F1987-6.11",
+    id: "F1987-6.23",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
     ],
