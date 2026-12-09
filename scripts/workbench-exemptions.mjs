@@ -1,14 +1,15 @@
 // Reads and judges the named exemptions of the workbenches (docs/spec/host-parity.md#workbench-conformance, rule 5). An open checklist
 // item of a workbench, an item whose text names a package of its row of the implementations table in a code span, lists what that
-// workbench does not yet implement in the forms ``Cases: `<id>`, ...``, ``Names: `<name>`, ...`` and ``Host calls: `<name>`, ...``. A
-// check fails for a gap that no open item lists, for a listed id that is no gap, and for a closed item that lists a gap.
+// workbench does not yet implement in the forms ``Cases: `<id>`, ...``, ``Names: `<name>`, ...``, ``Host calls: `<name>`, ...`` and
+// ``View calls: `<name>`, ...``. A check fails for a gap that no open item lists, for a listed id that is no gap, and for a closed item
+// that lists a gap.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { checklist } from "@soksak/kit/checklist";
 import { checklistFiles } from "@soksak/kit/checklist-release";
 
 // The lists of an item, each with the label that opens it.
-export const EXEMPTION_LISTS = Object.freeze({ cases: "Cases", names: "Names", hostCalls: "Host calls" });
+export const EXEMPTION_LISTS = Object.freeze({ cases: "Cases", names: "Names", hostCalls: "Host calls", viewCalls: "View calls" });
 
 /**
  * The exemptions of the checklist files: for each {file, text}, each item that lists ids under a label of EXEMPTION_LISTS and names a

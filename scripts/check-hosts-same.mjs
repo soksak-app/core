@@ -10,9 +10,11 @@
 // application source or another counting call reaches that function, so a function that only tests call does not keep a
 // platform method called. Proposition 7 (framework port) checks that the Go and Rust framework ports have the same methods outside the
 // rows P of the language table. The comparison of the actual menu bar belongs to the window check layer, and propositions 4 and 5 are the next
-// extension.
+// extension. The view calls (docs/spec/host-parity.md#workbench-conformance, rule 5) compare the view-call router of each workbench of
+// the implementations table with the view call names table of the native surfaces specification, through the reader of its language.
 import { FRAMEWORK_TABLE, LANGUAGE_TABLE, allowedDifferenceTables } from './check-host-files.mjs';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tableCells } from './markdown-table.mjs';
 import { globalKeysOf } from '../packages/workbench/settings-global.js';
 import { join, relative, sep } from 'node:path';
@@ -159,6 +161,187 @@ export function auditWorkbenchHostCalls(workbenches, references, hostsSpec, exem
       if (method !== null && !reference.methods.has(snake(method))) failures.push(`${file}: ${application} host.call(${name}) has no Host method`);
       if (absent.has(name)) failures.push(`${file}: ${application} host.call(${name}) is listed as absent on ${application}`);
     }
+  }
+  return failures;
+}
+
+// The document that holds the view call names table, the one list of the view calls that a workbench answers.
+export const VIEW_CALLS_SPEC = 'docs/spec/native-surfaces.md';
+
+/**
+ * The view calls of the view call names table (docs/spec/native-surfaces.md#view-call-names). A document without the table, a row
+ * whose first cell is not one code span, a call that two rows name and a table without a row are errors that name the file.
+ */
+export function specViewCalls(markdown, file = VIEW_CALLS_SPEC) {
+  const lines = markdown.split('\n');
+  const heading = lines.indexOf('### View call names');
+  if (heading < 0) throw new Error(`${file} has no section View call names`);
+  const header = lines.findIndex((line, index) => index > heading && line.startsWith('|'));
+  if (header < 0 || lines[header] !== '| View call | Stated in |') {
+    throw new Error(`${file} has no view call names table with the columns View call and Stated in`);
+  }
+  const calls = new Set();
+  for (const line of lines.slice(header + 2)) {
+    if (!line.startsWith('|')) break;
+    const name = /^`([^`]+)`$/.exec(tableCells(line)[0] ?? '')?.[1];
+    if (!name) throw new Error(`${file}: the view call names row ${line} names no call in one code span`);
+    if (calls.has(name)) throw new Error(`${file}: the view call names table names ${name} twice`);
+    calls.add(name);
+  }
+  if (calls.size === 0) throw new Error(`${file}: the view call names table has no row`);
+  return calls;
+}
+
+/**
+ * The groups of the branches of a switch body: a label line at indent opens a group, consecutive labels share the body that follows
+ * them, and the body ends at the next label or default at indent. label matches the text of a label line after indent, with the quoted
+ * names as group 1 and the text after the colon as group 2.
+ */
+function switchGroups(body, indent, label) {
+  const groups = [];
+  let open = null;
+  for (const line of body.split('\n')) {
+    const rest = line.startsWith(indent) && !/^\s/.test(line.slice(indent.length)) ? line.slice(indent.length) : null;
+    const labels = rest === null ? null : label.exec(rest);
+    if (labels) {
+      const names = [...labels[1].matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+      if (open && open.body.trim() === '') open.names.push(...names);
+      else groups.push(open = { names, body: '' });
+      open.body += `${labels[2]}\n`;
+    } else if (rest !== null && /^default\b/.test(rest)) open = null;
+    else if (open) open.body += `${line}\n`;
+  }
+  return groups;
+}
+
+/** The names of the groups whose body does not refuse the call (refuses(body)). */
+function routesOf(groups, refuses) {
+  return new Set(groups.filter(({ body }) => !refuses(body)).flatMap(({ names }) => names));
+}
+
+/**
+ * The view calls that a JavaScript router routes: the cases of the switch (command) of its function run. A case whose body is one
+ * throw refuses the call.
+ */
+export function javascriptViewRoutes(source, file) {
+  const start = source.search(/^(?:async )?function run\(command\b/m);
+  if (start < 0) throw new Error(`${file} has no function run(command, ...) of the view calls`);
+  const body = source.slice(start, source.indexOf('\n}\n', start) + 1 || undefined);
+  const match = /^( *)switch \(command\) \{$/m.exec(body);
+  if (!match) throw new Error(`${file}: the function run has no switch (command)`);
+  const groups = switchGroups(body.slice(match.index), `${match[1]}  `, /^case ("[^"]+"):(.*)$/);
+  return routesOf(groups, (text) => /^\s*throw\b[^;]*;\s*$/.test(text));
+}
+
+/**
+ * The view calls that a Go router routes: the cases of each switch call.Command of its source. A case whose body is one return of an
+ * error refuses the call.
+ */
+export function goViewRoutes(source, file) {
+  const groups = [];
+  for (const match of source.matchAll(/^(\t*)switch call\.Command \{$/gm)) {
+    const end = source.indexOf(`\n${match[1]}}\n`, match.index);
+    groups.push(...switchGroups(source.slice(match.index, end < 0 ? undefined : end), match[1], /^case ((?:"[^"]+"(?:, )?)+):(.*)$/));
+  }
+  if (groups.length === 0) throw new Error(`${file} has no switch call.Command of the view calls`);
+  return routesOf(groups, (text) => /^\s*return (?:fmt\.Errorf|errors\.New)\([^\n]*\)\s*$/.test(text));
+}
+
+/**
+ * The view calls that a Rust router routes: the arms of the match command of its function route. An arm opens at a line of the indent
+ * of the arms, a line that starts with | continues the pattern before it, and an arm that returns Route::Refused refuses the call.
+ */
+export function rustViewRoutes(source, file) {
+  const start = source.search(/^pub fn route\(command: &str\) -> Route \{$/m);
+  if (start < 0) throw new Error(`${file} has no function route(command: &str) -> Route of the view calls`);
+  const body = source.slice(start, source.indexOf('\n}\n', start) + 1 || undefined);
+  const match = /^( *)match command \{$/m.exec(body);
+  if (!match) throw new Error(`${file}: the function route has no match command`);
+  const indent = `${match[1]}    `;
+  const arms = [];
+  for (const line of body.slice(match.index).split('\n').slice(1)) {
+    const rest = line.startsWith(indent) ? line.slice(indent.length) : null;
+    if (rest !== null && rest !== '' && !/^[\s|}]/.test(rest)) arms.push(`${rest}\n`);
+    else if (arms.length > 0) arms[arms.length - 1] += `${line}\n`;
+  }
+  return routesOf(arms.map((text) => {
+    const arrow = text.indexOf('=>');
+    // An arm of a pattern other than string literals, such as a guard, names no view call.
+    const pattern = text.slice(0, arrow);
+    const literals = /^\s*"[^"]+"(?:\s*\|\s*"[^"]+")*\s*$/.test(pattern);
+    return { names: literals ? [...pattern.matchAll(/"([^"]+)"/g)].map((item) => item[1]) : [], body: text.slice(arrow) };
+  }), (text) => text.includes('Route::Refused'));
+}
+
+// The reader of the view-call router of each language of the implementations table (docs/spec/native-surfaces.md#view-call-names): the
+// file of a Go and a Rust router in its package; a JavaScript router is the module from which a source of the package imports
+// answerViewCall.
+export const VIEW_CALL_ROUTERS = Object.freeze({
+  JavaScript: { read: javascriptViewRoutes },
+  Go: { file: 'src/view_calls.go', read: goViewRoutes },
+  Rust: { file: 'src/view_calls.rs', read: rustViewRoutes },
+});
+
+/** The module specifier from which a JavaScript source imports answerViewCall, or null when it imports none. */
+export function answerViewCallImport(source) {
+  return /^import \{[^}]*\banswerViewCall\b[^}]*\} from "([^"]+)";$/m.exec(source)?.[1] ?? null;
+}
+
+/**
+ * The view-call router of each workbench of the implementations table, read through the reader of its language: its workbench, the
+ * file of the router and the calls that it routes. routerOf(dir, language) gives the file of the router of a package relative to the
+ * root, or null when the package holds none; a workbench whose packages hold no router or several routers is an error.
+ */
+export function workbenchViewRoutes(workbenches, routerOf, read) {
+  return workbenches.map(({ name, packages, language }) => {
+    const reader = VIEW_CALL_ROUTERS[language];
+    if (!reader) throw new Error(`the workbench ${name} has the language ${language}, which no reader of view-call routers reads`);
+    const files = [...new Set(packages.map((dir) => routerOf(dir, language)).filter(Boolean))];
+    if (files.length !== 1) throw new Error(`the workbench ${name} has ${files.length} view-call routers in ${packages.join(', ')}, not one`);
+    return { workbench: name, file: files[0], routes: reader.read(read(files[0]), files[0]) };
+  });
+}
+
+/**
+ * The file of the view-call router of the package dir of the repository at root, relative to root, or null: the file of the language
+ * in the package, and for JavaScript the module that Node resolves from the package for the import of answerViewCall of a source of
+ * the package outside node_modules and the test folders.
+ */
+export function repositoryViewRouter(root, dir, language) {
+  const reader = VIEW_CALL_ROUTERS[language];
+  if (reader.file) return existsSync(join(root, dir, reader.file)) ? `${dir}/${reader.file}` : null;
+  const resolve = createRequire(join(root, dir, 'package.json')).resolve;
+  const modules = new Set();
+  const visit = (folder) => {
+    for (const entry of readdirSync(join(root, folder), { withFileTypes: true })) {
+      const path = `${folder}/${entry.name}`;
+      if (entry.isDirectory()) {
+        if (!['node_modules', 'test', 'tests'].includes(entry.name) && !entry.name.startsWith('.')) visit(path);
+      } else if (/\.m?js$/.test(entry.name) && !/\.test\.m?js$/.test(entry.name)) {
+        const specifier = answerViewCallImport(readFileSync(join(root, path), 'utf8'));
+        if (specifier) modules.add(relative(root, specifier.startsWith('.') ? join(root, folder, specifier) : resolve(specifier)).split(sep).join('/'));
+      }
+    }
+  };
+  visit(dir);
+  if (modules.size > 1) throw new Error(`${dir} imports answerViewCall from ${[...modules].join(', ')}, not one module`);
+  return [...modules][0] ?? null;
+}
+
+/**
+ * Judges the view-call router of each workbench against the view call names table (docs/spec/host-parity.md#workbench-conformance,
+ * rule 5): a call that a router routes and the table lacks fails, and each row that a router does not route is a gap that an open item
+ * of the workbench lists under View calls:. A core.* command runs as a command of the exposure and is no view call. Returns the
+ * failures, each with the file of the router or of the checklist.
+ */
+export function auditWorkbenchViewCalls(routers, calls, exemptions = []) {
+  const failures = [];
+  for (const { workbench, file, routes } of routers) {
+    for (const name of [...routes].filter((item) => !calls.has(item) && !item.startsWith('core.')).sort()) {
+      failures.push(`${file}: ${workbench} routes the view call ${name}, which the view call names table of ${VIEW_CALLS_SPEC} does not state`);
+    }
+    const gaps = new Map([...calls].filter((name) => !routes.has(name)).map((name) => [name, file]));
+    failures.push(...auditExemptions({ workbench, key: 'viewCalls', what: 'the view call', gaps, exemptions }));
   }
   return failures;
 }
@@ -746,6 +929,7 @@ if (process.argv[1] && process.argv[1].endsWith('check-hosts-same.mjs')) {
     }
   }
   const workbenchHostCalls = nativeWorkbenchHostCalls(read);
+  const exemptions = repositoryExemptions(ROOT, repositoryWorkbenches(ROOT));
   const failures = auditHostParity({
     tauriv2Runtime: read('apps/tauriv2/runtime/index.js'),
     tauriv2Bindings: read('packages/host/tauriv2/src/bindings.rs'),
@@ -754,7 +938,7 @@ if (process.argv[1] && process.argv[1].endsWith('check-hosts-same.mjs')) {
     wailsv3Runtime: read('apps/wailsv3/runtime/index.js'),
     wailsv3HostSources: wailsv3Sources,
     workbenchHostCalls,
-    exemptions: repositoryExemptions(ROOT, repositoryWorkbenches(ROOT)),
+    exemptions,
     tauriv2EndpointSource: read('packages/host/rust/src/endpoint.rs'),
     wailsv3EndpointSource: read('packages/host/go/src/endpoint.go'),
     wailsv3DiagnosticsSource: read('packages/host/go/src/diagnostics.go'),
@@ -790,6 +974,9 @@ if (process.argv[1] && process.argv[1].endsWith('check-hosts-same.mjs')) {
   // The window checks run only locally, so this check reads their applications from the module that declares them.
   const { APP_NAMES } = await import('../packages/window-check/app.mjs');
   failures.push(...auditWindowCheckApplications(APP_NAMES, repositoryWorkbenches(ROOT)));
+  failures.push(...auditWorkbenchViewCalls(
+    workbenchViewRoutes(repositoryWorkbenches(ROOT), (dir, language) => repositoryViewRouter(ROOT, dir, language), read),
+    specViewCalls(read(VIEW_CALLS_SPEC)), exemptions));
   for (const failure of failures) console.error(`FAIL: ${failure}`);
   if (failures.length > 0) {
     console.error(`host parity: ${failures.length} difference(s)`);
