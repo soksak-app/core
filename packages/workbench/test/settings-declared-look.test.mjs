@@ -119,7 +119,7 @@ test("a Button item with iconOnly draws the square icon button of the design wit
     items: [{ component: "Button", label: "아이콘 버튼", icon: "settings", iconOnly: true, command: "core.settings.open" }] }] });
   tab.replaceChildren(iconSection);
   const button = iconSection.querySelector('[data-expose="core.settings-tab.button"]');
-  assert.ok(button.classList.contains("set-btn--icon"), "the button is not the icon button");
+  assert.ok(button.classList.contains("set-btn--iconOnly"), "the button is not the icon button");
   assert.ok(button.querySelector("svg"), "the icon button draws no icon");
   assert.equal(button.textContent, "", "the icon button draws a visible label");
   assert.deepEqual([button.title, button.getAttribute("aria-label")], ["아이콘 버튼", "아이콘 버튼"]);

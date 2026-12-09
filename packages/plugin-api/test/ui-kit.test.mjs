@@ -69,7 +69,8 @@ test("Button and IconButton draw the variants, sizes, icons and the icon-only fo
   assert.ok(small.classList.contains("set-btn--sm"));
   assert.equal(small.querySelector("svg").outerHTML, new JSDOM(designIcon("settings-plus")).window.document.body.innerHTML);
   const iconOnly = ui.IconButton({ icon: "settings-close", label: "닫기", command: "probe.close", expose: "probe.close" });
-  assert.deepEqual([...iconOnly.classList], ["set-btn", "set-btn--sm", "set-btn--icon"]);
+  assert.deepEqual([...iconOnly.classList], ["set-btn", "set-btn--iconOnly"]);
+  assert.equal(iconOnly.dataset.size, "sm");
   assert.equal(iconOnly.dataset.variant, "ghost");
   assert.equal(iconOnly.getAttribute("aria-label"), "닫기");
   assert.equal(iconOnly.title, "닫기");

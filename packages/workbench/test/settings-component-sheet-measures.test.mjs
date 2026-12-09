@@ -76,8 +76,8 @@ const MAP = {
     "font-size.sm": { sel: ".set-btn--sm", prop: "font-size" },
     radius: { sel: ".set-btn", prop: "border-radius" },
     "border-width": { sel: ".set-btn", prop: "border" },
-    "icon-width": { sel: ".set-btn--icon", prop: "width" },
-    "icon-width.sm": { sel: ".set-btn--icon.set-btn--sm", prop: "width" },
+    "icon-width": { sel: ".set-btn--iconOnly", prop: "width" },
+    "icon-width.sm": { sel: ".set-btn--iconOnly[data-size=\"sm\"]", prop: "width" },
     "disabled-opacity": { sel: ".set-btn:disabled,.set-toggle:disabled", prop: "opacity" },
   },
   Toggle: {
