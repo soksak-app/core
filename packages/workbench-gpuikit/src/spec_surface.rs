@@ -679,8 +679,8 @@ impl SpecSurface {
     fn held(&self, list: &str) -> Held<'_> {
         match self.state.lists.get(list) {
             Some(window) => Held {
-                length: usize::try_from(window.length).unwrap_or(usize::MAX),
-                from: usize::try_from(window.from).unwrap_or(usize::MAX),
+                length: usize::try_from(window.length).unwrap_or(usize::MAX), // default: a length beyond usize is a held window that holds every row
+                from: usize::try_from(window.from).unwrap_or(usize::MAX), // default: a start beyond usize is a held window that starts after every row
                 rows: &window.rows,
             },
             None => Held {
@@ -877,8 +877,8 @@ impl SpecSurface {
             .rows
             .iter()
             .filter(|row| {
-                word(row.value.get("name").unwrap_or(&Value::Null))
-                    .unwrap_or_default()
+                word(row.value.get("name").unwrap_or(&Value::Null)) // default: a row without a name reads as null, which is no word
+                    .unwrap_or_default() // default: a row whose name is no word matches as the empty name
                     .to_lowercase()
                     .starts_with(&prefix)
             })
@@ -939,7 +939,7 @@ impl SpecSurface {
             .rows
             .iter()
             .position(|row| Some(&row.key) == shown.mark.as_ref())
-            .unwrap_or_default();
+            .unwrap_or_default(); // default: without a marked row the first row is the mark
         let count = shown.rows.len();
         let state = self
             .suggests
@@ -965,8 +965,8 @@ impl SpecSurface {
             .rows
             .iter()
             .find(|row| &row.key == chosen)
-            .and_then(|row| word(row.value.get("name").unwrap_or(&Value::Null)))
-            .unwrap_or_default();
+            .and_then(|row| word(row.value.get("name").unwrap_or(&Value::Null))) // default: a row without a name reads as null, which is no word
+            .unwrap_or_default(); // default: no chosen row, or one without a name word, shows the empty text
         let mut params = Map::new();
         params.insert("name".into(), Value::String(name));
         params.insert("text".into(), Value::String(self.draft(expose, item)));
@@ -1195,7 +1195,7 @@ impl SpecSurface {
                 } else {
                     String::new()
                 },
-                scroll: self.scrolls.get(&node.id).cloned().unwrap_or_default(),
+                scroll: self.scrolls.get(&node.id).cloned().unwrap_or_default(), // default: a list that never scrolled is at the scroll origin
                 reports: self.lists.clone(),
             });
             let item_at = format!("{at}/item");
@@ -1237,7 +1237,7 @@ impl SpecSurface {
             Value::String(slot) if slot.starts_with("item:/") => row
                 .pointer(&slot["item:".len()..])
                 .cloned()
-                .unwrap_or(Value::Null),
+                .unwrap_or(Value::Null), // default: a row pointer that names no member reads null, as a missing state value
             Value::String(slot) if slot.starts_with('/') => state_pointer(&self.state.state, slot),
             Value::Object(object)
                 if object.len() == 1 && object.get("text").is_some_and(Value::is_string) =>
@@ -1288,7 +1288,7 @@ impl SpecSurface {
     ) -> String {
         let key = format!("{path}\u{0}{at}");
         // A template with a lone brace was refused by new, so it has pieces.
-        let pieces = template_pieces(template).unwrap_or_default();
+        let pieces = template_pieces(template).unwrap_or_default(); // default: new refused a template with a lone brace, so this is never empty by error
         let mut text = String::new();
         for (piece, is_name) in pieces {
             if !is_name {
@@ -1297,7 +1297,7 @@ impl SpecSurface {
             }
             let value_at = format!("{at}/values/{}", token(&piece));
             let value = self.value(
-                values.get(&piece).unwrap_or(&Value::Null),
+                values.get(&piece).unwrap_or(&Value::Null), // default: a template slot without a value reads null, as a missing state value
                 row,
                 &value_at,
                 path,
@@ -1307,7 +1307,7 @@ impl SpecSurface {
                     "ui {}: format at {at} value {piece} is not a text, number, boolean or null",
                     self.surface
                 ));
-                return self.texts.borrow().get(&key).cloned().unwrap_or_default();
+                return self.texts.borrow().get(&key).cloned().unwrap_or_default(); // default: a format never drawn before shows the empty text after its problem
             };
             text.push_str(&each);
         }
@@ -1394,7 +1394,7 @@ impl SpecSurface {
         self.drafts
             .get(&(expose.to_string(), item.to_string()))
             .cloned()
-            .unwrap_or_default()
+            .unwrap_or_default() // default: a text widget that took no draft yet shows the empty draft
     }
 
     /// drawn_of returns the drawn node of the element expose in the row item.
@@ -1518,7 +1518,7 @@ fn state_pointer(state: &Map<String, Value>, pointer: &str) -> Value {
         Some(tail) => value.pointer(&format!("/{tail}")),
         None => Some(value),
     });
-    found.cloned().unwrap_or(Value::Null)
+    found.cloned().unwrap_or(Value::Null) // default: a state pointer that names no member reads null (docs/spec/spec-renderer.md)
 }
 
 /// json_equal reports whether a and b are equal JSON values: numbers by value and objects by members.
@@ -1653,7 +1653,7 @@ fn check_props(surface: &str, object: &Map<String, Value>, at: &str) -> Result<(
     let kind = object
         .get("kind")
         .and_then(Value::as_str)
-        .unwrap_or_default();
+        .unwrap_or_default(); // default: a node without a kind is refused by the kind check after this one
     let props = object.get("props").and_then(Value::as_object);
     for prop in SPEC_PROPS.get(kind).into_iter().flatten() {
         let Some(value) = props.and_then(|props| props.get(prop.name)) else {
@@ -1683,7 +1683,7 @@ fn check_props(surface: &str, object: &Map<String, Value>, at: &str) -> Result<(
 
 fn check_node(surface: &str, node: &Value, at: &str) -> Result<(), String> {
     let empty = Map::new();
-    let object = node.as_object().unwrap_or(&empty);
+    let object = node.as_object().unwrap_or(&empty); // default: a node that is no object has no members, which the mount refuses
     if let Some(name) = object.keys().find(|name| !MEMBERS.contains(&name.as_str())) {
         return Err(format!("ui {surface}: node at {at} has no member {name}"));
     }
@@ -1691,11 +1691,11 @@ fn check_node(surface: &str, node: &Value, at: &str) -> Result<(), String> {
         check_test(surface, when, at, &format!("{at}/when"))?;
     }
     let mut values = BTreeMap::new();
-    for (name, value) in object
+    let props = object
         .get("props")
         .and_then(Value::as_object)
-        .unwrap_or(&empty)
-    {
+        .unwrap_or(&empty); // default: a node without props has no props to check
+    for (name, value) in props {
         values.insert(format!("{at}/props/{}", token(name)), value);
     }
     if let Some(on) = object.get("on") {
@@ -1706,6 +1706,7 @@ fn check_node(surface: &str, node: &Value, at: &str) -> Result<(), String> {
             .get(slot)
             .and_then(|event| event.get("params"))
             .and_then(Value::as_object);
+        // default: an event without params has no params to check.
         for (name, value) in params.unwrap_or(&empty) {
             values.insert(format!("{at}/{slot}/params/{}", token(name)), value);
         }
@@ -1727,11 +1728,11 @@ fn check_node(surface: &str, node: &Value, at: &str) -> Result<(), String> {
     if let Some(item) = object.get("item") {
         nested.insert(format!("{at}/item"), item);
     }
-    for (name, each) in object
+    let cases = object
         .get("cases")
         .and_then(Value::as_object)
-        .unwrap_or(&empty)
-    {
+        .unwrap_or(&empty); // default: a node without cases has no cases to check
+    for (name, each) in cases {
         nested.insert(format!("{at}/cases/{}", token(name)), each);
     }
     if let Some(each) = object.get("default") {
@@ -2045,7 +2046,7 @@ pub type SpecPress = Rc<dyn Fn(&str, &str, &str, Option<SharedString>, &mut Wind
 
 /// spec_text is the text of the prop of n: a string, or the JSON text of a number or a boolean.
 pub fn spec_text(n: &SpecDrawn, prop: &str) -> String {
-    n.props.get(prop).and_then(word).unwrap_or_default()
+    n.props.get(prop).and_then(word).unwrap_or_default() // default: a missing or non-word text prop draws the empty text
 }
 
 /// spec_name is the element name of the part prop of n: the name of n, a dot and prop; none when n has no name.
@@ -2058,7 +2059,7 @@ pub fn spec_name(n: &SpecDrawn, prop: &str) -> String {
 
 /// spec_flag is the boolean prop of n.
 pub fn spec_flag(n: &SpecDrawn, prop: &str) -> bool {
-    n.props.get(prop).and_then(Value::as_bool).unwrap_or(false)
+    n.props.get(prop).and_then(Value::as_bool).unwrap_or(false) // default: a missing flag prop is off, as the spec declares
 }
 
 /// spec_choices is the options prop of n: each option an object {value, text, icon, count, disabled}, or a word that is its value and its text.
@@ -2073,13 +2074,13 @@ pub fn spec_choices(n: &SpecDrawn, prop: &str) -> Vec<Choice> {
                 value: object
                     .get("value")
                     .and_then(word)
-                    .unwrap_or_default()
+                    .unwrap_or_default() // default: an option without a word value has the empty value
                     .into(),
                 text: object
                     .get("text")
                     .or_else(|| object.get("label"))
                     .and_then(word)
-                    .unwrap_or_default()
+                    .unwrap_or_default() // default: an option without a word label shows the empty label
                     .into(),
                 icon: object.get("icon").and_then(word).map(SharedString::from),
                 count: object
@@ -2089,10 +2090,10 @@ pub fn spec_choices(n: &SpecDrawn, prop: &str) -> Vec<Choice> {
                 disabled: object
                     .get("disabled")
                     .and_then(Value::as_bool)
-                    .unwrap_or(false),
+                    .unwrap_or(false), // default: an option without the disabled flag is enabled
             },
             None => {
-                let text: SharedString = word(option).unwrap_or_default().into();
+                let text: SharedString = word(option).unwrap_or_default().into(); // default: an option that is no word shows the empty text
                 Choice {
                     value: text.clone(),
                     text,
@@ -2126,7 +2127,7 @@ pub fn spec_count(n: &SpecDrawn, prop: &str) -> Option<u32> {
     n.props
         .get(prop)
         .and_then(Value::as_u64)
-        .and_then(|count| u32::try_from(count).ok())
+        .and_then(|count| u32::try_from(count).ok()) // silent: a count beyond u32 is no whole number of the prop, so none
 }
 
 /// SpecInput is the input state of the text widget of a drawn node, the draft that it last took from the surface and the subscription
@@ -2373,7 +2374,7 @@ pub fn spec_length(n: &SpecDrawn, prop: &str) -> Pixels {
     px(n.props
         .get(prop)
         .and_then(Value::as_f64)
-        .unwrap_or_default() as f32)
+        .unwrap_or_default() as f32) // default: the mount refuses a node without the length, so this is never read
 }
 
 /// spec_length_or is the length prop of n in pixels. A missing length reads fallback, the default of the spec param (bw for the top
@@ -2387,7 +2388,7 @@ pub fn spec_length_or(n: &SpecDrawn, prop: &str, fallback: Pixels) -> Pixels {
 
 /// spec_text_or is the text prop of n, or fallback, the default of its spec param, when the prop is missing or null.
 pub fn spec_text_or(n: &SpecDrawn, prop: &str, fallback: &str) -> String {
-    spec_now(n, prop).unwrap_or_else(|| fallback.to_string())
+    spec_now(n, prop).unwrap_or_else(|| fallback.to_string()) // default: a missing text prop takes the fallback the caller names
 }
 
 /// spec_optional_text is the text prop of n, none when the prop is missing or null.
@@ -2415,18 +2416,18 @@ pub fn spec_select_options(n: &SpecDrawn, prop: &str) -> Vec<SelectOption> {
                 value: object
                     .get("value")
                     .and_then(word)
-                    .unwrap_or_default()
+                    .unwrap_or_default() // default: an option without a word value has the empty value
                     .into(),
                 text: object
                     .get("text")
                     .or_else(|| object.get("label"))
                     .and_then(word)
-                    .unwrap_or_default()
+                    .unwrap_or_default() // default: an option without a word label shows the empty label
                     .into(),
                 hint: object.get("hint").and_then(word).map(SharedString::from),
             },
             None => {
-                let word: SharedString = word(option).unwrap_or_default().into();
+                let word: SharedString = word(option).unwrap_or_default().into(); // default: an option that is no word shows the empty text
                 SelectOption {
                     value: word.clone(),
                     text: word,
@@ -2444,7 +2445,7 @@ pub fn spec_size(n: &SpecDrawn, prop: &str) -> (Pixels, Pixels) {
         px(size
             .and_then(|size| size.get(at))
             .and_then(Value::as_f64)
-            .unwrap_or(0.) as f32)
+            .unwrap_or(0.) as f32) // default: a missing size axis is zero, which draws nothing
     };
     (axis(0), axis(1))
 }
@@ -2452,13 +2453,13 @@ pub fn spec_size(n: &SpecDrawn, prop: &str) -> (Pixels, Pixels) {
 /// spec_color is the color of the theme token that the required color prop of n names. The mount refuses a literal that names no token
 /// and the apply a token of the state that names none, so the reader never stands a color in.
 pub fn spec_color(look: &FrameLook, n: &SpecDrawn, prop: &str) -> Rgba {
-    spec_token(look, &spec_text_or(n, prop, "")).unwrap_or_default()
+    spec_token(look, &spec_text_or(n, prop, "")).unwrap_or_default() // default: a color prop naming no token is refused at mount, so never drawn
 }
 
 /// spec_color_or is the color of the theme token that the color prop of n names; a missing color prop names fallback, the default
 /// token of its spec param.
 pub fn spec_color_or(look: &FrameLook, n: &SpecDrawn, prop: &str, fallback: &str) -> Rgba {
-    spec_token(look, &spec_text_or(n, prop, fallback)).unwrap_or_default()
+    spec_token(look, &spec_text_or(n, prop, fallback)).unwrap_or_default() // default: a color prop naming no token is refused at mount, so never drawn
 }
 
 /// spec_press is the press of the event of n, which runs it through press.
@@ -2495,7 +2496,7 @@ pub fn spec_elapsed(ms: i64) -> String {
 pub fn spec_local_offset(ms: i64) -> i64 {
     jiff::Timestamp::from_millisecond(ms)
         .map(|at| i64::from(jiff::tz::TimeZone::system().to_offset(at).seconds()) / 60)
-        .unwrap_or(0)
+        .unwrap_or(0) // default: a clock outside the range of jiff is drawn at UTC
 }
 
 /// SPEC_MONTHS are the English names of the months of a date label.
@@ -2589,7 +2590,7 @@ pub fn spec_elapsed_label_at(
         let (label, next) = spec_time_label(start, now, &spec_text(n, "lang"), offset);
         return (
             format!("{prefix}{label}"),
-            next.and_then(|at| u64::try_from(at).ok()),
+            next.and_then(|at| u64::try_from(at).ok()), // silent: a next change before the epoch has no next clock
         );
     }
     let seconds = ((now - start) / 1000).max(0);
@@ -2597,7 +2598,7 @@ pub fn spec_elapsed_label_at(
     let next = start + (seconds * 1000 / step + 1) * step;
     (
         format!("{prefix}{}", spec_elapsed(now - start)),
-        u64::try_from(next).ok(),
+        u64::try_from(next).ok(), // silent: a next change before the epoch has no next clock
     )
 }
 
@@ -2898,7 +2899,7 @@ pub fn spec_list(
         n.props
             .get(prop)
             .and_then(Value::as_u64)
-            .unwrap_or_default() as usize
+            .unwrap_or_default() as usize // default: a list node always holds its from and length that the surface wrote
     };
     let (from, count, length) = (count_of("from"), children.len(), count_of("length"));
     // Each row box is measured by the key of its row when it is prepainted; a changed height asks one more frame. An empty row, which
@@ -2945,7 +2946,7 @@ pub fn spec_list(
                         .get(&index)
                         .and_then(|key| kept.heights.get(key))
                         .copied()
-                        .unwrap_or_default()
+                        .unwrap_or_default() // default: a row not measured yet has height zero until its first draw
                 })
                 .collect()
         };

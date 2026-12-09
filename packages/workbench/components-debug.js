@@ -150,7 +150,7 @@ export function debugImageElement(doc, { name, label } = {}) {
   const el = doc.createElement("img");
   el.className = "dbg-card__image";
   el.dataset.expose = name;
-  el.alt = label ?? "";
+  el.alt = label ?? ""; // default: an image without a label is decorative, so its alt text is empty.
   return el;
 }
 // generated:end debugImage

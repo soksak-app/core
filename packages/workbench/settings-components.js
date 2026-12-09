@@ -558,6 +558,7 @@ export function keyLine(pairs, controls = []) {
 export function search({ placeholder, now = "", kbd = null, command, params = {}, valueName = "query", expose = "core.settings-tab.find", key = null }) {
   const wrap = controlsSearchBoxElement(document.createElement("div"), { label: placeholder });
   wrap.dataset.expose = "core.settings-tab.search-box";
+  // default: a search box without its own key is keyed by its element name, unique on the settings tab.
   wrap.dataset.key = key ?? expose;
   // The design draws the field as an input of type text, with no clear control: the end of the field holds the hint.
   const input = controlsSearchFieldElement(document, { name: expose, now, placeholder, label: placeholder });

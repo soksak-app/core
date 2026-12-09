@@ -479,6 +479,7 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
             ToastAction::new(
                 draw.binder,
                 "core.notices.action",
+                // default: a notice action without a label shows an empty button text, as on the other hosts.
                 action["label"].as_str().unwrap_or_default().to_string(),
                 entry.id.clone(),
                 draw.frame,

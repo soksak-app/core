@@ -3883,7 +3883,7 @@ function pageImageFactory(component) {
     `  const el = doc.createElement("img");`,
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
     `  el.dataset.expose = ${component.element};`,
-    `  el.alt = ${label} ?? "";`,
+    `  el.alt = ${label} ?? ""; // default: an image without a label is decorative, so its alt text is empty.`,
     "  return el;",
     "}",
   ].join("\n");
@@ -4204,6 +4204,7 @@ function pageRichFactory(component) {
     '    if (block.block === "code") {',
     '      const pre = doc.createElement("pre");',
     `      pre.className = ${JSON.stringify(`${cls}-pre`)};`,
+    '      // default: a run without its text shows the empty text.',
     '      pre.textContent = runsOf(block).map((run) => String(run.text ?? "")).join("");',
     "      el.append(pre);",
     "      continue;",
@@ -4215,6 +4216,7 @@ function pageRichFactory(component) {
     '      const span = doc.createElement(href !== null ? "a" : run.code ? "code" : "span");',
     ...RICH_RUN_CLASSES.map(([field, suffix]) => `      if (${field === "href" ? "href !== null" : `run.${field}`}) span.classList.add(${JSON.stringify(`${cls}-${suffix}`)});`),
     "      if (href !== null) span.href = href;",
+    '      // default: a run without its text shows the empty text.',
     '      span.textContent = String(run.text ?? "");',
     "      p.append(span);",
     "    }",
@@ -4299,23 +4301,23 @@ function goRich(component) {
     "",
     ...commentLines("//", `${component.name}Blocks reads the blocks of ${component.summary} from a value of a spec, a list of {block, runs}; a block or a run that is no object is left out.`),
     `func ${component.name}Blocks(value any) []${block} {`,
-    "	list, _ := value.([]any)",
+    "	list, _ := value.([]any) // default: a value that is no list holds no blocks.",
     `	read := make([]${block}, 0, len(list))`,
     "	for _, each := range list {",
     "		fields, ok := each.(map[string]any)",
     "		if !ok {",
     "			continue",
     "		}",
-    "		kind, _ := fields[\"block\"].(string)",
-    "		runs, _ := fields[\"runs\"].([]any)",
+    "		kind, _ := fields[\"block\"].(string) // default: a block without its kind is a paragraph, the empty kind.",
+    "		runs, _ := fields[\"runs\"].([]any)   // default: a block without a list of runs shows no text.",
     `		one := ${block}{Block: kind}`,
     "		for _, piece := range runs {",
     "			field, ok := piece.(map[string]any)",
     "			if !ok {",
     "				continue",
     "			}",
-    "			text, _ := field[\"text\"].(string)",
-    "			href, _ := field[\"href\"].(string)",
+    "			text, _ := field[\"text\"].(string) // default: a run without its text shows the empty text.",
+    "			href, _ := field[\"href\"].(string) // default: a run without its address is no link.",
     `			one.Runs = append(one.Runs, ${run}{Text: text, Bold: field["bold"] == true, Italic: field["italic"] == true, Code: field["code"] == true,`,
     '				Mention: field["mention"] == true, Href: href})',
     "		}",
@@ -4451,10 +4453,11 @@ function rustRich(component) {
     "    let list = value",
     "        .and_then(|value| value.as_array())",
     "        .cloned()",
-    "        .unwrap_or_default();",
+    "        .unwrap_or_default(); // default: a value that is no list holds no blocks.",
     "    list.iter()",
     "        .filter_map(|each| each.as_object())",
     `        .map(|fields| ${block} {`,
+    "            // default: a block without its kind is a paragraph, the empty kind.",
     "            block: text(fields.get(\"block\")).unwrap_or_default().into(),",
     "            runs: fields",
     "                .get(\"runs\")",
@@ -4463,6 +4466,7 @@ function rustRich(component) {
     "                    runs.iter()",
     "                        .filter_map(|run| run.as_object())",
     `                        .map(|field| ${run} {`,
+    "                            // default: a run without its text shows the empty text.",
     "                            text: text(field.get(\"text\")).unwrap_or_default().into(),",
     "                            bold: flag(field.get(\"bold\")),",
     "                            italic: flag(field.get(\"italic\")),",
@@ -4472,6 +4476,7 @@ function rustRich(component) {
     "                        })",
     "                        .collect()",
     "                })",
+    "                // default: a block without a list of runs shows no text.",
     "                .unwrap_or_default(),",
     "        })",
     "        .collect()",
@@ -4707,6 +4712,7 @@ function rustProgress(component) {
     `            .bg(${rustColor(component, track)})`,
     "            .child(",
     "                div()",
+    "                    // default: a bar without a known share is empty, its fill at no width.",
     "                    .w(relative(share.unwrap_or(0.)))",
     "                    .h_full()",
     "                    .rounded(radius)",
@@ -9551,6 +9557,7 @@ function rustSelect(component) {
     "        let shown: SharedString = if failed {",
     "            SharedString::default()",
     "        } else {",
+    "            // default: an absent value shows the text of the first choice, as the comment above states.",
     `            self.${options}[checked.unwrap_or_default()].text.clone()`,
     "        };",
     `        let id = format!("{}/{}", self.${component.element}, self.item);`,
@@ -9576,6 +9583,7 @@ function rustSelect(component) {
     "            move |open, _, cx| {",
     "                state.update(cx, |state, cx| {",
     "                    state.open = open;",
+    "                    // default: the list opens on the first option when no option is checked.",
     "                    state.at = checked.unwrap_or_default();",
     "                    cx.notify();",
     "                })",
@@ -10918,7 +10926,8 @@ function rustRow(component) {
       ...ids,
       ...prelude,
       // A row of no element name is its div, which the render returns as it is; a row of a label is that div as a group of its name.
-      ...rustLayer(look, rustOuter(outer, bareLabel !== null ? [`        let id = ElementId::Name(self.key.unwrap_or_else(|| self.${bareLabel}.clone()));`,
+      ...rustLayer(look, rustOuter(outer, bareLabel !== null ? ["        // default: a row without its own key is keyed by its label, unique in its group.",
+        `        let id = ElementId::Name(self.key.unwrap_or_else(|| self.${bareLabel}.clone()));`,
         ...rustAccessibleLines(component, "row", `self.${bareLabel}.clone()`, calls.map((call) => `            ${call}`))
           .map((line, at) => (at === 0 ? line.replace("let row = ", "") : line)).map((line, at, all) => (at === all.length - 1 ? line.replace(/;$/, "") : line))]
         : bare && scrolls.length > 0 ? ["        div()", "            .relative()", ...box.map((call) => `            ${call}`), "            .child(", "                div()",
@@ -11532,7 +11541,8 @@ function rustTextComponent(component) {
     lines.push(...(one.length <= 100 ? [one] : ["        let id = ElementId::Name(", `            ${id},`, "        );"]),
       // A button of the behavior focus tracks the handle of its caller, else a handle of its own, and draws the highlighted state in
       // place of the focus of a part.
-      ...(focus ? ["        let focus = self", "            .focus", "            .clone()", `            .unwrap_or_else(|| ${own});`]
+      ...(focus ? ["        let focus = self", "            .focus", "            .clone()", "            // default: a button that its caller gives no focus handle tracks a handle of its own.",
+        `            .unwrap_or_else(|| ${own});`]
         : [`        let focus = ${own};`, "        let ring = crate::components::part_focus(&self.look);"]));
   }
   const hoverColor = hover?.look.color;
@@ -12030,7 +12040,7 @@ function pluginProperty(param) {
   const attr = JSON.stringify(kebab(param.name));
   // The options are a JSON list of {value, text, icon?} in their attribute, an empty list without it.
   if (param.kind === "options") {
-    return `  get ${param.name}() { return JSON.parse(this.getAttribute(${attr}) ?? "[]"); }\n`
+    return `  // default: an element without its options attribute has no options, the empty list.\n  get ${param.name}() { return JSON.parse(this.getAttribute(${attr}) ?? "[]"); }\n`
       + `  set ${param.name}(value) { this.setAttribute(${attr}, JSON.stringify(value)); }`;
   }
   if (param.kind === "flag") {
@@ -12051,7 +12061,7 @@ function pluginProperty(param) {
     return `  get ${param.name}() { return this.getAttribute(${attr}); }\n`
       + `  set ${param.name}(value) { if (value === null) this.removeAttribute(${attr}); else this.setAttribute(${attr}, value); }`;
   }
-  return `  get ${param.name}() { return this.getAttribute(${attr}) ?? ${JSON.stringify(param.default ?? "")}; }\n`
+  return `  // default: an element without its ${kebab(param.name)} attribute takes the declared default of the parameter.\n  get ${param.name}() { return this.getAttribute(${attr}) ?? ${JSON.stringify(param.default ?? "")}; }\n`
     + `  set ${param.name}(value) { this.setAttribute(${attr}, value); }`;
 }
 
@@ -12562,7 +12572,7 @@ function goSpecCall(component) {
   if (component.parts.kind !== "field") return call;
   // A spin button also returns the step of its keys, which a spec node runs no command of, so the surface keeps its element only (F1987-7.83).
   // gofmt breaks the closure into its lines inside the drawer of the kind.
-  if (component.role === "spinbutton") return `s.specField(c, n, func() ui.Element {\n\t\t\tfield, _ := ${call}\n\t\t\treturn field\n\t\t}(), ${component.parts.suggest === undefined ? "nil" : `s.${component.parts.suggest}`})`;
+  if (component.role === "spinbutton") return `s.specField(c, n, func() ui.Element {\n\t\t\t// silent: a spec node runs no command of the step of the keys, so only the field is kept.\n\t\t\tfield, _ := ${call}\n\t\t\treturn field\n\t\t}(), ${component.parts.suggest === undefined ? "nil" : `s.${component.parts.suggest}`})`;
   return `s.specField(c, n, ${call}, ${component.parts.suggest === undefined ? "nil" : `s.${component.parts.suggest}`})`;
 }
 

@@ -130,6 +130,7 @@ impl Model {
         // default: a drag command without a card drags no group card of the tree, and its release has no target.
         let card = command.params["card"]
             .as_str()
+            // default: a drag command without a card drags no group card, and its release has no target.
             .unwrap_or_default()
             .to_string();
         self.dragging = Some(GroupDragging {

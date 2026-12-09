@@ -5286,6 +5286,7 @@ impl Shell {
         if matches!(request.method.as_str(), "element.rect" | "element.act") {
             // An element of a mounted spec surface is registered from its drawn tree; an action on one whose service is not running
             // is refused ([service end](../../../docs/spec/plugin-ui.md#service-end)).
+            // default: an element request without a name names no element, and the lookup refuses it.
             let name = request.params["name"].as_str().unwrap_or_default();
             let spec = self.spec.surface_of(name).is_some();
             if request.method == "element.act"
@@ -11509,6 +11510,7 @@ impl Shell {
             services
                 .get(plugin)
                 .map(|(service, _)| service.clone())
+                // default: a plugin whose service has not started has no service name in the load.
                 .unwrap_or_default()
         });
         self.model.spec_load = json!({"plugins": load});
@@ -11519,6 +11521,7 @@ impl Shell {
                 .spec_surfaces
                 .get(&id)
                 .map(|(plugin, _)| plugin.clone())
+                // default: a surface that the frame just mounted has its mount, so its plugin is known.
                 .unwrap_or_default();
             for scrolled in frame.scrolled {
                 rows.push((plugin.clone(), "ui.scrolled", json!(scrolled)));

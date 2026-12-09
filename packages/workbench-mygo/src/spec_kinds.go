@@ -84,6 +84,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["controlsStepValue"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.specField(c, n, func() ui.Element {
+			// silent: a spec node runs no command of the step of the keys, so only the field is kept.
 			field, _ := s.controlsStepValue(c, n.Expose, s.specDraft(n), specText(n, "label"), specFlag(n, "disabled"))
 			return field
 		}(), nil)
@@ -99,6 +100,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["controlsSliderValue"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.specField(c, n, func() ui.Element {
+			// silent: a spec node runs no command of the step of the keys, so only the field is kept.
 			field, _ := s.controlsSliderValue(c, n.Expose, s.specDraft(n), specText(n, "label"), specFlag(n, "disabled"))
 			return field
 		}(), nil)
