@@ -3544,3 +3544,45 @@ fn the_back_link_of_a_plugin_page_is_settings_back_link() {
         (link.size.width, link.size.height)
     );
 }
+
+/// The side menu is SettingsMenu of the spec: in a window lower than its items it stays as high as the window and scrolls them, so the
+/// search field on top keeps its place and the menu does not grow the tab (docs/spec/settings.md#menu, F1987-7.37).
+#[test]
+fn the_menu_is_settings_menu_and_scrolls_its_items_in_its_height() {
+    let pane = pane();
+    let (tree, _) = drawn(400., 160., move |binder| {
+        let search = Control {
+            binder: binder.clone(),
+            name: "search".into(),
+            width: 120.,
+            height: 28.,
+        };
+        let items = (0..12)
+            .map(|at| {
+                MenuItem::new(
+                    "core.settings-tab.nav",
+                    format!("page-{at}"),
+                    format!("페이지 {at}"),
+                    "icons/chevron.svg",
+                    Rc::new(|_, _| {}),
+                )
+            })
+            .collect();
+        div()
+            .h(px(160.))
+            .flex()
+            .child(menu(
+                binder,
+                &pane,
+                search,
+                vec![MenuGroup {
+                    label: "설정".into(),
+                    items,
+                }],
+            ))
+            .into_any_element()
+    });
+    let search = bounds(&tree, "search");
+    let pad = declarations().length("set-menu-pad-y");
+    assert_eq!(search.origin.y, pad);
+}
