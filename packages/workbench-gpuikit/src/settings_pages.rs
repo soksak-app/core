@@ -222,9 +222,9 @@ pub struct CatalogRow {
     pub action: (String, String),
 }
 
-/// catalog_row returns the row of Browse of the plugin row: the badge 공식 of the maker soksak and the badge `<need> 필요` of each
+/// catalog_row returns the row of Browse of the plugin row: the badge Official of the maker soksak and the badge `<need> Requires` of each
 /// required plugin that is not installed, the meta line of browse_meta, and the install button of a plugin that is not installed, else
-/// the badge 설치됨 of an enabled plugin or 설치됨 · 꺼짐 of a disabled one.
+/// the badge Installed of an enabled plugin or Installed · Off of a disabled one.
 pub fn catalog_row(row: &Value, every: bool, today: jiff::civil::Date, core: &str) -> CatalogRow {
     let mut badges = Vec::new();
     if row["maker"] == "soksak" {

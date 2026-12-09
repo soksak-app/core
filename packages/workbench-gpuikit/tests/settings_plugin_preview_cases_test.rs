@@ -1,7 +1,7 @@
-//! The shared cases of 찾아보기 and of the page before installation (`docs/spec/cases/settings-plugin-preview.json`,
+//! The shared cases of Browse and of the page before installation (`docs/spec/cases/settings-plugin-preview.json`,
 //! [browse](../../../docs/spec/settings.md#browse), [plugin page](../../../docs/spec/settings.md#plugin-page)) run against the model of
 //! the gpuikit workbench: a window that loads no plugin reads the plugin state of the file, and each case of rows compares the row of
-//! 찾아보기 at its position, and each case of pages the page that `core.settings-tab.plugin` opens, with the case.
+//! Browse at its position, and each case of pages the page that `core.settings-tab.plugin` opens, with the case.
 
 mod support;
 
@@ -58,8 +58,8 @@ fn main() {
     libtest_mimic::run(&arguments, trials).exit();
 }
 
-/// refused runs `core.settings-tab.plugin` with the params of the refusal of file on 찾아보기 of a window that read the plugin state of
-/// file, and compares its error with the error of the refusal and the page after it with 찾아보기. A command of the gpuikit shell fails
+/// refused runs `core.settings-tab.plugin` with the params of the refusal of file on Browse of a window that read the plugin state of
+/// file, and compares its error with the error of the refusal and the page after it with Browse. A command of the gpuikit shell fails
 /// with its text and carries no code, so the code of the refusal is not compared.
 // contract: settings.plugins.page-before-installation
 fn refused(file: &CaseFile) -> Result<(), String> {
@@ -92,7 +92,7 @@ fn pairs(value: &[(String, String)]) -> Value {
     Value::Array(value.iter().map(|(a, b)| json!([a, b])).collect())
 }
 
-/// shows_the_case compares the row of 찾아보기 or the page before installation of the plugin of case, in a window that read the plugin
+/// shows_the_case compares the row of Browse or the page before installation of the plugin of case, in a window that read the plugin
 /// state of file, with the case.
 // contract: settings.plugins.page-before-installation
 fn shows_the_case(file: &CaseFile, case: &Case) -> Result<(), String> {

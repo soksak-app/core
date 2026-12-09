@@ -25,7 +25,7 @@ func countIn(node ui.ElementNode) (ui.ElementNode, bool) {
 	return ui.ElementNode{}, false
 }
 
-// The plain count at the end of the menu item 둘러보기 is the text settingsMenuCount of docs/spec/components/settings.json at
+// The plain count at the end of the menu item Explore is the text settingsMenuCount of docs/spec/components/settings.json at
 // set-text-help (11.5), the description text of the design (.c-desc), in muted (docs/spec/settings.md#menu, F1987-7.33).
 func TestThePlainCountOfAMenuItemIsSettingsMenuCountAtSetTextHelp(t *testing.T) {
 	f := settingsMetricsPage(t, "look")
