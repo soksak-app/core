@@ -4,6 +4,7 @@
 // @soksak/plugin-api), windows every list, keeps the drafts of the text widgets, and gives the dispatcher the resolved nodes that the
 // generated factories of the page draw (spec-kinds.js). The mygo workbench holds the same structure in spec_surface.go.
 import { UI_CAPS, UiRefusal, applyUiMessageUndoable, newUiSurface, uiSurfaceBytes } from "@soksak/plugin-api/ui-protocol";
+import { provideSpecContexts } from "./spec-kinds.js";
 import { genericColumnElement } from "./components-generic.js";
 
 /** The kind of the empty row that stands for a row of the window that core does not hold. */
@@ -375,6 +376,7 @@ export class SpecSurface {
     this.builds++;
     const count = { nodes: 0 };
     const tree = this.resolve(this.spec, null, "", "0", "", count);
+    provideSpecContexts(tree);
     return { tree, nodes: count.nodes };
   }
 
@@ -402,7 +404,7 @@ export class SpecSurface {
     }
     count.nodes++;
     const drawn = { kind: node.kind, path, props: {}, expose: node.expose ?? "", item, events: {}, children: [], empty: false,
-      inert: this.state.inert, draft: "", commit: null };
+      inert: this.state.inert, draft: "", commit: null, context: [] };
     for (const [name, value] of Object.entries(isObject(node.props) ? node.props : {})) {
       drawn.props[name] = this.value(value, row, `${at}/props/${specToken(name)}`, path);
     }
@@ -441,7 +443,7 @@ export class SpecSurface {
         if (index < held.from || index >= held.from + held.rows.length) {
           count.nodes++;
           drawn.children.push({ kind: SPEC_EMPTY_ROW, path: rowPath, props: {}, expose: "", item: "", events: {}, children: [], empty: true,
-            inert: this.state.inert, draft: "", commit: null });
+            inert: this.state.inert, draft: "", commit: null, context: [] });
           continue;
         }
         const each = held.rows[index - held.from];
@@ -880,6 +882,12 @@ export const specChosen = (n, prop) => specNow(n, prop) ?? undefined;
 /** The boolean prop of n. */
 export const specFlag = (n, prop) => n.props[prop] === true;
 
+/** Whether a holder of the drawn node n provides the context name, as accent under a card of the tone end (F1987-6.97). */
+export const specContext = (n, name) => Array.isArray(n.context) && n.context.includes(name);
+
+/** The list of the prop of n, as the blocks of a text of runs, and an empty list for any other value (F1987-6.96). */
+export const specBlocks = (n, prop) => (Array.isArray(n.props[prop]) ? n.props[prop] : []);
+
 /** The depth prop of n, a count of levels; a missing or negative one is 0. */
 export function specDepth(n, prop) {
   const depth = n.props[prop];
@@ -967,14 +975,50 @@ export function specElapsed(ms) {
   return `${Math.floor(seconds / 3600)}h ${Math.floor(seconds / 60) % 60}m`;
 }
 
+/** The offset of the local time of the system at the clock ms, minutes east of UTC. */
+export const specLocalOffset = (ms) => -new Date(ms).getTimezoneOffset();
+
+const DAY = 86400000;
+const HOUR = 3600000;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/**
+ * The label of a clock time at, in the local time of the offset off, against the clock now (C199 of the room): HH:mm on the day of now,
+ * the date before it on another day of its year (Dec 7 23:59, 12월 7일 23:59) and with the year on another year (Jan 2, 2025 08:00,
+ * 2025년 1월 2일 08:00), in Korean for a lang of ko; and next, the clock of the next change of the label, null for none.
+ */
+function specTimeLabel(at, now, lang, offset) {
+  const local = new Date(at + offset(at) * 60000);
+  const today = new Date(now + offset(now) * 60000);
+  const pad = (value) => String(value).padStart(2, "0");
+  const clock = `${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())}`;
+  const [year, month, day] = [local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()];
+  const korean = lang.startsWith("ko");
+  if (year === today.getUTCFullYear() && month === today.getUTCMonth() && day === today.getUTCDate()) {
+    // The label changes at the next local midnight, where the day of now ends.
+    return { text: clock, next: Math.floor((now + offset(now) * 60000) / DAY) * DAY + DAY - offset(now) * 60000 };
+  }
+  if (year === today.getUTCFullYear()) {
+    const newYear = Date.UTC(year + 1, 0, 1);
+    return { text: korean ? `${month + 1}월 ${day}일 ${clock}` : `${MONTHS[month]} ${day} ${clock}`, next: newYear - offset(newYear) * 60000 };
+  }
+  return { text: korean ? `${year}년 ${month + 1}월 ${day}일 ${clock}` : `${MONTHS[month]} ${day}, ${year} ${clock}`, next: null };
+}
+
 /**
  * The text of the ElapsedText node n at the frame clock now, its prefix and the label of the time since its start, and next, the clock
- * of the next change of the label, at which the host draws its next frame; null for a node of no start, which draws only its prefix.
+ * of the next change of the label, at which the host draws its next frame; null for a node of no start, which draws only its prefix. A
+ * node of the form time draws the time since its start for an hour and then the clock time of its start (specTimeLabel) in the local
+ * time of offset, the zone of the system unless a replay gives one (docs/spec/spec-renderer.md#generic-kinds).
  */
-export function specElapsedLabel(n, now) {
+export function specElapsedLabel(n, now, offset = specLocalOffset) {
   const prefix = specText(n, "prefix");
   const start = n.props.start;
   if (typeof start !== "number" || !Number.isFinite(start)) return { text: prefix, next: null };
+  if (specText(n, "form") === "time" && now - start >= HOUR) {
+    const { text, next } = specTimeLabel(start, now, specText(n, "lang"), offset);
+    return { text: `${prefix}${text}`, next };
+  }
   const seconds = Math.max(0, Math.floor((now - start) / 1000));
   const step = seconds < 3600 ? 1000 : 60000;
   return { text: `${prefix}${specElapsed(now - start)}`, next: start + (Math.floor((seconds * 1000) / step) + 1) * step };

@@ -5,14 +5,15 @@ import { statusBarElement, statusButtonElement, statusDotElement, statusSpacerEl
 import { cardButtonElement, cardHeadDotElement, cardStatusTextElement } from "./components-card.js";
 import { debugCaptionElement, debugNoteElement, debugPathElement, debugTitleElement } from "./components-debug.js";
 import { controlsSectionDescriptionElement, controlsSectionTitleElement, formLink, formOverlayToggle, formSegmented, formSelect, formValue } from "./components-form.js";
-import { genericAvatarElement, genericButtonElement, genericChoiceGroupElement, genericColumnElement, genericListElement, genericListRowElement, genericRowElement, genericSelectElement, genericSuggestElement, genericTextAreaElement, genericTextElement } from "./components-generic.js";
+import { genericAvatarElement, genericButtonElement, genericCardElement, genericChoiceGroupElement, genericColumnElement, genericDividerElement, genericElapsedTextElement, genericListElement, genericListRowElement, genericRichTextElement, genericRowElement, genericSelectElement, genericSuggestElement, genericTextAreaElement, genericTextElement } from "./components-generic.js";
 import { homeCloneProgressElement, homeEntryElement, homeEntryHintElement, homeEntryValueElement, homeFootCapElement, homeFootElement, homeFootKeyElement, homeFootLabelElement, homeGroupTitleElement, homeListElement, homeNoResultsElement, homeRowActionsElement, homeRowMetaElement, homeRowMetaLineElement, homeRowMissingElement, homeRowPathElement, homeRowPinElement, homeRowRemoveElement } from "./components-home.js";
 import { noticeEmptyTextElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeProgressBarElement, noticeQuietLabelElement, noticeSourceElement, noticeTimeElement, noticeUnreadDotElement, toastActionElement, toastActionRowElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastTextElement, toastTitleElement } from "./components-notice.js";
+import { roomStateDotElement } from "./components-room.js";
 import { chromeActElement, chromeBarAddElement, chromeBellCountElement, chromeBellElement, chromeBrandElement, chromeSettingsChipCloseElement, chromeSettingsChipElement, chromeSettingsChipOpenElement, chromeSwitchElement, chromeToolSeparatorElement, chromeToolsElement, pickerGroupElement, pickerItemElement } from "./components-shell.js";
 import { sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarHeadTitleElement, sidebarNoSetElement, sidebarSectionHeaderElement, sidebarSectionNameElement, sidebarStatusElement } from "./components-sidebar.js";
 import { designIcon } from "./icons.js";
 import { settingsMenuDotElement, settingsMenuLabelElement, settingsPageDescriptionElement, settingsPageTitleElement, settingsSectionNoteElement } from "./settings-components.js";
-import { specChoices, specChosen, specCount, specDepth, specFlag, specFraction, specList, specName, specNow, specOption, specOwn, specParent, specRadios, specRoot, specSelectBox, specSlot, specSuggest, specText, specTextOr } from "./spec-surface.js";
+import { specBlocks, specChoices, specChosen, specContext, specCount, specDepth, specFlag, specFraction, specList, specName, specNow, specOption, specOwn, specParent, specRadios, specRoot, specSelectBox, specSlot, specSuggest, specText, specTextOr } from "./spec-surface.js";
 
 /**
  * The drawer of each generated component by its name: the kinds that a spec surface draws on the page (docs/spec/spec-renderer.md).
@@ -34,14 +35,18 @@ export const generatedSpecKinds = () => ({
   "debugNote": (doc, n, children, ctx) => debugNoteElement(doc, { name: specOwn(n), text: specText(n, "text") }),
   "debugPath": (doc, n, children, ctx) => debugPathElement(doc, { text: specText(n, "text") }),
   "debugTitle": (doc, n, children, ctx) => debugTitleElement(doc, { text: specText(n, "text") }),
-  "Text": (doc, n, children, ctx) => genericTextElement(doc, { name: specOwn(n), text: specText(n, "text"), textSize: specTextOr(n, "size", "default"), tone: specTextOr(n, "tone", "default"), textWeight: specTextOr(n, "weight", "default"), mono: specFlag(n, "mono") }),
+  "Text": (doc, n, children, ctx) => genericTextElement(doc, { name: specOwn(n), text: specText(n, "text"), textSize: specTextOr(n, "size", "default"), tone: specTextOr(n, "tone", "default"), textWeight: specTextOr(n, "weight", "default"), mono: specFlag(n, "mono"), accented: (specFlag(n, "onAccent") || specContext(n, "accent")) }),
+  "Divider": (doc, n, children, ctx) => genericDividerElement(doc, { label: specText(n, "label") }),
+  "ElapsedText": (doc, n, children, ctx) => genericElapsedTextElement(doc, { name: specOwn(n), label: ctx.clock(n), tone: specTextOr(n, "tone", "default"), accented: (specFlag(n, "onAccent") || specContext(n, "accent")) }),
   "Row": (doc, n, children, ctx) => specParent(genericRowElement(specRoot(doc, n)), children),
   "Column": (doc, n, children, ctx) => specParent(genericColumnElement(specRoot(doc, n), { fill: specFlag(n, "fill"), align: specTextOr(n, "align", "stretch"), scroll: specTextOr(n, "scroll", "none") }), children),
   "Button": (doc, n, children, ctx) => genericButtonElement(doc, { name: n.expose, label: specText(n, "label"), tone: specTextOr(n, "tone", "default"), disabled: specFlag(n, "disabled") }),
   "ChoiceGroup": (doc, n, children, ctx) => specRadios(ctx, n, "choice", genericChoiceGroupElement(doc, { name: n.expose, choice: specName(n, "choice"), label: specNow(n, "label"), options: specChoices(n, "options"), now: specChosen(n, "now"), disabled: specFlag(n, "disabled"), report: ctx.report })),
   "Select": (doc, n, children, ctx) => specSelectBox(n, "current", genericSelectElement(doc, { name: n.expose, option: specOption(n, "option"), current: specName(n, "current"), label: specNow(n, "label"), options: specChoices(n, "options"), now: specChosen(n, "now"), disabled: specFlag(n, "disabled"), report: ctx.report, chevron: designIcon("settings-down", "design"), check: designIcon("settings-check", "design"), gap: parseFloat(CHROME["set-pop-gap"]), edge: parseFloat(CHROME["set-pop-edge"]), choose: (value) => ctx.select(n, value) })),
   "TextArea": (doc, n, children, ctx) => specSuggest(ctx, n, genericTextAreaElement(doc, { name: n.expose, draft: n.draft, hint: specText(n, "hint"), rows: specCount(n, "rows"), maxRows: specCount(n, "maxRows"), disabled: specFlag(n, "disabled") }), (rows, mark, pick, hover) => genericSuggestElement(doc, { rows, mark, pick, hover })),
+  "Card": (doc, n, children, ctx) => specParent(genericCardElement(specRoot(doc, n), { tone: specTextOr(n, "tone", "default"), color: specTextOr(n, "color", "none") }), children),
   "Avatar": (doc, n, children, ctx) => genericAvatarElement(doc, { text: specText(n, "text") }),
+  "RichText": (doc, n, children, ctx) => genericRichTextElement(doc, { blocks: specBlocks(n, "blocks"), onAccent: (specFlag(n, "onAccent") || specContext(n, "accent")) }),
   "List": (doc, n, children, ctx) => specList(ctx, n, genericListElement(specRoot(doc, n), { layout: specTextOr(n, "layout", "column") }), children, () => genericListRowElement(specRoot(doc, n))),
   "homeList": (doc, n, children, ctx) => specParent(homeListElement(specRoot(doc, n), { name: n.expose, label: specText(n, "label") }), children),
   "homeGroupTitle": (doc, n, children, ctx) => homeGroupTitleElement(doc, { text: specText(n, "text") }),
@@ -85,6 +90,7 @@ export const generatedSpecKinds = () => ({
   "noticeQuietLabel": (doc, n, children, ctx) => noticeQuietLabelElement(doc, { name: specOwn(n), text: specText(n, "text") }),
   "noticeUnreadDot": (doc, n, children, ctx) => noticeUnreadDotElement(doc, { kind: specNow(n, "kind") }),
   "noticeProgressBar": (doc, n, children, ctx) => noticeProgressBarElement(doc, specFraction(n, "fraction")),
+  "roomStateDot": (doc, n, children, ctx) => roomStateDotElement(doc, { state: specNow(n, "state") }),
   "settingsPageTitle": (doc, n, children, ctx) => settingsPageTitleElement(doc, { name: n.expose, text: specText(n, "text") }),
   "settingsPageDescription": (doc, n, children, ctx) => settingsPageDescriptionElement(doc, { name: specOwn(n), text: specText(n, "text") }),
   "settingsMenuLabel": (doc, n, children, ctx) => settingsMenuLabelElement(doc, { text: specText(n, "text") }),
@@ -115,3 +121,16 @@ export const generatedSpecKinds = () => ({
   "toastLineClose": (doc, n, children, ctx) => toastLineCloseElement(doc, { name: n.expose, text: specText(n, "text"), icon: specTextOr(n, "icon", "settings-close") }),
   "toastMore": (doc, n, children, ctx) => toastMoreElement(doc, { name: n.expose, text: specText(n, "text"), tone: specNow(n, "tone") }),
 });
+
+/**
+ * Gives each node of tree the contexts of its holders, held, and the nodes under it the contexts that it provides too: a node of a kind
+ * provides a context while a prop has a value (docs/spec/spec-renderer.md#contexts).
+ */
+export function provideSpecContexts(tree, held = []) {
+  for (const n of tree) {
+    n.context = held;
+    const own = [...held];
+    if (n.kind === "Card" && specText(n, "tone") === "end") own.push("accent");
+    provideSpecContexts(n.children, own);
+  }
+}

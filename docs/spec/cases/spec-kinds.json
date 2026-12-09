@@ -1,6 +1,6 @@
 {
   "summary": "The generic kinds of a spec surface (docs/spec/spec-renderer.md#generic-kinds): one case per kind and per node member. Each case mounts spec with the surface state state (and the windows lists), resolves it, and wants the drawn tree drawn: each node its kind, its resolved props, the events it carries and its children. A host replays every case with its own renderer and its generated drawers: the page writer, mygo and gpuikit.",
-  "kinds": ["Card", "Avatar", "Text", "Divider", "ElapsedText", "ChoiceGroup", "Button", "Select", "TextArea", "Each", "Column", "Row", "List"],
+  "kinds": ["Card", "Avatar", "Text", "Divider", "ElapsedText", "ChoiceGroup", "Button", "Select", "TextArea", "Each", "Column", "Row", "List", "RichText"],
   "cases": [
     {
       "name": "a card draws its tone and its palette color and holds its children",
@@ -52,6 +52,34 @@
       "state": { "since": 1765000000000, "who": "codex" },
       "drawn": [{ "kind": "ElapsedText", "props": { "start": 1765000000000, "prefix": "codex · ", "tone": "muted" } }],
       "clock": [{ "now": 1765000005000, "label": "codex · 5s" }, { "now": 1765000065000, "label": "codex · 1m 5s" }]
+    },
+    {
+      "name": "an elapsed text of the form time draws the time since its start for an hour, then the clock time HH:mm of its day, then its date",
+      "member": "ElapsedText.form",
+      "spec": { "kind": "ElapsedText", "props": { "start": "/at", "form": "time", "lang": "en" } },
+      "state": { "at": 1765000000000 },
+      "drawn": [{ "kind": "ElapsedText", "props": { "start": 1765000000000, "form": "time", "lang": "en" } }],
+      "offset": 540,
+      "clock": [
+        { "now": 1765000005000, "label": "5s", "next": 1765000006000 },
+        { "now": 1765003599000, "label": "59m 59s", "next": 1765003600000 },
+        { "now": 1765003600000, "label": "14:46", "next": 1765033200000 },
+        { "now": 1765033200000, "label": "Dec 6 14:46", "next": 1767193200000 },
+        { "now": 1767193200000, "label": "Dec 6, 2025 14:46", "next": null }
+      ]
+    },
+    {
+      "name": "an elapsed text of the form time writes its date in the language of its lang",
+      "member": "ElapsedText.lang",
+      "spec": { "kind": "ElapsedText", "props": { "start": "/at", "form": "time", "lang": "ko", "prefix": "codex · " } },
+      "state": { "at": 1765000000000 },
+      "drawn": [{ "kind": "ElapsedText", "props": { "start": 1765000000000, "form": "time", "lang": "ko", "prefix": "codex · " } }],
+      "offset": 540,
+      "clock": [
+        { "now": 1765003600000, "label": "codex · 14:46", "next": 1765033200000 },
+        { "now": 1765033200000, "label": "codex · 12월 6일 14:46", "next": 1767193200000 },
+        { "now": 1767193200000, "label": "codex · 2025년 12월 6일 14:46", "next": null }
+      ]
     },
     {
       "name": "an elapsed text of no start draws only its prefix",
@@ -194,6 +222,21 @@
       "spec": { "kind": "List", "id": "members", "when": { "eq": ["/show", true] }, "item": { "kind": "Text", "props": { "text": "item:/name" } } },
       "state": { "show": false },
       "drawn": []
+    },
+    {
+      "name": "a text of runs draws the blocks of its state: a paragraph, an item and a block of code",
+      "member": "RichText",
+      "spec": { "kind": "RichText", "props": { "blocks": "/message/blocks" } },
+      "state": { "message": { "blocks": [{ "runs": [{ "text": "hi " }, { "text": "@ann", "mention": true }, { "text": " see " }, { "text": "docs", "href": "https://example.com/docs" }] }, { "block": "item", "runs": [{ "text": "one " }, { "text": "two", "bold": true }] }, { "block": "code", "runs": [{ "text": "let a = 1\nlet b = 2" }] }] } },
+      "drawn": [{ "kind": "RichText", "props": { "blocks": [{ "runs": [{ "text": "hi " }, { "text": "@ann", "mention": true }, { "text": " see " }, { "text": "docs", "href": "https://example.com/docs" }] }, { "block": "item", "runs": [{ "text": "one " }, { "text": "two", "bold": true }] }, { "block": "code", "runs": [{ "text": "let a = 1\nlet b = 2" }] }] } }]
+    },
+    {
+      "name": "a text of runs on the accent fill takes the colors of the accent by its prop onAccent",
+      "member": "RichText.onAccent",
+      "spec": { "kind": "RichText", "props": { "blocks": "item:/blocks", "onAccent": true } },
+      "state": {},
+      "row": { "blocks": [{ "runs": [{ "text": "hi " }, { "text": "@ann", "mention": true }, { "text": " see " }, { "text": "docs", "href": "https://example.com/docs" }] }] },
+      "drawn": [{ "kind": "RichText", "props": { "blocks": [{ "runs": [{ "text": "hi " }, { "text": "@ann", "mention": true }, { "text": " see " }, { "text": "docs", "href": "https://example.com/docs" }] }], "onAccent": true } }]
     }
   ]
 }

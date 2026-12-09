@@ -41,7 +41,13 @@ for (const each of CASES.cases.filter((one) => one.drawn !== undefined)) {
 test("page: an elapsed text draws its prefix and the label of the time since its start at each frame clock", () => {
   for (const each of CASES.cases.filter((one) => one.clock !== undefined)) {
     const [drawn] = resolved(each);
-    for (const tick of each.clock) assert.equal(specElapsedLabel(drawn, tick.now).text, tick.label, `${each.name} at ${tick.now}`);
+    // A case of an offset reads the local time of that zone, minutes east of UTC; the host reads the zone of the system.
+    const offset = each.offset === undefined ? undefined : () => each.offset;
+    for (const tick of each.clock) {
+      const { text, next } = specElapsedLabel(drawn, tick.now, offset);
+      assert.equal(text, tick.label, `${each.name} at ${tick.now}`);
+      if (tick.next !== undefined) assert.equal(next, tick.next, `${each.name} next at ${tick.now}`);
+    }
   }
 });
 

@@ -1,12 +1,14 @@
 //! The gpuikit replay of the shared cases of the generic kinds (docs/spec/cases/spec-kinds.json): the surface resolves each spec to the
-//! drawn tree of its case, and a text area commits its draft on an Enter of no modifier and clears it after the commit. The page and
+//! drawn tree of its case, an elapsed text gives the label of its case at each frame clock, the elapsed texts tick through one timer,
+//! and a text area commits its draft on an Enter of no modifier and clears it after the commit. The page and
 //! mygo replay the same file. A case of a row of its own (Each, Avatar, Column) resolves against a row that only the renderer gives,
 //! so the drawn replay leaves it to the page and mygo.
 
 use serde_json::{Map, Value, json};
 use soksak_sok::ui_protocol::DEFAULT_UI_CAPS;
 use soksak_workbench_gpuikit::spec_surface::{
-    SpecDrawn, SpecListMeasure, SpecSurface, spec_list_measure, spec_stick_end, spec_suggest_side,
+    SpecClock, SpecDrawn, SpecListMeasure, SpecSurface, spec_elapsed_label, spec_elapsed_label_at,
+    spec_list_measure, spec_stick_end, spec_suggest_side,
 };
 
 fn cases() -> Vec<Value> {
@@ -113,6 +115,40 @@ fn a_text_area_commits_on_enter_of_no_modifier_and_clears_its_draft() {
             .is_none(),
         "an open suggestion list takes the Enter"
     );
+}
+
+#[test]
+fn an_elapsed_text_gives_the_label_of_its_case_at_each_frame_clock() {
+    for each in cases() {
+        let Some(clock) = each.get("clock").and_then(Value::as_array) else {
+            continue;
+        };
+        let tree = surface(&each).tree();
+        let name = each["name"].as_str().unwrap();
+        // A case of an offset reads the local time of that zone, minutes east of UTC; the host reads the zone of the system.
+        let offset = each.get("offset").and_then(Value::as_i64);
+        for tick in clock {
+            let now = tick["now"].as_u64().unwrap();
+            let (text, next) = match offset {
+                Some(minutes) => spec_elapsed_label_at(&tree[0], now, &|_| minutes),
+                None => spec_elapsed_label(&tree[0], now),
+            };
+            assert_eq!(text, tick["label"].as_str().unwrap(), "{name} at {now}");
+            if let Some(want) = tick.get("next") {
+                assert_eq!(next, want.as_u64(), "{name} next at {now}");
+            }
+        }
+    }
+}
+
+#[test]
+fn the_clock_arms_one_timer_at_the_earliest_next_change_and_none_after_it_fired() {
+    let mut clock = SpecClock::default();
+    assert!(clock.wants(7000), "the first change arms the timer");
+    assert!(clock.wants(6500), "an earlier change arms it again");
+    assert!(!clock.wants(7000), "a later change keeps it");
+    clock.fired();
+    assert!(clock.wants(7000), "after it fired, the next change arms it");
 }
 
 /// The suggestion list of a text area opens for a word that starts with @ and filters the rows of its list by the prefix of their name,

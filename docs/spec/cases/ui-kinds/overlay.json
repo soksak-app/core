@@ -1,0 +1,224 @@
+{
+  "description": "The overlay row (docs/spec/host-parity.md#components-from-one-spec, plugin UI kind fixture): a row placed over its holder at an anchor, a top or bottom edge at its start, center or end, inside the holder or beyond its edge, at an inset step from the edge and both sides, with no coordinate. The page places it absolutely in a holder that a rule of no specificity positions, mygo takes it out of the layout with Absolute and PassThrough, and gpuikit places its div absolutely. Each case gives a part of the component spec and, per host, the fragments its writer emits, or the refusal of the reader. A case may give node, the Overlay node of a surface tree that the case draws: a plugin composes the kind Overlay {anchor, over, inset, children}, and the writers draw it as the row of children whose look overlay holds its anchor, over and inset.",
+  "kind": "overlay",
+  "since": "F1987-6.90",
+  "cases": [
+    {
+      "name": "pill.bottom-inside",
+      "part": {
+        "name": "samplePill",
+        "family": "room",
+        "summary": "a sample pill",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "children",
+            "kind": "children"
+          }
+        ],
+        "parts": {
+          "kind": "row",
+          "children": "children"
+        },
+        "look": {
+          "overlay": {
+            "anchor": "bottom",
+            "over": "inside",
+            "inset": "u-2"
+          }
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-pill"
+          }
+        }
+      },
+      "expect": {
+        "page": [
+          ".sample-pill{display:flex;position:absolute;left:var(--u-2);right:var(--u-2);bottom:var(--u-2);justify-content:center;pointer-events:none;z-index:1}",
+          ":where(:has(> .sample-pill)){position:relative}",
+          ".sample-pill > *{pointer-events:auto}"
+        ],
+        "mygo": [
+          ".Absolute().Left(s.step(\"u-2\")).Right(s.step(\"u-2\")).Bottom(s.step(\"u-2\")).Justify(ui.Center).PassThrough()"
+        ],
+        "gpuikit": [
+          ".absolute()",
+          ".bottom(self.look.step(\"u-2\"))",
+          ".justify_center()"
+        ]
+      },
+      "node": {
+        "kind": "Overlay",
+        "anchor": "bottom",
+        "over": "inside",
+        "inset": "u-2",
+        "children": "/children"
+      }
+    },
+    {
+      "name": "list.top-start-outside",
+      "part": {
+        "name": "samplePill",
+        "family": "room",
+        "summary": "a sample pill",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "children",
+            "kind": "children"
+          }
+        ],
+        "parts": {
+          "kind": "row",
+          "children": "children"
+        },
+        "look": {
+          "overlay": {
+            "anchor": "top-start",
+            "over": "outside",
+            "inset": "u-1"
+          }
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-pill"
+          }
+        }
+      },
+      "expect": {
+        "page": [
+          "bottom:100%;padding-bottom:var(--u-1);justify-content:flex-start"
+        ],
+        "mygo": [
+          ".BottomPercent(100).Padding(0, 0, s.step(\"u-1\"), 0).Justify(ui.Start)"
+        ],
+        "gpuikit": [
+          ".bottom(gpui_kit::relative(1.))",
+          ".pb(self.look.step(\"u-1\"))",
+          ".justify_start()"
+        ]
+      },
+      "node": {
+        "kind": "Overlay",
+        "anchor": "top-start",
+        "over": "outside",
+        "inset": "u-1",
+        "children": "/children"
+      }
+    },
+    {
+      "name": "refuses.anchor",
+      "part": {
+        "name": "samplePill",
+        "family": "room",
+        "summary": "a sample pill",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "children",
+            "kind": "children"
+          }
+        ],
+        "parts": {
+          "kind": "row",
+          "children": "children"
+        },
+        "look": {
+          "overlay": {
+            "anchor": "middle",
+            "over": "inside",
+            "inset": "u-2"
+          }
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-pill"
+          }
+        }
+      },
+      "refusal": "the look overlay anchor middle is none of top-start, top, top-end, bottom-start, bottom, bottom-end"
+    },
+    {
+      "name": "refuses.coordinate",
+      "part": {
+        "name": "samplePill",
+        "family": "room",
+        "summary": "a sample pill",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "children",
+            "kind": "children"
+          }
+        ],
+        "parts": {
+          "kind": "row",
+          "children": "children"
+        },
+        "look": {
+          "overlay": {
+            "anchor": "top",
+            "over": "inside",
+            "inset": "u-2",
+            "left": 10
+          }
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-pill"
+          }
+        }
+      },
+      "refusal": "the look overlay has the unknown field left"
+    },
+    {
+      "name": "refuses.pad",
+      "part": {
+        "name": "samplePill",
+        "family": "room",
+        "summary": "a sample pill",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "children",
+            "kind": "children"
+          }
+        ],
+        "parts": {
+          "kind": "row",
+          "children": "children"
+        },
+        "look": {
+          "overlay": {
+            "anchor": "top",
+            "over": "inside",
+            "inset": "u-2"
+          },
+          "padX": "u-2"
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-pill"
+          }
+        }
+      },
+      "refusal": "an overlay row takes no padX"
+    }
+  ]
+}

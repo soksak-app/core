@@ -55,12 +55,14 @@ test("each family of the inventory names the target files of the page, mygo and 
     assert.deepEqual(Object.keys(files), ["page", "css", "mygo", "gpuikit"], family);
     for (const path of Object.values(files)) if (path !== null) assert.ok(existsSync(join(REPOSITORY, path)), `${family}: ${path} does not exist`);
   }
-  // The room is drawn by the clubhouse plugin in its views, so its components go into the plugin kit only: the page files of the family
-  // room, which scripts/generate-view-ui.mjs copies into @soksak/plugin-api, and no file of mygo or gpuikit.
-  assert.deepEqual(generator.FAMILIES.room, { page: "packages/workbench/components-room.js", css: "packages/workbench/room.css", mygo: null, gpuikit: null });
+  // The clubhouse is a bundled plugin, so every workbench draws the room parts from generated native code, and the plugin kit copies the
+  // page files of the family room, which scripts/generate-view-ui.mjs copies into @soksak/plugin-api (F1987-6.82).
+  assert.deepEqual(generator.FAMILIES.room, { page: "packages/workbench/components-room.js", css: "packages/workbench/room.css",
+    mygo: "packages/workbench-mygo/src/components_room.go", gpuikit: "packages/workbench-gpuikit/src/components_room.rs" });
   // The room has the custom elements of the plugin binding, as the controls have.
-  assert.deepEqual(generator.TARGETS.map((target) => target.file("room")), ["packages/workbench/components-room.js", "packages/workbench/room.css", null, null,
-    "packages/plugin-api/ui-elements.js", "packages/plugin-api/ui-elements.d.ts"]);
+  assert.deepEqual(generator.TARGETS.map((target) => target.file("room")), ["packages/workbench/components-room.js", "packages/workbench/room.css",
+    "packages/workbench-mygo/src/components_room.go", "packages/workbench-gpuikit/src/components_room.rs", "packages/plugin-api/ui-elements.js",
+    "packages/plugin-api/ui-elements.d.ts"]);
   assert.equal(generator.FAMILIES.controls.page, "packages/workbench/components-form.js");
   assert.equal(generator.FAMILIES.controls.css, "packages/workbench/settings.css");
   const [bar] = JSON.parse(read("docs/spec/components/status.json")).components;

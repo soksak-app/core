@@ -36,6 +36,7 @@ pub struct GenericText {
     named: Option<(Rc<Binder>, SharedString)>,
     text: SharedString,
     mono: bool,
+    accented: bool,
     textSize: SharedString,
     tone: SharedString,
     textWeight: SharedString,
@@ -46,6 +47,7 @@ impl GenericText {
     pub fn new(
         text: impl Into<SharedString>,
         mono: bool,
+        accented: bool,
         textSize: impl Into<SharedString>,
         tone: impl Into<SharedString>,
         textWeight: impl Into<SharedString>,
@@ -55,6 +57,7 @@ impl GenericText {
             named: None,
             text: text.into(),
             mono,
+            accented,
             textSize: textSize.into(),
             tone: tone.into(),
             textWeight: textWeight.into(),
@@ -96,6 +99,9 @@ impl GenericText {
             .when(&*self.tone == "accent", |text| {
                 text.text_color(self.look.palette.rail)
             })
+            .when(self.accented, |text| {
+                text.text_color(self.look.palette.acc_fg)
+            })
             .child(self.text.clone());
         match self.named {
             Some((binder, name)) => Bound::new(binder, name, text)
@@ -114,6 +120,126 @@ impl RenderOnce for GenericText {
 }
 
 // generated:end genericText
+
+// generated:begin genericDivider by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericDivider is a line across a spec surface with its label centered between two lines: a line of rule, the label in fg3 and a line,
+/// or one line for an empty label.
+#[derive(IntoElement)]
+pub struct GenericDivider {
+    label: SharedString,
+    look: FrameLook,
+}
+
+impl GenericDivider {
+    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            label: label.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for GenericDivider {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        let line = move || div().flex_1().h(p.bw).bg(p.rule);
+        let label = self.label;
+        let text = div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(p.fg3);
+        div()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-3"))
+            .child(line())
+            .when(!label.is_empty(), |row| {
+                row.child(text.child(label)).child(line())
+            })
+    }
+}
+
+// generated:end genericDivider
+
+// generated:begin genericElapsedText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericElapsedText is the time since a start in a spec surface after its prefix, which the host draws from its frame clock; of the form
+/// time, the clock time of the start after its first hour, showing label in the color fg. A named item is the element of its name, whose
+/// text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct GenericElapsedText {
+    named: Option<(Rc<Binder>, SharedString)>,
+    label: SharedString,
+    accented: bool,
+    tone: SharedString,
+    look: FrameLook,
+}
+
+impl GenericElapsedText {
+    pub fn new(
+        label: impl Into<SharedString>,
+        accented: bool,
+        tone: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            named: None,
+            label: label.into(),
+            accented,
+            tone: tone.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl GenericElapsedText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(self.look.step("size-small"))
+            .text_color(self.look.palette.fg)
+            .when(&*self.tone == "muted", |text| {
+                text.text_color(self.look.palette.fg3)
+            })
+            .when(&*self.tone == "warn", |text| {
+                text.text_color(self.look.palette.warn)
+            })
+            .when(&*self.tone == "accent", |text| {
+                text.text_color(self.look.palette.rail)
+            })
+            .when(self.accented, |text| {
+                text.text_color(self.look.palette.acc_fg)
+            })
+            .child(self.label.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.label)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+impl RenderOnce for GenericElapsedText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end genericElapsedText
 
 // generated:begin genericRow by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
@@ -1029,9 +1155,6 @@ impl RenderOnce for GenericTextArea {
             .text_size(declarations().length("set-text"))
             .pr(declarations().length("set-input-pad"))
             .pl(declarations().length("set-input-pad"))
-            .rounded(declarations().length("set-r"))
-            .border(self.look.palette.bw)
-            .border_color(self.look.palette.edge)
             .bg(self.look.palette.bg)
             .border(self.look.palette.bw)
             .border_color(self.look.palette.edge)
@@ -1053,6 +1176,95 @@ impl RenderOnce for GenericTextArea {
 }
 
 // generated:end genericTextArea
+
+// generated:begin genericCard by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericCard is a bordered, padded box of a spec surface that stacks its children: its tone end takes the accent fill, warn a border of
+/// warn, answering a border of the accent and none a dashed border: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct GenericCard {
+    tone: SharedString,
+    color: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl GenericCard {
+    /// new returns a bordered, padded box of a spec surface that stacks its children: its tone end takes the accent fill, warn a border of warn, answering a border of the accent and none a dashed border.
+    pub fn new(
+        tone: impl Into<SharedString>,
+        color: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            tone: tone.into(),
+            color: color.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for GenericCard {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for GenericCard {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .flex()
+            .flex_col()
+            .gap(self.look.step("u-2"))
+            .pt(self.look.step("u-3"))
+            .pr(self.look.step("u-4"))
+            .pb(self.look.step("u-3"))
+            .pl(self.look.step("u-4"))
+            .bg(p.card)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.edge)
+            .rounded(self.look.step("r-2"))
+            .when(&*self.color == "0", |row| {
+                row.bg(p.member_0).border_color(p.rail)
+            })
+            .when(&*self.color == "1", |row| {
+                row.bg(p.member_1).border_color(p.ok)
+            })
+            .when(&*self.color == "2", |row| {
+                row.bg(p.member_2).border_color(p.focus)
+            })
+            .when(&*self.color == "3", |row| {
+                row.bg(p.member_3).border_color(p.fail)
+            })
+            .when(&*self.color == "4", |row| {
+                row.bg(p.member_4).border_color(p.warn)
+            })
+            .when(&*self.color == "5", |row| {
+                row.bg(p.member_5).border_color(p.no)
+            })
+            .when(&*self.tone == "end", |row| {
+                row.bg(p.rail).border_color(p.rail)
+            })
+            .when(&*self.tone == "warn", |row| row.border_color(p.warn))
+            .when(&*self.tone == "answering", |row| row.border_color(p.rail))
+            .when(&*self.tone == "none", |row| row.border_dashed())
+            .children(self.children)
+    }
+}
+
+// generated:end genericCard
 
 // generated:begin genericAvatar by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
@@ -1100,6 +1312,210 @@ impl RenderOnce for GenericAvatar {
 }
 
 // generated:end genericAvatar
+
+// generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericRichTextRun is a run of a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold,
+/// italic, code, a mention or a link: its text, and whether it is bold, italic, code or a mention, or the address it links to.
+#[derive(Clone, Default)]
+pub struct GenericRichTextRun {
+    pub text: SharedString,
+    pub bold: bool,
+    pub italic: bool,
+    pub code: bool,
+    pub mention: bool,
+    pub href: Option<SharedString>,
+}
+
+/// GenericRichTextBlock is a block of a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are
+/// bold, italic, code, a mention or a link: a paragraph (the default), an item of a list or a block of code, of its runs.
+#[derive(Clone, Default)]
+pub struct GenericRichTextBlock {
+    pub block: SharedString,
+    pub runs: Vec<GenericRichTextRun>,
+}
+
+/// generic_rich_text_blocks reads the blocks of a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose
+/// runs are bold, italic, code, a mention or a link from a value of a spec, a list of {block, runs}; a block or a run that is no object is
+/// left out.
+pub fn generic_rich_text_blocks(value: Option<&serde_json::Value>) -> Vec<GenericRichTextBlock> {
+    let text = |value: Option<&serde_json::Value>| {
+        value
+            .and_then(|value| value.as_str())
+            .map(|text| text.to_string())
+    };
+    let flag =
+        |value: Option<&serde_json::Value>| value.and_then(|value| value.as_bool()) == Some(true);
+    let list = value
+        .and_then(|value| value.as_array())
+        .cloned()
+        .unwrap_or_default();
+    list.iter()
+        .filter_map(|each| each.as_object())
+        .map(|fields| GenericRichTextBlock {
+            block: text(fields.get("block")).unwrap_or_default().into(),
+            runs: fields
+                .get("runs")
+                .and_then(|runs| runs.as_array())
+                .map(|runs| {
+                    runs.iter()
+                        .filter_map(|run| run.as_object())
+                        .map(|field| GenericRichTextRun {
+                            text: text(field.get("text")).unwrap_or_default().into(),
+                            bold: flag(field.get("bold")),
+                            italic: flag(field.get("italic")),
+                            code: flag(field.get("code")),
+                            mention: flag(field.get("mention")),
+                            href: text(field.get("href")).map(SharedString::from),
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
+        })
+        .collect()
+}
+
+/// GenericRichText is a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold, italic, code,
+/// a mention or a link: the blocks of blocks, in the colors of onAccent while set.
+#[derive(IntoElement)]
+pub struct GenericRichText {
+    id: SharedString,
+    blocks: Vec<GenericRichTextBlock>,
+    on_accent: bool,
+    look: FrameLook,
+}
+
+impl GenericRichText {
+    pub fn new(
+        id: impl Into<SharedString>,
+        blocks: Vec<GenericRichTextBlock>,
+        on_accent: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            blocks,
+            on_accent,
+            look,
+        }
+    }
+}
+
+impl RenderOnce for GenericRichText {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let ink = if self.on_accent {
+            self.look.palette.acc_fg
+        } else {
+            self.look.palette.fg
+        };
+        let mention = if self.on_accent {
+            self.look.palette.acc_fg
+        } else {
+            self.look.palette.rail
+        };
+        let link = if self.on_accent {
+            self.look.palette.acc_fg
+        } else {
+            self.look.palette.rail
+        };
+        let code = if self.on_accent {
+            self.look.alpha(self.look.palette.acc_fg, "alpha-2")
+        } else {
+            self.look.palette.bg4
+        };
+        let size = self.look.text("text-small-at-base");
+        let gap = self.look.step("u-2");
+        let strong = self.look.weight("weight-strong");
+        let heavy = self.look.weight("weight-strong");
+        let mono = FontStack::declared(declarations().token("ui-mono-font"));
+        let id = self.id.clone();
+        let boxes = self
+            .blocks
+            .into_iter()
+            .enumerate()
+            .map(|(at, block)| {
+                if block.block.as_ref() == "code" {
+                    let text: String = block.runs.iter().map(|run| run.text.as_ref()).collect();
+                    return div()
+                        .min_w_0()
+                        .p(self.look.step("u-2"))
+                        .rounded(self.look.step("r-1"))
+                        .bg(code)
+                        .stack_font(&mono)
+                        .child(text)
+                        .into_any_element();
+                }
+                let mut text = String::new();
+                let mut highlights = Vec::new();
+                let mut links = Vec::new();
+                for run in &block.runs {
+                    let range = text.len()..text.len() + run.text.len();
+                    text.push_str(&run.text);
+                    let mut style = gpui_kit::HighlightStyle::default();
+                    if run.bold {
+                        style.font_weight = Some(strong);
+                    }
+                    if run.italic {
+                        style.font_style = Some(gpui_kit::FontStyle::Italic);
+                    }
+                    if run.code {
+                        style.background_color = Some(code.into());
+                    }
+                    if run.mention {
+                        style.color = Some(mention.into());
+                        style.font_weight = Some(heavy);
+                    }
+                    if let Some(href) = run.href.as_ref().filter(|href| {
+                        ["https://", "http://", "mailto:"]
+                            .iter()
+                            .any(|scheme| href.len() > scheme.len() && href.starts_with(scheme))
+                    }) {
+                        style.color = Some(link.into());
+                        style.underline = Some(gpui_kit::UnderlineStyle {
+                            thickness: gpui_kit::px(1.),
+                            ..Default::default()
+                        });
+                        links.push((range.clone(), href.clone()));
+                    }
+                    highlights.push((range, style));
+                }
+                let ranges = links
+                    .iter()
+                    .map(|(range, _)| range.clone())
+                    .collect::<Vec<_>>();
+                let styled = gpui_kit::StyledText::new(text).with_highlights(highlights);
+                let paragraph = gpui_kit::InteractiveText::new(
+                    ElementId::Name(format!("{id}-{at}").into()),
+                    styled,
+                )
+                .on_click(ranges, move |index, _, cx| {
+                    cx.open_url(&links[index].1);
+                });
+                if block.block.as_ref() == "item" {
+                    div()
+                        .flex()
+                        .min_w_0()
+                        .gap(gap)
+                        .child(div().flex_none().child("•"))
+                        .child(div().flex_1().min_w_0().child(paragraph))
+                        .into_any_element()
+                } else {
+                    div().min_w_0().child(paragraph).into_any_element()
+                }
+            })
+            .collect::<Vec<_>>();
+        div()
+            .flex()
+            .flex_col()
+            .min_w_0()
+            .gap(gap)
+            .text_size(size)
+            .text_color(ink)
+            .children(boxes)
+    }
+}
+
+// generated:end genericRichText
 
 // generated:begin genericList by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 

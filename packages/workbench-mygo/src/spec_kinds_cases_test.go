@@ -10,7 +10,8 @@ import (
 )
 
 // The mygo replay of the shared cases of the generic kinds (docs/spec/cases/spec-kinds.json): the surface resolves each spec to the drawn
-// tree of its case, and a text area commits its draft on an Enter of no modifier and clears it after the commit. The page and gpuikit
+// tree of its case, an elapsed text gives the label of its case at each frame clock, the elapsed texts of a window tick through one
+// timer, and a text area commits its draft on an Enter of no modifier and clears it after the commit. The page and gpuikit
 // replay the same file.
 
 type specKindCase struct {
@@ -40,6 +41,13 @@ type specKindCase struct {
 			Caret int    `json:"caret"`
 		} `json:"answer"`
 	} `json:"input"`
+	// Offset is the zone of the local time of a clock case, minutes east of UTC; the host reads the zone of the system.
+	Offset *int64 `json:"offset"`
+	Clock  []struct {
+		Now   int64           `json:"now"`
+		Label string          `json:"label"`
+		Next  json.RawMessage `json:"next"`
+	} `json:"clock"`
 	Place []struct {
 		Caret struct {
 			Top    float32 `json:"top"`
@@ -204,6 +212,89 @@ func TestSpecKindTextAreaCommit(t *testing.T) {
 		if got := *surface.DraftOf(spec.Expose, ""); got != "hello" {
 			t.Fatalf("the bound draft %q, want hello", got)
 		}
+	}
+}
+
+func TestSpecKindElapsedTextLabelAtEachClock(t *testing.T) {
+	for _, each := range specKindCases(t) {
+		if each.Clock == nil {
+			continue
+		}
+		surface := specKindSurface(t, each)
+		nodes := 0
+		drawn := surface.resolve(surface.spec, each.Row, "", "0", "", &nodes)
+		for _, tick := range each.Clock {
+			text, next := specElapsedLabel(drawn[0], tick.Now)
+			if each.Offset != nil {
+				offset := *each.Offset
+				text, next = specElapsedLabelAt(drawn[0], tick.Now, func(int64) int64 { return offset })
+			}
+			if text != tick.Label {
+				t.Fatalf("%s at %d: %q, want %q", each.Name, tick.Now, text, tick.Label)
+			}
+			// A next of null is no change of the label, 0.
+			if tick.Next != nil {
+				var want int64
+				if err := json.Unmarshal(tick.Next, &want); err != nil && string(tick.Next) != "null" {
+					t.Fatalf("%s next: %v", each.Name, err)
+				}
+				if next != want {
+					t.Fatalf("%s next at %d: %d, want %d", each.Name, tick.Now, next, want)
+				}
+			}
+		}
+	}
+}
+
+// The elapsed texts of a window tick through one timer of its spec host: it is armed at the earliest next change of a drawn label, a later
+// one keeps it, and a frame that drew no elapsed text of a start stops it.
+func TestSpecTickerArmsOneTimerAndStopsWithoutElapsedTexts(t *testing.T) {
+	type armed struct {
+		ms   int64
+		run  func()
+		live bool
+	}
+	var timers []*armed
+	fired := 0
+	ticker := &specTicker{
+		after: func(ms int64, run func()) func() {
+			timer := &armed{ms: ms, run: run, live: true}
+			timers = append(timers, timer)
+			return func() { timer.live = false }
+		},
+		fire: func() { fired++ },
+	}
+	live := func() []*armed {
+		var out []*armed
+		for _, timer := range timers {
+			if timer.live {
+				out = append(out, timer)
+			}
+		}
+		return out
+	}
+	ticker.frame()
+	ticker.want(7000, 6200)
+	ticker.want(6500, 6200)
+	ticker.want(7000, 6200)
+	if got := live(); len(got) != 1 || got[0].ms != 300 {
+		t.Fatalf("live timers %d, want one of 300 ms", len(got))
+	}
+	got := live()[0]
+	got.live = false
+	got.run()
+	if fired != 1 {
+		t.Fatalf("fired %d, want 1", fired)
+	}
+	ticker.frame()
+	ticker.want(7000, 6500)
+	if got := live(); len(got) != 1 || got[0].ms != 500 {
+		t.Fatalf("live timers after the fire %d, want one of 500 ms", len(live()))
+	}
+	ticker.frame()
+	ticker.frame()
+	if len(live()) != 0 {
+		t.Fatal("a frame of no elapsed text keeps the timer")
 	}
 }
 
