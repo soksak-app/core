@@ -429,6 +429,15 @@ func (s *Shell) cardOverlayRow(c *ui.Context, children func()) {
 
 // generated:end cardOverlayRow
 
+// generated:begin planeRail by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// planeRail paints the rail outline that joins the focused card with its window sidebars with p: the path of its caller in a line of the
+// theme border width in the color rail.
+func (s *Shell) planeRail(p *ui.Painter, path *ui.Path) {
+	p.StrokePath(path, s.palette.BorderWidth, s.palette.Rail)
+}
+
+// generated:end planeRail
 // generated:begin planeFocusMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // planeFocusMark paints the focus mark at the four corners of the focused card body around rect with p: at each corner an arm along the top

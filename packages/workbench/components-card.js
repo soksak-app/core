@@ -310,6 +310,18 @@ export function cardOverlayRowElement(root) {
 }
 // generated:end cardOverlayRow
 
+// generated:begin planeRail by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Creates the rail outline that joins the focused card with its window sidebars in the document doc: an svg over the plane with one path,
+ * whose d its caller sets.
+ */
+export function planeRailElement(doc) {
+  const el = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+  el.setAttribute("class", "rail");
+  el.append(doc.createElementNS("http://www.w3.org/2000/svg", "path"));
+  return el;
+}
+// generated:end planeRail
 // generated:begin planeFocusMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /**
  * Sets the class of root to the focus mark at the four corners of the focused card body, and returns root; its caller places root over the

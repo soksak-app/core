@@ -508,6 +508,28 @@
       }
     },
     {
+      "name": "planeRail",
+      "family": "card",
+      "summary": "the rail outline that joins the focused card with its window sidebars",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "outline"
+      },
+      "look": {
+        "color": "rail",
+        "layer": "rail-z"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "rail"
+        }
+      }
+    },
+    {
       "name": "planeFocusMark",
       "family": "card",
       "summary": "the focus mark at the four corners of the focused card body",

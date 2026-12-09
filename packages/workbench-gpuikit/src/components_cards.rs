@@ -2384,6 +2384,54 @@ impl RenderOnce for CardOverlayRow {
 
 // generated:end cardOverlayRow
 
+// generated:begin planeRail by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// PlaneRail is the rail outline that joins the focused card with its window sidebars: a canvas over its parent that strokes the path of
+/// its caller in a line of the theme border width in the color rail.
+#[derive(IntoElement)]
+pub struct PlaneRail {
+    build: Box<dyn Fn(&mut gpui_kit::PathBuilder, Point<Pixels>)>,
+    look: FrameLook,
+}
+
+impl PlaneRail {
+    /// new returns the rail outline that joins the focused card with its window sidebars, whose path build adds its steps to from the
+    /// origin of its canvas in the window.
+    pub fn new(
+        build: impl Fn(&mut gpui_kit::PathBuilder, Point<Pixels>) + 'static,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            build: Box::new(build),
+            look,
+        }
+    }
+}
+
+impl RenderOnce for PlaneRail {
+    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+        let width = self.look.palette.bw;
+        let color = self.look.palette.rail;
+        let build = self.build;
+        gpui_kit::canvas(
+            |_, _, _| {},
+            move |bounds: Bounds<Pixels>, (), window, _| {
+                let mut path = gpui_kit::PathBuilder::stroke(width);
+                build(&mut path, bounds.origin);
+                // A path of no step builds none, and the outline draws nothing.
+                if let Ok(path) = path.build() {
+                    window.paint_path(path, color);
+                }
+            },
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+    }
+}
+
+// generated:end planeRail
 // generated:begin planeFocusMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 /// PlaneFocusMark is the focus mark at the four corners of the focused card body: at each corner of its rectangle an arm along the top or

@@ -2022,7 +2022,7 @@ test("an outline strokes the path of its caller in a line of the theme border wi
   assert.match(page, /\.sample-rail path\{fill:none;stroke:var\(--rail\);stroke-width:var\(--bw\)/);
   assert.match(writerOf("mygo")(rail), /p\.StrokePath\(path, s\.palette\.BorderWidth, s\.palette\.Rail\)/);
   const rust = rustTokens(writerOf("gpuikit")(rail));
-  assert.match(rust, /PathBuilder::stroke\(width\);build\(&mutpath\);/);
+  assert.match(rust, /PathBuilder::stroke\(width\);build\(&mutpath,bounds\.origin\);/);
   assert.match(rust, /window\.paint_path\(path,color\)/);
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, layer: "bw" } }] }, DECLARATION), /the look layer bw is no chrome z-index/);
 });

@@ -500,11 +500,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 :root[data-full-rule=none] .sp-rule[data-virtual=true]{display:none}
 .sp-divider{z-index:4}
 
-/* The rail outline is drawn only inside the passage. A fill that covers the inside of a card would be hidden by the native surface
-   in the application, so it is not drawn here either. */
-.rail{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:visible}
-.rail path{fill:none;stroke:var(--rail);stroke-width:var(--bw);
-  stroke-linejoin:round;vector-effect:non-scaling-stroke}
 
 /* Surface
    Simulated native surface. The compositor places it at the applied frame. The card clips it,
@@ -1116,6 +1111,10 @@ textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 
 /* generated:begin cardOverlayRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .chrome__overlays{display:flex;align-items:center;gap:var(--card-acts-gap);flex:0 0 auto;margin-inline-start:auto}
 /* generated:end cardOverlayRow */
+/* generated:begin planeRail by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.rail{position:absolute;inset:0;z-index:var(--rail-z);pointer-events:none;overflow:visible}
+.rail path{fill:none;stroke:var(--rail);stroke-width:var(--bw);stroke-linejoin:round;vector-effect:non-scaling-stroke}
+/* generated:end planeRail */
 /* generated:begin planeFocusMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .focus-mark{position:absolute;z-index:80;pointer-events:none;background-image:linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus)),linear-gradient(var(--focus),var(--focus));background-size:var(--focus-mark-len) var(--focus-mark-t),var(--focus-mark-t) var(--focus-mark-len),var(--focus-mark-len) var(--focus-mark-t),var(--focus-mark-t) var(--focus-mark-len),var(--focus-mark-len) var(--focus-mark-t),var(--focus-mark-t) var(--focus-mark-len),var(--focus-mark-len) var(--focus-mark-t),var(--focus-mark-t) var(--focus-mark-len);background-position:left top,left top,right top,right top,left bottom,left bottom,right bottom,right bottom;background-repeat:no-repeat}
 /* generated:end planeFocusMark */

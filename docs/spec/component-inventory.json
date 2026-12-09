@@ -3269,7 +3269,7 @@
       "name": "planeRail",
       "family": "card",
       "summary": "the rail outline that joins the focused card with its window sidebars",
-      "spec": null,
+      "spec": "planeRail",
       "design": [],
       "page": [
         {
@@ -3281,21 +3281,22 @@
           "symbol": ".rail path"
         },
         {
-          "file": "packages/workbench/plane.js",
-          "symbol": "drawRail"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "planeRailElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_plane.go",
-          "symbol": "drawRail"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_plane.go",
-          "symbol": "outlinePath"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "planeRail"
         }
       ],
-      "gpuikit": []
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "PlaneRail"
+        }
+      ]
     },
     {
       "name": "planeFocusMark",
