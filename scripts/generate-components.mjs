@@ -368,7 +368,16 @@ const ROW_LOOK_KEYS = Object.freeze(["span", "branch", "margin", "height", "padX
 const OVERLAY_KEYS = Object.freeze(["anchor", "over", "inset"]);
 const OVERLAY_ANCHORS = Object.freeze(["top-start", "top", "top-end", "bottom-start", "bottom", "bottom-end"]);
 // The fields of the look of a breakpoint of a row: below its container width, the row stacks its items or changes its gap (F1987-6.88).
-const BREAKPOINT_LOOK_KEYS = Object.freeze(["direction", "gap"]);
+const BREAKPOINT_LOOK_KEYS = Object.freeze(["direction", "gap", "align", "justify", "padding", "minHeight", "items"]);
+// The fields of the look of a nested row below a breakpoint (F1987-31.09): its growth or fixed size, its width and its bounds, and the
+// justification of its items, as a narrow row of the settings gives its label a share of the row and its control the rest.
+const BREAKPOINT_ITEM_KEYS = Object.freeze(["grow", "fixed", "width", "maxWidth", "minHeight", "justify"]);
+// The justifications of a row and of a nested row in each host.
+const JUSTIFIES = Object.freeze({ start: { page: "flex-start", mygo: "ui.Start", gpuikit: "justify_start" }, center: { page: "center", mygo: "ui.Center", gpuikit: "justify_center" },
+  end: { page: "flex-end", mygo: "ui.End", gpuikit: "justify_end" } });
+// The alignments of the items of a row below a breakpoint in each host; stretch lays a stacked item across the row.
+const BREAKPOINT_ALIGNS = Object.freeze({ start: { page: "flex-start", mygo: "ui.Start", gpuikit: "items_start" }, center: { page: "center", mygo: "ui.Center", gpuikit: "items_center" },
+  end: { page: "flex-end", mygo: "ui.End", gpuikit: "items_end" }, stretch: { page: "stretch", mygo: "ui.Stretch", gpuikit: "items_stretch" } });
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The fields of a look that a modifier of a row draws (docs/spec/spec-renderer.md#generic-kinds): the alignment of its items, its growth
 // to the room that its siblings leave, and the scroll of its items on the y axis, as a Column of a spec surface takes them from its props;
@@ -1600,6 +1609,7 @@ export function readSpec(spec, declaration) {
           if (nested.direction !== undefined && nested.direction !== "column") refuse(name, `${where} look direction ${nested.direction} is not column`);
           if (nested.gap !== undefined && !(steps.has(nested.gap) && nested.gap.startsWith("u-")) && !Object.hasOwn(chrome, nested.gap)) refuse(name, `${where} look gap ${nested.gap} is no step u- of the scale and no chrome metric`);
           if (nested.align !== undefined && !["start", "center", "end"].includes(nested.align)) refuse(name, `${where} look align ${nested.align} is not start, center or end`);
+          if (nested.justify !== undefined && JUSTIFIES[nested.justify] === undefined) refuse(name, `${where} look justify ${nested.justify} is not start, center or end`);
           for (const key of ["wrap", "grow", "fixed"]) if (nested[key] !== undefined && nested[key] !== true) refuse(name, `${where} look ${key} is not true`);
           // A nested row shrinks below its content in width, height or both, as a row of a component does (F1987-27).
           if (nested.shrink !== undefined && !["width", "height", "both"].includes(nested.shrink)) refuse(name, `${where} look shrink ${nested.shrink} is not width, height or both`);
@@ -1893,7 +1903,6 @@ export function readSpec(spec, declaration) {
       // tracks of columns take no breakpoint.
       if (value.breakpoints !== undefined) {
         if (kind !== "row") refuse(name, "the look breakpoints needs a row part");
-        if (component.element === null) refuse(name, "a row of breakpoints needs an element name, which keys its measured width");
         if (value.columns !== undefined) refuse(name, "a row of columns has no breakpoints");
         // A row that shrinks to fit has the width of its items, which a breakpoint changes, so it would ask its own width; the holder
         // that shrinks to fit has no width for the query of the page either (F1987-6.89).
@@ -1912,6 +1921,29 @@ export function readSpec(spec, declaration) {
           if (Object.keys(breakpoint.look ?? {}).length === 0) refuse(name, `${where} draws nothing`);
           if (breakpoint.look.direction !== undefined && breakpoint.look.direction !== "column") refuse(name, `${where} direction ${breakpoint.look.direction} is not column`);
           if (breakpoint.look.gap !== undefined) metric(name, "gap", breakpoint.look.gap, where);
+          // A breakpoint may align and justify the items of the row, change its padding and its least height, and change the look of a
+          // nested row of its key (F1987-31.09).
+          const lengthOf = (value, what) => {
+            if (typeof value !== "string" || !(value === "u-0" || steps.has(value) || Object.hasOwn(chrome, value))) refuse(name, `${where} ${what} ${value} is no step of the scale and no chrome metric`);
+          };
+          if (breakpoint.look.align !== undefined && BREAKPOINT_ALIGNS[breakpoint.look.align] === undefined) refuse(name, `${where} align ${breakpoint.look.align} is not start, center, end or stretch`);
+          if (breakpoint.look.justify !== undefined && JUSTIFIES[breakpoint.look.justify] === undefined) refuse(name, `${where} justify ${breakpoint.look.justify} is not start, center or end`);
+          if (breakpoint.look.padding !== undefined) {
+            if (!Array.isArray(breakpoint.look.padding) || breakpoint.look.padding.length < 1 || breakpoint.look.padding.length > 4) refuse(name, `${where} padding holds one to four sides`);
+            for (const side of breakpoint.look.padding) lengthOf(side, "padding");
+          }
+          if (breakpoint.look.minHeight !== undefined) lengthOf(breakpoint.look.minHeight, "minHeight");
+          for (const [key, item] of Object.entries(breakpoint.look.items ?? {})) {
+            const nestedRow = eachChild(rowChildren(component) ?? []).find((child) => child.kind === "row" && child.key === key);
+            if (nestedRow === undefined) refuse(name, `${where} item ${key} is no nested row`);
+            onlyKeys(name, `${where} item ${key}`, item, BREAKPOINT_ITEM_KEYS);
+            for (const flag of ["grow", "fixed"]) if (item[flag] !== undefined && item[flag] !== true) refuse(name, `${where} item ${key} ${flag} is not true`);
+            if (item.grow === true && item.fixed === true) refuse(name, `${where} item ${key} both grows and is fixed`);
+            if (item.width !== undefined && item.width !== "fill") lengthOf(item.width, `item ${key} width`);
+            if (item.maxWidth !== undefined && item.maxWidth !== "none") lengthOf(item.maxWidth, `item ${key} maxWidth`);
+            if (item.minHeight !== undefined) lengthOf(item.minHeight, `item ${key} minHeight`);
+            if (item.justify !== undefined && JUSTIFIES[item.justify] === undefined) refuse(name, `${where} item ${key} justify ${item.justify} is not start, center or end`);
+          }
         }
       }
       // An overlay row lies over its holder at an anchor, out of the flow of its holder, and lays its items at the start, the center or
@@ -3028,11 +3060,94 @@ const specSlotless = (component, name) => rowChildren(component) !== undefined &
 /** Every child of a list at every depth: each nested row is followed by its own children. */
 const eachChild = (list) => (list ?? []).flatMap((child) => [child, ...(child.kind === "row" ? eachChild(child.children) : [])]);
 
+/**
+ * The looks of the ranges of the breakpoints of a row, narrowest first, each the look of its breakpoint over those of the wider ones, as
+ * the page cascades them (F1987-31.09): mygo and gpuikit draw the one range that the width is in, so a narrower range states every field
+ * that a wider one changed. An item that grows drops the fixed size of a wider range and an item that is fixed drops its growth; a
+ * maxWidth none drops the bound of a wider range.
+ */
+function breakpointRanges(look) {
+  const ranges = [];
+  let merged = {};
+  for (const breakpoint of look.breakpoints ?? []) {
+    const items = { ...(merged.items ?? {}) };
+    for (const [key, item] of Object.entries(breakpoint.look.items ?? {})) {
+      const over = { ...(items[key] ?? {}) };
+      if (item.grow === true) delete over.fixed;
+      if (item.fixed === true) delete over.grow;
+      items[key] = { ...over, ...item };
+      if (items[key].maxWidth === "none") delete items[key].maxWidth;
+    }
+    merged = { ...merged, ...breakpoint.look, ...(Object.keys(items).length > 0 ? { items } : {}) };
+    ranges.push({ below: breakpoint.below, look: merged });
+  }
+  return ranges.reverse();
+}
+
+/** Whether a chrome metric is a share of its holder, such as set-row-label-max 45%. */
+const shareMetric = (name) => /%$/.test(CHROME_METRICS[name] ?? "");
+
+/** The CSS declarations of the look of a breakpoint or of an item below it on the page (F1987-31.09). */
+function pageBreakpointDeclarations(look) {
+  const length = (value) => (value === "u-0" ? "0" : `var(--${value})`);
+  return [...(look.direction === "column" ? ["flex-direction:column"] : []),
+    ...(look.align === undefined ? [] : [`align-items:${BREAKPOINT_ALIGNS[look.align].page}`]),
+    ...(look.justify === undefined ? [] : [`justify-content:${JUSTIFIES[look.justify].page}`]),
+    ...(look.gap === undefined ? [] : [`gap:${pageLength(look.gap)}`]),
+    ...(look.padding === undefined ? [] : [`padding:${look.padding.map(length).join(" ")}`]),
+    ...(look.grow === true ? ["flex:1 1 0", "min-width:0"] : []), ...(look.fixed === true ? ["flex:0 0 auto"] : []),
+    ...(look.width === undefined ? [] : [`width:${look.width === "fill" ? "var(--fill)" : length(look.width)}`]),
+    ...(look.maxWidth === undefined ? [] : [`max-width:${look.maxWidth === "none" ? "none" : length(look.maxWidth)}`]),
+    ...(look.minHeight === undefined ? [] : [`min-height:${length(look.minHeight)}`])];
+}
+
+/** The mygo calls of the look of a range of breakpoints or of an item in it (F1987-31.09). */
+function goBreakpointCalls(look, frame = false) {
+  const length = (value) => (value === "u-0" ? "0" : goLength(value, frame));
+  return [...(look.direction === "column" ? [".Column()"] : []),
+    ...(look.align === undefined ? [] : [`.AlignItems(${BREAKPOINT_ALIGNS[look.align].mygo})`]),
+    ...(look.justify === undefined ? [] : [`.Justify(${JUSTIFIES[look.justify].mygo})`]),
+    ...(look.gap === undefined ? [] : [`.Gap(${length(look.gap)})`]),
+    ...(look.padding === undefined ? [] : [`.Padding(${paddingSides(look.padding).map(length).join(", ")})`]),
+    ...(look.grow === true ? [".Grow(1).Basis(0).MinWidth(0)"] : []), ...(look.fixed === true ? [".Grow(0).Shrink(0)"] : []),
+    ...(look.width === undefined ? [] : [look.width === "fill" ? ".FillWidth()" : `.Width(${length(look.width)})`]),
+    ...(look.maxWidth === undefined ? [] : [shareMetric(look.maxWidth) ? `.MaxWidthPercent(float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.maxWidth)}, "%")))`
+      : `.MaxWidth(${length(look.maxWidth)})`]),
+    ...(look.minHeight === undefined ? [] : [`.MinHeight(${length(look.minHeight)})`])];
+}
+
+/** The gpuikit calls of the look of a range of breakpoints or of an item in it, one call each (F1987-31.09). */
+function rustBreakpointCalls(look, rowLength) {
+  const length = (value) => (value === "u-0" ? "gpui_kit::px(0.)" : rowLength(value));
+  const sides = look.padding === undefined ? [] : paddingSides(look.padding).map((side, at) => `${["pt", "pr", "pb", "pl"][at]}(${length(side)})`);
+  return [...(look.direction === "column" ? ["flex_col()"] : []),
+    ...(look.align === undefined ? [] : [`${BREAKPOINT_ALIGNS[look.align].gpuikit}()`]),
+    ...(look.justify === undefined ? [] : [`${JUSTIFIES[look.justify].gpuikit}()`]),
+    ...(look.gap === undefined ? [] : [`gap(${length(look.gap)})`]), ...sides,
+    ...(look.grow === true ? ["flex_grow(1.)", "flex_shrink(1.)", "flex_basis(gpui_kit::px(0.))", "min_w_0()"] : []), ...(look.fixed === true ? ["flex_none()"] : []),
+    ...(look.width === undefined ? [] : [look.width === "fill" ? "w_full()" : `w(${length(look.width)})`]),
+    ...(look.maxWidth === undefined ? [] : [shareMetric(look.maxWidth) ? `max_w(gpui_kit::relative(declarations().share(${JSON.stringify(look.maxWidth)})))`
+      : `max_w(${length(look.maxWidth)})`]),
+    ...(look.minHeight === undefined ? [] : [`min_h(${length(look.minHeight)})`])];
+}
+
+/** The gpuikit calls that draw each range of the breakpoints of look on a row, or on its nested row of key: below holds the count of
+ * the breakpoints that the width is below, so the range of the narrowest of n breakpoints is below == n (F1987-31.09). */
+function rustBreakpointWhens(look, rowLength, key = null) {
+  const ranges = breakpointRanges(look);
+  const count = ranges.length;
+  return ranges.flatMap((range, at) => {
+    const own = key === null ? { ...range.look, items: undefined } : range.look.items?.[key];
+    if (own === undefined) return [];
+    return rustBreakpointCalls(own, rowLength).map((call) => `.when(below == ${count - at}, |row| row.${call})`);
+  });
+}
+
 /** Every nested part of a button or a row at every depth. */
 const partChildren = (component) => eachChild(childrenOf(component) ?? rowChildren(component));
 
 // The look of a nested row: the fields that every host draws alike (F1987-18.00); its roles and their names.
-export const NESTED_ROW_LOOK_KEYS = Object.freeze(["direction", "gap", "align", "wrap", "grow", "fixed", "margin", ...STRUCTURE_KEYS]);
+export const NESTED_ROW_LOOK_KEYS = Object.freeze(["direction", "gap", "align", "justify", "wrap", "grow", "fixed", "margin", ...STRUCTURE_KEYS]);
 const NESTED_ROW_ROLES = Object.freeze(["group", "list", "listitem", "status"]);
 
 // The look of a button of children: the row of its children, its radius and the color that a child without one takes.
@@ -6730,10 +6845,13 @@ function pagePartRules(component) {
       ...(state.look.border === undefined ? [] : [`border:var(--bw) solid ${cssColor(state.look.border)}`])].join(";")}}`);
     // The row fills its holder, so the holder is the container whose width each breakpoint asks; a container query takes no custom
     // property, and a width of the scale does not follow the text size, so it is the width of the declaration (F1987-6.88).
+    // A breakpoint may change a nested row of its key too, by the class of that row (F1987-31.09).
     const breakpoints = look.breakpoints === undefined ? [] : [`:has(> ${selector}){container-type:inline-size}`,
-      ...look.breakpoints.map((breakpoint) => `@container (width < ${BREAKPOINT_WIDTHS[breakpoint.below]}px){${selector}{${[
-        ...(breakpoint.look.direction === "column" ? ["flex-direction:column"] : []),
-        ...(breakpoint.look.gap === undefined ? [] : [`gap:${pageLength(breakpoint.look.gap)}`])].join(";")}}}`)];
+      ...look.breakpoints.map((breakpoint) => {
+        const own = pageBreakpointDeclarations({ ...breakpoint.look, items: undefined });
+        const items = Object.entries(breakpoint.look.items ?? {}).map(([key, item]) => `.${childClass(component, { key })}{${pageBreakpointDeclarations(item).join(";")}}`);
+        return `@container (width < ${BREAKPOINT_WIDTHS[breakpoint.below]}px){${own.length === 0 ? "" : `${selector}{${own.join(";")}}`}${items.join("")}}`;
+      })];
     // A flag modifier of a bound bounds the row while its class marks it; a carried frame scales the bounds and keeps the window: the
     // smaller of a length and the window less a margin scales the length and the margin here, which carryFrame leaves as it is (F1987-8.67).
     const carried = component.targets.page.frame === "carried";
@@ -6823,6 +6941,7 @@ function pageChildRules(component, list, selector, row) {
       const look = child.look ?? {};
       const out = ["display:flex", ...(look.direction === "column" ? ["flex-direction:column"] : []), ...pageStructure(look),
         ...(look.align === undefined ? [] : [`align-items:${{ start: "flex-start", center: "center", end: "flex-end" }[look.align]}`]),
+        ...(look.justify === undefined ? [] : [`justify-content:${JUSTIFIES[look.justify].page}`]),
         ...(look.gap === undefined ? [] : [`gap:${pageLength(look.gap)}`]), ...(look.fixed === true ? ["flex:0 0 auto"] : []),
         ...(look.grow === true ? ["flex:1 1 0", "min-width:0", "min-height:0"] : []), ...(look.wrap === true ? ["flex-wrap:wrap"] : [])];
       rules.push(`.${childClass(component, child)}{${out.join(";")}}`, ...pageChildRules(component, child.children, `.${childClass(component, child)}`, true));
@@ -7868,10 +7987,12 @@ function goRow(component) {
   }
   // Below each breakpoint the row stacks its items or changes its gap before it adds them; the width is the box of the row in the
   // previous frame, which is empty in the first frame, so a row draws wide until it has a width (F1987-6.88).
+  // The row draws the one range of its breakpoints that the width is in, narrowest first, each with the fields of the wider ones
+  // (F1987-31.09); a range that changes only nested rows draws them in the nested rows.
   if (breakpoints.length > 0) chain += "\n\twidth := row.LayoutBounds().W";
-  for (const breakpoint of breakpoints) {
-    const calls = [...(breakpoint.look.direction === "column" ? [".Column()"] : []), ...(breakpoint.look.gap === undefined ? [] : [`.Gap(${length(breakpoint.look.gap)})`])];
-    chain += `\n\tif width > 0 && width < s.step(${JSON.stringify(breakpoint.below)}) {\n\t\trow${calls.join("")}\n\t}`;
+  const ranges = breakpointRanges(look).map((range) => ({ ...range, calls: goBreakpointCalls({ ...range.look, items: undefined }, look.frame === true) }));
+  if (ranges.some((range) => range.calls.length > 0)) {
+    chain += `\n\t${ranges.map((range) => `if width > 0 && width < s.step(${JSON.stringify(range.below)}) {${range.calls.length === 0 ? "" : `\n\t\trow${range.calls.join("")}`}\n\t}`).join(" else ")}`;
   }
   // The box of the drawn frame tells whether the width crossed a breakpoint since the frame that the build read; a crossing asks the
   // context for one more frame, which builds the row on its new side, and a width on the same side asks nothing, so no frame follows
@@ -7966,12 +8087,28 @@ function goChildLines(component, child, indent, context) {
   }
   if (child.kind === "slot") return [`${indent}${child.children}()`];
   if (child.kind === "row") {
-    const look = child.look ?? {};
     const role = child.role === undefined ? "" : `.Role(ui.Role${{ group: "Group", list: "List", listitem: "ListItem", status: "Status" }[child.role]}).Label(${child.label ?? JSON.stringify(child.name)})`;
-    const head = `${indent}ui.${look.direction === "column" ? "Column" : "Row"}(${goChildAt(child, item)})${goStructure(look, framed)}${look.fixed === true ? ".Shrink(0)" : ""}`
+    // The chain of the nested row of a look, without its children.
+    const chainOf = (look) => `ui.${look.direction === "column" ? "Column" : "Row"}(${goChildAt(child, item)})${goStructure(look, framed)}${look.fixed === true ? ".Shrink(0)" : ""}`
       + `${look.grow === true ? ".Grow(1).Basis(0).MinWidth(0).MinHeight(0)" : ""}${look.align === undefined ? "" : `.AlignItems(ui.${{ start: "Start", center: "Center", end: "End" }[look.align]})`}`
-      + `${look.wrap === true ? ".Wrap().AlignContent(ui.Stretch)" : ""}${look.gap === undefined ? "" : `.Gap(${length(look.gap)})`}${role}.Children(func() {`;
-    return [head, ...child.children.flatMap((each) => goChildLines(component, each, `${indent}\t`, context)), `${indent}})`];
+      + `${look.wrap === true ? ".Wrap().AlignContent(ui.Stretch)" : ""}${look.justify === undefined ? "" : `.Justify(${JUSTIFIES[look.justify].mygo})`}`
+      + `${look.gap === undefined ? "" : `.Gap(${length(look.gap)})`}${role}`;
+    const base = child.look ?? {};
+    const inner = child.children.flatMap((each) => goChildLines(component, each, `${indent}\t`, context));
+    // A nested row that a breakpoint of its row changes is made in the look of the range that the width of the row is in, its own look
+    // under the look of the range: an item that is fixed takes no growth, and a width replaces its width (F1987-31.09).
+    const ranges = breakpointRanges(component.look ?? {});
+    if (!ranges.some((range) => range.look.items?.[child.key] !== undefined)) return [`${indent}${chainOf(base)}.Children(func() {`, ...inner, `${indent}})`];
+    const local = `${child.key}Row`;
+    const made = (item) => {
+      if (item === undefined) return chainOf(base);
+      const look = { ...base, ...(item.width === undefined ? {} : { width: item.width }), ...(item.justify === undefined ? {} : { justify: item.justify }) };
+      if (item.fixed === true) { delete look.grow; look.fixed = true; }
+      if (item.grow === true) { delete look.fixed; look.grow = true; }
+      return `${chainOf(look)}${goBreakpointCalls({ maxWidth: item.maxWidth, minHeight: item.minHeight }, framed).join("")}`;
+    };
+    const branches = ranges.map((range) => `if width > 0 && width < s.step(${JSON.stringify(range.below)}) {\n${indent}\t${local} = ${made(range.look.items?.[child.key])}\n${indent}}`);
+    return [`${indent}var ${local} ui.Element`, `${indent}${branches.join(" else ")} else {\n${indent}\t${local} = ${made(undefined)}\n${indent}}`, `${indent}${local}.Children(func() {`, ...inner, `${indent}})`];
   }
   return [`${indent}ui.Text(${goChildAt(child, item)}, ${child.text})`
     + `${goStructure(child.look, framed)}${child.place === "end" ? ".Margin(0, 0, 0, ui.Auto)" : ""}${goText(component, child.look, child.look.weight === undefined ? weightValue : undefined, context.sized, undefined, framed)}`
@@ -10531,8 +10668,11 @@ function rustRowChild(component, child, indent, rowLength, tail = [], ids = []) 
     const look = child.look ?? {};
     const calls = [".flex()", ...rustStructure(look, (metric) => rowLength(metric)), ...(look.direction === "column" ? [".flex_col()"] : []), ...(look.fixed === true ? [".flex_none()"] : []),
       ...(look.grow === true ? [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".min_h_0()"] : []),
-      ...(look.align === undefined ? [] : [`.items_${look.align}()`]), ...(look.wrap === true ? [".flex_wrap()"] : []),
-      ...(look.gap === undefined ? [] : [`.gap(${rowLength(look.gap)})`])];
+      ...(look.align === undefined ? [] : [`.items_${look.align}()`]), ...(look.justify === undefined ? [] : [`.${JUSTIFIES[look.justify].gpuikit}()`]),
+      ...(look.wrap === true ? [".flex_wrap()"] : []),
+      ...(look.gap === undefined ? [] : [`.gap(${rowLength(look.gap)})`]),
+      // A nested row that a breakpoint of its row changes draws the range that the width of the row is in (F1987-31.09).
+      ...rustBreakpointWhens(component.look ?? {}, rowLength, child.key)];
     const named = child.name !== undefined;
     const inner = indent + (named ? 4 : 0);
     const items = child.children.flatMap((each) => rustRowChildCall(component, each, inner + 4, rowLength, ids));
@@ -10814,10 +10954,8 @@ function rustRow(component) {
   // so a crossing renders the view again on the event and a width on the same side renders nothing; the first frame counts none, so a
   // row draws wide until it has a width (F1987-6.88, F1987-6.89).
   const breakpoints = look.breakpoints ?? [];
-  breakpoints.forEach((breakpoint, at) => {
-    const over = [...(breakpoint.look.direction === "column" ? [".flex_col()"] : []), ...(breakpoint.look.gap === undefined ? [] : [`.gap(${rowLength(breakpoint.look.gap)})`])];
-    calls.push(`.when(below > ${at}, |row| row${over.join("")})`);
-  });
+  // Each range of the breakpoints draws over the look while the width is in it, one call a line (F1987-31.09).
+  calls.push(...rustBreakpointWhens(look, rowLength));
   if (breakpoints.length > 0) {
     calls.push(".relative()", ".child(", "    gpui_kit::canvas(", "        move |bounds, _, cx| {", "            let width = bounds.size.width;",
       "            let next = steps", "                .iter()", "                .filter(|step| width > gpui_kit::px(0.) && width < **step)", "                .count();",
@@ -10887,7 +11025,7 @@ function rustRow(component) {
           : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
       // The formatter breaks an array onto one line for each element when it is wider than 60 columns.
       ...(breakpoints.length > 0 ? [...rustSteps(breakpoints.map((breakpoint) => `self.look.step(${JSON.stringify(breakpoint.below)})`)),
-        "        let measured = window.use_keyed_state(", `            ElementId::Name(format!("{}.below", self.${element}).into()),`, "            cx,",
+        "        let measured = window.use_keyed_state(", (element === null ? `            ElementId::Name(${JSON.stringify(`${component.name}.below`)}.into()),` : `            ElementId::Name(format!("{}.below", self.${element}).into()),`), "            cx,",
         "            |_, _| 0,", "        );", "        let below = *measured.read(cx);"] : []),
       // A block names a helper of the crate by its path, as it names gpui_kit::AnyElement, so a family file needs no import of it.
       ...(focused ? [`        let id = ${rowId};`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",
