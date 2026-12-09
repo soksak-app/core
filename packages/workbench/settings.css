@@ -770,14 +770,6 @@
   color: var(--fg2);
 }
 
-.set-preview__head::before {
-  content: "";
-  width: var(--card-head-dot);
-  height: var(--card-head-dot);
-  border-radius: var(--circle);
-  background: var(--rail);
-}
-
 .set-preview__body b {
   color: var(--fg);
   font-weight: 600;

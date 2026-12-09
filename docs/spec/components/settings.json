@@ -5,11 +5,26 @@
       "name": "settingsMenuDot",
       "family": "settings",
       "summary": "the ok dot at the end of a menu item of an enabled plugin",
-      "element": null,
-      "role": null,
-      "params": [],
+      "element": "name",
+      "role": "image",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "text"
+        }
+      ],
       "parts": {
-        "kind": "dot"
+        "kind": "dot",
+        "label": "label",
+        "item": "item"
       },
       "look": {
         "diameter": "u-3",

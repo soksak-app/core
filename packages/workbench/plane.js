@@ -1685,7 +1685,7 @@ const PEEK = parseFloat(CHROME["tab-peek-w"]), MIN_TAB = parseFloat(CHROME["tab-
 
 /**
  * The inputs of fitHead for a chrome row from the declared chrome metrics and the widths that layout measured. The stylesheet sets the row's
- * padding and gap, the width of ⋯ and the lead (the accent dot, its gap and the leading button) from the metrics card-head-pad, card-head-gap, card-button, card-head-dot and
+ * padding and gap, the width of ⋯ and the lead (the accent dot of the step u-3, its gap and the leading button) from the metrics card-head-pad, card-head-gap, card-button and
  * card-tabs-gap, so the fold reads those values from the declaration: a computed style in a runtime without layout gives "auto" and
  * "normal", which are not lengths. measured holds width (the row), toolsWidth (the tool row), keptWidths (the rects of the kept tools),
  * tabWidths (the rects of the tabs) and overlaysWidth (the row of the overlay toggles, 0 without one). A metric that is not a length is refused by name.

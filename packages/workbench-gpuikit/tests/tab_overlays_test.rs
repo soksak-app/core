@@ -737,7 +737,7 @@ fn a_narrow_head_folds_the_overlay_toggles_into_the_tool_menu_before_its_tab_dro
         let length = |name: &str| f32::from(declarations().length(name));
         let minimum = border
             + 2. * length("card-head-pad")
-            + length("card-head-dot")
+            + length("u-3")
             + 3. * length("card-head-gap")
             + 2. * length("card-button")
             + grab;

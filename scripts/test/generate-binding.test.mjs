@@ -208,3 +208,21 @@ ELEMENTS.set("sok-sample-dot", (Base) => class extends Base {
   const types = plugin(1).write(component);
   assert.ok(types.includes('  state: "work" | "wait" | null;\n'), types);
 });
+
+// A dot that is an element passes its element name, its label and its item to the dot factory in the order of the spec, as the page
+// factory takes them (F1987-6.8).
+test("the element of a dot of an element draws the dot factory with every parameter in the order of the spec", () => {
+  const mark = {
+    ...dot,
+    name: "sampleMark",
+    element: "name",
+    role: "image",
+    params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "item", kind: "text" }],
+    parts: { kind: "dot", label: "label", item: "item" },
+    look: { diameter: "u-3", fill: "ok" },
+    targets: { page: { class: "sample-mark" } },
+  };
+  const [component] = readSpec({ components: [mark] }, DECLARATION);
+  const written = plugin(0).write(component);
+  assert.ok(written.includes("    return room.sampleMarkElement(doc, this.name, this.label, this.item);\n"), written);
+});

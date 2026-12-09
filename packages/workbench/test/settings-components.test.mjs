@@ -420,15 +420,17 @@ test("every element name that a Segmented draws is declared many", () => {
   assert.deepEqual(single, [], `the exposure does not declare many for ${single.join(", ")}`);
 });
 
-// The dot of an enabled plugin is the element core.settings-tab.dot with the item of its menu entry, and it is the design's 6 points square
-// (docs/spec/settings.md#menu).
+// The dot of an enabled plugin is the element core.settings-tab.dot of the role img with the item of its menu entry and the label 사용 중,
+// and it is the design's 6 points square, the step u-3 of settingsMenuDot (docs/spec/settings.md#menu).
 test("the dot of an enabled plugin is the element core.settings-tab.dot of its item, 6 points square", () => {
-  const dot = place(sc.menuDot("사용 중", "plugin:card"));
+  const dot = place(sc.settingsMenuDotElement(document, "core.settings-tab.dot", "사용 중", "plugin:card"));
   assert.equal(dot.dataset.expose, "core.settings-tab.dot");
   assert.equal(dot.dataset.key, "plugin:card");
-  assert.equal(chrome["set-dot"], "6px");
-  assert.equal(style(dot).width, "var(--set-dot)");
-  assert.equal(style(dot).height, "var(--set-dot)");
+  assert.equal(dot.getAttribute("role"), "img");
+  assert.equal(dot.getAttribute("aria-label"), "사용 중");
+  assert.equal(chrome["set-dot"], undefined);
+  assert.equal(style(dot).width, "var(--u-3)");
+  assert.equal(style(dot).height, "var(--u-3)");
 });
 
 test("Text of kind secret is a masked field that shows no value", () => {

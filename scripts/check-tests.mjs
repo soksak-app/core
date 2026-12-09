@@ -666,8 +666,12 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-dot.test.mjs", id: "a dot of mygo is a box of its diameter that the tone fills and that the caller places" },
       { file: "scripts/test/generate-dot.test.mjs", id: "a dot of gpuikit is a rounded div of its diameter that a match on the tone fills" },
       { file: "scripts/test/generate-dot.test.mjs", id: "the four dots of state are dots of the spec at the diameter u-3" },
+      { file: "scripts/test/generate-dot.test.mjs", id: "the reader takes a dot that is an element of the role image with a label and an item, and refuses the rest" },
+      { file: "scripts/test/generate-dot.test.mjs", id: "a dot of an element is exposed by the element name, the item and the label in each writer" },
+      { file: "scripts/test/generate-dot.test.mjs", id: "the dot of the settings menu is a dot of an element of the role image with a label and an item" },
+      { file: "scripts/test/generate-binding.test.mjs", id: "the element of a dot of an element draws the dot factory with every parameter in the order of the spec" },
     ],
-    expected: "A dot is a round mark of state of one diameter, a space step, filled with a theme token, a color parameter or a tone parameter whose values and default each name a theme token; the four dots of state, of a member, an unread notice, a plugin of the settings menu and a card head, are drawn from the spec at u-3 in the three hosts.",
+    expected: "A dot is a round mark of state of one diameter, a space step, filled with a theme token, a color parameter or a tone parameter whose values and default each name a theme token; the four dots of state, of a member, an unread notice, a plugin of the settings menu and a card head, are drawn from the spec at u-3 in the three hosts; a dot may be an exposed element of the role image with a label and an item, as the dot of the settings menu.",
     levels: ["unit"],
   },
   {
@@ -6379,7 +6383,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/workbench/head-fit.js", symbol: "export function headLead(metrics) {" },
       { file: "packages/workbench/plane.js", symbol: "lead: headLead(metrics)," },
-      { file: "packages/workbench-mygo/src/cards.go", symbol: "lead := m.cardHeadDot + m.cardHeadGap + m.cardButton" },
+      { file: "packages/workbench-mygo/src/cards.go", symbol: "lead := s.step(\"u-3\") + m.cardHeadGap + m.cardButton" },
     ],
     tests: [
       { file: "packages/workbench/test/chrome-fold-edges.test.mjs", id: "the fold edges follow the declared chrome metrics in a table" },

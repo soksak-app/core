@@ -188,8 +188,8 @@ const boxed = (component) => modifies(component, "height") || modifies(component
 const modifierHovers = (component) => overLooks(component).filter((each) => each.hover !== undefined);
 const BEHAVIORS = Object.freeze(["press"]);
 // A radio is a button that one of its row checks (F1987-6.4). A link is a text whose press opens the web address of its parameter into
-// href.
-const ROLES = Object.freeze([null, "button", "group", "radio", "heading", "paragraph", "link"]);
+// href. image is the role of a dot that is an element, as the dot of an enabled plugin of the settings menu (F1987-6.8).
+const ROLES = Object.freeze([null, "button", "group", "radio", "heading", "paragraph", "link", "image"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
   "targets"]);
@@ -300,12 +300,11 @@ export function readSpec(spec, declaration) {
       const into = component.params.filter((param) => param.into?.includes(place));
       if (into.length > 1) refuse(name, `the parameters ${into.map((param) => param.name).join(" and ")} go into ${place}`);
     }
-    // A space is no element; a row and a text may be no element, as a group of the title bar or the head of a menu that has no name; a
-    // button is the element of a parameter of the kind element, as every other named part.
-    const bare = component.element === null && (kind === "row" || kind === "text");
-    const mark = kind === "space" || kind === "dot";
-    if (mark ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
-      refuse(name, mark ? `a ${kind} is no element` : `its element ${component.element} is no parameter of the kind element`);
+    // A space is no element; a row, a text and a dot may be no element, as a group of the title bar, the head of a menu that has no name
+    // or the dot of a card head; a button is the element of a parameter of the kind element, as every other named part.
+    const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot");
+    if (kind === "space" ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
+      refuse(name, kind === "space" ? "a space is no element" : `its element ${component.element} is no parameter of the kind element`);
     }
     if (kind === "text" || kind === "button") {
       onlyKeys(name, "the part", component.parts, ["kind", "text"]);
@@ -313,7 +312,24 @@ export function readSpec(spec, declaration) {
     } else if (kind === "row") {
       onlyKeys(name, "the part", component.parts, ["kind", "children"]);
       if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
+    } else if (kind === "dot") {
+      // A dot of an element has the role image, a text parameter as its label and may have another as its item, which tells it from the
+      // dots of the same name; a dot of no element has none of them (F1987-6.8).
+      onlyKeys(name, "the part", component.parts, ["kind", "label", "item"]);
+      const { label, item } = component.parts;
+      if (bare) {
+        if (component.role !== null) refuse(name, "a dot of no element has no role");
+        if (label !== undefined) refuse(name, "a dot of no element has no label");
+        if (item !== undefined) refuse(name, "a dot of no element has no item");
+      } else {
+        if (params.get(component.element).optional === true) refuse(name, "the element of a dot is not optional");
+        if (component.role !== "image") refuse(name, "a dot of an element needs the role image");
+        if (label === undefined) refuse(name, "a dot of an element needs a label");
+        if (params.get(label)?.kind !== "text") refuse(name, `its label ${label} is no text parameter`);
+        if (item !== undefined && params.get(item)?.kind !== "text") refuse(name, `its item ${item} is no text parameter`);
+      }
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
+    if (component.role === "image" && kind !== "dot") refuse(name, "the role image needs a dot part");
     if (component.role === "radio" && kind !== "button") refuse(name, "a radio part needs the part button");
     // A link is a named text whose parameter into href holds its address, the anchor a of the page; a title is the tooltip of an element,
     // which gpuikit gives the id of its element name.
@@ -456,12 +472,11 @@ export function readSpec(spec, declaration) {
       onlyKeys(name, "the look", component.look, SPACE_LOOK_KEYS);
       if (component.look.grow !== 1) refuse(name, `the look grow ${component.look.grow} is not 1`);
     } else if (kind === "dot") {
-      // A dot has one diameter, a space step, and one fill: a token, a color parameter or a tone parameter; it has no role and no state.
+      // A dot has one diameter, a space step, and one fill: a token, a color parameter or a tone parameter; it has no state.
       onlyKeys(name, "the look", component.look, DOT_LOOK_KEYS);
       const { diameter, fill } = component.look;
       if (!(steps.has(diameter) && /^u-\d+$/.test(diameter))) refuse(name, `the look diameter ${diameter} is no step u- of the scale`);
       if (params.get(fill)?.kind !== "tone") color("the look", fill);
-      if (component.role !== null) refuse(name, "a dot has no role");
       if (component.states.length > 0) refuse(name, "a dot has no state");
     } else look("the look", component.look, kind === "text");
     // A tone is read by the fill of a dot.
@@ -623,16 +638,29 @@ const toneOf = (component) => paramsOf(component, "tone").find((param) => param.
 /** The words of the fill of a dot in a comment: the tone that fills it, or nothing for a token. */
 const toneWords = (component) => (toneOf(component) === undefined ? "" : `, in the tone of ${toneOf(component).name}`);
 
-/** The factory of a dot on the page: an empty span of its class, with the value of its tone as a data attribute (F1987-6.8). */
+/** The words of the element of a dot in a comment: its element parameter, its item and its label, or nothing for a dot of no element. */
+const dotElementWords = (component) => {
+  if (component.element === null) return "";
+  const { item } = component.parts;
+  return ` as the element ${component.element}${item === undefined ? "" : ` of the item ${item}`}`;
+};
+
+/**
+ * The factory of a dot on the page: an empty span of its class, with the value of its tone as a data attribute (F1987-6.8). A dot of an
+ * element is an image: the span has the role img, its element name, its item as the key and its label as its accessible name and title.
+ */
 function pageDotFactory(component) {
   const tone = toneOf(component);
   const colors = paramsOf(component, "color").map((param) => param.name);
-  const args = ["doc", ...(tone === undefined ? [] : [tone.name]), ...colors];
+  const { label, item } = component.parts;
+  const exposed = component.element === null ? "" : `, exposed${dotElementWords(component)} and labelled by ${label}`;
   return [
-    `/** Creates ${component.summary} in the document doc${toneWords(component)}. */`,
-    `export function ${component.name}Element(${args.join(", ")}) {`,
+    `/** Creates ${component.summary} in the document doc${toneWords(component)}${exposed}. */`,
+    `export function ${component.name}Element(${["doc", ...component.params.map((param) => param.name)].join(", ")}) {`,
     `  const el = doc.createElement("span");`,
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+    ...(component.element === null ? [] : [`  el.setAttribute("role", "img");`, `  el.dataset.expose = ${component.element};`,
+      ...(item === undefined ? [] : [`  el.dataset.key = ${item};`]), `  el.setAttribute("aria-label", ${label});`, `  el.title = ${label};`]),
     ...(tone === undefined ? [] : [`  el.dataset.${tone.name} = ${tone.name};`]),
     ...colors.map((name) => `  el.style.background = ${name};`),
     "  return el;",
@@ -1045,10 +1073,12 @@ function goRow(component) {
  */
 function goDot(component) {
   const tone = toneOf(component);
-  const colors = paramsOf(component, "color").map((param) => param.name);
-  const params = goParams([["c", "*ui.Context"], ...(tone === undefined ? [] : [[tone.name, "string"]]), ...colors.map((name) => [name, "ui.Color"])]);
+  // The parameters in the order of the spec: an element name, a label, an item and a tone are strings.
+  const params = goParams([["c", "*ui.Context"], ...component.params.map((param) => [param.name, param.kind === "color" ? "ui.Color" : "string"])]);
+  const { label, item } = component.parts;
+  const exposed = component.element === null ? "" : `${dotElementWords(component)} with the role image and the label ${label}`;
   const lines = [
-    `// ${component.name} draws ${component.summary}${toneWords(component)}, and returns it.`,
+    ...commentLines("//", `${component.name} draws ${component.summary}${toneWords(component)}${exposed}, and returns it.`),
     `func (s *Shell) ${component.name}(${params}) ui.Element {`,
   ];
   if (tone === undefined) lines.push(`\tfill := ${goColor(component, component.look.fill)}`);
@@ -1057,7 +1087,11 @@ function goDot(component) {
     for (const [value, token] of Object.entries(tone.tones)) lines.push(`\tcase ${JSON.stringify(value)}:`, `\t\tfill = ${goColor(component, token)}`);
     lines.push("\t}");
   }
-  lines.push(`\tdiameter := ${goLength(component.look.diameter)}`, "\treturn ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)", "}");
+  // A dot of an element takes its element name and its item through the binder, as every named part of mygo.
+  const at = component.element === null ? "c" : `s.binder.Name(c, ${component.element}, ${item ?? '""'})`;
+  // The label of a dot of an element is also its tooltip, as the title of the page.
+  const role = component.element === null ? "" : `.Role(ui.RoleImage).Label(${label}).Tooltip(${label})`;
+  lines.push(`\tdiameter := ${goLength(component.look.diameter)}`, `\treturn ui.Box(${at}).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)${role}`, "}");
   return lines.join("\n");
 }
 
@@ -1454,15 +1488,20 @@ function rustRow(component) {
 function rustDot(component) {
   const type = rustType(component.name);
   const tone = toneOf(component);
-  const colors = paramsOf(component, "color").map((param) => param.name);
-  const fields = [...(tone === undefined ? [] : [[tone.name, "SharedString", "impl Into<SharedString>", `${tone.name}: ${tone.name}.into()`]]),
-    ...colors.map((name) => [name, "Rgba", "Rgba", name]), ["look", "FrameLook", "FrameLook", "look"]];
+  const { label, item } = component.parts;
+  // A dot of an element keeps the binder, its element name and its label, in the order of the spec; Bound tells the elements of one name
+  // apart by their order and takes no item, so the struct keeps none.
+  const text = (name) => [name, "SharedString", "impl Into<SharedString>", `${name}: ${name}.into()`];
+  const fields = [...(component.element === null ? [] : [["binder", "Rc<Binder>", "&Rc<Binder>", "binder: binder.clone()"]]),
+    ...component.params.filter((param) => param.name !== item).map((param) => (param.kind === "color" ? [param.name, "Rgba", "Rgba", param.name] : text(param.name))),
+    ["look", "FrameLook", "FrameLook", "look"]];
   const values = fields.map(([, , , value]) => value);
   // rustfmt keeps a struct literal of at most 18 columns on one line.
   const literal = `Self { ${values.join(", ")} }`;
   const body = literal.length <= 18 ? [`        ${literal}`] : ["        Self {", ...values.map((value) => `            ${value},`), "        }"];
+  const exposed = component.element === null ? "" : ", recorded as the element of its name with the role img and its label";
   const lines = [
-    `/// ${type} is ${component.summary}${toneWords(component)}.`,
+    ...rustDoc("", `${type} is ${component.summary}${toneWords(component)}${exposed}.`),
     "#[derive(IntoElement)]",
     `pub struct ${type} {`,
     ...fields.map(([name, kind]) => `    ${name}: ${kind},`),
@@ -1483,8 +1522,15 @@ function rustDot(component) {
     for (const [value, token] of Object.entries(tone.tones)) lines.push(`            ${JSON.stringify(value)} => ${rustColor(component, token)},`);
     lines.push(`            _ => ${rustColor(component, tone.default)},`, "        };");
   }
-  lines.push(`        let diameter = ${rustLength(component.look.diameter, (name) => `self.look.length(${JSON.stringify(name)})`)};`,
-    "        div().flex_none().size(diameter).rounded_full().bg(fill)", "    }", "}");
+  lines.push(`        let diameter = ${rustLength(component.look.diameter, (name) => `self.look.length(${JSON.stringify(name)})`)};`);
+  if (component.element === null) lines.push("        div().flex_none().size(diameter).rounded_full().bg(fill)");
+  else {
+    // The label is also the tooltip of the dot, as the title of the page; a tooltip needs an element id.
+    lines.push("        let dot = div()", `            .id(ElementId::Name(self.${component.element}.clone()))`, "            .flex_none()",
+      "            .size(diameter)", "            .rounded_full()", "            .bg(fill)", `            .tipped(self.${label}.clone(), self.look.look());`,
+      `        Bound::new(self.binder, self.${component.element}, dot)`, '            .role("img")', `            .text(self.${label})`);
+  }
+  lines.push("    }", "}");
   return lines.join("\n");
 }
 
@@ -1807,10 +1853,9 @@ function pluginProperty(param) {
 function pluginDraw(component) {
   const factory = `${PLUGIN_SHAPES[component.family]}.${component.name}Element`;
   if (component.parts.kind === "space") return [`    return ${factory}(doc);`];
-  if (component.parts.kind === "dot") {
-    const tone = toneOf(component);
-    return [`    return ${factory}(doc${tone === undefined ? "" : `, this.${tone.name}`});`];
-  }
+  // A dot passes every parameter in the order of the spec, as its page factory takes them: a tone, or an element name, a label and an
+  // item.
+  if (component.parts.kind === "dot") return [`    return ${factory}(${["doc", ...component.params.map((param) => `this.${param.name}`)].join(", ")});`];
   if (component.parts.kind === "row") {
     // A row holds the children of the element in its slot.
     return [`    const root = ${factory}(doc.createElement("div"));`, `    root.append(doc.createElement("slot"));`, "    return root;"];

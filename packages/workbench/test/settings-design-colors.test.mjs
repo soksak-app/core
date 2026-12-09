@@ -136,7 +136,6 @@ const RULES = [
   { css: ".set-preview", design: ".c-pv" },
   { css: ".set-preview__card", design: ".card" },
   { css: ".set-preview__head", design: ".card-h" },
-  { css: ".set-preview__head::before", design: ".card-h i" },
   { css: ".set-preview__body b", design: ".card-b b" },
   { css: ".set-preview__body em", design: ".card-b em" },
   { css: ".set-preview__body", design: ".card-b" },

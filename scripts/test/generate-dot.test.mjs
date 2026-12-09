@@ -35,7 +35,6 @@ test("the reader takes a dot of a diameter step filled with a token or a tone, a
     [stateDot({ look: { diameter: "set-dot", fill: "state" } }), /the look diameter set-dot is no step u- of the scale/],
     [stateDot({ look: { diameter: "r-3", fill: "state" } }), /the look diameter r-3 is no step u- of the scale/],
     [stateDot({ look: { diameter: "u-3", fill: "state", width: "w-1" } }), /the look has the unknown field width/],
-    [stateDot({ element: "name", params: [{ name: "name", kind: "element" }, ...stateDot().params] }), /a dot is no element/],
     [stateDot({ params: [{ name: "state", kind: "tone", tones: { work: "railway" }, default: "edge" }] }), /the tone work of state is railway, which is no theme token/],
     [stateDot({ params: [{ name: "state", kind: "tone", tones: { work: "rail" }, default: "edges" }] }), /the parameter state defaults to edges, which is no theme token/],
     [stateDot({ params: [{ name: "state", kind: "tone", tones: { work: "rail" } }] }), /the tone parameter state has no default/],
@@ -43,6 +42,45 @@ test("the reader takes a dot of a diameter step filled with a token or a tone, a
     [stateDot({ look: { diameter: "u-3", fill: "ok" } }), /the tone parameter state is read by no fill/],
     [stateDot({ look: { diameter: "u-3", fill: "tone" } }), /color tone is no color parameter and no theme token/],
     [stateDot({ states: [{ state: "hover", look: { color: "fg" } }] }), /a dot has no state/],
+  ]) {
+    assert.throws(() => read(component), refusal);
+  }
+});
+
+/** A dot that is an element: the exposed dot of the role image, labelled by label and told from the dots of its name by item. */
+const elementDot = (change = {}) => ({
+  name: "sampleMark",
+  family: "settings",
+  summary: "a sample exposed dot",
+  element: "name",
+  role: "image",
+  params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "item", kind: "text" }],
+  parts: { kind: "dot", label: "label", item: "item" },
+  look: { diameter: "u-3", fill: "ok" },
+  states: [],
+  behaviors: [],
+  targets: { page: { class: "sample-mark" } },
+  ...change,
+});
+
+// A dot may be an exposed element, as the dot of an enabled plugin of the settings menu: the element of an element parameter, of the
+// role image, with a text parameter as its label and another as its item; a dot of no element has none of them.
+test("the reader takes a dot that is an element of the role image with a label and an item, and refuses the rest", () => {
+  const read = (component) => readSpec({ components: [component] }, DECLARATION);
+  assert.doesNotThrow(() => read(elementDot()));
+  assert.doesNotThrow(() => read(elementDot({ params: elementDot().params.slice(0, 2), parts: { kind: "dot", label: "label" } })));
+  const label = { name: "label", kind: "text" };
+  for (const [component, refusal] of [
+    [stateDot({ role: "image" }), /a dot of no element has no role/],
+    [stateDot({ params: [...stateDot().params, label], parts: { kind: "dot", label: "label" } }), /a dot of no element has no label/],
+    [stateDot({ params: [...stateDot().params, { name: "item", kind: "text" }], parts: { kind: "dot", item: "item" } }), /a dot of no element has no item/],
+    [elementDot({ role: null }), /a dot of an element needs the role image/],
+    [elementDot({ parts: { kind: "dot", item: "item" } }), /a dot of an element needs a label/],
+    [elementDot({ parts: { kind: "dot", label: "name", item: "item" } }), /its label name is no text parameter/],
+    [elementDot({ parts: { kind: "dot", label: "label", item: "other" } }), /its item other is no text parameter/],
+    [elementDot({ params: [{ name: "name", kind: "element", optional: true }, ...elementDot().params.slice(1)] }), /the element of a dot is not optional/],
+    [elementDot({ element: "label" }), /its element label is no parameter of the kind element/],
+    [{ ...stateDot(), name: "sampleText", element: null, role: "image", params: [label], parts: { kind: "text", text: "label" }, look: {} }, /the role image needs a dot part/],
   ]) {
     assert.throws(() => read(component), refusal);
   }
@@ -144,4 +182,97 @@ test("the four dots of state are dots of the spec at the diameter u-3", () => {
   });
   assert.deepEqual(dots.map((dot) => [dot.name, dot.look.diameter]).sort(),
     [["cardHeadDot", "u-3"], ["noticeUnreadDot", "u-3"], ["settingsMenuDot", "u-3"], ["statusDot", "u-3"]]);
+});
+
+// A dot of an element is exposed in each writer as every named part, and its label is its accessible name and its tooltip, as the title
+// 사용 중 of the dot of the settings menu (docs/spec/settings.md#menu): the page sets the element name as data-expose, the item as data-key
+// and the label as the aria-label and the title of a span of the role img; mygo gives the box the element name and item through the
+// binder with the role image, the label and the tooltip of the label; gpuikit gives the div the tooltip of the label and records it
+// through Bound with the role img and the label as its text, and keeps no item, as Bound tells the elements of one name apart by their
+// order.
+test("a dot of an element is exposed by the element name, the item and the label in each writer", () => {
+  const [component] = readSpec({ components: [elementDot()] }, DECLARATION);
+  assert.equal(writerOf("page", 0)(component), [
+    "/** Creates a sample exposed dot in the document doc, exposed as the element name of the item item and labelled by label. */",
+    "export function sampleMarkElement(doc, name, label, item) {",
+    '  const el = doc.createElement("span");',
+    '  el.className = "sample-mark";',
+    '  el.setAttribute("role", "img");',
+    "  el.dataset.expose = name;",
+    "  el.dataset.key = item;",
+    '  el.setAttribute("aria-label", label);',
+    "  el.title = label;",
+    "  return el;",
+    "}",
+  ].join("\n"));
+  assert.equal(writerOf("page", 1)(component),
+    ".sample-mark{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--ok)}");
+  assert.equal(writerOf("mygo")(component), [
+    "// sampleMark draws a sample exposed dot as the element name of the item item with the role image and the label label, and returns it.",
+    "func (s *Shell) sampleMark(c *ui.Context, name, label, item string) ui.Element {",
+    "\tfill := s.palette.Ok",
+    '\tdiameter := s.step("u-3")',
+    "\treturn ui.Box(s.binder.Name(c, name, item)).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill).Role(ui.RoleImage).Label(label).Tooltip(label)",
+    "}",
+  ].join("\n"));
+  assert.equal(writerOf("gpuikit")(component), [
+    "/// SampleMark is a sample exposed dot, recorded as the element of its name with the role img and its label.",
+    "#[derive(IntoElement)]",
+    "pub struct SampleMark {",
+    "    binder: Rc<Binder>,",
+    "    name: SharedString,",
+    "    label: SharedString,",
+    "    look: FrameLook,",
+    "}",
+    "",
+    "impl SampleMark {",
+    "    pub fn new(",
+    "        binder: &Rc<Binder>,",
+    "        name: impl Into<SharedString>,",
+    "        label: impl Into<SharedString>,",
+    "        look: FrameLook,",
+    "    ) -> Self {",
+    "        Self {",
+    "            binder: binder.clone(),",
+    "            name: name.into(),",
+    "            label: label.into(),",
+    "            look,",
+    "        }",
+    "    }",
+    "}",
+    "",
+    "impl RenderOnce for SampleMark {",
+    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    "        let fill = self.look.palette.ok;",
+    '        let diameter = self.look.step("u-3");',
+    "        let dot = div()",
+    "            .id(ElementId::Name(self.name.clone()))",
+    "            .flex_none()",
+    "            .size(diameter)",
+    "            .rounded_full()",
+    "            .bg(fill)",
+    "            .tipped(self.label.clone(), self.look.look());",
+    "        Bound::new(self.binder, self.name, dot)",
+    '            .role("img")',
+    "            .text(self.label)",
+    "    }",
+    "}",
+  ].join("\n"));
+  const [unkeyed] = readSpec({ components: [elementDot({ params: elementDot().params.slice(0, 2), parts: { kind: "dot", label: "label" } })] }, DECLARATION);
+  assert.ok(writerOf("page", 0)(unkeyed).includes("export function sampleMarkElement(doc, name, label) {"));
+  assert.ok(!writerOf("page", 0)(unkeyed).includes("dataset.key"));
+  assert.ok(writerOf("mygo")(unkeyed).includes("ui.Box(s.binder.Name(c, name, \"\"))"));
+});
+
+// The dot of an enabled plugin of the settings menu is the element core.settings-tab.dot of the role image, labelled 사용 중 by its
+// caller and keyed by the item plugin:<id> (docs/spec/settings.md#menu).
+test("the dot of the settings menu is a dot of an element of the role image with a label and an item", () => {
+  const file = join(REPOSITORY, "docs/spec/components/settings.json");
+  const dot = JSON.parse(readFileSync(file, "utf8")).components.find((component) => component.name === "settingsMenuDot");
+  assert.deepEqual({ element: dot.element, role: dot.role, params: dot.params, parts: dot.parts }, {
+    element: "name",
+    role: "image",
+    params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "item", kind: "text" }],
+    parts: { kind: "dot", label: "label", item: "item" },
+  });
 });
