@@ -44,6 +44,46 @@
         { "fixture": {} },
         { "run": "core.settings.change", "params": { "key": "viewprobe.token", "value": "x" }, "error": "Invalid setting viewprobe.token: secret value is never stored in the settings files" }
       ]
+    },
+    {
+      "name": "settings-tab.pages.run",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.settings.open","params":{},"result":null},
+        {"run":"core.settings-tab.nav","params":{"page":"sets"},"result":null},
+        {"run":"core.settings-tab.scope","params":{"scope":"project"},"result":null},
+        {"run":"core.settings-tab.scope","params":{"scope":"common"},"result":null},
+        {"run":"core.settings-tab.filter","params":{"filter":"updates"},"result":null},
+        {"run":"core.settings-tab.find","params":{"query":"테마"},"result":null},
+        {"run":"core.settings-tab.find.focus","params":{},"result":null},
+        {"run":"core.settings-tab.find","params":{"query":""},"result":null},
+        {"run":"core.settings-tab.edit","params":{"set":null},"result":null},
+        {"run":"core.settings-tab.plugin","params":{"plugin":null},"result":null},
+        {"run":"core.settings.close","params":{},"result":null}
+      ]
+    },
+    {
+      "name": "settings-tab.refuses-a-member-of-the-wrong-type",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.settings-tab.account-id","params":{"plugin":"viewprobe","id":7},"code":-32602,"error":"invalid params for core.settings-tab.account-id"},
+        {"run":"core.settings-tab.account-kind","params":{"plugin":"viewprobe","kind":7},"code":-32602,"error":"invalid params for core.settings-tab.account-kind"},
+        {"run":"core.settings-tab.confirm","params":{"kind":7,"id":"x","answer":"no"},"code":-32602,"error":"invalid params for core.settings-tab.confirm"},
+        {"run":"core.settings-tab.edit","params":{"set":7},"code":-32602,"error":"invalid params for core.settings-tab.edit"},
+        {"run":"core.settings-tab.filter","params":{"filter":7},"code":-32602,"error":"invalid params for core.settings-tab.filter"},
+        {"run":"core.settings-tab.find","params":{"query":7},"code":-32602,"error":"invalid params for core.settings-tab.find"},
+        {"run":"core.settings-tab.nav","params":{"page":7},"code":-32602,"error":"invalid params for core.settings-tab.nav"},
+        {"run":"core.settings-tab.plugin","params":{"plugin":7},"code":-32602,"error":"invalid params for core.settings-tab.plugin"}
+      ]
+    },
+    {
+      "name": "settings-tab.refuses-an-unknown-member",
+      "steps": [
+        {"fixture":{}},
+        {"run":"core.settings-tab.back","params":{"force":true},"code":-32602,"error":"command core.settings-tab.back: unknown parameter force"},
+        {"run":"core.settings-tab.undo","params":{"force":true},"code":-32602,"error":"command core.settings-tab.undo: unknown parameter force"},
+        {"run":"core.settings-tab.find.focus","params":{"force":true},"code":-32602,"error":"command core.settings-tab.find.focus: unknown parameter force"}
+      ]
     }
   ]
 }
