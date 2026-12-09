@@ -146,6 +146,7 @@ const RULES = [
   { css: ".set-preview__body", design: ".card-b" },
   { css: ".set-foot", design: ".c-foot" },
   { css: ".set-foot__ok", design: ".c-foot .ico" },
+  { css: ".set-foot__saved", design: ".c-foot", only: ["color"] },
   { css: ".set-toast", design: ".c-toast" },
   { css: ".set-toast__text", why: "the text of the undo toast takes the color fg of the design's .c-toast, whose box draws the fill and the line" },
   { css: ".set-dot", design: ".c-dot" },

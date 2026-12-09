@@ -1743,14 +1743,14 @@ func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane set
 	})
 }
 
-// drawSettingsFoot draws the foot of the tab, the row settingsFoot of the spec as wide as the column: the icon badge-ok in the ok tone and
-// the saved note at its start, then the undo toast at its end while one is shown; the foot is at least set-foot-h high and grows with the
+// drawSettingsFoot draws the foot of the tab, the row settingsFoot of the spec as wide as the column: the line of saving settingsFootLine,
+// the mark settingsFootOk of badge-ok and the text settingsFootSaved, at its start, then the undo toast at its end while one is shown; the foot is at least set-foot-h high and grows with the
 // toast (docs/spec/settings.md#saving-and-undo).
 func (s *Shell) drawSettingsFoot(c *ui.Context, width float32, pane settingsPane) {
 	s.settingsFoot(c, func() {
-		ui.Row(c).AlignItems(ui.Center).Gap(pane.rowGap).Shrink(0).Children(func() {
-			ui.Icon(c, s.designIcon("badge-ok")).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(s.badgeColor("ok"))
-			ui.Text(c, "바꾼 값은 바로 저장된다").SingleLine().Shrink(0).FontSize(pane.helpSize).TextColor(s.palette.Muted)
+		s.settingsFootLine(c, func() {
+			s.settingsFootOk(c, "badge-ok")
+			s.settingsFootSaved(c, "바꾼 값은 바로 저장된다")
 		})
 		// The undo toast is the status row toastUndo of its text and the ghost sm button core.settings-tab.undo
 		// (docs/spec/settings.md#saving-and-undo).
@@ -1942,3 +1942,36 @@ func (s *Shell) settingsFoot(c *ui.Context, items func()) ui.Element {
 }
 
 // generated:end settingsFoot
+
+// generated:begin settingsFootLine by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsFootLine draws the line of saving at the start of the foot of the settings tab: its ok mark and its text: a row of no element
+// name, and items draws its items.
+func (s *Shell) settingsFootLine(c *ui.Context, items func()) {
+	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.step("u-4")).Children(items)
+}
+
+// generated:end settingsFootLine
+
+// generated:begin settingsFootOk by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsFootOk draws the ok mark of the line of saving of the foot of the settings tab, drawing the declared icon icon in ok, and returns
+// it.
+func (s *Shell) settingsFootOk(c *ui.Context, icon string) ui.Element {
+	color := s.palette.Ok
+	size := s.metrics.setMenuIcon
+	mark := ui.Icon(c, s.declaredIcon(icon, "design")).Size(size, size).Shrink(0).TextColor(color)
+	return mark
+}
+
+// generated:end settingsFootOk
+
+// generated:begin settingsFootSaved by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsFootSaved draws the text of the line of saving of the foot of the settings tab in one line, showing text in the color muted. It
+// is no element.
+func (s *Shell) settingsFootSaved(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted)
+}
+
+// generated:end settingsFootSaved

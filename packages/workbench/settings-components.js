@@ -914,10 +914,9 @@ export function menuCount(text) {
 export function foot(saved, toast = null) {
   // The foot is settingsFoot of the spec, at least set-foot-h high and growing with the toast.
   const el = settingsFootElement(element("footer", ""));
-  const line = element("span", "set-foot__line");
-  const mark = element("span", "set-foot__ok");
-  mark.insertAdjacentHTML("afterbegin", designIcon("badge-ok"));
-  line.append(mark, element("span", "set-foot__saved", saved));
+  // The line of saving is settingsFootLine of the spec: the ok mark settingsFootOk and the text settingsFootSaved.
+  const line = settingsFootLineElement(element("span", ""));
+  line.append(settingsFootOkElement(document, { icon: "badge-ok" }), settingsFootSavedElement(document, { text: saved }));
   el.append(line);
   if (toast !== null) el.append(toast);
   return el;
@@ -961,3 +960,31 @@ export function settingsFootElement(root) {
   return root;
 }
 // generated:end settingsFoot
+
+// generated:begin settingsFootLine by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the line of saving at the start of the foot of the settings tab: its ok mark and its text and returns root. */
+export function settingsFootLineElement(root) {
+  root.className = "set-foot__line";
+  return root;
+}
+// generated:end settingsFootLine
+
+// generated:begin settingsFootOk by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the ok mark of the line of saving of the foot of the settings tab in the document doc, drawing the declared icon icon in ok. */
+export function settingsFootOkElement(doc, { icon } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-foot__ok";
+  el.innerHTML = designIcon(icon, "design");
+  return el;
+}
+// generated:end settingsFootOk
+
+// generated:begin settingsFootSaved by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the text of the line of saving of the foot of the settings tab in one line in the document doc, showing text. */
+export function settingsFootSavedElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-foot__saved";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsFootSaved

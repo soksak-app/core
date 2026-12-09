@@ -795,18 +795,18 @@
 .set-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--u-4);flex:0 0 auto;box-sizing:border-box;min-height:var(--set-foot-h);padding:0 var(--u-8);border-top:var(--bw) solid var(--rule);background:var(--bg1);font-size:var(--set-text-help);color:var(--muted)}
 /* generated:end settingsFoot */
 
-.set-foot__line {
-  display: flex;
-  align-items: center;
-  gap: var(--u-4);
-}
+/* generated:begin settingsFootLine by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-foot__line{display:flex;align-items:center;gap:var(--u-4);flex:0 0 auto}
+/* generated:end settingsFootLine */
 
-/* The ok icon of the line of saving: the ok token, as the ok Badge (docs/spec/settings.md#saving-and-undo). */
-.set-foot__ok {
-  display: inline-flex;
-  flex: none;
-  color: var(--ok);
-}
+/* generated:begin settingsFootOk by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-foot__ok{display:inline-grid;place-items:center;flex:none;width:var(--set-menu-icon);height:var(--set-menu-icon);color:var(--ok)}
+.set-foot__ok > svg{width:var(--set-menu-icon);height:var(--set-menu-icon)}
+/* generated:end settingsFootOk */
+
+/* generated:begin settingsFootSaved by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-foot__saved{font-size:var(--set-text-help);flex:none;white-space:nowrap;color:var(--muted)}
+/* generated:end settingsFootSaved */
 
 /* The undo toast of the design (.c-toast), inside the foot. */
 /* generated:begin toastUndo by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */

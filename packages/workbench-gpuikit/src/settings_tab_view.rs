@@ -166,7 +166,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         ),
         foot(
             &look,
-            "icons/badge-ok.svg",
+            "badge-ok",
             "바꾼 값은 바로 저장된다",
             undo_toast(draw, &look),
         ),
@@ -991,7 +991,7 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
         ),
         foot(
             look,
-            "icons/badge-ok.svg",
+            "badge-ok",
             "바꾼 값은 바로 저장된다",
             undo_toast(draw, look),
         ),

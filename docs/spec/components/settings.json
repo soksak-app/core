@@ -84,6 +84,93 @@
           "class": "set-foot"
         }
       }
+    },
+    {
+      "name": "settingsFootLine",
+      "family": "settings",
+      "summary": "the line of saving at the start of the foot of the settings tab: its ok mark and its text",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-foot__line"
+        }
+      }
+    },
+    {
+      "name": "settingsFootOk",
+      "family": "settings",
+      "summary": "the ok mark of the line of saving of the foot of the settings tab",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "icon",
+          "kind": "icon"
+        }
+      ],
+      "parts": {
+        "kind": "mark",
+        "icon": "icon"
+      },
+      "look": {
+        "size": "set-menu-icon",
+        "stroke": "design",
+        "color": "ok"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-foot__ok"
+        }
+      }
+    },
+    {
+      "name": "settingsFootSaved",
+      "family": "settings",
+      "summary": "the text of the line of saving of the foot of the settings tab in one line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-help",
+        "wrap": "none",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-foot__saved"
+        }
+      }
     }
   ]
 }

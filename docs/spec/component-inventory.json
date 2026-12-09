@@ -8176,14 +8176,73 @@
     {
       "name": "settingsFoot",
       "family": "settings",
-      "summary": "the foot of the tab: ok icon and 바꾼 값은 바로 저장된다, with the undo toast at the end",
+      "summary": "the foot of the tab: the line of saving at its start, with the undo toast at the end",
       "spec": "settingsFoot",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 328,
           "selector": ".c-foot"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-foot"
         },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsFootElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsFoot"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsFoot"
+        }
+      ]
+    },
+    {
+      "name": "settingsFootLine",
+      "family": "settings",
+      "summary": "the line of saving of the foot: ok mark and 바꾼 값은 바로 저장된다",
+      "spec": "settingsFootLine",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-foot__line"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsFootLineElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsFootLine"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsFootLine"
+        }
+      ]
+    },
+    {
+      "name": "settingsFootOk",
+      "family": "settings",
+      "summary": "the ok mark of the line of saving",
+      "spec": "settingsFootOk",
+      "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 329,
@@ -8193,43 +8252,52 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-foot"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-foot__line"
-        },
-        {
-          "file": "packages/workbench/settings.css",
           "symbol": ".set-foot__ok"
         },
         {
           "file": "packages/workbench/settings-components.js",
-          "symbol": "settingsFootElement"
-        },
-        {
-          "file": "packages/workbench/settings-ui.js",
-          "symbol": "footEl"
+          "symbol": "settingsFootOkElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "settingsFoot"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsFoot"
+          "symbol": "settingsFootOk"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "SettingsFoot"
+          "symbol": "SettingsFootOk"
+        }
+      ]
+    },
+    {
+      "name": "settingsFootSaved",
+      "family": "settings",
+      "summary": "the text of the line of saving",
+      "spec": "settingsFootSaved",
+      "design": [],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-foot__saved"
         },
         {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsFootSavedElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsFootSaved"
+        }
+      ],
+      "gpuikit": [
+        {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "foot"
+          "symbol": "SettingsFootSaved"
         }
       ]
     },

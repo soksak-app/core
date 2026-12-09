@@ -943,39 +943,20 @@ pub fn pane(
     )
 }
 
-/// foot draws the foot of the tab, SettingsFoot of the spec: the ok icon and the saving text at set-text-help in the muted color at its
-/// start and the undo toast at its end while the tab holds one; the foot is at least set-foot-h high and grows with the toast
-/// ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+/// foot draws the foot of the tab, SettingsFoot of the spec: the line of saving SettingsFootLine, the mark SettingsFootOk of the icon icon
+/// and the text SettingsFootSaved, at its start and the undo toast at its end while the tab holds one; the foot is at least set-foot-h
+/// high and grows with the toast ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
 pub fn foot(
     pane: &SettingsPane,
     icon: impl Into<SharedString>,
     saving: impl Into<SharedString>,
     toast: Option<impl IntoElement>,
 ) -> impl IntoElement {
-    let saving: SharedString = saving.into();
     SettingsFoot::new(pane.dot)
         .part(
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .flex_shrink_0()
-                .gap(pane.row_gap)
-                .child(
-                    svg()
-                        .path(icon.into())
-                        .size(pane.menu_icon)
-                        .flex_shrink_0()
-                        .text_color(pane.ok),
-                )
-                .child(
-                    div()
-                        .whitespace_nowrap()
-                        .text_size(pane.text_help)
-                        .text_color(pane.muted)
-                        .child(saving.clone())
-                        .test_text(saving),
-                ),
+            SettingsFootLine::new(pane.dot)
+                .part(SettingsFootOk::new(icon, pane.dot))
+                .part(SettingsFootSaved::new(saving, pane.dot)),
         )
         .children(toast)
 }
@@ -3939,3 +3920,110 @@ impl RenderOnce for SettingsFoot {
 }
 
 // generated:end settingsFoot
+
+// generated:begin settingsFootLine by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsFootLine is the line of saving at the start of the foot of the settings tab: its ok mark and its text: a row of no element name.
+/// Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsFootLine {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsFootLine {
+    /// new returns the line of saving at the start of the foot of the settings tab: its ok mark and its text.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsFootLine {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsFootLine {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .flex_none()
+            .gap(self.look.step("u-4"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsFootLine
+
+// generated:begin settingsFootOk by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsFootOk is the ok mark of the line of saving of the foot of the settings tab, drawing the declared icon icon in ok.
+#[derive(IntoElement)]
+pub struct SettingsFootOk {
+    icon: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsFootOk {
+    pub fn new(icon: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            icon: icon.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for SettingsFootOk {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let color = self.look.palette.ok;
+        let size = declarations().length("set-menu-icon");
+        let icon = crate::components::Icon::new(self.icon.clone(), size, color).drawn("design");
+        div().flex_none().child(icon)
+    }
+}
+
+// generated:end settingsFootOk
+
+// generated:begin settingsFootSaved by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsFootSaved is the text of the line of saving of the foot of the settings tab in one line, showing text in the color muted. It is
+/// no element.
+#[derive(IntoElement)]
+pub struct SettingsFootSaved {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsFootSaved {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for SettingsFootSaved {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("set-text-help"))
+            .text_color(self.look.palette.muted)
+            .child(self.text)
+    }
+}
+
+// generated:end settingsFootSaved
