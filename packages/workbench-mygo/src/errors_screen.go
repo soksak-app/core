@@ -659,8 +659,9 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 		s.toastMore(c, "core.toasts.more", "core.toasts.list", text, tone, map[string]any{"open": !s.errors.toastListOpen})
 	}
 	// The close control is toastClose of the spec, a square of notice-icon-box (docs/spec/components/toast.json).
+	// mygo sizes border boxes (ui/layout.go), so the text has the width of the row less the padding and the line bw of each side of the box.
 	closeWidth, closeHeight := m.noticeIconBox, m.noticeIconBox
-	textWidth := max(1, maxWidth-m.toastPadX-m.toastPadRight-closeWidth-m.toastGap)
+	textWidth := max(1, maxWidth-m.toastPadX-m.toastPadRight-2*s.palette.BorderWidth-closeWidth-m.toastGap)
 	// The title and the text are toastTitle and toastText of the spec, small text that wraps anywhere; the title stands after the mark of
 	// the kind, notice-glyph wide and a gap apart (docs/spec/host-parity.md#components-from-one-spec).
 	small := s.textSmall()
@@ -704,7 +705,7 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 				height += actionsHeight + m.toastGap
 			}
 			built = append(built, toastRow{status: status, kind: toast.kind, body: toast.text, actions: actions, width: maxWidth, titleWidth: titleWidth, form: rowStyle,
-				height: max(height, closeHeight+m.toastPadTop+m.toastPadBottom)})
+				height: max(height, closeHeight+m.toastPadTop+m.toastPadBottom+2*s.palette.BorderWidth)})
 
 		}
 		return built
