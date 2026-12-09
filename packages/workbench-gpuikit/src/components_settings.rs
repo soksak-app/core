@@ -3305,6 +3305,333 @@ impl RenderOnce for SettingsSetEditorName {
 
 // generated:end settingsSetEditorName
 
+// generated:begin settingsAccount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsAccount is one account of a plugin (.set-account), a group of its lines u-4 apart: its head, its captions, its error, its usage
+/// and its buttons: a row, recorded as the element of its name keyed by its item with the role group and the label label. Its children are
+/// its items.
+#[derive(IntoElement)]
+pub struct SettingsAccount {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsAccount {
+    /// new returns one account of a plugin (.set-account), a group of its lines u-4 apart: its head, its captions, its error, its usage and its buttons of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsAccount {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsAccount {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let row = crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .flex_col()
+            .gap(self.look.step("u-4"))
+            .w_full()
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .item(self.item.clone())
+            .role("group")
+            .text(self.label)
+    }
+}
+
+// generated:end settingsAccount
+
+// generated:begin settingsAccountHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsAccountHead is the head of an account, its identifier, its kind value and its login badge u-2 apart on a line that wraps: a row
+/// of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsAccountHead {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsAccountHead {
+    /// new returns the head of an account, its identifier, its kind value and its login badge u-2 apart on a line that wraps.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsAccountHead {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsAccountHead {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .flex_wrap()
+            .gap(self.look.step("u-2"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsAccountHead
+
+// generated:begin settingsAccountName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsAccountName is the identifier of an account in the UI mono font at set-text in fg, showing text in the color fg. It is no
+/// element.
+#[derive(IntoElement)]
+pub struct SettingsAccountName {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsAccountName {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsAccountName {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .text_size(declarations().length("set-text"))
+            .text_color(self.look.palette.fg)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsAccountName {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsAccountName
+
+// generated:begin settingsAccountKind by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsAccountKind is the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, whose holder
+/// shows the label of the kind as its tooltip, showing text in the color fg3. It is no element.
+#[derive(IntoElement)]
+pub struct SettingsAccountKind {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsAccountKind {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsAccountKind {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .text_size(declarations().length("set-text-help"))
+            .text_color(self.look.palette.fg3)
+            .w(declarations().length("set-account-kind-w"))
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsAccountKind {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsAccountKind
+
+// generated:begin settingsAccountButtons by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsAccountButtons is the buttons of an account u-2 apart on a line that wraps: a row of no element name. Its children are its
+/// items.
+#[derive(IntoElement)]
+pub struct SettingsAccountButtons {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsAccountButtons {
+    /// new returns the buttons of an account u-2 apart on a line that wraps.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsAccountButtons {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsAccountButtons {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .flex_wrap()
+            .gap(self.look.step("u-2"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsAccountButtons
+
+// generated:begin settingsAccountNew by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsAccountNew is the form of a new account (.acct-add): the identifier field, the kind select and the button Add u-4 apart, at the
+/// start of the column: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsAccountNew {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsAccountNew {
+    /// new returns the form of a new account (.acct-add): the identifier field, the kind select and the button Add u-4 apart, at the start of the column.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsAccountNew {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsAccountNew {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .items_start()
+            .gap(self.look.step("u-4"))
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsAccountNew
+
+// generated:begin settingsAccountKindBox by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsAccountKindBox is the box of the kind select of a new account, set-account-kind-w wide: a row of no element name. Its children
+/// are its items.
+#[derive(IntoElement)]
+pub struct SettingsAccountKindBox {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsAccountKindBox {
+    /// new returns the box of the kind select of a new account, set-account-kind-w wide.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsAccountKindBox {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsAccountKindBox {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .w(self.look.length("set-account-kind-w"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsAccountKindBox
+
 // generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsPluginActions is the actions of a plugin row, its buttons and its switch in one line at the start of the action column of the
@@ -6176,8 +6503,7 @@ impl Account {
 /// (core.settings-tab.account-logout) while logged in, and the small ghost icon button core.settings-tab.account-remove Remove account <id>
 /// with the icon settings-close ([plugin page](../../../docs/spec/settings.md#plugin-page)).
 fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoElement {
-    let d = chrome();
-    let p = look.palette;
+    let frame = look.unframed();
     let id = account.id;
     let (state, tone) = match (account.running, account.login) {
         (true, _) => ("로그인 중", controls::Tone::Acc),
@@ -6226,85 +6552,63 @@ fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoE
     let until = account
         .until
         .filter(|_| account.login == Some(true) && !account.running);
-    let row = div()
-        .flex()
-        .flex_col()
-        .w_full()
-        .gap(d.length("u-4"))
-        .child(
-            div()
-                .flex()
-                .flex_row()
-                .flex_wrap()
-                .items_center()
-                .gap(d.length("u-2"))
-                .child(special_text(
-                    div().stack_font(&mono_font()),
-                    id.clone(),
-                    d.length("set-text"),
-                    p.fg,
-                ))
-                .child(
-                    div()
-                        .id(ElementId::Name(format!("account/{id}/kind").into()))
-                        .tipped(account.kind_label, *look)
-                        .child(special_text(
-                            div()
-                                .w(d.length("set-account-kind-w"))
-                                .stack_font(&mono_font()),
-                            account.kind,
-                            d.length("set-text-help"),
-                            p.fg3,
-                        )),
-                )
-                .child(
-                    controls::Badge::new(state, tone, *look)
-                        .named(binder, "core.settings-tab.account-state"),
-                ),
-        )
-        .when_some(until, |row, until| {
-            row.child(controls::Caption::new(format!("{until}까지"), *look))
-        })
-        .when_some(account.source, |row, source| {
-            row.child(
-                controls::Caption::new(source, *look)
-                    .bound(binder, "core.settings-tab.account-source"),
+    // The row and its parts are the generated SettingsAccount, SettingsAccountHead, SettingsAccountName, SettingsAccountKind and
+    // SettingsAccountButtons.
+    SettingsAccount::new(
+        binder,
+        "core.settings-tab.account",
+        id.clone(),
+        id.clone(),
+        frame,
+    )
+    .part(
+        SettingsAccountHead::new(frame)
+            .part(SettingsAccountName::new(id.clone(), frame))
+            .part(
+                div()
+                    .id(ElementId::Name(format!("account/{id}/kind").into()))
+                    .tipped(account.kind_label, *look)
+                    .child(SettingsAccountKind::new(account.kind, frame)),
             )
-        })
-        .children(account.error)
-        .children(
-            account
-                .usage
-                .into_iter()
-                .map(|line| controls::Caption::new(line, *look)),
+            .part(
+                controls::Badge::new(state, tone, *look)
+                    .named(binder, "core.settings-tab.account-state"),
+            ),
+    )
+    .when_some(until, |row, until| {
+        row.part(controls::Caption::new(format!("{until}까지"), *look))
+    })
+    .when_some(account.source, |row, source| {
+        row.part(
+            controls::Caption::new(source, *look).bound(binder, "core.settings-tab.account-source"),
         )
-        .child(
-            div()
-                .flex()
-                .flex_row()
-                .flex_wrap()
-                .items_center()
-                .gap(d.length("u-2"))
-                .children(session)
-                .child(
-                    controls::ControlsButton::new(
-                        binder,
-                        "core.settings-tab.account-remove",
-                        format!("{id} 계정 제거"),
-                        id.clone(),
-                        "",
-                        Some("settings-close".into()),
-                        true,
-                        false,
-                        false,
-                        "ghost",
-                        "sm",
-                        look.unframed(),
-                    )
-                    .on_press(account.on_remove),
-                ),
-        );
-    Bound::new(binder.clone(), "core.settings-tab.account", row).role("group")
+    })
+    .children(account.error)
+    .children(
+        account
+            .usage
+            .into_iter()
+            .map(|line| controls::Caption::new(line, *look)),
+    )
+    .part(
+        SettingsAccountButtons::new(frame).children(session).part(
+            controls::ControlsButton::new(
+                binder,
+                "core.settings-tab.account-remove",
+                format!("{id} 계정 제거"),
+                id.clone(),
+                "",
+                Some("settings-close".into()),
+                true,
+                false,
+                false,
+                "ghost",
+                "sm",
+                look.unframed(),
+            )
+            .on_press(account.on_remove),
+        ),
+    )
 }
 
 /// account_list draws AccountList, the design's .set-accounts-list: the row of each account one under another, and under them its
@@ -6345,7 +6649,7 @@ pub fn account_new(
     id: impl IntoElement,
     form: NewAccount,
 ) -> impl IntoElement {
-    let d = chrome();
+    let frame = look.unframed();
     // The error line of the identifier is keyed as mygo keys it and the page sets data-key.
     let item = format!("account-id:{}", form.plugin);
     let add = controls::ControlsButton::new(
@@ -6367,33 +6671,25 @@ pub fn account_new(
         .flex_col()
         .w_full()
         .child(
-            div()
-                .flex()
-                .flex_col()
-                .items_start()
-                .gap(d.length("u-4"))
-                .child(div().flex().flex_col().w_full().child(id))
-                .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .w(d.length("set-account-kind-w"))
-                        .child(
-                            controls::ControlsSelect::new(
-                                binder,
-                                "core.settings-tab.account-kind",
-                                "core.settings-tab.account-kind",
-                                "core.settings-tab.select-value",
-                                form.kinds,
-                                look.unframed(),
-                            )
-                            .item("account-kind")
-                            .now(form.kind)
-                            .label("종류")
-                            .on_choose(controls::choosing(form.on_kind)),
-                        ),
+            SettingsAccountNew::new(frame)
+                .part(div().flex().flex_col().w_full().child(id))
+                .part(
+                    SettingsAccountKindBox::new(frame).part(
+                        controls::ControlsSelect::new(
+                            binder,
+                            "core.settings-tab.account-kind",
+                            "core.settings-tab.account-kind",
+                            "core.settings-tab.select-value",
+                            form.kinds,
+                            look.unframed(),
+                        )
+                        .item("account-kind")
+                        .now(form.kind)
+                        .label("종류")
+                        .on_choose(controls::choosing(form.on_kind)),
+                    ),
                 )
-                .child(match form.add {
+                .part(match form.add {
                     Some(press) => add.on_press(press),
                     None => add,
                 }),

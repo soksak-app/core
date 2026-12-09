@@ -4,7 +4,8 @@
 import { mark } from "./commands.js";
 import { controlsChipElement, controlsChipTextElement, controlsHelpLineElement, controlsHelpTextElement, controlsRowNameElement, formHelp, formHelpText } from "./components-form.js";
 import { designIcon } from "./icons.js";
-import { settingsPluginHeadElement, settingsPluginLabElement } from "./settings-components.js";
+import { settingsAccountButtonsElement, settingsAccountElement, settingsAccountHeadElement, settingsAccountKindBoxElement, settingsAccountKindElement,
+  settingsAccountNameElement, settingsAccountNewElement, settingsPluginHeadElement, settingsPluginLabElement } from "./settings-components.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className, text = null) {
@@ -89,31 +90,29 @@ export function plugChip(text) {
   return chip;
 }
 
-/** One account of a plugin, with its expose name and its account id (docs/spec/settings.md#plugin-page). */
+/** One account of a plugin, the generated settingsAccount of its expose name and its account id (docs/spec/settings.md#plugin-page). */
 export function plugAccount({ id, children }) {
-  const el = element("div", "set-account");
-  el.dataset.expose = "core.settings-tab.account";
+  const el = settingsAccountElement(document, { name: "core.settings-tab.account", label: id });
   el.dataset.account = id;
   el.append(...children);
   return el;
 }
 
-/** The line of an account: its identifier, its kind and its login state (docs/spec/settings.md#plugin-page). */
-/** The head of an account row: its name, its kind value and its login badge (docs/spec/settings.md#plugin-page). */
+/** The head of an account row, settingsAccountHead: its name, its kind value and its login badge (docs/spec/settings.md#plugin-page). */
 export function plugAccountHead(children) {
-  const head = element("div", "set-account__head");
+  const head = settingsAccountHeadElement(document);
   head.append(...children);
   return head;
 }
 
-/** The name of an account in the mono font (docs/spec/settings.md#plugin-page). */
+/** The name of an account, settingsAccountName (docs/spec/settings.md#plugin-page). */
 export function plugAccountName(text) {
-  return element("span", "set-account__name", text);
+  return settingsAccountNameElement(document, { text });
 }
 
-/** The kind value of an account in the mono font, whose tooltip is the label of the kind (docs/spec/settings.md#plugin-page). */
+/** The kind value of an account, settingsAccountKind, whose tooltip is the label of the kind (docs/spec/settings.md#plugin-page). */
 export function plugAccountKind(value, label) {
-  const el = element("span", "set-account__kind", value);
+  const el = settingsAccountKindElement(document, { text: value });
   el.title = label;
   return el;
 }
@@ -125,16 +124,18 @@ export function plugAccountError(text) {
   return line;
 }
 
-/** The buttons of an account (docs/spec/settings.md#plugin-page). */
+/** The buttons of an account, settingsAccountButtons (docs/spec/settings.md#plugin-page). */
 export function plugAccountButtons(children) {
-  const buttons = element("div", "set-account__buttons");
+  const buttons = settingsAccountButtonsElement(document);
   buttons.append(...children);
   return buttons;
 }
 
-/** The new-account form of the group Accounts (docs/spec/settings.md#plugin-page). */
-export function plugAccountNew(children) {
-  const fresh = element("div", "set-account set-account--new");
-  fresh.append(...children);
+/** The new-account form of the group Accounts, settingsAccountNew, whose kind select stands in settingsAccountKindBox (docs/spec/settings.md#plugin-page). */
+export function plugAccountNew([idField, kindSelect, add]) {
+  const kind = settingsAccountKindBoxElement(document);
+  kind.append(kindSelect);
+  const fresh = settingsAccountNewElement(document);
+  fresh.append(idField, kind, add);
   return fresh;
 }

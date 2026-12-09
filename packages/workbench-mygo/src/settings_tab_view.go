@@ -226,6 +226,9 @@ type settingsRow struct {
 	// select Add section… under the chips of the line Sections (docs/spec/settings.md#set-editor).
 	editor bool
 	adder  *SettingsControl
+	// accountNew says that the row is the form of a new account, which drawAccountNew draws in settingsAccountNew
+	// (docs/spec/settings.md#plugin-page).
+	accountNew bool
 	// drawn is the generated part that holds the line of a list row in place of a plain row, as setupSummary holds the summary of the
 	// setup group.
 	drawn func(c *ui.Context, children func())
@@ -1220,7 +1223,7 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 	} else {
 		s.errors.ClearRecord(where)
 	}
-	rows = append(rows, settingsRow{name: "새 계정", controls: []*SettingsControl{field, kind, add}, help: line, helpKey: "account-id:" + plugin.ID})
+	rows = append(rows, settingsRow{name: "새 계정", accountNew: true, controls: []*SettingsControl{field, kind, add}, help: line, helpKey: "account-id:" + plugin.ID})
 	// The rows of the accounts and the row New account are the account rows of the plugin, which stand in the column
 	// settingsAccountList of the spec (docs/spec/settings.md#plugin-page).
 	for at := range rows {

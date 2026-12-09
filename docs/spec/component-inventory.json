@@ -9112,7 +9112,7 @@
       "name": "settingsAccountRow",
       "family": "settings",
       "summary": "one account: id (mono), kind value (mono, tooltip label), login badge, until/source/error/usage lines, login/logout and remove buttons",
-      "spec": null,
+      "spec": "settingsAccount",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -9131,60 +9131,20 @@
           "symbol": ".set-account"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-account__head"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-account__name"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-account__buttons"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugAccount"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugAccountHead"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugAccountName"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugAccountKind"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugAccountButtons"
-        },
-        {
-          "file": "packages/workbench/settings-account-list.js",
-          "symbol": "accountRow"
-        },
-        {
-          "file": "packages/workbench/settings-account-list.js",
-          "symbol": "loginBadge"
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsAccountElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawAccountRow"
+          "symbol": "settingsAccount"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "Account"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "account_row"
+          "symbol": "SettingsAccount"
         }
       ]
     },
@@ -9192,7 +9152,7 @@
       "name": "settingsAccountNew",
       "family": "settings",
       "summary": "the new-account line: identifier field (mono), kind select, primary Add with plus, and the id error line",
-      "spec": null,
+      "spec": "settingsAccountNew",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -9207,36 +9167,199 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugAccountNew"
-        },
-        {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-account__kind"
+          "symbol": ".set-account-new"
         },
         {
-          "file": "packages/workbench/settings-account-list.js",
-          "symbol": "accountList"
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsAccountNewElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/settings_tab_view.go",
-          "symbol": "accountRows"
-        },
-        {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSettingsRow"
+          "symbol": "settingsAccountNew"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "NewAccount"
+          "symbol": "SettingsAccountNew"
+        }
+      ]
+    },
+    {
+      "name": "settingsAccountHead",
+      "family": "settings",
+      "summary": "head of an account row",
+      "spec": "settingsAccountHead",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 283,
+          "selector": ".acct-st"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-account__head"
         },
         {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsAccountHeadElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsAccountHead"
+        }
+      ],
+      "gpuikit": [
+        {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "account_new"
+          "symbol": "SettingsAccountHead"
+        }
+      ]
+    },
+    {
+      "name": "settingsAccountName",
+      "family": "settings",
+      "summary": "identifier of an account",
+      "spec": "settingsAccountName",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 281,
+          "selector": ".acct-row"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-account__name"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsAccountNameElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsAccountName"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsAccountName"
+        }
+      ]
+    },
+    {
+      "name": "settingsAccountKind",
+      "family": "settings",
+      "summary": "kind value of an account",
+      "spec": "settingsAccountKind",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 281,
+          "selector": ".acct-row"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-account__kind"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsAccountKindElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsAccountKind"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsAccountKind"
+        }
+      ]
+    },
+    {
+      "name": "settingsAccountButtons",
+      "family": "settings",
+      "summary": "buttons of an account",
+      "spec": "settingsAccountButtons",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 281,
+          "selector": ".acct-row"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-account__buttons"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsAccountButtonsElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsAccountButtons"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsAccountButtons"
+        }
+      ]
+    },
+    {
+      "name": "settingsAccountKindBox",
+      "family": "settings",
+      "summary": "box of the kind select of a new account",
+      "spec": "settingsAccountKindBox",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 284,
+          "selector": ".acct-add"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-account-new__kind"
+        },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsAccountKindBoxElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsAccountKindBox"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsAccountKindBox"
         }
       ]
     },

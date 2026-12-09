@@ -1405,6 +1405,223 @@
       }
     },
     {
+      "name": "settingsAccount",
+      "family": "settings",
+      "summary": "one account of a plugin (.set-account), a group of its lines u-4 apart: its head, its captions, its error, its usage and its buttons",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "u-4",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-account"
+        }
+      }
+    },
+    {
+      "name": "settingsAccountHead",
+      "family": "settings",
+      "summary": "the head of an account, its identifier, its kind value and its login badge u-2 apart on a line that wraps",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-2",
+        "wrap": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-account__head"
+        }
+      }
+    },
+    {
+      "name": "settingsAccountName",
+      "family": "settings",
+      "summary": "the identifier of an account in the UI mono font at set-text in fg",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-mono-font",
+        "size": "set-text",
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-account__name"
+        }
+      }
+    },
+    {
+      "name": "settingsAccountKind",
+      "family": "settings",
+      "summary": "the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, whose holder shows the label of the kind as its tooltip",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-mono-font",
+        "size": "set-text-help",
+        "color": "fg3",
+        "width": "set-account-kind-w"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-account__kind"
+        }
+      }
+    },
+    {
+      "name": "settingsAccountButtons",
+      "family": "settings",
+      "summary": "the buttons of an account u-2 apart on a line that wraps",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-2",
+        "wrap": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-account__buttons"
+        }
+      }
+    },
+    {
+      "name": "settingsAccountNew",
+      "family": "settings",
+      "summary": "the form of a new account (.acct-add): the identifier field, the kind select and the button Add u-4 apart, at the start of the column",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "align": "start",
+        "gap": "u-4",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-account-new"
+        }
+      }
+    },
+    {
+      "name": "settingsAccountKindBox",
+      "family": "settings",
+      "summary": "the box of the kind select of a new account, set-account-kind-w wide",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "width": "set-account-kind-w"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-account-new__kind"
+        }
+      }
+    },
+    {
       "name": "settingsSetNew",
       "family": "settings",
       "summary": "the line of the button New set under the set cards, which keeps the button at its own width at the start of the line",

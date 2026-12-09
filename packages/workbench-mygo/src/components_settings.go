@@ -1167,6 +1167,76 @@ func (s *Shell) settingsSetEditorName(c *ui.Context, text string) {
 
 // generated:end settingsSetEditorName
 
+// generated:begin settingsAccount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsAccount draws one account of a plugin (.set-account), a group of its lines u-4 apart: its head, its captions, its error, its
+// usage and its buttons as the element name labelled by label of the item item: a row, and children draws its items.
+func (s *Shell) settingsAccount(c *ui.Context, name, item, label string, children func()) {
+	ui.Column(s.binder.Name(c, name, item)).FillWidth().Gap(s.step("u-4")).Role(ui.RoleGroup).Label(label).Children(children)
+}
+
+// generated:end settingsAccount
+
+// generated:begin settingsAccountHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsAccountHead draws the head of an account, its identifier, its kind value and its login badge u-2 apart on a line that wraps: a
+// row of no element name, and children draws its items.
+func (s *Shell) settingsAccountHead(c *ui.Context, children func()) {
+	ui.Row(c).Wrap().AlignContent(ui.Stretch).AlignItems(ui.Center).Gap(s.step("u-2")).Children(children)
+}
+
+// generated:end settingsAccountHead
+
+// generated:begin settingsAccountName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsAccountName draws the identifier of an account in the UI mono font at set-text in fg, showing text in the color fg. It is no
+// element.
+func (s *Shell) settingsAccountName(c *ui.Context, text string) {
+	ui.Text(c, text).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setText).TextColor(s.palette.Fg)
+}
+
+// generated:end settingsAccountName
+
+// generated:begin settingsAccountKind by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsAccountKind draws the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, whose holder
+// shows the label of the kind as its tooltip, showing text in the color fg3. It is no element.
+func (s *Shell) settingsAccountKind(c *ui.Context, text string) {
+	ui.Text(c, text).Width(float32(s.options.Declared.ChromeNumber("set-account-kind-w", "px"))).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Fg3)
+}
+
+// generated:end settingsAccountKind
+
+// generated:begin settingsAccountButtons by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsAccountButtons draws the buttons of an account u-2 apart on a line that wraps: a row of no element name, and children draws its
+// items.
+func (s *Shell) settingsAccountButtons(c *ui.Context, children func()) {
+	ui.Row(c).Wrap().AlignContent(ui.Stretch).AlignItems(ui.Center).Gap(s.step("u-2")).Children(children)
+}
+
+// generated:end settingsAccountButtons
+
+// generated:begin settingsAccountNew by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsAccountNew draws the form of a new account (.acct-add): the identifier field, the kind select and the button Add u-4 apart, at
+// the start of the column: a row of no element name, and children draws its items.
+func (s *Shell) settingsAccountNew(c *ui.Context, children func()) {
+	ui.Column(c).FillWidth().AlignItems(ui.Start).Gap(s.step("u-4")).Children(children)
+}
+
+// generated:end settingsAccountNew
+
+// generated:begin settingsAccountKindBox by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsAccountKindBox draws the box of the kind select of a new account, set-account-kind-w wide: a row of no element name, and children
+// draws its items.
+func (s *Shell) settingsAccountKindBox(c *ui.Context, children func()) {
+	ui.Column(c).Width(float32(s.options.Declared.ChromeNumber("set-account-kind-w", "px"))).Children(children)
+}
+
+// generated:end settingsAccountKindBox
+
 // generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsPluginActions draws the actions of a plugin row, its buttons and its switch in one line at the start of the action column of the
@@ -1523,6 +1593,10 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 								if at > 0 {
 									rule()
 								}
+								if account.accountNew {
+									s.drawAccountNew(c, account, pane)
+									continue
+								}
 								s.drawBoxRow(c, account, pane, inner)
 							}
 						})
@@ -1654,6 +1728,29 @@ func (s *Shell) drawSetEditor(c *ui.Context, rows []settingsRow, pane settingsPa
 					})
 				})
 			})
+		}
+	})
+}
+
+// drawAccountNew draws the form of a new account in the generated settingsAccountNew inside the padding of a row of the box: the
+// identifier field, the kind select in settingsAccountKindBox and the button Add, then the error line of the identifier
+// (docs/spec/settings.md#plugin-page).
+func (s *Shell) drawAccountNew(c *ui.Context, row settingsRow, pane settingsPane) {
+	ui.Column(c).FillWidth().Padding(pane.rowPadY, pane.rowPadX, pane.rowPadY, pane.rowPadX).Children(func() {
+		s.settingsAccountNew(c, func() {
+			for _, control := range row.controls {
+				if control.accountKind {
+					s.settingsAccountKindBox(c, func() { s.drawControl(c, control, pane) })
+					continue
+				}
+				s.drawControl(c, control, pane)
+			}
+		})
+		if row.help != "" {
+			s.controlsHelpLine(c, "core.settings-tab.text-error", row.helpKey, func() {
+				s.controlsHelpIcon(c, "badge-warn", "no")
+				s.controlsHelpText(c, row.help, false)
+			}, true)
 		}
 	})
 }
@@ -2286,29 +2383,29 @@ func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane setti
 // drawAccountRow draws a row of the group Accounts: the line of the account, its usage lines, and its controls in one line.
 func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	row := control.account
-	s.exposedBox(c, control.Name, "", control.item()).FillWidth().Column().Gap(pane.rowGap).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-		ui.Row(c).FillWidth().Wrap().Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
-			// The identifier is the .acct-row text of the design: set-text in the mono font and the text color.
-			ui.Text(c, row.id).Font(s.settingsMono()).FontSize(s.settingsText("set-text")).TextColor(s.palette.Fg)
-			// The CLI is the .c-desc of the design in the mono font: set-text-help in the foreground 3 color.
-			ui.Text(c, row.kind).Font(s.settingsMono()).FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Fg3).Tooltip(accountKindTip(row))
+	// The row and its parts are the generated settingsAccount, settingsAccountHead, settingsAccountName, settingsAccountKind and
+	// settingsAccountButtons; its lines are captions of the component set (docs/spec/settings.md#plugin-page).
+	s.settingsAccount(c, control.Name, control.item(), control.Label, func() {
+		s.settingsAccountHead(c, func() {
+			s.settingsAccountName(c, row.id)
+			// The holder of the kind value shows the label of the kind as its tooltip.
+			ui.Box(c).Tooltip(accountKindTip(row)).Children(func() { s.settingsAccountKind(c, row.kind) })
 			s.drawControl(c, row.login, pane)
 		})
 		for _, line := range row.detail {
-			ui.Text(c, line).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+			s.controlsCaption(c, line, false, false)
 		}
 		if row.source != nil {
 			s.drawControl(c, row.source, pane)
 		}
-		// The failure of the last status run is the error line of the row: a status text in the error color, as the title of a toast
-		// was drawn before the toast parts came from the spec.
+		// The failure of the last status run is the error line of the row: a status text in the error color.
 		if row.error != "" {
 			ui.Text(c, row.error).Wrap().TextColor(s.palette.No).Role(ui.RoleStatus).Label(row.error)
 		}
 		for _, line := range row.usage {
-			ui.Text(c, line).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+			s.controlsCaption(c, line, false, false)
 		}
-		ui.Row(c).FillWidth().Wrap().Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
+		s.settingsAccountButtons(c, func() {
 			for _, item := range row.controls {
 				s.drawControl(c, item, pane)
 			}

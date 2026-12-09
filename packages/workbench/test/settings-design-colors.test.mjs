@@ -141,6 +141,8 @@ const RULES = [
   { css: ".set-set.set-set--on", design: ".set-row.on" },
   { css: ".set-set__title", why: "the name of a set in fg, the text color of the design body that .set-n inherits" },
   { css: ".set-edit", design: ".set-edit" },
+  { css: ".set-account__name", why: "the identifier of an account in fg, the text color of the .acct-row of the design" },
+  { css: ".set-account__kind", why: "the kind value of an account in fg3, the .c-desc color that the design gives the CLI of an account" },
   { css: ".lab", why: "the name of a line of the set editor in fg, the text color of the design body that .lab inherits" },
   { css: ".set-button--name", design: ".bl-n", inherit: true },
   { css: ".set-browse-card__box", design: ".pl-browse" },

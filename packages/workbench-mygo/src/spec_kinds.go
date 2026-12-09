@@ -585,6 +585,27 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsSetEditorName"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsSetEditorName(c, specText(n, "text"))
 	}
+	kinds["settingsAccount"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsAccount(c, n.Expose, n.Item, specText(n, "label"), children)
+	}
+	kinds["settingsAccountHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsAccountHead(c, children)
+	}
+	kinds["settingsAccountName"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsAccountName(c, specText(n, "text"))
+	}
+	kinds["settingsAccountKind"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsAccountKind(c, specText(n, "text"))
+	}
+	kinds["settingsAccountButtons"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsAccountButtons(c, children)
+	}
+	kinds["settingsAccountNew"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsAccountNew(c, children)
+	}
+	kinds["settingsAccountKindBox"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsAccountKindBox(c, children)
+	}
 	kinds["settingsSetNew"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsSetNew(c, children)
 	}
@@ -924,6 +945,9 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsSetCard"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsSetTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsSetEditorName"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsAccount"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["settingsAccountName"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsAccountKind"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPluginNeedName"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsThemeSwatch"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsThemePreview"] = []SpecProp{{Name: "fill", Kind: "color", Required: true}, {Name: "edge", Kind: "color", Required: true}}

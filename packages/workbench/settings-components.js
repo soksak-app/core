@@ -1567,6 +1567,94 @@ export function settingsSetEditorNameElement(doc, { text } = {}) {
 }
 // generated:end settingsSetEditorName
 
+// generated:begin settingsAccount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of one account of a plugin (.set-account), a group of its lines u-4 apart: its head, its captions, its error, its usage and its buttons, a group labelled by label in the document doc and returns it. */
+export function settingsAccountElement(doc, { name, label = "" } = {}) {
+  return settingsAccountApply(doc.createElement("div"), { name, label });
+}
+
+/** Sets the class and the attributes of settingsAccount on root, an element that the caller holds, and returns root. */
+export function settingsAccountApply(root, { name, label = "" } = {}) {
+  root.className = "set-account";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "group");
+  if (label !== "") root.setAttribute("aria-label", label);
+  return root;
+}
+// generated:end settingsAccount
+
+// generated:begin settingsAccountHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the head of an account, its identifier, its kind value and its login badge u-2 apart on a line that wraps in the document doc and returns it. */
+export function settingsAccountHeadElement(doc) {
+  return settingsAccountHeadApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsAccountHead on root, an element that the caller holds, and returns root. */
+export function settingsAccountHeadApply(root) {
+  root.className = "set-account__head";
+  return root;
+}
+// generated:end settingsAccountHead
+
+// generated:begin settingsAccountName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the identifier of an account in the UI mono font at set-text in fg in the document doc, showing text. */
+export function settingsAccountNameElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-account__name";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsAccountName
+
+// generated:begin settingsAccountKind by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, whose holder shows the label of the kind as its tooltip in the document doc, showing text. */
+export function settingsAccountKindElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-account__kind";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsAccountKind
+
+// generated:begin settingsAccountButtons by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the buttons of an account u-2 apart on a line that wraps in the document doc and returns it. */
+export function settingsAccountButtonsElement(doc) {
+  return settingsAccountButtonsApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsAccountButtons on root, an element that the caller holds, and returns root. */
+export function settingsAccountButtonsApply(root) {
+  root.className = "set-account__buttons";
+  return root;
+}
+// generated:end settingsAccountButtons
+
+// generated:begin settingsAccountNew by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the form of a new account (.acct-add): the identifier field, the kind select and the button Add u-4 apart, at the start of the column in the document doc and returns it. */
+export function settingsAccountNewElement(doc) {
+  return settingsAccountNewApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsAccountNew on root, an element that the caller holds, and returns root. */
+export function settingsAccountNewApply(root) {
+  root.className = "set-account-new";
+  return root;
+}
+// generated:end settingsAccountNew
+
+// generated:begin settingsAccountKindBox by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the box of the kind select of a new account, set-account-kind-w wide in the document doc and returns it. */
+export function settingsAccountKindBoxElement(doc) {
+  return settingsAccountKindBoxApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsAccountKindBox on root, an element that the caller holds, and returns root. */
+export function settingsAccountKindBoxApply(root) {
+  root.className = "set-account-new__kind";
+  return root;
+}
+// generated:end settingsAccountKindBox
+
 // generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the div of the actions of a plugin row, its buttons and its switch in one line at the start of the action column of the row, set-control-w wide in the document doc and returns it. */
 export function settingsPluginActionsElement(doc) {
