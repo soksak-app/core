@@ -149,6 +149,8 @@ On the mygo and the gpuikit hosts a placement whose answer waits is such a state
 
 The mygo and the gpuikit workbenches publish no place before the frame that draws it and draw no card with a transform, so they always list `V7c` and `V8` as skipped. The gpuikit workbench verifies the plane that the last frame drew: the slots that the frame recorded, the elements of the cards that it drew, and the placement whose request the frame left, with the rectangles and the scales of the answer of the host.
 
+Each verification of the drawn plane writes one workbench record ([hosts](hosts.md#application-log)) when its line differs from the last line that the workbench wrote: `verify: <n> pass` at level `info`, where n counts the rows, or `verify: <n> fail — <name> (<note>) · …` at level `error`, where n counts the failed rows and each failed row follows in the order of the rows. A state without a drawn plane writes nothing and keeps the last line. The page verifies at each render. The mygo and the gpuikit workbenches verify the drawn plane at each read of `core.verify`, so their record follows the read that measured the failure.
+
 A failed preparation or presentation rejects its requesting operation and appears in verification status and the error display. It does not permanently reject the work queue: a subsequent user layout operation can submit a new preparation. Rejected preparation promises are not reused, and no automatic retry reports the failed operation as successful.
 
 ## Acceptance

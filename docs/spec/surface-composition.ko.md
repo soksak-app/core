@@ -148,6 +148,8 @@ mygo host와 gpuikit host에서는 답을 기다리는 placement가 3 s 동안 �
 
 mygo와 gpuikit workbench는 자리를 그리는 frame 전에 미리 게시하지 않고 transform이 있는 카드를 그리지 않는다. 그래서 `V7c`와 `V8`을 항상 skipped로 적는다. gpuikit workbench는 마지막 frame이 그린 plane을 검증한다. 그 frame이 기록한 slot, 그린 카드의 element, 그 frame이 남긴 request의 placement를 host 답의 사각형과 scale과 함께 읽는다.
 
+drawn plane의 각 검증은 그 줄이 workbench가 마지막에 쓴 줄과 다를 때 workbench 기록 하나를 쓴다([host](hosts.ko.md#애플리케이션-로그)). 실패가 없으면 level `info`의 `verify: <n> pass`이고 n은 행의 수다. 실패가 있으면 level `error`의 `verify: <n> fail — <name> (<note>) · …`이고 n은 실패한 행의 수이며, 실패한 각 행이 행의 순서대로 뒤따른다. 그린 plane이 없는 상태는 아무것도 쓰지 않고 마지막 줄을 유지한다. page는 render마다 검증한다. mygo와 gpuikit workbench는 `core.verify`를 읽을 때마다 그린 plane을 검증하므로, 그 기록은 실패를 잰 읽기를 따른다.
+
 준비 또는 표시가 실패하면 요청한 작업을 거절하고 검증 상태와 오류 화면에 알린다. 작업 대기열을 영구적으로 거절하지는 않는다. 이후 사용자 배치 작업은 새 준비를 제출할 수 있다. 거절된 준비 Promise를 재사용하지 않으며, 자동 재시도로 실패한 작업을 성공으로 보고하지 않는다.
 
 ## 인수 기준
