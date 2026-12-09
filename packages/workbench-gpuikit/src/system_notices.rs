@@ -157,7 +157,8 @@ impl Model {
             return false;
         }
         self.focused_card()
-            .and_then(|card| self.card_data(card).ok())
+            // default: none is substituted; the focused card is a card of an open space, so a read that fails panics by name.
+            .map(|card| self.card_data(card).unwrap_or_else(|error| panic!("focused card: {error}")))
             .and_then(card_data::active_tab)
             .is_some_and(|tab| tab["id"] == key || tab["plugin"] == key)
     }
