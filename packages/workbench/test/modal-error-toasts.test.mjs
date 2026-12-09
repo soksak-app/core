@@ -5,8 +5,6 @@ import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import { createPageClock } from "./runtime/page-clock.js";
 import { recordsOf } from "./support/records.mjs";
-import { connectSettingsWithAppearance } from "./support/settings-connect.mjs";
-import { pageMarkup } from "./support/page-markup.mjs";
 
 test("the debug copy shares the foreground toast of the window and forwards its close once", { timeout: 10000 }, async (t) => {
   const wire = selectPageWire("error-toast-debug");
@@ -14,6 +12,10 @@ test("the debug copy shares the foreground toast of the window and forwards its 
   wire.declareReply("overlayShow", { result: { x: 0, y: 0, w: 800, h: 600 } });
   wire.declareReply("debugRecord", { result: { path: "logs/state.json" } });
   wire.declareReply("debugFiles", { result: [] });
+  // The page markup and the settings connection draw the shell, whose modules read host, so they are imported after the case is selected
+  // (selectPageWire).
+  const { pageMarkup } = await import("./support/page-markup.mjs");
+  const { connectSettingsWithAppearance } = await import("./support/settings-connect.mjs");
   const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/" });
   const copy = new JSDOM('<body><div role="dialog" id="copy"></div></body>');
