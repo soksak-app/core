@@ -661,6 +661,12 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .dbg-card__text{font-family:var(--font-mono);font-size:var(--text-small);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;margin:0;color:var(--fg)}
 .dbg-card__text::selection{background:color-mix(in srgb, var(--focus) var(--rename-selection-mix), var(--bg))}
 /* generated:end debugFileText */
+/* generated:begin debugLine by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__line{font-family:var(--font-mono);font-size:var(--text-small);flex:1;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;color:var(--fg)}
+.dbg-card__line::selection{background:color-mix(in srgb, var(--focus) var(--rename-selection-mix), var(--bg))}
+.dbg-card__line--context{color:var(--muted)}
+.dbg-card__line--selected{font-weight:var(--weight-strong)}
+/* generated:end debugLine */
 /* generated:begin debugChoiceRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-card__choice{display:flex;align-items:center;gap:var(--u-4);padding:0 0 var(--u-6) 0;width:var(--fill)}
 /* generated:end debugChoiceRow */
@@ -668,14 +674,10 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .dbg-card__filters{display:flex;align-items:center;gap:var(--u-4);flex-wrap:wrap;padding:0 0 var(--u-6) 0;width:var(--fill)}
 .dbg-card__filters > *{flex:1 1 var(--w-sort);min-width:0}
 /* generated:end debugFilterRow */
-.dbg-card__line{white-space:pre-wrap;overflow-wrap:anywhere}
-.dbg-card__line[data-context]{color:var(--muted)}
 /* generated:begin debugTimelineRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-card__pick{display:flex;align-items:flex-start;gap:var(--u-4);width:var(--fill)}
 /* generated:end debugTimelineRow */
 .dbg-card__pick .ui-button{flex:none}
-.dbg-card__pick .dbg-card__line{flex:1 1 auto;min-width:0}
-.dbg-card__pick[data-selected="true"] .dbg-card__line{font-weight:600}
 /* generated:begin debugNote by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-note{font-size:var(--size-small);flex:none;white-space:nowrap;color:var(--muted)}
 /* generated:end debugNote */

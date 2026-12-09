@@ -11648,7 +11648,7 @@
       "name": "debugLine",
       "family": "debug",
       "summary": "one line of a state tree, a difference or a timeline row; states context (muted) and selected (bold)",
-      "spec": null,
+      "spec": "debugLine",
       "design": [],
       "page": [
         {
@@ -11656,32 +11656,20 @@
           "symbol": ".dbg-card__line"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".dbg-card__line[data-context]"
-        },
-        {
           "file": "packages/workbench/components-debug.js",
-          "symbol": "debugLine"
+          "symbol": "debugLineElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugLineText"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugRowText"
+          "symbol": "debugLine"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_line"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "line"
+          "symbol": "DebugLine"
         }
       ]
     },

@@ -19,9 +19,9 @@ use crate::{
     components_controls::{ControlsSelect, ControlsToggle, SelectOption, choosing},
     components_debug::{
         DebugActions, DebugBar, DebugCaption, DebugChoiceRow, DebugFileText, DebugFilterRow,
-        DebugImage, DebugNote, DebugPath, DebugRow, DebugRows, DebugSaveRow, DebugStyle,
-        debug_file_row, debug_filter_field, debug_head, debug_line, debug_pane, debug_progress,
-        debug_rows, debug_timeline_row, debug_view,
+        DebugImage, DebugLine, DebugNote, DebugPath, DebugRow, DebugRows, DebugSaveRow, DebugStyle,
+        debug_file_row, debug_filter_field, debug_head, debug_pane, debug_progress, debug_rows,
+        debug_timeline_row, debug_view,
     },
     components_errors::{
         ToastAction, ToastActionRow, ToastBar, ToastBody, ToastBox, ToastClose, ToastHead,
@@ -625,12 +625,14 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
             )
             .children(state.differences.iter().enumerate().map(
                 |(index, difference)| {
-                    debug_line(
+                    DebugLine::new(
                         binder,
-                        &style,
                         "core.debug.state.difference",
                         index.to_string(),
                         difference.line(),
+                        false,
+                        false,
+                        style.look.unframed(),
                     )
                 },
             ));
@@ -641,12 +643,14 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 style.look.unframed(),
             )
             .children(state.lines.iter().enumerate().map(|(index, line)| {
-                debug_line(
+                DebugLine::new(
                     binder,
-                    &style,
                     "core.debug.state.line",
                     index.to_string(),
                     line.clone(),
+                    false,
+                    false,
+                    style.look.unframed(),
                 )
             }));
             let body = debug_rows([

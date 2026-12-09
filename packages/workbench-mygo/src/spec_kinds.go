@@ -181,6 +181,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["debugFileText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugFileText(c, n.Expose, specText(n, "text"))
 	}
+	kinds["debugLine"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugLine(c, n.Expose, n.Item, specText(n, "text"), specFlag(n, "context"), specFlag(n, "selected"))
+	}
 	kinds["debugTimelineRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugTimelineRow(c, children)
 	}
@@ -708,6 +711,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["debugRows"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["debugFileRow"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["debugFileText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["debugLine"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugScrim"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["debugCard"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["Button"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}

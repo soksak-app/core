@@ -205,6 +205,22 @@ func (s *Shell) debugFileText(c *ui.Context, name, text string) ui.Element {
 }
 
 // generated:end debugFileText
+// generated:begin debugLine by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugLine draws one line of the timeline, of the tree of a state file or of a difference, wrapped anywhere and selectable: muted while it
+// is only context, bold while its row is selected, showing text in the color fg. It is the element name.
+func (s *Shell) debugLine(c *ui.Context, name, item, text string, context, selected bool) ui.Element {
+	color, weight := s.palette.Fg, s.weight("weight-regular")
+	if context {
+		color = s.palette.Muted
+	}
+	if selected {
+		weight = s.weight("weight-strong")
+	}
+	return ui.Text(s.binder.Name(c, name, item), text).Grow(1).Wrap().MinWidth(0).Shrink(1).Selectable().SelectionColor(mixed(s.palette.Focus, s.palette.Bg, s.chromePercent("rename-selection-mix"))).Font(s.fontStack("mono-system")).FontSize(s.textSmall()).FontWeight(weight).TextColor(color).Label(text)
+}
+
+// generated:end debugLine
 
 // generated:begin debugTimelineRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
@@ -215,11 +231,6 @@ func (s *Shell) debugTimelineRow(c *ui.Context, items func()) {
 }
 
 // generated:end debugTimelineRow
-
-// drawDebugLineText draws one line of a state file or of a difference.
-func (s *Shell) drawDebugLineText(c *ui.Context, st DebugStyle, line string) {
-	st.mono(ui.Text(c, line).Label(line)).TextColor(st.Fg)
-}
 
 // generated:begin debugChoiceRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
@@ -241,19 +252,8 @@ func (s *Shell) drawDebugTimelineRow(c *ui.Context, st DebugStyle, index int, ro
 		item := strconv.Itoa(index)
 		s.cardButton(c, "core.debug.timeline.select", "core.debug.timeline.select", mark, item, "", label, map[string]any{"row": index, "selected": !row.Selected}, false, false)
 		s.cardButton(c, "core.debug.timeline.context", "core.debug.timeline.context", "주변", item, "", "행 주변 보기", map[string]any{"row": index}, false, false)
-		s.drawDebugRowText(s.binder.Name(c, "core.debug.timeline.row", item), st, row)
+		s.debugLine(c, "core.debug.timeline.row", item, row.Line, row.Context, row.Selected)
 	})
-}
-
-// drawDebugRowText draws the text line of a timeline row: a context row is muted, and a selected row is bold.
-func (s *Shell) drawDebugRowText(c *ui.Context, st DebugStyle, row DebugRow) {
-	line := st.mono(ui.Text(c, row.Line).Label(row.Line)).Grow(1).TextColor(st.Fg)
-	if row.Context {
-		line.TextColor(st.Muted)
-	}
-	if row.Selected {
-		line.Bold()
-	}
 }
 
 // generated:begin debugFilterRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block

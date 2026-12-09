@@ -20,14 +20,6 @@ export function debugRow() {
 }
 
 
-/** A line of text of the view: a timeline row, a difference or a line of a state tree. */
-export function debugLine(expose) {
-  const el = document.createElement("div");
-  el.className = "dbg-card__line";
-  el.dataset.expose = expose;
-  return el;
-}
-
 /** The layer of the view over the window, which holds the card; name is the name of the view. The dialog document of the native modal
  * dims the window, so the layer draws no dim on the page (docs/spec/native-modals.md). */
 export function debugScrim(name) {
@@ -164,6 +156,18 @@ export function debugFileTextElement(doc, { name, text } = {}) {
   return el;
 }
 // generated:end debugFileText
+// generated:begin debugLine by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Creates one line of the timeline, of the tree of a state file or of a difference, wrapped anywhere and selectable: muted while it is only context, bold while its row is selected in the document doc, showing text, exposed as the element name. */
+export function debugLineElement(doc, { name, text, context = false, selected = false } = {}) {
+  const el = doc.createElement("div");
+  el.className = "dbg-card__line";
+  el.classList.toggle("dbg-card__line--context", context);
+  el.classList.toggle("dbg-card__line--selected", selected);
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end debugLine
 
 // generated:begin debugTimelineRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 /** Sets the class of root to a row of the timeline: the select mark button, the context button and the row text, aligned at their top so a long row text wraps beside the buttons and returns root. */

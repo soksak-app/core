@@ -151,7 +151,12 @@
       "look": {
         "gap": "set-actions-gap",
         "wrap": true,
-        "margin": ["u-0", "u-0", "set-actions-margin", "u-0"]
+        "margin": [
+          "u-0",
+          "u-0",
+          "set-actions-margin",
+          "u-0"
+        ]
       },
       "states": [],
       "behaviors": [],
@@ -250,7 +255,11 @@
         "children": "actions"
       },
       "look": {
-        "columns": ["dbg-act-w", "dbg-act-w", "dbg-act-w"],
+        "columns": [
+          "dbg-act-w",
+          "dbg-act-w",
+          "dbg-act-w"
+        ],
         "gap": "u-4",
         "fixed": true
       },
@@ -313,7 +322,11 @@
         "label": "label"
       },
       "look": {
-        "columns": ["fr", "auto", "auto"],
+        "columns": [
+          "fr",
+          "auto",
+          "auto"
+        ],
         "align": "center",
         "gap": "dbg-row-gap",
         "minHeight": "dbg-row-h",
@@ -346,12 +359,19 @@
       "look": {
         "height": "set-card-head-h",
         "fixed": true,
-        "padding": ["u-0", "set-card-head-pad-end", "u-0", "set-card-head-pad-start"],
+        "padding": [
+          "u-0",
+          "set-card-head-pad-end",
+          "u-0",
+          "set-card-head-pad-start"
+        ],
         "gap": "set-card-head-gap",
         "align": "center",
         "width": "fill",
         "border": {
-          "sides": ["bottom"],
+          "sides": [
+            "bottom"
+          ],
           "color": "edge"
         }
       },
@@ -511,6 +531,69 @@
       }
     },
     {
+      "name": "debugLine",
+      "family": "debug",
+      "summary": "one line of the timeline, of the tree of a state file or of a difference, wrapped anywhere and selectable: muted while it is only context, bold while its row is selected",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "context",
+          "kind": "flag"
+        },
+        {
+          "name": "selected",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "mono": true,
+        "scale": "text-small-at-base",
+        "wrap": "pre",
+        "selectable": true,
+        "color": "fg",
+        "grow": 1
+      },
+      "modifiers": [
+        {
+          "modifier": "context",
+          "look": {
+            "color": "muted"
+          }
+        },
+        {
+          "modifier": "selected",
+          "look": {
+            "weight": "weight-strong"
+          }
+        }
+      ],
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dbg-card__line",
+          "tag": "div"
+        }
+      }
+    },
+    {
       "name": "debugTimelineRow",
       "family": "debug",
       "summary": "a row of the timeline: the select mark button, the context button and the row text, aligned at their top so a long row text wraps beside the buttons",
@@ -583,22 +666,44 @@
       "element": "name",
       "role": "group",
       "params": [
-        { "name": "name", "kind": "element" },
-        { "name": "label", "kind": "text" },
-        { "name": "card", "kind": "children" }
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "card",
+          "kind": "children"
+        }
       ],
-      "parts": { "kind": "row", "children": "card", "label": "label", "placed": true },
+      "parts": {
+        "kind": "row",
+        "children": "card",
+        "label": "label",
+        "placed": true
+      },
       "look": {
         "layer": "dialog-layer-z",
         "dim": "scrim-alpha",
         "direction": "column",
         "align": "center",
-        "padding": ["set-card-top", "u-0", "u-0", "u-0"]
+        "padding": [
+          "set-card-top",
+          "u-0",
+          "u-0",
+          "u-0"
+        ]
       },
       "states": [],
       "behaviors": [],
       "targets": {
-        "page": { "class": "dbg-scrim", "dim": "document" }
+        "page": {
+          "class": "dbg-scrim",
+          "dim": "document"
+        }
       }
     },
     {
@@ -608,18 +713,41 @@
       "element": "name",
       "role": "dialog",
       "params": [
-        { "name": "name", "kind": "element" },
-        { "name": "label", "kind": "text" },
-        { "name": "parts", "kind": "children" }
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "parts",
+          "kind": "children"
+        }
       ],
-      "parts": { "kind": "row", "children": "parts", "label": "label" },
+      "parts": {
+        "kind": "row",
+        "children": "parts",
+        "label": "label"
+      },
       "look": {
         "direction": "column",
         "width": "w-debug-card",
         "maxHeight": "set-card-max-h",
         "background": "card",
-        "border": { "sides": ["top", "right", "bottom", "left"], "color": "edge" },
-        "radius": { "ratio": "r-sm-ratio" },
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "radius": {
+          "ratio": "r-sm-ratio"
+        },
         "shadow": "set-card-shadow",
         "clip": true,
         "line": "line-height"
@@ -627,7 +755,9 @@
       "states": [],
       "behaviors": [],
       "targets": {
-        "page": { "class": "dbg-card" }
+        "page": {
+          "class": "dbg-card"
+        }
       }
     }
   ]

@@ -5,13 +5,13 @@
 use std::{rc::Rc, sync::Arc};
 
 use gpui_kit::{
-    App, Div, ElementId, FontWeight, Hsla, Image, ImageFormat, ImageSource, InteractiveElement,
-    IntoElement, ParentElement, Pixels, RenderOnce, ScrollHandle, SharedString,
-    StatefulInteractiveElement, Styled, Window,
-    base::{Dialog, Progress, Scrollbar, TestTextExt},
+    App, ElementId, Hsla, Image, ImageFormat, ImageSource, InteractiveElement, IntoElement,
+    ParentElement, Pixels, RenderOnce, ScrollHandle, SharedString, StatefulInteractiveElement,
+    Styled, Window,
+    base::{Dialog, Progress, Scrollbar},
     div, img,
     prelude::FluentBuilder,
-    px, relative,
+    px,
 };
 
 use crate::{
@@ -1017,19 +1017,6 @@ impl RenderOnce for DebugImage {
 
 // generated:end debugImage
 
-/// line draws a text of a file, a state or a row: at the small text size with the line height of the text, wrapping at any place, in
-/// the color color, bold when bold holds.
-fn line(style: &DebugStyle, text: SharedString, color: Hsla, bold: bool) -> Div {
-    div()
-        .w_full()
-        .min_w(px(0.))
-        .text_size(style.text_small)
-        .line_height(relative(style.line_height))
-        .text_color(color)
-        .when(bold, |line| line.font_weight(FontWeight::SEMIBOLD))
-        .child(text)
-}
-
 // generated:begin debugFileText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
 use crate::components::StackFont as _;
@@ -1100,6 +1087,93 @@ impl RenderOnce for DebugFileText {
 }
 
 // generated:end debugFileText
+// generated:begin debugLine by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugLine is one line of the timeline, of the tree of a state file or of a difference, wrapped anywhere and selectable: muted while it
+/// is only context, bold while its row is selected, showing text in the color fg. It is the element of its name.
+#[derive(IntoElement)]
+pub struct DebugLine {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
+    text: SharedString,
+    context: bool,
+    selected: bool,
+    look: FrameLook,
+}
+
+impl DebugLine {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        context: bool,
+        selected: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            text: text.into(),
+            context,
+            selected,
+            look: look.unframed(),
+        }
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let control = crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        vec![control]
+    }
+}
+
+impl DebugLine {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .flex_1()
+            .min_w_0()
+            .text_size(self.look.text("text-small-at-base"))
+            .stack_font(&FontStack::declared(
+                declarations().font_stack("mono-system"),
+            ))
+            .text_color(self.look.palette.fg)
+            .when(self.context, |text| {
+                text.text_color(self.look.palette.muted)
+            })
+            .when(self.selected, |text| {
+                text.font_weight(self.look.weight("weight-strong"))
+            })
+            .child(
+                gpui_kit::base::SelectableText::new(
+                    ElementId::Name(self.name.clone()),
+                    self.text.clone(),
+                )
+                .selection_color(
+                    crate::components::mix(
+                        self.look.palette.focus,
+                        declarations().share("rename-selection-mix"),
+                        self.look.palette.bg,
+                    )
+                    .into(),
+                ),
+            );
+        Bound::new(self.binder, self.name, text)
+            .item(self.item.clone())
+            .text(self.text)
+    }
+}
+
+impl RenderOnce for DebugLine {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end debugLine
 
 // generated:begin debugTimelineRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
@@ -1146,26 +1220,6 @@ impl RenderOnce for DebugTimelineRow {
 }
 
 // generated:end debugTimelineRow
-
-/// debug_line draws one line of a state file or of a difference, the element of the name name keyed by item, the number of the line as
-/// mygo keys it and the page sets data-key, in the text color.
-pub fn debug_line(
-    binder: &Rc<Binder>,
-    style: &DebugStyle,
-    name: impl Into<SharedString>,
-    item: impl Into<SharedString>,
-    text: impl Into<SharedString>,
-) -> impl IntoElement {
-    let text = text.into();
-    Bound::new(
-        binder.clone(),
-        name,
-        line(style, text.clone(), style.fg, false),
-    )
-    .item(item)
-    .text(text.clone())
-    .test_text(text)
-}
 
 // generated:begin debugChoiceRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
@@ -1257,21 +1311,18 @@ pub fn debug_timeline_row(
     context: CardButton,
     row: DebugRow,
 ) -> impl IntoElement {
-    let color = if row.context { style.muted } else { style.fg };
     DebugTimelineRow::new(style.look.unframed())
         .part(select)
         .part(context)
-        .part(
-            Bound::new(
-                binder.clone(),
-                "core.debug.timeline.row",
-                div().flex_grow(1.).flex_basis(px(0.)).min_w(px(0.)).child(
-                    line(style, row.line.clone(), color, row.selected).test_text(row.line.clone()),
-                ),
-            )
-            .item(row.item)
-            .text(row.line),
-        )
+        .part(DebugLine::new(
+            binder,
+            "core.debug.timeline.row",
+            row.item,
+            row.line,
+            row.context,
+            row.selected,
+            style.look.unframed(),
+        ))
 }
 
 // generated:begin debugFilterRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
