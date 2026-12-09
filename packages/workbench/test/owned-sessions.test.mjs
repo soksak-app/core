@@ -85,3 +85,10 @@ test("core.session.secrets refuses a session that is not open", async () => {
   await assert.rejects(registry.run("core.session.secrets", { session: "fixture-missing", secrets: [{ name: "TOKEN", plugin: "fixture-plain", key: "token" }] }),
     /session fixture-missing is not open/);
 });
+
+test("core.session.secrets answers its own refusal for secrets of another form, which the declaration does not refuse first", async () => {
+  for (const params of [{ session: "fixture-missing" }, { session: "fixture-missing", secrets: { name: "TOKEN" } }]) {
+    await assert.rejects(registry.run("core.session.secrets", params),
+      { message: "core.session.secrets secrets must be a non-empty array of {name, plugin, key}" }, JSON.stringify(params));
+  }
+});
