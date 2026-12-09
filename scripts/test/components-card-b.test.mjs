@@ -131,3 +131,47 @@ test("a named plate needs its label and a seam look of the border width and no r
   refused({ look: { ...drop.look, seam: { border: "drop-border", radius: 0 } } }, /the seam look of a plate is the border bw and the radius 0/);
   refused({ look: { ...drop.look, edge: undefined } }, /a plate of a border needs its edge color/);
 });
+
+test("the grab area of a boundary is the generated planeDivider in the three workbenches, with its double press and drag", async () => {
+  const { component, hosts } = await generatedPart("planeDivider");
+  // The divider is an element of the role separator over the edges of the cards beside it, with the resize cursor of its axis; its grip,
+  // sp-grip-thickness across and sp-grip-length along the line, lies at its center in the muted color at sp-grip-mix and in the focus
+  // color while the pointer is over it, the keys focus it or a drag holds it; a stretch shorter than its grip draws none. A press and a
+  // double press center the boundary, a drag moves it (docs/spec/groups.md#drawing).
+  assert.equal(component.parts.kind, "divider");
+  assert.equal(component.role, "separator");
+  assert.deepEqual(component.behaviors, ["press", "doublePress", "drag"]);
+  assert.deepEqual(component.look, { thick: "sp-grip-thickness", length: "sp-grip-length", fill: { of: "muted", alpha: "sp-grip-mix" },
+    active: "focus", transition: "grip-transition" });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  const css = read("packages/workbench/app.css");
+  assert.ok(css.includes(".sp-divider[data-axis=x]{cursor:col-resize}"));
+  assert.ok(css.includes(".sp-divider[data-grip=false]::after{content:none}"));
+  assert.doesNotMatch(css, /--sp-grip:|--sp-grip-active:/);
+  assert.match(read("packages/workbench/plane.js"), /planeDividerElement\(el, \{ name: "core\.divider", grip: divider\.grip \}\)/);
+  assert.doesNotMatch(read("packages/workbench/plane.js"), /divider\.dataset\.expose = "core\.divider"/);
+  assert.match(read("packages/workbench-mygo/src/components.go"), /s\.planeDivider\(c, ui\.Rect\{/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_plane.go"), /func paintGrips/);
+  // gpuikit draws the double press and the drag: a drag holds the divider, the plane draws the line where the drag puts it, and the
+  // release runs the drag command core.boundary.move with that position once.
+  const cards = read("packages/workbench-gpuikit/src/cards.rs");
+  assert.match(cards, /PlaneDivider::new\(/);
+  assert.match(cards, /\.double_command\(center\.clone\(\)\)/);
+  assert.match(cards, /\.drag_command\(Command::new\(\s*"core\.boundary\.move"/);
+  assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_plane.rs"), /pub fn divider\(/);
+  const parts = read("packages/workbench-gpuikit/src/components_cards.rs");
+  assert.match(parts, /\.on_drag\(\s*DividerDrag \{/);
+  assert.match(parts, /event\.click_count == 2/);
+  assert.match(read("packages/workbench-gpuikit/src/plane_drag.rs"), /pub fn divider_release\(&mut self\) -> Option<\(Command, f64\)>/);
+});
+
+test("a divider needs the role separator, its axis and grip and the gestures press, double press and drag", async () => {
+  const { readSpec } = await import("../generate-components.mjs");
+  const declaration = JSON.parse(read("packages/workbench/workbench.json"));
+  const divider = card.components.find((item) => item.name === "planeDivider");
+  const refused = (change, pattern) => assert.throws(() => readSpec({ components: [{ ...divider, ...change }] }, declaration), pattern);
+  refused({ role: "group" }, /a divider has the role separator/);
+  refused({ behaviors: ["press"] }, /a divider has the gestures press, doublePress and drag/);
+  refused({ parts: { kind: "divider", axis: "grip", grip: "grip", held: "held" } }, /the axis of a divider is a choice parameter of the values x and y/);
+  refused({ look: { ...divider.look, thick: undefined } }, /the look of a divider needs thick, length, fill, active, transition/);
+});
