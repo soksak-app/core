@@ -392,3 +392,25 @@ test("every host draws the key hints of the footer from the spec, and homeHint, 
   assert.equal(read(GPUIKIT).includes("pub foot_gap: f32,"), false, "HomeLook keeps foot_gap");
   assert.ok(rustTokens(read("packages/workbench-gpuikit/src/home_page.rs")).includes(rustTokens("HomeFoot::new(look.frame)")));
 });
+
+// The buttons of a project row (F1987-6.72): homeRowActions, a row of the pin and remove buttons kept in its place at no opacity and shown
+// while the row is selected or pinned or under the pointer (reveal, F1987-6.67), as the design draws .ln-row:hover .ln-ra, .ln-row.hi .ln-ra and
+// .ln-ra.pinned. The page showed both buttons of a pinned row, mygo and gpuikit only the pin (a host difference of kind look).
+test("the buttons of a row are homeRowActions, a row shown while the row is selected or pinned or while the pointer is over home-row", () => {
+  const actions = repositorySpec().find((component) => component.name === "homeRowActions");
+  assert.ok(actions, "the spec has homeRowActions");
+  assert.deepEqual(actions.look.reveal, { flags: ["selected", "pinned"], hover: "home-row" });
+  assert.equal(actions.look.gap, "home-ra-gap");
+});
+
+test("every host draws the buttons of a row from the spec, and no host hides a button of its own", () => {
+  for (const path of [PAGE, CSS, MYGO, GPUIKIT]) assert.notEqual(blockOf(path, "homeRowActions"), "", `${path} has no generated block homeRowActions`);
+  assert.equal(read(CSS).includes(".home-row__pin,.home-row__remove{opacity:0}"), false, "home.css hides the buttons by hand");
+  assert.equal(read(CSS).includes(".home-row[data-pinned=true] .home-row__remove{"), false, "home.css shows the removal of a pinned row by hand");
+  assert.match(read("packages/workbench/home.js"), /parts\.homeRowActionsElement\(/);
+  assert.equal(read(MYGO).includes("remove.Opacity(0)"), false, "mygo hides the removal by hand");
+  assert.match(read(MYGO), /s\.homeRowActions\(c, func\(\) \{/);
+  assert.equal(read(GPUIKIT).includes("group_hover(group.clone()"), false, "gpuikit hides a button by hand");
+  assert.ok(rustTokens(read(GPUIKIT)).includes(rustTokens('.group("home-row")')), "the gpuikit row is no group home-row");
+  assert.ok(rustTokens(read(GPUIKIT)).includes(rustTokens("HomeRowActions::new(")), "gpuikit draws no HomeRowActions");
+});

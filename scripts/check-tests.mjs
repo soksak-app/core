@@ -714,6 +714,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.72",
+    implementation: [
+      { file: "packages/workbench/home.js", symbol: "parts.homeRowActionsElement(" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "s.homeRowActions(c, func() {" },
+      { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "HomeRowActions::new(" },
+    ],
+    tests: [
+      { file: "scripts/test/components-home.test.mjs", id: "the buttons of a row are homeRowActions, a row shown while the row is selected or pinned or while the pointer is over home-row" },
+      { file: "scripts/test/components-home.test.mjs", id: "every host draws the buttons of a row from the spec, and no host hides a button of its own" },
+    ],
+    expected: "The pin and remove buttons of a project row are homeRowActions of docs/spec/components/home.json, written into the page, mygo and gpuikit: kept in place at no opacity and shown while the row is selected, pinned or under the pointer, both buttons alike.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-6.62",
     implementation: [
       { file: "packages/workbench/components-home.js", symbol: "export function homeRowPathElement(doc, { name, text } = {}) {" },
