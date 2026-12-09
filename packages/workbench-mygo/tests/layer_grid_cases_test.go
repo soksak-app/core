@@ -58,6 +58,14 @@ type layerGridTab struct {
 	Active  bool   `json:"active"`
 	Layer   bool   `json:"layer"`
 	Visible bool   `json:"visible"`
+	// Notice is the shown notice of the card of the tab as {kind, title}, nil without one.
+	Notice *layerGridNotice `json:"notice"`
+}
+
+// layerGridNotice is the notice of a tab of core.grid as the cases compare it.
+type layerGridNotice struct {
+	Kind  string `json:"kind"`
+	Title string `json:"title"`
 }
 
 // layerStoredTab is a stored tab as the cases compare it: whether it carries the mark of a layer.
