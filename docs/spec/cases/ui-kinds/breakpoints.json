@@ -1,5 +1,5 @@
 {
-  "description": "The breakpoints of a row (docs/spec/host-parity.md#components-from-one-spec, plugin UI kind fixture): below a container width bp-<role> of the scale a row stacks its items or changes its gap; the page asks its holder by a container query, mygo reads the box of the row of the previous frame and gpuikit measures it with a canvas into a keyed state. Each case gives a part of the component spec and, per host, the fragments its writer emits, or the refusal of the reader.",
+  "description": "The breakpoints of a row (docs/spec/host-parity.md#components-from-one-spec, plugin UI kind fixture): below a container width bp-<role> of the scale a row stacks its items or changes its gap; the page asks its holder by a container query, mygo reads the box of the row of the previous frame and asks the context for a frame when the drawn box crosses a breakpoint, and gpuikit counts the breakpoints below the width measured by a canvas into a keyed state and notifies only when the count changes. A row of breakpoints fills its holder, so a fixed row or one of another alignSelf than stretch is refused. Each case gives a part of the component spec and, per host, the fragments its writer emits, or the refusal of the reader.",
   "kind": "breakpoints",
   "since": "F1987-6.88",
   "cases": [
@@ -59,12 +59,14 @@
         "mygo": [
           "width := row.LayoutBounds().W",
           "if width > 0 && width < s.step(\"bp-row-stack\") {\n\t\trow.Column()\n\t}",
+          "if (width > 0 && width < step) != (box.W > 0 && box.W < step) {\n\t\t\t\tc.Invalidate()",
           "row.Children(children)"
         ],
         "gpuikit": [
           "window.use_keyed_state(",
-          "width < self.look.step(\"bp-row-stack\"),\n                |row| row.flex_col(),",
-          "gpui_kit::canvas(",
+          ".when(below > 1, |row| row.flex_col())",
+          "if *below != next {",
+          "cx.notify();",
           ".relative()"
         ]
       }
@@ -196,6 +198,104 @@
         }
       },
       "refusal": "the look breakpoint w-menu is no step bp- of the scale"
+    },
+    {
+      "name": "refuses.fixed",
+      "part": {
+        "name": "sampleHead",
+        "family": "room",
+        "summary": "a sample head",
+        "element": "name",
+        "role": "group",
+        "params": [
+          {
+            "name": "name",
+            "kind": "element"
+          },
+          {
+            "name": "children",
+            "kind": "children"
+          }
+        ],
+        "parts": {
+          "kind": "row",
+          "children": "children"
+        },
+        "look": {
+          "fixed": true,
+          "breakpoints": [
+            {
+              "below": "bp-row-narrow",
+              "look": {
+                "gap": "u-2"
+              }
+            },
+            {
+              "below": "bp-row-stack",
+              "look": {
+                "direction": "column"
+              }
+            }
+          ]
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-head"
+          }
+        }
+      },
+      "refusal": "a row of breakpoints fills its holder and is not fixed"
+    },
+    {
+      "name": "refuses.align-self",
+      "part": {
+        "name": "sampleHead",
+        "family": "room",
+        "summary": "a sample head",
+        "element": "name",
+        "role": "group",
+        "params": [
+          {
+            "name": "name",
+            "kind": "element"
+          },
+          {
+            "name": "children",
+            "kind": "children"
+          }
+        ],
+        "parts": {
+          "kind": "row",
+          "children": "children"
+        },
+        "look": {
+          "alignSelf": "center",
+          "breakpoints": [
+            {
+              "below": "bp-row-narrow",
+              "look": {
+                "gap": "u-2"
+              }
+            },
+            {
+              "below": "bp-row-stack",
+              "look": {
+                "direction": "column"
+              }
+            }
+          ]
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-head"
+          }
+        }
+      },
+      "refusal": "a row of breakpoints fills its holder and takes no alignSelf center"
     }
   ]
 }

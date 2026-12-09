@@ -822,6 +822,10 @@ export function readSpec(spec, declaration) {
         if (kind !== "row") refuse(name, "the look breakpoints needs a row part");
         if (component.element === null) refuse(name, "a row of breakpoints needs an element name, which keys its measured width");
         if (value.columns !== undefined) refuse(name, "a row of columns has no breakpoints");
+        // A row that shrinks to fit has the width of its items, which a breakpoint changes, so it would ask its own width; the holder
+        // that shrinks to fit has no width for the query of the page either (F1987-6.89).
+        if (value.fixed === true) refuse(name, "a row of breakpoints fills its holder and is not fixed");
+        if (value.alignSelf !== undefined && value.alignSelf !== "stretch") refuse(name, `a row of breakpoints fills its holder and takes no alignSelf ${value.alignSelf}`);
         if (!Array.isArray(value.breakpoints) || value.breakpoints.length === 0) refuse(name, "the look breakpoints holds no breakpoint");
         let wider = Infinity;
         for (const breakpoint of value.breakpoints) {
@@ -2884,6 +2888,13 @@ function goRow(component) {
     const calls = [...(breakpoint.look.direction === "column" ? [".Column()"] : []), ...(breakpoint.look.gap === undefined ? [] : [`.Gap(${length(breakpoint.look.gap)})`])];
     chain += `\n\tif width > 0 && width < s.step(${JSON.stringify(breakpoint.below)}) {\n\t\trow${calls.join("")}\n\t}`;
   }
+  // The box of the drawn frame tells whether the width crossed a breakpoint since the frame that the build read; a crossing asks the
+  // context for one more frame, which builds the row on its new side, and a width on the same side asks nothing, so no frame follows
+  // another by itself (F1987-6.89).
+  if (breakpoints.length > 0) {
+    chain += `\n\trow.Draw(func(_ *ui.Painter, box ui.Rect) {\n\t\tfor _, step := range []float32{${breakpoints.map((breakpoint) => `s.step(${JSON.stringify(breakpoint.below)})`).join(", ")}} {`
+      + "\n\t\t\tif (width > 0 && width < step) != (box.W > 0 && box.W < step) {\n\t\t\t\tc.Invalidate()\n\t\t\t\treturn\n\t\t\t}\n\t\t}\n\t})";
+  }
   chain += framed.length > 0 || breakpoints.length > 0 ? `\n\trow.Children(${component.parts.children})` : `.Children(${component.parts.children})`;
   const comment = bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${component.parts.children} draws its items.`
     : `${component.name} draws ${component.summary} as the element ${component.element}, which is also its label: a row of the size width by height whose top line has the width ${look.borderTop?.width}, and ${component.parts.children} draws its items.`;
@@ -4432,6 +4443,12 @@ function rustIconComponent(component) {
   return lines.join("\n");
 }
 
+/** The lines of the binding of the widths of the breakpoints of a row of gpuikit, in the form of the formatter. */
+function rustSteps(items) {
+  const inline = `[${items.join(", ")}]`;
+  return inline.length > 60 ? ["        let steps = [", ...items.map((item) => `            ${item},`), "        ];"] : [`        let steps = ${inline};`];
+}
+
 /**
  * The component of a row: a struct with the binder, the element name, the size that the caller gives, the length parameters, the frame
  * look and its children, which a page adds through part, as a page names no trait that adds a child to an element.
@@ -4490,18 +4507,19 @@ function rustRow(component) {
   // focus to the row in gpuikit and to no element on the page.
   // The formatter puts the closure body on its own line, as the call is wider than a chain item may be.
   if (focused) calls.push(".when(within, |row| {", "    row.shadow(crate::components::part_focus(&self.look))", "})");
-  // Below each breakpoint the row stacks its items or changes its gap; a canvas over the row measures its width into a state of the
-  // window keyed by its element name, which renders the view again when the width changes; the first frame has no width, so a row draws
-  // wide until it has one (F1987-6.88).
+  // Below each breakpoint the row stacks its items or changes its gap; a canvas over the row measures its width and keeps, in a state of
+  // the window keyed by its element name, how many breakpoints the width is below. It stores and notifies only when that count changes,
+  // so a crossing renders the view again on the event and a width on the same side renders nothing; the first frame counts none, so a
+  // row draws wide until it has a width (F1987-6.88, F1987-6.89).
   const breakpoints = look.breakpoints ?? [];
-  for (const breakpoint of breakpoints) {
+  breakpoints.forEach((breakpoint, at) => {
     const over = [...(breakpoint.look.direction === "column" ? [".flex_col()"] : []), ...(breakpoint.look.gap === undefined ? [] : [`.gap(${rowLength(breakpoint.look.gap)})`])];
-    // The formatter breaks the arguments of when onto their own lines, as the condition and the closure never fit on one.
-    calls.push(".when(", `    width > gpui_kit::px(0.) && width < self.look.step(${JSON.stringify(breakpoint.below)}),`, `    |row| row${over.join("")},`, ")");
-  }
+    calls.push(`.when(below > ${at}, |row| row${over.join("")})`);
+  });
   if (breakpoints.length > 0) {
-    calls.push(".relative()", ".child(", "    gpui_kit::canvas(", "        move |bounds, _, cx| {", "            measured.update(cx, |width, cx| {",
-      "                if *width != bounds.size.width {", "                    *width = bounds.size.width;", "                    cx.notify();", "                }",
+    calls.push(".relative()", ".child(", "    gpui_kit::canvas(", "        move |bounds, _, cx| {", "            let width = bounds.size.width;",
+      "            let next = steps", "                .iter()", "                .filter(|step| width > gpui_kit::px(0.) && width < **step)", "                .count();",
+      "            measured.update(cx, |below, cx| {", "                if *below != next {", "                    *below = next;", "                    cx.notify();", "                }",
       "            });", "        },", "        |_, _, _, _| {},", "    )", "    .absolute()", "    .size_full(),", ")");
   }
   if (look.columns === undefined) calls.push(".children(self.children);");
@@ -4549,8 +4567,10 @@ function rustRow(component) {
     "",
     `impl RenderOnce for ${type} {`,
     focused || breakpoints.length > 0 ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {" : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
-    ...(breakpoints.length > 0 ? ["        let measured = window.use_keyed_state(", `            ElementId::Name(format!("{}.width", self.${element}).into()),`, "            cx,",
-      "            |_, _| gpui_kit::px(0.),", "        );", "        let width = *measured.read(cx);"] : []),
+    // The formatter breaks an array onto one line for each element when it is wider than 60 columns.
+    ...(breakpoints.length > 0 ? [...rustSteps(breakpoints.map((breakpoint) => `self.look.step(${JSON.stringify(breakpoint.below)})`)),
+      "        let measured = window.use_keyed_state(", `            ElementId::Name(format!("{}.below", self.${element}).into()),`, "            cx,",
+      "            |_, _| 0,", "        );", "        let below = *measured.read(cx);"] : []),
     // A block names a helper of the crate by its path, as it names gpui_kit::AnyElement, so a family file needs no import of it.
     ...(focused ? [`        let id = ElementId::Name(self.${element}.clone());`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",
       "        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);"] : []),
