@@ -705,7 +705,7 @@ export function controlsButtonElement(doc, { name, label, icon = null, variant =
   el.dataset.size = size;
   el.classList.toggle("set-btn--iconOnly", iconOnly);
   el.dataset.expose = name;
-  if (icon) el.insertAdjacentHTML("beforeend", designIcon(icon, "design"));
+  if (icon) el.insertAdjacentHTML("beforeend", icon);
   const labelEl = doc.createElement("span");
   labelEl.className = "set-btn__label";
   labelEl.textContent = label;

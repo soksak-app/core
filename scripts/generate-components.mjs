@@ -1997,7 +1997,10 @@ function pageTextFactory(component, kit = false) {
     const node = (child) => `${child.svg ?? child.text}El`;
     for (const child of childrenOf(component)) {
       if (child.kind === "icon") {
-        lines.push(`  ${optionalIcon(component, child) ? `if (${child.icon}) ` : ""}el.insertAdjacentHTML("beforeend", designIcon(${child.icon}, ${JSON.stringify(child.look.stroke)}));`);
+        // A page file that imports nothing takes the markup of the icon from its caller, as the icon part does; the other files draw the
+        // declared icon with designIcon of icons.js (F1987-7.113).
+        const markup = FAMILIES[component.family]?.page === "packages/workbench/components-form.js" ? child.icon : `designIcon(${child.icon}, ${JSON.stringify(child.look.stroke)})`;
+        lines.push(`  ${optionalIcon(component, child) ? `if (${child.icon}) ` : ""}el.insertAdjacentHTML("beforeend", ${markup});`);
         continue;
       }
       if (child.kind === "svg") {
