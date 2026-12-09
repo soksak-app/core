@@ -79,7 +79,7 @@ pub fn read(value: &Value) -> Result<Incoming, String> {
 
 /// NOT_ROUTED are the view calls that the page answers and the gpuikit workbench refuses as not implemented yet. Each is a gap of
 /// the window, which the features list tracks (F2092).
-pub const NOT_ROUTED: [&str; 47] = [
+pub const NOT_ROUTED: [&str; 40] = [
     "runtime.sidecar.send",
     "runtime.clipboard.read",
     "runtime.clipboard.persistPNG",
@@ -102,13 +102,6 @@ pub const NOT_ROUTED: [&str; 47] = [
     "page.notify",
     "page.progress",
     "page.done",
-    "runtime.error",
-    "runtime.shortcuts.read",
-    "runtime.contributions",
-    "runtime.contributions.fail",
-    "runtime.log.levels.on",
-    "runtime.settings.read",
-    "runtime.settings.on",
     "composition.declaration",
     "composition.place",
     "composition.report",
@@ -151,6 +144,13 @@ pub enum Route {
     SurfaceMenu,
     TextSizeRead,
     TextSizeOn,
+    SettingsRead,
+    SettingsOn,
+    LogLevelsOn,
+    ShortcutsRead,
+    Contributions,
+    ContributionsFail,
+    Error,
     Refused(String),
 }
 
@@ -164,7 +164,10 @@ pub enum Route {
 /// `runtime.native.on` subscribes the view to a host event, `tab.state.read` and `tab.state.write` read and write the tab state of
 /// the tab of the view and `overlay.state.read` and `overlay.state.write` the overlay state of a tab overlay, and `surface.menu`
 /// opens the context menu of the surface of the view, and `runtime.textSize.read` and `runtime.textSize.on` read and follow the text
-/// scale of the view ([rendering](../../../docs/spec/text-size.md#rendering)). `runtime.theme` and `runtime.log.levels` are refused as not served, as every
+/// scale of the view ([rendering](../../../docs/spec/text-size.md#rendering)), `runtime.settings.read` and `runtime.settings.on`
+/// read and follow the settings of the plugin of the view, `runtime.log.levels.on` follows the log levels, `runtime.shortcuts.read`
+/// reads the shortcut rows of a view, `runtime.contributions` and `runtime.contributions.fail` read and fail the items of an extension
+/// point of the plugin, and `runtime.error` records an error that the view shows ([view_runtime](crate::view_runtime)). `runtime.theme` and `runtime.log.levels` are refused as not served, as every
 /// host refuses them; every other call is refused as not implemented in the gpuikit workbench, which serves no other call yet.
 pub fn route(command: &str) -> Route {
     match command {
@@ -189,6 +192,13 @@ pub fn route(command: &str) -> Route {
         "surface.menu" => Route::SurfaceMenu,
         "runtime.textSize.read" => Route::TextSizeRead,
         "runtime.textSize.on" => Route::TextSizeOn,
+        "runtime.settings.read" => Route::SettingsRead,
+        "runtime.settings.on" => Route::SettingsOn,
+        "runtime.log.levels.on" => Route::LogLevelsOn,
+        "runtime.shortcuts.read" => Route::ShortcutsRead,
+        "runtime.contributions" => Route::Contributions,
+        "runtime.contributions.fail" => Route::ContributionsFail,
+        "runtime.error" => Route::Error,
         "runtime.theme" | "runtime.log.levels" => {
             Route::Refused(format!("view call {command} is not served"))
         }

@@ -75,7 +75,7 @@ use crate::{
     surfaces::SurfaceSlots,
     tab_state, text_size,
     view_calls::{self, Call, Incoming, Native, Registration, Route},
-    view_commands, view_exposure, window_ready, window_snapshot,
+    view_commands, view_exposure, view_runtime, window_ready, window_snapshot,
 };
 
 /// Project is a project of the workspace as the window shows it: its identity, title and folder, whether it is pinned, its stored
@@ -346,6 +346,9 @@ pub struct Model {
     /// contributions holds the contributed items of the installed and enabled plugins, resolved when the window was built
     /// ([extension points](../../../docs/spec/plugins.md#extension-points)).
     pub contributions: Vec<Value>,
+    /// points holds the extension points that each installed and enabled plugin declares in `extends`, by its id
+    /// ([extension points](../../../docs/spec/plugins.md#extension-points)).
+    pub points: BTreeMap<String, Vec<String>>,
     /// plugin_operation is the latest plugin operation that a command of the window ran, None before the first one.
     pub plugin_operation: Option<plugin_state::Operation>,
     /// left holds each plugin of the installed plugins document that the window left out by its id
@@ -632,6 +635,7 @@ impl Model {
             plugin_state: None,
             releases: BTreeMap::new(),
             contributions: Vec::new(),
+            points: BTreeMap::new(),
             plugin_operation: None,
             left: BTreeMap::new(),
             plugins_apply: PluginsApply::default(),
@@ -985,6 +989,14 @@ impl Model {
     /// ([plugin page](../../../docs/spec/settings.md#plugin-page)).
     fn contribute(&mut self, entries: &[Value]) -> Result<(), String> {
         self.contributions = contributions::resolve(entries)?;
+        self.points = entries
+            .iter()
+            .filter_map(|entry| {
+                let id = entry["id"].as_str()?;
+                let points = entry["manifest"]["extends"].as_object()?;
+                Some((id.to_string(), points.keys().cloned().collect()))
+            })
+            .collect();
         let invalid: Vec<(String, String)> = self
             .contributions
             .iter()
@@ -2369,6 +2381,9 @@ pub struct Shell {
     /// view_scales holds the text scale that each view read last and whether it follows its changes
     /// ([rendering](../../../docs/spec/text-size.md#rendering)).
     view_scales: text_size::ViewScales,
+    /// view_follows holds the views that follow the settings of their plugin or the log levels
+    /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+    view_follows: view_runtime::Follows,
     /// view_requests holds each request of a command of a view that waits for the reply of the view, by the surface and the id of
     /// the request, with the generation of the view document and the function that takes the answer ([view
     /// commands](crate::view_commands)).
@@ -2462,6 +2477,7 @@ impl Shell {
             status_watches: StatusWatches::default(),
             status_follows: HashMap::new(),
             view_scales: text_size::ViewScales::default(),
+            view_follows: view_runtime::Follows::default(),
             view_requests: HashMap::new(),
             view_request_id: 0,
             start: uuid::Uuid::new_v4().to_string(),
@@ -3397,6 +3413,7 @@ impl Shell {
         self.send_changes(cx);
         self.follow_statuses(cx);
         self.follow_text_sizes(cx);
+        self.follow_settings(cx);
         for (call, answer) in std::mem::take(&mut self.model.view_replies) {
             self.send_view_reply(&call, &answer, cx);
         }
@@ -4670,6 +4687,47 @@ impl Shell {
                 .view_text_size(&call, true)
                 .map(|_| Value::Null)
                 .map_err(view_calls::failed),
+            Route::SettingsRead => Ok(self.model.view_settings(&call.plugin)),
+            // The view follows the values that it would read now, so the first event is the first change.
+            Route::SettingsOn => {
+                let values = self.model.view_settings(&call.plugin);
+                self.view_follows.settings.insert(
+                    call.surface.clone(),
+                    view_runtime::Follow {
+                        generation: call.generation,
+                        plugin: call.plugin.clone(),
+                        sent: Some(values),
+                    },
+                );
+                Ok(Value::Null)
+            }
+            Route::LogLevelsOn => {
+                self.view_follows
+                    .follow_levels(&call.surface, call.generation, &call.plugin);
+                Ok(Value::Null)
+            }
+            Route::ShortcutsRead => Ok(view_runtime::shortcuts(declarations().shortcuts())),
+            Route::Contributions => self
+                .model
+                .view_contributions(&call.plugin, &call.params)
+                .map_err(view_calls::failed),
+            Route::ContributionsFail => self
+                .model
+                .fail_contribution(&call.plugin, &call.params)
+                .map(|()| {
+                    cx.notify();
+                    Value::Null
+                })
+                .map_err(view_calls::failed),
+            // The view shows the error on its own page, so the window records it and shows nothing.
+            Route::Error => view_runtime::error_line(&call.params)
+                .map(|(place, text)| {
+                    self.model
+                        .record_error(&format!("surface {} {place}", call.surface), text);
+                    cx.notify();
+                    Value::Null
+                })
+                .map_err(view_calls::failed),
             Route::Refused(error) => Err(view_calls::failed(error)),
         };
         self.send_view_reply(&call, &answer, cx);
@@ -5121,6 +5179,7 @@ impl Shell {
         self.view_scales
             .views
             .retain(|held, view| held != surface || view.generation > generation);
+        self.view_follows.view_ended(surface, generation);
         self.model.forget_view_focus(surface, generation);
         self.end_view_requests(|held, at| held == surface && at <= generation, cx);
         cx.notify();
@@ -5279,6 +5338,7 @@ impl Shell {
         self.view_scales
             .views
             .retain(|surface, _| placed.contains(surface.as_str()));
+        self.view_follows.keep(|surface| placed.contains(surface));
         self.model
             .keep_view_focus(|surface| placed.contains(surface));
         self.model.forget_left_stopped(&placed);
@@ -5403,6 +5463,49 @@ impl Shell {
         }
         self.view_scales.failed = failed;
         events.sort_by(|one, other| one["surface"].as_str().cmp(&other["surface"].as_str()));
+        for event in events {
+            self.call_in_order(
+                view_calls::ORDER,
+                "view event",
+                move |calls| calls("viewEvent", event),
+                |_, sent| sent.map(drop),
+                cx,
+            );
+        }
+    }
+
+    /// follow_settings sends the event `settings` with the values of the settings of its plugin through `viewEvent` to each view that
+    /// follows them and whose values differ from the values that it was sent last, so a change of another setting sends nothing
+    /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+    fn follow_settings(&mut self, cx: &mut Context<Self>) {
+        let mut events = Vec::new();
+        for (surface, follow) in self.view_follows.settings.iter_mut() {
+            let values = self.model.view_settings(&follow.plugin);
+            if follow.sent.as_ref() != Some(&values) {
+                events.push(json!({"surface": surface, "generation": follow.generation, "event": "settings", "data": values}));
+                follow.sent = Some(values);
+            }
+        }
+        events.sort_by(|one, other| one["surface"].as_str().cmp(&other["surface"].as_str()));
+        self.send_view_events(events, cx);
+    }
+
+    /// log_policy takes published, the value `{classes}` of the host event `log-policy` that the host sends at each load of the policy
+    /// file that puts a policy in force, and sends the event `log.levels` with the classes through `viewEvent` to each view that
+    /// follows the log levels and was sent other levels last ([policy](../../../docs/spec/logging.md#policy)). A value of another form
+    /// shows its error.
+    pub fn log_policy(&mut self, published: &Value, cx: &mut Context<Self>) {
+        match self.view_follows.take_policy(published) {
+            Ok(events) => self.send_view_events(events, cx),
+            Err(error) => {
+                self.model.fail("log-policy", error);
+                cx.notify();
+            }
+        }
+    }
+
+    /// send_view_events sends each event of events through the host call `viewEvent`, in the order of the answers to the views.
+    fn send_view_events(&mut self, events: Vec<Value>, cx: &mut Context<Self>) {
         for event in events {
             self.call_in_order(
                 view_calls::ORDER,

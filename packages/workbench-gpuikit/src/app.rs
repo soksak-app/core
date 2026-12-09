@@ -62,7 +62,6 @@ pub const EVENTS_LEFT: &[&str] = &[
     "exit-request",
     "exposure-registered",
     "image-event",
-    "log-policy",
     "memory-pressure",
     "modal-content",
     "modal-position",
@@ -238,6 +237,10 @@ impl App {
                     .or_else(|| payload.as_str())
                     .ok_or_else(|| format!("surface-pressed carries no surface: {payload}"))?;
                 shell.press_surface(surface, cx);
+                Ok(())
+            }
+            "log-policy" => {
+                shell.log_policy(payload, cx);
                 Ok(())
             }
             "project-activity" => {

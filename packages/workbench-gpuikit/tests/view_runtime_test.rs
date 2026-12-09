@@ -257,7 +257,8 @@ fn a_view_reads_and_follows_the_settings_of_its_plugin_without_its_secrets() {
 }
 
 /// A view follows the stored levels of the policy in force with `runtime.log.levels.on`, which the window takes from the host event
-/// `log-policy` and does not leave.
+/// `log-policy` and does not leave: each policy whose levels differ from the levels that the view was sent last reaches the view as
+/// the event `log.levels`, and a value of another form shows its error.
 #[test]
 fn a_view_follows_the_log_levels() {
     let mut app = TestAppContext::single();
@@ -269,6 +270,39 @@ fn a_view_follows_the_log_levels() {
     assert!(
         !EVENTS_LEFT.contains(&"log-policy"),
         "the window reads the event log-policy"
+    );
+    let policy = |cx: &mut VisualTestContext, published: Value| {
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.log_policy(&published, cx)));
+        settle(cx);
+    };
+    let traced = json!({"workbench": "trace", "view": "error"});
+    policy(cx, json!({"classes": traced}));
+    policy(cx, json!({"classes": traced}));
+    assert_eq!(
+        events(&record, "log.levels"),
+        vec![(json!("a1"), json!(2), traced.clone())],
+        "the same levels again send nothing"
+    );
+    let quiet = json!({"workbench": "error", "view": "error"});
+    policy(cx, json!({"classes": quiet}));
+    assert_eq!(
+        events(&record, "log.levels"),
+        vec![
+            (json!("a1"), json!(2), traced),
+            (json!("a1"), json!(2), quiet)
+        ]
+    );
+    policy(cx, json!({"levels": {}}));
+    assert_eq!(
+        events(&record, "log.levels").len(),
+        2,
+        "no event of a refused value"
+    );
+    assert!(
+        errors(&record).contains(&json!({"where": "log-policy",
+            "text": "log-policy: the event is not {classes}: {\"levels\":{}}"})),
+        "{:?}",
+        errors(&record)
     );
 }
 
