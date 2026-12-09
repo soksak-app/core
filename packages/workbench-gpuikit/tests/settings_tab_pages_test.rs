@@ -15,7 +15,7 @@ use soksak_workbench_gpuikit::{
     commands::ModelCommand,
     host_calls::Calls,
     plugin_state::StateRead,
-    shell::{Model, Shell},
+    shell::{Model, SettingChange, Shell},
 };
 
 /// notes returns the manifest of the plugin notes in the category edit.
@@ -503,4 +503,100 @@ fn the_shown_rows_of_browse_are_reported_while_the_tab_is_behind() {
         front,
         "the tab behind reports the rows of its state"
     );
+}
+
+/// open_widths opens the settings tab on the workspace page of a window whose common settings hold the sidebar widths widths.
+fn open_widths(
+    app: &mut TestAppContext,
+    widths: Value,
+) -> (Entity<Shell>, Rc<Binder>, &mut VisualTestContext) {
+    app.update(gpui_kit::init);
+    let binder = Rc::new(Binder::default());
+    let calls: Calls = Arc::new(move |name, argument| match name {
+        "appearance" => Ok(json!({"mode": "dark"})),
+        "pluginsState" => Ok(plugins_state()),
+        "sidecarsOutdated" => Ok(json!([])),
+        _ if roles::is_read(name, &argument) => Ok(roles::status()),
+        _ => Ok(Value::Null),
+    });
+    let mut model = model();
+    model
+        .apply_setting(SettingChange {
+            project: None,
+            patch: widths.as_object().expect("the widths").clone(),
+            remove: Vec::new(),
+            quiet: true,
+        })
+        .expect("the widths");
+    let (shell, cx) = app.add_window_view({
+        let binder = binder.clone();
+        move |window, cx| Shell::new(binder, model, calls, window, cx)
+    });
+    cx.simulate_resize(size(px(1200.), px(1600.)));
+    perform(
+        &shell,
+        cx,
+        "core.settings-tab.nav",
+        json!({"page": "workspace"}),
+    );
+    (shell, binder, cx)
+}
+
+/// A first width outside the range of the minimum and the maximum shows the line of the rule as an error of the tab and the button
+/// 범위 안으로 맞추기, core.settings-tab.fix, which writes the width cut to the range in the common scope
+/// ([layout values](../../../docs/spec/settings.md#layout-values)).
+#[test]
+fn a_first_width_outside_the_range_shows_its_line_and_the_fix() {
+    let mut app = TestAppContext::single();
+    let (shell, binder, cx) = open_widths(
+        &mut app,
+        json!({"sidebarMinWidth": 300, "sidebarMaxWidth": 400, "sidebarWidth": 190}),
+    );
+    assert!(
+        status(&shell, &binder, cx)["errors"]
+            .as_array()
+            .expect("the errors")
+            .contains(&json!({"key": "settings sidebar-size",
+                "text": "처음 폭 190pt가 범위 300–400pt 밖이다."})),
+        "the line of the range"
+    );
+    let fix = named(&binder, "core.settings-tab.fix");
+    assert_eq!(fix.len(), 1);
+    assert_eq!(fix[0].facts.text.as_deref(), Some("범위 안으로 맞추기"));
+    assert!(fix[0].press.is_some());
+}
+
+/// A minimum that is not below the maximum shows its line and no fix button, and widths that hold every rule show no line
+/// ([layout values](../../../docs/spec/settings.md#layout-values)).
+#[test]
+fn a_minimum_not_below_the_maximum_shows_its_line_without_a_fix() {
+    let mut app = TestAppContext::single();
+    let (shell, binder, cx) = open_widths(
+        &mut app,
+        json!({"sidebarMinWidth": 300, "sidebarMaxWidth": 250}),
+    );
+    assert!(
+        status(&shell, &binder, cx)["errors"]
+            .as_array()
+            .expect("the errors")
+            .contains(&json!({"key": "settings sidebar-size",
+                "text": "최소 폭(300pt)이 최대 폭(250pt)보다 작아야 한다."})),
+        "the line of the minimum"
+    );
+    assert!(named(&binder, "core.settings-tab.fix").is_empty());
+}
+
+/// Widths that hold every rule show no line of the rules and no fix button.
+#[test]
+fn valid_widths_show_no_rule_line() {
+    let mut app = TestAppContext::single();
+    let (shell, binder, cx) = open_widths(&mut app, json!({}));
+    assert!(
+        !status(&shell, &binder, cx)["errors"]
+            .as_array()
+            .expect("the errors")
+            .iter()
+            .any(|error| error["key"] == "settings sidebar-size")
+    );
+    assert!(named(&binder, "core.settings-tab.fix").is_empty());
 }
