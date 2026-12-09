@@ -283,7 +283,7 @@ func (s *Shell) genericTextArea(c *ui.Context, name string, draft *string, hint 
 	if disabled {
 		opacity = s.step("alpha-4")
 	}
-	field.Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).TextColor(s.palette.Fg).PlaceholderColor(s.palette.Muted).Background(s.palette.Bg).Border(s.palette.BorderWidth, edge).Radius(s.metrics.setR).Opacity(opacity).Placeholder(hint).Disabled(disabled).DimDisabled(false)
+	field.Padding(0, s.metrics.setInputPad, 0, s.metrics.setInputPad).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).TextColor(s.palette.Fg).PlaceholderColor(s.palette.Muted).Background(s.palette.Bg).Border(s.palette.BorderWidth, edge).Radius(s.metrics.setR).Opacity(opacity).Placeholder(hint).Disabled(disabled).DimDisabled(false)
 	s.edgeFocus(field, field.Focused(), s.metrics.setR, ring)
 	return field
 }
