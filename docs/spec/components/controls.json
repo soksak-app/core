@@ -2333,7 +2333,8 @@
         "min": "min",
         "max": "max",
         "step": "step",
-        "label": "label"
+        "label": "label",
+        "change": "change"
       },
       "look": {
         "height": "set-range-h",

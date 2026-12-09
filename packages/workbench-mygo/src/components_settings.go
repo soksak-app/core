@@ -1660,19 +1660,22 @@ func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane setting
 	s.controlsSlider(c, control.item(), func() {
 		s.binder.Control(c, "core.settings-tab.set", control.Command.Name, control.item())
 		// The range is the generated controlsSliderRange of the spec: its track, its thumb, its focus ring and its disabled look.
-		slider := s.controlsSliderRange(c, "core.settings-tab.set", &value, control.lo, control.hi, control.step, control.item(), control.Disabled)
-		switch {
-		case slider.Pressed():
-			if slider.Changed() || drag == nil {
-				s.sliderDrag = &sliderDrag{item: control.item(), value: snapStep(value, control.step)}
+		// Its change keeps the value of a drag, which the box shows, and runs the setting once at the release or a change of the keys
+		// with a value that differs from the stored one.
+		slider := s.controlsSliderRange(c, "core.settings-tab.set", &value, control.lo, control.hi, control.step, control.item(), control.Disabled, func(moved float64, done bool) {
+			moved = snapStep(moved, control.step)
+			if !done {
+				s.sliderDrag = &sliderDrag{item: control.item(), value: moved}
+				return
 			}
-		case drag != nil:
 			s.sliderDrag = nil
-			if !slider.PressCanceled() && valueText(drag.value) != *control.Value {
-				s.runControl(control, drag.value)
+			if valueText(moved) != *control.Value {
+				s.runControl(control, moved)
 			}
-		case slider.Changed():
-			s.runControl(control, snapStep(value, control.step))
+		})
+		// A canceled press runs no change, so the drag ends with the press.
+		if drag := s.sliderDrag; drag != nil && drag.item == control.item() && !slider.Pressed() {
+			s.sliderDrag = nil
 		}
 		shown := *control.Value
 		if drag := s.sliderDrag; drag != nil && drag.item == control.item() {

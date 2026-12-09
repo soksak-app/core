@@ -152,7 +152,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.controlsSlider(c, specText(n, "label"), children)
 	}
 	kinds["controlsSliderRange"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.controlsSliderRange(c, n.Expose, specFraction(n, "value"), float64(specLength(n, "min")), float64(specLength(n, "max")), float64(specLength(n, "step")), specText(n, "label"), specFlag(n, "disabled"))
+		s.controlsSliderRange(c, n.Expose, specFraction(n, "value"), float64(specLength(n, "min")), float64(specLength(n, "max")), float64(specLength(n, "step")), specText(n, "label"), specFlag(n, "disabled"), nil)
 	}
 	kinds["controlsKeyBox"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsKeyBox(c, specText(n, "text"))

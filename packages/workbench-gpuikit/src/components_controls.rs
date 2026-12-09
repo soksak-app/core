@@ -19,10 +19,7 @@ use gpui_kit::{
         Select as SelectBase, Switch, TestTextExt,
         actions::{SelectDown, SelectUp},
         input::{Escape as InputEscape, InputEvent, InputState},
-        slider::{
-            Slider as SliderBase, SliderEvent, SliderIndicator, SliderState, SliderThumb,
-            SliderTrack,
-        },
+        slider::SliderState,
     },
     deferred, div, point,
     prelude::FluentBuilder,
@@ -549,17 +546,6 @@ impl RenderOnce for Chip {
         .part(ControlsChipText::new(self.text, look))
         .children(self.badges)
         .children(remove)
-    }
-}
-
-/// ring_shadow returns the ring of a focused field: a shadow of the color color that spreads width around the box.
-fn ring_shadow(color: Rgba, width: Pixels) -> BoxShadow {
-    BoxShadow {
-        color: color.into(),
-        offset: point(px(0.), px(0.)),
-        blur_radius: px(0.),
-        spread_radius: width,
-        inset: false,
     }
 }
 
@@ -1232,14 +1218,6 @@ impl RenderOnce for Number {
     }
 }
 
-/// SliderEvents is the subscription of a Slider to the events of its range, kept in the element state of the Slider: dragged holds
-/// the value of a drag that has not ended, and release the handler of the last frame that drew the Slider.
-struct SliderEvents {
-    dragged: Rc<Cell<Option<i64>>>,
-    release: Slot<SharedString>,
-    _subscription: Subscription,
-}
-
 /// Slider is the slider of the component set: the range and, after it, an editable box of the value with the unit inside it. A
 /// drag shows its value in the box and runs the change handler once, at the release, with a value that differs from the shown one;
 /// Enter and the loss of the focus run it with the text typed in the box, and the keys Up and Down run the value one step away. The
@@ -1328,8 +1306,6 @@ impl Slider {
 
 impl RenderOnce for Slider {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let d = declarations();
-        let p = self.look.palette;
         let (value, disabled) = (self.value, self.disabled);
         let change = self.change.filter(|_| !disabled);
         let range_key: SharedString =
@@ -1342,61 +1318,17 @@ impl RenderOnce for Slider {
                 .step(step)
                 .default_value(value as f32)
         });
-        let focus = window.use_keyed_state(
-            element_id(&self.name, &format!("{range_key}/focus").into()),
-            cx,
-            |_, cx| cx.focus_handle(),
-        );
-        let focus = focus.read(cx).clone();
-        let input = self.input.clone();
-        let events = window.use_keyed_state(
-            element_id(&self.name, &format!("{range_key}/events").into()),
-            cx,
-            {
-                let range = range.clone();
-                move |window, cx| {
-                    let dragged: Rc<Cell<Option<i64>>> = Rc::default();
-                    let release: Slot<SharedString> = Rc::default();
-                    let subscription = cx.subscribe_in(&range, window, {
-                        let (dragged, release) = (dragged.clone(), release.clone());
-                        move |_, _, event: &SliderEvent, window, cx| match event {
-                            SliderEvent::Change(moved) => {
-                                let moved = moved.end().round() as i64;
-                                dragged.set(Some(moved));
-                                input.update(cx, |input, cx| {
-                                    input.set_value(moved.to_string(), window, cx)
-                                });
-                            }
-                            SliderEvent::Release(released) => {
-                                dragged.set(None);
-                                let released = released.end().round() as i64;
-                                if let Some(handler) = release.borrow().clone() {
-                                    handler(released.to_string().into(), window, cx);
-                                }
-                            }
-                        }
-                    });
-                    SliderEvents {
-                        dragged,
-                        release,
-                        _subscription: subscription,
-                    }
-                }
-            },
-        );
-        // The release runs the change only for a value that differs from the value that the Slider shows.
-        *events.read(cx).release.borrow_mut() =
-            change.clone().map(|change| -> Change<SharedString> {
-                Rc::new(
-                    move |text: SharedString, window: &mut Window, cx: &mut App| {
-                        if text.as_ref() != value.to_string() {
-                            change(text, window, cx);
-                        }
-                    },
-                )
-            });
-        let dragged = events.read(cx).dragged.get();
-        if dragged.is_none() && range.read(cx).value().end() != value as f32 {
+        // The value of a drag that has not ended, which the box shows; the range keeps it per key and range.
+        let dragged = window
+            .use_keyed_state(
+                element_id(&self.name, &format!("{range_key}/dragged").into()),
+                cx,
+                |_, _| Rc::new(Cell::new(None::<i64>)),
+            )
+            .read(cx)
+            .clone();
+        let shown = dragged.get();
+        if shown.is_none() && range.read(cx).value().end() != value as f32 {
             range.update(cx, |range, cx| range.set_value(value as f32, window, cx));
         }
         let field = field_events(
@@ -1410,79 +1342,46 @@ impl RenderOnce for Slider {
             &self.input,
             &field,
             // default: the field shows the dragged value while a drag runs and the value otherwise.
-            &dragged.unwrap_or(value).to_string(),
+            &shown.unwrap_or(value).to_string(),
             window,
             cx,
         );
-        let share = range.read(cx).percentage().end;
-        let thumb = d.length("set-range-thumb");
-        let range_h = d.length("set-range-h");
-        let range_r = d.length("set-range-r");
-        // The thumb moves inside the track as the thumb of a range input does: its center runs from half its width after the start
-        // to half its width before the end, and the indicator between those centers maps the pointer to the value.
-        let slider = SliderBase::new(&range)
-            .disabled(disabled)
-            .when(!disabled, |slider| slider.track_focus(&focus))
-            .accessibility_label(self.key.clone())
-            .flex_1()
-            .min_w(d.length("set-range-min-w"))
-            .h(range_h)
-            .when(disabled, |slider| {
-                slider.opacity(d.number("set-disabled-opacity"))
-            })
-            .child(
-                SliderTrack::new(&range)
-                    .disabled(disabled)
-                    .relative()
-                    .size_full()
-                    .px(thumb / 2.)
-                    .rounded(range_r)
-                    .bg(p.edge)
-                    .child(
-                        div()
-                            .absolute()
-                            .left_0()
-                            .top_0()
-                            .h_full()
-                            .w(relative(share))
-                            .rounded(range_r)
-                            .bg(p.rail),
-                    )
-                    .child(
-                        SliderIndicator::new(&range).relative().size_full().child(
-                            SliderThumb::new(&range)
-                                .disabled(disabled)
-                                .absolute()
-                                .left(relative(share))
-                                .ml(-thumb / 2.)
-                                .top((range_h - thumb) / 2.)
-                                .size(thumb)
-                                .rounded_full()
-                                .border(d.length("set-range-thumb-ring"))
-                                .border_color(p.bg1)
-                                .bg(p.rail)
-                                .shadow(vec![ring_shadow(p.rail, p.bw)]),
-                        ),
-                    ),
-            );
         let enter = set_text(&self.input, &field.read(cx).sent.clone(), change.clone());
-        let slide = Bound::new(self.binder.clone(), self.name, slider)
-            .role("slider")
-            .focus(&focus)
-            .disabled(disabled);
-        let slide = match change.clone() {
-            Some(change) => slide.on_value(Rc::new(
-                move |text: &str, window: &mut Window, cx: &mut App| {
-                    change(text.to_string().into(), window, cx)
+        // The range is ControlsSliderRange of the spec; its change shows a move in the box and runs the change of the Slider once, at
+        // the release, with a value that differs from the one that the Slider shows.
+        let look = self.look.unframed();
+        let moved: crate::components::RangeChange = {
+            let (dragged, input, change) = (dragged.clone(), self.input.clone(), change.clone());
+            Rc::new(
+                move |moved: f32, done: bool, window: &mut Window, cx: &mut App| {
+                    let moved = moved.round() as i64;
+                    if !done {
+                        dragged.set(Some(moved));
+                        input.update(cx, |input, cx| {
+                            input.set_value(moved.to_string(), window, cx)
+                        });
+                        return;
+                    }
+                    dragged.set(None);
+                    if let Some(change) = change.as_ref().filter(|_| moved != value) {
+                        change(moved.to_string().into(), window, cx);
+                    }
                 },
-            )),
-            None => slide,
+            )
         };
+        let slide = ControlsSliderRange::new(
+            &self.binder,
+            self.name,
+            &range,
+            self.key.clone(),
+            disabled,
+            look,
+        )
+        .on_change(moved);
         // The parts of the box are the components controlsSliderValueBox, controlsSliderValue and controlsSliderUnit of
         // docs/spec/components/controls.json; Slider only composes them and runs the change. The keys Up and Down of the value run the
         // value one step away inside the range, as the arrows of an input of the type number on the page do.
-        let look = self.look.unframed();
-        let stepped = dragged.unwrap_or(value);
+        let stepped = shown.unwrap_or(value);
         let on_step: crate::components::Step = {
             let (enter, step, min, max) = (enter.clone(), self.step, self.min, self.max);
             Rc::new(move |action, window, cx| {
@@ -1508,20 +1407,16 @@ impl RenderOnce for Slider {
             &self.binder,
             self.box_name,
             self.key,
-            self.label,
+            self.label.clone(),
             disabled,
             look,
         )
         .part(number)
         .part(ControlsSliderUnit::new(self.unit, look));
-        div()
-            .flex()
-            .items_center()
-            .gap(d.length("set-slider-gap"))
-            .w_full()
-            .min_w_0()
-            .child(slide)
-            .child(number_box)
+        // The row is ControlsSlider of the spec, the range and the box after it.
+        ControlsSlider::new(self.label, look)
+            .part(slide)
+            .part(number_box)
     }
 }
 
@@ -5756,6 +5651,7 @@ pub struct ControlsSliderRange {
     label: SharedString,
     disabled: bool,
     look: FrameLook,
+    change: Option<crate::components::RangeChange>,
 }
 
 impl ControlsSliderRange {
@@ -5774,12 +5670,22 @@ impl ControlsSliderRange {
             label: label.into(),
             disabled,
             look,
+            change: None,
         }
+    }
+
+    /// on_change runs change with the value at each move of the range and with done at its release.
+    pub fn on_change(mut self, change: crate::components::RangeChange) -> Self {
+        self.change = Some(change);
+        self
     }
 }
 
 impl RenderOnce for ControlsSliderRange {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if let Some(change) = self.change.clone() {
+            crate::components::range_change(&self.state, change, window, cx);
+        }
         let id = gpui_kit::ElementId::Name(self.name.clone());
         let focus = crate::components::part_focus_handle(id, !self.disabled, window, cx);
         let ringed = focus.is_focused(window) && window.last_input_was_keyboard();
@@ -5845,10 +5751,20 @@ impl RenderOnce for ControlsSliderRange {
                             ),
                     ),
             );
-        Bound::new(self.binder, self.name, range)
+        let bound = Bound::new(self.binder, self.name, range)
             .role("slider")
             .focus(&focus)
-            .disabled(self.disabled)
+            .disabled(self.disabled);
+        match self.change {
+            Some(change) => bound.on_value(Rc::new(
+                move |text: &str, window: &mut Window, cx: &mut App| {
+                    if let Ok(value) = text.parse::<f32>() {
+                        change(value, true, window, cx);
+                    }
+                },
+            )),
+            None => bound,
+        }
     }
 }
 

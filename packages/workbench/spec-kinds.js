@@ -67,7 +67,7 @@ export const generatedSpecKinds = () => ({
   "controlsHelpIcon": (doc, n, children, ctx) => controlsHelpIconElement(doc, { icon: specTextOr(n, "icon", "badge-warn"), tone: specNow(n, "tone"), iconMarkup: designIcon(icon, "design") }),
   "controlsHelpText": (doc, n, children, ctx) => controlsHelpTextElement(doc, { text: specText(n, "text"), warn: specFlag(n, "warn") }),
   "controlsSlider": (doc, n, children, ctx) => specParent(controlsSliderElement(specRoot(doc, n), { label: specText(n, "label") }), children),
-  "controlsSliderRange": (doc, n, children, ctx) => controlsSliderRangeElement(doc, { name: n.expose, value: specCount(n, "value"), min: specCount(n, "min"), max: specCount(n, "max"), step: specCount(n, "step"), label: specText(n, "label"), disabled: specFlag(n, "disabled") }),
+  "controlsSliderRange": (doc, n, children, ctx) => controlsSliderRangeElement(doc, { name: n.expose, value: specCount(n, "value"), min: specCount(n, "min"), max: specCount(n, "max"), step: specCount(n, "step"), label: specText(n, "label"), disabled: specFlag(n, "disabled"), change: null }),
   "controlsKeyBox": (doc, n, children, ctx) => controlsKeyBoxElement(doc, { text: specText(n, "text") }),
   "controlsKeyText": (doc, n, children, ctx) => controlsKeyTextElement(doc, { text: specText(n, "text") }),
   "controlsKeyItem": (doc, n, children, ctx) => specParent(controlsKeyItemElement(specRoot(doc, n)), children),

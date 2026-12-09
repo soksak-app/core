@@ -516,16 +516,15 @@ export function slider({ key, now, min, max, step, unit, label = "", disabled = 
   // The wrap, the range and the value box are the components controlsSlider, controlsSliderRange, controlsSliderValueBox and their parts
   // of docs/spec/components/controls.json; this function only composes them and marks their commands.
   const wrap = controlsSliderElement(document.createElement("div"), { label });
-  const range = controlsSliderRangeElement(document, { name: "core.settings-tab.set", value: String(now), min: String(min), max: String(max),
-    step: String(step), label, disabled });
-  range.dataset.set = key;
-  mark(range, command, { key, scope });
   const box = controlsSliderValueElement(document, { name: "core.settings-tab.number-value", value: String(now), label: `${label} 값`.trim(), disabled });
   Object.assign(box, { min: String(min), max: String(max), step: String(step) });
   box.dataset.set = key;
   mark(box, command, { key, scope });
-  // The box follows the drag through the input event of the range, which the generated range fills with the value.
-  range.addEventListener("input", () => { box.value = range.value; });
+  // The box follows the drag through the change of the generated range, which runs with the value at each move.
+  const range = controlsSliderRangeElement(document, { name: "core.settings-tab.set", value: String(now), min: String(min), max: String(max),
+    step: String(step), label, disabled, change: (value) => { box.value = String(value); } });
+  range.dataset.set = key;
+  mark(range, command, { key, scope });
   box.addEventListener("change", () => {
     if (inRange(box.value, min, max)) {
       range.value = box.value;

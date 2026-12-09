@@ -1026,7 +1026,7 @@ func (s *Shell) controlsSlider(c *ui.Context, label string, children func()) {
 // controlsSliderRange draws the range of a Slider: a track in edge filled in rail up to the value, with a round thumb, a range of value
 // from min to max on a track in edge filled in rail up to the value, with a thumb in rail. It is the element name; the caller keeps value
 // and reads the range that it returns.
-func (s *Shell) controlsSliderRange(c *ui.Context, name string, value *float64, min, max, step float64, label string, disabled bool) ui.Element {
+func (s *Shell) controlsSliderRange(c *ui.Context, name string, value *float64, min, max, step float64, label string, disabled bool, change func(value float64, done bool)) ui.Element {
 	height, radius, thumb, ring := s.metrics.setRangeH, s.metrics.setRangeR, s.metrics.setRangeThumb, s.metrics.setRangeThumbRing
 	// The range is as tall as its track, and takes the pointer over the thumb that stands out of it.
 	reach := (thumb - height) / 2
@@ -1049,6 +1049,23 @@ func (s *Shell) controlsSliderRange(c *ui.Context, name string, value *float64, 
 		slider.Opacity(s.step("alpha-4")).Cursor(ui.CursorNotAllowed)
 	}
 	s.partFocus(slider, slider.FocusVisible(), radius)
+	if change != nil {
+		pressed := ui.Local(slider, "pressed", func() bool { return false })
+		switch {
+		case slider.Pressed():
+			*pressed = true
+			if slider.Changed() {
+				change(*value, false)
+			}
+		case *pressed:
+			*pressed = false
+			if !slider.PressCanceled() {
+				change(*value, true)
+			}
+		case slider.Changed():
+			change(*value, true)
+		}
+	}
 	return slider
 }
 

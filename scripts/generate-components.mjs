@@ -923,7 +923,12 @@ export function readSpec(spec, declaration) {
       if (placeholder !== undefined && params.get(placeholder)?.kind !== "text") refuse(name, `its field placeholder ${placeholder} is no text parameter`);
     } else if (kind === "range") {
       // A range shows a number value between the number bounds min and max, at the number step when it names one, and has a text label.
-      onlyKeys(name, "the part", component.parts, ["kind", "value", "min", "max", "step", "label"]);
+      onlyKeys(name, "the part", component.parts, ["kind", "value", "min", "max", "step", "label", "change"]);
+      // The change of a range names the callback of the host that runs with the value at each move and once more, done, at the release
+      // or a change of the keys (F1987-30.12).
+      if (component.parts.change !== undefined && (typeof component.parts.change !== "string" || !/^[a-z][A-Za-z]*$/.test(component.parts.change) || params.has(component.parts.change))) {
+        refuse(name, `its range change ${component.parts.change} is no free name of a callback`);
+      }
       for (const key of ["value", "min", "max", "step"]) {
         const param = component.parts[key];
         if ((key !== "step" || param !== undefined) && params.get(param)?.kind !== "number") refuse(name, `its range ${key} ${param} is no number parameter`);
@@ -6358,9 +6363,11 @@ function pageRangeFactory(component) {
   const { value, min, max, step, label } = component.parts;
   const arg = (param) => (param.default !== undefined ? `${param.name} = ${JSON.stringify(param.default)}` : param.kind === "flag" ? `${param.name} = false` : param.name);
   const numbers = [["min", min], ["max", max], ...(step === undefined ? [] : [["step", step]]), ["value", value]];
+  const { change } = component.parts;
+  const options = [...pageOptions(component).map(arg), ...(change === undefined ? [] : [`${change} = null`])];
   return [
-    `/** Creates ${component.summary} in the document doc, showing ${value} from ${min} to ${max}, exposed as the element ${element.name}. */`,
-    `export function ${component.name}Element(doc, { ${pageOptions(component).map(arg).join(", ")} } = {}) {`,
+    `/** Creates ${component.summary} in the document doc, showing ${value} from ${min} to ${max}, exposed as the element ${element.name}${change === undefined ? "" : `; ${change} runs with the value and whether it is done at each input and at the change`}. */`,
+    `export function ${component.name}Element(doc, { ${options.join(", ")} } = {}) {`,
     '  const el = doc.createElement("input");',
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
     '  el.type = "range";',
@@ -6373,6 +6380,8 @@ function pageRangeFactory(component) {
     `  const fill = () => el.style.setProperty("--fill-to", \`\${((Number(el.value) - ${min}) / (${max} - ${min})) * 100}%\`);`,
     "  fill();",
     '  el.addEventListener("input", fill);',
+    ...(change === undefined ? [] : [`  if (${change} !== null) {`, `    el.addEventListener("input", () => ${change}(Number(el.value), false));`,
+      `    el.addEventListener("change", () => ${change}(Number(el.value), true));`, "  }"]),
     "  return el;",
     "}",
   ].join("\n");
@@ -7342,7 +7351,9 @@ function goRange(component) {
   const numbers = component.params.filter((param) => param.kind === "number" && param.name !== value).map((param) => param.name);
   const flag = flagOf(component, "disabled");
   const disabled = flagStates(component).find((state) => state.state === "disabled");
-  const params = [`${element.name} string`, `${value} *float64`, `${numbers.join(", ")} float64`, `${label} string`, ...(flag === undefined ? [] : [`${flag.name} bool`])];
+  const { change } = component.parts;
+  const params = [`${element.name} string`, `${value} *float64`, `${numbers.join(", ")} float64`, `${label} string`, ...(flag === undefined ? [] : [`${flag.name} bool`]),
+    ...(change === undefined ? [] : [`${change} func(value float64, done bool)`])];
   let chain = `s.binder.Bound(ui.SliderBase(c, ${value}, ${min}, ${max}), ${element.name})${step === undefined ? "" : `.Step(${step})`}.Label(${label}).Grow(1)`;
   if (minWidth !== undefined) chain += `.MinWidth(${goLength(minWidth)})`;
   chain += ".Height(height).HitOutset(reach).PaddingX(thumb / 2)";
@@ -7373,7 +7384,16 @@ function goRange(component) {
   // The state disabled draws its opacity and its cursor while its flag is set.
   const over = `${disabled?.look.opacity === undefined ? "" : `.Opacity(${goLength(disabled.look.opacity)})`}${disabled?.look.cursor === undefined ? "" : `.Cursor(${goCursor(disabled.look.cursor)})`}`;
   if (over !== "") lines.push(`\tif ${flag.name} {`, `\t\tslider${over}`, "\t}");
-  lines.push("\ts.partFocus(slider, slider.FocusVisible(), radius)", "\treturn slider", "}");
+  lines.push("\ts.partFocus(slider, slider.FocusVisible(), radius)");
+  // The change runs with the value at each move of a press, done at its release unless the press is canceled, and done at a change of
+  // the keys; the range keeps whether it was pressed on its element (F1987-30.12).
+  if (change !== undefined) {
+    lines.push(`\tif ${change} != nil {`, '\t\tpressed := ui.Local(slider, "pressed", func() bool { return false })', "\t\tswitch {",
+      "\t\tcase slider.Pressed():", "\t\t\t*pressed = true", "\t\t\tif slider.Changed() {", `\t\t\t\t${change}(*${value}, false)`, "\t\t\t}",
+      "\t\tcase *pressed:", "\t\t\t*pressed = false", "\t\t\tif !slider.PressCanceled() {", `\t\t\t\t${change}(*${value}, true)`, "\t\t\t}",
+      "\t\tcase slider.Changed():", `\t\t\t${change}(*${value}, true)`, "\t\t}", "\t}");
+  }
+  lines.push("\treturn slider", "}");
   return lines.join("\n");
 }
 
@@ -9090,12 +9110,14 @@ function rustRange(component) {
   const disabled = flagStates(component).find((state) => state.state === "disabled");
   const slider = "gpui_kit::base::slider";
   const off = flag === undefined ? null : `self.${flag.name}`;
+  const { change } = component.parts;
+  const changeField = change === undefined ? undefined : rustSnake(change);
   const fields = ["binder: Rc<Binder>", `${element.name}: SharedString`, `state: gpui_kit::Entity<${slider}::SliderState>`, `${label}: SharedString`,
-    ...(flag === undefined ? [] : [`${flag.name}: bool`]), "look: FrameLook"];
+    ...(flag === undefined ? [] : [`${flag.name}: bool`]), "look: FrameLook", ...(change === undefined ? [] : [`${changeField}: Option<crate::components::RangeChange>`])];
   const args = ["binder: &Rc<Binder>", `${element.name}: impl Into<SharedString>`, `state: &gpui_kit::Entity<${slider}::SliderState>`, `${label}: impl Into<SharedString>`,
     ...(flag === undefined ? [] : [`${flag.name}: bool`]), "look: FrameLook"];
   const values = ["binder: binder.clone()", `${element.name}: ${element.name}.into()`, "state: state.clone()", `${label}: ${label}.into()`,
-    ...(flag === undefined ? [] : [flag.name]), "look"];
+    ...(flag === undefined ? [] : [flag.name]), "look", ...(change === undefined ? [] : [`${changeField}: None`])];
   const color = (value) => rustColor(component, value);
   // A length is a step of the frame look or a chrome metric by length of the frame look, at the frame factor as a step (F1987-6.13).
   const length = (value) => rustLength(value, (metric) => `self.look.length(${JSON.stringify(metric)})`);
@@ -9124,10 +9146,15 @@ function rustRange(component) {
     ...values.map((value) => `            ${value},`),
     "        }",
     "    }",
+    // The change of the range runs with the value at each move and with done at the release (F1987-30.12).
+    ...(change === undefined ? [] : ["", `    /// on_${changeField} runs ${changeField} with the value at each move of the range and with done at its release.`,
+      `    pub fn on_${changeField}(mut self, ${changeField}: crate::components::RangeChange) -> Self {`, `        self.${changeField} = Some(${changeField});`, "        self", "    }"]),
     "}",
     "",
     `impl RenderOnce for ${type} {`,
     "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
+    ...(change === undefined ? [] : [`        if let Some(${changeField}) = self.${changeField}.clone() {`,
+      `            crate::components::range_change(&self.state, ${changeField}, window, cx);`, "        }"]),
     `        let id = gpui_kit::ElementId::Name(self.${element.name}.clone());`,
     `        let focus = crate::components::part_focus_handle(id, ${off === null ? "true" : `!${off}`}, window, cx);`,
     "        let ringed = focus.is_focused(window) && window.last_input_was_keyboard();",
@@ -9168,10 +9195,15 @@ function rustRange(component) {
     "                            ),",
     "                    ),",
     "            );",
-    `        Bound::new(self.binder, self.${element.name}, range)`,
+    ...(change === undefined ? [`        Bound::new(self.binder, self.${element.name}, range)`] : [`        let bound = Bound::new(self.binder, self.${element.name}, range)`]),
     '            .role("slider")',
     "            .focus(&focus)",
-    ...(off === null ? [] : [`            .disabled(${off})`]),
+    ...(off === null ? [] : [`            .disabled(${off})${change === undefined ? "" : ";"}`]),
+    // A value that the commands set runs the change done with its number (F1987-30.12).
+    ...(change === undefined ? [] : [`        match self.${changeField} {`, `            Some(${changeField}) => bound.on_value(Rc::new(`,
+      "                move |text: &str, window: &mut Window, cx: &mut App| {", "                    if let Ok(value) = text.parse::<f32>() {",
+      `                        ${changeField}(value, true, window, cx);`, "                    }", "                },", "            )),",
+      "            None => bound,", "        }"]),
     "    }",
     "}",
   ];
@@ -12537,6 +12569,8 @@ export function goSpecArg(component, name, type) {
   if (type === "[]RadioChoice") return `specChoices(n, ${prop})`;
   if (type === "*string") return `specNow(n, ${prop})`;
   if (type === "*float64") return `specFraction(n, ${prop})`;
+  // A spec node runs no callback of a range; its press reads the range (F1987-30.12).
+  if (type === "func(value float64, done bool)") return "nil";
   if (type === "float32" && (name === "width" || name === "height")) return `specAxis(n, "size", ${name === "width" ? 0 : 1})`;
   // A number of the spec (the time of a countdown) reads as a length does, 0 when the node gives none.
   if (type === "float64") return `float64(specLength(n, ${prop}))`;
@@ -12671,6 +12705,8 @@ function rustSpecBuilder(component, method, name, type) {
   if (method === "focus" && type === "FocusHandle") return null;
   // A spec node commits the draft of its field through its surface (spec_input), so it takes no value hook of the caller (F1987-7.76).
   if (method === "on_value") return null;
+  // spec_slider of a spec node subscribes to the events of its range itself, so its range takes no change (F1987-30.12).
+  if (method === "on_change" && type === "crate::components::RangeChange") return null;
   // A spin button of a spec node runs no step of its keys: a spec node has no command for it (F1987-7.83).
   if (method === "on_step") return null;
   // A slot child names its builder after its children parameter, which takes one part (F1987-7.38).
@@ -12770,6 +12806,8 @@ export function pageSpecArg(component, name) {
   }
   // An icon part draws the declared icon of its look, which the spec fixes (F1987-7.87).
   if (parts.kind === "icon" && name === "icon") return `designIcon(${JSON.stringify(component.look.icon)}, ${JSON.stringify(component.look.stroke)})`;
+  // A spec node runs no callback of a range; its command reads the range (F1987-30.12).
+  if (component.parts.kind === "range" && name === component.parts.change) return "null";
   if (name === "item") return "n.item";
   if (component.parts.kind === "field" && name === component.parts.value) return "n.draft";
   const param = specParam(component, name);

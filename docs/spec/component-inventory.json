@@ -6022,7 +6022,7 @@
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Slider"
+          "symbol": "ControlsSlider"
         }
       ]
     },
@@ -6132,7 +6132,7 @@
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Slider"
+          "symbol": "ControlsSliderRange"
         }
       ]
     },

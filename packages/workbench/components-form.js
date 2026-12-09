@@ -1042,8 +1042,8 @@ export function controlsSliderElement(root, { label = "" } = {}) {
 // generated:end controlsSlider
 
 // generated:begin controlsSliderRange by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
-/** Creates the range of a Slider: a track in edge filled in rail up to the value, with a round thumb in the document doc, showing value from min to max, exposed as the element name. */
-export function controlsSliderRangeElement(doc, { name, value, min, max, step = 1, label, disabled = false } = {}) {
+/** Creates the range of a Slider: a track in edge filled in rail up to the value, with a round thumb in the document doc, showing value from min to max, exposed as the element name; change runs with the value and whether it is done at each input and at the change. */
+export function controlsSliderRangeElement(doc, { name, value, min, max, step = 1, label, disabled = false, change = null } = {}) {
   const el = doc.createElement("input");
   el.className = "set-range";
   el.type = "range";
@@ -1055,6 +1055,10 @@ export function controlsSliderRangeElement(doc, { name, value, min, max, step = 
   const fill = () => el.style.setProperty("--fill-to", `${((Number(el.value) - min) / (max - min)) * 100}%`);
   fill();
   el.addEventListener("input", fill);
+  if (change !== null) {
+    el.addEventListener("input", () => change(Number(el.value), false));
+    el.addEventListener("change", () => change(Number(el.value), true));
+  }
   return el;
 }
 // generated:end controlsSliderRange
