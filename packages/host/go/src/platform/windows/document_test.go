@@ -218,6 +218,12 @@ func endRegionEnvironment(t *testing.T, directory string, browser *regionBrowser
 	})
 }
 
+// regionDirectory returns the data store directory of the regions of a test.
+func regionDirectory(t *testing.T) string {
+	t.Helper()
+	return t.TempDir()
+}
+
 // fixtureAddress is the file address of a page of the testdata folder.
 func fixtureAddress(t *testing.T, name string) string {
 	t.Helper()
@@ -257,6 +263,31 @@ func TestARegionIsCreatedOnAThreadWhoseApartmentIsOpen(t *testing.T) {
 	}()
 	if err := <-refused; err == nil || !strings.HasPrefix(err.Error(), "the COM apartment of the UI thread: ") {
 		t.Errorf("the environment of a thread of the multithreaded apartment answered %v, want the refusal of its apartment", err)
+	}
+}
+
+// The region tests of a test process run in one browser process: two tests in a row, each with the environment of its regions on its
+// own thread in the data store directory of the region tests, find their regions in the same browser process.
+// contract: platform.windows.document-region.tests-share-one-browser-process
+func TestTheRegionTestsOfAProcessShareOneBrowserProcess(t *testing.T) {
+	var browsers [2]uint32
+	for index, name := range []string{"first", "second"} {
+		t.Run(name, func(t *testing.T) {
+			surface := testRegionHost(t)
+			directory := regionDirectory(t)
+			browser := &regionBrowser{}
+			endRegionEnvironment(t, directory, browser)
+			document, states := openPluginRegion(t, surface, directory, "")
+			if !(implementation{}).LoadDocument(document, "soksak://probe/second.html") {
+				t.Fatal("the region refused soksak://probe/second.html")
+			}
+			states.wait(t, "the load of the page", func(s regionState) bool { return s.Title == "second" && !s.Loading })
+			browser.hold(t, documentRegionOf(document))
+			browsers[index] = browser.id
+		})
+	}
+	if browsers[0] == 0 || browsers[0] != browsers[1] {
+		t.Fatalf("the two region tests ran in the browser processes %v, want one", browsers)
 	}
 }
 
