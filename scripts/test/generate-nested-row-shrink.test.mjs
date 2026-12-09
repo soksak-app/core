@@ -38,3 +38,12 @@ test("every host draws the shrink of a nested row", () => {
   assert.match(text("mygo"), /ui\.Row\([^)]*\)\.MinWidth\(0\)\.MinHeight\(0\)/);
   assert.match(text("gpuikit"), /\.min_w_0\(\)\s*\.min_h_0\(\)/);
 });
+
+test("a nested row takes the padding, margin and widths of a row structure in every host", () => {
+  const spec = sample("width");
+  spec.parts.children[0].look = { padding: ["u-2"], margin: ["u-0", "u-0", "u-2", "u-0"], maxWidth: "w-sort" };
+  const [component] = generator.readSpec({ components: [spec] }, DECLARATION);
+  assert.match(write("page", component), /sample-shrink__body\{display:flex;padding:var\(--u-2\);margin:0 0 var\(--u-2\) 0;max-width:var\(--w-sort\)\}/);
+  assert.match(write("mygo", component), /ui\.Row\(c\)\.Padding\(.*\)\.Margin\(.*\)\.MaxWidth\(/);
+  assert.match(write("gpuikit", component), /\.pt\([^)]*\)[\s\S]*\.mb\([^)]*\)[\s\S]*\.max_w\(/);
+});
