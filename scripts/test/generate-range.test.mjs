@@ -200,3 +200,27 @@ test("the custom element of a range draws the page factory of the range with its
   const typed = TARGETS.filter((each) => each.target === "plugin")[1].write(component);
   assert.ok(typed.includes("  value: number;") && typed.includes("  disabled: boolean;"), typed);
 });
+
+// A range of chrome metrics draws them in each host as the Slider of the settings reads them: the page through var(), mygo from the
+// metrics that readMetrics of its shell reads, and gpuikit through length of the frame look, at the frame factor as a step (F1987-6.13).
+test("each host draws the chrome metrics of a range: the page by var, mygo from the metrics of its shell, gpuikit by length", () => {
+  const component = read(range({ look: METRIC_LOOK }));
+  const css = write("page", "css")(component);
+  for (const name of ["set-range-h", "set-range-r", "set-range-min-w", "set-range-thumb", "set-range-thumb-ring"]) assert.ok(css.includes(`var(--${name})`), css);
+  const go = write("mygo", "go")(component);
+  for (const line of [
+    "\theight, radius, thumb, ring := s.metrics.setRangeH, s.metrics.setRangeR, s.metrics.setRangeThumb, s.metrics.setRangeThumbRing",
+    ".MinWidth(s.metrics.setRangeMinW)",
+  ]) assert.ok(go.includes(line), `${line}\n---\n${go}`);
+  const shell = readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/shell.go"), "utf8");
+  for (const [name, field] of [["set-range-h", "setRangeH"], ["set-range-r", "setRangeR"], ["set-range-min-w", "setRangeMinW"], ["set-range-thumb", "setRangeThumb"],
+    ["set-range-thumb-ring", "setRangeThumbRing"]]) assert.ok(shell.includes(`\tread("${name}", &m.${field})\n`), `shell.go reads no ${name} into ${field}`);
+  const rust = write("gpuikit", "rust")(component).split("\n");
+  for (const line of [
+    '        let height = self.look.length("set-range-h");',
+    '        let radius = self.look.length("set-range-r");',
+    '        let thumb = self.look.length("set-range-thumb");',
+    '            .min_w(self.look.length("set-range-min-w"))',
+    '                                    .border(self.look.length("set-range-thumb-ring"))',
+  ]) assert.ok(rust.includes(line), `${line}\n---\n${rust.join("\n")}`);
+});
