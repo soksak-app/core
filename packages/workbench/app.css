@@ -926,7 +926,6 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 .sidebar-head__fold{display:none}
 .card:hover > .sidebar-head > .sidebar-head__fold,.card:focus-within > .sidebar-head > .sidebar-head__fold{display:grid}
 /* The head row of a window sidebar: the position of its side, the name and the layout badge of its set, and the × at the right. */
-.sidebar-head{display:flex;align-items:center;gap:var(--sidebar-head-gap);height:var(--head-h);padding:0 var(--card-head-pad);font-family:var(--sidebar-head-font-stack);font-size:var(--sidebar-head-font-size);font-weight:var(--sidebar-head-weight);color:var(--fg2);white-space:nowrap;overflow:hidden}
 /* generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .sidebar-head__order{font-family:var(--font-mono);font-size:var(--size-caption);font-weight:var(--weight-strong);flex:none;white-space:nowrap;padding:0 var(--u-2);min-width:var(--order-badge-min);display:inline-block;height:var(--order-badge-min);line-height:var(--order-badge-min);text-align:center;border-radius:var(--r-3);background:var(--acc-soft);color:var(--fg)}
 /* generated:end sidebarHeadOrder */
