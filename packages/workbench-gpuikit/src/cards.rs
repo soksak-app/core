@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{Bounds, IntoElement, Pixels, Point, SharedString, Size, px};
+use gpui_kit::{Bounds, IntoElement, ParentElement, Pixels, Point, SharedString, Size, Styled, px};
 use serde_json::{Value, json};
 
 use crate::{
@@ -14,11 +14,11 @@ use crate::{
     card_sidebars::DrawnSides,
     components_cards::{
         CardBody, CardButton, CardHead, CardLineHold, CardStatus, CardStatusText, CardTab, Frame,
-        GroupChoices, GroupColors, GroupHead, GroupHeader, GroupPresses, HeadPresses, HeadTool,
+        GroupChoices, GroupColors, GroupHeader, GroupPresses, HeadPresses, HeadTool,
         OverlayToggle, PlaneDivider, PlaneDropPreview, PlaneFocusMark, PlaneGutter, PlaneRail,
-        PlaneRule, PlaneStage, SideColumn, SpaceRow, SpaceTab, SpaceTabClose, TAB_LIST, card_body,
-        card_frame, card_place, card_status, card_status_row, dragged, group_card,
-        group_focus_color, head_dot_look, sided, space_row_height, stage,
+        PlaneRule, PlaneStage, SideColumn, SpaceRow, SpaceTab, SpaceTabClose, TAB_LIST,
+        card_frame, card_place, card_status, dragged, group_card,
+        group_focus_color, head_dot_look, sided, space_row_height,
     },
     components_chrome::ChromeBarAdd,
     components_notice::{
