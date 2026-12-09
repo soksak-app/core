@@ -1259,6 +1259,20 @@ export function readSpec(spec, declaration) {
       if (value !== null && typeof value === "object") {
         // A mode color is the color of an icon of a scale only, which the button of the icon reads before its look (F1987-6.24).
         if (value.mode !== undefined) refuse(name, `${where} color mode ${value.mode} needs an icon of a scale`);
+        // A chrome color is a declared color of the chrome, the same in every theme, as the letter of a mark is mark-fg (F1987-34.05).
+        if (value.chrome !== undefined) {
+          onlyKeys(name, `${where} color`, value, ["chrome"]);
+          if (!/^#[0-9a-f]{6}$/i.test(String(chrome[value.chrome]))) refuse(name, `${where} color chrome ${value.chrome} is no chrome color`);
+          return;
+        }
+        // A hue color is the hue of the hash of a text parameter at a chrome share of saturation and of lightness, as the mark of a
+        // project draws the hue of its id (F1987-34.05).
+        if (value.hue !== undefined) {
+          onlyKeys(name, `${where} color`, value, ["hue", "saturation", "lightness"]);
+          if (params.get(value.hue)?.kind !== "text" || params.get(value.hue).optional === true) refuse(name, `${where} color hue ${value.hue} is no text parameter that is always given`);
+          for (const key of ["saturation", "lightness"]) if (!/%$/.test(chrome[value[key]] ?? "")) refuse(name, `${where} color ${key} ${value[key]} is no chrome share`);
+          return;
+        }
         const kind = value.mix !== undefined ? "mix" : value.alpha !== undefined ? "alpha" : null;
         if (kind === null) refuse(name, `${where} color names no mix and no alpha`);
         onlyKeys(name, `${where} color`, value, kind === "mix" ? ["mix", "of", "with"] : ["alpha", "of"]);
@@ -6082,6 +6096,12 @@ function pageTextFactory(component, kit = false) {
     // A text of a path breaks after each space, hyphen, slash and backslash, a wbr after each of them (F1987-8.18).
     lines.push(`  el.replaceChildren(...${text.name}.split(/(?<=[ \\-/\\\\])/).flatMap((part, index) => (index === 0 ? [part] : [doc.createElement("wbr"), part])));`);
   } else lines.push(`  el.textContent = ${text.name};`);
+  // A fill of a hue is the hue of the hash of its text parameter, which folds the first UTF-16 code unit of each code point with the
+  // multiplier 31 modulo 360, as the design (pIcon) reads a string (F1987-34.05).
+  const hue = typeof component.look.fill === "object" ? component.look.fill.hue : undefined;
+  if (hue !== undefined) {
+    lines.push("  let hue = 0;", `  for (const ch of ${hue}) hue = (hue * 31 + ch.charCodeAt(0)) % 360;`, '  el.style.setProperty("--hue", String(hue));');
+  }
   lines.push("  return el;", "}");
   return lines.join("\n");
 }
@@ -6226,6 +6246,9 @@ function pageBox(component, look) {
 function cssColor(value) {
   if (value === "none") return "transparent";
   if (typeof value === "string") return `var(--${value})`;
+  if (value.chrome !== undefined) return `var(--${value.chrome})`;
+  // The factory sets --hue on the element from the hash of its text parameter (F1987-34.05).
+  if (value.hue !== undefined) return `hsl(var(--hue) var(--${value.saturation}) var(--${value.lightness}))`;
   if (value.mix !== undefined) return `color-mix(in srgb, var(--${value.of}) var(--${value.mix}), var(--${value.with}))`;
   // An alpha step and a chrome share are both a percentage on the page (scaleProperties writes alpha-k as a percentage).
   return `color-mix(in srgb, var(--${value.of}) var(--${value.alpha}), transparent)`;
@@ -6234,6 +6257,8 @@ function cssColor(value) {
 /** The words of a color in a comment: its token, or the mix or the alpha step and its theme colors. */
 function colorWords(value) {
   if (value === undefined || typeof value === "string") return `${value}`;
+  if (value.chrome !== undefined) return `the chrome color ${value.chrome}`;
+  if (value.hue !== undefined) return `the hue of ${value.hue}`;
   return value.mix !== undefined ? `${value.of} mixed with ${value.with} at ${value.mix}` : `${value.of} at ${value.alpha}`;
 }
 
@@ -6987,6 +7012,8 @@ function commentLines(prefix, text) {
 /** The Go color of a look: a color parameter by its name, a theme token from the palette of the shell. */
 function goColor(component, value) {
   if (typeof value === "object") {
+    if (value.chrome !== undefined) return `ui.Hex(s.options.Declared.ChromeValue(${JSON.stringify(value.chrome)}))`;
+    if (value.hue !== undefined) return `hueColor(${value.hue}, s.chromePercent(${JSON.stringify(value.saturation)}), s.chromePercent(${JSON.stringify(value.lightness)}))`;
     // A mix of a chrome share mixes at the percentage of the metric (F1987-6.20).
     if (value.mix !== undefined && !isStep(value.mix)) return `mixed(${goColor(component, value.of)}, ${goColor(component, value.with)}, s.chromePercent(${JSON.stringify(value.mix)}))`;
     return value.mix !== undefined ? `s.mix(${goColor(component, value.of)}, ${JSON.stringify(value.mix)}, ${goColor(component, value.with)})`
@@ -8574,6 +8601,8 @@ const rustSnake = (name) => name.replace(/[A-Z]/g, (ch) => `_${ch.toLowerCase()}
 /** The Rust value of a color of a look: a color parameter by its field, a theme token from the palette of the frame look. */
 function rustColor(component, value, palette = "self.look.palette") {
   if (typeof value === "object") {
+    if (value.chrome !== undefined) return `crate::components::chrome_color(${JSON.stringify(value.chrome)})`;
+    if (value.hue !== undefined) return `crate::components::hue_color(&self.${value.hue}, declarations().share(${JSON.stringify(value.saturation)}), declarations().share(${JSON.stringify(value.lightness)}))`;
     // A mix of a chrome share mixes at the share of the metric (F1987-6.20).
     if (value.mix !== undefined && !isStep(value.mix)) {
       return `crate::components::mix(${rustColor(component, value.of, palette)}, declarations().share(${JSON.stringify(value.mix)}), ${rustColor(component, value.with, palette)})`;

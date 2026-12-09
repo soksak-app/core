@@ -916,6 +916,53 @@
           "class": "set-actions"
         }
       }
+    },
+    {
+      "name": "projectMark",
+      "family": "home",
+      "summary": "the mark of a project or a plugin: the first letter of its name in mark-fg on the hue of its id",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "id",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-sm",
+        "weight": "mark-weight",
+        "align": "center",
+        "color": {
+          "chrome": "mark-fg"
+        },
+        "fill": {
+          "hue": "id",
+          "saturation": "mark-saturation",
+          "lightness": "mark-lightness"
+        },
+        "padding": [
+          "u-0"
+        ],
+        "width": "mark",
+        "height": "mark",
+        "radius": "mark-r"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "mark"
+        }
+      }
     }
   ]
 }

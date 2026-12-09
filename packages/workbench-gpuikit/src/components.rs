@@ -108,6 +108,41 @@ fn map_svg(path: &str) -> Result<String, String> {
     ))
 }
 
+/// chrome_color is the declared chrome color name of workbench.json, the same in every theme, as mark-fg (F1987-34.05).
+pub fn chrome_color(name: &str) -> Rgba {
+    gpui_kit::rgba(declarations().rgba(name))
+}
+
+/// hue_color is the color of the hue of the hash of text at the shares saturation and lightness, `hsl(hue saturation lightness)`, as
+/// the mark of a project draws the hue of its id (docs/spec/projects.md#mark).
+pub fn hue_color(text: &str, saturation: f32, lightness: f32) -> Rgba {
+    let (saturation, lightness) = (f64::from(saturation), f64::from(lightness));
+    let chroma = (1. - (2. * lightness - 1.).abs()) * saturation;
+    let hp = f64::from(hue(text)) / 60.;
+    let x = chroma * (1. - (hp % 2. - 1.).abs());
+    let m = lightness - chroma / 2.;
+    let (r, g, b) = match hp as u32 {
+        0 => (chroma, x, 0.),
+        1 => (x, chroma, 0.),
+        2 => (0., chroma, x),
+        3 => (0., x, chroma),
+        4 => (x, 0., chroma),
+        _ => (chroma, 0., x),
+    };
+    let channel = |value: f64| ((value + m) * 255.).round() as u32;
+    gpui_kit::rgb((channel(r) << 16) | (channel(g) << 8) | channel(b))
+}
+
+/// hue is the hue of a text in degrees, the hash of the design (`pIcon`): it folds the first UTF-16 code unit of each code point of
+/// the text with the multiplier 31 modulo 360.
+pub fn hue(text: &str) -> u32 {
+    text.chars().fold(0, |hue, c| {
+        // platform unit: the hue of the design (`pIcon`) folds the first UTF-16 code unit of each code point, as JavaScript reads a string.
+        let unit = c.encode_utf16(&mut [0; 2])[0];
+        (hue * 31 + u32::from(unit)) % 360
+    })
+}
+
 /// hex reads a color in the notation `#rrggbb` or `#rrggbbaa`.
 pub fn hex(text: &str) -> Result<Rgba, String> {
     rgba(text).map(gpui_kit::rgba)
@@ -1390,9 +1425,9 @@ impl Hold {
             .on_mouse_down(gpui_kit::MouseButton::Left, |_, window, _| {
                 window.prevent_default()
             })
-            .on_hover(
-                move |hovered: &bool, window: &mut Window, cx: &mut App| hover(hovered, window, cx),
-            );
+            .on_hover(move |hovered: &bool, window: &mut Window, cx: &mut App| {
+                hover(hovered, window, cx)
+            });
         match hold.focus {
             Some(focus) => held.track_focus(&focus).into_any_element(),
             None => held.into_any_element(),

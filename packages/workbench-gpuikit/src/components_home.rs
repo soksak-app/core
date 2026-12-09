@@ -14,7 +14,7 @@ use gpui_kit::{
     base::{Button, input::InputState},
     div,
     prelude::FluentBuilder,
-    px, rgb,
+    px,
 };
 
 use crate::{
@@ -1512,62 +1512,19 @@ pub fn home_confirm_row(
     .children(buttons)
 }
 
-/// mark draws the mark of a project id, the design `.p-ic`: the capital first letter of the name on the color of the id, in the
-/// mark square with the mark radius ([mark](../../../docs/spec/projects.md#mark)).
+/// mark draws the mark of a project or a plugin, the design `.p-ic`: the component ProjectMark of the capital first letter of the name
+/// on the hue of the id ([mark](../../../docs/spec/projects.md#mark)).
 pub fn mark(id: &str, name: &str, look: &HomeLook) -> impl IntoElement {
-    let letter: String = name
-        .chars()
+    ProjectMark::new(mark_initial(name), id.to_string(), look.frame)
+}
+
+/// mark_initial is the capital first letter of a name, the text of its mark; an empty name has none.
+pub fn mark_initial(name: &str) -> String {
+    name.chars()
         .next()
         .map(|c| c.to_uppercase().collect())
         // default: an empty name has no initial.
-        .unwrap_or_default();
-    div()
-        .flex()
-        .items_center()
-        .justify_center()
-        .flex_shrink_0()
-        .size(px(look.mark))
-        .rounded(px(look.mark_r))
-        .bg(rgb(mark_color(
-            id,
-            look.mark_saturation,
-            look.mark_lightness,
-        )))
-        .text_size(px(look.mark_text))
-        .line_height(px(look.mark_text * look.line_height))
-        .font_weight(FontWeight::BOLD)
-        .text_color(look.mark_fg)
-        .child(SharedString::from(letter))
-}
-
-/// mark_color is the color of the mark of an id as 0xRRGGBB: the hue of [`mark_hue`] at the saturation and lightness of the design,
-/// converted from HSL to RGB as the design computes `hsl(hue 42% 42%)`.
-pub fn mark_color(id: &str, saturation: f32, lightness: f32) -> u32 {
-    let (saturation, lightness) = (f64::from(saturation), f64::from(lightness));
-    let chroma = (1. - (2. * lightness - 1.).abs()) * saturation;
-    let hp = f64::from(mark_hue(id)) / 60.;
-    let x = chroma * (1. - (hp % 2. - 1.).abs());
-    let m = lightness - chroma / 2.;
-    let (r, g, b) = match hp as u32 {
-        0 => (chroma, x, 0.),
-        1 => (x, chroma, 0.),
-        2 => (0., chroma, x),
-        3 => (0., x, chroma),
-        4 => (x, 0., chroma),
-        _ => (chroma, 0., x),
-    };
-    let channel = |value: f64| ((value + m) * 255.).round() as u32;
-    (channel(r) << 16) | (channel(g) << 8) | channel(b)
-}
-
-/// mark_hue is the hue of an id in degrees, the hash of the design (`pIcon`): it folds the first UTF-16 code unit of each code point
-/// of the id with the multiplier 31 modulo 360.
-pub fn mark_hue(id: &str) -> u32 {
-    id.chars().fold(0, |hue, c| {
-        // platform unit: the hue of the design (`pIcon`) folds the first UTF-16 code unit of each code point, as JavaScript reads a string.
-        let unit = c.encode_utf16(&mut [0; 2])[0];
-        (hue * 31 + u32::from(unit)) % 360
-    })
+        .unwrap_or_default()
 }
 
 // generated:begin homeFoot by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
@@ -2017,3 +1974,58 @@ impl RenderOnce for SetupSummary {
 }
 
 // generated:end setupSummary
+
+// generated:begin projectMark by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// ProjectMark is the mark of a project or a plugin: the first letter of its name in mark-fg on the hue of its id, showing text in the
+/// color the chrome color mark-fg. It is no element.
+#[derive(IntoElement)]
+pub struct ProjectMark {
+    text: SharedString,
+    id: SharedString,
+    look: FrameLook,
+}
+
+impl ProjectMark {
+    pub fn new(
+        text: impl Into<SharedString>,
+        id: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            text: text.into(),
+            id: id.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl ProjectMark {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .text_size(declarations().length("set-text-sm"))
+            .font_weight(FontWeight(declarations().number("mark-weight")))
+            .text_color(crate::components::chrome_color("mark-fg"))
+            .w(declarations().length("mark"))
+            .h(declarations().length("mark"))
+            .line_height(declarations().length("mark"))
+            .flex()
+            .justify_center()
+            .rounded(declarations().length("mark-r"))
+            .bg(crate::components::hue_color(
+                &self.id,
+                declarations().share("mark-saturation"),
+                declarations().share("mark-lightness"),
+            ))
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for ProjectMark {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end projectMark

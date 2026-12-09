@@ -373,3 +373,15 @@ export function setupSummaryElement(root) {
 }
 // generated:end setupSummary
 
+// generated:begin projectMark by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the mark of a project or a plugin: the first letter of its name in mark-fg on the hue of its id in the document doc, showing text. */
+export function projectMarkElement(doc, { text, id } = {}) {
+  const el = doc.createElement("span");
+  el.className = "mark";
+  el.textContent = text;
+  let hue = 0;
+  for (const ch of id) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
+  el.style.setProperty("--hue", String(hue));
+  return el;
+}
+// generated:end projectMark

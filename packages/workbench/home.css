@@ -138,3 +138,6 @@ body[data-screen=home] .chrome-bar__acts{margin-left:auto}
    settings content (docs/spec/settings.md#opening-and-closing). */
 .settings-chip[hidden],.settings-tab[hidden],.work[hidden]{display:none}
 .settings-tab{flex:1 1 auto;min-width:0;min-height:0;overflow:auto;background:var(--bg)}
+/* generated:begin projectMark by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.mark{font-size:var(--set-text-sm);font-weight:var(--mark-weight);padding:0;width:var(--mark);display:inline-block;height:var(--mark);line-height:var(--mark);text-align:center;border-radius:var(--mark-r);background:hsl(var(--hue) var(--mark-saturation) var(--mark-lightness));color:var(--mark-fg)}
+/* generated:end projectMark */

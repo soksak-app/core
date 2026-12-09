@@ -10808,7 +10808,7 @@
       "name": "projectMark",
       "family": "home",
       "summary": "the letter square of a project (and a plugin): capital first letter on the hue of the id",
-      "spec": null,
+      "spec": "projectMark",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10818,32 +10818,24 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/settings.css",
+          "file": "packages/workbench/home.css",
           "symbol": ".mark"
         },
         {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "letterMark"
+          "file": "packages/workbench/components-home.js",
+          "symbol": "projectMarkElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawMark"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "markColor"
+          "symbol": "projectMark"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "mark"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "mark_color"
+          "symbol": "ProjectMark"
         }
       ]
     },

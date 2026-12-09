@@ -2,7 +2,6 @@ package workbench
 
 import (
 	"fmt"
-	"math"
 	"strings"
 	"time"
 
@@ -376,58 +375,18 @@ func (s *Shell) homeRowRemove(c *ui.Context, name, command, label, icon, item st
 
 // generated:end homeRowRemove
 
-// drawMark draws the mark of a project id: the capital first letter of the name on the colour of the id, in the square and the corner
-// radius of the design (docs/design/settings-projects-plugins.html, .p-ic). The plugin icon draws the same mark (projects.md#mark).
+// drawMark draws the mark of a project or a plugin, the design .p-ic: the component projectMark of the capital first letter of the name on
+// the hue of the id (projects.md#mark).
 func (s *Shell) drawMark(c *ui.Context, id, name string) {
-	m := s.metrics
-	letter := ""
+	s.projectMark(c, markInitial(name), id)
+}
+
+// markInitial is the capital first letter of a name, the text of its mark; an empty name has none.
+func markInitial(name string) string {
 	for _, r := range name {
-		letter = strings.ToUpper(string(r))
-		break
+		return strings.ToUpper(string(r))
 	}
-	ui.Box(c).Size(m.markSize, m.markSize).Radius(m.markRadius).Background(markColor(id, m.markSaturation, m.markLightness)).Center().Children(func() {
-		ui.Text(c, letter).Bold().LineHeight(m.lineHeight).FontSize(m.setTextSm).TextColor(ui.Hex(m.markFg))
-	})
-}
-
-// markColor is the colour of the mark of an id: the hue of markHue at the saturation and lightness of the design, converted from
-// HSL to RGB (docs/design/settings-projects-plugins.html, pIcon: hsl(hue 42% 42%)).
-func markColor(id string, saturation, lightness float32) ui.Color {
-	chroma := (1 - math.Abs(2*float64(lightness)-1)) * float64(saturation)
-	hp := float64(markHue(id)) / 60
-	x := chroma * (1 - math.Abs(math.Mod(hp, 2)-1))
-	m := float64(lightness) - chroma/2
-	var r, g, b float64
-	switch int(hp) {
-	case 0:
-		r, g, b = chroma, x, 0
-	case 1:
-		r, g, b = x, chroma, 0
-	case 2:
-		r, g, b = 0, chroma, x
-	case 3:
-		r, g, b = 0, x, chroma
-	case 4:
-		r, g, b = x, 0, chroma
-	default:
-		r, g, b = chroma, 0, x
-	}
-	return ui.Color{R: uint8(math.Round((r + m) * 255)), G: uint8(math.Round((g + m) * 255)), B: uint8(math.Round((b + m) * 255)), A: 255}
-}
-
-// markHue is the hue of an id in degrees: the hash of docs/design/settings-projects-plugins.html (pIcon), which folds the first UTF-16 code unit
-// of each code point of the id with the multiplier 31 modulo 360.
-func markHue(id string) int {
-	hue := 0
-	for _, r := range id {
-		// platform unit: the hue of the design (`pIcon`) folds the first UTF-16 code unit of each code point, as JavaScript reads a string.
-		unit := r
-		if r >= 0x10000 {
-			unit = 0xD800 + ((r - 0x10000) >> 10)
-		}
-		hue = (hue*31 + int(unit)) % 360
-	}
-	return hue
+	return ""
 }
 
 // generated:begin homeFoot by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
@@ -573,3 +532,17 @@ func (s *Shell) setupSummary(c *ui.Context, children func()) {
 }
 
 // generated:end setupSummary
+
+// generated:begin projectMark by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// projectMark draws the mark of a project or a plugin: the first letter of its name in mark-fg on the hue of its id, showing text in the
+// color the chrome color mark-fg. It is no element.
+func (s *Shell) projectMark(c *ui.Context, text, id string) {
+	height := float32(s.options.Declared.ChromeNumber("mark", "px"))
+	pad := [4]float32{0, 0, 0, 0}
+	ui.Box(c).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(float32(s.options.Declared.ChromeNumber("mark-r", "px"))).Background(hueColor(id, s.chromePercent("mark-saturation"), s.chromePercent("mark-lightness"))).Height(height).Width(float32(s.options.Declared.ChromeNumber("mark", "px"))).Center().Children(func() {
+		ui.Text(c, text).FontSize(s.metrics.setTextSm).FixedLineHeight(height).FontWeight(int(s.options.Declared.ChromeNumber("mark-weight", ""))).TextColor(ui.Hex(s.options.Declared.ChromeValue("mark-fg")))
+	})
+}
+
+// generated:end projectMark

@@ -19,12 +19,12 @@ use gpui_kit::{
 };
 use soksak_workbench_gpuikit::{
     binder::Press,
-    components::{FontStack, Look, Palette},
+    components::{FontStack, Look, Palette, hue, hue_color},
     components_controls::{Button, Variant},
     components_home::{
         HomeEntry, HomeEntryHint, HomeEntryValue, HomeFootCap, HomeKeys, HomeList, HomeLook,
         HomeNoResults, HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_frame, home_row,
-        is_git_address, mark_color, mark_hue,
+        is_git_address,
     },
     declarations::declarations,
 };
@@ -203,12 +203,12 @@ fn the_lines_that_stand_in_for_rows_record_their_names() {
 
 #[test]
 fn the_mark_of_an_id_takes_the_hue_of_the_design_hash() {
-    assert_eq!(mark_hue("alpha"), 38);
-    assert_eq!(mark_color("alpha", 0.42, 0.42), 0x98773e);
-    assert_eq!(mark_hue("프로젝트"), 291);
-    assert_eq!(mark_color("프로젝트", 0.42, 0.42), 0x8b3e98);
+    assert_eq!(hue("alpha"), 38);
+    assert_eq!(hue_color("alpha", 0.42, 0.42), gpui_kit::rgb(0x98773e));
+    assert_eq!(hue("프로젝트"), 291);
+    assert_eq!(hue_color("프로젝트", 0.42, 0.42), gpui_kit::rgb(0x8b3e98));
     // A code point outside the basic plane folds its first UTF-16 code unit.
-    assert_eq!(mark_hue("a😀"), 44);
+    assert_eq!(hue("a😀"), 44);
 }
 
 #[test]

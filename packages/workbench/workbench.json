@@ -1351,6 +1351,7 @@
     "set-tab-ring-w": "1px",
     "set-tab-ring-mix": "50%",
     "mark-fg": "#ffffff",
+    "mark-weight": "700",
     "set-label-w": "72px",
     "act-w": "24px",
     "act-h": "22px",
