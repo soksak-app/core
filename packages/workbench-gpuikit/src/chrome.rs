@@ -7,8 +7,8 @@ use serde_json::json;
 use crate::{
     components_bars::{StatusBar, StatusButton, StatusSpacer, StatusText},
     components_chrome::{
-        Bell, ChromeAct, ChromeBar, ChromeBarAdd, ChromeBrand, ChromeSwitch, SettingsChip,
-        ToolSeparator,
+        Bell, ChromeAct, ChromeBar, ChromeBarAdd, ChromeBrand, ChromeSwitch, ChromeToolSeparator,
+        SettingsChip,
     },
     components_rename::RenameField,
     components_tabs::{BarTab, TabClose, TabKind},
@@ -126,7 +126,7 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
                 )),
             );
         }
-        bar = bar.tool(ToolSeparator::new(look));
+        bar = bar.tool(ChromeToolSeparator::new(look));
     }
     if screen != Screen::Settings {
         bar = bar.tool(

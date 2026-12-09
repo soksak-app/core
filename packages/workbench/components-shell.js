@@ -275,6 +275,16 @@ export function chromeToolsElement(root) {
 }
 // generated:end chromeTools
 
+// generated:begin chromeToolSeparator by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the thin line of the design .tb-sep between the side switches and the settings button of the title bar in the document doc. */
+export function chromeToolSeparatorElement(doc) {
+  const el = doc.createElement("span");
+  el.className = "chrome-sep";
+  el.setAttribute("aria-hidden", "true");
+  return el;
+}
+// generated:end chromeToolSeparator
+
 // generated:begin chromeBellCount by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the count of the unread notices over the corner of the bell, in focus, or in the error color while a warning or an error is unread in the document doc, showing text, in the tone of tone. */
 export function chromeBellCountElement(doc, { tone = null, text } = {}) {

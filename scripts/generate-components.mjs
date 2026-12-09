@@ -116,7 +116,7 @@ const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length",
 // The radios of a radio group are one radio part per choice of an options parameter in the box of the group. A progress is a bar of the
 // role progressbar whose fill covers the share of a fraction parameter (F1987-6.22).
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
-const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "radios", "progress", "field", "range", "select"]);
+const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "rule", "radios", "progress", "field", "range", "select"]);
 // The look of a range: the height, the radius and the least width of its track, the cursor over it, the color of the track and of its
 // fill up to the value, and the thumb.
 const RANGE_LOOK_KEYS = Object.freeze(["height", "radius", "minWidth", "cursor", "track", "fill", "thumb"]);
@@ -182,6 +182,8 @@ const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", 
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
 const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
+// The look of a rule: its length and the space on both sides across it, space steps, its fill, and whether it follows the frame.
+const RULE_LOOK_KEYS = Object.freeze(["length", "inset", "fill", "frame"]);
 // The look of a progress bar: its height, a space step, the token of its track and the token of its fill.
 const PROGRESS_LOOK_KEYS = Object.freeze(["height", "track", "fill"]);
 // checked is the state of a radio while its flag checked is set (F1987-6.4).
@@ -403,9 +405,13 @@ export function readSpec(spec, declaration) {
     // A progress bar is no element.
     if (kind === "progress" && component.element !== null) refuse(name, "a progress bar has no element name");
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress");
-    if (kind === "space" ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
-      refuse(name, kind === "space" ? "a space is no element" : `its element ${component.element} is no parameter of the kind element`);
+    // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
+    const plain = kind === "space" || kind === "rule";
+    if (plain ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
+      refuse(name, plain ? `a ${kind} is no element` : `its element ${component.element} is no parameter of the kind element`);
     }
+    if (kind === "rule" && component.role !== null) refuse(name, "a rule has no role");
+    if (kind === "rule" && component.params.length > 0) refuse(name, "a rule has no parameter");
     if (kind === "text" || kind === "button") {
       // A button may hold text children in place of one label, or an icon; the text of the button names it, and a child shows it.
       onlyKeys(name, "the part", component.parts, kind === "button" ? ["kind", "text", "children", "icon"] : ["kind", "text"]);
@@ -787,6 +793,18 @@ export function readSpec(spec, declaration) {
       if (!(steps.has(diameter) && /^u-\d+$/.test(diameter))) refuse(name, `the look diameter ${diameter} is no step u- of the scale`);
       if (params.get(fill)?.kind !== "tone") color("the look", fill);
       if (component.states.length > 0) refuse(name, "a dot has no state");
+    } else if (kind === "rule") {
+      // A rule is one point thick, as long as its space step length, with its space step inset on both sides across it, in the token of
+      // its fill; it may follow the frame, and it has no state (F1987-7.01).
+      onlyKeys(name, "the look", component.look, RULE_LOOK_KEYS);
+      const { length, inset, fill, frame } = component.look;
+      for (const [key, value] of [["length", length], ["inset", inset]]) {
+        if (!(steps.has(value) && /^u-\d+$/.test(value))) refuse(name, `the look ${key} ${value} is no step u- of the scale`);
+      }
+      if (typeof fill !== "string") refuse(name, `the look fill ${fill} is no theme token`);
+      color("the look", fill);
+      if (frame !== undefined && frame !== true) refuse(name, "the look frame is not true");
+      if (component.states.length > 0) refuse(name, "a rule has no state");
     } else if (kind === "progress") {
       // A progress bar has one height, a space step, and the tokens of its track and its fill; it has no state.
       onlyKeys(name, "the look", component.look, PROGRESS_LOOK_KEYS);
@@ -1189,6 +1207,7 @@ function pageFactory(component) {
   if (component.parts.kind === "row") return pageRowFactory(component);
   if (component.parts.kind === "space") return pageSpaceFactory(component);
   if (component.parts.kind === "dot") return pageDotFactory(component);
+  if (component.parts.kind === "rule") return pageRuleFactory(component);
   if (component.parts.kind === "progress") return pageProgressFactory(component);
   if (component.parts.kind === "field") return pageFieldFactory(component);
   if (component.parts.kind === "range") return pageRangeFactory(component);
@@ -1575,6 +1594,30 @@ function pageDotRules(component) {
   const rule = ["flex:none", `width:${pageLength(diameter)}`, `height:${pageLength(diameter)}`, "border-radius:var(--circle)", ...(base === null ? [] : [`background:${base}`])];
   const tones = tone === undefined ? [] : Object.entries(tone.tones).map(([value, token]) => `${selector}[data-${tone.name}=${JSON.stringify(value)}]{background:${cssColor(token)}}`);
   return [`${selector}{${rule.join(";")}}`, ...tones].join("\n");
+}
+
+/** The factory of a rule on the page (F1987-7.01): a span of its class that assistive technology does not read. */
+function pageRuleFactory(component) {
+  return [
+    `/** Creates ${component.summary} in the document doc. */`,
+    `export function ${component.name}Element(doc) {`,
+    `  const el = doc.createElement("span");`,
+    `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+    `  el.setAttribute("aria-hidden", "true");`,
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The rules of a rule on the page: one CSS pixel wide, as long as its length, with its inset on both sides, in its fill; a rule of the
+ * frame zooms by the frame text factor while the root holds it, unless its container zooms (inherits frame).
+ */
+function pageRuleRules(component) {
+  const selector = `.${component.targets.page.class}`;
+  const { length, inset, fill } = component.look;
+  const rule = `${selector}{flex:none;width:var(--pixel);height:${pageLength(length)};margin:0 ${pageLength(inset)};background:${pageColor(component, fill)}}`;
+  return [rule, ...(lookOf(component, "page").frame === true ? [`:root[data-frame-text] ${selector}{zoom:var(--frame-text)}`] : [])].join("\n");
 }
 
 /** The space step of half of a space step u-k, the radius of the round ends of a progress bar u-k high. */
@@ -2098,6 +2141,7 @@ function pageRules(component) {
   if (component.parts.kind === "radios") return pageRadiosRules(component);
   if (component.parts.kind === "space") return `${selector}{flex:1 1 auto}`;
   if (component.parts.kind === "dot") return pageDotRules(component);
+  if (component.parts.kind === "rule") return pageRuleRules(component);
   if (component.parts.kind === "progress") return pageProgressRules(component);
   if (component.parts.kind === "field") return pageFieldRules(component);
   if (component.parts.kind === "range") return pageRangeRules(component);
@@ -2714,6 +2758,7 @@ function goMethod(component) {
   if (component.parts.kind === "row") return goRow(component);
   if (component.parts.kind === "space") return goSpace(component);
   if (component.parts.kind === "dot") return goDot(component);
+  if (component.parts.kind === "rule") return goRule(component);
   if (component.parts.kind === "progress") return goProgress(component);
   if (component.parts.kind === "field") return goField(component);
   if (component.parts.kind === "range") return goRange(component);
@@ -2816,6 +2861,22 @@ function goDot(component) {
   const role = component.element === null ? "" : `.Role(ui.RoleImage).Label(${label}).Tooltip(${label})`;
   lines.push(`\tdiameter := ${goLength(component.look.diameter)}`, `\treturn ui.Box(${at}).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)${role}`, "}");
   return lines.join("\n");
+}
+
+/**
+ * The draw method of a rule in mygo (F1987-7.01): a box one point wide and as high as its length, with its inset on both sides, that does
+ * not shrink, in its fill; a rule of the frame reads each length at the frame factor.
+ */
+function goRule(component) {
+  const { length, inset, fill, frame } = component.look;
+  const framed = frame === true;
+  const inside = goLength(inset, framed);
+  return [
+    ...commentLines("//", `${component.name} draws ${component.summary}.`),
+    `func (s *Shell) ${component.name}(c *ui.Context) {`,
+    `\tui.Box(c).Size(${framed ? "s.frameLength(1)" : "1"}, ${goLength(length, framed)}).Margin(0, ${inside}, 0, ${inside}).Shrink(0).Background(${goColor(component, fill)})`,
+    "}",
+  ].join("\n");
 }
 
 /** The draw function of a space: a row that grows and draws nothing; it reads nothing of the shell, so it is a function. */
@@ -4166,6 +4227,7 @@ function rustComponent(component) {
   if (component.parts.kind === "row") return rustRow(component);
   if (component.parts.kind === "space") return rustSpace(component);
   if (component.parts.kind === "dot") return rustDot(component);
+  if (component.parts.kind === "rule") return rustRule(component);
   if (component.parts.kind === "progress") return rustProgress(component);
   if (component.parts.kind === "field") return rustFieldComponent(component);
   if (component.parts.kind === "range") return rustRange(component);
@@ -4475,6 +4537,40 @@ function rustDot(component) {
   }
   lines.push("    }", "}");
   return lines.join("\n");
+}
+
+/**
+ * The component of a rule in gpuikit (F1987-7.01): a struct of the frame look that renders a div one point wide at the factor of its look
+ * and as high as its length, with its inset on both sides, that does not shrink, in its fill.
+ */
+function rustRule(component) {
+  const type = rustType(component.name);
+  const { length, inset, fill } = component.look;
+  const metric = (name) => `self.look.length(${JSON.stringify(name)})`;
+  return [
+    ...rustDoc("", `${type} is ${component.summary}.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    "    look: FrameLook,",
+    "}",
+    "",
+    `impl ${type} {`,
+    "    pub fn new(look: FrameLook) -> Self {",
+    `        Self { ${component.look.frame === true ? "look" : "look: look.unframed()"} }`,
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    "        div()",
+    "            .flex_none()",
+    "            .w(px(self.look.frame))",
+    `            .h(${rustLength(length, metric)})`,
+    `            .mx(${rustLength(inset, metric)})`,
+    `            .bg(${rustColor(component, fill)})`,
+    "    }",
+    "}",
+  ].join("\n");
 }
 
 /** The component of a space: a unit struct that renders a div that grows. */

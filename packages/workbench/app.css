@@ -118,6 +118,9 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .chrome-bar__acts{display:flex;align-items:center;gap:var(--u-1);flex:0 0 auto}
 :root[data-frame-text] .chrome-bar__acts{zoom:var(--frame-text)}
 /* generated:end chromeTools */
+/* generated:begin chromeToolSeparator by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.chrome-sep{flex:none;width:var(--pixel);height:var(--u-8);margin:0 var(--u-2);background:var(--line2)}
+/* generated:end chromeToolSeparator */
 /* generated:begin chromeSettingsChip by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .settings-chip{display:flex;align-items:center;flex:0 0 auto;padding:0 var(--u-1) 0 0;border-radius:var(--r-2)}
 :root[data-frame-text] .settings-chip{zoom:var(--frame-text)}

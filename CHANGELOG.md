@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F1987-7.01: The thin line between the side switches and the settings button of the title bar is drawn from the component spec in the page, mygo and gpuikit workbenches, as the new part kind `rule`, at the same length, spacing and color as before.
 - F1987-7.00: The work screen status bar of the gpuikit workbench ends in the key hint of the settings (`⌘, 설정` on macOS), as the page and mygo show it, and the `·` of the home status line and that key hint are the status text of the component spec in every workbench, in the bar color of the design.
 - F1987-6.24: The logo at the start of the title bar is drawn from the component spec in the page, mygo and gpuikit workbenches, as the button `chromeBrand` at the same size and colors as before. On the page it is now a button that takes the keyboard focus, where it was an image that only the pointer pressed; in all three it shows the tooltip `soksak` and draws the focus ring of a control while the keyboard focuses it.
 - F1987-6.11: The unread count over the corner of the bell of the title bar is drawn from the component spec in the page, mygo and gpuikit workbenches: 14 points high and at least as wide (the design `.tb-n`; the page drew 15, mygo and gpuikit 12), the caption text in `bg` in the middle (mygo and gpuikit drew the text of the act in `card`), the side padding 10, round ends, filled `focus`, or `no` while a warning or an error is unread, and following the frame text size. The chrome metric `notice-badge-min` is 14px, and `notice-badge-radius` (7px) is new.

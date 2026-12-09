@@ -4633,7 +4633,7 @@
       "name": "chromeToolSeparator",
       "family": "menu",
       "summary": "The thin vertical line between the side switches and the settings button.",
-      "spec": null,
+      "spec": "chromeToolSeparator",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -4643,20 +4643,24 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/home.css",
+          "file": "packages/workbench/app.css",
           "symbol": ".chrome-sep"
+        },
+        {
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "chromeToolSeparatorElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawChromeActs"
+          "symbol": "chromeToolSeparator"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
-          "symbol": "ToolSeparator"
+          "symbol": "ChromeToolSeparator"
         }
       ]
     },

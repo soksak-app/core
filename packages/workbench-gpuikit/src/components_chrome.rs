@@ -323,30 +323,32 @@ impl RenderOnce for SettingsChip {
     }
 }
 
-/// ToolSeparator is the separator of the tools of the title bar: one point wide, the step u-8 high in line2, with u-2 on both
-/// sides.
+// generated:begin chromeToolSeparator by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeToolSeparator is the thin line of the design .tb-sep between the side switches and the settings button of the title bar.
 #[derive(IntoElement)]
-pub struct ToolSeparator {
+pub struct ChromeToolSeparator {
     look: FrameLook,
 }
 
-impl ToolSeparator {
+impl ChromeToolSeparator {
     pub fn new(look: FrameLook) -> Self {
         Self { look }
     }
 }
 
-impl RenderOnce for ToolSeparator {
+impl RenderOnce for ChromeToolSeparator {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let look = self.look;
         div()
             .flex_none()
-            .w(px(look.frame))
-            .h(look.step("u-8"))
-            .mx(look.step("u-2"))
-            .bg(look.palette.line2)
+            .w(px(self.look.frame))
+            .h(self.look.step("u-8"))
+            .mx(self.look.step("u-2"))
+            .bg(self.look.palette.line2)
     }
 }
+
+// generated:end chromeToolSeparator
 
 /// ChromeBar is the bar of the window, a band of the card color with its edge under it: the brand, the tabs of the projects, which
 /// take the room that is left, the chip of the settings tab and the tools. The bar moves the window, and the controls of the window
