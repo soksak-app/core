@@ -1121,3 +1121,21 @@ test("an icon child takes the hover color on every host", () => {
   assert.match(block(text(".go")), /Hovered\(\)/);
   assert.match(block(text(".rs")), /crate::components::hovered\(/);
 });
+
+// A disabled button of children dims at its disabled opacity and shows the cursor not-allowed, as a plain button does on every host
+// (F1987-7.93).
+test("a disabled button of children dims and shows not-allowed on every host", () => {
+  const menu = JSON.parse(read("docs/spec/components/menu.json"));
+  const chip = structuredClone(menu.components.find((component) => component.name === "chromeSettingsChipOpen"));
+  chip.states = [...chip.states.filter((state) => state.state !== "disabled"), { state: "disabled", look: { opacity: "set-disabled-opacity", cursor: "not-allowed" } }];
+  const [component] = readSpec({ ...menu, components: [chip] }, DECLARATION);
+  const { files } = componentOutputs([component]);
+  const text = (end) => Object.entries(files).filter(([path]) => path.endsWith(end)).map(([, body]) => body).join("\n");
+  const block = (body) => body.slice(body.indexOf("generated:begin chromeSettingsChipOpen"), body.indexOf("generated:end chromeSettingsChipOpen"));
+  assert.match(block(text(".css")), /opacity:var\(--set-disabled-opacity\)/);
+  assert.match(block(text(".css")), /cursor:not-allowed/);
+  assert.match(block(text(".go")), /\.Opacity\(/);
+  assert.match(block(text(".go")), /ui\.CursorNotAllowed/);
+  assert.match(block(text(".rs")), /\.opacity\(/);
+  assert.match(block(text(".rs")), /cursor_not_allowed\(\)/);
+});
