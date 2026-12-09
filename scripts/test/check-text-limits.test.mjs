@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { coverageProblems, inventoryProblems, sourceProblems } from "../check-text-limits.mjs";
+import { coverageProblems, inventoryProblems, sourceProblems, trackedFiles, unitProblems } from "../check-text-limits.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -128,6 +128,25 @@ test("a limit that restates a limit of its own file links its section", (t) => {
   assert.deepEqual(sourceProblems(root), []);
 });
 
+test("a count of UTF-16 code units or the maxLength of a field fails the units, unless a comment marks its platform unit", (t) => {
+  const root = repository(t, {
+    "packages/plugin-api/a.js": "if (text.length > 40) fail();\ninput.maxLength = 40;\nif (input.maxLength === 40) {}\n",
+    "packages/workbench-mygo/src/a.go": "n := len(utf16.Encode([]rune(text)))\n// platform unit: UTF-16, the offsets of an input method.\nunits := len(utf16.Encode([]rune(text)))\n",
+    "packages/workbench-mygo/src/a_test.go": "n := len(utf16.Encode([]rune(text)))\n",
+    "packages/workbench-gpuikit/src/a.rs": "let n = text.encode_utf16().count();\n",
+    "packages/sok/go/src/a.go": "if utf16Length(text) > 40 {}\n",
+    "packages/other/a.rs": "let n = text.encode_utf16().count();\n",
+    "packages/sok/rust/src/platform/windows/a.rs": "let wide: Vec<u16> = name.encode_utf16().collect();\n",
+  });
+  const files = ["packages/plugin-api/a.js", "packages/workbench-mygo/src/a.go", "packages/workbench-mygo/src/a_test.go", "packages/workbench-gpuikit/src/a.rs", "packages/sok/go/src/a.go", "packages/other/a.rs", "packages/sok/rust/src/platform/windows/a.rs"];
+  assert.deepEqual(unitProblems(root, files), [
+    "packages/plugin-api/a.js:2 counts UTF-16 code units, not characters: input.maxLength = 40;",
+    "packages/workbench-mygo/src/a.go:1 counts UTF-16 code units, not characters: n := len(utf16.Encode([]rune(text)))",
+    "packages/workbench-gpuikit/src/a.rs:1 counts UTF-16 code units, not characters: let n = text.encode_utf16().count();",
+    "packages/sok/go/src/a.go:1 counts UTF-16 code units, not characters: if utf16Length(text) > 40 {}",
+  ]);
+});
+
 // F2048: the list holds every limit sentence of the specification of this repository, and each text limit has a shared case that each
 // host that holds the limit replays (docs/spec/text-limits.md).
 test("every limit sentence of the specification has its entry", () => {
@@ -142,4 +161,9 @@ test("every text limit of the specification has a case that each of its hosts re
 // The limits that restate the limit of the title or the text of a notice link it (#F2048).
 test("every limit that restates another limit links it and has its number", () => {
   assert.deepEqual(sourceProblems(ROOT), []);
+});
+
+// F2063: no source of a workbench, of the plugin SDK or of sok counts a text limit in UTF-16 code units; a platform unit is marked.
+test("no source counts a text in UTF-16 code units without the mark of a platform unit", () => {
+  assert.deepEqual(unitProblems(ROOT, trackedFiles(ROOT)), []);
 });

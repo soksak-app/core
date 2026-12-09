@@ -7,6 +7,7 @@
 // that limit and its clause links the file of that limit (sourceProblems). The coverage check (--coverage) requires for each entry of the
 // class text a case of docs/spec/cases/text-lengths.json, a limit by its name or a list of cuts by its key, and a replay of that case in each host that the
 // entry names: the test file of the host in `replays` holds the name of the case as a quoted text.
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -94,6 +95,46 @@ export function sourceProblems(root) {
     if (!links.some((link) => clause.includes(link))) problems.push(`${entry.spec}:${line + 1} restates ${entry.number} of ${entry.of.spec} ${entry.of.case} without a link to ${entry.of.spec} in its clause`);
   }
   return problems;
+}
+
+// The sources that count the length of a text against a limit: the plugin SDK, the page, mygo and gpuikit workbenches and the two
+// sok implementations, without their tests and without the folders of an operating system (platform/), whose calls take the units of
+// that system (docs/spec/text-limits.md#unit).
+const UNIT_SOURCES = [
+  /^packages\/plugin-api\/[^/]+\.js$/,
+  /^packages\/workbench\/[^/]+\.js$/,
+  /^packages\/workbench-mygo\/src\/.+\.go$/,
+  /^packages\/workbench-gpuikit\/src\/.+\.rs$/,
+  /^packages\/sok\/go\/src\/.+\.go$/,
+  /^packages\/sok\/rust\/src\/.+\.rs$/,
+];
+// A count of UTF-16 code units, and the maxLength of a text field, which a browser counts in UTF-16 code units.
+const OTHER_UNITS = /encode_utf16\b|utf16\.Encode\(|\butf16Length\(|\butf16_length\(|\.maxLength\s*=(?!=)/;
+// The mark of a use whose unit a platform or another program sets, which a comment on the line or on one of the three lines above
+// states with the unit and its reason, such as the selection offsets of an input method or the hash of a design.
+const PLATFORM_UNIT = /platform unit:/;
+
+/**
+ * unitProblems returns the lines of the sources of root, the tracked files that UNIT_SOURCES names without tests, that count UTF-16
+ * code units or set the maxLength of a text field without the mark of a platform unit: a text limit counts characters
+ * (docs/spec/text-limits.md#unit), and the cases of each limit replay a character outside the basic plane.
+ */
+export function unitProblems(root, files) {
+  const problems = [];
+  for (const file of files.filter((path) => UNIT_SOURCES.some((source) => source.test(path)) && !/(_test\.(go|rs)|\/tests?\/|\/platform\/)/.test(path))) {
+    const lines = readFileSync(join(root, file), "utf8").split("\n");
+    lines.forEach((line, index) => {
+      if (!OTHER_UNITS.test(line)) return;
+      if (lines.slice(Math.max(0, index - 3), index + 1).some((text) => PLATFORM_UNIT.test(text))) return;
+      problems.push(`${file}:${index + 1} counts UTF-16 code units, not characters: ${line.trim()}`);
+    });
+  }
+  return problems;
+}
+
+/** trackedFiles returns the files that git tracks in root. */
+export function trackedFiles(root) {
+  return execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean);
 }
 
 /** coverageProblems returns the entries of the class text of root without a case or without the replay of a host that they name. */
