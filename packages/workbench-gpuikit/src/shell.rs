@@ -2354,6 +2354,8 @@ pub struct Shell {
     /// find_focus is whether the find field of the settings tab takes the keyboard in the next frame, which
     /// `core.settings-tab.find.focus` asks for.
     find_focus: bool,
+    /// focus_set is the focus handle that takes the keyboard in the next frame, which `core.focus.set` asks for.
+    focus_set: Option<FocusHandle>,
     /// folder_checks are the host calls `projectFolder` of the latest round of the folder checks of the project home.
     folder_checks: Vec<Task<()>>,
     /// root_focus is the focus of the root of the window, which holds the keyboard while no element holds it, so the keys of the
@@ -2426,6 +2428,7 @@ impl Shell {
             rename_seeded: false,
             search_focus: false,
             find_focus: false,
+            focus_set: None,
             folder_checks: Vec::new(),
             root_focus: cx.focus_handle(),
             settling: None,
@@ -6652,6 +6655,21 @@ impl Shell {
                     cx.notify();
                     Ok(Value::Null)
                 }
+                // The element of the last frame takes the keyboard in the next frame
+                // ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
+                CheckedCommand::FocusSet => {
+                    // default: the declared schema requires a text name, and an index left out is the first element.
+                    let name = params["name"].as_str().unwrap_or_default();
+                    let index = match params.get("index") {
+                        None => 0,
+                        Some(index) => index.as_u64().ok_or_else(|| {
+                            format!("element {name} has no element at index {index}")
+                        })? as usize,
+                    };
+                    self.focus_set = Some(self.binder.focus_target(name, index)?);
+                    cx.notify();
+                    Ok(Value::Null)
+                }
                 CheckedCommand::ProjectRename => {
                     let (id, title) = self.model.project_rename(params)?;
                     self.store_title(command, id, title, cx);
@@ -7678,6 +7696,9 @@ impl Render for Shell {
         // and its reports.
         cx.defer_in(window, |shell, _, cx| shell.publish(cx));
         self.give_back_focus(window, cx);
+        if let Some(focus) = self.focus_set.take() {
+            window.focus(&focus, cx);
+        }
         // The text fields of the filter of the debug timeline show the filter, except the field that the person types in.
         if let Some(timeline) = self.model.debug.timeline.as_ref() {
             for ((member, _, _), field) in

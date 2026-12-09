@@ -11,7 +11,9 @@ use std::{
     rc::{Rc, Weak},
 };
 
-use gpui_kit::{App, Bounds, Pixels, SharedString, Window};
+use gpui_kit::{App, Bounds, FocusHandle, Pixels, SharedString, Window};
+
+use crate::declarations::declarations;
 
 /// Pressing is the closure of a [Press].
 type Pressing = dyn Fn(&mut Window, &mut App);
@@ -39,6 +41,8 @@ pub struct Element {
     pub press: Option<Press>,
     pub value: Option<Value>,
     pub focused: bool,
+    /// focus is the focus handle of the element, or None for an element that takes no keyboard focus.
+    pub focus: Option<FocusHandle>,
     pub inert: bool,
     pub facts: Facts,
 }
@@ -195,6 +199,7 @@ impl Binder {
                 press,
                 value,
                 focused,
+                focus: None,
                 inert: false,
                 facts: Facts {
                     text: facts.text.as_deref().map(item_text),
@@ -203,6 +208,30 @@ impl Binder {
             },
             in_dialog,
         });
+    }
+
+    /// focusable gives the element that the frame recorded last the focus handle focus, by which it holds the keyboard focus.
+    pub fn focusable(&self, focus: FocusHandle) {
+        if let Some(recorded) = self.frame.borrow_mut().last_mut() {
+            recorded.element.focus = Some(focus);
+        }
+    }
+
+    /// focus_target returns the focus handle of the element name at index of the last frame, which `core.focus.set` focuses, or
+    /// the refusal of the command ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
+    pub fn focus_target(&self, name: &str, index: usize) -> Result<FocusHandle, String> {
+        if !declarations().is_element(name) {
+            return Err(format!("unknown element {name}"));
+        }
+        let last = self.last.borrow();
+        let element = last
+            .iter()
+            .find(|element| element.name == name && element.index == index)
+            .ok_or_else(|| format!("element {name} has no element at index {index}"))?;
+        element
+            .focus
+            .clone()
+            .ok_or_else(|| format!("element {name} at index {index} takes no keyboard focus"))
     }
 
     /// command_press keeps command and params as the command that press runs, while a handle of press lives.
