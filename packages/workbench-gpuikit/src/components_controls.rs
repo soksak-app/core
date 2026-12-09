@@ -4618,6 +4618,7 @@ impl ControlsToggle {
         name: impl Into<SharedString>,
         label: impl Into<SharedString>,
         checked: bool,
+        look: FrameLook,
     ) -> Self {
         Self {
             binder: binder.clone(),

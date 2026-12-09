@@ -365,9 +365,15 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                 .into_any_element(),
             notice_spacer().into_any_element(),
             NoticeQuietLabel::new("조용히", draw.frame).into_any_element(),
-            ControlsToggle::new(draw.binder, "core.notices.quiet", "조용히", quiet)
-                .on_change(Rc::new(move |_, window, cx| quiet_press(window, cx)))
-                .into_any_element(),
+            ControlsToggle::new(
+                draw.binder,
+                "core.notices.quiet",
+                "조용히",
+                quiet,
+                draw.look.unframed(),
+            )
+            .on_change(Rc::new(move |_, window, cx| quiet_press(window, cx)))
+            .into_any_element(),
         ],
     );
     let now = model.now();

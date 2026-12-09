@@ -13,7 +13,7 @@ use gpui_kit::{
     },
     deferred, div, point,
     prelude::FluentBuilder,
-    px,
+    px, relative,
 };
 
 use crate::{

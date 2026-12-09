@@ -4504,6 +4504,7 @@ fn plugin_action(
             "core.settings-tab.plugins.switch",
             format!("{name} 사용"),
             on,
+            look.unframed(),
         )
         .key(format!("plugin:{key}"))
         .disabled(busy)
@@ -5248,6 +5249,7 @@ pub fn browse_head(
                         "core.settings-tab.browse-hide",
                         "설치한 것 숨기기",
                         head.hide,
+                        look.unframed(),
                     )
                     .key("hideInstalled")
                     .on_change(head.on_hide),

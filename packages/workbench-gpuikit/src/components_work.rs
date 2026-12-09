@@ -3,12 +3,12 @@
 //! settings tab, the placeholder of a tab whose plugin is not loaded and the empty state of an empty card.
 
 use gpui_kit::{
-    AnyElement, IntoElement, ParentElement, Pixels, SharedString, Styled, base::TestTextExt, div,
-    prelude::FluentBuilder, px, relative,
+    AnyElement, App, IntoElement, ParentElement, Pixels, RenderOnce, SharedString, Styled, Window,
+    base::TestTextExt, div, prelude::FluentBuilder, px, relative,
 };
 
 use crate::{
-    components::{Look, StackFont, ui_font},
+    components::{FrameLook, Look, StackFont, ui_font},
     declarations::declarations,
 };
 
