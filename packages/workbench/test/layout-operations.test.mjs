@@ -1584,3 +1584,30 @@ test("the params that the view of a tab replaces are held by the layout, matched
   assert.equal(layout().root.tabs[0].params, null, "null removes the params");
   assert.equal(Object.hasOwn(JSON.parse(plane.storedLayoutText()).state.root.data.tabs[0], "params"), false);
 });
+
+// core.grid.size gives the named card its size on the axis in the stored layout; the other cards of its row or column keep theirs, a card
+// below two cards side by side takes it as any card, and an unknown card and a size below zero fail and change nothing
+// (docs/spec/cases/grid-size.json, docs/spec/example-model.md#card-tools).
+// contract: grid.size.sizes-the-card-itself
+test("each shared grid size step sizes the card itself and keeps the sizes of the other cards", { timeout: 5000 }, async () => {
+  const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/grid-size.json", import.meta.url), "utf8"));
+  // Each card of the case tree holds one tab whose id repeats the card id.
+  const withTabs = (node) => node.cut !== undefined
+    ? { ...node, kids: node.kids.map((kid) => ({ ...kid, node: withTabs(kid.node) })) }
+    : { card: node.card, tabs: [view(`tab-${node.card.repeat(6)}`, PLAIN)] };
+  arrange(withTabs(cases.root), "a");
+  const sizes = () => {
+    const found = {};
+    const visit = (node) => {
+      if (node.cut !== undefined) for (const kid of node.kids) visit(kid.node);
+      else found[node.card] = { width: node.width ?? null, height: node.height ?? null };
+    };
+    visit(JSON.parse(plane.storedLayoutText()).state.root);
+    return found;
+  };
+  for (const step of cases.steps) {
+    if (step.error === null) await run("core.grid.size", step.params);
+    else await refuses(run("core.grid.size", step.params), step.error);
+    assert.deepEqual(sizes(), step.sizes, step.name);
+  }
+});

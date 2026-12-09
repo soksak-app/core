@@ -354,21 +354,24 @@ impl Window<'_> {
     }
 }
 
-/// A request refuses a search text and a member of Browse of another form with -32602 and the text of the page, and the status reports
-/// the state that the commands keep.
+/// A request refuses a search text and a member of Browse of another form with -32602 and the text of the parameter check, which runs
+/// before the command ([browse](../../../docs/spec/settings.md#browse)), and the status reports the state that the commands keep.
 #[test]
 fn the_requests_refuse_invalid_params_and_the_status_reports_the_state() {
     let mut app = TestAppContext::single();
     let mut window = open(&mut app);
     assert_eq!(
         window.run(1, "core.settings-tab.search", json!({"query": 2})),
-        Err((-32602, "query must be a string".to_string()))
+        Err((
+            -32602,
+            "invalid params for core.settings-tab.search".to_string()
+        ))
     );
     assert_eq!(
         window.run(2, "core.settings-tab.browse", json!({"sort": "stars"})),
         Err((
             -32602,
-            "sort must be one of installs, updated, name".to_string()
+            "invalid params for core.settings-tab.browse".to_string()
         ))
     );
     let status = window.status(3);

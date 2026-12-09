@@ -1,0 +1,39 @@
+{
+  "description": "The commands of the settings tab and of the sidebar choices that keep or change state and refuse a request (docs/spec/settings.md#browse, #saving-and-undo and #sidebar-choices). browse runs in order on one window whose settings tab is open in front: each request of core.settings-tab.browse gives the member browse of the status core.settings-tab without shown and the page browse, or is refused with the code and the message of the case and changes nothing. search runs core.settings-tab.search the same way and gives the member query of the status. link runs in order on one window whose common settings hold the sets of sets, no link and the loaded plugin acme with a surface: each request of core.settings.link in the common scope gives the stored common links after it, or is refused with the code and the message of the case and stores nothing. undo runs in order on one window whose common settings store dim false and whose settings tab is closed: each case puts the tab into the state tab (closed: core.settings.close; behind: core.settings.open, then core.projects.browse, which brings the project home to the front; front: core.settings.open), runs core.settings.change {key: dim, value, scope: common}, then core.settings.open, and the member undo of the status core.settings-tab is the toast of the case or null.",
+  "sets": [{ "id": "set-1", "title": "하나", "sections": [], "layout": "list" }],
+  "browse": [
+    { "name": "a request without members opens Browse with the default choices", "params": {}, "browse": { "query": "", "hideInstalled": false, "maker": "all", "category": "all", "sort": "installs" }, "error": null },
+    { "name": "the query is kept", "params": { "query": "git" }, "browse": { "query": "git", "hideInstalled": false, "maker": "all", "category": "all", "sort": "installs" }, "error": null },
+    { "name": "the category and the maker are kept together", "params": { "category": "git", "maker": "official" }, "browse": { "query": "git", "hideInstalled": false, "maker": "official", "category": "git", "sort": "installs" }, "error": null },
+    { "name": "the sort and the switch are kept", "params": { "sort": "name", "hideInstalled": true }, "browse": { "query": "git", "hideInstalled": true, "maker": "official", "category": "git", "sort": "name" }, "error": null },
+    { "name": "more keeps every choice", "params": { "more": true }, "browse": { "query": "git", "hideInstalled": true, "maker": "official", "category": "git", "sort": "name" }, "error": null },
+    { "name": "more of false is refused", "params": { "more": false }, "browse": null, "error": { "code": -32602, "message": "more must be true" } },
+    { "name": "a maker outside the choices is refused by the params schema", "params": { "maker": "acme" }, "browse": null, "error": { "code": -32602, "message": "invalid params for core.settings-tab.browse" } },
+    { "name": "a category outside the chips is refused by the params schema", "params": { "category": "games" }, "browse": null, "error": { "code": -32602, "message": "invalid params for core.settings-tab.browse" } },
+    { "name": "a query that is no text is refused by the params schema", "params": { "query": 1 }, "browse": null, "error": { "code": -32602, "message": "invalid params for core.settings-tab.browse" } },
+    { "name": "the last category is kept after the refusals", "params": { "category": "tool" }, "browse": { "query": "git", "hideInstalled": true, "maker": "official", "category": "tool", "sort": "name" }, "error": null }
+  ],
+  "search": [
+    { "name": "the search text is kept", "params": { "query": "acm" }, "query": "acm", "error": null },
+    { "name": "a search without a query is refused by the params schema", "params": {}, "query": null, "error": { "code": -32602, "message": "command core.settings-tab.search: parameter query is required" } },
+    { "name": "a query that is no text is refused by the params schema", "params": { "query": 2 }, "query": null, "error": { "code": -32602, "message": "invalid params for core.settings-tab.search" } },
+    { "name": "the empty text clears the search", "params": { "query": "" }, "query": "", "error": null }
+  ],
+  "link": [
+    { "name": "a set of the scope is linked to a general side", "params": { "place": "left", "plugin": null, "set": "set-1" }, "links": [{ "place": "left", "plugin": null, "set": "set-1" }], "error": null },
+    { "name": "a set of the scope is linked to the window side of a plugin", "params": { "place": "window-right", "plugin": "acme", "set": "set-1" }, "links": [{ "place": "left", "plugin": null, "set": "set-1" }, { "place": "window-right", "plugin": "acme", "set": "set-1" }], "error": null },
+    { "name": "a set that the scope does not hold is refused", "params": { "place": "left", "plugin": null, "set": "set-9" }, "links": null, "error": { "code": -32602, "message": "unknown set set-9" } },
+    { "name": "an unknown set is refused before a plugin on a general side", "params": { "place": "left", "plugin": "acme", "set": "set-9" }, "links": null, "error": { "code": -32602, "message": "unknown set set-9" } },
+    { "name": "a plugin on a general side is refused", "params": { "place": "left", "plugin": "acme", "set": "set-1" }, "links": null, "error": { "code": -32602, "message": "invalid plugin for left" } },
+    { "name": "a window side of a plugin without a plugin is refused", "params": { "place": "window-left", "plugin": null, "set": "set-1" }, "links": null, "error": { "code": -32602, "message": "invalid plugin for window-left" } },
+    { "name": "a card side without a plugin is refused", "params": { "place": "card-left", "plugin": null, "set": "set-1" }, "links": null, "error": { "code": -32602, "message": "invalid plugin for card-left" } },
+    { "name": "inherit is refused for every default link", "params": { "place": "card-left", "plugin": "acme", "set": "inherit" }, "links": null, "error": { "code": -32602, "message": "card-left has no inherit choice" } },
+    { "name": "a place outside the places is refused by the params schema", "params": { "place": "rail", "plugin": null, "set": "set-1" }, "links": null, "error": { "code": -32602, "message": "invalid params for core.settings.link" } },
+    { "name": "off removes the link of the place and the plugin", "params": { "place": "left", "plugin": null, "set": "off" }, "links": [{ "place": "window-right", "plugin": "acme", "set": "set-1" }], "error": null }
+  ],
+  "undo": [
+    { "name": "a change while the tab is closed shows no toast", "tab": "closed", "value": true, "undo": null },
+    { "name": "a change while the tab stands behind the project home shows no toast", "tab": "behind", "value": false, "undo": null },
+    { "name": "a change while the tab is in front shows the toast", "tab": "front", "value": true, "undo": { "key": "dim", "label": "포커스 밖 흐리게", "old": false, "new": true } }
+  ]
+}
