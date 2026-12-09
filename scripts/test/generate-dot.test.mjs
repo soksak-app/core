@@ -94,10 +94,10 @@ test("a dot of a tone is a span of its class on the page with a rule for each va
   const [component] = readSpec({ components: [stateDot()] }, DECLARATION);
   assert.equal(writerOf("page", 0)(component), [
     "/** Creates a sample state dot in the document doc, in the tone of state. */",
-    "export function sampleDotElement(doc, state) {",
+    "export function sampleDotElement(doc, { state = null } = {}) {",
     '  const el = doc.createElement("span");',
     '  el.className = "sample-dot";',
-    "  el.dataset.state = state;",
+    "  if (state !== null) el.dataset.state = state;",
     "  return el;",
     "}",
   ].join("\n"));
@@ -194,7 +194,7 @@ test("a dot of an element is exposed by the element name, the item and the label
   const [component] = readSpec({ components: [elementDot()] }, DECLARATION);
   assert.equal(writerOf("page", 0)(component), [
     "/** Creates a sample exposed dot in the document doc, exposed as the element name of the item item and labelled by label. */",
-    "export function sampleMarkElement(doc, name, label, item) {",
+    "export function sampleMarkElement(doc, { name, label, item } = {}) {",
     '  const el = doc.createElement("span");',
     '  el.className = "sample-mark";',
     '  el.setAttribute("role", "img");',
@@ -259,7 +259,7 @@ test("a dot of an element is exposed by the element name, the item and the label
     "}",
   ].join("\n"));
   const [unkeyed] = readSpec({ components: [elementDot({ params: elementDot().params.slice(0, 2), parts: { kind: "dot", label: "label" } })] }, DECLARATION);
-  assert.ok(writerOf("page", 0)(unkeyed).includes("export function sampleMarkElement(doc, name, label) {"));
+  assert.ok(writerOf("page", 0)(unkeyed).includes("export function sampleMarkElement(doc, { name, label } = {}) {"));
   assert.ok(!writerOf("page", 0)(unkeyed).includes("dataset.key"));
   assert.ok(writerOf("mygo")(unkeyed).includes("ui.Box(s.binder.Name(c, name, \"\"))"));
 });
@@ -275,4 +275,15 @@ test("the dot of the settings menu is a dot of an element of the role image with
     params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "item", kind: "text" }],
     parts: { kind: "dot", label: "label", item: "item" },
   });
+});
+
+// A dot factory takes one object of its parameters, as a text factory does, so a new parameter moves no other and an absent tone keeps
+// the default fill (docs/spec/host-parity.md#targets-of-the-generator).
+test("every page caller of a dot factory passes one object of its parameters", () => {
+  const read = (path) => readFileSync(join(REPOSITORY, path), "utf8");
+  assert.match(read("packages/workbench/notice-view.js"), /noticeUnreadDotElement\(document, \{ kind: entry\.kind \}\)/);
+  assert.match(read("packages/workbench/settings-ui.js"),
+    /settingsMenuDotElement\(document, \{ name: "core\.settings-tab\.dot", label: "사용 중", item: `plugin:\$\{row\.id\}` \}\)/);
+  assert.match(read("packages/workbench/test/settings-components.test.mjs"),
+    /settingsMenuDotElement\(document, \{ name: "core\.settings-tab\.dot", label: "사용 중", item: "plugin:card" \}\)/);
 });
