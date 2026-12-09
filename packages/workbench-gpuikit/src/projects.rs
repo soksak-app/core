@@ -16,6 +16,23 @@ pub const NEW_FOLDER_NAME: &str = "my-project";
 /// PROJECT_OPEN_COLOR is the color of a project that `core.project.open` opens without one, as the page and mygo give it.
 pub const PROJECT_OPEN_COLOR: &str = "#ffb36b";
 
+/// open_color returns the color of the project that `core.project.open {root, color}` opens: a color of the form `#rrggbb`, in
+/// either letter case, which every workbench draws, or `PROJECT_OPEN_COLOR` when params give none. Any other color, the empty text
+/// too, is refused with the text of invalid params ([project folder](../../../docs/spec/projects.md#project-folder)).
+pub fn open_color(params: &Value) -> Result<String, String> {
+    match params.get("color") {
+        None => Ok(PROJECT_OPEN_COLOR.to_string()),
+        Some(Value::String(color))
+            if color.len() == 7
+                && color.starts_with('#')
+                && color[1..].bytes().all(|byte| byte.is_ascii_hexdigit()) =>
+        {
+            Ok(color.clone())
+        }
+        Some(_) => Err("color must have the form #rrggbb".to_string()),
+    }
+}
+
 /// repository_name returns the git address without its surrounding spaces and the name of its repository: the part after its last
 /// `/` or `:` once the address has lost its trailing `/` and then its `.git` suffix. An empty address, an address that starts with
 /// `-`, which git would read as an option, and an address without a name are refused

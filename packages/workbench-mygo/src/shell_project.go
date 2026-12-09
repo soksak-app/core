@@ -228,27 +228,44 @@ func (s *Shell) adoptAdded(id string, done func(err error)) {
 	})
 }
 
-// projectOpenColor is the color of a project that core.project.open opens without one.
+// projectOpenColor is the color of a project that core.project.open opens without one, the first tint.
 const projectOpenColor = "#ffb36b"
+
+// drawnColor reports whether color has the form #rrggbb, in either letter case, which every workbench draws as the color of a project
+// (docs/spec/projects.md#project-folder).
+func drawnColor(color string) bool {
+	if len(color) != 7 || color[0] != '#' {
+		return false
+	}
+	for _, digit := range color[1:] {
+		if !strings.ContainsRune("0123456789abcdefABCDEF", digit) {
+			return false
+		}
+	}
+	return true
+}
 
 // registerProjectOpen registers core.project.open, which opens a folder for an endpoint client as the project home form does for a person.
 func (s *Shell) registerProjectOpen() {
 	s.registry.CommandLater("core.project.open", func(raw json.RawMessage, answer func(any, error)) {
 		value, err := params[struct {
-			Root  string `json:"root"`
-			Color string `json:"color"`
+			Root  string  `json:"root"`
+			Color *string `json:"color"`
 		}](raw)
 		switch {
 		case err != nil:
 			answer(nil, Refuse(InvalidParams, "core.project.open: %s", err))
 			return
+		case value.Color != nil && !drawnColor(*value.Color):
+			answer(nil, Refuse(InvalidParams, "color must have the form #rrggbb"))
+			return
 		case strings.TrimSpace(value.Root) == "":
 			answer(nil, errors.New("Project directory is empty"))
 			return
 		}
-		color := value.Color
-		if color == "" {
-			color = projectOpenColor
+		color := projectOpenColor
+		if value.Color != nil {
+			color = *value.Color
 		}
 		// The action marker of opening a project (docs/spec/performance-trace.md#producers).
 		s.events.Trace("action", func() map[string]any { return map[string]any{"kind": "project.open", "root": value.Root} })

@@ -8,6 +8,7 @@ import { errorToasts, hideError, showError } from "./shown-errors.js";
 import * as parts from "./components-home.js";
 import { letterMark } from "./settings-components.js";
 import { dayLabel } from "./day-label.js";
+import { EXPOSURE_ERRORS, ExposureError } from "@soksak/plugin-api";
 
 const TINTS = ["#ffb36b", "#7fe3b0", "#7db4ff", "#e08bd8", "#f2d16b"];
 
@@ -15,6 +16,17 @@ const TINTS = ["#ffb36b", "#7fe3b0", "#7db4ff", "#e08bd8", "#f2d16b"];
  * (docs/spec/projects.md#project-folder). */
 // default: if every color is already in use, the first color is used again.
 export const projectColor = (used) => TINTS.find((tint) => !used.includes(tint)) ?? TINTS[0];
+
+/** The color of the project that core.project.open {root, color} opens: a color of the form #rrggbb, in either letter case, which
+ * every workbench draws, or the first tint when the request gives none. Any other text, the empty text too, is invalid params
+ * (docs/spec/projects.md#project-folder). */
+export function openColor({ color }) {
+  if (color === undefined) return TINTS[0];
+  if (typeof color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(color)) {
+    throw new ExposureError(EXPOSURE_ERRORS.invalidParams, "color must have the form #rrggbb");
+  }
+  return color;
+}
 
 /** The git address without its surrounding spaces and the name of its repository: the part after its last / or : once the address has
  * lost its trailing / and then its .git suffix. An empty address, an address that starts with -, which git would read as an option, and

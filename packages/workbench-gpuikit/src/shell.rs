@@ -62,9 +62,8 @@ use crate::{
     program_state::ProgramState,
     project_data::{self, Request as DataRequest},
     projects::{
-        Added, Before, NEW_FOLDER_NAME, NewProject, Opened, Opening, PROJECT_OPEN_COLOR, Random,
-        add_through, issue_id, open_through, project_color, remove_through, repository_name,
-        system_random,
+        self, Added, Before, NEW_FOLDER_NAME, NewProject, Opened, Opening, Random, add_through,
+        issue_id, open_through, project_color, remove_through, repository_name, system_random,
     },
     registry::{self, Changed, Refusal, Statuses},
     rename::Committed,
@@ -4441,6 +4440,19 @@ impl Shell {
             cx.notify();
             return;
         }
+        // A project color that no workbench draws is invalid params of `core.project.open`, as the page and mygo refuse it
+        // ([project folder](../../../docs/spec/projects.md#project-folder)).
+        if command == "core.project.open"
+            && let Err(message) = projects::open_color(&params)
+        {
+            let refusal = Refusal {
+                code: registry::INVALID_PARAMS,
+                message,
+            };
+            self.replies.push((asker, Err(refusal)));
+            cx.notify();
+            return;
+        }
         // A command of the notice center refuses its params with -32602, which the error text of a command cannot carry.
         if notices::NOTICE_COMMANDS.contains(&command.as_str()) {
             let answer = self.model.notice_command(&command, &params);
@@ -6891,18 +6903,18 @@ impl Shell {
                 })
             }
             // An endpoint client opens a folder as the project home form does for a person: the folder becomes a project of the color,
-            // `#ffb36b` when it names none, opens, and the request answers the stored project, as the page and mygo run it.
+            // `#ffb36b` when it names none and a refusal when no workbench draws it, opens, and the request answers the stored project, as the page and mygo run it.
             ShellCommand::ProjectOpen => {
-                // default: the declared schema requires a text root, and a color that it leaves out is the color of the page.
+                // default: the declared schema requires a text root.
                 let root = params["root"].as_str().unwrap_or_default().to_string();
                 if root.trim().is_empty() {
                     return Err("Project directory is empty".to_string());
                 }
-                let color = params["color"].as_str().unwrap_or(PROJECT_OPEN_COLOR);
+                let color = projects::open_color(params)?;
                 let answered = command.to_string();
                 self.add_folder_then(
                     command,
-                    Some(color.to_string()),
+                    Some(color),
                     cx,
                     move |calls| calls("projectFolder", json!(root)).map(Some),
                     move |model, added| {
