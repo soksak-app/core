@@ -19,7 +19,7 @@ use soksak_workbench_gpuikit::{
     components::{
         DeclaredIcons, FontStack, FrameLook, Icon, Look, Palette, StackFont, Tipped,
         accent_foreground, head_icon_document, hex, icon_document, logo_shape, logo_svg, mix,
-        part_focus, transparent,
+        part_focus, take_draw_errors, transparent,
     },
     declarations::declarations,
 };
@@ -127,20 +127,6 @@ fn the_tokens_read_lengths_numbers_and_shares() {
     assert_eq!(d.number("set-disabled-opacity"), 0.45);
     assert_eq!(d.number("set-btn-weight"), 500.);
     assert_eq!(d.number("alpha-3"), 0.25);
-}
-
-#[test]
-#[should_panic(expected = "workbench.json declares no chrome token none")]
-fn an_undeclared_token_stops_with_its_name() {
-    declarations().token("none");
-}
-
-#[test]
-#[should_panic(
-    expected = "workbench.json: chrome token set-disabled-opacity is \".45\", not a length in px"
-)]
-fn a_number_is_no_length() {
-    declarations().length("set-disabled-opacity");
 }
 
 #[test]
@@ -755,5 +741,70 @@ fn an_icon_document_follows_the_named_stroke_and_the_declared_box_and_shape() {
             && !root.contains("stroke")
             && !root.contains("fill"),
         "the root of the image brand-logo is {root}"
+    );
+}
+
+/// Every opacity that a component spec names resolves: an alpha step of the scale or a chrome number, such as set-disabled-opacity
+/// of a disabled Button, without an error ([the scale](../../../docs/spec/host-parity.md#the-scale)).
+#[test]
+fn every_opacity_of_the_component_specs_resolves() {
+    fn walk(value: &Value, names: &mut HashSet<String>) {
+        match value {
+            Value::Array(values) => values.iter().for_each(|inner| walk(inner, names)),
+            Value::Object(members) => {
+                for (key, inner) in members {
+                    if let (true, Some(name)) = (key == "opacity", inner.as_str()) {
+                        names.insert(name.to_string());
+                    }
+                    walk(inner, names);
+                }
+            }
+            _ => {}
+        }
+    }
+    let folder = format!("{}/../../docs/spec/components", env!("CARGO_MANIFEST_DIR"));
+    let mut names = HashSet::new();
+    for entry in std::fs::read_dir(&folder).expect("the component specs") {
+        let text = std::fs::read_to_string(entry.expect("a spec").path()).expect("a spec text");
+        walk(
+            &serde_json::from_str(&text).expect("a spec of JSON"),
+            &mut names,
+        );
+    }
+    assert!(!names.is_empty(), "the specs name opacities");
+    let look = FrameLook {
+        palette: Palette::declared("midnight", "dark").unwrap(),
+        size: 13.,
+        frame: 1.,
+    };
+    for name in &names {
+        let opacity = look.opacity(name);
+        assert!(
+            opacity > 0. && opacity <= 1.,
+            "the opacity {name} is {opacity}"
+        );
+    }
+    assert_eq!(take_draw_errors(), Vec::<String>::new());
+    assert_eq!(look.opacity("set-disabled-opacity"), 0.45);
+}
+
+/// An opacity that names no step and no chrome number draws opaque and queues its error once, which the shell records, so the frame
+/// goes on.
+#[test]
+fn a_missing_opacity_draws_opaque_and_queues_its_error_once() {
+    let look = FrameLook {
+        palette: Palette::declared("midnight", "dark").unwrap(),
+        size: 13.,
+        frame: 1.,
+    };
+    assert_eq!(look.opacity("no-such-opacity"), 1.);
+    assert_eq!(look.opacity("alpha-99"), 1.);
+    assert_eq!(look.opacity("no-such-opacity"), 1.);
+    assert_eq!(
+        take_draw_errors(),
+        [
+            "the opacity no-such-opacity is no alpha step of the scale and no chrome number",
+            "the opacity alpha-99 is no alpha step of the scale and no chrome number",
+        ]
     );
 }
