@@ -337,7 +337,7 @@ const SEAM_LOOK_KEYS = Object.freeze(["thick", "length", "fill", "active", "tran
 const HANDLE_LOOK_KEYS = Object.freeze(["scale", "color", "pad"]);
 const STACK_LOOK_KEYS = Object.freeze(["width", "side", "bottom", "centerBottom", "gap", "lift", "scale", "share", "bleed"]);
 // The look fields that a tone of objects sets on the box of a button: its fill and the color of its text (F1987-6.26).
-const TONE_FIELDS = Object.freeze(["fill", "color"]);
+const TONE_FIELDS = Object.freeze(["fill", "color", "border"]);
 // The look of an image: the token of its edge line and the radius step of its corner (F1987-8.62).
 const IMAGE_LOOK_KEYS = Object.freeze(["border", "radius"]);
 // The look of a progress bar: its height, a space step, the token of its track and the token of its fill.
@@ -2040,7 +2040,9 @@ export function readSpec(spec, declaration) {
       // The icon of a look needs a button of an icon; a radius and a frame belong to every button.
       if (component.look.icon !== undefined) refuse(name, "the look icon needs a button of an icon");
       // The box of a button is its fill, a theme token or a tone, with its padding and its radius (F1987-6.26).
-      const { radius, fill, ...rest } = component.look;
+      const { radius, fill, border, ...rest } = component.look;
+      // A border of a button is a theme token or the tone that names it (F1987-23).
+      if (border !== undefined && params.get(border)?.kind !== "tone") color("the look border", border);
       look("the look", rest, false, true);
       if (radius !== undefined) metric(name, "radius", radius);
       if (fill !== undefined) {
@@ -3267,6 +3269,7 @@ const toneToken = (token, field) => (typeof token === "object" ? token[field] : 
 
 /** Whether the look color of component names its tone, a tone of objects that sets the color of the text with the fill (F1987-6.26). */
 const toneColored = (component) => toneOf(component) !== undefined && component.look.color === toneOf(component).name;
+const toneBordered = (component) => toneOf(component) !== undefined && component.look.border === toneOf(component).name;
 
 /** The words of the fill of a dot in a comment: the tone that fills it, or nothing for a token. */
 const toneWords = (component) => (toneOf(component) === undefined ? "" : `, in the tone of ${toneOf(component).name}`);
@@ -5628,7 +5631,7 @@ function pageBox(component, look) {
   const height = look.height === undefined ? [] : ["display:inline-block", `height:var(--${look.height})`, `line-height:var(--${look.height})`];
   return [...height, ...(look.align === "center" ? ["text-align:center"] : []), `border-radius:var(--${look.radius})`,
     ...(look.fill === undefined ? [] : [`background:${tone === undefined ? cssColor(look.fill) : cssColor(toneToken(tone.default, "fill"))}`]),
-    ...(look.border === undefined ? [] : [`border:var(--bw) solid ${cssColor(look.border)}`])];
+    ...(look.border === undefined ? [] : [`border:var(--bw) solid ${cssColor(tone !== undefined && look.border === tone.name ? toneToken(tone.default, "border") : look.border)}`])];
 }
 
 /**
@@ -6198,7 +6201,8 @@ function pageTextRules(component) {
     // A tone of objects sets the color of the text with the fill (F1987-6.26).
     for (const [value, token] of Object.entries(tone.tones)) {
       const color = toneToken(token, "color");
-      rules.push(`${selector}[data-${tone.name}=${JSON.stringify(value)}]{background:${cssColor(toneToken(token, "fill"))}${color === undefined ? "" : `;color:${cssColor(color)}`}}`);
+      const border = toneToken(token, "border");
+      rules.push(`${selector}[data-${tone.name}=${JSON.stringify(value)}]{background:${cssColor(toneToken(token, "fill"))}${color === undefined ? "" : `;color:${cssColor(color)}`}${border === undefined ? "" : `;border-color:${cssColor(border)}`}}`);
     }
   }
   // Each child draws its text in its own look, its color or that of the button, and a child placed at the end takes the free space before it.
@@ -7468,8 +7472,9 @@ function goTextMethod(component) {
     // (F1987-6.26).
     const tone = toneOf(component);
     if (tone !== undefined) {
-      const names = toneColored(component) ? "fill, color" : "fill";
-      const values = (token) => [goColor(component, toneToken(token, "fill")), ...(toneColored(component) ? [goColor(component, toneToken(token, "color"))] : [])].join(", ");
+      const toneFields = ["fill", ...(toneColored(component) ? ["color"] : []), ...(toneBordered(component) ? ["border"] : [])];
+      const names = toneFields.join(", ");
+      const values = (token) => toneFields.map((field) => goColor(component, toneToken(token, field))).join(", ");
       lines.push(`\t${names} := ${values(tone.default)}`, `\tswitch ${tone.name} {`);
       for (const [value, token] of Object.entries(tone.tones)) lines.push(`\tcase ${JSON.stringify(value)}:`, `\t\t${names} = ${values(token)}`);
       lines.push("\t}");
@@ -7935,7 +7940,7 @@ function rustLook(component, look, indent) {
   if (look.radius !== undefined) calls.push(`.rounded(${length(look.radius)})`);
   if (look.fill !== undefined) calls.push(`.bg(${toneOf(component) === undefined ? rustColor(component, look.fill) : "fill"})`);
   // A border draws the line of the theme width on every side (F1987-6.66).
-  if (isBox(look) && look.border !== undefined) calls.push(".border(self.look.palette.bw)", `.border_color(${rustColor(component, look.border)})`);
+  if (isBox(look) && look.border !== undefined) calls.push(".border(self.look.palette.bw)", `.border_color(${toneBordered(component) ? "border" : rustColor(component, look.border)})`);
   return calls.flatMap((call) => call.split("\n").map((line) => `${indent}${line}`));
 }
 
@@ -10273,9 +10278,9 @@ function rustTextComponent(component) {
   const tone = toneOf(component);
   if (tone !== undefined) {
     const colored = toneColored(component);
-    const value = (token) => (colored ? `(${rustColor(component, toneToken(token, "fill"))}, ${rustColor(component, toneToken(token, "color"))})`
-      : rustColor(component, toneToken(token, "fill")));
-    lines.push(`        let ${colored ? "(fill, color)" : "fill"} = match self.${tone.name}.as_ref() {`);
+    const toneFields = ["fill", ...(colored ? ["color"] : []), ...(toneBordered(component) ? ["border"] : [])];
+    const value = (token) => (toneFields.length > 1 ? `(${toneFields.map((field) => rustColor(component, toneToken(token, field))).join(", ")})` : rustColor(component, toneToken(token, "fill")));
+    lines.push(`        let ${toneFields.length > 1 ? `(${toneFields.join(", ")})` : "fill"} = match self.${tone.name}.as_ref() {`);
     for (const [name, token] of Object.entries(tone.tones)) lines.push(`            ${JSON.stringify(name)} => ${value(token)},`);
     lines.push(`            _ => ${value(tone.default)},`, "        };");
   }
