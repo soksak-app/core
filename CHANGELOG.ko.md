@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1987-6.33: toast의 mark, title, text, action, 닫기 control을 page, mygo, gpuikit workbench가 component spec에서 그려요. mygo와 gpuikit도 이제 title 앞에 종류의 icon을 보여 주고, 진행 알림이면 motion을 줄이지 않은 동안 돌아요. title은 종류의 색 대신 toast의 색을 받아요. text는 모든 workbench에서 small 크기의 `fg2`예요. action은 frame 있는 button을 그리던 mygo에서도 small `focus` text button이에요. 닫기 control은 `notice-icon-box` 정사각 안의 design ghost 닫기 button으로, `fg2`이고 hover 동안 옅은 fill 위의 `fg`예요.
 - F1987-6.26: stack이 보이지 않는 toast의 개수를 page, mygo, gpuikit workbench가 component spec에서 button `toastMore`로 그려요. caption 글에 옆 padding `toast-more-pad-x`인 pill로, `card` 위 `muted`이고 한 줄 모양에서는 오류 색 위 `bg`예요. page의 card 모양은 rule이 숨기던 `+<n>개 더` 줄을 이제 toast 위에 보여요. mygo는 기본 크기의 평범한 글 대신 pill을 그리고, gpuikit은 한 줄 모양의 개수를 `card` 위 오류 색 대신 오류 색 위 `bg`로 그려요. 세 host 모두 개수가 press part의 keyboard focus ring을 받아요.
 - F1987-6.24: title bar 앞의 로고를 page, mygo, gpuikit workbench가 component spec에서 button `chromeBrand`로 그려요. 크기와 색은 전과 같아요. page에서는 pointer로만 누르던 image 대신 keyboard focus를 받는 button이 되었고, 세 host 모두 tooltip `soksak`을 보이며 keyboard focus를 받으면 control의 focus ring을 그려요.
 - F1987-6.11: title bar 종 모서리 위 읽지 않은 개수를 page, mygo, gpuikit workbench가 component spec에서 그려요. 높이 14 point에 폭도 최소 그만큼이고(design `.tb-n`, page는 15, mygo와 gpuikit은 12였어요), 가운데의 caption 글은 `bg`예요(mygo와 gpuikit은 act 글 크기의 `card`였어요). 좌우 padding 10, 둥근 끝, `focus`로 채우고 경고나 오류를 안 읽었으면 `no`로 채우며, frame 글 크기를 따라요. chrome metric `notice-badge-min`은 14px이고 `notice-badge-radius`(7px)가 새로 생겼어요.

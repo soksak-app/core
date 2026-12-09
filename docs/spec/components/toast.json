@@ -2,6 +2,213 @@
   "family": "toast",
   "components": [
     {
+      "name": "toastMark",
+      "family": "toast",
+      "summary": "the mark of the kind of a toast before its title",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "kind",
+          "kind": "tone",
+          "tones": {
+            "success": "ok",
+            "warning": "warn",
+            "error": "no"
+          },
+          "default": "focus"
+        },
+        {
+          "name": "turning",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "mark",
+        "icon": "icon",
+        "turn": "turning"
+      },
+      "look": {
+        "size": "notice-glyph",
+        "stroke": "icon",
+        "color": "kind"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "toast__mark"
+        }
+      }
+    },
+    {
+      "name": "toastTitle",
+      "family": "toast",
+      "summary": "the title of a toast, which wraps",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "color",
+          "kind": "color"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-small-at-base",
+        "weight": "weight-strong",
+        "wrap": "anywhere",
+        "color": "color"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "toast__title"
+        }
+      }
+    },
+    {
+      "name": "toastText",
+      "family": "toast",
+      "summary": "the text of a toast, which wraps",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-small-at-base",
+        "wrap": "anywhere",
+        "color": "fg2"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "toast__text",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "toastAction",
+      "family": "toast",
+      "summary": "an action of a toast, whose press runs its command and closes the toast",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-small-at-base",
+        "weight": "weight-strong",
+        "wrap": "none",
+        "color": "focus"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "toast__action"
+        }
+      }
+    },
+    {
+      "name": "toastClose",
+      "family": "toast",
+      "summary": "the close control of a toast, which runs core.notices.close",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon",
+          "default": "settings-close"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "text",
+        "icon": "icon"
+      },
+      "look": {
+        "icon": {
+          "size": "notice-glyph",
+          "stroke": "design",
+          "width": "notice-icon-box",
+          "height": "notice-icon-box"
+        },
+        "radius": "notice-radius-sm",
+        "color": "fg2"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg",
+            "background": "inset"
+          },
+          "design": "docs/design/settings-projects-plugins.html:181 .c-btn.ghost:hover"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "toast__close"
+        }
+      }
+    },
+    {
       "name": "toastMore",
       "family": "toast",
       "summary": "the count of the toasts that the stack does not show",

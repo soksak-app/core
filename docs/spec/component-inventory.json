@@ -1777,7 +1777,7 @@
       "name": "toastMark",
       "family": "toast",
       "summary": "kind icon before the toast title",
-      "spec": null,
+      "spec": "toastMark",
       "design": [],
       "page": [
         {
@@ -1785,22 +1785,28 @@
           "symbol": ".toast__mark"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".toast[data-kind=\"error\"] .toast__mark"
-        },
-        {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeToastMark"
+          "symbol": "toastMarkElement"
         }
       ],
-      "mygo": [],
-      "gpuikit": []
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_errors.go",
+          "symbol": "toastMark"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_errors.rs",
+          "symbol": "ToastMark"
+        }
+      ]
     },
     {
       "name": "toastTitle",
       "family": "toast",
       "summary": "title of a toast (with ×count)",
-      "spec": null,
+      "spec": "toastTitle",
       "design": [],
       "page": [
         {
@@ -1809,19 +1815,19 @@
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeToastTitle"
+          "symbol": "toastTitleElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_errors.go",
-          "symbol": "drawErrorText"
+          "symbol": "toastTitle"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_errors.rs",
-          "symbol": "toast_title"
+          "symbol": "ToastTitle"
         }
       ]
     },
@@ -1829,7 +1835,7 @@
       "name": "toastText",
       "family": "toast",
       "summary": "body text of a toast, hidden when empty and in the line form",
-      "spec": null,
+      "spec": "toastText",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -1844,19 +1850,19 @@
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeToastText"
+          "symbol": "toastTextElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_errors.go",
-          "symbol": "drawToastText"
+          "symbol": "toastText"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_errors.rs",
-          "symbol": "toast_text"
+          "symbol": "ToastText"
         }
       ]
     },
@@ -1893,32 +1899,28 @@
       "name": "toastAction",
       "family": "toast",
       "summary": "action button of a toast: notice actions, 카드로 가기, 자세히",
-      "spec": null,
+      "spec": "toastAction",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".toast__action"
+          "symbol": "button.toast__action"
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeButton"
+          "symbol": "toastActionElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/errors_screen.go",
-          "symbol": "drawToastActions"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "uiButton"
+          "file": "packages/workbench-mygo/src/components_errors.go",
+          "symbol": "toastAction"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_action"
+          "file": "packages/workbench-gpuikit/src/components_errors.rs",
+          "symbol": "ToastAction"
         }
       ]
     },
@@ -1926,36 +1928,28 @@
       "name": "toastClose",
       "family": "toast",
       "summary": "close control of a toast (core.notices.close)",
-      "spec": null,
+      "spec": "toastClose",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".toast__close"
+          "symbol": "button.toast__close"
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeButton"
+          "symbol": "toastCloseElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_errors.go",
-          "symbol": "toastCloseButton"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_errors.go",
-          "symbol": "drawToastCloseMark"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_errors.go",
-          "symbol": "toastCloseColor"
+          "symbol": "toastClose"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_errors.rs",
-          "symbol": "toast_close"
+          "symbol": "ToastClose"
         }
       ]
     },

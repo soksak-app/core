@@ -1,7 +1,7 @@
 // The components of the notice view (F1290-13): each one builds or fills one object of the center, the toasts or the bell. notice-view.js
 // composes them and sets their state, so the view creates no element of its own.
 import { bind } from "./commands.js";
-import { icon } from "./icons.js";
+import { designIcon, icon } from "./icons.js";
 
 /** The status line of a card notice: its element with the kind and the notice id; its parts are appended by the view (docs/spec/notifications.md#card-status-line). */
 export function noticeLine(document, notice) {
@@ -82,26 +82,37 @@ export function noticeToastHead(document) {
   return node;
 }
 
-/** The kind mark of a toast, which carries the icon of its kind. */
-export function noticeToastMark(document) {
-  const node = document.createElement("span");
-  node.className = "toast__mark";
-  return node;
+// generated:begin toastMark by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates the mark of the kind of a toast before its title in the document doc, drawing the declared icon icon in the tone of kind, which turns while turning is set. */
+export function toastMarkElement(doc, { icon, kind = null, turning = false } = {}) {
+  const el = doc.createElement("span");
+  el.className = "toast__mark";
+  if (kind !== null) el.dataset.kind = kind;
+  if (turning) el.dataset.turning = "";
+  el.innerHTML = designIcon(icon, "icon");
+  return el;
 }
+// generated:end toastMark
 
-/** The title of a toast. */
-export function noticeToastTitle(document) {
-  const node = document.createElement("span");
-  node.className = "toast__title";
-  return node;
+// generated:begin toastTitle by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates the title of a toast, which wraps in the document doc, showing text. */
+export function toastTitleElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "toast__title";
+  el.textContent = text;
+  return el;
 }
+// generated:end toastTitle
 
-/** The text of a toast, hidden when the notice has none. */
-export function noticeToastText(document) {
-  const node = document.createElement("div");
-  node.className = "toast__text";
-  return node;
+// generated:begin toastText by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates the text of a toast, which wraps in the document doc, showing text. */
+export function toastTextElement(doc, { text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "toast__text";
+  el.textContent = text;
+  return el;
 }
+// generated:end toastText
 
 /** The actions of a toast. */
 export function noticeToastActions(document) {
@@ -376,6 +387,32 @@ export function noticeButton(document, className, label, name, command, params) 
   bind(node, command, params);
   return node;
 }
+
+// generated:begin toastAction by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates an action of a toast, whose press runs its command and closes the toast in the document doc, showing text, exposed as the element name. */
+export function toastActionElement(doc, { name, text } = {}) {
+  const el = doc.createElement("button");
+  el.className = "toast__action";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end toastAction
+
+// generated:begin toastClose by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Creates the close control of a toast, which runs core.notices.close in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
+export function toastCloseElement(doc, { name, text, icon = "settings-close" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "toast__close";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.title = text;
+  el.setAttribute("aria-label", text);
+  el.innerHTML = designIcon(icon, "design");
+  return el;
+}
+// generated:end toastClose
 
 // generated:begin toastMore by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 /** Creates the count of the toasts that the stack does not show in the document doc, showing text, in the tone of tone, exposed as the element name. */

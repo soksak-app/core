@@ -18,8 +18,9 @@ use crate::{
         debug_progress, debug_rows, debug_save_row, debug_timeline_row, debug_view,
     },
     components_errors::{
-        Align, ToastMore, toast_action_row, toast_body, toast_box, toast_close, toast_deck_behind,
-        toast_line, toast_popup, toast_stack, toast_text, toast_title,
+        Align, ToastAction, ToastClose, ToastMark, ToastMore, ToastText, ToastTitle, toast_action_row,
+        toast_body, toast_box, toast_close, toast_deck_behind, toast_head, toast_line, toast_popup,
+        toast_stack,
     },
     components_notice::{
         FilterChoice, HeadButton, NoticeButton, NoticeEntryText, NoticeEntryTitle, NoticeFootText,
@@ -51,39 +52,53 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
     let model = draw.model;
     let toast_width = d.length("toast-width");
     let toasts = model.toasts();
+    // The close control is ToastClose of the spec, keyed by the notice of its toast (docs/spec/components/toast.json).
     let close = |toast: &Toast| {
-        toast_close(
+        ToastClose::new(
             draw.binder,
-            &draw.look,
-            toast.id.clone(),
+            "core.notices.close",
             "닫기",
-            draw.press("core.notices.close", json!({"id": toast.id})),
+            "settings-close",
+            toast.id.clone(),
+            draw.look.unframed(),
         )
+        .on_press(draw.press("core.notices.close", json!({"id": toast.id})))
         .into_any_element()
     };
-    // The title and the text of a toast, and the action of a card notice.
-    let parts = |toast: &Toast| {
-        let tone = match toast.kind.as_str() {
-            "warning" => p.warn,
-            _ => p.no,
-        };
+    // The head of a toast, the mark of its kind and its title in the color of the toast, its text, which the line form and a notice
+    // without a text do not show, and the action of a card notice: ToastMark, ToastTitle, ToastText and ToastAction of the spec.
+    let parts = |toast: &Toast, line: bool| {
         let title = match toast.count {
             1 => toast.title.clone(),
             count => format!("{} ×{count}", toast.title),
         };
+        let mark = ToastMark::new(
+            format!("notice-{}", toast.kind),
+            toast.kind.clone(),
+            toast.kind == "progress",
+            draw.look.unframed(),
+        );
         let mut parts = vec![
-            toast_title(tone, title).into_any_element(),
-            toast_text(&draw.look, toast.text.clone()).into_any_element(),
+            toast_head(vec![
+                mark.into_any_element(),
+                ToastTitle::new(title, p.fg, draw.look.unframed()).into_any_element(),
+            ])
+            .into_any_element(),
         ];
+        if !line && !toast.text.is_empty() {
+            parts.push(ToastText::new(toast.text.clone(), draw.look.unframed()).into_any_element());
+        }
         parts.extend(toast.card.as_ref().map(|card| {
-            toast_action_row(notice_action(
-                draw.binder,
-                &draw.look,
-                NoticeButton::Action,
-                toast.id.clone(),
-                "카드로 가기",
-                draw.press("core.card.focus", json!({"card": card})),
-            ))
+            toast_action_row(
+                ToastAction::new(
+                    draw.binder,
+                    "core.notices.action",
+                    "카드로 가기",
+                    format!("{}:카드로 가기", toast.id),
+                    draw.look.unframed(),
+                )
+                .on_press(draw.press("core.card.focus", json!({"card": card}))),
+            )
             .into_any_element()
         }));
         parts
@@ -94,7 +109,7 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
             p.r,
             toast_width,
             vec![
-                toast_body(notice_column(parts(toast))).into_any_element(),
+                toast_body(notice_column(parts(toast, false))).into_any_element(),
                 close(toast),
             ],
         )
@@ -127,7 +142,10 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
             column.extend(toasts.iter().skip(1).rev().map(card));
         }
         // default: no toast draws no parts.
-        let mut parts = toasts.first().map(parts).unwrap_or_default();
+        let mut parts = toasts
+            .first()
+            .map(|toast| parts(toast, true))
+            .unwrap_or_default();
         if rest > 0 {
             parts.push(more(rest.to_string(), "error"));
         }

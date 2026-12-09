@@ -4,12 +4,13 @@
 //! closes by itself belongs to the notice model, so the toasts are GPUI elements and not the `ToastManager` of `gpui_base`. Each
 //! component takes its measures from the chrome tokens of `workbench.json` and its colors from the look.
 
-use std::rc::Rc;
+use std::{rc::Rc, time::Duration};
 
 use gpui_kit::{
-    AnyElement, App, Bounds, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels,
-    RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Styled, Window, base::Button, div,
-    prelude::FluentBuilder, px, relative,
+    Animation, AnimationExt, AnyElement, App, Bounds, ElementId, InteractiveElement, IntoElement,
+    ParentElement, Pixels, RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Styled,
+    Transformation, Window, base::Button, div, percentage, prelude::FluentBuilder, px, relative,
+    svg,
 };
 
 use crate::{
@@ -61,15 +62,16 @@ pub fn toast_body(content: impl IntoElement) -> impl IntoElement {
         .child(content)
 }
 
-/// toast_title draws the title of a toast, wrapped, in tone, the color of the kind of its notice: no for an error and warn for a
-/// warning, the one text of a toast in that color.
-pub fn toast_title(tone: Rgba, text: impl Into<SharedString>) -> impl IntoElement {
-    div().text_color(tone).child(text.into())
-}
-
-/// toast_text draws the text of a toast, wrapped, in fg, as the `.c-toast` of the design draws its text.
-pub fn toast_text(look: &Look, text: impl Into<SharedString>) -> impl IntoElement {
-    div().text_color(look.palette.fg).child(text.into())
+/// toast_head draws the head of a toast: its mark and its title in a row with the gap `toast-gap`, the mark at the first line of the
+/// title, as `.toast__head` of the page.
+pub fn toast_head(parts: Vec<AnyElement>) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_row()
+        .items_start()
+        .gap(declarations().length("toast-gap"))
+        .min_w_0()
+        .children(parts)
 }
 
 /// toast_action_row draws the row of the actions of a toast, with the gap `toast-gap`.
@@ -171,6 +173,293 @@ pub fn toast_scroll(toasts: impl IntoElement) -> impl IntoElement {
         .gap(declarations().length("toast-gap"))
         .child(toasts)
 }
+
+// generated:begin toastMark by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastMark is the mark of the kind of a toast before its title, drawing the declared icon icon in the tone of kind, which turns while
+/// turning is set.
+#[derive(IntoElement)]
+pub struct ToastMark {
+    icon: SharedString,
+    kind: SharedString,
+    turning: bool,
+    look: FrameLook,
+}
+
+impl ToastMark {
+    pub fn new(
+        icon: impl Into<SharedString>,
+        kind: impl Into<SharedString>,
+        turning: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            icon: icon.into(),
+            kind: kind.into(),
+            turning,
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for ToastMark {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let color = match self.kind.as_ref() {
+            "success" => self.look.palette.ok,
+            "warning" => self.look.palette.warn,
+            "error" => self.look.palette.no,
+            _ => self.look.palette.focus,
+        };
+        let size = declarations().length("notice-glyph");
+        let icon = crate::components::Icon::new(self.icon.clone(), size, color).drawn("icon");
+        if !self.turning {
+            return div().flex_none().child(icon).into_any_element();
+        }
+        let turn = Duration::from_secs_f32(declarations().unit("spinner-turn", "s"));
+        svg()
+            .path(icon.path())
+            .flex_none()
+            .size(size)
+            .text_color(color)
+            .with_animation(
+                ElementId::Name(format!("toastMark/{}", self.icon).into()),
+                Animation::new(turn).repeat(),
+                |mark, delta| mark.with_transformation(Transformation::rotate(percentage(delta))),
+            )
+            .into_any_element()
+    }
+}
+
+// generated:end toastMark
+
+// generated:begin toastTitle by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastTitle is the title of a toast, which wraps, showing text in the color color. It is no element.
+#[derive(IntoElement)]
+pub struct ToastTitle {
+    text: SharedString,
+    color: Rgba,
+    look: FrameLook,
+}
+
+impl ToastTitle {
+    pub fn new(text: impl Into<SharedString>, color: Rgba, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            color,
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for ToastTitle {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .text_size(self.look.text("text-small-at-base"))
+            .font_weight(self.look.weight("weight-strong"))
+            .text_color(self.color)
+            .child(self.text)
+    }
+}
+
+// generated:end toastTitle
+
+// generated:begin toastText by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastText is the text of a toast, which wraps, showing text in the color fg2. It is no element.
+#[derive(IntoElement)]
+pub struct ToastText {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl ToastText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for ToastText {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .text_size(self.look.text("text-small-at-base"))
+            .text_color(self.look.palette.fg2)
+            .child(self.text)
+    }
+}
+
+// generated:end toastText
+
+// generated:begin toastAction by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastAction is an action of a toast, whose press runs its command and closes the toast, showing text in the color focus. It is the
+/// element of its name with the role button.
+#[derive(IntoElement)]
+pub struct ToastAction {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl ToastAction {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            item: item.into(),
+            look: look.unframed(),
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for ToastAction {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-small-at-base"))
+            .font_weight(self.look.weight("weight-strong"))
+            .text_color(self.look.palette.focus)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(self.text.clone());
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.text)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end toastAction
+
+// generated:begin toastClose by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastClose is the close control of a toast, which runs core.notices.close: the declared icon icon at the named stroke design in the
+/// color fg2, which the hover draws in fg and the background in inset. It is the element of its name with the role button, and text is its
+/// name and its tooltip.
+#[derive(IntoElement)]
+pub struct ToastClose {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    icon: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl ToastClose {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            icon: icon.into(),
+            item: item.into(),
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for ToastClose {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/{}/hover", self.name, self.item).into()),
+            window,
+            cx,
+        );
+        let color = if hover {
+            self.look.palette.fg
+        } else {
+            self.look.palette.fg2
+        };
+        let background = crate::components::mix(
+            self.look.palette.fg,
+            declarations().share("inset-mix"),
+            crate::components::transparent(),
+        );
+        let size = self.look.length("notice-glyph");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("design");
+        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.length("notice-icon-box"))
+            .h(self.look.length("notice-icon-box"))
+            .rounded(self.look.length("notice-radius-sm"))
+            .tipped(self.text.clone(), self.look.look())
+            .when(hover, |button| button.bg(background))
+            .on_hover(on_hover)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.text)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end toastClose
 
 // generated:begin toastMore by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 

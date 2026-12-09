@@ -13,7 +13,7 @@ use soksak_workbench_gpuikit::{
     components::{Look, Palette},
     components_binder::{Bound, Root},
     components_errors::{
-        Align, ToastMore, toast_body, toast_box, toast_close, toast_popup, toast_stack, toast_title,
+        Align, ToastClose, ToastMore, ToastTitle, toast_body, toast_box, toast_popup, toast_stack,
     },
     declarations::declarations,
 };
@@ -59,7 +59,11 @@ impl Render for Toasts {
                         vec![
                             toast_body(
                                 div()
-                                    .child(toast_title(look.palette.no, "The save failed."))
+                                    .child(ToastTitle::new(
+                                        "The save failed.",
+                                        look.palette.fg,
+                                        look.unframed(),
+                                    ))
                                     .child(Bound::new(
                                         binder.clone(),
                                         "core.notices.action",
@@ -67,8 +71,16 @@ impl Render for Toasts {
                                     )),
                             )
                             .into_any_element(),
-                            toast_close(binder, &look, "e1", "Close", self.press("close"))
-                                .into_any_element(),
+                            ToastClose::new(
+                                binder,
+                                "core.notices.close",
+                                "Close",
+                                "settings-close",
+                                "e1",
+                                look.unframed(),
+                            )
+                            .on_press(self.press("close"))
+                            .into_any_element(),
                         ],
                     )
                     .into_any_element(),
@@ -140,7 +152,7 @@ fn a_toast_keeps_the_declared_padding_and_its_controls_record_their_press() {
     let facts = |name: &str| (find(name).facts.text.clone(), find(name).facts.disabled);
     assert_eq!(
         facts("core.notices.close"),
-        (Some(String::new()), Some(false))
+        (Some("Close".into()), Some(false))
     );
     assert_eq!(facts("core.toasts.more"), (Some("+2".into()), Some(false)));
 }

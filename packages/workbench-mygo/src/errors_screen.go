@@ -526,24 +526,22 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 	}
 	rest := len(statuses) - shownCount
 	maxWidth := min(m.toastWidth, width-2*m.toastRight)
-	closeGlyph, closeHeight := measure.line("×")
-	closeWidth := closeGlyph + 2*m.toastMorePadX
+	// The close control is toastClose of the spec, a square of notice-icon-box (docs/spec/components/toast.json).
+	closeWidth, closeHeight := m.noticeIconBox, m.noticeIconBox
 	textWidth := max(1, maxWidth-m.toastPadX-m.toastPadRight-closeWidth-m.toastGap)
+	// The title and the text are toastTitle and toastText of the spec, small text that wraps anywhere; the title stands after the mark of
+	// the kind, notice-glyph wide and a gap apart (docs/spec/host-parity.md#components-from-one-spec).
+	small := s.textSmall()
 	// buildRows measures the rows of the statuses in the form rowStyle; the listed toasts of the line form are measured in the card form.
 	buildRows := func(rowStyle string, list []ToastStatus) []toastRow {
 		built := make([]toastRow, 0, len(list))
 		for _, status := range list {
 			toast := s.errors.toastByID(status.ID)
-			titleH := measure.block(status.Title, textWidth)
 			bodyH := float32(0)
 			if toast.text != "" && rowStyle != "line" {
-				bodyH = measure.block(toast.text, textWidth)
+				bodyH = measure.blockAt(toast.text, textWidth, small)
 			}
-			height := titleH + bodyH + m.toastPadTop + m.toastPadBottom
-			_, actionsHeight := measure.line("가")
-			if rowStyle == "line" {
-				height = m.toastLineH
-			}
+			_, actionsHeight := measure.lineAt("가", small)
 			actions := s.toastActions(toast)
 			if rowStyle == "line" && len(actions) > 1 {
 				actions = actions[:1]
@@ -556,14 +554,20 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 						continue
 					}
 					// silent: the height of the label is not used; the line height toast-line-h sets the height of the line.
-					labelWidth, _ := measure.lineAt(action.Label, s.textControl())
-					titleWidth -= labelWidth + 2*m.space3 + 2*s.palette.BorderWidth + m.toastGap
+					labelWidth, _ := measure.lineAt(action.Label, small)
+					titleWidth -= labelWidth + m.toastGap
 				}
+			}
+			titleWidth = max(1, titleWidth)
+			titleH := measure.blockAt(status.Title, max(1, titleWidth-m.noticeGlyph-m.toastGap), small)
+			height := titleH + bodyH + m.toastPadTop + m.toastPadBottom
+			if rowStyle == "line" {
+				height = m.toastLineH
 			}
 			if len(actions) > 0 && rowStyle != "line" {
 				height += actionsHeight + m.toastGap
 			}
-			built = append(built, toastRow{status: status, body: toast.text, actions: actions, width: maxWidth, titleWidth: max(1, titleWidth), form: rowStyle,
+			built = append(built, toastRow{status: status, kind: toast.kind, body: toast.text, actions: actions, width: maxWidth, titleWidth: titleWidth, form: rowStyle,
 				height: max(height, closeHeight+m.toastPadTop+m.toastPadBottom)})
 
 		}
@@ -592,11 +596,19 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 			held := box.Hovered() || box.FocusWithin()
 			s.errors.Hold(row.status.ID, held)
 			stackHovered = stackHovered || held
+			// The toast is a status whose label is its title, as the page gives a toast the role status (docs/spec/notifications.md#toasts).
+			box = box.Role(ui.RoleStatus).Label(row.status.Title)
 			box.Children(func() {
 				drawToastBody(c, s, row.titleWidth, func() {
-					drawErrorText(c, row.status.Title).Width(row.titleWidth).Shrink(0).LineHeight(m.lineHeight).KeepAll()
+					// The head: the mark of the kind and the title in the color of the toast, toastMark and toastTitle of the spec.
+					ui.Row(c).Width(row.titleWidth).Shrink(0).AlignItems(ui.Start).Gap(m.toastGap).Children(func() {
+						s.toastMark(c, s.toastMarkIcon(row.kind), row.kind, row.kind == "progress")
+						s.toastTitle(c, row.status.Title, s.palette.Fg)
+					})
 					if row.body != "" && row.form != "line" {
-						drawToastText(c, s, row.body, textWidth)
+						ui.Row(c).Width(textWidth).Shrink(0).Children(func() {
+							s.toastText(c, row.body)
+						})
 					}
 					if len(row.actions) > 0 && row.form != "line" {
 						drawToastActionRow(c, s, func() { s.drawToastActions(c, row) })
@@ -605,14 +617,7 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 				if row.form == "line" {
 					s.drawToastActions(c, row)
 				}
-				close := s.binder.Press(c, "core.notices.close", "core.notices.close", row.status.ID, map[string]any{"id": row.status.ID})
-				toastCloseButton(close, closeWidth, closeHeight, m.toastMorePadX)
-				if close.Hovered() {
-					close.Background(faded(s.palette.Fg, m.insetMix))
-				}
-				close.Children(func() {
-					drawToastCloseMark(c, s, close.Hovered())
-				})
+				s.toastClose(c, "core.notices.close", "core.notices.close", "닫기", "settings-close", row.status.ID, map[string]any{"id": row.status.ID})
 			})
 		}
 	}
@@ -680,7 +685,9 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 
 // toastRow is one drawn notice: the status it draws and the measured sizes of its content.
 type toastRow struct {
-	status  ToastStatus
+	status ToastStatus
+	// kind is the kind of the notice, which the mark draws.
+	kind    string
 	body    string
 	actions []NoticeAction
 	width   float32
@@ -744,12 +751,22 @@ func (s *Shell) toastActions(toast *errorToast) []NoticeAction {
 	return actions
 }
 
-// drawToastActions draws the action buttons of a toast row; an action whose command is not declared is not drawn.
+// drawToastActions draws the actions of a toast row, toastAction of the spec; an action whose command is not declared is not drawn.
 func (s *Shell) drawToastActions(c *ui.Context, row toastRow) {
 	for _, action := range row.actions {
 		if !s.binder.Declares(action.Command) {
 			continue
 		}
-		s.uiButton(c, s.binder.Press(c, "core.notices.action", action.Command, row.status.ID, action.Params), action.Label, false)
+		s.toastAction(c, "core.notices.action", action.Command, action.Label, row.status.ID, action.Params)
 	}
+}
+
+// toastMarkIcon is the declared icon of the kind of a toast. A kind without a declared icon is reported as an error and draws the info icon.
+func (s *Shell) toastMarkIcon(kind string) string {
+	name, err := noticeGlyphName(kind, s.options.Declared.Icons)
+	if err != nil {
+		s.fail(err)
+		return "notice-info"
+	}
+	return name
 }

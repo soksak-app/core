@@ -3,7 +3,7 @@
 // into a declared command. Elements are bound through the shared binder, so every press runs a declared command (AGENTS.md).
 import { bind, mark } from "./commands.js";
 import { chromeBellCountElement } from "./components-shell.js";
-import { bellFace, noticeButton, noticeCenter, noticeCenterActions, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterFilters, noticeCenterFoot, noticeCenterGroup, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterMeta, noticeCenterSide, noticeCenterSpacer, noticeDot, noticeEmptyTextElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeLine, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSourceElement, noticeTab, noticeText, noticeTimeElement, noticeTitle, noticeToast, noticeToastActions, noticeToastBar, noticeToastBody, noticeToastHead, noticeToastList, noticeToastMark, noticeToastText, noticeToastTitle, noticeToasts, noticeUnreadDotElement, runToastBar, setIcon, toastMoreElement } from "./components-notice.js";
+import { bellFace, noticeButton, noticeCenter, noticeCenterActions, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterFilters, noticeCenterFoot, noticeCenterGroup, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterMeta, noticeCenterSide, noticeCenterSpacer, noticeDot, noticeEmptyTextElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeLine, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSourceElement, noticeTab, noticeText, noticeTimeElement, noticeTitle, noticeToast, noticeToastActions, noticeToastBar, noticeToastBody, noticeToastHead, noticeToastList, noticeToasts, noticeUnreadDotElement, runToastBar, setIcon, toastActionElement, toastCloseElement, toastMarkElement, toastMoreElement, toastTextElement, toastTitleElement } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 
@@ -15,6 +15,10 @@ function glyphOf(kind) {
   const name = GLYPH[kind];
   if (name === undefined) throw new Error(`no icon for notice kind ${kind}`);
   return name;
+}
+/** The options of the mark of a toast of a kind: the icon of the kind in its tone, turning while the notice is in progress. */
+function markOf(kind) {
+  return { icon: glyphOf(kind), kind, turning: kind === "progress" };
 }
 const GROUP_LABEL = { progress: "진행 중", today: "오늘", yesterday: "어제" };
 const FILTER_LABEL = { all: "전체", problems: "오류·경고", progress: "진행 중" };
@@ -97,17 +101,16 @@ export function mountNoticeView(document, store) {
     node.dataset.notice = notice.id;
     const body = noticeToastBody(document);
     const head = noticeToastHead(document);
-    const mark = noticeToastMark(document);
-    setIcon(mark, glyphOf(notice.kind));
-    head.append(mark, noticeToastTitle(document));
-    const message = noticeToastText(document);
+    // The mark, the title and the text are toastMark, toastTitle and toastText of the spec; fill draws their content (docs/spec/components/toast.json).
+    head.append(toastMarkElement(document, markOf(notice.kind)), toastTitleElement(document, { text: "" }));
+    const message = toastTextElement(document, { text: "" });
     const actions = noticeToastActions(document);
     body.append(head, message, actions);
-    const close = noticeButton(document, "toast__close", "닫기", "core.notices.close", "core.notices.close", { id: notice.id });
-    close.setAttribute("aria-label", "닫기");
+    // The close control is toastClose of the spec, which the binder binds to core.notices.close of its notice.
+    const close = toastCloseElement(document, { name: "core.notices.close", text: "닫기" });
+    bind(close, "core.notices.close", { id: notice.id });
     // The key of the close control is the notice id, which a modal answer names (obsoleteClose in host.js checks it).
     close.dataset.key = notice.id;
-    setIcon(close, "close");
     const bar = noticeToastBar(document);
     node.append(body, close, bar);
     node.release = holdWhile(node, store, notice.id);
@@ -122,6 +125,9 @@ export function mountNoticeView(document, store) {
   // Draws the content of a toast from the notice record, with the first action only in the line form.
   function fill(node, notice, toast, style) {
     node.dataset.kind = notice.kind;
+    // A notice keeps its id when its kind changes, as a progress notice ends in a success, so a mark of another kind is drawn anew.
+    const drawn = node.querySelector(".toast__mark");
+    if (drawn.dataset.kind !== notice.kind) drawn.replaceWith(toastMarkElement(document, markOf(notice.kind)));
     node.querySelector(".toast__title").textContent = toast.title;
     node.querySelector(".toast__text").textContent = notice.text;
     node.querySelector(".toast__text").hidden = notice.text === "";
@@ -131,7 +137,9 @@ export function mountNoticeView(document, store) {
     const shown = style === "line" ? actionsOfToast.slice(0, 1) : actionsOfToast;
     for (const action of shown) {
       // default: an action without parameters runs its command with none.
-      const button = noticeButton(document, "toast__action", action.label, "core.notices.action", action.command, action.params ?? {});
+      // The action is toastAction of the spec, which the binder binds to the command of the action.
+      const button = toastActionElement(document, { name: "core.notices.action", text: action.label });
+      bind(button, action.command, action.params ?? {});
       button.dataset.id = notice.id;
       // Running an action closes its toast (docs/spec/notifications.md#toasts).
       button.addEventListener("click", () => store.close(notice.id));
