@@ -157,7 +157,7 @@ fn the_title_bar_holds_its_parts(app: &mut TestAppContext) {
         ("core.project-tab.add", "+", false),
         ("core.settings-tab.chip", "설정", false),
         ("core.settings-tab.close", "설정 탭 닫기", false),
-        ("core.chrome.left", "", false),
+        ("core.chrome.left", "왼쪽 사이드바 보이기", false),
         ("core.chrome.settings", "설정", true),
         ("core.chrome.notices", "3", false),
     ] {
