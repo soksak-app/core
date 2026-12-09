@@ -41,10 +41,10 @@
   --r-rail:calc(var(--r) + var(--half-gap));
 
   /* Background of a chip. A literal gray would be the same color in every theme. */
-  --chip:color-mix(in srgb,var(--fg) calc(var(--alpha-1) * 100%),transparent);
-  --chip-hover:color-mix(in srgb,var(--fg) calc(var(--alpha-2) * 100%),transparent);
-  --chip-on:color-mix(in srgb,var(--rail) calc(var(--alpha-3) * 100%),transparent);
-  --chip-sel:color-mix(in srgb,var(--fg) calc(var(--alpha-2) * 100%),transparent);
+  --chip:color-mix(in srgb,var(--fg) var(--alpha-1),transparent);
+  --chip-hover:color-mix(in srgb,var(--fg) var(--alpha-2),transparent);
+  --chip-on:color-mix(in srgb,var(--rail) var(--alpha-3),transparent);
+  --chip-sel:color-mix(in srgb,var(--fg) var(--alpha-2),transparent);
   --inset:color-mix(in srgb,var(--fg) var(--inset-mix),transparent);
 
   /* The view draws the line and the divider. This document specifies only the color; the view owns the shape and the cursor. */
@@ -125,7 +125,7 @@ button.bar-tab-add{font-family:var(--font-mono);font-size:var(--size-title);flex
 button.bar-tab-add[data-place="project"]{height:var(--project-chip-h)}
 button.bar-tab-add[data-place="space"]{height:var(--space-tab-h)}
 button.bar-tab-add[data-place="column"]{height:var(--project-tab-add-h);width:var(--fill)}
-button.bar-tab-add:hover{background:color-mix(in srgb, var(--fg) calc(var(--alpha-2) * 100%), transparent)}
+button.bar-tab-add:hover{background:color-mix(in srgb, var(--fg) var(--alpha-2), transparent)}
 button.bar-tab-add:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end chromeBarAdd */
 

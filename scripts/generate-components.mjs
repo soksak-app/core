@@ -879,7 +879,7 @@ function pageBox(look) {
 function cssColor(value) {
   if (typeof value === "string") return `var(--${value})`;
   if (value.mix !== undefined) return `color-mix(in srgb, var(--${value.of}) var(--${value.mix}), var(--${value.with}))`;
-  return `color-mix(in srgb, var(--${value.of}) calc(var(--${value.alpha}) * 100%), transparent)`;
+  return `color-mix(in srgb, var(--${value.of}) var(--${value.alpha}), transparent)`;
 }
 
 /** The words of a color in a comment: its token, or the mix or the alpha step and its theme colors. */
