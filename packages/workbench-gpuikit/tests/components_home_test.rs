@@ -22,8 +22,8 @@ use soksak_workbench_gpuikit::{
     components::{FontStack, Look, Palette},
     components_controls::{Button, Variant},
     components_home::{
-        HomeKeys, HomeLook, HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_frame,
-        home_git_row, home_keys, home_list, home_no_results, home_path, home_row, is_git_address,
+        HomeKeys, HomeLook, HomeNoResults, HomeProject, HomeRowPress, HomeRowState, HomeSearch,
+        home_frame, home_git_row, home_keys, home_list, home_path, home_row, is_git_address,
         mark_color, mark_hue,
     },
     declarations::declarations,
@@ -168,7 +168,10 @@ fn the_lines_that_stand_in_for_rows_record_their_names() {
     let (binder, mut cx) = draw(move |binder| {
         div()
             .w(px(600.))
-            .child(home_no_results(binder, "zeta", &look))
+            .child(
+                HomeNoResults::new("“zeta”와 맞는 프로젝트가 없다.", look.frame)
+                    .named(binder, "core.home.no-results"),
+            )
             .child(home_path(
                 "~/work",
                 &look,

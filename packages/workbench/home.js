@@ -195,7 +195,7 @@ export function createHome(root) {
     const wanted = [];
     const pinned = shown.filter((p) => p.pinned);
     const others = shown.filter((p) => !p.pinned);
-    const groupTitle = (text) => { wanted.push(parts.homeGroupTitle(text)); };
+    const groupTitle = (text) => { wanted.push(parts.homeGroupTitleElement(document, { text })); };
     const seen = new Set();
     const nodes = (items, group) => items.map((project) => {
       seen.add(project.id);
@@ -221,11 +221,11 @@ export function createHome(root) {
         const clone = parts.homeButton('git 저장소 가져오기', { tone: 'primary sm', expose: 'core.home.clone', command: 'core.home.clone', params: { address: query } });
         wanted.push(parts.homeGitRow(query, clone));
       } else {
-        wanted.push(parts.homeNoResults(query));
+        wanted.push(parts.homeNoResultsElement(document, { name: 'core.home.no-results', text: `“${query}”와 맞는 프로젝트가 없다.` }));
       }
     }
     // While a clone runs, the last output line of git follows the rows.
-    if (cloning?.line) wanted.push(parts.homeCloneProgress(cloning.line));
+    if (cloning?.line) wanted.push(parts.homeCloneProgressElement(document, { name: 'core.home.clone-progress', text: cloning.line }));
     place(list, wanted);
   }
 

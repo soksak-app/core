@@ -42,7 +42,7 @@ func (s *Shell) askRemoval() error {
 func (s *Shell) drawHomeRows(c *ui.Context) {
 	s.drawHomeGroups(c)
 	if line, ok := s.cloneProgress(); ok {
-		s.drawHomeCloneProgress(c, line)
+		s.homeCloneProgress(c, "core.home.clone-progress", line)
 	}
 }
 
@@ -58,10 +58,10 @@ func (s *Shell) drawHomeGroups(c *ui.Context) {
 	for i, row := range rows {
 		titled := (i == 0 && pinned) || (i > 0 && rows[i-1].Pinned && !row.Pinned)
 		if i == 0 && pinned {
-			s.drawHomeGroup(c, "고정")
+			s.homeGroupTitle(c, "고정")
 		}
 		if i > 0 && rows[i-1].Pinned && !row.Pinned {
-			s.drawHomeGroup(c, "최근")
+			s.homeGroupTitle(c, "최근")
 		}
 		s.drawHomeRow(c, row, row.ID == selected, i > 0 && !titled)
 	}

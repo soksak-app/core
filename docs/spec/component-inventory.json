@@ -9991,7 +9991,7 @@
       "name": "homeGroupTitle",
       "family": "home",
       "summary": "the title of a group of rows in the list: Pinned or Recent",
-      "spec": null,
+      "spec": "homeGroupTitle",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10006,19 +10006,19 @@
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeGroupTitle"
+          "symbol": "homeGroupTitleElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeGroup"
+          "symbol": "homeGroupTitle"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_group"
+          "symbol": "HomeGroupTitle"
         }
       ]
     },
@@ -10450,7 +10450,7 @@
       "name": "homeNoResults",
       "family": "home",
       "summary": "the line of a query that matches no project",
-      "spec": null,
+      "spec": "homeNoResults",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -10465,19 +10465,19 @@
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeNoResults"
+          "symbol": "homeNoResultsElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeNoRows"
+          "symbol": "homeNoResults"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_no_results"
+          "symbol": "HomeNoResults"
         }
       ]
     },
@@ -10510,7 +10510,7 @@
       "name": "homeCloneProgress",
       "family": "home",
       "summary": "the last git output line while a clone runs, in mono on one line",
-      "spec": null,
+      "spec": "homeCloneProgress",
       "design": [],
       "page": [
         {
@@ -10519,19 +10519,19 @@
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeCloneProgress"
+          "symbol": "homeCloneProgressElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeCloneProgress"
+          "symbol": "homeCloneProgress"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_clone_progress"
+          "symbol": "HomeCloneProgress"
         }
       ]
     },

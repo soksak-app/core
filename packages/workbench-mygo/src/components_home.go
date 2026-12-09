@@ -75,13 +75,15 @@ func (s *Shell) drawHomeList(c *ui.Context) {
 	})
 }
 
-// drawHomeGroup draws the title of a group of rows.
-func (s *Shell) drawHomeGroup(c *ui.Context, title string) {
-	m := s.metrics
-	ui.Column(c).Padding(m.homeGroupPadTop, m.homeGroupPadX, m.homeGroupPadBottom, m.homeGroupPadX).Children(func() {
-		ui.Text(c, title).LineHeight(m.lineHeight).FontSize(m.setTextXs).FontWeight(int(m.homeGroupWeight)).TextColor(s.palette.Muted)
-	})
+// generated:begin homeGroupTitle by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeGroupTitle draws the title of a group of rows in the project list, Pinned or Recent, showing text in the color muted. It is no
+// element.
+func (s *Shell) homeGroupTitle(c *ui.Context, text string) {
+	ui.Text(c, text).Padding(s.metrics.homeGroupPadTop, s.metrics.homeGroupPadX, s.metrics.homeGroupPadBottom, s.metrics.homeGroupPadX).FontSize(s.metrics.setTextXs).FixedLineHeight(lineBox(s.metrics.setTextXs, s.metrics.lineHeight)).FontWeight(int(s.options.Declared.ChromeNumber("home-group-weight", ""))).TextColor(s.palette.Muted)
 }
+
+// generated:end homeGroupTitle
 
 // drawHomeNoRows draws the path row for a query that starts with / or ~, and the line of no match for any other query.
 func (s *Shell) drawHomeNoRows(c *ui.Context) {
@@ -94,11 +96,7 @@ func (s *Shell) drawHomeNoRows(c *ui.Context) {
 			s.drawHomeGitRow(c, query)
 			return
 		}
-		// The note pads its line as the web .home-no-results does: home-empty-pad around set-text in fg2.
-		m := s.metrics
-		ui.Text(s.binder.Name(c, "core.home.no-results", ""), fmt.Sprintf("“%s”와 맞는 프로젝트가 없다.", query)).FillWidth().
-			Padding(m.homeEmptyPadY, m.homeEmptyPadX, m.homeEmptyPadY, m.homeEmptyPadX).LineHeight(m.lineHeight).FontSize(m.setText).
-			TextColor(s.homeHintColor())
+		s.homeNoResults(c, "core.home.no-results", fmt.Sprintf("“%s”와 맞는 프로젝트가 없다.", query))
 		return
 	}
 	m := s.metrics
@@ -111,6 +109,20 @@ func (s *Shell) drawHomeNoRows(c *ui.Context) {
 	})
 }
 
+// generated:begin homeNoResults by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeNoResults draws the line that stands in for the rows of a query that matches no project, which wraps, showing text in the color fg2.
+// A nonempty name exposes the item as the element of that name, whose text the commands read.
+func (s *Shell) homeNoResults(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).Padding(s.metrics.homeEmptyPadY, s.metrics.homeEmptyPadX, s.metrics.homeEmptyPadY, s.metrics.homeEmptyPadX).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).TextColor(s.palette.Fg2)
+}
+
+// generated:end homeNoResults
+
 // drawHomeGitRow draws the git address that matches no project, in mono, with the button that clones it (docs/spec/projects.md#project-folder).
 func (s *Shell) drawHomeGitRow(c *ui.Context, address string) {
 	m := s.metrics
@@ -122,14 +134,19 @@ func (s *Shell) drawHomeGitRow(c *ui.Context, address string) {
 	})
 }
 
-// drawHomeCloneProgress draws the last output line of git while a clone of the home runs, in mono on one line with the padding of the
-// line that stands in for the rows, as the web .home-clone-progress does (docs/spec/projects.md#project-folder).
-func (s *Shell) drawHomeCloneProgress(c *ui.Context, line string) {
-	m := s.metrics
-	ui.Text(s.binder.Name(c, "core.home.clone-progress", ""), line).FillWidth().SingleLine().Ellipsis("…").Font(debugMonoFont).
-		Padding(m.homeEmptyPadY, m.homeEmptyPadX, m.homeEmptyPadY, m.homeEmptyPadX).LineHeight(m.lineHeight).FontSize(m.setText).
-		TextColor(s.homeHintColor())
+// generated:begin homeCloneProgress by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeCloneProgress draws the last output line of git while a clone of the home runs, in the mono font on one line that its row cuts with
+// an ellipsis, showing text in the color fg2. A nonempty name exposes the item as the element of that name, whose text the commands read.
+func (s *Shell) homeCloneProgress(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).Padding(s.metrics.homeEmptyPadY, s.metrics.homeEmptyPadX, s.metrics.homeEmptyPadY, s.metrics.homeEmptyPadX).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).TextColor(s.palette.Fg2)
 }
+
+// generated:end homeCloneProgress
 
 // hexOf is the color as a hex string of its red, green and blue channels, the form a declared icon takes for its color.
 func hexOf(color ui.Color) string {

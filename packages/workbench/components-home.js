@@ -100,10 +100,15 @@ export function homeButton(label, { tone = null, icon = null, expose, command = 
   return button;
 }
 
-/** A group title of the list: the pinned group or the recent group. */
-export function homeGroupTitle(text) {
-  return element("p", "home-group__title", text);
+// generated:begin homeGroupTitle by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the title of a group of rows in the project list, Pinned or Recent in the document doc, showing text. */
+export function homeGroupTitleElement(doc, { text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "home-group__title";
+  el.textContent = text;
+  return el;
 }
+// generated:end homeGroupTitle
 
 /** The path row of a search that is a folder path: the path and the open button that opens it as a project. */
 export function homePath(query, open) {
@@ -112,19 +117,27 @@ export function homePath(query, open) {
   return path;
 }
 
-/** The note of a search that matches no project. */
-export function homeNoResults(query) {
-  const note = element("p", "home-no-results", `“${query}”와 맞는 프로젝트가 없다.`);
-  note.dataset.expose = "core.home.no-results";
-  return note;
+// generated:begin homeNoResults by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the line that stands in for the rows of a query that matches no project, which wraps in the document doc, showing text, exposed when name is a string. */
+export function homeNoResultsElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "home-no-results";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
 }
+// generated:end homeNoResults
 
-/** The progress line of a clone: the last output line of git in mono while the clone runs (docs/spec/projects.md#project-folder). */
-export function homeCloneProgress(line) {
-  const progress = element("p", "home-clone-progress", line);
-  progress.dataset.expose = "core.home.clone-progress";
-  return progress;
+// generated:begin homeCloneProgress by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Creates the last output line of git while a clone of the home runs, in the mono font on one line that its row cuts with an ellipsis in the document doc, showing text, exposed when name is a string. */
+export function homeCloneProgressElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "home-clone-progress";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
 }
+// generated:end homeCloneProgress
 
 /** One row of the list: a project in its group, with the selection and the open state as data attributes. */
 export function homeRow({ projectId, group, selected, open, pinned, confirming }) {

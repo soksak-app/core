@@ -589,6 +589,28 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.60",
+    implementation: [
+      { file: "packages/workbench/components-home.js", symbol: "export function homeGroupTitleElement(doc, { text } = {}) {" },
+      { file: "packages/workbench/components-home.js", symbol: "export function homeNoResultsElement(doc, { name = null, text } = {}) {" },
+      { file: "packages/workbench/components-home.js", symbol: "export function homeCloneProgressElement(doc, { name = null, text } = {}) {" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeGroupTitle(c *ui.Context, text string) {" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeNoResults(c *ui.Context, name, text string) {" },
+      { file: "packages/workbench-mygo/src/components_home.go", symbol: "func (s *Shell) homeCloneProgress(c *ui.Context, name, text string) {" },
+      { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeGroupTitle {" },
+      { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeNoResults {" },
+      { file: "packages/workbench-gpuikit/src/components_home.rs", symbol: "impl RenderOnce for HomeCloneProgress {" },
+    ],
+    tests: [
+      { file: "scripts/test/components-home.test.mjs", id: "the group title, the no-results line and the clone progress line are components of the family home" },
+      { file: "scripts/test/components-home.test.mjs", id: "the page draws the group title and the lines that stand in for the rows as divs of their classes at their chrome metrics" },
+      { file: "scripts/test/components-home.test.mjs", id: "mygo draws the group title and the lines that stand in for the rows from the spec, at the line box of their chrome size" },
+      { file: "scripts/test/components-home.test.mjs", id: "gpuikit draws the group title and the lines that stand in for the rows from the spec, at their declared lengths" },
+    ],
+    expected: "The title of a group of project rows, the line of a query that matches no project and the last git line of a running clone are homeGroupTitle, homeNoResults and homeCloneProgress of docs/spec/components/home.json, written into the page, mygo and gpuikit at the chrome metrics of the hand-written page.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-7-1",
     implementation: [
       { file: "packages/workbench/components-home.js", symbol: "export function homeRowMissingElement(doc, { name = null, text } = {}) {" },

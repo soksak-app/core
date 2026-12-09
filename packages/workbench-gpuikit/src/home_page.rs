@@ -9,9 +9,9 @@ use crate::{
     components::{Icon, Logo},
     components_controls::{Badge, Button, Tone, Variant},
     components_home::{
-        HomeKeys, HomeLook, HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_actions,
-        home_clone_progress, home_confirm_row, home_frame, home_git_row, home_group,
-        home_key_bindings, home_keys, home_list, home_no_results, home_path, home_row, home_start,
+        HomeCloneProgress, HomeGroupTitle, HomeKeys, HomeLook, HomeNoResults, HomeProject,
+        HomeRowPress, HomeRowState, HomeSearch, home_actions, home_confirm_row, home_frame,
+        home_git_row, home_key_bindings, home_keys, home_list, home_path, home_row, home_start,
         is_git_address,
     },
     declarations::declarations,
@@ -88,7 +88,7 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
         if projects.is_empty() {
             continue;
         }
-        rows.push(home_group(title, &look).into_any_element());
+        rows.push(HomeGroupTitle::new(title, look.frame).into_any_element());
         for (index, project) in projects.into_iter().enumerate() {
             let state = HomeRowState {
                 selected: selected == Some(project.id.as_str()),
@@ -123,12 +123,18 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
             );
             home_git_row(query, &look, clone).into_any_element()
         } else {
-            home_no_results(binder, query, &look).into_any_element()
+            HomeNoResults::new(format!("“{query}”와 맞는 프로젝트가 없다."), look.frame)
+                .named(binder, "core.home.no-results")
+                .into_any_element()
         };
         rows.push(line);
     }
     if let Some(line) = draw.model.clone_progress() {
-        rows.push(home_clone_progress(binder, line, &look).into_any_element());
+        rows.push(
+            HomeCloneProgress::new(line.to_string(), look.frame)
+                .named(binder, "core.home.clone-progress")
+                .into_any_element(),
+        );
     }
     let list = home_list(&look, rows);
     let (confirm, settings) = (

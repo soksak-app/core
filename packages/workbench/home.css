@@ -24,7 +24,9 @@ body[data-screen=home] #projectBar{display:none}
 .home__actions .ui-button svg{width:var(--act-icon);height:var(--act-icon);flex:0 0 auto}
 .home__actions .ui-button.primary{border-color:var(--rail);background:var(--rail);color:var(--acc-fg)}
 .home__list{display:flex;flex-direction:column;border:var(--bw) solid var(--rule);border-radius:var(--home-list-r);background:var(--card);overflow:hidden}
-.home-group__title{margin:0;padding:var(--home-group-pad-top) var(--home-group-pad-x) var(--home-group-pad-bottom);color:var(--muted);font-size:var(--set-text-xs);font-weight:var(--home-group-weight)}
+/* generated:begin homeGroupTitle by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-group__title{font-size:var(--set-text-xs);font-weight:var(--home-group-weight);line-height:var(--line-height);padding:var(--home-group-pad-top) var(--home-group-pad-x) var(--home-group-pad-bottom);color:var(--muted)}
+/* generated:end homeGroupTitle */
 /* A project row: letter square, name and path, the space count and the day, and the buttons that show on hover or selection. */
 .home-row{min-height:var(--home-row-min-h);display:grid;grid-template-columns:var(--mark) minmax(0,1fr) auto auto;align-items:center;gap:var(--u-6);padding:var(--home-row-pad-y) var(--u-4) var(--home-row-pad-y) var(--u-6);border-top:var(--bw) solid var(--rule)}
 .home-row:first-child{border-top:0}
@@ -53,8 +55,12 @@ body[data-screen=home] #projectBar{display:none}
 .home-row__buttons{display:flex;gap:var(--u-4)}
 .home-path{display:flex;align-items:center;flex-wrap:wrap;gap:var(--home-empty-gap);padding:var(--home-empty-pad-y) var(--home-empty-pad-x);color:var(--fg2);font-size:var(--set-text)}
 .home-path__value{color:var(--fg);overflow-wrap:anywhere}
-.home-no-results{margin:0;padding:var(--home-empty-pad-y) var(--home-empty-pad-x);color:var(--fg2);font-size:var(--set-text)}
-.home-clone-progress{margin:0;padding:var(--home-empty-pad-y) var(--home-empty-pad-x);color:var(--fg2);font-family:var(--ui-mono-font);font-size:var(--set-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* generated:begin homeNoResults by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-no-results{font-size:var(--set-text);line-height:var(--line-height);padding:var(--home-empty-pad-y) var(--home-empty-pad-x);color:var(--fg2)}
+/* generated:end homeNoResults */
+/* generated:begin homeCloneProgress by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.home-clone-progress{font-family:var(--ui-mono-font);font-size:var(--set-text);line-height:var(--line-height);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:var(--home-empty-pad-y) var(--home-empty-pad-x);color:var(--fg2)}
+/* generated:end homeCloneProgress */
 .home__hint{display:flex;flex-wrap:wrap;gap:var(--home-foot-gap);margin:0;padding:var(--home-foot-pad-y) var(--home-foot-pad-x);color:var(--muted);font-size:var(--set-text-xs)}
 .home__hint kbd{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);border:var(--pixel) solid var(--edge);border-radius:var(--home-kbd-r);padding:0 var(--home-kbd-pad-x);margin-right:var(--home-kbd-gap);color:var(--fg2)}
 .chrome-sep{width:var(--pixel);height:var(--u-8);margin:0 var(--u-2);background:var(--line2)}

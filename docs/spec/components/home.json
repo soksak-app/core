@@ -2,6 +2,122 @@
   "family": "home",
   "components": [
     {
+      "name": "homeGroupTitle",
+      "family": "home",
+      "summary": "the title of a group of rows in the project list, Pinned or Recent",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-xs",
+        "line": "line-height",
+        "weight": "home-group-weight",
+        "color": "muted",
+        "padding": [
+          "home-group-pad-top",
+          "home-group-pad-x",
+          "home-group-pad-bottom"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home-group__title",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "homeNoResults",
+      "family": "home",
+      "summary": "the line that stands in for the rows of a query that matches no project, which wraps",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text",
+        "line": "line-height",
+        "color": "fg2",
+        "padding": [
+          "home-empty-pad-y",
+          "home-empty-pad-x"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home-no-results",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "homeCloneProgress",
+      "family": "home",
+      "summary": "the last output line of git while a clone of the home runs, in the mono font on one line that its row cuts with an ellipsis",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-mono-font",
+        "size": "set-text",
+        "line": "line-height",
+        "wrap": "ellipsis",
+        "color": "fg2",
+        "padding": [
+          "home-empty-pad-y",
+          "home-empty-pad-x"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home-clone-progress",
+          "tag": "div"
+        }
+      }
+    },
+    {
       "name": "homeRowMissing",
       "family": "home",
       "summary": "the note under the path of a project row whose folder cannot be read or whose stored layout fails, which wraps",

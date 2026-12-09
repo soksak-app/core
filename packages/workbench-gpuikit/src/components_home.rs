@@ -12,7 +12,7 @@ use gpui_kit::{
     KeyBinding, KeyBindingContextPredicate, ParentElement, RenderOnce, SharedString,
     StatefulInteractiveElement, Styled, Window,
     base::{
-        Button, TestTextExt,
+        Button,
         input::{Input, InputState},
     },
     div, px, rgb,
@@ -58,12 +58,8 @@ pub struct HomeLook {
     /// acts_gap and acts_h are the gap and the height of the action buttons.
     pub acts_gap: f32,
     pub acts_h: f32,
-    /// The list: its radius, the padding and weight of a group title and its text size.
+    /// The list: its radius, and the small text sizes of its rows and of the key hints.
     pub list_r: f32,
-    pub group_pad_top: f32,
-    pub group_pad_x: f32,
-    pub group_pad_bottom: f32,
-    pub group_weight: f32,
     pub text_xs: f32,
     pub text_help: f32,
     /// frame is the look of the generated components of the home (HomeRowMissing): the palette and the text size of look at the
@@ -154,10 +150,6 @@ impl HomeLook {
             acts_gap: length("home-acts-gap"),
             acts_h: length("home-acts-h"),
             list_r: length("home-list-r"),
-            group_pad_top: length("home-group-pad-top"),
-            group_pad_x: length("home-group-pad-x"),
-            group_pad_bottom: length("home-group-pad-bottom"),
-            group_weight: declared.number("home-group-weight"),
             text_xs: length("set-text-xs"),
             text_help: length("set-text-help"),
             frame: FrameLook {
@@ -478,36 +470,89 @@ pub fn home_list(
         .children(rows)
 }
 
-/// home_group draws the title of a group of rows.
-pub fn home_group(title: impl Into<SharedString>, look: &HomeLook) -> impl IntoElement {
-    div()
-        .pt(px(look.group_pad_top))
-        .pb(px(look.group_pad_bottom))
-        .px(px(look.group_pad_x))
-        .text_size(px(look.text_xs))
-        .line_height(px(look.text_xs * look.line_height))
-        .font_weight(FontWeight(look.group_weight))
-        .text_color(look.muted)
-        .child(title.into())
+// generated:begin homeGroupTitle by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeGroupTitle is the title of a group of rows in the project list, Pinned or Recent, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct HomeGroupTitle {
+    text: SharedString,
+    look: FrameLook,
 }
 
-/// home_no_results draws the line of a query that matches no project (element `core.home.no-results`).
-pub fn home_no_results(binder: &Rc<Binder>, query: &str, look: &HomeLook) -> impl IntoElement {
-    let text = format!("“{query}”와 맞는 프로젝트가 없다.");
-    Bound::new(
-        binder.clone(),
-        "core.home.no-results",
-        div()
-            .w_full()
-            .py(px(look.empty_pad_y))
-            .px(px(look.empty_pad_x))
-            .text_size(px(look.text))
-            .line_height(px(look.text * look.line_height))
-            .text_color(look.fg2)
-            .child(SharedString::from(text.clone())),
-    )
-    .text(text)
+impl HomeGroupTitle {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
 }
+
+impl RenderOnce for HomeGroupTitle {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .text_size(declarations().length("set-text-xs"))
+            .line_height(self.look.line(declarations().length("set-text-xs")))
+            .font_weight(FontWeight(declarations().number("home-group-weight")))
+            .text_color(self.look.palette.muted)
+            .pt(declarations().length("home-group-pad-top"))
+            .pr(declarations().length("home-group-pad-x"))
+            .pb(declarations().length("home-group-pad-bottom"))
+            .pl(declarations().length("home-group-pad-x"))
+            .child(self.text)
+    }
+}
+
+// generated:end homeGroupTitle
+
+// generated:begin homeNoResults by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeNoResults is the line that stands in for the rows of a query that matches no project, which wraps, showing text in the color fg2. A
+/// named item is the element of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct HomeNoResults {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl HomeNoResults {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for HomeNoResults {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .text_size(declarations().length("set-text"))
+            .line_height(self.look.line(declarations().length("set-text")))
+            .text_color(self.look.palette.fg2)
+            .pt(declarations().length("home-empty-pad-y"))
+            .pr(declarations().length("home-empty-pad-x"))
+            .pb(declarations().length("home-empty-pad-y"))
+            .pl(declarations().length("home-empty-pad-x"))
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+// generated:end homeNoResults
 
 /// empty_row is the frame of a line that stands in for the rows: its padding and gap, the small radius and the edge line.
 fn empty_row() -> gpui_kit::Div {
@@ -544,28 +589,60 @@ pub fn home_git_row(address: &str, look: &HomeLook, button: impl IntoElement) ->
         .child(button)
 }
 
-/// home_clone_progress draws the last output line of git while a clone of the home runs, in the mono font on one line that the room
-/// cuts, with the padding of a line that stands in for the rows (element `core.home.clone-progress`,
-/// [project folder](../../../docs/spec/projects.md#project-folder)).
-pub fn home_clone_progress(binder: &Rc<Binder>, line: &str, look: &HomeLook) -> impl IntoElement {
-    let line = SharedString::from(line.to_string());
-    Bound::new(
-        binder.clone(),
-        "core.home.clone-progress",
-        div()
-            .w_full()
-            .py(px(look.empty_pad_y))
-            .px(px(look.empty_pad_x))
-            .truncate()
-            .stack_font(&look.mono)
-            .text_size(px(look.text))
-            .line_height(px(look.text * look.line_height))
-            .text_color(look.fg2)
-            .child(line.clone()),
-    )
-    .text(line.clone())
-    .test_text(line)
+// generated:begin homeCloneProgress by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeCloneProgress is the last output line of git while a clone of the home runs, in the mono font on one line that its row cuts with an
+/// ellipsis, showing text in the color fg2. A named item is the element of its name, whose text the commands read; an item without a name
+/// is no element.
+#[derive(IntoElement)]
+pub struct HomeCloneProgress {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
 }
+
+impl HomeCloneProgress {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl RenderOnce for HomeCloneProgress {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(declarations().length("set-text"))
+            .line_height(self.look.line(declarations().length("set-text")))
+            .text_color(self.look.palette.fg2)
+            .pt(declarations().length("home-empty-pad-y"))
+            .pr(declarations().length("home-empty-pad-x"))
+            .pb(declarations().length("home-empty-pad-y"))
+            .pl(declarations().length("home-empty-pad-x"))
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+// generated:end homeCloneProgress
 
 /// home_hint draws the hint text of a line that stands in for the rows, in the second text color (`.ln-empty`).
 fn home_hint(text: &'static str, look: &HomeLook) -> impl IntoElement {
