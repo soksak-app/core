@@ -535,7 +535,7 @@ test("the screen of the launcher is the column homeScreen of the column homePad 
   const spec = repositorySpec();
   assert.deepEqual(spec.find((component) => component.name === "homeScreen")?.look, { direction: "column", background: "bg1", scroll: true, grow: true });
   assert.deepEqual(spec.find((component) => component.name === "homePad")?.look,
-    { direction: "column", align: "center", padding: ["home-pad-top", "home-pad-x", "home-pad-bottom", "home-pad-x"] });
+    { direction: "column", align: "center", padding: ["home-pad-top", "home-pad-x", "home-pad-bottom", "home-pad-x"], width: "fill" });
   assert.deepEqual(spec.find((component) => component.name === "homePanel")?.look, { direction: "column", gap: "u-6", width: "fill", maxWidth: "home-w" });
   for (const name of ["homeScreen", "homePad", "homePanel"]) {
     for (const path of [PAGE, MYGO, GPUIKIT]) assert.notEqual(blockOf(path, name), "", `${path} has no generated block ${name}`);

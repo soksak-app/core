@@ -90,9 +90,11 @@ export function createHome(root) {
   const actionsRow = parts.homeActionsElement(document.createElement('div'));
   const brand = parts.homeBrandElement(document.createElement('div'));
   brand.append(parts.homeLogoElement(document, { icon: 'brand-logo', label: 'soksak' }), parts.homeQuestionElement(document, { text: '어디서 시작할까?' }));
-  root.replaceChildren(parts.homeScreen({
-    brand, search: parts.homeSearch(), actions: actionsRow, list, hint: homeFoot(),
-  }));
+  const panel = parts.homePanelElement(document.createElement('div'));
+  panel.append(brand, parts.homeSearch(), actionsRow, list, homeFoot());
+  const pad = parts.homePadElement(document.createElement('main'));
+  pad.append(panel);
+  parts.homeScreenElement(root).replaceChildren(pad);
   const search = root.querySelector('[data-expose="core.home.search"]');
   // Cmd+Backspace in the search field runs the declared command of its shortcut row, core.home.confirm {answer: ask}, which asks the removal
   // of the selected row, as the design's launcher input does; the field keeps its text (docs/spec/projects.md#project-home). The event

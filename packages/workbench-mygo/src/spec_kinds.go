@@ -241,6 +241,15 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["Badge"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericBadge(c, specText(n, "text"), specText(n, "tone"))
 	}
+	kinds["homeScreen"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homeScreen(c, children)
+	}
+	kinds["homePad"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homePad(c, children)
+	}
+	kinds["homePanel"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.homePanel(c, children)
+	}
 	kinds["homeBrand"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.homeBrand(c, children)
 	}

@@ -245,34 +245,155 @@ pub fn home_frame(
         .flex_col()
         .w(px(width))
         .h(px(height))
-        .bg(look.bg1)
         .child(
-            div()
-                .id("home-scroll")
-                .w_full()
-                .flex_grow_1()
-                .overflow_y_scroll()
-                .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .items_center()
-                        .w_full()
-                        .pt(px(look.pad_top))
-                        .pb(px(look.pad_bottom))
-                        .px(px(look.pad_x))
-                        .child(
-                            div()
-                                .flex()
-                                .flex_col()
-                                .w_full()
-                                .max_w(px(look.width))
-                                .gap(px(look.gap))
-                                .children(body),
-                        ),
-                ),
+            HomeScreen::new(look.frame)
+                .child(HomePad::new(look.frame).child(HomePanel::new(look.frame).children(body))),
         )
 }
+
+// generated:begin homeScreen by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeScreen is the screen of the project home on bg1, which scrolls the launcher: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct HomeScreen {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl HomeScreen {
+    /// new returns the screen of the project home on bg1, which scrolls the launcher.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomeScreen {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeScreen {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .id("homeScreen")
+            .flex()
+            .flex_col()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
+            .overflow_y_scroll()
+            .bg(p.bg1)
+            .children(self.children)
+    }
+}
+
+// generated:end homeScreen
+// generated:begin homePad by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomePad is the column that centres the launcher inside the home padding: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct HomePad {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl HomePad {
+    /// new returns the column that centres the launcher inside the home padding.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomePad {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomePad {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .pt(self.look.length("home-pad-top"))
+            .pr(self.look.length("home-pad-x"))
+            .pb(self.look.length("home-pad-bottom"))
+            .pl(self.look.length("home-pad-x"))
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end homePad
+// generated:begin homePanel by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomePanel is the launcher column of the home width, whose parts stand u-6 apart: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct HomePanel {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl HomePanel {
+    /// new returns the launcher column of the home width, whose parts stand u-6 apart.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomePanel {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomePanel {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .gap(self.look.step("u-6"))
+            .w_full()
+            .max_w(self.look.length("home-w"))
+            .children(self.children)
+    }
+}
+
+// generated:end homePanel
 
 // generated:begin homeBrand by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 

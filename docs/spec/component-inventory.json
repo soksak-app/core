@@ -9928,8 +9928,8 @@
     {
       "name": "homeScreen",
       "family": "home",
-      "summary": "the project home frame: scroll area on bg1 with the centred launcher column (max 660) whose parts stand u-6 apart",
-      "spec": null,
+      "summary": "the screen of the project home on bg1, which scrolls the launcher column homePad",
+      "spec": "homeScreen",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -9945,31 +9945,81 @@
       "page": [
         {
           "file": "packages/workbench/home.css",
-          "symbol": "#home"
+          "symbol": ".home-screen"
         },
+        {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "homeScreenElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "homeScreen"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "HomeScreen"
+        }
+      ]
+    },
+    {
+      "name": "homePad",
+      "family": "home",
+      "summary": "the column that centres the launcher inside the home padding",
+      "spec": "homePad",
+      "design": [],
+      "page": [
         {
           "file": "packages/workbench/home.css",
           "symbol": ".home"
         },
+        {
+          "file": "packages/workbench/components-home.js",
+          "symbol": "homePadElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_home.go",
+          "symbol": "homePad"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_home.rs",
+          "symbol": "HomePad"
+        }
+      ]
+    },
+    {
+      "name": "homePanel",
+      "family": "home",
+      "summary": "the launcher column of the home width, whose parts stand u-6 apart",
+      "spec": "homePanel",
+      "design": [],
+      "page": [
         {
           "file": "packages/workbench/home.css",
           "symbol": ".home__panel"
         },
         {
           "file": "packages/workbench/components-home.js",
-          "symbol": "homeScreen"
+          "symbol": "homePanelElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_home.go",
-          "symbol": "drawHomeFrame"
+          "symbol": "homePanel"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_home.rs",
-          "symbol": "home_frame"
+          "symbol": "HomePanel"
         }
       ]
     },

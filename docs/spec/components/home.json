@@ -2,6 +2,101 @@
   "family": "home",
   "components": [
     {
+      "name": "homeScreen",
+      "family": "home",
+      "summary": "the screen of the project home on bg1, which scrolls the launcher",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "direction": "column",
+        "background": "bg1",
+        "scroll": true,
+        "grow": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home-screen"
+        }
+      }
+    },
+    {
+      "name": "homePad",
+      "family": "home",
+      "summary": "the column that centres the launcher inside the home padding",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "direction": "column",
+        "align": "center",
+        "padding": [
+          "home-pad-top",
+          "home-pad-x",
+          "home-pad-bottom",
+          "home-pad-x"
+        ],
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home"
+        }
+      }
+    },
+    {
+      "name": "homePanel",
+      "family": "home",
+      "summary": "the launcher column of the home width, whose parts stand u-6 apart",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "u-6",
+        "width": "fill",
+        "maxWidth": "home-w"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "home__panel"
+        }
+      }
+    },
+    {
       "name": "homeBrand",
       "family": "home",
       "summary": "the brand line of the launcher: the soksak logo and the question where to start",

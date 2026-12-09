@@ -8,8 +8,6 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// drawHomeFrame draws the project home frame of width by height: the launcher column in a scroll area (docs/design/settings-projects-plugins.html, .ln and
-// .ln-in), whose last child is the key hint line, so the line scrolls with the list.
 // generated:begin homeBrand by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
 // homeBrand draws the brand line of the launcher: the soksak logo and the question where to start: a row of no element name, and items
@@ -485,16 +483,32 @@ func (s *Shell) homeIcon(name string) *ui.SVG {
 	return s.declaredIcon(name, "home")
 }
 
-func (s *Shell) drawHomeFrame(c *ui.Context, width, height float32, body func()) {
-	m := s.metrics
-	ui.Column(c).Size(width, height).Background(s.palette.Bg1).Children(func() {
-		ui.Scroll(c).FillWidth().Grow(1).Children(func() {
-			ui.Column(c).FillWidth().Padding(m.homePadTop, m.homePadX, m.homePadBottom, m.homePadX).AlignItems(ui.Center).Children(func() {
-				ui.Column(c).FillWidth().MaxWidth(m.homeW).Gap(m.space3).Children(body)
-			})
-		})
-	})
+// generated:begin homeScreen by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homeScreen draws the screen of the project home on bg1, which scrolls the launcher: a row of no element name, and items draws its items.
+func (s *Shell) homeScreen(c *ui.Context, items func()) {
+	ui.Scroll(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Background(s.palette.Bg1).Children(items)
 }
+
+// generated:end homeScreen
+
+// generated:begin homePad by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homePad draws the column that centres the launcher inside the home padding: a row of no element name, and items draws its items.
+func (s *Shell) homePad(c *ui.Context, items func()) {
+	ui.Column(c).Padding(s.metrics.homePadTop, s.metrics.homePadX, s.metrics.homePadBottom, s.metrics.homePadX).FillWidth().AlignItems(ui.Center).Children(items)
+}
+
+// generated:end homePad
+
+// generated:begin homePanel by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+// homePanel draws the launcher column of the home width, whose parts stand u-6 apart: a row of no element name, and items draws its items.
+func (s *Shell) homePanel(c *ui.Context, items func()) {
+	ui.Column(c).FillWidth().MaxWidth(s.metrics.homeW).Gap(s.step("u-6")).Children(items)
+}
+
+// generated:end homePanel
 
 // generated:begin homeSearchBox by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 

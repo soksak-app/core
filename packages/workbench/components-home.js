@@ -59,14 +59,27 @@ export function homeSearchFieldElement(doc, { name, now = "", placeholder = null
 }
 // generated:end homeSearchField
 
-/** The project home screen: the panel of the launcher with its parts in the order of the design. */
-export function homeScreen({ brand, search, actions, list, hint }) {
-  const main = element("main", "home");
-  const panel = element("div", "home__panel");
-  panel.append(brand, search, actions, list, hint);
-  main.append(panel);
-  return main;
+// generated:begin homeScreen by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Sets the class of root to the screen of the project home on bg1, which scrolls the launcher and returns root. */
+export function homeScreenElement(root) {
+  root.className = "home-screen";
+  return root;
 }
+// generated:end homeScreen
+// generated:begin homePad by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Sets the class of root to the column that centres the launcher inside the home padding and returns root. */
+export function homePadElement(root) {
+  root.className = "home";
+  return root;
+}
+// generated:end homePad
+// generated:begin homePanel by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+/** Sets the class of root to the launcher column of the home width, whose parts stand u-6 apart and returns root. */
+export function homePanelElement(root) {
+  root.className = "home__panel";
+  return root;
+}
+// generated:end homePanel
 
 // generated:begin homeBrand by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 /** Sets the class of root to the brand line of the launcher: the soksak logo and the question where to start and returns root. */

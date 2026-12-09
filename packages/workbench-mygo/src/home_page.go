@@ -18,18 +18,25 @@ func (s *Shell) drawHome(c *ui.Context, width, height float32) {
 	s.surfaces.drawnHome = true
 	s.checkFolders()
 	s.showLayoutErrors()
-	s.drawHomeFrame(c, width, height, func() {
-		// The logo is the soksak logo of the title bar in the brand text colour of the mode (docs/spec/projects.md#project-home).
-		s.homeBrand(c, func() {
-			s.homeLogo(c, "brand-logo", "soksak")
-			s.homeQuestion(c, "어디서 시작할까?")
+	// The screen of the home fills the room of width by height below the title bar.
+	ui.Column(c).Size(width, height).Children(func() {
+		s.homeScreen(c, func() {
+			s.homePad(c, func() {
+				s.homePanel(c, func() {
+					// The logo is the soksak logo of the title bar in the brand text colour of the mode (docs/spec/projects.md#project-home).
+					s.homeBrand(c, func() {
+						s.homeLogo(c, "brand-logo", "soksak")
+						s.homeQuestion(c, "어디서 시작할까?")
+					})
+					s.drawHomeSearch(c)
+					s.drawHomeButtons(c)
+					s.homeList(c, "core.home.list", "프로젝트", func() {
+						s.drawHomeRows(c)
+					})
+					s.drawHomeFoot(c)
+				})
+			})
 		})
-		s.drawHomeSearch(c)
-		s.drawHomeButtons(c)
-		s.homeList(c, "core.home.list", "프로젝트", func() {
-			s.drawHomeRows(c)
-		})
-		s.drawHomeFoot(c)
 	})
 }
 
