@@ -812,7 +812,12 @@ export function readSpec(spec, declaration) {
     if (kind === "rule" && component.params.length > 0) refuse(name, "a rule has no parameter");
     if (kind === "text" || kind === "button") {
       // A button may hold text children in place of one label, or an icon; the text of the button names it, and a child shows it.
-      onlyKeys(name, "the part", component.parts, kind === "button" ? ["kind", "text", "children", "icon", "badge"] : ["kind", "text"]);
+      onlyKeys(name, "the part", component.parts, kind === "button" ? ["kind", "text", "children", "icon", "badge", "command"] : ["kind", "text"]);
+      // command: the command that the button runs, which gpuikit records on its bound element while its caller passes the press, as
+      // the Press of mygo records the command (F1987-25.14).
+      if (component.parts.command !== undefined && (typeof component.parts.command !== "string" || !/^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/.test(component.parts.command))) {
+        refuse(name, `the command ${component.parts.command} is no command name`);
+      }
       // A button of an icon may hold a children parameter as its badge, drawn over the top end corner of the button, as the count of the
       // bell (F1987-7.12).
       const { badge } = component.parts;
@@ -9716,6 +9721,7 @@ function rustIconComponent(component) {
     '            .role("button")',
     ...flagStates(component).filter((state) => state.state === "pressed").map((state) => `            .checked(self.${flagOf(component, state.state).name})`),
     `            .text(self.${text.name})`,
+    ...(component.parts.command === undefined ? [] : [`            .command(${JSON.stringify(component.parts.command)})`]),
     ...(off === undefined ? ["            .disabled(self.press.is_none());", "        match self.press {", "            Some(press) => bound.on_press(press),", "            None => bound,", "        }"]
       : [`            .disabled(self.${off.name} || self.press.is_none());`, "        match self.press {", `            Some(press) if !self.${off.name} => bound.on_press(press),`,
         "            _ => bound,", "        }"]),
@@ -10969,6 +10975,7 @@ function rustTextComponent(component) {
   } else if (!bare) {
     const bound = `Bound::new(self.binder, self.${element.name}, ${local})`;
     const calls = [...itemCall, ...(press ? [".focus(&focus)"] : []), ...(component.role !== null ? [`.role(${JSON.stringify(component.role)})`] : []),
+      ...(component.parts.command === undefined ? [] : [`.command(${JSON.stringify(component.parts.command)})`]),
       ...(component.role === "heading" ? [`.level(${component.level})`] : []), ...(component.role === "radio" ? [`.checked(self.${flagName("checked")})`] : []),
       ...(component.states.some((state) => state.state === "expanded") ? [`.expanded(self.${flagName("expanded")})`] : []), `.text(self.${text.name})`];
     // A text returns its Bound, whose chain the formatter keeps on one line while it fits in 60 columns; a press part keeps it to give it

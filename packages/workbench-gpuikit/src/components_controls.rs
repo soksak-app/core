@@ -2037,6 +2037,7 @@ impl ControlsOverlayToggle {
             .item(self.item.clone())
             .focus(&focus)
             .role("button")
+            .command("core.tab.overlay")
             .text(self.label)
             .disabled(self.press.is_none());
         match self.press {
