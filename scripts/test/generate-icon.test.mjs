@@ -171,6 +171,30 @@ test("a button of an icon shows the pointer in each host and draws no hover whil
   assert.ok(rust.includes("        let hover = hovered && !self.disabled;"), rust.join("\n"));
 });
 
+// A disabled button of an icon takes no press and is no stop of the keys, as every disabled press part: the page disables its button,
+// mygo marks the pressed element Disabled, and gpuikit gives its focus handle no stop and its click and the press of Bound only while the
+// flag is not set (F1987-6.18).
+test("a button of an icon of a disabled state takes no press and no focus in each host", () => {
+  const [disabled] = readSpec({ components: [iconButton({ params: [...iconButton().params, { name: "disabled", kind: "flag" }],
+    states: [...iconButton().states, { state: "disabled", look: {} }] })] }, DECLARATION);
+  const write = (target, at = 0) => generator.TARGETS.filter((each) => each.target === target)[at].write;
+  assert.ok(write("page")(disabled).includes("  el.disabled = disabled;"), write("page")(disabled));
+  assert.ok(write("mygo")(disabled).includes(".Disabled(disabled)"), write("mygo")(disabled));
+  const rust = write("gpuikit")(disabled);
+  for (const line of [
+    "        let focus = crate::components::part_focus_handle(id.clone(), !self.disabled, window, cx);",
+    "                self.press.clone().filter(|_| !self.disabled),",
+    "            .disabled(self.disabled || self.press.is_none());",
+    "            Some(press) if !self.disabled => bound.on_press(press),",
+  ]) {
+    assert.ok(rust.includes(`${line}\n`), `${line}\n${rust}`);
+  }
+  // A button of an icon of no disabled state keeps its stop and its press.
+  const plain = write("gpuikit")(readSpec({ components: [iconButton()] }, DECLARATION)[0]);
+  assert.ok(plain.includes("part_focus_handle(id.clone(), true, window, cx);"), plain);
+  assert.ok(plain.includes("            Some(press) => bound.on_press(press),\n"), plain);
+});
+
 test("the switches and the settings button of the title bar are the buttons of an icon chromeSwitch and chromeAct of the spec", () => {
   const menu = readSpec(JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/menu.json"), "utf8")), DECLARATION);
   const look = { icon: { size: "act-icon", stroke: "act", width: "act-w", height: "act-h" }, radius: "r-xs", color: "fg2", frame: true };
