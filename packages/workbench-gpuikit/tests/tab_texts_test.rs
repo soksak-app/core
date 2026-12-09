@@ -27,11 +27,16 @@ type Record = Arc<Mutex<Vec<(String, Value)>>>;
 /// model returns the model of the window main that shows the project p, whose space s1 holds the card main with the view tabs
 /// tab-aaaaaa and tab-bbbbbb of notes, tab-aaaaaa active.
 fn model() -> Model {
+    model_of(json!({"composition": {"kind": "view", "page": "index.html"}}))
+}
+
+/// model_of returns the model of [model] whose plugin notes declares surface.
+fn model_of(surface: Value) -> Model {
     let environment = json!({"workspace": {"focus": "main", "grid": {
         "root": {"card": "main", "tabs": [{"plugin": "notes", "title": "Notes"}]},
     }}});
     let manifests = [
-        json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M2 2h12\"/>", "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
+        json!({"id": "notes", "name": "Notes", "mark": "N", "icon": "<path d=\"M2 2h12\"/>", "surface": surface}),
     ];
     let mut model = Model::declared("main", &environment, &manifests).expect("the declared model");
     let tab = |id: &str| json!({"id": id, "plugin": "notes", "title": format!("tab {id}"), "origin": {"directory": null}});
@@ -293,4 +298,46 @@ fn a_view_sets_and_removes_the_footer_of_its_tab_which_its_card_shows_while_acti
             .map(str::to_string)
     });
     assert_eq!(footer, None);
+}
+
+/// The title of a tab of a plugin with `surface.unload` that the view reports before the window read the tab state store waits for
+/// the read of the store, `workspace {kind: "tabState"}`, and is kept as the `label` of the entry of the tab
+/// ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+#[test]
+fn a_title_of_a_tab_with_surface_unload_opens_the_store_and_is_kept_as_its_label() {
+    let mut app = TestAppContext::single();
+    let unload = json!({"composition": {"kind": "view", "page": "index.html"}, "unload": {"format": 1, "maxBytes": 64}});
+    let (shell, cx, record) = open(&mut app, model_of(unload));
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &record,
+            "tab-bbbbbb",
+            1,
+            "tab.title",
+            json!("Build log")
+        ),
+        Ok(Value::Null)
+    );
+    let reads = record
+        .lock()
+        .expect("the record of the calls")
+        .iter()
+        .filter(|(name, argument)| name == "workspace" && argument["kind"] == "tabState")
+        .count();
+    assert_eq!(reads, 1);
+    let stored = cx.update(|_, cx| {
+        shell
+            .read(cx)
+            .model()
+            .tab_states
+            .label("tab-bbbbbb")
+            .map(str::to_string)
+    });
+    assert_eq!(stored.as_deref(), Some("Build log"));
+    assert_eq!(
+        texts(&shell, cx).0["tab-bbbbbb"],
+        json!(["Build log", "Build log", null])
+    );
 }

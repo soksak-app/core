@@ -162,3 +162,58 @@ fn a_state_keeps_the_other_fields_of_its_entry_and_is_written_once() {
     assert!(!store.has_pending());
     assert_eq!(store.take_pending(), []);
 }
+
+/// The title that a tab of a plugin with `surface.unload` reports is kept as the `label` of its entry, which the tab shows while no
+/// report replaces it, as a tab that is not mounted does; null removes both, and a plugin without the declaration keeps no label
+/// ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+#[test]
+fn the_title_of_a_tab_of_a_plugin_with_surface_unload_is_kept_as_its_label() {
+    let mut window = model(json!({"format": 1, "tabs": {"b1": {"label": "Saved", "kept": true}}}));
+    // The stored label of b1 shows before its view reports a title.
+    assert_eq!(window.tab_label("b1"), Some("Saved"));
+    assert_eq!(
+        window.report_tab_title("a1", "notes", Some("Build".into())),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        window.report_tab_title("c1", "plain", Some("Plain".into())),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        (window.tab_label("a1"), window.tab_states.label("a1")),
+        (Some("Build"), Some("Build"))
+    );
+    assert_eq!(
+        (window.tab_label("c1"), window.tab_states.label("c1")),
+        (Some("Plain"), None)
+    );
+    assert_eq!(
+        window.report_tab_title("b1", "notes", Some("Fresh".into())),
+        Ok(Value::Null)
+    );
+    assert_eq!(window.tab_states.label("b1"), Some("Fresh"));
+    assert_eq!(
+        window.report_tab_title("b1", "notes", None),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        (window.tab_label("b1"), window.tab_states.label("b1")),
+        (None, None)
+    );
+    assert_eq!(
+        window.tab_states.take_pending(),
+        [
+            ("a1".to_string(), json!({"label": "Build"})),
+            ("b1".to_string(), json!({"kept": true})),
+        ],
+        "each changed entry once, with its last label and its other fields"
+    );
+    // A store that is not open refuses the label, and the title is not shown either.
+    let mut closed = model(Value::Null);
+    closed.tab_states = Default::default();
+    assert_eq!(
+        closed.report_tab_title("a1", "notes", Some("Build".into())),
+        Err("the tab state store is not open".to_string())
+    );
+    assert_eq!(closed.tab_label("a1"), None);
+}
