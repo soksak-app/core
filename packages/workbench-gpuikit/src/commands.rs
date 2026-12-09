@@ -119,6 +119,7 @@ named! {
         RoleDefine = "core.role.define",
         RoleRemove = "core.role.remove",
         PluginsApply = "core.plugins.apply",
+        CardGet = "core.card.get",
     }
 }
 
