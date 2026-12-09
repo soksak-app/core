@@ -3158,6 +3158,7 @@ pub struct ControlsBox {
     label: SharedString,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
+    key: Option<SharedString>,
 }
 
 impl ControlsBox {
@@ -3167,6 +3168,7 @@ impl ControlsBox {
             label: label.into(),
             look: look.unframed(),
             children: Vec::new(),
+            key: None,
         }
     }
 
@@ -3174,6 +3176,12 @@ impl ControlsBox {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// keyed keys the row by key in place of its label, so two rows of one label are two elements.
+    pub fn keyed(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = Some(key.into());
         self
     }
 }
@@ -3188,7 +3196,7 @@ impl RenderOnce for ControlsBox {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
         let p = self.look.palette;
-        let id = ElementId::Name(self.label.clone());
+        let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
         crate::components::accessible(div().id(id), "group", self.label.clone())
             .flex()
             .flex_col()

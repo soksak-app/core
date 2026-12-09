@@ -900,6 +900,9 @@ test("a row of a label is a group of that name in each writer, and a row of cont
   assert.match(writerOf("mygo")(box), /\.Radius\(s\.metrics\.setBoxR\)\.Role\(ui\.RoleGroup\)\.Label\(label\)\.Children\(children\)/);
   const rust = rustTokens(writerOf("gpuikit")(box));
   assert.match(rust, /crate::components::accessible\(div\(\)\.id\(id\),"group",self\.label\.clone\(\)\)/);
+  // A key tells two rows of one label apart (F1987-7.39).
+  assert.match(rust, /pubfnkeyed\(mutself,key:implInto<SharedString>\)->Self\{self\.key=Some\(key\.into\(\)\);self\}/);
+  assert.match(rust, /letid=ElementId::Name\(self\.key\.unwrap_or_else\(\|\|self\.label\.clone\(\)\)\);/);
   assert.match(rust, /\.rounded\(d\.length\("set-box-r"\)\)\.children\(self\.children\)\}\}/);
   assert.throws(() => readSpec({ components: [{ ...labelledBox(), role: null }] }, DECLARATION), /a row of a label needs the role group/);
   assert.throws(() => readSpec({ components: [{ ...labelledBox(), look: { container: false } }] }, DECLARATION), /the look container is not true/);

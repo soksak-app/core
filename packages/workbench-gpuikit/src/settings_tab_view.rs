@@ -87,6 +87,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
             section(
                 draw.binder,
                 &look,
+                "accounts",
                 "계정",
                 "에이전트 CLI 계정.",
                 account_lists(
@@ -117,7 +118,17 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         })
         .collect();
     let lines = (!lines.is_empty()).then(|| {
-        section(draw.binder, &look, "", "", lines, None::<Caption>, false).into_any_element()
+        section(
+            draw.binder,
+            &look,
+            "contributions",
+            "",
+            "",
+            lines,
+            None::<Caption>,
+            false,
+        )
+        .into_any_element()
     });
     let mut body: Vec<_> = lines
         .into_iter()
@@ -134,6 +145,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
             section(
                 draw.binder,
                 &look,
+                "settings",
                 "설정",
                 "플러그인이 선언한 설정.",
                 [(
@@ -482,6 +494,7 @@ fn page_section(
         return section(
             draw.binder,
             look,
+            text(&declared["id"]),
             "",
             "",
             Vec::<(bool, Caption)>::new(),
@@ -503,6 +516,7 @@ fn page_section(
         return section(
             draw.binder,
             look,
+            text(&declared["id"]),
             text(&declared["label"]),
             text(&declared["description"]),
             Vec::<(bool, Caption)>::new(),
@@ -537,6 +551,7 @@ fn page_section(
     section(
         draw.binder,
         look,
+        text(&declared["id"]),
         text(&declared["label"]),
         text(&declared["description"]),
         rows,
@@ -957,6 +972,7 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
                 draw.binder,
                 look,
                 &group.heading,
+                &group.heading,
                 "",
                 rows,
                 None::<Caption>,
@@ -982,6 +998,7 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
             section(
                 draw.binder,
                 look,
+                "plugins",
                 "설치된 플러그인",
                 "",
                 Vec::<(bool, Caption)>::new(),

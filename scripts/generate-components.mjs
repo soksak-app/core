@@ -4797,11 +4797,14 @@ function rustRow(component) {
   const label = component.parts.label === undefined ? null : rustSnake(component.parts.label);
   const labelled = (items) => (label === null ? [] : items);
   const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...labelled([`${label}: SharedString`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
-    ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), "look: FrameLook", "children: Vec<gpui_kit::AnyElement>"];
+    ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), "look: FrameLook", "children: Vec<gpui_kit::AnyElement>",
+    // GPUI keys an element of a role by its id, so a row of a label keeps a key that tells two rows of one label apart, as two boxes of
+    // sections without a title are (F1987-7.39).
+    ...labelled(["key: Option<SharedString>"])];
   const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...labelled([`${label}: impl Into<SharedString>`]),
     ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), "look: FrameLook"];
   const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...labelled([`${label}: ${label}.into()`]), ...(hasSize ? ["size"] : []),
-    ...lengths, ...flags, rustLookValue(look), "children: Vec::new()"];
+    ...lengths, ...flags, rustLookValue(look), "children: Vec::new()", ...labelled(["key: None"])];
   // A row of focusWithin keeps a focus handle of the window under its element name, which holds the focus of its items.
   const focused = look.focusWithin === true;
   // A row of an element name is accessible of its id, which gives the div its id; a row of no element name and a focus is no case.
@@ -4878,6 +4881,8 @@ function rustRow(component) {
     "        self.children.push(part.into_any_element());",
     "        self",
     "    }",
+    ...labelled(["", `    /// keyed keys the row by key in place of its ${label}, so two rows of one ${label} are two elements.`,
+      "    pub fn keyed(mut self, key: impl Into<SharedString>) -> Self {", "        self.key = Some(key.into());", "        self", "    }"]),
     "}",
     "",
     `impl ParentElement for ${type} {`,
@@ -4895,7 +4900,7 @@ function rustRow(component) {
     ...(calls.some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
     ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),
     // A row of no element name is its div, which the render returns as it is; a row of a label is that div as a group of its name.
-    ...(bare && label !== null ? [`        let id = ElementId::Name(self.${label}.clone());`,
+    ...(bare && label !== null ? [`        let id = ElementId::Name(self.key.unwrap_or_else(|| self.${label}.clone()));`,
       ...rustAccessibleLines(component, "row", `self.${label}.clone()`, calls.map((call) => `            ${call}`))
         .map((line, at) => (at === 0 ? line.replace("let row = ", "") : line)).map((line, at, all) => (at === all.length - 1 ? line.replace(/;$/, "") : line))]
       : bare ? ["        div()", ...calls.map((call) => `            ${call}`)]

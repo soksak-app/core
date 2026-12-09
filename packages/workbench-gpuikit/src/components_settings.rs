@@ -401,7 +401,8 @@ pub fn scope_mark(binder: &Rc<Binder>, look: &Look, mark: ScopeMark) -> AnyEleme
 /// the rule line around it and one rule line between two rows (.c-card, .c-row); the parts that the design draws under the box follow it
 /// ([controls](../../../docs/spec/settings.md#controls)). A section without rows draws no box, as the section of the look preview,
 /// whose preview is its own box ([look](../../../docs/spec/settings.md#look)). A section stands set-grp-gap above the next one; the last one has no space under
-/// it. A section without a title is the plugin information box under the page head. Each row comes with whether it is a sub row, the
+/// it. A section without a title is the plugin information box under the page head; key, the id of the section, tells its box apart from
+/// the box of another section without a title. Each row comes with whether it is a sub row, the
 /// row of an item that depends on a switch, which the design draws as .c-row.sub: the row starts at set-row-sub-pad, and a branch line
 /// in the edge color runs from the line above the row down to its middle, set-row-sub-branch-x inside the row, and turns toward the
 /// row in a corner of set-row-sub-branch-r, set-row-sub-branch-w wide
@@ -409,6 +410,7 @@ pub fn scope_mark(binder: &Rc<Binder>, look: &Look, mark: ScopeMark) -> AnyEleme
 pub fn section(
     binder: &Rc<Binder>,
     pane: &SettingsPane,
+    key: &str,
     title: &str,
     description: &str,
     rows: impl IntoIterator<Item = (bool, impl IntoElement)>,
@@ -471,7 +473,12 @@ pub fn section(
             } else {
                 format!("{title} 카드")
             };
-            column.child(controls::ControlsBox::new(label, pane.parts).children(rows))
+            // A section without a title gives its box the key of the section, so two such boxes are two elements.
+            column.child(
+                controls::ControlsBox::new(label, pane.parts)
+                    .keyed(format!("section:{key}"))
+                    .children(rows),
+            )
         })
         .children(after)
 }
