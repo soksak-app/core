@@ -187,8 +187,8 @@ type metrics struct {
 	// The sides of the rows of the center and the gaps and top sides of the meta and action rows of an entry (notice-pad-x,
 	// notice-pad-y, notice-empty-pad-x, notice-empty-pad-y, notice-meta-gap, notice-meta-top, notice-act-gap and notice-act-top).
 	noticePadX, noticePadY, noticeEmptyPadX, noticeEmptyPadY, noticeMetaGap, noticeMetaTop, noticeActGap, noticeActTop float32
-	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
-	noticeLineH, noticeLineGap, noticeToneMix float32
+	// noticeLineH and noticeLineGap are the status line of a card notice (notice-line-h and notice-line-gap of workbench.json).
+	noticeLineH, noticeLineGap float32
 	// debugW is the width of the debug view, and debugH its largest share of the window height.
 	debugW, debugH float32
 	// The grip of a divider, the dots of a folded side and the lines of the boundaries (.sp-divider, .card-sidebar__grip and .sp-rule of
@@ -488,7 +488,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	alpha("alpha-3", &m.chipOnMix)
 	mix("project-tab-mix", &m.projectTabMix)
 	mix("inset-mix", &m.insetMix)
-	mix("notice-tone-mix", &m.noticeToneMix)
 	mix("tab-x-hover-mix", &m.tabXHoverMix)
 	mix("sp-grip-mix", &m.gripMix)
 	mix("sp-line-crossing-mix", &m.lineCrossingMix)
