@@ -3317,7 +3317,7 @@ function pageHandleRules(component) {
   const selector = `.${component.targets.page.class}`;
   const { scale, color, pad } = component.look;
   return [
-    `${selector}{flex:1 1 auto;min-width:0;padding:0 var(--${pad});overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-${scaleStep(scale)});color:${cssColor(color)};cursor:grab;user-select:none}`,
+    `${selector}{flex:1 1 auto;min-width:0;padding-left:var(--${pad});padding-right:var(--${pad});overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-${scaleStep(scale)});color:${cssColor(color)};cursor:grab;user-select:none}`,
     `${selector}--${component.parts.lead}{padding-left:0}`,
   ].join("\n");
 }

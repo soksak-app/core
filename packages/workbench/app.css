@@ -971,6 +971,6 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* generated:end planeRule */
 
 /* generated:begin groupName by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
-.group__name{flex:1 1 auto;min-width:0;padding:0 var(--tab-pad-x);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-small);color:var(--fg2);cursor:grab;user-select:none}
+.group__name{flex:1 1 auto;min-width:0;padding-left:var(--tab-pad-x);padding-right:var(--tab-pad-x);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-small);color:var(--fg2);cursor:grab;user-select:none}
 .group__name--lead{padding-left:0}
 /* generated:end groupName */

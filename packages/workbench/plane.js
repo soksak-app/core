@@ -827,7 +827,7 @@ plane.addEventListener("pointerdown", (e) => {
   // default: a press target that is no element, such as the document, has no closest and is on no name.
   const name = e.target.closest?.(".group > .group__head > .group__name");
   if (!name || !tree || e.button !== 0 || e.detail > 1) return;
-  beginGroupDrag(e, name.closest(".group").dataset.groupCard, name.parentElement);
+  beginGroupDrag(e, name.closest(".group").dataset.groupCard, name);
 });
 
 /**
@@ -859,7 +859,10 @@ function groupDropRect(id, hit) {
   });
 }
 
-/** Starts the drag of the group card id from the press e on its header head; the release runs core.card.move toward the drop. */
+/**
+ * Starts the drag of the group card id from the press e on its name head, which captures the pointer; the release runs core.card.move
+ * toward the drop.
+ */
 function beginGroupDrag(e, id, head) {
   e.preventDefault();
   const band = dropBands();
@@ -896,8 +899,8 @@ function beginGroupDrag(e, id, head) {
   head.addEventListener("pointercancel", onUp);
 }
 
-// The press takes the pointer capture of the header for a drag, so WebKit targets the double-click at the header, the common target of
-// the press and the release; the name under the point of the double-click decides the rename.
+// The press takes the pointer capture of the name for a drag, so WebKit may target the double-click at the name or the header, the common
+// target of the press and the release; the name under the point of the double-click decides the rename.
 plane.addEventListener("dblclick", (e) => {
   // default: a press target that is no element, such as the document, has no closest and is on no header.
   const name = e.target.closest?.(".group__head")?.querySelector(":scope > .group__name");
