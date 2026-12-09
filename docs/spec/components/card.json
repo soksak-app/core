@@ -206,6 +206,40 @@
       }
     },
     {
+      "name": "cardTabStrip",
+      "family": "card",
+      "summary": "the strip of the tabs of a card head, which takes the room that the head leaves and scrolls its tabs along its line with no bar",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "strip",
+          "kind": "scroll"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "card-tabs-gap",
+        "grow": true,
+        "scroll": "x"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "chrome__tabs"
+        }
+      }
+    },
+    {
       "name": "cardToolPair",
       "family": "card",
       "summary": "the rounded frame around the two group split buttons inside the tool row of a card or group head",

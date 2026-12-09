@@ -390,7 +390,7 @@ function updateCard(el, card, rect) {
   }
   let strip = chrome.querySelector(".chrome__tabs");
   if (!strip) {
-    strip = parts.chromeTabs();
+    strip = parts.cardTabStripElement(document.createElement("div"));
     ham.after(strip);                                 // Arranged in the order ≡, tab list, tools
   }
   let acts = chrome.querySelector(".chrome__acts");

@@ -1948,7 +1948,15 @@ export function readSpec(spec, declaration) {
       }
       if (value.container !== undefined && value.container !== true) refuse(name, "the look container is not true");
       if (value.fillHeight !== undefined && value.fillHeight !== true) refuse(name, "the look fillHeight is not true");
-      if (value.scroll !== undefined && (value.scroll !== true || value.direction !== "column")) refuse(name, "the look scroll is true on a column only");
+      // A row of scroll x scrolls its items along its line with no bar, as the tab strip of a card head does (F1987-32.00): it is a bare
+      // row of children and one scroll parameter, which keeps its position, and no modifier, state or reveal.
+      if (value.scroll === "x") {
+        if (value.direction === "column" || value.columns !== undefined) refuse(name, "the look scroll x is a flex row, not a column or a grid");
+        if (!bare || component.parts.label !== undefined || paramsOf(component, "scroll").length !== 1 || (component.modifiers ?? []).length > 0
+          || component.states.length > 0 || value.reveal !== undefined || value.wrap !== undefined) {
+          refuse(name, "a row of scroll x is a bare row of one scroll parameter and no modifier, state, reveal or wrap");
+        }
+      } else if (value.scroll !== undefined && (value.scroll !== true || value.direction !== "column")) refuse(name, "the look scroll is true on a column only");
       if (value.minHeight !== undefined) metric(name, "minHeight", value.minHeight);
       if (value.between !== undefined) {
         if (value.direction !== "column" || value.scroll === true) refuse(name, "the look between is a line of a column that does not scroll");
@@ -1958,7 +1966,7 @@ export function readSpec(spec, declaration) {
       // The position of a column of scroll is one scroll parameter, which a column that does not scroll does not take.
       const scrolls = paramsOf(component, "scroll");
       if (scrolls.length > 1) refuse(name, "a row takes one scroll parameter");
-      if (scrolls.length === 1 && value.scroll !== true) refuse(name, "a scroll parameter needs the look scroll");
+      if (scrolls.length === 1 && value.scroll !== true && value.scroll !== "x") refuse(name, "a scroll parameter needs the look scroll");
       if (scrolls.length === 1 && (!bare || component.parts.label !== undefined)) refuse(name, "a row of a scroll parameter has no element name and no label");
     } else if (kind === "space") {
       onlyKeys(name, "the look", component.look, SPACE_LOOK_KEYS);
@@ -6705,6 +6713,8 @@ function pagePartRules(component) {
     if (look.container === true) out.push("container-type:inline-size");
     if (look.fillHeight === true) out.push("height:var(--fill)");
     if (look.scroll === true) out.push(...(look.grow === true ? [] : ["min-height:0"]), "overflow:auto");
+    // A row of scroll x scrolls along its line and shows no bar (F1987-32.00).
+    if (look.scroll === "x") out.push("overflow-x:auto", "overflow-y:hidden", "scrollbar-width:none");
     // The page gives its items the text look of the row by inheritance; mygo and gpuikit items state their own.
     if (look.text !== undefined) {
       out.push(...pageDeclarations(component, look.text));
@@ -6764,7 +6774,8 @@ function pagePartRules(component) {
     const items = look.wrap?.basis === undefined ? [] : [`${selector} > *{flex:1 1 ${pageLength(look.wrap.basis)};min-width:0}`];
     const { branch } = look;
     const branchRule = branch === undefined ? [] : [`${selector}::before{content:"";position:absolute;left:var(--${branch.x});top:calc(0px - var(--bw));height:calc(var(--center) + var(--bw));width:var(--${branch.width});border-left:var(--bw) solid ${cssColor(branch.color)};border-bottom:var(--bw) solid ${cssColor(branch.color)};border-bottom-left-radius:var(--${branch.radius});pointer-events:none}`];
-    return [...root, `${selector}{${out.join(";")}}`, ...branchRule, ...items, ...between, ...frame, ...hover, ...focus, ...states, ...shown, ...breakpoints, ...overlay, ...modified,
+    const noBar = look.scroll === "x" ? [`${selector}::-webkit-scrollbar{display:none}`] : [];
+    return [...root, `${selector}{${out.join(";")}}`, ...noBar, ...branchRule, ...items, ...between, ...frame, ...hover, ...focus, ...states, ...shown, ...breakpoints, ...overlay, ...modified,
       ...pageChildRules(component, rowChildren(component) ?? [], selector, true)].join("\n");
   }
   return pageTextRules(component);
@@ -7715,7 +7726,13 @@ function goRow(component) {
   if (look.columns !== undefined) chain += `.ColumnTracks(${look.columns.map(track).join(", ")})`;
   if (look.rows !== undefined) chain += `.RowTracks(${look.rows.map(track).join(", ")})`;
   // A column of scroll keeps its position in its scroll parameter across frames.
-  for (const param of paramsOf(component, "scroll")) chain += `.TrackScroll(${param.name})`;
+  // A row of scroll x is a row inside a ui.ScrollHorizontal of no bar, which keeps the position and the box of the row (F1987-32.00).
+  const scrollX = look.scroll === "x";
+  let scroller = "ui.ScrollHorizontal(c).Scrollbars(false)";
+  for (const param of paramsOf(component, "scroll")) {
+    if (scrollX) scroller += `.TrackScroll(${param.name})`;
+    else chain += `.TrackScroll(${param.name})`;
+  }
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
   // A row of no size parameter takes the height of its chrome metric, as the page does and as the line of a toast is toast-line-h
   // high (F1987-6.50, F1987-7.50).
@@ -7732,7 +7749,9 @@ function goRow(component) {
   if (look.fixed === true) chain += ".Shrink(0)";
   if (look.span === "all") chain += ".ColumnSpan(-1)";
   // A row that grows takes the room that its container leaves, from no least size or from its basis (flex:1 1 0 of the page).
-  if (look.grow === true) chain += look.basis === undefined ? ".Grow(1).Basis(0).MinWidth(0).MinHeight(0)" : `.Grow(1).Shrink(1).MinWidth(0).Basis(${length(look.basis)}).MinHeight(0)`;
+  const grown = look.grow !== true ? "" : look.basis === undefined ? ".Grow(1).Basis(0).MinWidth(0).MinHeight(0)" : `.Grow(1).Shrink(1).MinWidth(0).Basis(${length(look.basis)}).MinHeight(0)`;
+  if (scrollX) scroller += grown;
+  else chain += grown;
   // A row pushed to the end takes the free room of its line before it (margin-inline-start:auto of the page).
   if (look.push === "end") chain += ".Margin(0, 0, 0, ui.Auto)";
   if (look.fillHeight === true) chain += ".FillHeight()";
@@ -7901,6 +7920,7 @@ function goRow(component) {
     : `func() {\n${list.flatMap((child) => goChildLines(component, child, "\t\t", { colorValue: goColor(component, "fg"), weightValue: undefined, framed: look.frame === true, item })).join("\n")}\n\t}`;
   if (framed.length > 0 || reveal !== undefined || breakpoints.length > 0 || modified.length > 0 || bounded.length > 0 || (rowHover !== undefined && !focused)) chain += `\n\t${end}row.Children(${items})`;
   else if (placed && focused) chain += `\n\treturn row.Children(${items})`;
+  else if (scrollX) chain = `${end}${scroller}.Children(func() {\n\t\t${chain}.FillHeight().Children(${items})\n\t})`;
   else chain = `${end}${chain}.Children(${items})`;
   const drawer = list === undefined ? component.parts.children : "each nested part";
   const comment = (bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${drawer} draws its items.`
@@ -10651,7 +10671,9 @@ function rustRow(component) {
     : [".flex_1()", ".min_w_0()", `.flex_basis(${rowLength(look.basis)})`, ".min_h_0()"];
   const box = [...(look.grow === true ? grown : []),
     ...(look.fixed === true ? [".flex_none()"] : []), ...(look.span === "all" ? [".col_span_full()"] : []), ...(look.fillHeight === true ? [".h_full()"] : [])];
-  if (scrolls.length === 0) calls.push(...box);
+  // A row of scroll x scrolls its own div along its line, in its box (F1987-32.00); gpui draws no bar of an overflow scroll.
+  const scrollX = look.scroll === "x";
+  if (scrolls.length === 0 || scrollX) calls.push(...box);
   if (look.push === "end") calls.push(".ml_auto()");
   // A row that clips holds an absolute part in its box.
   if (look.clip === true) calls.push(".relative()", ".overflow_hidden()");
@@ -10660,7 +10682,8 @@ function rustRow(component) {
   if (look.scroll === true && scrolls.length === 0) {
     calls.unshift(...(bare && label === undefined ? [`.id(${JSON.stringify(component.name)})`] : [])), calls.push(".overflow_y_scroll()");
   }
-  if (scrolls.length > 0) calls.unshift(`.id(${JSON.stringify(component.name)})`, ".size_full()", ".overflow_y_scroll()", `.track_scroll(&self.${scrolls[0]})`);
+  if (scrollX) calls.unshift(`.id(${JSON.stringify(component.name)})`), calls.push(".overflow_x_scroll()", `.track_scroll(&self.${scrolls[0]})`);
+  else if (scrolls.length > 0) calls.unshift(`.id(${JSON.stringify(component.name)})`, ".size_full()", ".overflow_y_scroll()", `.track_scroll(&self.${scrolls[0]})`);
   // A modifier of a row draws over the look while its flag is set or its choice has its value.
   const rustAlign = { start: "items_start", center: "items_center", end: "items_end" };
   for (const each of modified.filter((one) => one.look.align !== undefined || one.look.grow !== undefined || one.look.scroll !== undefined
@@ -10898,7 +10921,7 @@ function rustRow(component) {
       ...rustLayer(look, rustOuter(outer, bareLabel !== null ? [`        let id = ElementId::Name(self.key.unwrap_or_else(|| self.${bareLabel}.clone()));`,
         ...rustAccessibleLines(component, "row", `self.${bareLabel}.clone()`, calls.map((call) => `            ${call}`))
           .map((line, at) => (at === 0 ? line.replace("let row = ", "") : line)).map((line, at, all) => (at === all.length - 1 ? line.replace(/;$/, "") : line))]
-        : bare && scrolls.length > 0 ? ["        div()", "            .relative()", ...box.map((call) => `            ${call}`), "            .child(", "                div()",
+        : bare && scrolls.length > 0 && !scrollX ? ["        div()", "            .relative()", ...box.map((call) => `            ${call}`), "            .child(", "                div()",
           ...calls.map((call, at) => `                    ${at === calls.length - 1 ? `${call},` : call}`), "            )",
           `            .child(gpui_kit::base::Scrollbar::vertical(&self.${scrolls[0]}))`]
         : bare ? (`div()${calls.join("")}`.length <= 60 && calls.every((call) => !call.includes("\n")) ? [`        div()${calls.join("")}`]

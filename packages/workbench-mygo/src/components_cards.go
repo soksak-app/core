@@ -154,16 +154,6 @@ func growRow(c *ui.Context, children func()) {
 	ui.Row(c).Grow(1).Children(children)
 }
 
-// tabStrip draws the horizontal strip of the card tabs in its size, which keeps the scroll state of the card and holds its tabs.
-func tabStrip(c *ui.Context, id string, width, height float32, state *ui.ScrollState, children func()) {
-	ui.ScrollHorizontal(c.Key("strip-"+id)).Size(width, height).Scrollbars(false).TrackScroll(state).Children(children)
-}
-
-// tabRow draws the row of the tabs of a card head, with the gap between the tabs.
-func tabRow(c *ui.Context, gap float32, children func()) {
-	ui.Row(c).FillHeight().AlignItems(ui.Center).Gap(gap).Children(children)
-}
-
 // nameSlot draws the zero-size element of a card part, such as its header or status, that names it in the element tree at no size.
 func (s *Shell) nameSlot(c *ui.Context, name, id string) {
 	ui.Box(s.binder.Name(c, name, id)).Size(0, 0).Role(ui.RoleGroup)
@@ -645,6 +635,18 @@ func (s *Shell) cardToolRow(c *ui.Context, children func()) {
 }
 
 // generated:end cardToolRow
+
+// generated:begin cardTabStrip by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardTabStrip draws the strip of the tabs of a card head, which takes the room that the head leaves and scrolls its tabs along its line
+// with no bar: a row of no element name, and children draws its items.
+func (s *Shell) cardTabStrip(c *ui.Context, children func(), strip *ui.ScrollState) {
+	ui.ScrollHorizontal(c).Scrollbars(false).TrackScroll(strip).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Children(func() {
+		ui.Row(c).AlignItems(ui.Center).Gap(s.metrics.cardTabsGap).FillHeight().Children(children)
+	})
+}
+
+// generated:end cardTabStrip
 
 // generated:begin cardTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 

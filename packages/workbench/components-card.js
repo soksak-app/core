@@ -106,11 +106,6 @@ export function chromeMore(iconName) {
   return more;
 }
 
-/** The strip of the tabs of a card head. */
-export function chromeTabs() {
-  return element("div", "chrome__tabs");
-}
-
 /** One tab of the strip: its name and its close button. The press selects the tab by its command. */
 export function chromeTab({ id, name }) {
   const tab = element("span", "tab");
@@ -446,6 +441,14 @@ export function cardToolRowElement(root) {
   return root;
 }
 // generated:end cardToolRow
+
+// generated:begin cardTabStrip by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the strip of the tabs of a card head, which takes the room that the head leaves and scrolls its tabs along its line with no bar and returns root. */
+export function cardTabStripElement(root) {
+  root.className = "chrome__tabs";
+  return root;
+}
+// generated:end cardTabStrip
 
 // generated:begin cardTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Creates the ✕ close mark of a card tab: a button of the small text in the color of the tab, faint at rest and opaque under the pointer in the document doc, showing label, exposed as the element name. */

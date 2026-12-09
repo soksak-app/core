@@ -2547,7 +2547,7 @@
       "name": "cardTabStrip",
       "family": "card",
       "summary": "the horizontally scrolling strip of the tabs of a card head",
-      "spec": null,
+      "spec": "cardTabStrip",
       "design": [],
       "page": [
         {
@@ -2556,23 +2556,19 @@
         },
         {
           "file": "packages/workbench/components-card.js",
-          "symbol": "chromeTabs"
+          "symbol": "cardTabStripElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "tabStrip"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "tabRow"
+          "symbol": "cardTabStrip"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "card_tabs"
+          "symbol": "CardTabStrip"
         }
       ]
     },

@@ -342,23 +342,18 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 			growRow(c, func() { s.drawAbsentTabs(c, tabs) })
 		} else {
 			state := s.stripState(id, active, activeLeft, activeWidth, left-float64(m.cardTabsGap), float64(strip), fit.Fit)
-			tabStrip(c, id, strip, height, state, func() {
-				// The tabs that the head does not show stand in the flow, which keeps their order, so a head of one tab has no gap.
-				gap := m.cardTabsGap
-				if fit.Fit != "strip" {
-					gap = 0
-				}
-				tabRow(c, gap, func() {
-					for _, tab := range tabs {
-						on := active != nil && tab.ID == active.ID
-						if fit.Fit == "strip" || on {
-							s.drawTab(c, id, tab, on, size, min(m.tabMaxW, strip)-chrome)
-						} else {
-							s.drawAbsentTabs(c, []layout.Tab{tab})
-						}
+			s.cardTabStrip(c, func() {
+				// The tabs that the head does not show stand out of the flow in their order, where the gap of the strip does not
+				// reach them, as the page hides them.
+				for _, tab := range tabs {
+					on := active != nil && tab.ID == active.ID
+					if fit.Fit == "strip" || on {
+						s.drawTab(c, id, tab, on, size, min(m.tabMaxW, strip)-chrome)
+					} else {
+						absentSlots(c, func() { s.drawAbsentTabs(c, []layout.Tab{tab}) })
 					}
-				})
-			})
+				}
+			}, state)
 		}
 		if active != nil && fit.Overlays == "bar" {
 			s.drawOverlayToggles(c, *active, overlays)
