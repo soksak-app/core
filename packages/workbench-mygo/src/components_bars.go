@@ -33,7 +33,7 @@ func (s *Shell) statusText(c *ui.Context, name, text string, color ui.Color) {
 // statusButton draws a button item of a status bar: its label in one line of the size statusbar-text, showing label in the color color. It
 // presses the command command under the element name name.
 func (s *Shell) statusButton(c *ui.Context, name, command, label string, color ui.Color) {
-	button := s.binder.Press(c, name, command, "", nil).Role(ui.RoleButton).Label(label).FontSize(s.metrics.statusbarText)
+	button := s.binder.Press(c, name, command, "", nil).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).FontSize(s.metrics.statusbarText)
 	s.partFocus(button, button.FocusVisible(), 0)
 	// The hover draws the label in the token fg and underlines it (docs/design/settings-projects-plugins.html, .sbar button:hover).
 	hovered := button.Hovered()

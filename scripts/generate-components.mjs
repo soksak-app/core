@@ -1599,7 +1599,9 @@ function goTextMethod(component) {
   const padding = padded ? ".Padding(pad[0], pad[1], pad[2], pad[3])" : "";
   const textLine = (at) => `ui.Text(${at}, ${text.name})${goStructure(labelLook)}${padding}${goText(component, look, weightValue, sized ? "size" : undefined, fonted ? "font" : undefined)}.TextColor(${colorValue})${component.role === "heading" ? `.Role(ui.RoleHeading).Level(${component.level})` : component.role === "paragraph" ? ".Role(ui.RoleParagraph)" : ""}`;
   if (press) {
-    const role = `.Role(ui.Role${{ radio: "Radio", link: "Link" }[component.role] ?? "Button"}).Label(${text.name})${tip}`;
+    // A clickable element of mygo without a cursor of its own shows the default cursor (ui/runtime.go:1638 and :1655 of the mygo fork),
+    // so the pressed element sets the pointer, as the page draws cursor:pointer (F1987-6.16).
+    const role = `.Role(ui.Role${{ radio: "Radio", link: "Link" }[component.role] ?? "Button"}).Label(${text.name})${tip}.Cursor(ui.CursorPointer)`;
     const local = href === undefined ? "button" : "link";
     // The element tree folds the label into the pressed element and reads its size and weight there, so the element states them.
     let font = "";
@@ -2348,7 +2350,8 @@ function rustTextComponent(component) {
     if (stack !== undefined) lines.push(`        let ${each.id}_stack = FontStack::declared(${stack});`);
   }
   lines.push(bare ? "        div()" : `        let ${local} = div()`);
-  if (press) lines.push("            .id(id)", "            .track_focus(&focus)");
+  // A press part shows the pointer, as the page draws cursor:pointer, and the cursor of a state draws over it (F1987-6.16).
+  if (press) lines.push("            .id(id)", "            .track_focus(&focus)", "            .cursor_pointer()");
   // A title is the tooltip of the element in the look of the frame; a tooltip needs an id, which a text takes from its element name.
   else if (title !== undefined) lines.push(`            .id(ElementId::Name(self.${element.name}.clone()))`);
   if (title !== undefined) lines.push(`            .tipped(self.${title.name}.clone(), self.look.look())`);

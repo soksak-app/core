@@ -2628,6 +2628,7 @@ impl RenderOnce for ControlsLink {
         let link = div()
             .id(id)
             .track_focus(&focus)
+            .cursor_pointer()
             .tipped(self.url.clone(), self.look.look())
             .min_w_0()
             .underline()

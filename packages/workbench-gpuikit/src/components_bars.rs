@@ -180,6 +180,7 @@ impl RenderOnce for StatusButton {
         let button = div()
             .id(id)
             .track_focus(&focus)
+            .cursor_pointer()
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("statusbar-text"))

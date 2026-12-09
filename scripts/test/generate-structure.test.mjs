@@ -302,8 +302,8 @@ test("mygo marks the pressed element by expanded and disabled and draws each sta
   const expanded = go(read(flagged("expanded", { color: "fg", weight: "weight-strong" })));
   assert.ok(expanded.includes("func (s *Shell) sampleButton(c *ui.Context, name, command, label string, expanded bool) {"), expanded);
   assert.ok(expanded.includes('\tcolor, weight := s.palette.Muted, s.weight("weight-regular")\n\tif expanded {\n\t\tcolor, weight = s.palette.Fg, s.weight("weight-strong")\n\t}'), expanded);
-  assert.match(expanded, /\.Role\(ui\.RoleButton\)\.Label\(label\)\.FontWeight\(weight\)\.Expanded\(expanded\)/);
-  assert.match(go(read(flagged("disabled"))), /\.Role\(ui\.RoleButton\)\.Label\(label\)\.Disabled\(disabled\)/);
+  assert.match(expanded, /\.Role\(ui\.RoleButton\)\.Label\(label\)\.Cursor\(ui\.CursorPointer\)\.FontWeight\(weight\)\.Expanded\(expanded\)/);
+  assert.match(go(read(flagged("disabled"))), /\.Role\(ui\.RoleButton\)\.Label\(label\)\.Cursor\(ui\.CursorPointer\)\.Disabled\(disabled\)/);
   const active = go(read(flagged("active")));
   assert.ok(active.includes("\tcolor := s.palette.Muted\n\tif active {\n\t\tcolor = s.palette.Fg\n\t}"), active);
   assert.ok(active.includes(".TextColor(color)"), active);
@@ -833,7 +833,7 @@ test("each host draws the opacity and the cursor not-allowed of a state of a but
   const blocked = read(flagged("disabled", { color: "fg", opacity: "alpha-2", cursor: "not-allowed" }));
   assert.ok(css(blocked).split("\n").includes("button.sample-button:disabled{color:var(--fg);opacity:var(--alpha-2);cursor:not-allowed}"), css(blocked));
   const drawn = go(blocked);
-  for (const part of [".Label(label).Disabled(disabled).DimDisabled(false)\n",
+  for (const part of [".Label(label).Cursor(ui.CursorPointer).Disabled(disabled).DimDisabled(false)\n",
     '\ts.partFocus(button, button.FocusVisible(), 0)\n\tif disabled {\n\t\tbutton.Opacity(s.step("alpha-2")).Cursor(ui.CursorNotAllowed)\n\t}\n']) {
     assert.ok(drawn.includes(part), `${part}\n---\n${drawn}`);
   }

@@ -90,7 +90,7 @@ func (p PlainControls) textWidth(c *ui.Context, text string) float32 {
 // controlsLink draws the link of a web address, showing text in the color rail. It opens url with core.url.open under the element name
 // name.
 func (s *Shell) controlsLink(c *ui.Context, name, text, url string) {
-	link := s.binder.Press(c, name, "core.url.open", "", map[string]any{"url": url}).Role(ui.RoleLink).Label(text).Tooltip(url)
+	link := s.binder.Press(c, name, "core.url.open", "", map[string]any{"url": url}).Role(ui.RoleLink).Label(text).Tooltip(url).Cursor(ui.CursorPointer)
 	s.partFocus(link, link.FocusVisible(), 0)
 	link.Children(func() {
 		ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).Underline().TextColor(s.palette.Rail)
