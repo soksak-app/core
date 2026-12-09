@@ -868,23 +868,18 @@ function pageMarks(component) {
   return lines;
 }
 
-/** The parameters of the factory of a field in their order: the value, the element name, the placeholder, the flags and the choices. */
-function fieldArgs(component) {
-  const named = (name) => component.params.find((param) => param.name === name);
-  const placeholder = component.parts.placeholder === undefined ? [] : [named(component.parts.placeholder)];
-  return [named(component.parts.value), named(component.element), ...placeholder, ...paramsOf(component, "flag"), ...paramsOf(component, "choice")];
-}
-
 /** The factory of a field on the page: an input of its type that shows the value, with its placeholder and its marks. */
 function pageFieldFactory(component) {
   const element = component.params.find((param) => param.name === component.element);
   const value = component.parts.value;
   const placeholder = component.params.find((param) => param.name === component.parts.placeholder);
-  const arg = (param) => (param.default !== undefined ? `${param.name} = ${JSON.stringify(param.default)}` : param.optional ? `${param.name} = null` : param.name);
+  // The value of a field is empty while it is absent, as an input shows no text of an absent value.
+  const arg = (param) => (param.default !== undefined ? `${param.name} = ${JSON.stringify(param.default)}` : param.optional ? `${param.name} = null`
+    : param.kind === "flag" ? `${param.name} = false` : param.name === value ? `${param.name} = ""` : param.name);
   const exposed = element.optional ? `when ${element.name} is a string` : `as the element ${element.name}`;
   const lines = [
     `/** Creates ${component.summary} in the document doc, showing ${value}, exposed ${exposed}. */`,
-    `export function ${component.name}Element(doc, ${fieldArgs(component).map(arg).join(", ")}) {`,
+    `export function ${component.name}Element(doc, { ${pageOptions(component).map(arg).join(", ")} } = {}) {`,
     '  const el = doc.createElement("input");',
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
     `  el.type = ${JSON.stringify(component.parts.type)};`,
@@ -2205,8 +2200,8 @@ function pluginProperty(param) {
 
 /** The statements of the draw method of a field element: the page factory of the field. */
 function pluginFieldDraw(component) {
-  const args = fieldArgs(component).map((param) => `this.${param.name}`);
-  return [`    return ${PLUGIN_SHAPES[component.family]}.${component.name}Element(doc, ${args.join(", ")});`];
+  const options = pageOptions(component).map((param) => `${param.name}: this.${param.name}`);
+  return [`    return ${PLUGIN_SHAPES[component.family]}.${component.name}Element(doc, { ${options.join(", ")} });`];
 }
 
 /** The statements of the draw method of an element: the part of the page factory, with the press of a button. */
