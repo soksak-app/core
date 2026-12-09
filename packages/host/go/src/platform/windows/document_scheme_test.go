@@ -11,11 +11,13 @@ import (
 	"testing"
 	"unsafe"
 
+	sys "golang.org/x/sys/windows"
+
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
-// The environment of every region registers the scheme soksak as secure, with an authority (the plugin) and no other origin that may
-// request it.
+// The environment of every region registers the scheme soksak as secure, with an authority (the plugin) and the one allowed origin
+// soksak://*, so a document of one authority may request the core root of another.
 // contract: platform.windows.document.serves-the-soksak-scheme
 func TestTheSoksakSchemeIsRegisteredSecureWithItsAuthority(t *testing.T) {
 	options := schemeOptions()
@@ -44,11 +46,19 @@ func TestTheSoksakSchemeIsRegisteredSecureWithItsAuthority(t *testing.T) {
 	if authority, read := comFlag(registration, registrationGetHasAuthorityComponent); !read || !authority {
 		t.Fatal("the scheme has no authority")
 	}
-	origins := uint32(1)
+	origins := uint32(0)
 	var allowed uintptr
 	if result := comCall(registration, registrationGetAllowedOrigins, uintptr(unsafe.Pointer(&origins)),
-		uintptr(unsafe.Pointer(&allowed))); failedResult(result) || origins != 0 {
-		t.Fatalf("another origin may request the scheme: %#x, %d", result, origins)
+		uintptr(unsafe.Pointer(&allowed))); failedResult(result) || origins != 1 || allowed == 0 {
+		t.Fatalf("the allowed origins: %#x, %d", result, origins)
+	}
+	text := readAddress(allowed)
+	origin := sys.UTF16ToString(wideAt(text))
+	// default: CoTaskMemFree returns nothing and sets no error.
+	procCoTaskMemFree.Call(text)
+	procCoTaskMemFree.Call(allowed)
+	if origin != "soksak://*" {
+		t.Fatalf("the allowed origin %q", origin)
 	}
 	var unknown uintptr
 	if result := comCall(options, slotQueryInterface, uintptr(unsafe.Pointer(&iidUnknown)), uintptr(unsafe.Pointer(&unknown))); failedResult(result) {
@@ -102,6 +112,33 @@ func TestAServedFileCarriesItsContentTypeAndLength(t *testing.T) {
 		}
 	}
 	if headers := documentHeaders("text/html", 12); headers != "Content-Type: text/html\r\nContent-Length: 12" {
+		t.Fatalf("the headers %q", headers)
+	}
+}
+
+// A view, and only a view, is served the core root: /<path> of soksak://core/<path> without its query and fragment goes to the resolver
+// for the plugin of the view, and the answer allows the origin of that plugin.
+// contract: platform.windows.document.serves-the-core-root-to-a-view
+func TestAViewIsServedTheCoreRootWithTheOriginOfItsPlugin(t *testing.T) {
+	for address, want := range map[string]string{
+		"soksak://core/modules/plugin-api/view.js": "/modules/plugin-api/view.js",
+		"SOKSAK://core/modules/a.js?x=1#top":       "/modules/a.js",
+	} {
+		if path, ok := corePath("notes", address); !ok || path != want {
+			t.Fatalf("%s: %q %v", address, path, ok)
+		}
+	}
+	for _, refused := range []string{"soksak://notes/modules/a.js", "soksak://core", "soksak://core/", "soksak://corex/modules/a.js",
+		"https://core/modules/a.js"} {
+		if path, ok := corePath("notes", refused); ok {
+			t.Fatalf("%s was served as %q", refused, path)
+		}
+	}
+	if path, ok := corePath("", "soksak://core/modules/a.js"); ok {
+		t.Fatalf("a region that is not a view was served %q", path)
+	}
+	if headers := coreHeaders("text/javascript", 7, "notes"); headers !=
+		"Content-Type: text/javascript\r\nContent-Length: 7\r\nAccess-Control-Allow-Origin: soksak://notes" {
 		t.Fatalf("the headers %q", headers)
 	}
 }
