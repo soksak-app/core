@@ -41,7 +41,7 @@ use crate::{
         FontStack, FrameLook, Look, Palette, accent_foreground_text, part_focus_handle,
         read_font_families,
     },
-    components_binder::{Above, Root},
+    components_binder::{Above, Behind, Root},
     components_cards::{StageDrag, TabMenu},
     components_chrome::{WindowRoot, chrome_height},
     components_controls::FieldState,
@@ -10855,6 +10855,15 @@ impl Render for Shell {
             _ => root.part(home_page::home(&page, width, content)),
         };
         let root = root.part(chrome::status_bar(&draw, width, bar));
+        // The settings tab behind the work screen or the project home lays out its page without drawing it, so its status lists the
+        // elements of the page as the page shows them when the tab comes to the front ([status](../../../docs/spec/settings.md#status)).
+        let root = match model.settings.open && screen != Screen::Settings {
+            true => root.part(Behind::new(
+                self.binder.clone(),
+                settings_tab_host(width, content, settings_tab_view::settings_tab(&page)),
+            )),
+            false => root,
+        };
         // A dialog surface, the open dialog or the shown modal, stands over the workbench: every element below it is inert and takes
         // no pointer, the title bar included, which the seat of the dialog leaves out, while the error toasts lie above it
         // ([exposure](../../../docs/spec/exposure.md)).

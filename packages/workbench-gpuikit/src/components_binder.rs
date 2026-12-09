@@ -602,3 +602,78 @@ impl Element for Above {
         }
     }
 }
+
+/// Behind is the element of the page of a tab behind the shown screen, the settings tab behind the work screen or the project home:
+/// it lays out and records the elements of the page, which the status of the tab lists as the page shows them in front, and draws
+/// nothing ([status](../../../docs/spec/settings.md#status)).
+pub struct Behind {
+    binder: Rc<Binder>,
+    child: Option<AnyElement>,
+}
+
+impl Behind {
+    /// new returns the element that records the elements of child as the page of a tab behind.
+    pub fn new(binder: Rc<Binder>, child: impl IntoElement) -> Self {
+        Self {
+            binder,
+            child: Some(child.into_any_element()),
+        }
+    }
+}
+
+impl Element for Behind {
+    type RequestLayoutState = Option<AnyElement>;
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, Option<AnyElement>) {
+        let mut child = self
+            .child
+            .take()
+            // default: new always holds a child until the layout takes it, so an empty box stands only for a second layout.
+            .unwrap_or_else(|| div().into_any_element());
+        (child.request_layout(window, cx), Some(child))
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        child: &mut Option<AnyElement>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        if let Some(child) = child {
+            self.binder.open_behind();
+            child.prepaint(window, cx);
+            self.binder.close_behind();
+        }
+    }
+
+    // The page of a tab behind is laid out and recorded, never drawn: it takes no pointer and shows nothing.
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut Option<AnyElement>,
+        _: &mut (),
+        _: &mut Window,
+        _: &mut App,
+    ) {
+    }
+}
