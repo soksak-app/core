@@ -445,6 +445,10 @@ func (s *Shell) holdHiddenTabs() {
 			reason = "no-composition"
 		case unit.Background != nil:
 			reason = "background"
+		case s.storedParamsProblem(tab) != "":
+			// A tab whose stored params do not match its plugin shows the placeholder params and has no view, hidden too
+			// (docs/spec/plugins.md#plugins-that-are-not-loaded).
+			reason = "params"
 		case stopped:
 			reason = "stopped"
 		case s.surfaces.detachHeld(tab.ID):

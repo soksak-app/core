@@ -859,6 +859,11 @@ func (s *Shell) drawLayerSeats(c *ui.Context) {
 		if unit == nil || unit.Composition == nil || s.surfaces.detaching[id] {
 			continue
 		}
+		// A layer whose stored params do not match its plugin shows the placeholder params and has no view
+		// (docs/spec/plugins.md#plugins-that-are-not-loaded).
+		if s.storedParamsProblem(entry.tab) != "" {
+			continue
+		}
 		if _, stopped := s.surfaces.stopped(id); stopped {
 			continue
 		}
