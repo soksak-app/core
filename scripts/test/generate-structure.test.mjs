@@ -798,3 +798,39 @@ test("mygo draws the height of a chrome metric and the width fill of a modifier 
 test("gpuikit draws the height of a chrome metric and the width fill of a modifier", () => {
   assert.ok(squeezed(rust(read(placed()))).includes('.h(declarations().length("project-tab-add-h")).w_full()'), rust(read(placed())));
 });
+
+// ---- the corner of a button ------------------------------------------------------------------------------------------------------------
+
+// A tab of the strips and its add button have the corner bar-tab-radius of the design (.ptab, border-radius 5px): the look of a button
+// part, and of a button of children, takes radius, a radius step or a chrome metric, which each writer draws on the button, through the
+// frame factor for a part of the frame; a text part takes a radius only in its box. The writer tests give the part as written.
+const cornered = (radius, look = {}) => ({ ...modified([], []), look: { wrap: "none", color: "muted", radius, ...look } });
+
+test("a button part takes a radius step or a chrome metric as its radius, and a text, a state and a modifier take none", () => {
+  for (const part of [cornered("bar-tab-radius"), cornered("r-2"), entry({ look: { ...entry().look, radius: "r-2" } })]) assert.doesNotThrow(() => read(part));
+  refused(cornered("u-2"), /the look radius u-2 is no step r- of the scale/);
+  refused(cornered("nope"), /look radius names nope, which is no chrome metric/);
+  refused(text({ color: "fg", radius: "r-2" }), /a box needs fill, padding and radius/);
+  refused({ ...cornered("r-2"), states: [{ state: "hover", look: { radius: "r-1" } }] }, /the state hover has the unknown field radius/);
+  refused(modified([{ modifier: "sm", look: { radius: "r-1" } }], [SMALL]), /the modifier sm draws only/);
+});
+
+test("the page draws the radius of a button part", () => {
+  assert.ok(css(cornered("bar-tab-radius")).split("\n")[0].includes(";border-radius:var(--bar-tab-radius);"), css(cornered("bar-tab-radius")));
+  assert.ok(css(cornered("r-2")).split("\n")[0].includes(";border-radius:var(--r-2);"), css(cornered("r-2")));
+});
+
+test("mygo draws the radius of a button part on the pressed element and on its focus", () => {
+  const drawn = go(cornered("bar-tab-radius"));
+  assert.ok(drawn.includes(".Radius(s.metrics.barTabRadius)"), drawn);
+  assert.ok(drawn.includes("s.partFocus(button, button.FocusVisible(), s.metrics.barTabRadius)"), drawn);
+  const framed = go(cornered("bar-tab-radius", { frame: true }));
+  assert.ok(framed.includes(".Radius(s.frameLength(s.metrics.barTabRadius))"), framed);
+  assert.ok(go(cornered("r-2")).includes('.Radius(s.step("r-2"))'), go(cornered("r-2")));
+});
+
+test("gpuikit draws the radius of a button part", () => {
+  assert.ok(squeezed(rust(cornered("bar-tab-radius"))).includes('.rounded(declarations().length("bar-tab-radius"))'), rust(cornered("bar-tab-radius")));
+  assert.ok(squeezed(rust(cornered("bar-tab-radius", { frame: true }))).includes('.rounded(self.look.length("bar-tab-radius"))'), rust(cornered("bar-tab-radius", { frame: true })));
+  assert.ok(squeezed(rust(cornered("r-2"))).includes('.rounded(self.look.step("r-2"))'), rust(cornered("r-2")));
+});
