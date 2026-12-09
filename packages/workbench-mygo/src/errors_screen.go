@@ -570,6 +570,10 @@ func (e *ShownErrors) removeToastOrigin(origin errorOrigin) {
 			continue
 		}
 		delete(toast.origins, origin)
+		// The count is the number of occurrences that merged into the notice, so a withdrawn occurrence leaves it.
+		if toast.count > 0 {
+			toast.count--
+		}
 		if len(toast.origins) == 0 && !toast.closed {
 			// The withdrawn error closes its toast and its status line; its entry stays, read, until it is cleared (docs/spec/notifications.md#notices).
 			toast.closed, toast.read = true, true
