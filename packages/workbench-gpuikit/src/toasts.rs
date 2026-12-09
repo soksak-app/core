@@ -80,14 +80,14 @@ impl Model {
     /// each toast that no longer shows, and starts a deadline again when its span changed.
     pub fn sync_toast_deadlines(&mut self, now: Instant) {
         // default: a toast whose kind has no span waits for the person and holds no deadline.
-        let spans: Vec<(String, u64)> = self
-            .toasts()
-            .into_iter()
-            .filter_map(|toast| {
-                let span = self.toast_span(&toast.kind)?;
-                Some((toast.id, span.max(0) as u64))
-            })
-            .collect();
+        let mut spans: Vec<(String, u64)> = Vec::new();
+        for toast in self.toasts() {
+            match self.toast_span(&toast.kind) {
+                Ok(Some(span)) => spans.push((toast.id, span.max(0) as u64)),
+                Ok(None) => {}
+                Err(error) => self.fail("toasts", error),
+            }
+        }
         let deadlines = &mut self.toast_deadlines;
         deadlines.timers.retain(|id, deadline| {
             spans
@@ -281,21 +281,20 @@ impl Model {
     /// toast_span returns the milliseconds that a toast of kind shows, or None while it waits for the person: a `success` or `info`
     /// toast shows [TOAST_MS], and a `warning` or `error` toast the delay of 오류·경고 자동 닫힘 while that setting is on
     /// ([places](../../../docs/spec/notifications.md#places)).
-    pub fn toast_span(&self, kind: &str) -> Option<i64> {
+    pub fn toast_span(&self, kind: &str) -> Result<Option<i64>, String> {
         match kind {
-            "success" | "info" => Some(TOAST_MS),
+            "success" | "info" => Ok(Some(TOAST_MS)),
             "warning" | "error"
                 if self.applied("autoDismissProblemToasts").0.as_bool() == Some(true) =>
             {
-                // default: the declaration of the setting holds its number of seconds, so no other value is applied.
                 let seconds = self
                     .applied("problemToastDismissSeconds")
                     .0
                     .as_f64()
-                    .unwrap_or_default();
-                Some((seconds * 1000.0) as i64)
+                    .ok_or_else(|| "setting problemToastDismissSeconds is not a number".to_string())?;
+                Ok(Some((seconds * 1000.0) as i64))
             }
-            _ => None,
+            _ => Ok(None),
         }
     }
 
@@ -360,7 +359,8 @@ impl Model {
     /// toast_remaining returns the milliseconds left before the toast of the notice id of kind closes, or None while it waits for
     /// the person; `core.toasts` reports it, so each expiry is a change of that status.
     pub fn toast_remaining(&self, id: &str, kind: &str) -> Option<i64> {
-        let span = self.toast_span(kind)?;
+        // silent: a span that does not read is reported by sync_toast_deadlines, which runs over the same toasts.
+        let span = self.toast_span(kind).ok()??;
         Some((span - self.elapsed(id)).max(0))
     }
 
