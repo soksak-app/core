@@ -10543,7 +10543,6 @@ impl Shell {
                 shell.tell_following(cx);
                 shell.tell_diagnostics(cx);
                 shell.follow_plugins(cx);
-                eprintln!("DBG read_in_order {command} changed={changed}");
                 if changed {
                     cx.notify();
                 }

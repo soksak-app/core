@@ -151,10 +151,7 @@ fn a_snapshot_that_changes_nothing_notifies_no_view() {
     let notified = Rc::new(Cell::new(0));
     let _observed = cx.update(|_, cx| {
         let notified = notified.clone();
-        cx.observe(&shell, move |_, _| {
-            eprintln!("DBG observed {}", std::backtrace::Backtrace::force_capture());
-            notified.set(notified.get() + 1)
-        })
+        cx.observe(&shell, move |_, _| notified.set(notified.get() + 1))
     });
     changed(&shell, cx);
     assert_eq!(notified.get(), 0, "the same snapshot notifies no view");

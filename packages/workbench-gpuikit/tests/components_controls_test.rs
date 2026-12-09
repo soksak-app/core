@@ -252,8 +252,6 @@ fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppConte
             .bounds()
     });
     let width = f32::from(label.size.width) + 2. * (f32::from(d.length("u-6")) + frame);
-    eprintln!("DBG label={:?} u6len={:?} u6step={:?} frame={} size={:?} bounds={:?}", label.size.width, d.length("u-6"), look().unframed().step("u-6"), frame, look().size, buttons.iter().map(size_of).collect::<Vec<_>>());
-    eprintln!("DBG origins button={:?} label={:?}", buttons.iter().map(|b| b.bounds).collect::<Vec<_>>(), label.origin);
     for button in &buttons {
         let (w, h) = size_of(button);
         assert!(
