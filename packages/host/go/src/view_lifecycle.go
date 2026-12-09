@@ -31,11 +31,12 @@ type viewSpec struct {
 }
 
 // viewStopReason is the reason of the view of surface that stopped its restarts: the log line and the view-stopped event carry it. The
-// window is written in whole seconds, as the Tauri host writes it. The view of a dialog surface, whose id starts with dialog/, is created
-// again when its dialog is opened again and any other view when its tab or its section is shown again (docs/spec/plugins.md#dialogs).
-func viewStopReason(surface string) string {
+// window is written in whole seconds, as the Tauri host writes it. The view of a dialog surface, dialog true for a view whose held start
+// value dialog is not null, is created again when its dialog is opened again and any other view when its tab or its section is shown
+// again (docs/spec/plugins.md#dialogs).
+func viewStopReason(surface string, dialog bool) string {
 	again := "its tab is reopened"
-	if IsDialogSurface(surface) {
+	if dialog {
 		again = "its dialog is opened again"
 	}
 	// A service has no tab to reopen; core.service.reload restarts it (docs/spec/plugins.md#services).

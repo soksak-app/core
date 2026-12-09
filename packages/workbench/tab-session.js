@@ -3,12 +3,20 @@
 // navigation commit of a region, at most once per second per tab, at unload and at quit, through the workspace kind
 // tabSessionPut; each tab has its own file, so a write rewrites no other tab.
 
-import { isDialogSurface } from "./exposure.js";
 import { emitEvent } from "./page-log.js";
 
-// A dialog surface ends with its close and no layout reopens it, so the regions of a dialog keep no session, and the host refuses a session
-// file of a dialog id (docs/spec/projects.md#persistence).
-const keepsSession = (tab) => !isDialogSurface(tab);
+// The kinds of the surfaces whose regions keep no session: a dialog surface, a modal included, ends with its close and no layout reopens
+// it (docs/spec/projects.md#persistence).
+const SESSIONLESS_KINDS = new Set(["dialog", "modal"]);
+
+/**
+ * Whether the regions of tab keep a session, by the kind of the surface that the window holds, never by the form of its id
+ * (docs/spec/exposure.md#surface-ids). surfaceKind(surface) answers that kind, or null for a surface that the window does not hold.
+ */
+function sessionKeeper(surfaceKind) {
+  if (typeof surfaceKind !== "function") throw new TypeError("the tab sessions need surfaceKind(surface)");
+  return (tab) => !SESSIONLESS_KINDS.has(surfaceKind(tab));
+}
 
 const COALESCE_MS = 1000;
 /** What asks for a read of the sessions of a tab: a navigation commit, the save of a window, or the unload of a tab. */
@@ -30,9 +38,11 @@ export function decodedBytes(text) {
  *   {type: "write", tab, regions}               store the regions of tab; null removes its file;
  *   {type: "event", level, event, fields}       an event of the page log.
  * `deadline()` is the earliest instant at which a navigation read is due, or null; the shell runs `due` at that instant, because
- * elapsed time has no event source.
+ * elapsed time has no event source. surfaceKind(surface) is the kind of a surface that the window holds, or null for one that it does
+ * not hold; a dialog surface keeps no session.
  */
-export function tabSessionCore() {
+export function tabSessionCore({ surfaceKind }) {
+  const keepsSession = sessionKeeper(surfaceKind);
   // tab -> the instant of its pending navigation read
   const pending = new Map();
   // tab id -> region name -> the history of the last document state of the region, as JSON
@@ -115,10 +125,11 @@ export function tabSessionCore() {
  * Creates the tab sessions over store, which has tabSession(tab), tabSessionPut(tab, regions) and tabSessions();
  * interaction(tab) resolves the interactionState of each region of the tab, or undefined; tabs() lists the tabs that
  * have attached regions; failed(source, error) reports a failed write of source through the error display, and stored(source) withdraws
- * that error after a write of source succeeds.
+ * that error after a write of source succeeds; surfaceKind(surface) is the kind of a surface that the window holds, or null.
  */
-export function createTabSessions({ store, interaction, tabs, failed, stored }) {
-  const core = tabSessionCore();
+export function createTabSessions({ store, interaction, tabs, failed, stored, surfaceKind }) {
+  const core = tabSessionCore({ surfaceKind });
+  const keepsSession = sessionKeeper(surfaceKind);
   let timer = null;
   let writing = Promise.resolve();
   // The reads and writes that are running; idle waits for them.

@@ -141,7 +141,7 @@ func (s *Shell) connectTabs(ports TabPorts) {
 		After:        tabs.after,
 	})
 	tabs.sessions = NewTabSessions(TabSessionPorts{Store: HostTabStore{s.calls}, Interaction: ports.Surfaces.Interaction, Tabs: ports.Surfaces.AttachedTabs,
-		Failed: s.writeFailed, Stored: s.writeStored, Emit: ports.Emit, After: tabs.after})
+		Failed: s.writeFailed, Stored: s.writeStored, Emit: ports.Emit, After: tabs.after, Kind: s.surfaceKind})
 	tabs.background = NewBackgroundSessions(BackgroundPorts{
 		Ready:  func() bool { return tabs.shown },
 		Failed: func() bool { return tabs.failed },

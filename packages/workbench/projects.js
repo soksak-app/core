@@ -15,6 +15,7 @@ import { errorToasts, hideError } from "./shown-errors.js";
 import { createTabSessions } from "./tab-session.js";
 import { documentRegions } from "./document-regions.js";
 import { sectionSurfacePlugin } from "./registry.js";
+import { registry } from "./exposure.js";
 import { spaceSectionSurfaces, storedSurfaceKept } from "./section-surfaces.js";
 import { layoutTabs, stateCards } from "./layout-tree.js";
 
@@ -417,8 +418,9 @@ async function initialiseWindow(storage, unloadOf, startRead) {
   });
   // The first read is the one that connectSettings took, so the start reads the store once (docs/spec/native-host.md#page-start).
   await refresh(startRead === undefined ? undefined : () => startRead.then((snapshot) => structuredClone(snapshot)));
+  // The window holds the kind of each surface, so a dialog surface keeps no session whatever its id (docs/spec/projects.md#persistence).
   tabSessions = createTabSessions({ store, failed: writeFailed, stored: writeStored, interaction: (tab) => documentRegions.interaction(tab),
-    tabs: () => documentRegions.tabs() });
+    tabs: () => documentRegions.tabs(), surfaceKind: (surface) => registry.surfaceKind(surface) });
   documentRegions.useSessions((tab) => tabSessions.read(tab));
   try {
     tabStates = await openTabStates({ store, failed: writeFailed, stored: writeStored, unloadOf });

@@ -6,8 +6,6 @@ import (
 	"maps"
 	"slices"
 	"strings"
-
-	host "github.com/soksak-app/core/packages/host/go/src"
 )
 
 const (
@@ -388,6 +386,9 @@ type TabSessionPorts struct {
 	Stored func(source string)
 	Emit   func(level, name string, fields map[string]any)
 	After  func(milliseconds int64, run func()) (cancel func())
+	// Kind returns the kind of a surface from what the window holds of it, as SurfaceLinks.Kind answers it, and an empty string for a
+	// surface that the window does not hold (docs/spec/exposure.md#surface-ids).
+	Kind func(surface string) string
 }
 
 // TabSessions is the tab sessions tab-sessions/<tab>.json (docs/spec/projects.md#persistence, docs/spec/plugins.md#memory-saver): the
@@ -471,13 +472,14 @@ func (s *TabSessions) reported(tab, cause string, answer func()) {
 	})
 }
 
-// keepsSession reports whether the regions of tab keep a session. A dialog surface ends with its close and no layout reopens it, so its
-// regions keep none, and the host refuses a session file of its id (docs/spec/projects.md#persistence).
-func keepsSession(tab string) bool { return !host.IsDialogSurface(tab) }
+// keepsSession reports whether the regions of tab keep a session. A dialog surface, a modal included, ends with its close and no layout
+// reopens it, so its regions keep none; the kind of the surface that the window holds decides it, never the form of its id
+// (docs/spec/projects.md#persistence).
+func (s *TabSessions) keepsSession(tab string) bool { return s.ports.Kind(tab) != "dialog" }
 
 // Read answers with the stored interactionState of each region of tab, or nil for a tab without a file and for a dialog surface.
 func (s *TabSessions) Read(tab string, answer func(sessions map[string]string, err error)) {
-	if !keepsSession(tab) {
+	if !s.keepsSession(tab) {
 		answer(nil, nil)
 		return
 	}
@@ -504,7 +506,7 @@ func (s *TabSessions) Read(tab string, answer func(sessions map[string]string, e
 // Navigated takes the history of a document state of the region name of tab. A changed index or address list is a navigation commit,
 // and the session of the tab is written at most once per second. A changed title alone is no navigation.
 func (s *TabSessions) Navigated(tab, name string, history TabHistory) {
-	if !keepsSession(tab) || s.removed[tab] {
+	if !s.keepsSession(tab) || s.removed[tab] {
 		return
 	}
 	urls := make([]string, len(history.Entries))
@@ -577,7 +579,7 @@ func (s *TabSessions) Reconcile(kept func(tab string) bool, answer func(err erro
 
 // Flush writes the session of every tab with attached regions now. The window calls it at quit, before the regions close.
 func (s *TabSessions) Flush(answer func()) {
-	tabs := slices.DeleteFunc(slices.Clone(s.ports.Tabs()), func(tab string) bool { return !keepsSession(tab) })
+	tabs := slices.DeleteFunc(slices.Clone(s.ports.Tabs()), func(tab string) bool { return !s.keepsSession(tab) })
 	left := len(tabs)
 	if left == 0 {
 		answer()

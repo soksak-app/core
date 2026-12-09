@@ -187,6 +187,14 @@ pub struct ViewStart {
     pub(crate) icon: Option<Value>,
 }
 
+impl ViewStart {
+    /// Whether the start values are those of a dialog surface: a dialog other than null, which a dialog and a modal carry as
+    /// `{name, opener}` (docs/spec/plugins.md#dialogs).
+    pub fn is_dialog(&self) -> bool {
+        self.dialog.as_ref().is_some_and(|dialog| !dialog.is_null())
+    }
+}
+
 /// The wire start values of a view. `declarations` is an index into the request-local table and has no default, so a
 /// missing, null, non-integer, negative or nested legacy value is refused before sync can mutate surfaces.
 #[derive(Clone, Debug)]
@@ -2287,7 +2295,11 @@ fn apply_layout(
             |change: &TitlebarChange| {
                 let placements = apply_surfaces(turn, request, &mut opened, &mut removed)?;
                 // A dialog surface that the placement shows or hides changes the blur of the window.
-                let dialog = turn.context.overlay.placed_dialog(&placements);
+                let lifecycle = turn.context.documents.lifecycle();
+                let dialog = turn
+                    .context
+                    .overlay
+                    .placed_dialog(&placements, |surface| lifecycle.is_dialog(surface));
                 if dialog.changed {
                     log_failure(
                         "dialog background",

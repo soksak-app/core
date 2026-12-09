@@ -637,6 +637,8 @@ export function createRegistry({ call = null, report = null } = {}) {
     configure(values) {
       options = { ...options, ...values };
     },
+    /** The kind of a surface from what the window holds of it, as the configured surfaceKind answers it (docs/spec/exposure.md#surface-ids). */
+    surfaceKind: (surface) => options.surfaceKind(surface),
 
     /** Calls listener after an exposure entry registration changes, and returns its unsubscribe function. */
     onRegistrationChange(listener) {

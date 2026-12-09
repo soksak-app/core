@@ -100,6 +100,13 @@ type ViewStart struct {
 	Icon json.RawMessage `json:"icon,omitempty"`
 }
 
+// IsDialog tells whether the start values are those of a dialog surface: a dialog other than JSON null, which a dialog and a modal carry
+// as {name, opener} (docs/spec/plugins.md#dialogs).
+func (start ViewStart) IsDialog() bool {
+	dialog := strings.TrimSpace(string(start.Dialog))
+	return dialog != "" && dialog != "null"
+}
+
 // viewStartOf returns the start values that the view of surface uses: those of the request or, when the request carries none, those that the host holds (docs/spec/native-surfaces.md#view-surfaces). It runs on the UI thread, as the record does.
 func (s *Surfaces) viewStartOf(surface Surface) (ViewStart, error) {
 	if surface.Start != nil {

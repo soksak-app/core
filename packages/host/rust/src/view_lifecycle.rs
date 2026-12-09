@@ -81,6 +81,15 @@ impl ViewLifecycle {
         spec
     }
 
+    /// Whether the view of surface is a dialog surface: its held start value `dialog` is not null (docs/spec/plugins.md#dialogs).
+    /// A surface without a record is none.
+    pub fn is_dialog(&self, surface: &str) -> bool {
+        self.lock()
+            .specs
+            .get(surface)
+            .is_some_and(|spec| spec.start.is_dialog())
+    }
+
     /// Returns the record of surface, or None when it has none.
     pub fn spec(&self, surface: &str) -> Option<ViewSpec> {
         self.lock().specs.get(surface).cloned()
@@ -207,11 +216,11 @@ pub fn view_reloaded_event(surface: &str, plugin: &str, url: Option<&str>) -> se
 }
 
 /// The reason of the view of surface that stopped its restarts. The log line and the view-stopped event carry it. The view of a dialog
-/// surface, whose id starts with dialog/, is created again when its dialog is opened again, and any other view when its tab or its
-/// section is shown again (docs/spec/plugins.md#dialogs).
-pub fn view_stop_reason(surface: &str) -> String {
+/// surface, dialog true for a view whose held start value `dialog` is not null, is created again when its dialog is opened again, and
+/// any other view when its tab or its section is shown again (docs/spec/plugins.md#dialogs).
+pub fn view_stop_reason(surface: &str, dialog: bool) -> String {
     // A service has no tab to reopen; core.service.reload restarts it (docs/spec/plugins.md#services).
-    let again = if crate::modals::is_dialog_surface(surface) {
+    let again = if dialog {
         "its dialog is opened again"
     } else if surface.starts_with("service/") {
         "core.service.reload runs"
@@ -226,8 +235,8 @@ pub fn view_stop_reason(surface: &str) -> String {
 
 /// The payload of the view-stopped event of the view of surface, which has the plugin id and the reason. The main page answers it by
 /// showing the reason on the card of the surface (docs/spec/native-surfaces.md#view-surfaces).
-pub fn view_stopped_event(surface: &str, plugin: &str) -> serde_json::Value {
-    serde_json::json!({"surface": surface, "plugin": plugin, "reason": view_stop_reason(surface)})
+pub fn view_stopped_event(surface: &str, plugin: &str, dialog: bool) -> serde_json::Value {
+    serde_json::json!({"surface": surface, "plugin": plugin, "reason": view_stop_reason(surface, dialog)})
 }
 
 /// The payload of the view-stopped event of the view of surface when its page failed with reason (a view.error message). The main page

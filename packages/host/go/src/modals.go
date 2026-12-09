@@ -10,7 +10,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
-	"strings"
 )
 
 // OverlayRequest holds the values needed to render a [data-native-modal] element in another view.
@@ -73,10 +72,13 @@ type modal struct {
 	view *nativeWebview
 }
 
-// IsDialogSurface tells whether surface is the id of a dialog surface, dialog/<window>/<plugin>/<name> (docs/spec/plugins.md#dialogs): the
-// host marks its surface host, so the native container keeps it above every other surface host, and derives the dialog of the
-// window from its placement.
-func IsDialogSurface(surface string) bool { return strings.HasPrefix(surface, "dialog/") }
+// heldDialog tells whether surface is a dialog surface (docs/spec/plugins.md#dialogs): a view whose start value dialog, which the sync of
+// the surfaces carries and the host holds, is not null. The id is opaque, so its form decides nothing (docs/spec/exposure.md#surface-ids).
+// The host derives the dialog of the window from the placement of that surface. Call it on the UI thread, as the record is.
+func (s *Surfaces) heldDialog(surface string) bool {
+	spec := s.viewRecords().specs[surface]
+	return spec != nil && spec.start.IsDialog()
+}
 
 // OverlayPick publishes the key and value that the modal page changed. The main page decides the meaning.
 func (s *Surfaces) OverlayPick(id string, instance uint64, key string, value string) error {
@@ -555,13 +557,14 @@ func (s *Surfaces) rendered(id string) {
 	s.windowChanged()
 }
 
-// placedDialog records the dialog surface that the placement shows, whose id starts with dialog/, and applies the blur when it changes.
+// placedDialog records the dialog surface that the placement shows, a view whose held start value dialog is not null (heldDialog), and
+// applies the blur when it changes.
 // The dialog state of the host derives it from the placed surfaces, because the workbench reports no other state of a dialog surface
 // (docs/spec/plugins.md#dialogs). Call it on the UI thread.
 func (s *Surfaces) placedDialog(placed []Placement) {
 	dialog := ""
 	for _, placement := range placed {
-		if placement.Visible && IsDialogSurface(placement.ID) {
+		if placement.Visible && s.heldDialog(placement.ID) {
 			dialog = placement.ID
 		}
 	}

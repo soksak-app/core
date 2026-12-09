@@ -2111,7 +2111,7 @@ func (s *Surfaces) endViewWith(surface string, handle unsafe.Pointer, generation
 		return spec, true
 	}
 	if !lifecycle.fail(surface, now) {
-		reason := viewStopReason(surface)
+		reason := viewStopReason(surface, spec != nil && spec.start.IsDialog())
 		LogError("view channel", fmt.Errorf("%s: %s", surface, reason))
 		if spec == nil {
 			LogError("view channel", fmt.Errorf("%s: the view record is missing, so the view-stopped event is not sent", surface))

@@ -18,13 +18,6 @@ use crate::windows::{
     NativeFailure, emit_window, open_owner, root_view, window_data, with_native_owner,
 };
 
-/// Tells whether surface is the id of a dialog surface, `dialog/<window>/<plugin>/<name>` (docs/spec/plugins.md#dialogs): the host marks its
-/// surface host, so the native container keeps it above every other surface host, and derives the dialog of the window from its
-/// placement.
-pub fn is_dialog_surface(surface: &str) -> bool {
-    surface.starts_with("dialog/")
-}
-
 /// The values that are needed to show a [data-native-modal] element in the main DOM.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -217,7 +210,7 @@ impl Overlay {
             .map(|modal| (modal.id.clone(), modal.content.mode.clone(), modal.visible))
     }
 
-    /// The dialog surface that the last placement shows, whose id starts with `dialog/`, or `None`.
+    /// The dialog surface that the last placement shows, a view whose held start value `dialog` is not null, or `None`.
     pub fn dialog_surface(&self) -> Option<String> {
         self.dialog_surface
             .lock()
@@ -261,11 +254,16 @@ impl Overlay {
 
     /// Records the dialog surface that the placement shows and returns whether it changed. The dialog state of the host
     /// derives it from the placed surfaces, because the workbench reports no other state of a dialog surface
-    /// (docs/spec/plugins.md#dialogs).
-    pub fn placed_dialog(&self, placed: &[crate::surfaces::Placement]) -> DialogPlacement {
+    /// (docs/spec/plugins.md#dialogs). is_dialog tells whether a surface is a dialog surface by the start value `dialog` of its
+    /// view that the host holds (ViewLifecycle::is_dialog), never by the form of its id (docs/spec/exposure.md#surface-ids).
+    pub fn placed_dialog(
+        &self,
+        placed: &[crate::surfaces::Placement],
+        is_dialog: impl Fn(&str) -> bool,
+    ) -> DialogPlacement {
         let shown = placed
             .iter()
-            .rfind(|placement| placement.visible && is_dialog_surface(&placement.id))
+            .rfind(|placement| placement.visible && is_dialog(&placement.id))
             .map(|placement| placement.id.clone());
         let mut held = self
             .dialog_surface
