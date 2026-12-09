@@ -69,8 +69,8 @@ func isShown(window uintptr) bool {
 	return style&wsVisibleStyle != 0
 }
 
-// regionOf returns the kind of the window region of window and its bounding box in the pixels of the window.
-func regionOf(t *testing.T, window uintptr) (int, rect) {
+// windowRegionOf returns the kind of the window region of window and its bounding box in the pixels of the window.
+func windowRegionOf(t *testing.T, window uintptr) (int, rect) {
 	t.Helper()
 	region, _, err := procCreateRectRgn.Call(0, 0, 0, 0)
 	if region == 0 {
@@ -86,7 +86,7 @@ func regionOf(t *testing.T, window uintptr) (int, rect) {
 // requireRegion fails the test when the window region of host is not of kind with the bounding box want.
 func requireRegion(t *testing.T, host uintptr, step string, kind int, want rect) {
 	t.Helper()
-	got, box := regionOf(t, host)
+	got, box := windowRegionOf(t, host)
 	if got != kind || (kind != nullRegion && box != want) {
 		t.Fatalf("%s: the region of the host is of kind %d with the box %+v, want the kind %d with the box %+v", step, got, box, kind, want)
 	}
@@ -311,7 +311,7 @@ func TestALayerHostHasRoundedCornersAndAShadowHostBelowIt(t *testing.T) {
 	if !isShown(shadow) {
 		t.Fatal("the shadow host does not show with its host")
 	}
-	if kind, _ := regionOf(t, host); kind != complexRegion {
+	if kind, _ := windowRegionOf(t, host); kind != complexRegion {
 		t.Fatalf("the region of the host of layer 20 is of kind %d, want the rounded rectangle of kind %d", kind, complexRegion)
 	}
 	implementation{}.SetSurfaceHiddenHandle(windowPointer(host), true)

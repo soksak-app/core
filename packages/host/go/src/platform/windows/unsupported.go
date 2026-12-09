@@ -170,10 +170,6 @@ func (implementation) AddDocumentScript(unsafe.Pointer, string) error {
 	return unsupported("view channel")
 }
 
-func (implementation) QueryDocument(unsafe.Pointer, func(string)) {
-	unreachable("document query")
-}
-
 func (implementation) BoxDocument(unsafe.Pointer, string, string, func(string)) {
 	unreachable("document boxes")
 }

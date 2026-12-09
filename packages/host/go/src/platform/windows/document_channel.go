@@ -23,8 +23,35 @@ const documentWorld = "soksak-document"
 // documentBinding is the binding of the script world, which Runtime.bindingCalled delivers.
 const documentBinding = "soksakDocument"
 
-// documentScript is the script of a region, in every frame document at its creation. Each frame posts its form flag and the press of
-// the primary button; the main frame posts its scroll position, the link under the pointer, the messages of its streams and, in a plugin
+// captureScript is the capture script of the page world, in every frame document at its creation before the scripts of the page:
+// WebView2 exposes no capture state, so it keeps the live camera and microphone tracks that getUserMedia gave the page and dispatches
+// soksak-capture-on on the window when the first one starts and soksak-capture-off when the last one ends, which the script of the world
+// hears.
+const captureScript = `(() => {
+const devices = globalThis.MediaDevices?.prototype;
+const tracks = globalThis.MediaStreamTrack?.prototype;
+if (!devices?.getUserMedia || !tracks) return;
+const live = new Set();
+const report = () => dispatchEvent(new Event(live.size ? 'soksak-capture-on' : 'soksak-capture-off'));
+const drop = (track) => { if (live.delete(track) && live.size === 0) report(); };
+const add = (track) => {
+  if (track.readyState !== 'live' || live.has(track)) return;
+  live.add(track);
+  track.addEventListener('ended', () => drop(track), { once: true });
+  if (live.size === 1) report();
+};
+const ask = devices.getUserMedia;
+devices.getUserMedia = function getUserMedia(...values) {
+  return ask.apply(this, values).then((stream) => { for (const track of stream.getTracks()) add(track); return stream; });
+};
+const stop = tracks.stop;
+tracks.stop = function () { stop.call(this); drop(this); };
+const clone = tracks.clone;
+tracks.clone = function () { const copy = clone.call(this); if (live.has(this)) add(copy); return copy; };
+})();`
+
+// documentScript is the script of a region, in every frame document at its creation. Each frame posts its form flag, its capture flag
+// and the press of the primary button; the main frame posts its scroll position, the link under the pointer, the messages of its streams and, in a plugin
 // document, its messages. The binding is read at each post, so the script does not depend on the order in which the world receives it.
 const documentScript = `(() => {
 const post = (value) => { const send = globalThis.soksakDocument; if (typeof send === 'function') send(JSON.stringify(value)); };
@@ -43,6 +70,11 @@ addEventListener('pagehide', clear);
 addEventListener('pointerdown', (event) => {
   if (event.isTrusted && event.isPrimary && event.button === 0) post({ kind: 'click' });
 }, true);
+let captured = false;
+const capture = (on) => { if (captured === on) return; captured = on; post({ kind: 'capture', frame, capture: on }); };
+addEventListener('soksak-capture-on', (event) => { if (event.target === window) capture(true); });
+addEventListener('soksak-capture-off', (event) => { if (event.target === window) capture(false); });
+addEventListener('pagehide', () => capture(false));
 if (window !== window.top) return;
 const scroll = () => post({ kind: 'scroll', x: window.scrollX, y: window.scrollY });
 addEventListener('scroll', scroll, { capture: true, passive: true });
@@ -179,15 +211,18 @@ type channelEffect struct {
 // documentChannel is the state of the channel of a region, the fields of the page channel of Linux: whether the script of the document
 // is ready, whether each stream is on, whether the element tree changed since the last snapshot, the last snapshot seq that was sent and
 // the one that waits for its acknowledgement (0 for none), whether a snapshot is being taken and whether a new document replaced the one
-// that it is taken of, and the frames whose form is edited.
+// that it is taken of, the frames whose form is edited and the frames that capture the camera or the microphone.
 type documentChannel struct {
 	ready, elements, requests, dirty, taking, replaced bool
 	lastSeq, unacknowledged                            uint64
-	forms                                              map[string]bool
+	forms, captures                                    map[string]bool
 }
 
 // edited is whether a frame of the document has an edited form.
 func (c *documentChannel) edited() bool { return len(c.forms) > 0 }
+
+// captured is whether a frame of the document captures the camera or the microphone.
+func (c *documentChannel) captured() bool { return len(c.captures) > 0 }
 
 // channelPost is a post of the script.
 type channelPost struct {
@@ -202,6 +237,7 @@ type channelPost struct {
 	Y        *float64 `json:"y"`
 	Frame    *string  `json:"frame"`
 	Edited   *bool    `json:"edited"`
+	Capture  *bool    `json:"capture"`
 }
 
 // received returns the effects of the JSON text that the script posted through the binding; the error names a post that is not one of
@@ -246,6 +282,19 @@ func (c *documentChannel) received(payload string) ([]channelEffect, error) {
 			c.forms[*post.Frame] = true
 		} else {
 			delete(c.forms, *post.Frame)
+		}
+		return nil, nil
+	case "capture":
+		if post.Frame == nil || post.Capture == nil {
+			return nil, errors.New("capture message without frame or flag")
+		}
+		if *post.Capture {
+			if c.captures == nil {
+				c.captures = map[string]bool{}
+			}
+			c.captures[*post.Frame] = true
+		} else {
+			delete(c.captures, *post.Frame)
 		}
 		return nil, nil
 	case "click":
@@ -308,6 +357,7 @@ func (c *documentChannel) snapshotTaken(seq uint64, text string, failure error) 
 // dropped, the script of the new document asks for its streams again when it is ready, and every form flag is cleared.
 func (c *documentChannel) committed() []channelEffect {
 	c.forms = nil
+	c.captures = nil
 	c.replaced = c.taking
 	c.ready = false
 	c.dirty = false
@@ -393,7 +443,7 @@ type protocolCall struct {
 }
 
 // worldCalls are the calls of the DevTools protocol that make the world of a session before its documents load: the runtime events, the
-// binding of the world, the script of the region in the world, and the attachment of the frames of other processes (only frames, so no
+// binding of the world, the script of the region in the world, the capture script in the world of the page, and the attachment of the frames of other processes (only frames, so no
 // worker waits), which wait until their session made the same world. A session of such a frame then runs
 // (Runtime.runIfWaitingForDebugger).
 func worldCalls(frameSession bool) []protocolCall {
@@ -406,6 +456,7 @@ func worldCalls(frameSession bool) []protocolCall {
 		{"Runtime.enable", "{}"},
 		{"Runtime.addBinding", encode(map[string]any{"name": documentBinding, "executionContextName": documentWorld})},
 		{"Page.addScriptToEvaluateOnNewDocument", encode(map[string]any{"source": documentScript, "worldName": documentWorld})},
+		{"Page.addScriptToEvaluateOnNewDocument", encode(map[string]any{"source": captureScript})},
 		{"Target.setAutoAttach", encode(map[string]any{"autoAttach": true, "waitForDebuggerOnStart": true, "flatten": true,
 			"filter": []any{map[string]any{"type": "iframe", "exclude": false}}})},
 	}
@@ -968,4 +1019,59 @@ func (implementation) PostDocument(document unsafe.Pointer, value string) bool {
 		return false
 	}
 	return posted
+}
+
+// The vtable slots of ICoreWebView2_8 (WebView2.h, verified with webview2-com-sys 0.39.1).
+const (
+	webview8GetIsMuted                = 83
+	webview8GetIsDocumentPlayingAudio = 87
+)
+
+var iidWebview8 = sys.GUID{Data1: 0xe9632730, Data2: 0x6e1e, Data3: 0x43ab, Data4: [8]byte{0xb7, 0xb8, 0x7b, 0x2c, 0x9e, 0x62, 0xe0, 0x94}}
+
+// queryReply is the reply of the query of the memory saver: whether the web view plays audible sound, whether a frame captures, and
+// whether a frame holds a form flag.
+func queryReply(media bool, channel *documentChannel) string {
+	return fmt.Sprintf(`{"media":%t,"capture":%t,"form":%t}`, media, channel.captured(), channel.edited())
+}
+
+// documentPlaying is whether core plays audible sound and is not muted (ICoreWebView2_8).
+func documentPlaying(core uintptr) (bool, error) {
+	core8, err := queryInterface(core, &iidWebview8, "ICoreWebView2_8")
+	if err != nil {
+		return false, err
+	}
+	defer comCall(core8, slotRelease)
+	audio, audioRead := comFlag(core8, webview8GetIsDocumentPlayingAudio)
+	muted, mutedRead := comFlag(core8, webview8GetIsMuted)
+	if !audioRead || !mutedRead {
+		return false, errors.New("document audio: the audio state could not be read")
+	}
+	return audio && !muted, nil
+}
+
+// QueryDocument answers the query of the memory saver of document with {media, capture, form}, or {error} for a closed region or a web
+// view that does not answer.
+func (implementation) QueryDocument(document unsafe.Pointer, reply func(value string)) {
+	region, err := regionOf(pointerWindow(document), "document query")
+	if err != nil {
+		reply(`{"error":"the document region is closed"}`)
+		return
+	}
+	core, err := documentCore(region)
+	media := false
+	if err == nil && core != 0 {
+		media, err = documentPlaying(core)
+		comCall(core, slotRelease)
+	}
+	if err != nil {
+		// default: a map of one string always marshals.
+		text, _ := json.Marshal(map[string]string{"error": err.Error()})
+		reply(string(text))
+		return
+	}
+	documentRegions.Lock()
+	text := queryReply(media, &region.channel)
+	documentRegions.Unlock()
+	reply(text)
 }
