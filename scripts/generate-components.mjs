@@ -2790,8 +2790,9 @@ function goRow(component) {
     if (look.border.style === "dashed") chain += ".BorderStyle(ui.BorderDashed)";
   }
   if (look.radius !== undefined) chain += `.Radius(${length(look.radius)})`;
-  // mygo names the list box RoleList, the one list role of its element tree, and its label is the text of the part label (F1987-6.61).
-  if (!bare) chain += component.role === "listbox" ? `.Role(ui.RoleList).Label(${component.parts.label})` : `.Role(ui.RoleGroup).Label(${component.element})`;
+  // mygo names the list box RoleListBox, which its element tree reads as given, and its label is the text of the part label
+  // (F1987-6.61, F1987-6.65).
+  if (!bare) chain += component.role === "listbox" ? `.Role(ui.RoleListBox).Label(${component.parts.label})` : `.Role(ui.RoleGroup).Label(${component.element})`;
   // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
   const focused = look.focusWithin === true;
   // A state of a flag draws its background and its line of bw on the row while its flag is set.

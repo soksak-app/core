@@ -72,7 +72,7 @@ func (s *Shell) drawHomeButtons(c *ui.Context) {
 // stand in for the rows as the element name, which is also its label: a row of the size width by height whose top line has the width
 // undefined, and rows draws its items.
 func (s *Shell) homeList(c *ui.Context, name, label string, rows func()) {
-	ui.Column(s.binder.Name(c, name, "")).Clip().Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(s.metrics.homeListR).Role(ui.RoleList).Label(label).Children(rows)
+	ui.Column(s.binder.Name(c, name, "")).Clip().Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(s.metrics.homeListR).Role(ui.RoleListBox).Label(label).Children(rows)
 }
 
 // generated:end homeList
