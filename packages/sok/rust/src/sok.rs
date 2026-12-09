@@ -52,6 +52,7 @@ pub mod service_hold;
 mod session;
 pub mod setup;
 pub mod skill;
+pub mod ui_protocol;
 mod user_path;
 pub mod version;
 pub use agent_window::CONFIG_DIR_VARIABLE;
