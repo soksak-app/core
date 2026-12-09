@@ -4785,7 +4785,7 @@ impl Shell {
         let request = project_data::request(&call.command, &call.plugin, &call.params)?;
         let project = self.start_project(&call.command, &call.surface)?;
         let (key, value, answer) = match request {
-            DataRequest::Get { key, plugin } => {
+            DataRequest::Get { key, plugin, entry } => {
                 let owner = match plugin {
                     Some(named) => {
                         self.model
@@ -4794,11 +4794,20 @@ impl Shell {
                     }
                     None => call.plugin.clone(),
                 };
+                if entry {
+                    return self
+                        .model
+                        .data_entry(&call.command, &project, &owner, &key)
+                        .map(Some);
+                }
                 return self
                     .model
                     .data_value(&call.command, &project, &owner, &key)
                     .map(Some);
             }
+            // Red: the migration of an older stored format stores nothing yet
+            // ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)).
+            DataRequest::Migrate { .. } => return Ok(Some(json!(false))),
             DataRequest::Set { key, value } => (key, value, Value::Null),
             DataRequest::Replace { key, base, value } => {
                 let stands = self

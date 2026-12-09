@@ -120,7 +120,10 @@ pub fn route(command: &str) -> Route {
         "tab.error" => Route::TabError,
         "tab.directory" => Route::TabDirectory,
         "runtime.command.register" => Route::CommandRegister,
-        "runtime.data.get" | "runtime.data.set" | "runtime.data.replace" => Route::Data,
+        "runtime.data.get"
+        | "runtime.data.set"
+        | "runtime.data.replace"
+        | "runtime.data.migrate" => Route::Data,
         "runtime.data.on" => Route::DataOn,
         "runtime.status.watch" => Route::StatusWatch,
         "runtime.status.unwatch" => Route::StatusUnwatch,

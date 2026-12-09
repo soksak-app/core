@@ -84,9 +84,12 @@ pub fn same(a: &Value, b: &Value) -> bool {
 /// project data of the plugin of the view.
 #[derive(Debug, PartialEq)]
 pub enum Request {
+    /// entry asks for the stored entry `{format, value}`, which passes an entry of a lower format to the plugin
+    /// ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)).
     Get {
         key: String,
         plugin: Option<String>,
+        entry: bool,
     },
     Set {
         key: String,
@@ -97,6 +100,27 @@ pub enum Request {
         base: Value,
         value: Value,
     },
+    /// Migrate stores the value of migration, which the plugin migrated from the stored entry that it read
+    /// ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)).
+    Migrate {
+        key: String,
+        migration: Migration,
+    },
+}
+
+/// Migration is the migration of a stored entry: the format from and the value base of the entry that the plugin read, and the value
+/// that it migrated ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Migration {
+    pub from: Value,
+    pub base: Value,
+    pub value: Value,
+}
+
+/// entry_option reads the member entry of the params of a read of a stored state or data key: true asks for the stored entry
+/// `{format, value}` ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)). Red: not read yet.
+pub fn entry_option(_command: &str, _params: &Value) -> Result<bool, String> {
+    Ok(false)
 }
 
 /// request reads params, the params of the view call command of a view of plugin, and refuses the forms that
@@ -129,12 +153,32 @@ pub fn request(command: &str, plugin: &str, params: &Value) -> Result<Request, S
         return Ok(Request::Get {
             key,
             plugin: Some(named.to_string()),
+            entry: entry_option(command, params)?,
         });
     }
     // default: a write without value writes null, which removes the key.
     let value = || params.get("value").cloned().unwrap_or(Value::Null);
     match command {
-        "runtime.data.get" => Ok(Request::Get { key, plugin: None }),
+        "runtime.data.get" => Ok(Request::Get {
+            key,
+            plugin: None,
+            entry: entry_option(command, params)?,
+        }),
+        "runtime.data.migrate" => {
+            let base = params
+                .get("base")
+                .cloned()
+                .ok_or_else(|| format!("view call {command} requires base"))?;
+            Ok(Request::Migrate {
+                key,
+                migration: Migration {
+                    // default: a migration without from names no format, which the window refuses.
+                    from: params.get("from").cloned().unwrap_or(Value::Null),
+                    base,
+                    value: value(),
+                },
+            })
+        }
         "runtime.data.set" => Ok(Request::Set {
             key,
             value: value(),
@@ -244,6 +288,33 @@ impl Model {
             ));
         }
         Ok(value.clone())
+    }
+
+    /// data_entry returns the stored entry `{format, value}` of key of the project data of plugin for project, of a format up to the
+    /// declared one, or null when the key stores none ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)).
+    /// Red: answers as data_value.
+    pub fn data_entry(
+        &self,
+        command: &str,
+        project: &str,
+        plugin: &str,
+        key: &str,
+    ) -> Result<Value, String> {
+        self.data_value(command, project, plugin, key)
+    }
+
+    /// data_migrate stores value, which the plugin migrated from the stored entry of the format from and the value base, as key of
+    /// the project data of plugin for project, only while the key still stores that entry, and returns the write, or None when the
+    /// key stores another entry ([older stored formats](../../../docs/spec/plugins.md#older-stored-formats)). Red: stores nothing.
+    pub fn data_migrate(
+        &mut self,
+        _command: &str,
+        _project: &str,
+        _plugin: &str,
+        _key: &str,
+        _migration: Migration,
+    ) -> Result<Option<Write>, String> {
+        Ok(None)
     }
 
     /// data_write stores value as key of the project data of plugin for project in the record that the window holds, holds the write
