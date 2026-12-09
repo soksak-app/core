@@ -6,17 +6,17 @@
   "variables": {
     "ts-us": {
       "type": "integer",
-      "example": 1796827526463000,
+      "example": 1796824899464000,
       "source": "page"
     },
     "mono-ns": {
       "type": "integer",
-      "example": 555620000,
+      "example": 953936167,
       "source": "page"
     },
     "page-identity": {
       "type": "string",
-      "example": "bc1d2d0f-5ef8-4eee-835e-e60fa234b26b",
+      "example": "e81d8a82-8274-40a5-8e08-f7a104290397",
       "source": "page"
     }
   },

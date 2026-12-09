@@ -13,7 +13,8 @@ const files = (extension) => readdirSync(here).filter((name) => name.endsWith(ex
 // The controls that the design draws in the error color: the danger button and its hover, the error badge, an invalid input and its focus,
 // the help error of a field, and the row that confirms a removal (design lines 90, 182, 196, 203, 256 and 452).
 // The selectors are written as the stylesheets write them (a button of the class, as settings.css and app.css name it). The member palette of a
-// Card takes the error token for its slot 5 (app.css, F1987-6.99), and the spec badge of the err tone is a badge of the design as the set badge is.
+// Card stands on the hue `no` (the red error token) for its index 5, as docs/spec/spec-renderer.md states, and the spec badge of the err tone is a
+// badge of the design as the set badge is.
 const NOT_ERRORS = new Set([
   "button.tab__x:hover",
   '.set-btn[data-variant="danger"]',
