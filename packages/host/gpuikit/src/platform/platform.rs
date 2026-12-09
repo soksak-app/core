@@ -158,6 +158,11 @@ pub mod darwin;
 #[cfg(not(feature = "test-seam"))]
 mod darwin;
 
+// The region of the items of the top layer, which the layer windows of Linux and Windows take.
+#[cfg(any(target_os = "linux", windows))]
+#[path = "top_layer_region.rs"]
+pub(crate) mod top_layer_region;
+
 #[cfg(target_os = "linux")]
 #[path = "linux/linux.rs"]
 #[cfg(feature = "test-seam")]

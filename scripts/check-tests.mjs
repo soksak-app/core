@@ -222,7 +222,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   lane("browser runtime", "js-ts", ["apps/browser/runtime/**/*.js"], ["apps/browser/test/**/*.mjs", "apps/browser/check/**/*.mjs"], { sharedTests: true }),
   lane("Tauri runtime", "js-ts", ["apps/tauriv2/runtime/**/*.js"], ["apps/tauriv2/test/**/*.mjs"], { sharedTests: true }),
   lane("GPUI runtime", "js-ts", ["apps/gpuikit/runtime/**/*.js"], ["apps/gpuikit/test/**/*.mjs"], { sharedTests: true }),
-  lane("GPUI framework adapter", "rust", ["packages/host/gpuikit/src/**/*.rs", "packages/host/gpuikit/build.rs"], ["packages/host/gpuikit/tests/**/*.rs", "packages/host/gpuikit/src/platform/linux/top_layer_test.rs"], { testExtensions: new Set([".rs"]) }),
+  lane("GPUI framework adapter", "rust", ["packages/host/gpuikit/src/**/*.rs", "packages/host/gpuikit/build.rs"], ["packages/host/gpuikit/tests/**/*.rs", "packages/host/gpuikit/src/platform/linux/top_layer_test.rs", "packages/host/gpuikit/src/platform/windows/top_layer_test.rs"], { testExtensions: new Set([".rs"]) }),
   lane("gpuikit workbench layout", "rust", ["packages/workbench-gpuikit/src/**/*.rs", "packages/workbench-gpuikit/build.rs"], ["packages/workbench-gpuikit/tests/**/*.rs"], { testExtensions: new Set([".rs"]) }),
   lane("GPUI application bootstrap", "rust", ["apps/gpuikit/src/main.rs", "apps/gpuikit/build.rs"], ["e2e/**/*.mjs", "apps/gpuikit/tests/**/*.rs"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
   lane("GPUI environment declaration", "declaration", ["apps/gpuikit/environment.json"], ["apps/gpuikit/test/environment.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
@@ -22134,9 +22134,19 @@ const FEATURE_LINKS = [
   },
   {
     id: "F2120-5",
-    implementation: [{ file: "packages/host/gpuikit/src/platform/linux/top_layer.rs", symbol: "pub(crate) fn region(items: &[TopLayerItem], scale: f64, inset: f64) -> Vec<Rows> {" }],
+    implementation: [{ file: "packages/host/gpuikit/src/platform/top_layer_region.rs", symbol: "pub(crate) fn region(items: &[TopLayerItem], scale: f64, inset: f64) -> Vec<Rows> {" }],
     tests: [{ file: "packages/host/gpuikit/src/platform/linux/top_layer_test.rs", id: "the_region_holds_the_points_of_the_hit" }],
     expected: "The input region of the Linux top layer holds the points of the hit rule to the pixel.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2120-7",
+    implementation: [{ file: "packages/host/gpuikit/src/platform/windows/top_layer.rs", symbol: "pub(crate) fn child_style(style: u32) -> u32 {" }],
+    tests: [
+      { file: "packages/host/gpuikit/src/platform/windows/top_layer_test.rs", id: "the_layer_window_is_a_child_window" },
+      { file: "packages/host/gpuikit/src/platform/windows/top_layer_test.rs", id: "the_window_region_is_the_region_of_the_items" },
+    ],
+    expected: "The Windows top layer is a child window of the GPUI window whose window region is the region of its items.",
     levels: ["unit"],
   },
   {

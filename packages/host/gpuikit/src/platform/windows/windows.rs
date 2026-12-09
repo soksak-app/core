@@ -40,6 +40,8 @@ mod menu_bar;
 mod page;
 #[path = "panels.rs"]
 pub mod panels;
+#[path = "top_layer.rs"]
+mod top_layer;
 #[path = "window.rs"]
 pub mod window;
 
