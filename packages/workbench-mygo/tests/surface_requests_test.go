@@ -879,3 +879,28 @@ func TestAStatusThatAServiceRegistersOnASpecSurfaceIsHeldOnThatSurface(t *testin
 		}
 	}
 }
+
+// A window snapshot asks no document of a spec surface whose registrations are only the statuses of its service, because a spec
+// surface has no view; its group has no entries (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+// contract: service.records-spec-statuses-with-the-service
+func TestASnapshotAsksNoDocumentOfASpecSurfaceWithOnlyServedStatuses(t *testing.T) {
+	f := newSurfaceRequests(t)
+	const service = "service/main/textprobe"
+	f.plugins[service] = "textprobe"
+	f.kinds[service] = "service"
+	if err := f.registry.Registered(workbench.SurfaceRegistered{Surface: service, Kind: "status", Name: "textprobe.screen", Served: "tab-a"}); err != nil {
+		t.Fatal(err)
+	}
+	f.registry.SnapshotPartsOf(func() (workbench.SnapshotParts, error) {
+		return workbench.SnapshotParts{Plugins: []workbench.PluginDescription{},
+			Surfaces: []workbench.SnapshotSurface{{Surface: "tab-a", Plugin: "textprobe", Kind: "tab", State: "loaded", Visible: true}}}, nil
+	})
+	if reply := f.ask("exposure.snapshot", `{}`); reply["error"] != nil {
+		t.Fatalf("the snapshot answered %v", reply)
+	}
+	for _, forward := range f.forwards {
+		if forward["method"] == "exposure.snapshot" {
+			t.Fatalf("the snapshot was forwarded as %v", forward)
+		}
+	}
+}

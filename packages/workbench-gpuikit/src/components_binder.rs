@@ -23,6 +23,9 @@ use crate::{
 pub struct Root {
     binder: Rc<Binder>,
     surfaces: Option<Rc<SurfaceSlots>>,
+    /// layer is, for the root of the window of a top layer, the slots of the window whose top layer items the frame records and the
+    /// call that draws the window again when they changed.
+    layer: Option<(Rc<SurfaceSlots>, Rc<dyn Fn(&mut App)>)>,
     children: Vec<AnyElement>,
 }
 
@@ -32,8 +35,16 @@ impl Root {
         Self {
             binder,
             surfaces: None,
+            layer: None,
             children: Vec::new(),
         }
+    }
+
+    /// layer makes the root that of the window of the top layer of a window whose slots are surfaces: the frame begins the items of
+    /// the top layer when its prepaint begins, and calls changed when its paint begins with other items than the last placement.
+    pub fn layer(mut self, surfaces: Rc<SurfaceSlots>, changed: Rc<dyn Fn(&mut App)>) -> Self {
+        self.layer = Some((surfaces, changed));
+        self
     }
 
     /// surfaces makes surfaces the slots that the native view elements of the window record into, which the root begins and
@@ -96,6 +107,9 @@ impl Element for Root {
         if let Some(surfaces) = &self.surfaces {
             surfaces.begin();
         }
+        if let Some((surfaces, _)) = &self.layer {
+            surfaces.begin_top();
+        }
         content.prepaint(window, cx);
     }
 
@@ -112,6 +126,11 @@ impl Element for Root {
         self.binder.commit();
         if let Some(surfaces) = &self.surfaces {
             surfaces.commit();
+        }
+        if let Some((surfaces, changed)) = &self.layer
+            && surfaces.top_changed()
+        {
+            changed(cx);
         }
         content.paint(window, cx);
     }

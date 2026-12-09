@@ -64,6 +64,9 @@ pub fn error_toasts(
     let model = draw.model;
     let toast_width = d.length("toast-width");
     let toasts = model.toasts();
+    // Each toast and the count are objects of the top layer of the window, which record their boxes with the radius of their looks
+    // ([top layer](crate::top_layer)).
+    let top = Some(draw.surfaces);
     // The close control is ToastClose of the spec, keyed by the notice of its toast (docs/spec/components/toast.json).
     let close = |toast: &Toast, look: FrameLook| {
         ToastClose::new(
@@ -171,6 +174,7 @@ pub fn error_toasts(
             .flex_col()
             .child(
                 ToastBox::new(look)
+                    .top(top, format!("toast {}", toast.id))
                     .part(body)
                     .part(close(toast, look))
                     .part(bar(toast, p.fg, look)),
@@ -194,6 +198,7 @@ pub fn error_toasts(
             draw.look.unframed(),
         )
         .on_press(draw.press("core.toasts.list", json!({"open": !model.toast_list})))
+        .top(top, "toasts.more")
         .into_any_element()
     };
     // The pointer or the focus on a toast spreads the deck form.
@@ -217,11 +222,12 @@ pub fn error_toasts(
         parts.extend(toasts.first().map(line_close));
         parts.extend(toasts.first().map(|toast| bar(toast, p.bg, look)));
         // The line form is ToastLine of the spec, one line of inverted colors at most toast-width wide.
-        let line = parts
-            .into_iter()
-            .fold(ToastLine::new(draw.look.unframed()), |line, part| {
-                line.part(part)
+        let line = toasts
+            .first()
+            .map_or(ToastLine::new(draw.look.unframed()), |toast| {
+                ToastLine::new(draw.look.unframed()).top(top, format!("toast {}", toast.id))
             });
+        let line = parts.into_iter().fold(line, |line, part| line.part(part));
         column.push(match toasts.first() {
             Some(toast) => holder(toast)
                 .flex_none()
@@ -448,6 +454,7 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
         top,
         body,
         notice_scroll(parts),
+        Some(draw.surfaces),
     )
 }
 
@@ -725,7 +732,18 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
         }
     };
     let pane = debug_pane(&style, &draw.fields.debug_scroll, shown.tail, bar, body);
-    debug_view(window, cx, binder, &style, "디버그", close, head, pane).into_any_element()
+    debug_view(
+        window,
+        cx,
+        binder,
+        &style,
+        "디버그",
+        close,
+        head,
+        pane,
+        Some(draw.surfaces),
+    )
+    .into_any_element()
 }
 
 /// timeline_pane returns the bar and the body of the shown timeline: the bar with the list button, the button that stops or resumes

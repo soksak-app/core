@@ -303,6 +303,7 @@ NATIVE_TESTS = observe_test \
   press_tracking_test \
   surface_container_test \
   composition_view_test \
+  top_view_test \
   surface_layout_observe_test \
   surface_monitor_test \
   ui_queue_test \

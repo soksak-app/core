@@ -711,6 +711,9 @@ func (s *Shell) surfaceLines() []surfaceLine {
 	lines := make([]surfaceLine, 0, len(s.surfaces.order))
 	for _, id := range s.surfaces.order {
 		held := s.surfaces.held[id]
+		if !viewed(held) {
+			continue
+		}
 		box, visible := s.surfaces.drawn[id]
 		if visible {
 			held.box = box
@@ -734,6 +737,13 @@ func (s *Shell) seatLayer(held *heldSurface) int {
 	return 10
 }
 
+// viewed tells whether a view draws held: a spec surface has none, the window draws its tree, so no syncSurfaces holds it, shown or
+// hidden (docs/spec/spec-renderer.md#seats-without-a-view).
+func viewed(held *heldSurface) bool {
+	_, spec := specUIOf(held)
+	return !spec
+}
+
 // surfaceRequest returns the request of syncSurfaces for the surfaces that the host holds: a seated surface stands in its box
 // and the others stay hidden.
 func (s *Shell) surfaceRequest() (map[string]any, error) {
@@ -742,6 +752,9 @@ func (s *Shell) surfaceRequest() (map[string]any, error) {
 	tables := map[string]int{}
 	for _, id := range s.surfaces.order {
 		held := s.surfaces.held[id]
+		if !viewed(held) {
+			continue
+		}
 		unit := s.units[held.tab.Plugin]
 		_, visible := s.surfaces.drawn[id]
 		index, ok := tables[unit.ID]

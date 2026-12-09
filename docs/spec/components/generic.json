@@ -775,7 +775,8 @@
           "rows": "rows",
           "maxRows": "maxRows",
           "padding": "u-3"
-        }
+        },
+        "suggest": "genericSuggest"
       },
       "look": {
         "font": "ui-font",
@@ -1066,6 +1067,144 @@
       "targets": {
         "page": {
           "class": "spec-rich"
+        }
+      }
+    },
+    {
+      "name": "genericList",
+      "kind": "List",
+      "family": "generic",
+      "summary": "the rows of a list of a spec surface: stacked from the top, or wrapped into responsive lines of cards for the layout grid",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "layout",
+          "kind": "choice",
+          "values": [
+            "column",
+            "grid"
+          ],
+          "default": "column"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "rows": "genericListRow"
+      },
+      "look": {
+        "direction": "column"
+      },
+      "states": [],
+      "behaviors": [],
+      "modifiers": [
+        {
+          "modifier": "layout",
+          "value": "grid",
+          "look": {
+            "flow": "wrap"
+          }
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "spec-list"
+        }
+      }
+    },
+    {
+      "name": "genericListRow",
+      "family": "generic",
+      "summary": "a row of a list of a spec surface: the item of the row with the space to the next row after it and at its end",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "padding": [
+          "u-0",
+          "u-3",
+          "u-3",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "spec-list__row"
+        }
+      }
+    },
+    {
+      "name": "genericSuggest",
+      "family": "generic",
+      "summary": "the suggestion list of a text area of a spec surface: a row per suggestion, drawn by the item of its suggest, the marked row highlighted, above the field where it fits and else below",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "suggest",
+        "list": {
+          "look": {
+            "padding": [
+              "u-2"
+            ],
+            "border": "edge",
+            "radius": "set-pop-r",
+            "background": "card",
+            "maxHeight": "set-pop-max-h",
+            "shadow": "set-pop-shadow",
+            "gap": "set-pop-gap",
+            "edge": "u-0"
+          }
+        },
+        "item": {
+          "look": {
+            "padding": [
+              "u-2",
+              "set-input-pad"
+            ],
+            "gap": "set-btn-gap",
+            "radius": "set-r-chip",
+            "color": "fg"
+          },
+          "states": [
+            {
+              "state": "highlighted",
+              "look": {
+                "background": "acc-soft"
+              },
+              "design": "docs/design/settings-projects-plugins.html:214 .c-opt.hi, the highlight of an option of a select"
+            }
+          ],
+          "design": "docs/design/settings-projects-plugins.html:213 .c-opt, an option of a select"
+        }
+      },
+      "look": {
+        "font": "ui-font",
+        "size": "set-text"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "spec-suggest",
+          "item": "spec-suggest__row"
         }
       }
     }

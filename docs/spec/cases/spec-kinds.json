@@ -132,11 +132,13 @@
       "state": {},
       "lists": { "members": { "length": 3, "from": 0, "rows": [{ "key": "a", "value": { "name": "Alice" } }, { "key": "b", "value": { "name": "albert" } }, { "key": "c", "value": { "name": "Bob" } }] } },
       "input": [
-        { "draft": "hi @al", "caret": 6, "open": ["a", "b"], "mark": "a" },
+        { "draft": "hi @al", "caret": 6, "open": ["a", "b"], "mark": "a", "drawn": [[{ "kind": "Text", "props": { "text": "Alice" } }], [{ "kind": "Text", "props": { "text": "albert" } }]] },
         { "draft": "hi @al", "caret": 6, "key": "ArrowDown", "open": ["a", "b"], "mark": "b" },
         { "draft": "hi @al", "caret": 6, "key": "Enter", "call": { "command": "room.mention", "params": { "name": "albert", "text": "hi @al", "caret": 6 } }, "answer": { "text": "hi @albert ", "caret": 11 }, "open": [] },
         { "draft": "hi @al", "caret": 6, "key": "Escape", "open": [] },
-        { "draft": "hi al", "caret": 5, "open": [] }
+        { "draft": "hi al", "caret": 5, "open": [] },
+        { "draft": "\ud83d\ude00 @Bo", "caret": 4, "open": ["c"] },
+        { "draft": "hi @b", "caret": 5, "pick": "c", "call": { "command": "room.mention", "params": { "name": "Bob", "text": "hi @b", "caret": 5 } }, "answer": { "text": "hi @Bob ", "caret": 8 }, "open": [] }
       ],
       "place": [
         { "caret": { "top": 300, "bottom": 316 }, "list": 120, "window": 600, "side": "above" },
@@ -195,6 +197,24 @@
       "state": {},
       "lists": { "lines": { "length": 1000, "from": 0, "rows": [] } },
       "view": [{ "first": 400, "visible": 20, "ask": { "list": "lines", "from": 380, "count": 60 } }]
+    },
+    {
+      "name": "a list measures its first visible row and the rows it shows from its scroll, and sizes the space of the rows it does not draw",
+      "member": "List.view",
+      "spec": { "kind": "List", "id": "lines", "item": { "kind": "Text", "props": { "text": "item:/text" } } },
+      "state": {},
+      "measure": [
+        { "from": 0, "count": 0, "length": 0, "top": 0, "viewport": 300, "content": 0, "before": 0, "after": 0,
+          "want": { "row": 0, "first": 0, "visible": 0, "atEnd": true, "before": 0, "after": 0 } },
+        { "from": 0, "count": 10, "length": 100, "top": 0, "viewport": 300, "content": 500, "before": 0, "after": 0,
+          "want": { "row": 50, "first": 0, "visible": 6, "atEnd": false, "before": 0, "after": 4500 } },
+        { "from": 20, "count": 30, "length": 100, "top": 1520, "viewport": 300, "content": 5000, "before": 1000, "after": 2500,
+          "want": { "row": 50, "first": 30, "visible": 6, "atEnd": false, "before": 1000, "after": 2500 } },
+        { "from": 90, "count": 10, "length": 100, "top": 4700, "viewport": 300, "content": 5000, "before": 4500, "after": 0,
+          "want": { "row": 50, "first": 94, "visible": 6, "atEnd": true, "before": 4500, "after": 0 } },
+        { "from": 0, "count": 3, "length": 3, "top": 0, "viewport": 300, "content": 120, "before": 0, "after": 0,
+          "want": { "row": 40, "first": 0, "visible": 3, "atEnd": true, "before": 0, "after": 0 } }
+      ]
     },
     {
       "name": "a list whose when fails is not drawn",

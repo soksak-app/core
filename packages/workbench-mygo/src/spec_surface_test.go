@@ -569,3 +569,79 @@ func TestSpecSurfaceMountsForASectionAndATabOverlay(t *testing.T) {
 		}
 	}
 }
+
+// The surface reports the visible rows of a drawn list once per change as ui.scrolled, with the length and whether the last row is
+// visible, and keeps a ui.scroll of the service for the drawer of the list (docs/spec/plugin-ui.md#messages).
+func TestSpecSurfaceReportsTheScrollOfAList(t *testing.T) {
+	surface := newSpecRoom(t)
+	var answers []string
+	offer(surface, "ui.state", roomState(1, "", 100, entryRow("0", "kim", "r0")), &answers)
+	surface.Frame()
+	surface.View("lines", 40, 10)
+	want := []SpecScrolled{{Surface: "tab-1", List: "lines", First: 40, Visible: 10, Length: 100, AtEnd: false}}
+	if frame := surface.Frame(); !reflect.DeepEqual(frame.Scrolled, want) {
+		t.Fatalf("scrolled %+v, want %+v", frame.Scrolled, want)
+	}
+	if frame := surface.Frame(); len(frame.Scrolled) != 0 {
+		t.Fatalf("an unchanged view was reported again: %+v", frame.Scrolled)
+	}
+	surface.View("lines", 90, 10)
+	want = []SpecScrolled{{Surface: "tab-1", List: "lines", First: 90, Visible: 10, Length: 100, AtEnd: true}}
+	if frame := surface.Frame(); !reflect.DeepEqual(frame.Scrolled, want) {
+		t.Fatalf("scrolled %+v, want %+v", frame.Scrolled, want)
+	}
+	offer(surface, "ui.state", roomState(2, "", 120, entryRow("0", "kim", "r0")), &answers)
+	want = []SpecScrolled{{Surface: "tab-1", List: "lines", First: 90, Visible: 10, Length: 120, AtEnd: false}}
+	if frame := surface.Frame(); !reflect.DeepEqual(frame.Scrolled, want) {
+		t.Fatalf("scrolled after the list grew %+v, want %+v", frame.Scrolled, want)
+	}
+	if err := surface.Scroll("lines", "end"); err != nil {
+		t.Fatalf("scroll: %v", err)
+	}
+	if to := surface.ScrollRequest("lines"); to != "end" {
+		t.Fatalf("scroll request %q, want end", to)
+	}
+	if to := surface.ScrollRequest("lines"); to != "" {
+		t.Fatalf("a scroll request was taken twice: %q", to)
+	}
+	if err := surface.Scroll("lines", "middle"); err == nil || err.Error() != "view call ui.scroll params must be {surface, list, to} with to start or end" {
+		t.Fatalf("scroll to middle: %v", err)
+	}
+	if err := surface.Scroll("other", "end"); err == nil || err.Error() != "ui tab-1: list other is not drawn" {
+		t.Fatalf("scroll of a list not drawn: %v", err)
+	}
+	surface.Unview("lines")
+	surface.View("lines", 90, 10)
+	if frame := surface.Frame(); len(frame.Scrolled) != 1 {
+		t.Fatalf("a list drawn again was not reported again: %+v", frame.Scrolled)
+	}
+}
+
+// core.ui.field.set sets the draft of a drawn text field only, and commits nothing (docs/spec/spec-renderer.md#local-input).
+func TestSpecSurfaceSetsTheDraftOfADrawnTextFieldOnly(t *testing.T) {
+	spec := `{"kind": "Column", "children": [
+  {"kind": "TextArea", "expose": "note.body", "commit": {"command": "note.save", "params": {"room": "/room"}}},
+  {"kind": "statusText", "expose": "note.title", "props": {"color": "fg", "text": "/room"}}]}`
+	surface, err := NewSpecSurface("notes", "tab-1", json.RawMessage(spec), sok.DefaultUICaps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var answers []string
+	offer(surface, "ui.state", roomState(1, "", 0), &answers)
+	surface.Frame()
+	if err := surface.SetField("note.body", "", "메모"); err != nil {
+		t.Fatal(err)
+	}
+	if draft := surface.Draft("note.body", ""); draft != "메모" {
+		t.Fatalf("draft %q, want 메모", draft)
+	}
+	for _, refused := range []struct{ name, item, want string }{
+		{"note.title", "", "ui tab-1: note.title is no drawn text field"},
+		{"note.body", "r9", "ui tab-1: note.body of row r9 is no drawn text field"},
+		{"note.none", "", "ui tab-1: note.none is no drawn text field"},
+	} {
+		if err := surface.SetField(refused.name, refused.item, "x"); err == nil || err.Error() != refused.want {
+			t.Errorf("SetField(%s, %q) = %v, want %q", refused.name, refused.item, err, refused.want)
+		}
+	}
+}

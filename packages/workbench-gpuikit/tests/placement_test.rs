@@ -8,7 +8,7 @@ use soksak_workbench_gpuikit::{
     declarations::declarations,
     placement::{Built, Held, build, layers_pending, services_pending},
     shell::{Model, Project},
-    surfaces::{Placement, Shape, Slot},
+    surfaces::{Placement, Shape, Slot, TopItem},
 };
 
 /// notes returns the manifest of the plugin notes, a view whose page declares one status and one command.
@@ -72,6 +72,7 @@ fn lines(surfaces: &[(&str, f32)]) -> Placement {
             })
             .collect(),
         shapes: vec![],
+        top_layer: vec![],
         row: px(38.),
         viewport: size(px(1200.), px(800.)),
         opened: Some(3),
@@ -807,5 +808,107 @@ fn a_section_surface_of_a_drawn_sidebar_is_placed_with_the_start_values_of_its_s
     assert_eq!(
         build(&model, &lines(&[("zz", 0.)]), &Held::default(), &sidebars),
         Err("surface zz is no surface of the shown space of p".to_string())
+    );
+}
+
+/// room returns the manifest of the plugin room, whose surface composition is the spec `main`: the window draws its tree and starts
+/// no view of it.
+fn room() -> Value {
+    json!({
+        "id": "room", "name": "Room", "mark": "R",
+        "surface": {"composition": {"kind": "spec", "ui": "main"}},
+        "ui": {"surfaces": {"main": {"spec": "ui/main.json"}}},
+    })
+}
+
+/// A spec surface has no view, yet its tab has start values, `{params, origin, project, section, dialog}` of the project whose space
+/// holds the tab, which the placement records with the start values of the views, so the calls of the service for that surface take
+/// the project of the surface ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)). The placement
+/// starts no view for it.
+#[test]
+fn the_placement_records_the_start_of_each_spec_surface_with_its_own_project() {
+    let environment =
+        json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
+    let mut model =
+        Model::declared("main", &environment, &[notes(), room()]).expect("the declared model");
+    let project = |id: &str, tab: Value| {
+        let state = json!({"root": {"card": "a", "data": {"activeId": tab["id"], "tabs": [tab]}}});
+        Project {
+            id: id.to_string(),
+            title: id.to_string(),
+            root: format!("/projects/{id}"),
+            pinned: false,
+            settings: Map::new(),
+            record: json!({
+                "activeSpaceId": "s1",
+                "spaces": [{"id": "s1", "title": "s1", "layout": {"state": state, "leader": "a", "lastCard": 1, "focusedId": "a"}}],
+            }),
+        }
+    };
+    model.projects = vec![
+        project(
+            "p",
+            json!({"id": "rp", "plugin": "room", "title": "rp", "role": null, "params": {"room": "a"}}),
+        ),
+        project(
+            "q",
+            json!({"id": "rq", "plugin": "room", "title": "rq", "role": null, "origin": {"directory": "/work"}}),
+        ),
+    ];
+    model.open = vec!["p".to_string(), "q".to_string()];
+    model.shown = Some("p".to_string());
+    let placed = built(&model, &lines(&[]), &Held::default());
+    assert_eq!(
+        placed.held.starts.get("rp"),
+        Some(&json!({
+            "params": {"room": "a"}, "origin": {"directory": null},
+            "project": {"id": "p", "root": "/projects/p"}, "section": null, "dialog": null,
+        })),
+        "the spec tab of the shown project"
+    );
+    assert_eq!(
+        placed.held.starts.get("rq"),
+        Some(&json!({
+            "params": null, "origin": {"directory": "/work"},
+            "project": {"id": "q", "root": "/projects/q"}, "section": null, "dialog": null,
+        })),
+        "the spec tab of a project that the window does not show takes its own project, not the shown one"
+    );
+    assert!(
+        placed.declares.is_empty() && placed.request["surfaces"] == json!([]),
+        "no view starts for a spec surface: {}",
+        placed.request
+    );
+    let again = build(&model, &lines(&[]), &placed.held, &[]).expect("the placement");
+    assert_eq!(again, None, "the same spec starts repeat no request");
+}
+
+// A placement carries the items of the top layer of its frame as the member topLayer, back to front, in the coordinates of the
+// surface rectangles, and leaves the member out while the top layer draws nothing.
+// contract: surfaces.top-layer.platform-layer-follows-the-items
+#[test]
+fn a_placement_carries_the_top_layer_of_its_frame_and_leaves_it_out_without_an_item() {
+    let model = model();
+    let mut drawn = lines(&[("a1", 0.)]);
+    drawn.top_layer = vec![TopItem {
+        id: "picker".into(),
+        bounds: gpui_kit::Bounds {
+            origin: point(px(10.5), px(20.25)),
+            size: size(px(240.), px(300.)),
+        },
+        radius: px(8.),
+    }];
+    let placed = built(&model, &drawn, &Held::default());
+    assert_eq!(
+        placed.request["topLayer"],
+        json!([{"id": "picker", "rect": {"x": 10.5, "y": 20.25, "w": 240., "h": 300.}, "radius": 8.}]),
+        "the request carries each item of the top layer"
+    );
+    drawn.top_layer.clear();
+    let cleared = built(&model, &drawn, &placed.held);
+    assert_eq!(
+        cleared.request.get("topLayer"),
+        None,
+        "a request of a frame without an item has no member topLayer"
     );
 }

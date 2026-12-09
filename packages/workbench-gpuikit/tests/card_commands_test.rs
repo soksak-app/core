@@ -3048,3 +3048,40 @@ fn a_status_watch_holds_its_values_while_a_group_header_is_dragged() {
         );
     }
 }
+
+// Once the host opened the top layer of the window, the selection layer lies in the window of the layer, whose input shape is the
+// items of the layer: a press outside the panel reaches the base window, where the panel and its press-outside handler are not, so
+// the base window closes the open selection layer itself ([top layer](../../../docs/spec/native-surfaces.md#top-layer)).
+// contract: surfaces.top-layer.platform-layer-follows-the-items
+#[test]
+fn a_press_in_the_base_window_closes_the_selection_layer_of_the_top_layer() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1200.);
+    shell.update(cx, |shell, cx| shell.attach_layer(cx));
+    perform(
+        &shell,
+        cx,
+        "core.card.menu",
+        json!({"card": "a", "menu": "add"}),
+    );
+    redraw(cx);
+    assert_eq!(status(&shell, cx, "core.picker")["open"], true);
+    assert_eq!(
+        drawn(&binder, "core.picker.item"),
+        0,
+        "the base window leaves the layer to the window of the top layer"
+    );
+    let grid = status(&shell, cx, "core.grid");
+    let (x, y, w, h) = rect(&grid, "b");
+    cx.simulate_mouse_down(
+        plane_point(&grid, x + w / 2., y + h / 2.),
+        MouseButton::Left,
+        Modifiers::none(),
+    );
+    redraw(cx);
+    assert_eq!(
+        status(&shell, cx, "core.picker")["open"],
+        false,
+        "a press in the base window closes the layer"
+    );
+}

@@ -15,7 +15,7 @@ use crate::{
     plugins::{LoadedPlugin, TabOverlay},
     shell::{Model, Project, Screen},
     sidebar_sections::{DrawnSection, DrawnSidebar},
-    surfaces::{Placement, Shape},
+    surfaces::{Placement, Shape, TopItem},
 };
 
 /// KINDS are the kinds of the declaration entries of the start values of a view, in the order of their members.
@@ -450,7 +450,7 @@ fn hidden_mounts(model: &Model) -> Vec<(&Project, Value)> {
                 model
                     .plugins
                     .iter()
-                    .any(|loaded| loaded.surface && loaded.id == plugin)
+                    .any(|loaded| has_view(loaded) && loaded.id == plugin)
             });
             let unloaded = tab["id"].as_str().is_none_or(|id| model.tab_unloaded(id));
             // A tab whose stored params do not match its plugin shows the placeholder `params` and has no view, hidden too
@@ -483,6 +483,28 @@ fn layer_seat(model: &Model, layer: &Layer) -> Value {
     })
 }
 
+/// has_view returns whether loaded has a surface that a view draws: a plugin whose surface composition is a spec has none, as the
+/// window draws its tree ([spec_host](crate::spec_host)).
+fn has_view(loaded: &LoadedPlugin) -> bool {
+    loaded.surface
+        && loaded
+            .composition
+            .as_ref()
+            .is_none_or(|composition| crate::spec_host::spec_ui_of(composition).is_none())
+}
+
+/// spec_starts returns the start values of each spec surface of a tab, `{params, origin, project, section, dialog}`, as of a view of
+/// that surface, from the spec mounts of the window ([Model::spec_mounts]), the one place that builds them: each tab of a spec
+/// composition of every open project, with the project whose space holds it, and the spec tab overlay that such a tab shows
+/// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+pub fn spec_starts(model: &Model) -> Vec<(String, Value)> {
+    model
+        .spec_mounts(&[])
+        .into_iter()
+        .map(|mount| (mount.surface, mount.start))
+        .collect()
+}
+
 /// seated_layers returns each layer of a project of the window whose tab is not unloaded, whose plugin the window loaded with a
 /// surface and whose stored params match that plugin, with its project.
 fn seated_layers(model: &Model) -> Vec<(&Project, Layer)> {
@@ -496,7 +518,7 @@ fn seated_layers(model: &Model) -> Vec<(&Project, Layer)> {
                 model
                     .plugins
                     .iter()
-                    .any(|loaded| loaded.surface && loaded.id == plugin)
+                    .any(|loaded| has_view(loaded) && loaded.id == plugin)
             })
         })
         // A layer whose stored params do not match its plugin shows the placeholder `params` and has no view.
@@ -818,7 +840,10 @@ pub fn build(
     if let Some(project) = model.opened() {
         for sidebar in sidebars {
             for drawn in &sidebar.sections {
-                if next.declared.contains(&drawn.surface_id) {
+                // A section of a spec composition has no view: the window draws its tree ([spec_host](crate::spec_host)).
+                if next.declared.contains(&drawn.surface_id)
+                    || crate::spec_host::spec_ui_of(&drawn.section.composition).is_some()
+                {
                     continue;
                 }
                 let section = SectionSeat::new(model, sidebar, drawn)?;
@@ -910,6 +935,12 @@ pub fn build(
         next.declared.insert(id);
         surfaces.push(entry);
     }
+    // Each spec surface of a tab holds its start values with the views, so a call of its service for it takes its project; the host
+    // starts no view for it, and a changed start places again.
+    for (id, start) in spec_starts(model) {
+        sent |= held.starts.get(&id) != Some(&start);
+        next.starts.insert(id, start);
+    }
     let mut layout = json!({
         "settled": true,
         "overlays": [],
@@ -924,6 +955,11 @@ pub fn build(
     // ([shapes](../../../docs/spec/hosts.md#platform-interface)).
     if !placement.shapes.is_empty() {
         layout["shapes"] = placement.shapes.iter().map(wire_shape).collect();
+    }
+    // The items of the top layer of the frame; the member is absent while the top layer draws nothing
+    // ([top layer](../../../docs/spec/native-surfaces.md#top-layer)).
+    if !placement.top_layer.is_empty() {
+        layout["topLayer"] = placement.top_layer.iter().map(wire_top_item).collect();
     }
     if !sent && declares.is_empty() && held.last.as_ref() == Some(&layout) {
         return Ok(None);
@@ -957,6 +993,21 @@ fn wire_shape(shape: &Shape) -> Value {
         "lineWidth": f64::from(f32::from(shape.line_width)),
         "fill": shape.fill,
         "line": shape.line,
+    })
+}
+
+/// wire_top_item returns item as the layout request carries it: `{id, rect, radius}` with `rect` its bounds in window points, the
+/// coordinates of the surface rectangles.
+fn wire_top_item(item: &TopItem) -> Value {
+    json!({
+        "id": item.id.as_ref(),
+        "rect": {
+            "x": f64::from(f32::from(item.bounds.origin.x)),
+            "y": f64::from(f32::from(item.bounds.origin.y)),
+            "w": f64::from(f32::from(item.bounds.size.width)),
+            "h": f64::from(f32::from(item.bounds.size.height)),
+        },
+        "radius": f64::from(f32::from(item.radius)),
     })
 }
 

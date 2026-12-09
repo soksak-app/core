@@ -6,7 +6,9 @@
 use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{Bounds, Pixels, point, px, size};
-use soksak_workbench_gpuikit::surfaces::{FrameLayout, Placement, Shape, Slot, SurfaceSlots};
+use soksak_workbench_gpuikit::surfaces::{
+    FrameLayout, Placement, Shape, Slot, SurfaceSlots, TopItem,
+};
 
 /// Host records the transactions that the frames open and the frames that they set, and refuses an open while refusing holds.
 #[derive(Default)]
@@ -87,6 +89,7 @@ fn a_frame_that_draws_other_lines_opens_the_transaction_and_places_its_surfaces(
         Some(Placement {
             slots: drawn.to_vec(),
             shapes: vec![],
+            top_layer: vec![],
             row: px(ROW),
             viewport: size(px(VIEWPORT.0), px(VIEWPORT.1)),
             opened: Some(1),
@@ -154,6 +157,7 @@ fn a_frame_that_draws_other_shapes_over_the_same_slots_leaves_them_to_the_placem
             Some(Placement {
                 slots: drawn.to_vec(),
                 shapes: vec![drop(x)],
+                top_layer: vec![],
                 row: px(ROW),
                 viewport: size(px(VIEWPORT.0), px(VIEWPORT.1)),
                 opened: Some(*host.opened.borrow()),
@@ -205,6 +209,7 @@ fn a_frame_while_a_transaction_is_open_opens_no_other() {
         Some(Placement {
             slots: vec![slot("a", 0., 0., 140., 50.)],
             shapes: vec![],
+            top_layer: vec![],
             row: px(ROW),
             viewport: size(px(VIEWPORT.0), px(VIEWPORT.1)),
             opened: None,
@@ -245,6 +250,7 @@ fn a_frame_whose_transaction_does_not_open_sets_no_frame_and_keeps_its_lines() {
         Some(Placement {
             slots: drawn.to_vec(),
             shapes: vec![],
+            top_layer: vec![],
             row: px(ROW),
             viewport: size(px(VIEWPORT.0), px(VIEWPORT.1)),
             opened: None,
@@ -268,5 +274,71 @@ fn a_slot_takes_the_nearest_device_pixel_for_each_edge() {
     assert!(
         !fractional.visible(),
         "a slot whose edges meet on one device pixel is visible"
+    );
+}
+
+/// picker returns the item of a picker of the top layer at x.
+fn picker(x: f32) -> TopItem {
+    TopItem {
+        id: "picker".into(),
+        bounds: Bounds {
+            origin: point(px(x), px(60.)),
+            size: size(px(240.), px(300.)),
+        },
+        radius: px(8.),
+    }
+}
+
+// A frame that draws other items of the top layer leaves them with its lines to the placement, as a frame of other shapes does.
+// contract: surfaces.top-layer.platform-layer-follows-the-items
+#[test]
+fn a_frame_that_draws_other_top_layer_items_leaves_them_to_the_placement() {
+    let (slots, _host) = connected();
+    let drawn = [slot("a", 10., 20., 100., 50.)];
+    frame(&slots, &drawn);
+    assert!(slots.take_placement().is_some());
+    slots.placement_ended();
+    slots.drawn(px(ROW), size(px(VIEWPORT.0), px(VIEWPORT.1)));
+    slots.begin();
+    slots.record(drawn[0].clone());
+    slots.record_top(picker(30.));
+    slots.commit();
+    assert_eq!(
+        slots.take_placement().map(|placement| placement.top_layer),
+        Some(vec![picker(30.)]),
+        "the frame leaves the items of its top layer"
+    );
+    slots.placement_ended();
+    frame(&slots, &drawn);
+    assert_eq!(
+        slots.take_placement().map(|placement| placement.top_layer),
+        Some(vec![]),
+        "the frame without the picker leaves no item"
+    );
+}
+
+// While the window has its top layer, the frame of the layer records the items, and a frame of the window keeps them: it leaves
+// the items of the last frame of the layer to the placement.
+// contract: surfaces.top-layer.platform-layer-follows-the-items
+#[test]
+fn the_frame_of_the_layer_gives_the_items_of_a_layered_window() {
+    let (slots, _host) = connected();
+    let drawn = [slot("a", 10., 20., 100., 50.)];
+    slots.set_layered(true);
+    slots.begin_top();
+    slots.record_top(picker(30.));
+    frame(&slots, &drawn);
+    assert_eq!(
+        slots.take_placement().map(|placement| placement.top_layer),
+        Some(vec![picker(30.)]),
+        "the frame of the window keeps the items of the layer"
+    );
+    slots.placement_ended();
+    slots.begin_top();
+    frame(&slots, &drawn);
+    assert_eq!(
+        slots.take_placement().map(|placement| placement.top_layer),
+        Some(vec![]),
+        "a frame of the layer without an item empties the items"
     );
 }
