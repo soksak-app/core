@@ -72,7 +72,8 @@ test("the reader takes a kit factory only for a text or a button of a family tha
   ]) {
     assert.throws(() => read(...components), refusal);
   }
-  const row = { name: "sampleRow", family: "controls", summary: "a sample row", element: null, role: null, params: [], parts: { kind: "row" },
+  const row = { name: "sampleRow", family: "controls", summary: "a sample row", element: null, role: null,
+    params: [{ name: "children", kind: "children" }], parts: { kind: "row", children: "children" },
     look: { gap: "u-2" }, states: [], behaviors: [], targets: { page: { class: "sample-row", kit: "formSampleRow" } } };
   assert.throws(() => read(row), /a kit factory draws a text or a button/);
 });

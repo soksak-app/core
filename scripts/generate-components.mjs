@@ -187,6 +187,7 @@ export function readSpec(spec, declaration) {
     if (!Object.hasOwn(chrome, value)) refuse(name, `look ${key} names ${value}, which is no chrome metric of ${DECLARATION}`);
   };
   const seen = new Set();
+  const kits = new Set();
   return spec.components.map((component) => {
     const { name } = component;
     if (typeof name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(name)) throw new Error(`${SPEC}: a component has the name ${name}`);
@@ -413,6 +414,13 @@ export function readSpec(spec, declaration) {
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
       const pageKeys = ["class", "inherits", "reason", "kit", ...(kind === "text" ? ["tag"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
+      if (value.kit !== undefined) {
+        if (typeof value.kit !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.kit)) refuse(name, `the kit factory ${value.kit} is no name of a function`);
+        if (!["controls", "room"].includes(component.family)) refuse(name, `the kit factory ${value.kit} is of a family that a plugin draws, controls or room`);
+        if (kind !== "text" && kind !== "button") refuse(name, "a kit factory draws a text or a button");
+        if (kits.has(value.kit)) refuse(name, `the kit factory ${value.kit} is named twice`);
+        kits.add(value.kit);
+      }
       if (value.tag !== undefined && !PAGE_TAGS.includes(value.tag)) refuse(name, `the target ${target} has the tag ${value.tag}`);
       for (const key of value.inherits ?? []) if (!["font"].includes(key)) refuse(name, `the target ${target} inherits ${key}`);
       if (value.inherits !== undefined && typeof value.reason !== "string") refuse(name, `the target ${target} inherits without a reason`);
@@ -443,9 +451,13 @@ function pageFactory(component) {
   return pageTextFactory(component);
 }
 
-/** The factory of a component in the shape of the view component kit, named by targets.page.kit. */
+/**
+ * The factory of a component in the shape of the view component kit, named by targets.page.kit: doc and one object of its texts and
+ * flags, in the order of the spec, a flag false by default. It draws what the factory of the page draws without the element name, which
+ * the kit binds with the command (S1).
+ */
 function pageKitFactory(component) {
-  return pageTextFactory(component);
+  return pageTextFactory(component, true);
 }
 
 /**
@@ -508,29 +520,39 @@ function pageSpaceFactory(component) {
   ].join("\n");
 }
 
-/** The factory of a text or a button on the page and its parameters: doc, the text, then the element name, in the order of the spec. */
-function pageTextFactory(component) {
+/**
+ * The factory of a text or a button on the page and its parameters: doc, the text, then the element name, in the order of the spec; or,
+ * for kit, the factory of the kit shape (pageKitFactory).
+ */
+function pageTextFactory(component, kit = false) {
   const element = component.params.find((param) => param.name === component.element);
   const text = component.params.find((param) => param.name === component.parts.text);
   const arg = (param) => {
     if (param.default !== undefined) return `${param.name} = ${JSON.stringify(param.default)}`;
     if (param.optional) return `${param.name} = null`;
+    if (kit && param.kind === "flag") return `${param.name} = false`;
     return param.name;
   };
   const tag = component.parts.kind === "button" ? "button" : component.role === "heading" ? `h${component.level}`
     : component.role === "paragraph" ? "p" : (component.targets.page.tag ?? "span");
   // A text of no element name is exposed as no element.
   const exposed = element === undefined ? "" : `, exposed ${element.optional ? `when ${element.name} is a string` : `as the element ${element.name}`}`;
-  const lines = [
+  const options = component.params.filter((param) => param.kind === "text" || param.kind === "flag");
+  const lines = kit ? [
+    `/** Creates ${component.summary} in the document doc, showing ${text.name}; the kit binds its element name and its command. */`,
+    `export function ${component.targets.page.kit}(doc, { ${options.map(arg).join(", ")} }) {`,
+  ] : [
     `/** Creates ${component.summary} in the document doc, showing ${text.name}${exposed}. */`,
     `export function ${component.name}Element(doc, ${[text, ...(element === undefined ? [] : [element]), ...paramsOf(component, "flag")].map(arg).join(", ")}) {`,
+  ];
+  lines.push(
     `  const el = doc.createElement(${JSON.stringify(tag)});`,
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
-  ];
+  );
   if (tag === "button") lines.push(`  el.type = "button";`);
   if (component.role === "radio") lines.push(`  el.setAttribute("role", "radio");`);
   for (const state of flagStates(component)) lines.push(`  ${FLAG_STATES[state.state].mark(state.state)}`);
-  if (element !== undefined) {
+  if (element !== undefined && !kit) {
     lines.push(element.optional ? `  if (${element.name} !== null) el.dataset.expose = ${element.name};` : `  el.dataset.expose = ${element.name};`);
   }
   if (component.look.wrap === "elide-start") {
@@ -1466,6 +1488,15 @@ function pluginDraw(component) {
   }
   const element = component.params.find((param) => param.name === component.element);
   const text = component.params.find((param) => param.name === component.parts.text);
+  const kit = component.targets.page.kit;
+  if (kit !== undefined) {
+    // The kit factory draws no element name, so the element sets the one of its attribute (S1).
+    const options = component.params.filter((param) => param.kind === "text" || param.kind === "flag").map((param) => `${param.name}: this.${param.name}`);
+    const lines = [`    const el = ${PLUGIN_SHAPES[component.family]}.${kit}(doc, { ${options.join(", ")} });`];
+    if (element !== undefined) lines.push(`    if (this.${element.name} !== null) el.dataset.expose = this.${element.name};`);
+    lines.push(`    return ${pressed(component) ? "this.pressOn(el)" : "el"};`);
+    return lines;
+  }
   const args = [text, ...(element === undefined ? [] : [element]), ...paramsOf(component, "flag")].map((param) => `this.${param.name}`);
   const call = `${factory}(doc, ${args.join(", ")})`;
   return [`    return ${pressed(component) ? `this.pressOn(${call})` : call};`];
