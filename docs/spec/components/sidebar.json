@@ -182,15 +182,12 @@
         "fixed": true,
         "width": "fill",
         "padding": [
-          "u-3",
+          "sidebar-section-mt",
           "u-4",
-          "u-1",
+          "sidebar-section-mb",
           "u-4"
         ],
-        "height": {
-          "text": "caption",
-          "space": "padding"
-        }
+        "height": {"scale": "sidebar-section-at-base", "line": "sidebar-section-line", "space": "padding"}
       },
       "states": [],
       "behaviors": [],

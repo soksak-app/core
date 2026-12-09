@@ -284,14 +284,14 @@ func (s *Shell) sidebarNoSet(c *ui.Context, text string) {
 // margins of the caption, with no band and no rule as the element name labelled by label of the item item: a row, and children draws its
 // items.
 func (s *Shell) sidebarSectionHeader(c *ui.Context, name, label, item string, children func()) {
-	ui.Row(s.binder.Name(c, name, item)).Shrink(0).Padding(s.step("u-3"), s.step("u-4"), s.step("u-1"), s.step("u-4")).FillWidth().Height(s.sidebarSectionHeaderHeight()).AlignItems(ui.Center).Gap(s.step("u-3")).Role(ui.RoleListItem).Label(label).Children(children)
+	ui.Row(s.binder.Name(c, name, item)).Shrink(0).Padding(s.metrics.sidebarSectionMt, s.step("u-4"), s.metrics.sidebarSectionMb, s.step("u-4")).FillWidth().Height(s.sidebarSectionHeaderHeight()).AlignItems(ui.Center).Gap(s.step("u-3")).Role(ui.RoleListItem).Label(label).Children(children)
 }
 
 // sidebarSectionHeaderHeight is the height of the caption of a section in a list set, a list item named by its section: one line of its
-// name between the margins of the caption, with no band and no rule: the line of the text step caption between the top and the bottom side
-// of its padding, which a layout reads.
+// name between the margins of the caption, with no band and no rule: the line of the text step undefined between the top and the bottom
+// side of its padding, which a layout reads.
 func (s *Shell) sidebarSectionHeaderHeight() float32 {
-	return s.step("line-caption") + s.step("u-3") + s.step("u-1")
+	return s.textAt(s.metrics.sidebarSectionAtBase)*s.metrics.sidebarSectionLine + s.metrics.sidebarSectionMt + s.metrics.sidebarSectionMb
 }
 
 // generated:end sidebarSectionHeader

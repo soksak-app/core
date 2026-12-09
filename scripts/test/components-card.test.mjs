@@ -117,8 +117,8 @@ test("the caption of a section is the generated sidebarSectionHeader, whose heig
   // the design .sb is no step, so it takes u-4, as sidebarNoSet does. The line of the design body 1.5 at 10.5 px rounds up to the unit as
   // line-caption, 16 at the base size, so the caption is 24 high in every workbench. It is a list item named by its section, the role
   // that mygo and gpuikit gave it and the page now gives it too (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-  assert.deepEqual(component.look, { align: "center", gap: "u-3", fixed: true, width: "fill", padding: ["u-3", "u-4", "u-1", "u-4"],
-    height: { text: "caption", space: "padding" } });
+  assert.deepEqual(component.look, { align: "center", gap: "u-3", fixed: true, width: "fill", padding: ["sidebar-section-mt", "u-4", "sidebar-section-mb", "u-4"],
+    height: { scale: "sidebar-section-at-base", line: "sidebar-section-line", space: "padding" } });
   assert.equal(component.role, "listitem");
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   // The layout of the set of each workbench reads the generated height of the caption and holds no number of its own.

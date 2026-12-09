@@ -990,9 +990,9 @@ impl RenderOnce for SidebarSectionHeader {
             .items_center()
             .flex_none()
             .gap(self.look.step("u-3"))
-            .pt(self.look.step("u-3"))
+            .pt(declarations().length("sidebar-section-mt"))
             .pr(self.look.step("u-4"))
-            .pb(self.look.step("u-1"))
+            .pb(declarations().length("sidebar-section-mb"))
             .pl(self.look.step("u-4"))
             .w_full()
             .h(sidebar_section_header_height(&self.look))
@@ -1004,11 +1004,11 @@ impl RenderOnce for SidebarSectionHeader {
 }
 
 /// sidebar_section_header_height is the height of the caption of a section in a list set, a list item named by its section: one line of its
-/// name between the margins of the caption, with no band and no rule: the line of the text step caption between the top and the bottom side
-/// of its padding, which a layout reads.
+/// name between the margins of the caption, with no band and no rule: the line of the text step undefined between the top and the bottom
+/// side of its padding, which a layout reads.
 pub fn sidebar_section_header_height(look: &FrameLook) -> Pixels {
     let look = look.unframed();
-    look.step("line-caption") + look.step("u-3") + look.step("u-1")
+    look.line_of(look.text("sidebar-section-at-base"), "sidebar-section-line") + declarations().length("sidebar-section-mt") + declarations().length("sidebar-section-mb")
 }
 
 // generated:end sidebarSectionHeader
