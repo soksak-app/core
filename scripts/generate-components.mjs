@@ -1607,11 +1607,14 @@ export function readSpec(spec, declaration) {
       // A height is a chrome metric, or the line of a text step and twice a space step, u-0 for none (heightOf of scale.js), or the line of
       // a text step or a named line step between the top and the bottom side of the padding of the row (space padding), which the height
       // of the component gives a layout of each host (F1987-6.46, F1987-6.48).
-      if (typeof value.height === "string") metric(name, "height", value.height);
+      // A height of a length parameter is measured by its caller, as the tab strip of a sidebar, in mygo and gpuikit (F1987-25.17).
+      if (typeof value.height === "string" && params.get(value.height)?.kind === "length") {
+        if (kind !== "row") refuse(name, "the look height of a length parameter needs a row");
+      } else if (typeof value.height === "string") metric(name, "height", value.height);
       else if (value.height?.space === "padding") {
         // The line is the line of a text step, or a line step of its own, as the loose line line-loose-<text> (F1987-6.48).
         onlyKeys(name, "the look height", value.height, ["text", "line", "metric", "border", "space"]);
-        if (["text", "line", "metric"].filter((key) => value.height[key] !== undefined).length !== 1) refuse(name, "the look height of the padding names either a text, a line or a metric");
+        if (["text", "line", "metric"].filter((key) => value.height[key] !== undefined).length !== 1) refuse(name, "the look height of the padding names either a text or a line, or a metric");
         // A metric is the chrome height of a child, and border bw the line width of the theme of the row (F1987-25.08).
         for (const key of ["metric", "border"]) {
           const named = value.height[key];
@@ -6230,7 +6233,10 @@ function pagePartRules(component) {
     if (look.span === "all") out.push("grid-column:1/-1");
     if (look.minHeight !== undefined) out.push(`min-height:var(--${look.minHeight})`);
     const padded = paddedHeight(look);
-    if (typeof look.height === "string") out.push(`height:var(--${look.height})`);
+    // The page lays a row of a measured height out itself, so its rule names no height (F1987-25.17).
+    if (typeof look.height === "string") {
+      if (!paramsOf(component, "length").some((param) => param.name === look.height)) out.push(`height:var(--${look.height})`);
+    }
     else if (padded !== undefined) out.push(`height:var(--${kebab(component.name)}-height)`, "box-sizing:border-box");
     else if (look.height !== undefined) {
       out.push(look.height.space === "u-0" ? `height:var(--line-${look.height.text})` : `height:calc(var(--line-${look.height.text}) + var(--${look.height.space}) + var(--${look.height.space}))`);
@@ -7228,7 +7234,7 @@ function goRow(component) {
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
   // A row of no size parameter takes the height of its chrome metric, as the page does and as the line of a toast is toast-line-h
   // high (F1987-6.50, F1987-7.50).
-  else if (typeof look.height === "string") chain += `.Height(${length(look.height)})`;
+  else if (typeof look.height === "string") chain += `.Height(${paramsOf(component, "length").some((param) => param.name === look.height) ? look.height : length(look.height)})`;
   if (look.minHeight !== undefined) chain += `.MinHeight(${length(look.minHeight)})`;
   // A dialog card is at most its chrome share vh of the window high, the viewport of the web page.
   if (look.maxHeight !== undefined && windowShare(look.maxHeight)) chain += `.MaxHeight(s.windowShare(c, ${JSON.stringify(look.maxHeight)}))`;
@@ -9845,7 +9851,7 @@ function rustRow(component) {
   }
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
   // A row of no size parameter takes the height of its chrome metric, as the line of a toast is toast-line-h high (F1987-7.50).
-  else if (typeof look.height === "string") calls.push(`.h(${rowLength(look.height)})`);
+  else if (typeof look.height === "string") calls.push(`.h(${paramsOf(component, "length").some((param) => param.name === look.height) ? `self.${rustSnake(look.height)}` : rowLength(look.height)})`);
   // A height of the line of a text step and twice a space step; the padding gives it instead (F1987-7.81).
   else if (look.height !== undefined && look.height.space !== "padding") {
     calls.push(`.h(${rowLength(`line-${look.height.text}`)}${look.height.space === "u-0" ? "" : ` + ${rowLength(look.height.space)} * 2.`})`);
