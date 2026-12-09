@@ -5,6 +5,7 @@ package windows
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"sync"
 	"syscall"
@@ -897,4 +898,138 @@ func occlusionChanged(event, window uintptr) {
 	}
 	observed.onScreen = shown
 	observed.changed(shown)
+}
+
+// The hit test.
+
+var procPtInRegion = gdi32.NewProc("PtInRegion")
+
+// point is a POINT of the system.
+type point struct{ x, y int32 }
+
+// windowHolds tells whether window is shown and holds the screen point inside its window region.
+func windowHolds(window uintptr, at point) bool {
+	style, _, _ := procGetWindowLongPtrW.Call(window, gwlStyle)
+	if style&wsVisibleStyle == 0 {
+		return false
+	}
+	var frame rect
+	if read, _, _ := procGetWindowRect.Call(window, uintptr(unsafe.Pointer(&frame))); read == 0 ||
+		at.x < frame.left || at.y < frame.top || at.x >= frame.right || at.y >= frame.bottom {
+		return false
+	}
+	region, _, _ := procCreateRectRgn.Call(0, 0, 0, 0)
+	if region == 0 {
+		// default: a region that cannot be made leaves the window rectangle, which holds the point.
+		return true
+	}
+	// default: DeleteObject of the region that this function made frees it, and its result names only whether it was one.
+	defer procDeleteObject.Call(region)
+	// GetWindowRgn answers ERROR (0) for a window without a window region, whose whole rectangle shows; a region is in the
+	// coordinates of the window rectangle.
+	if kind, _, _ := procGetWindowRgn.Call(window, region); kind == 0 {
+		return true
+	}
+	inside, _, _ := procPtInRegion.Call(region, uintptr(at.x-frame.left), uintptr(at.y-frame.top))
+	return inside != 0
+}
+
+// deepestWindowAt returns the deepest shown child window of parent that holds the screen point, trying the child windows from the top
+// of their order; the native view of a window passes the point through where none of its child windows holds it.
+func deepestWindowAt(parent uintptr, at point) uintptr {
+	for child := relatedWindow(parent, gwChild); child != 0; child = relatedWindow(child, gwHwndNext) {
+		if !windowHolds(child, at) {
+			continue
+		}
+		if found := deepestWindowAt(child, at); found != 0 {
+			return found
+		}
+		root, _, _ := procGetAncestor.Call(child, gaRoot)
+		nativeViews.Lock()
+		view := knownNativeView(root)
+		nativeViews.Unlock()
+		if view != child {
+			return child
+		}
+	}
+	return 0
+}
+
+// windowText returns the window text of window, empty for a window without text.
+func windowText(window uintptr) string {
+	text := make([]uint16, 256)
+	// default: GetWindowTextW answers 0 for a window without text, which is the empty identifier.
+	length, _, _ := procGetWindowTextW.Call(window, uintptr(unsafe.Pointer(&text[0])), uintptr(len(text)))
+	return sys.UTF16ToString(text[:length])
+}
+
+// WindowHit answers the hit of the point (x, y) in points of the client area of window as {view, main, identifier, hit}: hit is the
+// class and the frame of the deepest shown child window that holds the point, or of window itself where none does; view is the
+// document region whose window is the hit window or one of its parent windows, 0 for none; main is whether the point hits window
+// itself in a window without a main web view, where the framework draws the workbench
+// (docs/spec/native-surfaces.md#document-regions-on-windows). Call it on the UI thread.
+func (implementation) WindowHit(window platform.Window, x, y float64) (string, error) {
+	top := uintptr(window)
+	if valid, _, _ := procIsWindow.Call(top); valid == 0 {
+		return "", fmt.Errorf("window hit testing: %#x names no window", top)
+	}
+	if math.IsNaN(x) || math.IsInf(x, 0) || math.IsNaN(y) || math.IsInf(y, 0) {
+		return "", fmt.Errorf("window hit testing: the point (%v, %v) is not finite", x, y)
+	}
+	dpi, _, _ := procGetDpiForWindow.Call(top)
+	if dpi == 0 {
+		return "", fmt.Errorf("window hit testing: the window %#x has no DPI", top)
+	}
+	scale := float64(dpi) / 96
+	var origin point
+	if converted, _, err := procClientToScreen.Call(top, uintptr(unsafe.Pointer(&origin))); converted == 0 {
+		return "", fmt.Errorf("window hit testing: the client area of %#x has no place on the screen: %w", top, err)
+	}
+	at := point{x: origin.x + int32(math.Floor(x*scale)), y: origin.y + int32(math.Floor(y*scale))}
+	leaf := deepestWindowAt(top, at)
+	if leaf == 0 {
+		leaf = top
+	}
+	var frame rect
+	if leaf == top {
+		if read, _, err := procGetClientRect.Call(top, uintptr(unsafe.Pointer(&frame))); read == 0 {
+			return "", fmt.Errorf("window hit testing: client area of %#x: %w", top, err)
+		}
+	} else {
+		if read, _, err := procGetWindowRect.Call(leaf, uintptr(unsafe.Pointer(&frame))); read == 0 {
+			return "", fmt.Errorf("window hit testing: frame of %#x: %w", leaf, err)
+		}
+		frame = rect{left: frame.left - origin.x, top: frame.top - origin.y, right: frame.right - origin.x, bottom: frame.bottom - origin.y}
+	}
+	class := make([]uint16, 256)
+	length, _, err := procGetClassNameW.Call(leaf, uintptr(unsafe.Pointer(&class[0])), uintptr(len(class)))
+	if length == 0 {
+		return "", fmt.Errorf("window hit testing: window %#x class: %w", leaf, err)
+	}
+	// The chain of the hit is the leaf and its parent windows up to window; the first of them that is a document region is the view.
+	var view uintptr
+	for current := leaf; current != 0; {
+		if _, err := regionOf(current, "window hit testing"); err == nil {
+			view = current
+			break
+		}
+		if current == top {
+			break
+		}
+		current, _, _ = procGetParent.Call(current)
+	}
+	_, mainErr := mainWebviewOf(window)
+	text, err := json.Marshal(map[string]any{
+		"view":       uint64(view),
+		"main":       leaf == top && mainErr != nil,
+		"identifier": windowText(leaf),
+		"hit": map[string]any{"class": sys.UTF16ToString(class[:length]), "frame": map[string]float64{
+			"x": float64(frame.left) / scale, "y": float64(frame.top) / scale,
+			"width": float64(frame.right-frame.left) / scale, "height": float64(frame.bottom-frame.top) / scale,
+		}},
+	})
+	if err != nil {
+		return "", err
+	}
+	return string(text), nil
 }
