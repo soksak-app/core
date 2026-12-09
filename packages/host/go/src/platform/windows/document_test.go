@@ -203,9 +203,6 @@ func endRegionEnvironment(t *testing.T, directory string, browser *regionBrowser
 		if entry != nil && entry.environment != 0 {
 			comCall(entry.environment, slotRelease)
 		}
-		if entry != nil && entry.browser != 0 {
-			sys.CloseHandle(entry.browser)
-		}
 		if browser.handle == 0 {
 			return
 		}

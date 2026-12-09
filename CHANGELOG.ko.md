@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-09
+- F1798-90-2-128-2: Windows에서 Go host의 document store의 끝은 store의 어느 region도 controller를 받지 못했을 때에도 store의 folder에 쓰는 browser process를 기다린다. 만드는 중인 environment를 기다리고, 숨은 window에 만든 자기 controller로 browser process를 열고, 그 controller를 닫은 뒤 process의 handle에서 기다린다. 이전에는 platform이 region의 첫 controller에서 그 process를 열었으므로, WebView2가 controller를 주기 전에 닫힌 view의 store는 browser process가 아직 folder에 쓰는 동안 곧바로 끝났고, view의 Go host test는 folder를 지우다 실패했다.
 - F1798-90-2-128-1: Windows에서 Go host의 native test interface가 한 directory의 document data store를 끝내고 그것이 열려 있는지 답한다. store는 그 directory의 region의 WebView2 environment이고, 그 끝은 열린 document를 거절하고, environment를 release하고, platform이 첫 controller에서 여는 browser process의 handle에서 process가 끝날 때까지 기다리므로 store의 folder가 지워진다. 전에는 두 함수가 store가 windows에서 구현되지 않았다고 답했다. Red: `tests/platform/windows`의 `TestTheEndOfADocumentStoreWaitsForItsBrowserProcess`가 그 답으로 실패했다. Green: 그것이 통과하고, `packages/host/go/src`의 `TestTheEndOfTheViewStoresLetsTheirFolderBeRemoved`가 Windows에서 통과한다.
 - F1798-90-2-117-5: endpoint의 connection activity에 대한 Rust host test가 platform code로 hold를 기록하는 Windows에서 통과한다. logging specification은 그 writer를 명시한다.
 - F1798-90-2-117-5: Go host의 window reload test는 plain Windows에 없는 `/bin/sleep` 대신 program child role sleeper의 test binary로 run을 잡는다.
