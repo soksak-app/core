@@ -754,7 +754,6 @@ button.ui-button:focus-visible{outline:var(--bw) solid var(--rail);outline-offse
 /* generated:begin toastActionRow by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
 .toast__actions{display:flex;gap:var(--toast-gap);padding:var(--toast-gap) 0 0 0}
 /* generated:end toastActionRow */
-.notice-center__close svg { display: block; width: inherit; height: inherit; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke-icon); stroke-linecap: round; stroke-linejoin: round; }
 /* generated:begin toastHead by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
 .toast__head{display:flex;align-items:flex-start;gap:var(--toast-gap)}
 /* generated:end toastHead */
@@ -815,11 +814,6 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__heading{font-size:var(--notice-title-size);font-weight:var(--notice-title-weight);flex:none;white-space:nowrap;color:var(--fg)}
 /* generated:end noticeHeading */
-.notice-center__head button, .notice-center__read, .notice-center__settings, .notice-center__close { display: inline-flex; align-items: center; justify-content: center; width: var(--notice-icon-box); height: var(--notice-icon-box); border: 0; border-radius: var(--notice-radius-sm); background: none; color: var(--fg2); cursor: pointer; padding: 0; }
-.notice-center__read svg, .notice-center__close svg { width: var(--notice-glyph); height: var(--notice-glyph); }
-/* The gear of the notice center is the settings icon of the title bar gear, at its size and stroke (docs/spec/notifications.md#notice-center). */
-.notice-center__settings svg { width: var(--act-icon); height: var(--act-icon); }
-.notice-center__read:disabled { opacity: var(--button-disabled-opacity); cursor: not-allowed; }
 .notice-center__filters { display: flex; align-items: center; gap: var(--toast-gap); height: var(--notice-seg-h); padding: var(--notice-bar-pad); border-bottom: var(--bw) solid var(--rule); }
 .notice-center__filters button { border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--text-caption); cursor: pointer; padding: 0 var(--notice-filter-pad); height: var(--notice-seg-h); }
 .notice-center__filters button[aria-checked="true"] { color: var(--fg); font-weight: 600; }
@@ -918,6 +912,20 @@ button.notice-center__clear:focus-visible{outline:var(--bw) solid var(--rail);ou
 .notice-line__dot[data-kind="warning"]{background:var(--warn)}
 .notice-line__dot[data-kind="error"]{background:var(--no)}
 /* generated:end noticeCardMark */
+
+/* generated:begin noticeHeadButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+button.notice-center__head-button{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--notice-icon-box);height:var(--notice-icon-box);padding:0;border:0;border-radius:var(--notice-radius-sm);background:none;color:var(--fg2);cursor:pointer}
+button.notice-center__head-button > svg{width:var(--notice-glyph);height:var(--notice-glyph)}
+button.notice-center__head-button:disabled{opacity:var(--button-disabled-opacity);cursor:not-allowed}
+button.notice-center__head-button:hover:not(:disabled){color:var(--fg);background:var(--inset)}
+button.notice-center__head-button:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end noticeHeadButton */
+
+/* generated:begin noticeHeadGear by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+button.notice-center__gear{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--notice-icon-box);height:var(--notice-icon-box);padding:0;border:0;border-radius:var(--notice-radius-sm);background:none;color:var(--fg2);cursor:pointer}
+button.notice-center__gear > svg{width:var(--act-icon);height:var(--act-icon)}
+button.notice-center__gear:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end noticeHeadGear */
 /* generated:begin noticeClearAllButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 button.notice-center__clear-all{font-size:var(--text-caption);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--rail);cursor:pointer}
 button.notice-center__clear-all:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}

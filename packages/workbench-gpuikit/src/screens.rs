@@ -28,12 +28,12 @@ use crate::{
         ToastLine, ToastLineClose, ToastMark, ToastMore, ToastStack, ToastText, ToastTitle,
     },
     components_notice::{
-        FilterChoice, HeadButton, NoticeClearAllButton, NoticeClearButton, NoticeEmpty,
-        NoticeEmptyBell, NoticeEmptyText, NoticeEntryActions, NoticeEntryMark, NoticeEntryText,
-        NoticeEntryTitle, NoticeFoot, NoticeFootText, NoticeGroupLabel, NoticeGroupName,
-        NoticeHead, NoticeHeading, NoticeMeta, NoticeProgressBar, NoticeQuietLabel, NoticeSide,
-        NoticeSource, NoticeSpacer, NoticeTime, NoticeUnreadDot, Section, notice_bar,
-        notice_column, notice_entry, notice_entry_parts, notice_filters, notice_head_button,
+        FilterChoice, NoticeClearAllButton, NoticeClearButton, NoticeEmpty, NoticeEmptyBell,
+        NoticeEmptyText, NoticeEntryActions, NoticeEntryMark, NoticeEntryText, NoticeEntryTitle,
+        NoticeFoot, NoticeFootText, NoticeGroupLabel, NoticeGroupName, NoticeHead,
+        NoticeHeadButton, NoticeHeadGear, NoticeHeading, NoticeMeta, NoticeProgressBar,
+        NoticeQuietLabel, NoticeSide, NoticeSource, NoticeSpacer, NoticeTime, NoticeUnreadDot,
+        Section, notice_bar, notice_column, notice_entry, notice_entry_parts, notice_filters,
         notice_panel, notice_scroll,
     },
     debug::{Content, megabytes, size_text},
@@ -260,52 +260,40 @@ pub fn error_toasts(
 pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement {
     let model = draw.model;
     let center = &model.notices;
-    let head_button =
-        |name: &str, label: &str, icon: &str, disabled: bool, tool: bool| HeadButton {
-            name: SharedString::from(name.to_string()),
-            label: SharedString::from(label.to_string()),
-            icon: SharedString::from(icon.to_string()),
-            disabled,
-            tool: tool.then(|| draw.frame.length("act-icon")),
-        };
     let head = NoticeHead::new(draw.frame).children([
         NoticeHeading::new("알림", draw.frame).into_any_element(),
         NoticeSpacer.into_any_element(),
-        notice_head_button(
+        NoticeHeadButton::new(
             draw.binder,
-            &draw.look,
-            head_button(
-                "core.notices.read-all",
-                "모두 읽음으로",
-                "notice-read",
-                center.unread() == 0,
-                false,
-            ),
-            draw.press("core.notices.read-all", json!({})),
+            "core.notices.read-all",
+            "모두 읽음으로",
+            "notice-read",
+            center.unread() == 0,
+            draw.frame,
         )
+        .on_press(draw.press("core.notices.read-all", json!({})))
         .into_any_element(),
-        notice_head_button(
+        NoticeHeadGear::new(
             draw.binder,
-            &draw.look,
-            head_button(
-                "core.notices.settings",
-                "알림 설정",
-                "settings",
-                false,
-                true,
-            ),
-            draw.press(
-                "core.settings-tab.nav",
-                json!({"page": "behavior", "group": "notices"}),
-            ),
+            "core.notices.settings",
+            "알림 설정",
+            "settings",
+            draw.frame,
         )
+        .on_press(draw.press(
+            "core.settings-tab.nav",
+            json!({"page": "behavior", "group": "notices"}),
+        ))
         .into_any_element(),
-        notice_head_button(
+        NoticeHeadButton::new(
             draw.binder,
-            &draw.look,
-            head_button("core.notices.toggle", "닫기", "close", false, false),
-            draw.press("core.notices.toggle", json!({})),
+            "core.notices.toggle",
+            "알림 센터 닫기",
+            "close",
+            false,
+            draw.frame,
         )
+        .on_press(draw.press("core.notices.toggle", json!({})))
         .into_any_element(),
     ]);
     let counted = |filter: Filter| {

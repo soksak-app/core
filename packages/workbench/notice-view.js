@@ -4,7 +4,7 @@
 import { bind, mark } from "./commands.js";
 import { designIcon } from "./icons.js";
 import { chromeBellCountElement, chromeBellElement } from "./components-shell.js";
-import { noticeButton, noticeCardActionElement, noticeCardCloseElement, noticeCardMarkElement, noticeCardTextElement, noticeCardTitleElement, noticeCenter, noticeCenterBody, noticeCenterEntry, noticeCenterFilters, noticeCenterGroup, noticeCenterGroups, noticeClearAllButtonElement, noticeClearButtonElement, noticeEmptyBellElement, noticeEmptyElement, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryMarkElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootElement, noticeFootTextElement, noticeGroupLabelElement, noticeGroupNameElement, noticeHeadElement, noticeHeadingElement, noticeLine, noticeMetaElement, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSideElement, noticeSourceElement, noticeSpacerElement, noticeTimeElement, noticeUnreadDotElement, setIcon, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
+import { noticeButton, noticeCardActionElement, noticeCardCloseElement, noticeCardMarkElement, noticeCardTextElement, noticeCardTitleElement, noticeCenter, noticeCenterBody, noticeCenterEntry, noticeCenterFilters, noticeCenterGroup, noticeCenterGroups, noticeClearAllButtonElement, noticeClearButtonElement, noticeEmptyBellElement, noticeEmptyElement, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryMarkElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootElement, noticeFootTextElement, noticeGroupLabelElement, noticeGroupNameElement, noticeHeadButtonElement, noticeHeadElement, noticeHeadGearElement, noticeHeadingElement, noticeLine, noticeMetaElement, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSideElement, noticeSourceElement, noticeSpacerElement, noticeTimeElement, noticeUnreadDotElement, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 import { controlsToggleElement } from "./components-form.js";
@@ -249,25 +249,16 @@ export function mountNoticeView(document, store) {
     center.setAttribute("aria-label", "알림");
     const head = noticeHeadElement(document.createElement("header"));
     head.append(noticeHeadingElement(document, { text: "알림" }), noticeSpacerElement(document));
-    // The read-all control is an icon button of the head, named by its label.
-    const readAll = noticeButton(document, "notice-center__read act", "", "core.notices.read-all", "core.notices.read-all", {});
-    readAll.title = "모두 읽음으로";
-    readAll.setAttribute("aria-label", "모두 읽음으로");
-    setIcon(readAll, "notice-read");
-    // read-all is disabled while no notice is unread, as the design states (disabled:!unread).
-    readAll.disabled = status.unread === 0;
-    head.append(readAll);
-    // The gear is the settings icon of the title bar in an icon switch, so every gear of the window has one size and stroke.
-    const gear = noticeButton(document, "notice-center__settings act", "", "core.notices.settings", "core.settings-tab.nav", { page: "behavior", group: "notices" });
-    gear.title = "알림 설정";
-    gear.setAttribute("aria-label", "알림 설정");
-    setIcon(gear, "settings");
-    head.append(gear);
-    head.append(noticeButton(document, "notice-center__close", "", "core.notices.toggle", "core.notices.toggle", {}));
-    const close = head.querySelector(".notice-center__close");
-    setIcon(close, "close");
-    close.title = "닫기 (Esc)";
-    close.setAttribute("aria-label", "알림 센터 닫기");
+    // The read-all control is an icon button of the head, named by its label; it is disabled while no notice is unread, as the design
+    // states (disabled:!unread).
+    const readAll = noticeHeadButtonElement(document, { name: "core.notices.read-all", text: "모두 읽음으로", icon: "notice-read", disabled: status.unread === 0 });
+    bind(readAll, "core.notices.read-all", {});
+    // The gear is the settings icon of the title bar at its size, so every gear of the window has one size and stroke.
+    const gear = noticeHeadGearElement(document, { name: "core.notices.settings", text: "알림 설정" });
+    bind(gear, "core.settings-tab.nav", { page: "behavior", group: "notices" });
+    const close = noticeHeadButtonElement(document, { name: "core.notices.toggle", text: "알림 센터 닫기", icon: "close" });
+    bind(close, "core.notices.toggle", {});
+    head.append(readAll, gear, close);
     const filters = noticeCenterFilters(document);
     filters.setAttribute("role", "radiogroup");
     filters.setAttribute("aria-label", "거르기");

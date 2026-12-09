@@ -1,7 +1,7 @@
 // The components of the notice view (F1290-13): each one builds or fills one object of the center, the toasts or the bell. notice-view.js
 // composes them and sets their state, so the view creates no element of its own.
 import { bind } from "./commands.js";
-import { designIcon, icon } from "./icons.js";
+import { designIcon } from "./icons.js";
 
 /** The status line of a card notice: its element with the kind and the notice id; its parts are appended by the view (docs/spec/notifications.md#card-status-line). */
 export function noticeLine(document, notice) {
@@ -396,6 +396,35 @@ export function noticeCardMarkElement(doc, { kind = null } = {}) {
 }
 // generated:end noticeCardMark
 
+// generated:begin noticeHeadButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates an icon button of the head of the notice center, named by its label in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
+export function noticeHeadButtonElement(doc, { name, text, icon, disabled = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "notice-center__head-button";
+  el.type = "button";
+  el.disabled = disabled;
+  el.dataset.expose = name;
+  el.title = text;
+  el.setAttribute("aria-label", text);
+  el.innerHTML = designIcon(icon, "icon");
+  return el;
+}
+// generated:end noticeHeadButton
+
+// generated:begin noticeHeadGear by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the settings gear of the head of the notice center, at the size of the title bar gear in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
+export function noticeHeadGearElement(doc, { name, text, icon = "settings" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "notice-center__gear";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.title = text;
+  el.setAttribute("aria-label", text);
+  el.innerHTML = designIcon(icon, "icon");
+  return el;
+}
+// generated:end noticeHeadGear
+
 // generated:begin noticeClearAllButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the clear-all control of the foot of the notice center, which runs core.notices.clear-all in one line in the document doc, showing text, exposed as the element name. */
 export function noticeClearAllButtonElement(doc, { name, text } = {}) {
@@ -543,9 +572,4 @@ export function noticeCardCloseElement(doc, { name, text } = {}) {
   return el;
 }
 // generated:end noticeCardClose
-
-/** Fills a node with the icon of a name. */
-export function setIcon(node, name) {
-  node.innerHTML = icon(name);
-}
 

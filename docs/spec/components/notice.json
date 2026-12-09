@@ -911,6 +911,117 @@
           "class": "notice-line__dot"
         }
       }
+    },
+    {
+      "name": "noticeHeadButton",
+      "family": "notice",
+      "summary": "an icon button of the head of the notice center, named by its label",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "text",
+        "icon": "icon"
+      },
+      "look": {
+        "icon": {
+          "size": "notice-glyph",
+          "stroke": "icon",
+          "width": "notice-icon-box",
+          "height": "notice-icon-box"
+        },
+        "radius": "notice-radius-sm",
+        "color": "fg2"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg",
+            "background": "inset"
+          },
+          "design": "docs/design/settings-projects-plugins.html:181 .c-btn.ghost:hover"
+        },
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "button-disabled-opacity",
+            "cursor": "not-allowed"
+          }
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "notice-center__head-button"
+        }
+      }
+    },
+    {
+      "name": "noticeHeadGear",
+      "family": "notice",
+      "summary": "the settings gear of the head of the notice center, at the size of the title bar gear",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon",
+          "default": "settings"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "text",
+        "icon": "icon"
+      },
+      "look": {
+        "icon": {
+          "size": "act-icon",
+          "stroke": "icon",
+          "width": "notice-icon-box",
+          "height": "notice-icon-box"
+        },
+        "radius": "notice-radius-sm",
+        "color": "fg2"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "notice-center__gear"
+        }
+      }
     }
   ]
 }

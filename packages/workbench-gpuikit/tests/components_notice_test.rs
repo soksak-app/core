@@ -11,11 +11,11 @@ use soksak_workbench_gpuikit::{
     components::{FrameLook, Icon, Look, Palette, read_font_families},
     components_binder::Root,
     components_notice::{
-        FilterChoice, HeadButton, NoticeButtonLook, NoticeClearButton, NoticeEntryMark,
-        NoticeEntryTitle, NoticeFilterLook, NoticeHead, NoticeHeading, NoticeLine, NoticeMeta,
-        NoticeSource, NoticeUnreadDot, notice_button_look, notice_card_line, notice_column,
-        notice_entry, notice_filter_look, notice_filters, notice_head_button, notice_icon,
-        notice_line, notice_panel, notice_scroll,
+        FilterChoice, NoticeButtonLook, NoticeClearButton, NoticeEntryMark, NoticeEntryTitle,
+        NoticeFilterLook, NoticeHead, NoticeHeadButton, NoticeHeadGear, NoticeHeading, NoticeLine,
+        NoticeMeta, NoticeSource, NoticeUnreadDot, notice_button_look, notice_card_line,
+        notice_column, notice_entry, notice_filter_look, notice_filters, notice_icon, notice_line,
+        notice_panel, notice_scroll,
     },
     declarations::declarations,
 };
@@ -52,12 +52,8 @@ impl Render for Notices {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let binder = &self.binder;
         let look = look();
-        let head = |name: &'static str, disabled: bool| HeadButton {
-            name: name.into(),
-            label: name.into(),
-            icon: "notice-read".into(),
-            disabled,
-            tool: None,
+        let head = |name: &'static str, disabled: bool| {
+            NoticeHeadButton::new(binder, name, name, "notice-read", disabled, frame(&look))
         };
         Root::new(binder.clone())
             .child(notice_panel(
@@ -70,18 +66,12 @@ impl Render for Notices {
                     .child(
                         NoticeHead::new(frame(&look)).children([div()
                             .child(NoticeHeading::new("Notices", frame(&look)))
-                            .child(notice_head_button(
-                                binder,
-                                &look,
-                                head("core.notices.read-all", false),
-                                self.press("read"),
-                            ))
-                            .child(notice_head_button(
-                                binder,
-                                &look,
-                                head("core.notices.clear", true),
-                                self.press("clear"),
-                            ))]),
+                            .child(
+                                head("core.notices.read-all", false).on_press(self.press("read")),
+                            )
+                            .child(
+                                head("core.notices.clear", true).on_press(self.press("clear")),
+                            )]),
                     )
                     .child(notice_entry(
                         binder,
@@ -206,18 +196,16 @@ impl Render for Bar {
                 )
                 .on_press(press("clear")),
             )
-            .child(notice_head_button(
-                binder,
-                &look,
-                HeadButton {
-                    name: "core.notices.settings".into(),
-                    label: "Settings".into(),
-                    icon: "settings".into(),
-                    disabled: false,
-                    tool: Some(px(16.)),
-                },
-                press("settings"),
-            ))
+            .child(
+                NoticeHeadGear::new(
+                    binder,
+                    "core.notices.settings",
+                    "Settings",
+                    "settings",
+                    frame(&look),
+                )
+                .on_press(press("settings")),
+            )
             .child(
                 NoticeEntryMark::new("n1", "notice-progress", "progress", true, frame(&look))
                     .named(binder, "core.notices.ring"),
