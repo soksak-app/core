@@ -119,6 +119,8 @@
     "core.text.smaller": "no runtime case runs it yet",
     "core.toasts.list": "no runtime case runs it yet",
     "core.url.open": "no runtime case runs it yet",
-    "core.window.new": "no runtime case runs it yet"
+    "core.window.new": "no runtime case runs it yet",
+    "core.settings-tab.account-id": "[accounts](plugins.md#accounts): needs a loaded plugin that declares accounts, and no fixture declares one",
+    "core.settings-tab.account-kind": "[accounts](plugins.md#accounts): needs a loaded plugin that declares accounts, and no fixture declares one"
   }
 }
