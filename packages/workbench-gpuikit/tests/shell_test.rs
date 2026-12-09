@@ -2757,7 +2757,7 @@ fn opening_a_project_runs_project_open_and_project_shown_and_stores_its_open_tim
     assert_eq!(stamp["kind"], "patch");
     assert_eq!(stamp["id"], "p");
     let at = stamp["patch"]["lastOpened"].clone();
-    assert!(at.is_number(), "{stamp}");
+    assert!(at.is_u64(), "the open time is whole milliseconds: {stamp}");
     let stored = cx.update(|_, cx| shell.read(cx).model().projects[0].record["lastOpened"].clone());
     assert_eq!(stored, at, "the model holds the stored open time");
 }

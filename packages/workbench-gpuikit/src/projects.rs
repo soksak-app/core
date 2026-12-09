@@ -303,7 +303,7 @@ pub struct Opened {
     pub kept: Option<(String, Value)>,
     pub local: bool,
     pub released: Option<String>,
-    pub at: f64,
+    pub at: u64,
     pub stamped: Result<(), String>,
 }
 
@@ -359,10 +359,13 @@ pub fn open_through(calls: &Calls, opening: &Opening) -> Result<Opened, String> 
         }
         return Err(error);
     }
+    // The time in whole milliseconds since the epoch, an integer, which JSON carries exactly.
     let at = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|error| format!("the system clock is before 1970: {error}"))?
-        .as_millis() as f64;
+        .as_millis();
+    let at = u64::try_from(at)
+        .map_err(|_| format!("the system clock is {at} ms after 1970, past what a u64 holds"))?;
     let patch = json!({"kind": "patch", "id": opening.id, "patch": {"lastOpened": at}});
     let stamped = calls("workspace", patch).map(|_| ());
     Ok(Opened {
