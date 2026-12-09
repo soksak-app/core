@@ -34,7 +34,7 @@ use crate::{
     cards,
     chrome::{self, chrome_bar},
     commands::{self, Checked, CheckedCommand, ModelCommand, Runner, ShellCommand},
-    components::{FontStack, FrameLook, Look, Palette, read_font_families},
+    components::{FontStack, FrameLook, Look, Palette, accent_foreground_text, read_font_families},
     components_binder::Root,
     components_cards::StageDrag,
     components_chrome::{WindowRoot, chrome_height},
@@ -225,6 +225,56 @@ impl Applied {
             0. => f32::from(palette.bw),
             gap => gap,
         }
+    }
+
+    /// page_theme returns the theme that the views of the window read, `{scheme, tokens}`, as the page workbench sends it with
+    /// `setTheme`: the scheme and the value of each theme token of `themeTokens`, as `tokensOf` of the page workbench computes it
+    /// from the theme, the scheme and the shape and font settings ([theme tokens](../../../docs/spec/settings.md#theme-tokens)). A
+    /// name of `themeTokens` that the theme gives no value is refused by name.
+    pub fn page_theme(&self) -> Result<Value, String> {
+        let declarations = declarations();
+        let stack = |id: &str| declarations.font_stack(id).to_string();
+        let chrome_stack = |name: &str| stack(declarations.token(name));
+        let rail = declarations
+            .theme_color(&self.theme, &self.scheme, "rail")
+            .map(gpui_kit::rgba)?;
+        let preview = match self.font.starts_with("mono-") {
+            true => self.font.as_str(),
+            false => "mono-system",
+        };
+        let mut tokens = Map::new();
+        for name in declarations.theme_tokens() {
+            let value = match name.as_str() {
+                "--acc-fg" => accent_foreground_text(rail).to_string(),
+                "--r" => format!("{}px", self.radius),
+                "--half-gap" => format!("{}px", self.half_gap()?),
+                "--bw" => declarations
+                    .theme_shape_value(&self.theme, "bw")?
+                    .as_str()
+                    .ok_or_else(|| {
+                        format!("workbench.json: theme {} shape bw is no text", self.theme)
+                    })?
+                    .to_string(),
+                "--size" => format!("{}px", self.size),
+                "--font" => stack(&self.font),
+                "--font-mono" => stack("mono-system"),
+                "--set-preview-font" => stack(preview),
+                "--order-badge-font-stack" => chrome_stack("order-badge-font"),
+                "--sidebar-head-font-stack" => chrome_stack("sidebar-head-font"),
+                "--sidebar-section-font-stack" => chrome_stack("sidebar-section-font"),
+                "--bar-tab-font-stack" => chrome_stack("bar-tab-font"),
+                "--card-tab-font-stack" => chrome_stack("card-tab-font"),
+                color => match color.strip_prefix("--") {
+                    Some(color) => declarations
+                        .theme_text(&self.theme, &self.scheme, color)
+                        .map_err(|error| format!("the theme token {name}: {error}"))?
+                        .to_string(),
+                    None => return Err(format!("the theme token {name} does not start with --")),
+                },
+            };
+            tokens.insert(name.clone(), Value::String(value));
+        }
+        Ok(json!({"scheme": self.scheme, "tokens": tokens}))
     }
 
     /// font_stack returns the font stack of the font setting, the font of the text of the window (`--font`).
@@ -2253,8 +2303,14 @@ pub struct Shell {
     surfaces: Rc<SurfaceSlots>,
     /// held is what the host holds from the placements of the window that it took ([native views](../../../docs/spec/hosts.md#native-views)).
     held: Held,
-    /// placing is whether a placement runs; the lines that frames leave meanwhile wait for its answer.
+    /// placing is whether a placement or a `setTheme` call runs; the lines that frames leave meanwhile wait for its answer.
     placing: bool,
+    /// theme is the theme `{scheme, tokens}` that the host holds from the last answered `setTheme`, None before the first answer
+    /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+    theme: Option<Value>,
+    /// theme_refused is the theme that the host refused, or the error of the theme that the window could not compute, which the
+    /// window shows once and does not send again until the theme changes.
+    theme_refused: Option<Result<Value, String>>,
     /// run is the end of the drag of a group header, the run of the window, which waits for the presentation of its settled placement
     /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
     run: Run,
@@ -2376,6 +2432,8 @@ impl Shell {
             surfaces: Rc::default(),
             held: Held::default(),
             placing: false,
+            theme: None,
+            theme_refused: None,
             run: Run::Idle,
             services_failed: false,
             last_placement: Ok(()),
@@ -3436,6 +3494,9 @@ impl Shell {
         if self.placing || self.keyboard.running {
             return;
         }
+        if self.tell_theme(cx) {
+            return;
+        }
         if self.follow_keyboard(true, cx) {
             return;
         }
@@ -3449,6 +3510,72 @@ impl Shell {
                 false => self.end_run(cx),
             }
         }
+    }
+
+    /// tell_theme sends the theme of the window to the host with `setTheme` when the host does not hold it, and returns whether the
+    /// placement waits: while that call runs, and while the window has no theme yet because the mode `system` waits for the
+    /// appearance of the system. A placement goes after the answer, so a view starts with the theme of the window and each theme change
+    /// reaches the views ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)). A theme that the host refused or
+    /// that the window cannot compute shows as an error of the window once, and the placement goes on with the theme that the host
+    /// holds.
+    fn tell_theme(&mut self, cx: &mut Context<Self>) -> bool {
+        let theme = match self.model.look() {
+            Ok(Some(applied)) => applied.page_theme(),
+            Ok(None) => return self.theme.is_none(),
+            // default: an applied setting of another form shows where the window draws its look, and the host keeps its theme.
+            Err(_) => return false,
+        };
+        let theme = match theme {
+            Ok(theme) => theme,
+            Err(error) => {
+                if self.theme_refused.as_ref() != Some(&Err(error.clone())) {
+                    self.model.fail("theme", error.clone());
+                    self.theme_refused = Some(Err(error));
+                    cx.notify();
+                }
+                return false;
+            }
+        };
+        if self.theme.as_ref() == Some(&theme)
+            || self.theme_refused.as_ref() == Some(&Ok(theme.clone()))
+        {
+            return false;
+        }
+        self.placing = true;
+        let calls = self.calls.clone();
+        let sent = theme.clone();
+        cx.spawn(async move |shell, cx| {
+            let answered = cx
+                .background_executor()
+                .spawn(async move { calls("setTheme", sent).map(drop) })
+                .await;
+            shell
+                .update(cx, |shell, cx| {
+                    shell.placing = false;
+                    match answered {
+                        Ok(()) => {
+                            shell.theme = Some(theme);
+                            shell.theme_refused = None;
+                        }
+                        Err(error) => {
+                            shell.model.fail("theme", format!("setTheme: {error}"));
+                            shell.theme_refused = Some(Ok(theme));
+                        }
+                    }
+                    shell.place(cx);
+                    if !shell.placing {
+                        for id in std::mem::take(&mut shell.placement_waits) {
+                            shell.placement_last(id, cx);
+                        }
+                    }
+                    cx.notify();
+                })
+                // default: an update fails only for a shell that ended, whose window closed before the answer, and the answer of a
+                // call of an ended workbench states nothing.
+                .unwrap_or_default();
+        })
+        .detach();
+        true
     }
 
     /// follow_keyboard gives the keyboard of the window to the surface that holds it (`Model::keyboard_surface`) when it moved since
