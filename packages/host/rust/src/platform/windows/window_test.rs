@@ -840,6 +840,25 @@ fn a_hidden_window_and_the_outside_of_a_region_hold_no_point() {
     assert_ne!(outside.identifier, "cut", "the outside of the region held the point");
 }
 
+// A point that no child window holds is the workbench of a window without a main web view, and a point on a child window is not.
+// contract: platform.windows.hit.workbench-is-the-window-itself
+#[test]
+fn the_window_itself_is_the_workbench_of_a_window_without_a_main_web_view() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let view = HWND(
+        super::super::webview::fill_native_view(window.handle()).expect("the native view was not placed")
+            as *mut c_void,
+    );
+    let scale = pixels_per_point(window.0);
+    let point = |pixels: i32| f64::from(pixels) / scale;
+    let _surface = shown_static(view, w!("surface"), 40, 30, 120, 60);
+    let on_child = hit(window.handle(), point(55), point(45)).expect("the hit failed");
+    assert!(!on_child.workbench, "a point on a child window of the native view is the workbench");
+    let outside = hit(window.handle(), point(300), point(200)).expect("the hit failed");
+    assert!(outside.workbench, "a point that no child window holds is not the workbench");
+}
+
 // A handle that names no window and a point that is not finite have no hit.
 // contract: platform.windows.hit.deepest-shown-window
 #[test]
