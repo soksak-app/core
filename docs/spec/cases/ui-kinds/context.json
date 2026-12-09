@@ -1,0 +1,163 @@
+{
+  "description": "The context flag (docs/spec/host-parity.md#components-from-one-spec, plugin UI kind fixture): a flag parameter context true is a flag of the holder of the part that a modifier reads; every host takes it as a parameter of the same name, the caller passes it and names it in the doc comment. Each case gives a part of the component spec and, per host, the fragments its writer emits, or the refusal of the reader.",
+  "kind": "context",
+  "since": "F1987-6.87",
+  "cases": [
+    {
+      "name": "text.context-flag",
+      "part": {
+        "name": "sampleMention",
+        "family": "room",
+        "summary": "a mention",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "text",
+            "kind": "text"
+          },
+          {
+            "name": "owner",
+            "kind": "flag",
+            "context": true
+          }
+        ],
+        "parts": {
+          "kind": "text",
+          "text": "text"
+        },
+        "look": {
+          "scale": "text-small-at-base",
+          "color": "muted"
+        },
+        "modifiers": [
+          {
+            "modifier": "owner",
+            "look": {
+              "color": "fg"
+            }
+          }
+        ],
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-mention"
+          }
+        }
+      },
+      "expect": {
+        "page": [
+          "// owner is the flag of its holder, which the caller passes; nothing is inherited.",
+          "{ text, owner = false }",
+          ".sample-mention--owner{color:var(--fg)}"
+        ],
+        "mygo": [
+          "// owner is the flag of its holder, which the caller passes; nothing is inherited.",
+          "text string, owner bool)",
+          "if owner {"
+        ],
+        "gpuikit": [
+          "/// owner is the flag of its holder, which the caller passes; nothing is inherited.",
+          "owner: bool,",
+          ".when(self.owner, |text| text.text_color(self.look.palette.fg))"
+        ]
+      }
+    },
+    {
+      "name": "refuses.context-value",
+      "part": {
+        "name": "sampleMention",
+        "family": "room",
+        "summary": "a mention",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "text",
+            "kind": "text"
+          },
+          {
+            "name": "owner",
+            "kind": "flag",
+            "context": "owner"
+          }
+        ],
+        "parts": {
+          "kind": "text",
+          "text": "text"
+        },
+        "look": {
+          "scale": "text-small-at-base",
+          "color": "muted"
+        },
+        "modifiers": [
+          {
+            "modifier": "owner",
+            "look": {
+              "color": "fg"
+            }
+          }
+        ],
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-mention"
+          }
+        }
+      },
+      "refusal": "the flag parameter owner has the context owner, which is not true"
+    },
+    {
+      "name": "refuses.context-choice",
+      "part": {
+        "name": "sampleMention",
+        "family": "room",
+        "summary": "a mention",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "text",
+            "kind": "text"
+          },
+          {
+            "name": "owner",
+            "kind": "choice",
+            "values": [
+              "a",
+              "b"
+            ],
+            "context": true
+          }
+        ],
+        "parts": {
+          "kind": "text",
+          "text": "text"
+        },
+        "look": {
+          "scale": "text-small-at-base",
+          "color": "muted"
+        },
+        "modifiers": [
+          {
+            "modifier": "owner",
+            "value": "a",
+            "look": {
+              "color": "fg"
+            }
+          }
+        ],
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "sample-mention"
+          }
+        }
+      },
+      "refusal": "the parameter owner has the unknown field context"
+    }
+  ]
+}

@@ -11,7 +11,9 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 export const UI_KINDS_DIR = "docs/spec/cases/ui-kinds";
 
 const write = (target, comment) => TARGETS.find((each) => each.target === target && each.comment === comment).write;
-const WRITERS = Object.freeze({ page: write("page", "css"), mygo: write("mygo", "go"), gpuikit: write("gpuikit", "rust") });
+// The page host writes a factory and its rules, so its fragments are read in both.
+const WRITERS = Object.freeze({ page: (part) => `${write("page", "js")(part)}\n${write("page", "css")(part)}`, mygo: write("mygo", "go"),
+  gpuikit: write("gpuikit", "rust") });
 
 /** The findings of the fixtures, each {file, kind, name, failure}: [{file, fixture}] read against declaration. */
 export function uiKindFindings(fixtures, declaration) {

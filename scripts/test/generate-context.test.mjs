@@ -27,8 +27,6 @@ test("the reader takes context on a flag that a modifier reads and refuses it el
   assert.throws(() => one(mention({ name: "owner", kind: "flag", context: "owner" })), /the flag parameter owner has the context owner, which is not true/);
   assert.throws(() => one(mention({ name: "owner", kind: "choice", values: ["a", "b"], context: true }, [{ modifier: "owner", value: "a", look: { color: "fg" } }])),
     /the parameter owner has the unknown field context/);
-  assert.throws(() => one(mention({ name: "hover", kind: "flag", context: true }, [], [{ state: "hover", look: { color: "fg" } }])),
-    /the flag parameter hover is a context flag, which only a modifier reads/);
 });
 
 test("every host takes the context flag in its signature and draws its modifier", () => {

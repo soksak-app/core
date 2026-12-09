@@ -334,8 +334,11 @@ export function readSpec(spec, declaration) {
       const paramKeys = param.kind === "tone" ? ["name", "kind", "tones", "default"] : param.kind === "choice" ? ["name", "kind", "values", "default"]
         : param.kind === "depth" || param.kind === "item" ? ["name", "kind"]
         : param.kind === "number" || param.kind === "options" ? ["name", "kind", "default"]
-        : ["name", "kind", "optional", "default", ...(param.kind === "flag" ? ["state"] : []), ...(param.kind === "text" ? ["into"] : [])];
+        : ["name", "kind", "optional", "default", ...(param.kind === "flag" ? ["state", "context"] : []), ...(param.kind === "text" ? ["into"] : [])];
       onlyKeys(name, `the parameter ${param.name}`, param, paramKeys);
+      // A context flag is a flag of the holder of the part, as the owner of the bubble of a mention: nothing is inherited implicitly, the
+      // caller passes the flag of its holder in the same parameter in every host, and a plan renderer passes it down itself (F1987-6.87).
+      if (param.context !== undefined && param.context !== true) refuse(name, `the flag parameter ${param.name} has the context ${param.context}, which is not true`);
       if (param.state !== undefined && !(Object.hasOwn(FLAG_STATES, param.state) && (component.states ?? []).some((state) => state.state === param.state))) {
         refuse(name, `the flag parameter ${param.name} names the state ${param.state}, which no flag sets`);
       }
@@ -5123,11 +5126,22 @@ const commentLine = (style, text) => (style === "css" ? `/* ${text} */` : `// ${
  * The targets that the writers fill: for each, the file of a family, its comment syntax and the text of a component in it. The order is
  * the order in which the findings name them.
  */
+/**
+ * The writer write with a comment line first that names each context flag of the part as the flag of its holder, in the comment style
+ * of its file, so the line joins the doc comment of the factory, the method or the component (F1987-6.87).
+ */
+const contextNamed = (write, style) => (component) => {
+  const text = write(component);
+  const flags = component.params.filter((param) => param.kind === "flag" && param.context === true).map((param) => param.name);
+  return flags.length === 0 ? text
+    : `${style} ${flags.join(" and ")} ${flags.length === 1 ? "is the flag" : "are the flags"} of its holder, which the caller passes; nothing is inherited.\n${text}`;
+};
+
 export const TARGETS = Object.freeze([
-  { target: "page", file: (family) => FAMILIES[family].page, comment: "js", write: pageFactory },
+  { target: "page", file: (family) => FAMILIES[family].page, comment: "js", write: contextNamed(pageFactory, "//") },
   { target: "page", file: (family) => FAMILIES[family].css, comment: "css", write: pageRules },
-  { target: "mygo", file: (family) => FAMILIES[family].mygo, comment: "go", pad: true, write: goMethod },
-  { target: "gpuikit", file: (family) => FAMILIES[family].gpuikit, comment: "rust", pad: true, write: rustComponent },
+  { target: "mygo", file: (family) => FAMILIES[family].mygo, comment: "go", pad: true, write: contextNamed(goMethod, "//") },
+  { target: "gpuikit", file: (family) => FAMILIES[family].gpuikit, comment: "rust", pad: true, write: contextNamed(rustComponent, "///") },
   { target: "plugin", file: pluginFile("ui-elements.js"), comment: "js", write: pluginElement },
   { target: "plugin", file: pluginFile("ui-elements.d.ts"), comment: "js", write: pluginTypes },
 ]);
