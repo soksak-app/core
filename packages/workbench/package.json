@@ -221,6 +221,7 @@
     "docs/spec/cases/settings-row-values.json",
     "docs/spec/cases/settings-tab-scope.json",
     "docs/spec/cases/settings-look-preview.json",
+    "docs/spec/cases/settings-text-size.json",
     "docs/spec/cases/home-search.json",
     "docs/spec/cases/home-select.json",
     "docs/spec/cases/home-confirm.json",

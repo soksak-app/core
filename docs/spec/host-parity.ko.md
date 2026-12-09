@@ -141,7 +141,7 @@ look의 모든 값은 token을 이름한다: theme 색, `workbench.json`의 chro
 | `--half-gap` | 모양 › 형태 › 통로 | card 사이 거리와 그 사이 seam. 부품의 padding은 아니다 |
 | `--bw` | theme의 shape | 모든 선의 너비 |
 | `--font` | 모양 › 형태 › 폰트 | look이 글꼴 token을 이름하는 모든 부품의 글 |
-| `--size` | 모양 › 형태 › 글자 크기와 글자 크기 단계 | 모든 글자 크기 metric `*-at-base`, 크기를 `text-base`로 나눈 비율로 |
+| `--size` | 모양 › 형태 › 글자 크기와 글자 크기 단계 | 모든 글자 크기 metric `*-at-base`(크기를 `text-base`로 나눈 비율로)와 scale의 모든 단계. `set-text` 같은 다른 chrome metric은 바꾸지 않는다([글자 크기](text-size.ko.md#표시)) |
 | theme 색(`--bg`부터 `--acc-soft`) | 모양 › 테마와 mode | 모든 부품의 모든 색 |
 
 유도 token은 `workbench.json`의 `derived`에 한 번 `{"<name>": {"op": <op>, "of": <token 또는 token들>, "by": <계수 또는 token>}}`으로 선언하고, 모든 target이 읽는 token에서 실행 중에 계산해서 그것을 따라간다: `scale`은 `of`에 계수 `by`를 곱한다(`r-sm`은 `r` × .75). `inset`은 `of`에서 token `by`를 빼고 0 아래로 가지 않는다(card 안 부품의 radius). `sum`은 `of`의 token을 더한다. `mix`는 `of`의 두 색을 percent token `by`로 `color-mix`한다. `foreground`는 색 `of` 위에서 읽히는 글 색이다(`no-fg`는 `no`의 foreground, `rail`의 `acc-fg`처럼). 규칙의 계수는 규칙의 일부이지 부품의 값이 아니다. component는 유도 token을 다른 token처럼 이름한다.
