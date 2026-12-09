@@ -1240,7 +1240,7 @@ fn leave_closes_the_list(app: &mut TestAppContext, leave: &str) {
     let (binder, cx, chosen) = select(app);
     open_by_pointer(&binder, cx);
     match leave {
-        "command" => cx.update(|window, _| window.blur()),
+        "command" => cx.update(|window, cx| window.blur(cx)),
         keys => cx.simulate_keystrokes(keys),
     }
     redraw(cx);
