@@ -235,6 +235,7 @@ pub fn secret_service(app: &AppHandle) -> Result<String, String> {
     let default = app
         .path()
         .config_dir()
+        // default: a system without a user config directory has no default directory.
         .ok()
         .map(|base| workspace::default_config_directory_in(&base));
     Ok(secret::service_of(&directory, default.as_deref()))
