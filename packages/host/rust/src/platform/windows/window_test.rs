@@ -743,3 +743,113 @@ fn an_event_of_a_gone_window_ends_its_occlusion_observation() {
     );
     assert_eq!(*states.borrow(), Vec::<bool>::new());
 }
+
+/// A shown child window of parent of the class STATIC with the text text at (x, y) of the client area of parent, of width by height
+/// pixels. It ends with its parent.
+fn shown_static(parent: HWND, text: PCWSTR, x: i32, y: i32, width: i32, height: i32) -> HWND {
+    use ::windows::Win32::UI::WindowsAndMessaging::WS_VISIBLE;
+    unsafe {
+        CreateWindowExW(
+            WINDOW_EX_STYLE(0),
+            w!("STATIC"),
+            text,
+            WS_CHILD | WS_VISIBLE,
+            x,
+            y,
+            width,
+            height,
+            Some(parent),
+            None,
+            None,
+            None,
+        )
+    }
+    .expect("the child window was not created")
+}
+
+/// The pixels of one point of the client area of window.
+fn pixels_per_point(window: HWND) -> f64 {
+    f64::from(unsafe { GetDpiForWindow(window) }) / 96.0
+}
+
+// The hit of a point of a window without a main web view is the deepest shown child window that holds the point, each child counted
+// only inside its window region, with its class, its text and its frame in points of the client area; the native view passes the
+// point through where none of its child windows holds it, and a point that no child window holds hits the window itself.
+// contract: platform.windows.hit.deepest-shown-window
+#[test]
+fn the_hit_of_a_point_is_the_deepest_shown_window_that_holds_it() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let view = HWND(
+        super::super::webview::fill_native_view(window.handle()).expect("the native view was not placed")
+            as *mut c_void,
+    );
+    let scale = pixels_per_point(window.0);
+    let point = |pixels: i32| f64::from(pixels) / scale;
+    let inner = shown_static(view, w!("surface"), 40, 30, 120, 60);
+    let leaf = shown_static(inner, w!("leaf"), 10, 10, 20, 20);
+    let found = hit(window.handle(), point(55), point(45)).expect("the hit failed");
+    assert_eq!(found.view_class.as_deref(), Some("Static"), "the leaf class");
+    assert_eq!(found.identifier, "leaf", "the identifier of the leaf");
+    let (x, y, width, height) = found.view_frame.expect("the leaf has no frame");
+    assert!(
+        (x - point(50)).abs() < 1e-6 && (y - point(40)).abs() < 1e-6,
+        "the frame of the leaf starts at {x}, {y}"
+    );
+    assert!(
+        (width - point(20)).abs() < 1e-6 && (height - point(20)).abs() < 1e-6,
+        "the frame of the leaf is {width} by {height}"
+    );
+    assert!(found.chain.is_empty(), "a window without web views has no web view in the chain");
+    let surface = hit(window.handle(), point(150), point(80)).expect("the hit failed");
+    assert_eq!(surface.identifier, "surface", "a point of the child outside the leaf hits the child");
+    let outside = hit(window.handle(), point(300), point(200)).expect("the hit failed");
+    assert_eq!(
+        outside.identifier, "soksak test window",
+        "a point outside every child window of the native view hits the window itself"
+    );
+    assert_eq!(outside.view_frame.map(|frame| (frame.0, frame.1)), Some((0.0, 0.0)), "the frame of the window");
+    assert_ne!(leaf, inner, "the leaf is a window of its own");
+}
+
+// A hidden child window and the part of a child window outside its window region hold no point.
+// contract: platform.windows.hit.deepest-shown-window
+#[test]
+fn a_hidden_window_and_the_outside_of_a_region_hold_no_point() {
+    use ::windows::Win32::Graphics::Gdi::{CreateRectRgn, SetWindowRgn};
+    use ::windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let view = HWND(
+        super::super::webview::fill_native_view(window.handle()).expect("the native view was not placed")
+            as *mut c_void,
+    );
+    let scale = pixels_per_point(window.0);
+    let point = |pixels: i32| f64::from(pixels) / scale;
+    let hidden = shown_static(view, w!("hidden"), 0, 0, 100, 100);
+    let _was_shown = unsafe { ShowWindow(hidden, SW_HIDE) };
+    let cut = shown_static(view, w!("cut"), 200, 0, 100, 100);
+    // The region of the child holds only its left half, in the coordinates of the child window.
+    let region = unsafe { CreateRectRgn(0, 0, 50, 100) };
+    assert_ne!(unsafe { SetWindowRgn(cut, Some(region), true) }, 0, "the region was not set");
+    let found = hit(window.handle(), point(50), point(50)).expect("the hit failed");
+    assert_ne!(found.identifier, "hidden", "a hidden child window held the point");
+    let inside = hit(window.handle(), point(220), point(50)).expect("the hit failed");
+    assert_eq!(inside.identifier, "cut", "the inside of the region");
+    let outside = hit(window.handle(), point(280), point(50)).expect("the hit failed");
+    assert_ne!(outside.identifier, "cut", "the outside of the region held the point");
+}
+
+// A handle that names no window and a point that is not finite have no hit.
+// contract: platform.windows.hit.deepest-shown-window
+#[test]
+fn a_hit_needs_a_window_and_a_finite_point() {
+    let _desktop = hold_desktop();
+    let window = TestWindow::new();
+    let refused = hit(window.handle(), f64::NAN, 0.0).expect_err("a point that is not finite hit");
+    assert!(refused.contains("not finite"), "the hit answered {refused}");
+    let handle = window.handle();
+    unsafe { DestroyWindow(window.0) }.expect("the test window was not destroyed");
+    let refused = hit(handle, 0.0, 0.0).expect_err("a destroyed window hit");
+    assert!(refused.contains("names no window"), "the hit answered {refused}");
+}
