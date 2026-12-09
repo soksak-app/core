@@ -1399,7 +1399,8 @@ const FEATURE_LINKS = [
   {
     id: "F1987-8.67",
     implementation: [
-      { file: "scripts/generate-components.mjs", symbol: "const DIALOG_ROW_KEYS" },
+      { file: "scripts/generate-components.mjs", symbol: "const ROW_MODIFIER_KEYS" },
+      { file: "packages/workbench-mygo/src/cards.go", symbol: "func (s *Shell) windowLess(c *ui.Context, length float32) float32 {" },
     ],
     tests: [
       { file: "scripts/test/generate-picker-layer.test.mjs", id: "the reader takes a modifier of a row that draws its maxWidth and maxHeight, and refuses another field" },

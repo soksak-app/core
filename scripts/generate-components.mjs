@@ -233,6 +233,8 @@ const OPTIONAL_INTOS = Object.freeze(["title", "label"]);
 // height, and whose radius may be the theme radius at a chrome ratio, {ratio}, as the r-sm of the design is the radius of a modal card.
 const DIALOG_ROW_KEYS = Object.freeze(["layer", "dim", "maxHeight", "line"]);
 /** Whether a maxHeight of a look is a chrome share vh of the window, and not a chrome length (F1987-8.66). */
+/** The fields that a flag modifier of a row draws: its bounds (F1987-8.67). */
+const ROW_MODIFIER_KEYS = Object.freeze(["maxWidth", "maxHeight"]);
 const windowShare = (name) => /vh$/.test(CHROME_METRICS[name] ?? "");
 const ROW_LOOK_KEYS = Object.freeze(["margin", "height", "minHeight", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap",
   "sticky", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "shadow", "clip", ...DIALOG_ROW_KEYS]);
@@ -1504,6 +1506,25 @@ export function readSpec(spec, declaration) {
     for (const modifier of component.modifiers ?? []) {
       const where = `the modifier ${modifier.modifier}`;
       onlyKeys(name, where, modifier, ["modifier", "value", "look", "hover", "design"]);
+      // A flag modifier of a row bounds its size: its maxWidth, a width step w-, and its maxHeight, a chrome length or the smaller of a
+      // chrome length and the window less a step u-, as the grouped picker layer (F1987-8.67).
+      if (kind === "row") {
+        if (params.get(modifier.modifier)?.kind !== "flag") refuse(name, `${where} of a row names no flag parameter`);
+        if (Object.keys(modifier.look).some((key) => !ROW_MODIFIER_KEYS.includes(key)) || modifier.hover !== undefined) {
+          refuse(name, `${where} of a row draws only maxWidth and maxHeight`);
+        }
+        const { maxWidth, maxHeight } = modifier.look;
+        if (maxWidth !== undefined && !(steps.has(maxWidth) && maxWidth.startsWith("w-"))) refuse(name, `${where} maxWidth ${maxWidth} is no width step w- of the scale`);
+        if (maxHeight !== undefined) {
+          const bound = typeof maxHeight === "object" && maxHeight !== null ? maxHeight : { length: maxHeight };
+          onlyKeys(name, `${where} maxHeight`, bound, ["length", "margin"]);
+          if (!/^\d*\.?\d+px$/.test(chrome[bound.length] ?? "")) refuse(name, `${where} maxHeight ${bound.length} is no chrome length`);
+          if (bound.margin !== undefined && !(steps.has(bound.margin) && bound.margin.startsWith("u-"))) {
+            refuse(name, `${where} maxHeight margin ${bound.margin} is no step u- of the scale`);
+          }
+        }
+        continue;
+      }
       // The children of a button draw their own text size and weight, so a modifier of such a button draws neither.
       for (const key of ["size", "weight"]) {
         if (childrenOf(component) !== undefined && modifier.look[key] !== undefined) refuse(name, `${where} of a button of children draws no ${key}`);
@@ -2328,6 +2349,8 @@ function pageRowFactory(component) {
     ...flagStates(component).map((state) => `  ${FLAG_STATES[state.state].mark(flagOf(component, state.state).name).replace(/^el\./, "root.")}`),
     // A row of reveal marks each flag that shows it, which its rules read (F1987-6.67).
     ...(component.look.reveal?.flags ?? []).map((flag) => `  root.dataset.${flag} = String(${flag});`),
+    // A flag modifier marks root by the class <class>--<flag>, whose rule bounds the row (F1987-8.67).
+    ...(component.modifiers ?? []).map((modifier) => `  root.classList.toggle(${JSON.stringify(`${component.targets.page.class}--${modifier.modifier}`)}, ${modifier.modifier});`),
     "  return root;",
     "}",
   ].join("\n") + pageBars(component);
@@ -3553,7 +3576,7 @@ function carryFrame(rule) {
     const at = declaration.indexOf(":");
     const property = declaration.slice(0, at);
     if (!CARRIED_PROPERTIES.has(property)) return declaration;
-    const times = (value) => (value === "0" || value === "var(--fill)" || value.startsWith("rgb(") ? value
+    const times = (value) => (value === "0" || value === "var(--fill)" || value.startsWith("rgb(") || value.startsWith("min(") ? value
       : value.startsWith("calc(") ? `calc(${value.slice(4)} * var(--frame-text))` : `calc(${value} * var(--frame-text))`);
     return `${property}:${cssValues(declaration.slice(at + 1)).map(times).join(" ")}`;
   }).join(";")}}`);
@@ -3635,6 +3658,19 @@ function pageRulesOf(component) {
     const states = flagStates(component).map((state) => `${selector}${FLAG_STATES[state.state].selector}{${[
       ...(state.look.background === undefined ? [] : [`background:${cssColor(state.look.background)}`]),
       ...(state.look.border === undefined ? [] : [`border:var(--bw) solid ${cssColor(state.look.border)}`])].join(";")}}`);
+    // A flag modifier bounds the row while its class marks it; a carried frame scales the bounds and keeps the window: the smaller of a
+    // length and the window less a margin scales the length and the margin here, which carryFrame leaves as it is (F1987-8.67).
+    const carried = component.targets.page.frame === "carried";
+    const framed = (value) => (carried ? `calc(${value} * var(--frame-text))` : value);
+    const bounds = (component.modifiers ?? []).map((modifier) => {
+      const { maxWidth, maxHeight } = modifier.look;
+      const bound = typeof maxHeight === "object" ? maxHeight : { length: maxHeight };
+      const height = bound.margin === undefined ? `var(--${bound.length})`
+        : `min(${framed(`var(--${bound.length})`)},calc(var(--viewport-h) - ${framed(`var(--${bound.margin})`)}))`;
+      return `${selector}--${modifier.modifier}{${[...(maxWidth === undefined ? [] : [`max-width:var(--${maxWidth})`]),
+        ...(maxHeight === undefined ? [] : [`max-height:${height}`])].join(";")}}`;
+    });
+    states.push(...bounds);
     // A row of reveal is at no opacity until a flag of it or the hover of the holder of its group shows it (F1987-6.67).
     const { reveal } = look;
     if (reveal !== undefined) out.push("opacity:0");
@@ -4394,12 +4430,23 @@ function goRow(component) {
   const focused = look.focusWithin === true;
   // A state of a flag draws its background and its line of bw on the row while its flag is set.
   const framed = flagStates(component).filter((state) => Object.keys(state.look).length > 0);
-  if (focused || framed.length > 0 || reveal !== undefined) chain = `row := ${chain}`;
+  // A flag modifier bounds the row while its flag is set; the window less a margin is the height of the window of c (F1987-8.67).
+  const bounded = component.modifiers ?? [];
+  if (focused || framed.length > 0 || reveal !== undefined || bounded.length > 0) chain = `row := ${chain}`;
   if (focused) chain += `\n\ts.partFocus(row, row.FocusWithin(), ${radius ?? "0"})`;
   for (const state of framed) {
     const calls = [...(state.look.background === undefined ? [] : [`.Background(${goColor(component, state.look.background)})`]),
       ...(state.look.border === undefined ? [] : [`.Border(s.palette.BorderWidth, ${goColor(component, state.look.border)})`])];
     chain += `\n\tif ${flagOf(component, state.state).name} {\n\t\trow${calls.join("")}\n\t}`;
+  }
+  for (const modifier of bounded) {
+    const { maxWidth, maxHeight } = modifier.look;
+    const bound = typeof maxHeight === "object" ? maxHeight : { length: maxHeight };
+    const declared = (name) => (look.frame === true ? `s.frameLength(float32(s.options.Declared.ChromeNumber(${JSON.stringify(name)}, "px")))`
+      : `float32(s.options.Declared.ChromeNumber(${JSON.stringify(name)}, "px"))`);
+    const height = bound.margin === undefined ? declared(bound.length) : `min(${declared(bound.length)}, s.windowLess(c, ${length(bound.margin)}))`;
+    const calls = [...(maxWidth === undefined ? [] : [`.MaxWidth(${length(maxWidth)})`]), ...(maxHeight === undefined ? [] : [`.MaxHeight(${height})`])];
+    chain += `\n\tif ${modifier.modifier} {\n\t\trow${calls.join("")}\n\t}`;
   }
   // Each item of a row that wraps at a basis is a box that starts at the basis and grows into the rest of its line (F1987-7.15).
   const children = look.wrap?.basis === undefined ? component.parts.children
@@ -4409,7 +4456,7 @@ function goRow(component) {
   const end = placed ? "return " : "";
   // A row of reveal is at no opacity until a flag of it or the hover of its group shows it; it keeps its place.
   if (reveal !== undefined) chain += `\n\tif !(${[...reveal.flags, "hovered"].join(" || ")}) {\n\t\trow.Opacity(0)\n\t}`;
-  if (framed.length > 0 || reveal !== undefined) chain += `\n\t${end}row.Children(${children})`;
+  if (framed.length > 0 || reveal !== undefined || bounded.length > 0) chain += `\n\t${end}row.Children(${children})`;
   else if (placed && focused) chain += `\n\treturn row.Children(${children})`;
   else chain = `${end}${chain}.Children(${children})`;
   const comment = (bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${component.parts.children} draws its items.`
@@ -6318,6 +6365,17 @@ function rustRow(component) {
     if (args.length <= 60) calls.push(`.when(${args})`);
     else calls.push(`.when(${flag}, |row| {`, `    row${framing.join("")}`, "})");
   }
+  // A flag modifier bounds the row while its flag is set: its width and its height, at most the window less a margin (F1987-8.67).
+  for (const modifier of component.modifiers ?? []) {
+    const { maxWidth, maxHeight } = modifier.look;
+    const bound = typeof maxHeight === "object" ? maxHeight : { length: maxHeight };
+    const width = maxWidth === undefined ? "" : `.max_w(${rowLength(maxWidth)})`;
+    const lines = maxHeight === undefined ? [`    row${width}`]
+      : bound.margin === undefined ? [`    row${width}.max_h(${rowLength(bound.length)})`]
+        : [`    row${width}.max_h(`, `        ${rowLength(bound.length).replace(/\.length\(/, "\n            .length(")}`,
+          `            .min(window.viewport_size().height - ${rowLength(bound.margin)}),`, "    )"];
+    calls.push(`.when(self.${rustSnake(modifier.modifier)}, |row| {`, ...lines.flatMap((line) => line.split("\n")), "})");
+  }
   // The row draws the focus of a part while an item holds the focus, and not while it holds it itself, as a press on the row gives the
   // focus to the row in gpuikit and to no element on the page.
   // The formatter puts the closure body on its own line, as the call is wider than a chain item may be.
@@ -6389,7 +6447,8 @@ function rustRow(component) {
     `impl RenderOnce for ${type} {`,
     focused ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {"
       // A dialog card reads the height of the window.
-      : look.maxHeight !== undefined && windowShare(look.maxHeight) ? "    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {"
+      : (look.maxHeight !== undefined && windowShare(look.maxHeight)) || (component.modifiers ?? []).some((modifier) => modifier.look.maxHeight?.margin !== undefined)
+        ? "    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {"
         : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
     // A block names a helper of the crate by its path, as it names gpui_kit::AnyElement, so a family file needs no import of it.
     ...(focused ? [`        let id = ${rowId};`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",

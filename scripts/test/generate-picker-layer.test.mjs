@@ -112,7 +112,7 @@ test("mygo and gpuikit draw the grouped bounds while the flag is set", () => {
   assert.ok(go.includes(`if grouped {\n\t\t${goBounds}\n\t}`), `the method lacks ${goBounds}:\n${go}`);
   const rust = writerOf("gpuikit")(readOne(grouped()));
   assert.ok(rust.includes("fn render(self, window: &mut Window, _: &mut App)"), rust);
-  for (const line of [".when(self.grouped, |row| {", 'row.max_w(self.look.step("w-picker-grouped")).max_h(', 'self.look.length("picker-grouped-max-h")',
+  for (const line of [".when(self.grouped, |row| {", 'row.max_w(self.look.step("w-picker-grouped")).max_h(', '.length("picker-grouped-max-h")',
     '.min(window.viewport_size().height - self.look.step("u-12"))']) {
     assert.ok(rust.includes(line), `the component lacks ${line}:\n${rust}`);
   }

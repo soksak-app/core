@@ -568,6 +568,13 @@ func (s *Shell) windowShare(c *ui.Context, name string) float32 {
 	return height * float32(s.options.Declared.ChromeNumber(name, "vh")) / 100
 }
 
+// windowLess is the height of the window of c less length: the most height of a row of a flag modifier whose maxHeight keeps a margin
+// to the window, as the grouped picker layer keeps u-12 (F1987-8.67).
+func (s *Shell) windowLess(c *ui.Context, length float32) float32 {
+	_, height := c.Size()
+	return height - length
+}
+
 // radiusSmall is the radius of a tab, of the group of tools and of a control inside it, the radius step r-2 of the scale, as --r-2
 // of packages/workbench/app.css.
 func (s *Shell) radiusSmall() float32 {
