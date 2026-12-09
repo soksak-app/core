@@ -4,7 +4,7 @@
 
 use gpui_kit::{Pixels, Size};
 use serde_json::{Map, Value, json};
-use soksak_sok::json_write::json_number;
+use soksak_sok::json_write::{Finite, json_number};
 
 use crate::{
     binder::{Binder, Element},
@@ -124,11 +124,11 @@ impl Shape<'_> {
             .tree
             .rect(id)
             .ok_or_else(|| format!("card {id} has no rectangle in the layout"))?;
-        Ok(frame_of(Rect {
+        frame_of(Rect {
             x: rect.x + self.origin.0,
             y: rect.y + self.origin.1,
             ..rect
-        }))
+        })
     }
 
     /// node returns the layout node of node, a member of the level of the group card parent or of the root level for None, without
@@ -203,17 +203,17 @@ impl Shape<'_> {
                 let children: Vec<Value> = kept
                     .into_iter()
                     .map(|(share, mut tree)| {
-                        tree["size"] = json!(share / total);
-                        tree
+                        tree["size"] = json!(Finite::at("size", share / total)?);
+                        Ok(tree)
                     })
-                    .collect();
+                    .collect::<Result<_, String>>()?;
                 let direction = match axis {
                     Axis::X => "row",
                     Axis::Y => "column",
                 };
                 Ok(Some(json!({
                     "direction": direction,
-                    "frame": frame_of(union(&frames)),
+                    "frame": frame_of(union(&frames))?,
                     "children": children,
                 })))
             }
@@ -221,9 +221,10 @@ impl Shape<'_> {
     }
 }
 
-/// frame_of returns rect as a frame `{x, y, width, height}`.
-fn frame_of(rect: Rect) -> Value {
-    json!({"x": rect.x, "y": rect.y, "width": rect.w, "height": rect.h})
+/// frame_of returns rect as a frame `{x, y, width, height}`, or the refusal of a member JSON cannot carry with its path.
+fn frame_of(rect: Rect) -> Result<Value, String> {
+    let [x, y, width, height] = rect.finite("frame")?;
+    Ok(json!({"x": x, "y": y, "width": width, "height": height}))
 }
 
 /// rect_of reads a frame that [frame_of] wrote.
