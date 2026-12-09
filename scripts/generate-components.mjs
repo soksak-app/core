@@ -820,7 +820,9 @@ export function readSpec(spec, declaration) {
     const itemPart = pressedButton || namedRow || (!component.behaviors.includes("press") && ["text", "row"].includes(component.parts.kind))
       // A seam is keyed by its stretch, as two stretches of one line are two seams (F1987-8.32).
       || component.parts.kind === "seam" || component.parts.kind === "handle";
-    if (items.length === 1 && (component.element === null || params.get(component.element)?.optional || !itemPart)) {
+    // A named mark keys its optional name by its item, as the ring of a progress entry is core.notices.ring of its entry (F1987-33.01).
+    const namedMark = component.parts.kind === "mark" && component.element !== null;
+    if (items.length === 1 && !namedMark && (component.element === null || params.get(component.element)?.optional || !itemPart)) {
       refuse(name, "an item needs an element name and a press, a text or a row");
     }
     const kind = component.parts.kind;
@@ -839,8 +841,8 @@ export function readSpec(spec, declaration) {
     // or the dot of a card head; a button is the element of a parameter of the kind element, as every other named part.
     // A progress bar is no element.
     if (kind === "progress" && component.element !== null) refuse(name, "a progress bar has no element name");
-    // A mark is no element: the element that holds it names it, as a toast names its kind by its role (F1987-6.33).
-    if (kind === "mark" && component.element !== null) refuse(name, "a mark has no element name");
+    // A mark is no element: the element that holds it names it, as a toast names its kind by its role (F1987-6.33); a mark may take an
+    // element name that its caller gives, as the ring of a progress entry is core.notices.ring (F1987-33.01).
     // A paragraph of runs is no element: the element that holds it names it, as a bubble holds its body (F1987-6.95).
     if (kind === "rich" && component.element !== null) refuse(name, "a paragraph of runs has no element name");
     // A divider is no element: it marks a seam between the parts of its holder, with its label as the name of the separator (F1987-6.98).
@@ -1048,7 +1050,7 @@ export function readSpec(spec, declaration) {
       if (params.get(component.parts.icon)?.kind !== "icon") refuse(name, `its mark draws ${component.parts.icon}, which is no icon parameter`);
       const turn = component.parts.turn;
       if (turn !== undefined && (params.get(turn)?.kind !== "flag" || params.get(turn).state !== undefined)) refuse(name, `its mark turns by ${turn}, which is no flag parameter`);
-      if (component.role !== null) refuse(name, "a mark has no role");
+      if (component.role !== (component.element === null ? null : "image")) refuse(name, "a mark has no role but image of a name");
     } else if (kind === "divider") {
       // A divider draws the text of its label between two lines; a divider of an empty label draws one line (F1987-6.98).
       onlyKeys(name, "the part", component.parts, ["kind", "label"]);
@@ -1172,7 +1174,7 @@ export function readSpec(spec, declaration) {
     } else onlyKeys(name, "the part", component.parts, ["kind"]);
     if (component.role === "separator" && kind !== "divider" && kind !== "seam") refuse(name, "the role separator needs a divider or a seam part");
     if (kind !== "image" && component.params.some((param) => param.kind === "image")) refuse(name, "an image parameter needs an image part");
-    if (component.role === "image" && kind !== "dot" && kind !== "image") refuse(name, "the role image needs a dot or an image part");
+    if (component.role === "image" && kind !== "dot" && kind !== "image" && kind !== "mark") refuse(name, "the role image needs a dot or an image part");
     if (component.role === "progressbar" && kind !== "progress") refuse(name, "the role progressbar needs a progress part");
     if (component.role === "tab" && kind !== "button") refuse(name, "a tab part needs the part button");
     if (component.role === "radio" && kind !== "button") refuse(name, "a radio part needs the part button");
@@ -3916,14 +3918,26 @@ const markWords = (component, none) => {
 function pageMarkFactory(component) {
   const tone = markToneOf(component);
   const { icon, turn } = component.parts;
-  const arg = (param) => (param.kind === "tone" ? `${param.name} = null` : param.kind === "flag" ? `${param.name} = false` : param.name);
+  const arg = (param) => (param.kind === "tone" || (param.kind === "element" && param.optional) ? `${param.name} = null` : param.kind === "flag" ? `${param.name} = false`
+    : param.kind === "item" ? `${param.name} = ""` : param.name);
+  // A named mark is the element of its name while the caller gives one, keyed by its item (F1987-33.01).
+  const element = component.element;
+  const item = paramsOf(component, "item")[0]?.name;
+  const named = element === null ? [] : [
+    `  if (${element} !== null) {`,
+    `    el.dataset.expose = ${element};`,
+    `    el.setAttribute("role", ${JSON.stringify(boundRole(component.role))});`,
+    ...(item === undefined ? [] : [`    if (${item} !== "") el.dataset.key = ${item};`]),
+    "  }",
+  ];
   return [
-    `/** Creates ${component.summary} in the document doc${markWords(component, "")}. */`,
+    `/** Creates ${component.summary} in the document doc${markWords(component, "")}${element === null ? "" : `, exposed while ${element} is given`}. */`,
     `export function ${component.name}Element(doc, { ${component.params.map(arg).join(", ")} } = {}) {`,
     '  const el = doc.createElement("span");',
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
     ...(tone === undefined ? [] : [`  if (${tone.name} !== null) el.dataset.${tone.name} = ${tone.name};`]),
     ...(turn === undefined ? [] : [`  if (${turn}) el.dataset.turning = "";`]),
+    ...named,
     `  el.innerHTML = designIcon(${icon}, ${JSON.stringify(component.look.stroke)});`,
     "  return el;",
     "}",
@@ -3981,7 +3995,15 @@ function goMark(component) {
     for (const [value, token] of Object.entries(tone.tones)) lines.push(`\tcase ${JSON.stringify(value)}:`, `\t\tcolor = ${goColor(component, token)}`);
     lines.push("\t}");
   }
-  lines.push(`\tsize := ${goLength(size)}`, `\tmark := ui.Icon(c, s.declaredIcon(${icon}, ${JSON.stringify(stroke)})).Size(size, size).Shrink(0).TextColor(color)`);
+  // A named mark draws in the context of its name while the caller gives one, keyed by its item (F1987-33.01).
+  const element = component.element;
+  const item = paramsOf(component, "item")[0]?.name;
+  const at = element === null ? "c" : "at";
+  if (element !== null) {
+    lines.push("\tat := c", `\tif ${element} != "" {`, `\t\tat = s.binder.Name(c, ${element}, ${item ?? '""'})`, "\t}");
+  }
+  lines.push(`\tsize := ${goLength(size)}`, `\tmark := ui.Icon(${at}, s.declaredIcon(${icon}, ${JSON.stringify(stroke)})).Size(size, size).Shrink(0).TextColor(color)`);
+  if (element !== null) lines.push(`\tif ${element} != "" {`, "\t\tmark.Role(ui.RoleImage)", "\t}");
   if (turn !== undefined) {
     lines.push(`\tif ${turn} && !effectiveReduceMotion(s.reduceMotionOverride(), c.Preferences().ReduceMotion) {`,
       `\t\tmark.Rotate(mark.Loop(${JSON.stringify(`${component.name}-turn`)}, s.metrics.spinnerTurn, ui.Linear) * 360)`, "\t}");
@@ -4002,20 +4024,31 @@ function rustMark(component) {
   const { size, stroke, color } = component.look;
   const field = (param) => (param.kind === "color" ? [param.name, "Rgba", "Rgba", param.name] : param.kind === "flag" ? [param.name, "bool", "bool", param.name]
     : [param.name, "SharedString", "impl Into<SharedString>", `${param.name}: ${param.name}.into()`]);
-  const fields = [...component.params.map(field), ["look", "FrameLook", "FrameLook", rustLookValue(component.look)]];
+  // A named mark records its name through named, which the caller gives while the mark is an element, keyed by its item (F1987-33.01).
+  const element = component.element;
+  const item = paramsOf(component, "item")[0]?.name;
+  const fields = [...component.params.filter((param) => param.kind !== "element").map(field), ["look", "FrameLook", "FrameLook", rustLookValue(component.look)]];
   const lines = [
-    ...rustDoc("", `${type} is ${component.summary}${markWords(component, "")}.`),
+    ...rustDoc("", `${type} is ${component.summary}${markWords(component, "")}${element === null ? "" : ", the element of the name that named gives"}.`),
     "#[derive(IntoElement)]",
     `pub struct ${type} {`,
+    ...(element === null ? [] : ["    named: Option<(Rc<Binder>, SharedString)>,"]),
     ...fields.map(([name, kind]) => `    ${name}: ${kind},`),
     "}",
     "",
     `impl ${type} {`,
     ...rustSignature(fields.map(([name, , arg]) => `${name}: ${arg}`)),
     "        Self {",
+    ...(element === null ? [] : ["            named: None,"]),
     ...fields.map(([, , , value]) => `            ${value},`),
     "        }",
     "    }",
+    ...(element === null ? [] : ["",
+      "    /// named records the mark as the element name name.",
+      "    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {",
+      "        self.named = Some((binder.clone(), name.into()));",
+      "        self",
+      "    }"]),
     "}",
     "",
     `impl RenderOnce for ${type} {`,
@@ -4030,7 +4063,33 @@ function rustMark(component) {
   }
   lines.push(`        let size = ${rustLength(size, (name) => `declarations().length(${JSON.stringify(name)})`)};`,
     `        let icon = crate::components::Icon::new(self.${icon}.clone(), size, color).drawn(${JSON.stringify(stroke)});`);
-  if (turn === undefined) lines.push("        div().flex_none().child(icon)");
+  if (element !== null) {
+    // A named mark draws its icon, turning or still, and wraps it in the Bound of its name while it has one.
+    lines.push(...(turn === undefined ? ["        let mark = div().flex_none().child(icon).into_any_element();"] : [
+      `        let mark = if !self.${turn} || crate::components::reduce_motion(window, cx) {`,
+      "            div().flex_none().child(icon).into_any_element()",
+      "        } else {",
+      '            let turn = Duration::from_secs_f32(declarations().unit("spinner-turn", "s"));',
+      "            svg()",
+      "                .path(icon.path())",
+      "                .flex_none()",
+      "                .size(size)",
+      "                .text_color(color)",
+      "                .with_animation(",
+      `                    ElementId::Name(format!(${JSON.stringify(`${component.name}/{}`)}, self.${item ?? icon}).into()),`,
+      "                    Animation::new(turn).repeat(),",
+      "                    |mark, delta| mark.with_transformation(Transformation::rotate(percentage(delta))),",
+      "                )",
+      "                .into_any_element()",
+      "        };"]),
+      "        match self.named {",
+      "            Some((binder, name)) => Bound::new(binder, name, mark)",
+      ...(item === undefined ? [] : [`                .item(self.${item}.clone())`]),
+      `                .role(${JSON.stringify(boundRole(component.role))})`,
+      "                .into_any_element(),",
+      "            None => mark,",
+      "        }");
+  } else if (turn === undefined) lines.push("        div().flex_none().child(icon)");
   else {
     lines.push(`        if !self.${turn} || crate::components::reduce_motion(window, cx) {`, "            return div().flex_none().child(icon).into_any_element();", "        }",
       '        let turn = Duration::from_secs_f32(declarations().unit("spinner-turn", "s"));',
