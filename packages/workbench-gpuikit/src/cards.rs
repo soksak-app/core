@@ -28,7 +28,7 @@ use crate::{
     },
     components_spaces::{SpaceRow, space_row_height},
     components_tabs::{BarTab, TabClose, TabKind},
-    components_work::{ProjectTabs, WorkParts, empty_state, work_area, work_column},
+    components_work::{ProjectTabs, WorkParts, empty_state, placeholder, work_area, work_column},
     declarations::declarations,
     layout::{
         card_data,
@@ -1528,6 +1528,24 @@ fn card(
         .map(|tab| {
             NativeView::new(draw.surfaces.clone(), draw.model.seat_of(tab)).into_any_element()
         });
+    // The active tab of a plugin that the window did not load shows the placeholder of its reason, with the action button of the
+    // reason when it has one ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
+    let missing = active
+        .as_ref()
+        .and_then(|tab| tab["plugin"].as_str())
+        .filter(|plugin| {
+            !is_place(id) && !draw.model.plugins.iter().any(|loaded| loaded.id == *plugin)
+        })
+        .map(|plugin| {
+            let state = draw.model.placeholder(plugin);
+            let button = state.action.map(|(command, label)| {
+                WorkbenchButton::new(draw.binder, "core.card.placeholder-action", label, content)
+                    .key(plugin.to_string())
+                    .on_press(draw.press(command, json!({ "plugin": plugin })))
+                    .into_any_element()
+            });
+            placeholder(&content, state.line, button).into_any_element()
+        });
     let empty = empty_card_body(card_data::tabs_of(data).len(), fullscreen)
         .filter(|_| !is_place(id))
         .map(|state| {
@@ -1580,7 +1598,7 @@ fn card(
                     .into_any_element(),
                     sided(
                         columns,
-                        card_body(empty.or(shown)),
+                        card_body(empty.or(missing).or(shown)),
                         card_status_row(
                             draw.binder,
                             &draw.look,

@@ -903,6 +903,12 @@ impl Model {
             .map(|read| read.as_ref().map(StateRead::counts).map_err(Clone::clone))
     }
 
+    /// placeholder returns the placeholder of a tab of plugin, which the window did not load
+    /// ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
+    pub fn placeholder(&self, plugin: &str) -> plugin_state::Placeholder {
+        plugin_state::placeholder(self.plugin_state.as_ref(), &self.left, plugin)
+    }
+
     /// plugins_status returns the value of the status `core.plugins`.
     pub fn plugins_status(&self) -> Result<Value, String> {
         plugin_state::status(
