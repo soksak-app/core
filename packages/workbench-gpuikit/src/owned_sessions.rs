@@ -9,7 +9,13 @@ use std::collections::{BTreeMap, HashSet};
 
 use serde_json::{Map, Value, json};
 
-use crate::{events::Event, host_calls::Calls, projects::issue_id, shell::Model};
+use crate::{
+    events::Event,
+    host_calls::Calls,
+    projects::issue_id,
+    secrets::{self, SecretKey},
+    shell::Model,
+};
 
 /// OwnedSession is an open session of the window: its identifier, the plugin that opened it and the sidecar of that plugin, its owner
 /// surface, its program state (None for the state null), the params and the input of its open, and whether its open deferred it and
@@ -138,6 +144,8 @@ pub enum Taken {
     },
     /// Start marks the session started.
     Start { session: String },
+    /// Env answers `{}` for the variables that `core.session.secrets` added to the session.
+    Env { session: String },
     /// Resize answers the size of the session.
     Resize { session: String, size: Value },
     /// End removes the session with the reason `ended`.
@@ -212,6 +220,90 @@ impl SessionSend {
 pub struct Sent {
     pub listened: bool,
     pub reply: Result<Value, String>,
+}
+
+/// SecretsSend is a checked `core.session.secrets`: each variable with the secret setting whose value the window reads for it, in
+/// their order, and the session request whose env message carries the variables. The values are read in the work of the request and
+/// go only into that message; the window keeps none ([owned sessions](../../../docs/spec/plugins.md#owned-sessions)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SecretsSend {
+    pub secrets: Vec<(String, SecretKey)>,
+    pub send: SessionSend,
+}
+
+impl SecretsSend {
+    /// send reads each value with the host call `secretGet` in order and sends the variables in the env message of the request. A
+    /// failed read fails with `secret <plugin>.<key>: <text>` and a key without a stored value with `secret <plugin>.<key> has no
+    /// stored value for variable <name>`, and either sends nothing.
+    pub fn send(&self, calls: &Calls) -> Sent {
+        let refused = |error: String| Sent {
+            listened: false,
+            reply: Err(error),
+        };
+        let mut env = Vec::with_capacity(self.secrets.len());
+        for (name, key) in &self.secrets {
+            let value = match calls("secretGet", json!({"plugin": key.plugin, "key": key.key})) {
+                Ok(Value::String(value)) => value,
+                Ok(_) => {
+                    return refused(format!(
+                        "{} has no stored value for variable {name}",
+                        key.place()
+                    ));
+                }
+                Err(error) => return refused(format!("{}: {error}", key.place())),
+            };
+            env.push(json!({"name": name, "value": value}));
+        }
+        let mut send = self.send.clone();
+        for (body, _) in &mut send.bodies {
+            body["env"] = Value::Array(env.clone());
+        }
+        send.send(calls)
+    }
+}
+
+/// checked_secrets returns the items `(name, plugin, key)` of the secrets of `core.session.secrets`, a non-empty array of `{name,
+/// plugin, key}`, or refuses its first failing item with the text of [owned sessions](../../../docs/spec/plugins.md#owned-sessions),
+/// in the order and with the texts of checkSecrets of packages/workbench/owned-sessions.js. A refusal names a variable by its name and
+/// never states a value.
+fn checked_secrets(secrets: &Value) -> Result<Vec<(String, String, String)>, String> {
+    let items = secrets
+        .as_array()
+        .filter(|items| !items.is_empty())
+        .ok_or("core.session.secrets secrets must be a non-empty array of {name, plugin, key}")?;
+    let mut names = HashSet::new();
+    let mut checked = Vec::with_capacity(items.len());
+    for (index, item) in items.iter().enumerate() {
+        let name = item
+            .as_object()
+            .and_then(|item| item.get("name")?.as_str())
+            .filter(|name| !name.is_empty() && !name.contains(['=', '\0']))
+            .ok_or_else(|| {
+                format!(
+                    "core.session.secrets secrets[{index}] name must be a non-empty text without = or NUL"
+                )
+            })?;
+        if let Some(unknown) = item.as_object().and_then(|item| {
+            item.keys()
+                .filter(|key| !["name", "plugin", "key"].contains(&key.as_str()))
+                .min()
+        }) {
+            return Err(format!(
+                "core.session.secrets secrets[{index}] has unknown member {unknown}"
+            ));
+        }
+        let text = |member: &str| item[member].as_str().filter(|text| !text.is_empty());
+        let (Some(plugin), Some(key)) = (text("plugin"), text("key")) else {
+            return Err(format!(
+                "core.session.secrets secrets[{index}] plugin and key must be non-empty texts"
+            ));
+        };
+        if !names.insert(name) {
+            return Err(format!("core.session.secrets secret {name} is given twice"));
+        }
+        checked.push((name.to_string(), plugin.to_string(), key.to_string()));
+    }
+    Ok(checked)
 }
 
 /// positive_size returns the size `{width, height, scale}` of params when its three members are positive numbers.
@@ -411,6 +503,61 @@ impl Model {
         })
     }
 
+    /// session_secrets checks `core.session.secrets {session, secrets}` of plugin, the plugin of the caller or none for a caller that is
+    /// no plugin, and returns its reads and its env message under the owner of the session, or its refusal before any keychain read and
+    /// any sidecar request, in the order of the form, the session and each setting
+    /// ([owned sessions](../../../docs/spec/plugins.md#owned-sessions)). The caller need not own the session.
+    pub fn session_secrets(
+        &self,
+        params: &Value,
+        plugin: Option<&str>,
+    ) -> Result<SecretsSend, String> {
+        let items = checked_secrets(&params["secrets"])?;
+        let id = params["session"]
+            .as_str()
+            .ok_or("core.session.secrets: the parameter session is no text")?;
+        let current = self
+            .sessions
+            .open
+            .iter()
+            .find(|open| open.session == id)
+            .ok_or_else(|| format!("session {id} is not open"))?;
+        if !current.deferred {
+            return Err(format!("session {id} is not deferred"));
+        }
+        if current.started {
+            return Err(format!("session {id} has started"));
+        }
+        let secrets = items
+            .into_iter()
+            .map(|(name, setting, key)| {
+                let key = secrets::secret_key(
+                    &self.plugin_settings,
+                    &json!({"plugin": setting, "key": key}),
+                )?;
+                secrets::check_reader(&key, plugin)?;
+                Ok((name, key))
+            })
+            .collect::<Result<_, String>>()?;
+        // The env message goes in the order of the session requests, so a start that the owner asks while the values are read reaches
+        // the sidecar after it.
+        Ok(SecretsSend {
+            secrets,
+            send: SessionSend {
+                sidecar: current.sidecar.clone(),
+                owner: current.owner.clone(),
+                listen: false,
+                bodies: vec![(
+                    json!({"operation": "env", "session": id}),
+                    self.session_cid()?,
+                )],
+                taken: Taken::Env {
+                    session: id.to_string(),
+                },
+            },
+        })
+    }
+
     /// session_open checks `core.session.open {plugin, params, size, env?, deferred?, input?}` of the surface owner and returns its open
     /// message, whose creation the window draws for the request.
     fn session_open(&mut self, params: &Value, owner: &str) -> Result<SessionSend, String> {
@@ -526,6 +673,10 @@ impl Model {
                     open.started = true;
                 }
                 json!({"session": session})
+            }
+            Taken::Env { session } => {
+                self.replied_session(&reply, &session)?;
+                json!({})
             }
             Taken::Resize { session, size } => {
                 self.replied_session(&reply, &session)?;

@@ -4070,6 +4070,9 @@ impl Shell {
             )) => self
                 .run_session(command.name(), &params, caller.surface.as_deref(), cx)
                 .map(|()| None),
+            Some(Runner::Shell(ShellCommand::SessionSecrets)) => self
+                .run_session_secrets(caller.plugin.as_deref(), &params, cx)
+                .map(|()| None),
             Some(Runner::Shell(ShellCommand::PluginsApply)) => {
                 self.apply_plugins(Some(asker), cx);
                 return;
@@ -5452,6 +5455,29 @@ impl Shell {
         Ok(())
     }
 
+    /// run_session_secrets runs `core.session.secrets` with params for plugin, the plugin of the caller or none for a caller that is no
+    /// plugin: the model checks it, and the window reads each value and sends the env message to the sidecar of the session under its
+    /// owner in the order of the session requests ([owned sessions](../../../docs/spec/plugins.md#owned-sessions)). No value stays in
+    /// the window.
+    fn run_session_secrets(
+        &mut self,
+        plugin: Option<&str>,
+        params: &Value,
+        cx: &mut Context<Self>,
+    ) -> Result<(), String> {
+        const COMMAND: &str = "core.session.secrets";
+        let secrets = self.model.session_secrets(params, plugin)?;
+        let send = secrets.send.clone();
+        self.call_in_order(
+            "sessions",
+            COMMAND,
+            move |calls| secrets.send(calls),
+            move |model, sent| model.take_session_reply(COMMAND, send, sent),
+            cx,
+        );
+        Ok(())
+    }
+
     /// sidecar_message takes payload, the value of the event `sidecar-message` `{sidecar, surface, body}` that the host sent for a pair
     /// of a sidecar and a surface that the window listens to: the events `session.program` and `session.ended` of an owner change its
     /// owned sessions ([owned session messages](../../../docs/spec/persistent-services.md#owned-session-messages)). An event without a
@@ -5944,6 +5970,8 @@ impl Shell {
             | ShellCommand::SessionSend
             | ShellCommand::SessionSendNow
             | ShellCommand::SessionRead => self.run_session(command, params, None, cx),
+            // A command that the workbench runs itself has no plugin as its caller, which no secret setting names as its consumer.
+            ShellCommand::SessionSecrets => self.run_session_secrets(None, params, cx),
             // The host checks and stores a role definition and answers the stored definition, or true for a removal; it changes
             // roles.json also when it fails for a tab of the role, so the window reads the role status after each answer
             // ([commands](../../../docs/spec/agent-roles.md#commands)).

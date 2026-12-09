@@ -106,6 +106,7 @@ named! {
         PluginsRegistry = "core.plugins.registry",
         SessionOpen = "core.session.open",
         SessionStart = "core.session.start",
+        SessionSecrets = "core.session.secrets",
         SessionResize = "core.session.resize",
         SessionEnd = "core.session.end",
         SessionInput = "core.session.input",
