@@ -580,6 +580,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsPageHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPageHead(c, children)
 	}
+	kinds["settingsBrowseColumn"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsBrowseColumn(c, children)
+	}
 	kinds["sidebarHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarHead(c, n.Expose, specText(n, "label"), n.Item, children)
 	}

@@ -2448,6 +2448,16 @@ func (s *Shell) settingsPageHead(c *ui.Context, children func()) {
 
 // generated:end settingsPageHead
 
+// generated:begin settingsBrowseColumn by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsBrowseColumn draws the column of the page Browse of the plugin settings: its head, the list of the shown plugins and the row that
+// shows more, u-6 apart across the width of the pane: a row of no element name, and children draws its items.
+func (s *Shell) settingsBrowseColumn(c *ui.Context, children func()) {
+	ui.Column(c).FillWidth().Gap(s.step("u-6")).Children(children)
+}
+
+// generated:end settingsBrowseColumn
+
 // groupChoicesWidth is the width of the choices that drawGroupChoices draws in the header of the group card id, 0 for a group that offers
 // none: the border and the padding of the box, each segment with its label, in the weight 600 for the stored choice, and its side
 // padding, and the padding between the segments. The header fit counts it with the elements that lead the name
