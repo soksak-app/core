@@ -917,5 +917,5 @@ fn dispatch(
 }
 
 #[cfg(test)]
-#[path = "../../../tests/platform/darwin/bindings_test.rs"]
+#[path = "../../../tests/platform/windows/bindings_test.rs"]
 mod bindings_test;
