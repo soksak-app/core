@@ -11644,9 +11644,11 @@ impl Render for Shell {
             true => match Part::Picker.lies_in_the_layer(covered) && model.picker.is_some() {
                 true => {
                     let close = draw.press("core.picker.close", json!({}));
+                    // The catcher is no element of the exposure: it has no size, and an agent closes the menu with
+                    // core.picker.close, so its id stays outside the core names.
                     root.part(
                         div()
-                            .id("core.picker.outside")
+                            .id("picker-outside")
                             .absolute()
                             .size_0()
                             .on_mouse_down_out(move |_, window, cx| close(window, cx)),
