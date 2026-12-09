@@ -20,6 +20,7 @@ if (body.event === "program.state") {}
 registry.method("surface.window", f);
 if (method === "exposure.list") {}
 manifest.surface;
+loaded.exposes.commands;
 function card() { element("div"); }
 `;
 
@@ -47,6 +48,7 @@ func (s *Shell) read(message message) {
 		return
 	}
 	s.registry.Method("surface.window", s.surfaceSpace)
+	_ = loaded.Exposes["commands"]
 	if request.Method == "exposure.list" {
 		return
 	}
@@ -84,6 +86,7 @@ fn read(members: &Map<String, Value>, request: &Request, manifest: &Value) {
     if request.method == "exposure.list" {}
     if request.method.as_str() == "surface.window" {}
     let _ = manifest["surface"].clone();
+    let _ = loaded.exposes.get("commands");
 }
 
 impl Card {
@@ -99,7 +102,7 @@ const facts = (result) => ({
 });
 const expected = {
   routed: ["page.done", "tab.title"], refused: ["runtime.x"], hostEvents: ["view-call"], sidecarEvents: ["program.state"],
-  requests: ["exposure.list", "surface.window"], members: ["surface"],
+  requests: ["exposure.list", "surface.window"], members: ["exposes.commands", "surface"],
 };
 
 test("the JavaScript reader gives the facts of the shared sources", () => {
