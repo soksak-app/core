@@ -4464,22 +4464,13 @@ impl RenderOnce for ControlsToggle {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
         let p = self.look.palette;
-        let (width, height, knob, inset) = (
-            d.number("set-toggle-w"),
-            d.number("set-toggle-h"),
-            d.number("set-knob"),
-            d.number("set-knob-inset"),
-        );
+        let (width, height, knob, inset) = (d.number("set-toggle-w"), d.number("set-toggle-h"), d.number("set-knob"), d.number("set-knob-inset"));
         let checked = self.checked;
         let change = self.change.filter(|_| !self.disabled);
         let press: Option<Press> = change
             .clone()
             .map(|change| -> Press { Rc::new(move |window, cx| change(!checked, window, cx)) });
-        let (track, ink, left) = if checked {
-            (p.rail, p.acc_fg, width - knob - inset)
-        } else {
-            (p.edge, p.fg, inset)
-        };
+        let (track, ink, left) = if checked { (p.rail, p.acc_fg, width - knob - inset) } else { (p.edge, p.fg, inset) };
         let switch = Switch::new(element_id(&self.name, &self.key))
             .checked(checked)
             .disabled(self.disabled)
@@ -4490,25 +4481,10 @@ impl RenderOnce for ControlsToggle {
             .h(px(height))
             .rounded(d.length("set-r-pill"))
             .bg(track)
-            .when(self.disabled, |switch| {
-                switch.opacity(d.number("set-disabled-opacity"))
-            })
-            .child(
-                div()
-                    .absolute()
-                    .left(px(left))
-                    .top(px(inset))
-                    .size(px(knob))
-                    .rounded_full()
-                    .bg(ink),
-            )
-            .when_some(change, |switch, change| {
-                switch.on_change(move |next, _, window, cx| change(next, window, cx))
-            });
-        Bound::new(self.binder, self.name, switch)
-            .role("switch")
-            .text("")
-            .map_press(press)
+            .when(self.disabled, |switch| switch.opacity(d.number("set-disabled-opacity")))
+            .child(div().absolute().left(px(left)).top(px(inset)).size(px(knob)).rounded_full().bg(ink))
+            .when_some(change, |switch, change| switch.on_change(move |next, _, window, cx| change(next, window, cx)));
+        Bound::new(self.binder, self.name, switch).role("switch").text("").map_press(press)
     }
 }
 

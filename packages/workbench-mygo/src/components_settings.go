@@ -564,7 +564,7 @@ func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane setting
 func (s *Shell) drawSwitch(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	on := control.On != nil && *control.On
 	run := s.binder.Control(c, control.Name, control.Command.Name, control.item())
-	body := s.binder.Bound(ui.SwitchBase(c, &on), control.Name).Label(control.Label)
+	body := s.controlsToggle(c, control.Name, control.Label, on)
 	if body.Changed() {
 		params := make(map[string]any, len(control.Command.Params)+1)
 		for key, param := range control.Command.Params {
@@ -579,7 +579,6 @@ func (s *Shell) drawSwitch(c *ui.Context, control *SettingsControl, pane setting
 	}
 	// The outline of a focused control lies inside its edge (outline-offset of minus the outline width in app.css).
 	body.FocusRingOffset(-pane.focusOutline)
-	s.toggleLook(c, body, on, pane)
 }
 
 // toggleLook draws body as the Toggle of the component set, the .set-toggle of packages/workbench/settings.css: set-toggle-w by

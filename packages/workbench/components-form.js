@@ -170,16 +170,6 @@ export function formOverlayToggle(doc, { label, pressed = false }) {
 // generated:end controlsOverlayToggle
 
 /** Toggle: the switch of the design, a button with the role switch whose aria-checked holds its state. */
-export function formToggle(doc, { now, label, disabled = false }) {
-  const el = part(doc, "button", "set-toggle");
-  el.type = "button";
-  el.setAttribute("role", "switch");
-  el.setAttribute("aria-checked", String(now));
-  el.setAttribute("aria-label", label);
-  el.disabled = disabled;
-  return el;
-}
-
 // generated:begin controlsSegmented by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Creates the segments of a choice in one box of the field height in the document doc: a radio per choice {value, text, icon?, disabled?} of options, now checked. */
 export function formSegmented(doc, { label, options, now, disabled = false, report }) {

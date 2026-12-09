@@ -6,6 +6,7 @@ import { chromeBellCountElement, chromeBellElement } from "./components-shell.js
 import { noticeButton, noticeCenter, noticeCenterActions, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterFilters, noticeCenterFoot, noticeCenterGroup, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterMeta, noticeCenterSide, noticeCenterSpacer, noticeDot, noticeEmptyTextElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeLine, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSourceElement, noticeTab, noticeText, noticeTimeElement, noticeTitle, noticeUnreadDotElement, setIcon, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastHeadElement, toastLineElement, toastCloseElement, toastLineCloseElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
+import { controlsToggleElement } from "./components-form.js";
 
 // The glyph of each kind; the color is never the only mark (docs/spec/notifications.md#notices).
 const GLYPH = { success: "notice-success", info: "notice-info", warning: "notice-warning", error: "notice-error", progress: "notice-progress" };
@@ -268,11 +269,9 @@ export function mountNoticeView(document, store) {
     filters.append(noticeCenterSpacer(document));
     const quiet = settingValue("quietToasts") === true;
     // The switch Quiet runs core.settings.set with the patch of quietToasts (docs/spec/notifications.md#notice-center).
-    // The switch is the shared Toggle of the component set (.set-toggle) after its label, which names it.
-    const quietButton = noticeButton(document, "notice-center__quiet set-toggle", undefined, "core.notices.quiet", "core.settings.set", { patch: { quietToasts: !quiet }, scope: "common" });
-    quietButton.setAttribute("role", "switch");
-    quietButton.setAttribute("aria-checked", String(quiet));
-    quietButton.setAttribute("aria-label", "조용히");
+    // The switch is the generated Toggle of the component set (controlsToggle) after its label, which names it.
+    const quietButton = controlsToggleElement(document, { name: "core.notices.quiet", label: "조용히", now: quiet });
+    bind(quietButton, "core.settings.set", { patch: { quietToasts: !quiet }, scope: "common" });
     filters.append(noticeQuietLabelElement(document, { text: "조용히" }), quietButton);
     const groups = noticeCenterGroups(document);
     const shownEntries = entries.filter((e) => status.filter === "all" || (status.filter === "problems" ? e.kind === "warning" || e.kind === "error" : e.kind === "progress"));
