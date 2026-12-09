@@ -239,6 +239,28 @@ mod regions {
         close_document(document).expect("the region was not closed");
     }
 
+    /// A query of a closed region answers an error.
+    // contract: platform.windows.document.query-answers-media-capture-and-form
+    #[test]
+    fn a_query_of_a_closed_region_answers_an_error() {
+        let _desktop = hold_desktop();
+        let window = TestWindow::new();
+        let surface = TestSurface::new(&window);
+        let (document, _) = region(&surface, "query");
+        close_document(document).expect("the region was not closed");
+        let replies: std::sync::Arc<std::sync::Mutex<Vec<String>>> = Default::default();
+        let replied = replies.clone();
+        super::super::query_document(
+            document,
+            Box::new(move |reply| replied.lock().expect("the replies").push(reply)),
+        )
+        .expect("the query was refused");
+        assert_eq!(
+            *replies.lock().expect("the replies"),
+            [r#"{"error":"the document region is closed"}"#]
+        );
+    }
+
     /// The chain of a hit in a region names the window of the region, and the parent windows up to the top-level window.
     // contract: platform.windows.hit.chain-names-the-document
     #[test]
@@ -652,8 +674,8 @@ mod channel {
 
     use super::super::DocumentState;
     use super::super::channel::{
-        BINDING, Call, Channel, Effect, SCRIPT, WORLD, WorldContext, evaluated_text, evaluation,
-        plugin_document, post_script, world_calls,
+        BINDING, CAPTURE_SCRIPT, Call, Channel, Effect, SCRIPT, WORLD, WorldContext,
+        evaluated_text, evaluation, plugin_document, post_script, query_reply, world_calls,
     };
 
     /// The world of a session is made before its documents load: the binding exists only in the world, the script runs in it, and the
@@ -669,6 +691,7 @@ mod channel {
                 "Runtime.enable",
                 "Runtime.addBinding",
                 "Page.addScriptToEvaluateOnNewDocument",
+                "Page.addScriptToEvaluateOnNewDocument",
                 "Target.setAutoAttach"
             ]
         );
@@ -680,10 +703,11 @@ mod channel {
             json!({"name": BINDING, "executionContextName": WORLD})
         );
         assert_eq!(parameters(2), json!({"source": SCRIPT, "worldName": WORLD}));
-        assert_eq!(parameters(3)["waitForDebuggerOnStart"], json!(true));
-        assert_eq!(parameters(3)["flatten"], json!(true));
+        assert_eq!(parameters(3), json!({"source": CAPTURE_SCRIPT}));
+        assert_eq!(parameters(4)["waitForDebuggerOnStart"], json!(true));
+        assert_eq!(parameters(4)["flatten"], json!(true));
         assert_eq!(
-            parameters(3)["filter"],
+            parameters(4)["filter"],
             json!([{"type": "iframe", "exclude": false}])
         );
         let frame = world_calls(true);
@@ -817,6 +841,50 @@ mod channel {
         let json = state.json();
         assert_eq!(json["scroll"], json!({"x": 0.0, "y": 120.5}));
         assert_eq!(json["link"], json!("https://example.com/a"));
+    }
+
+    /// A region answers the query of the memory saver with whether its web view plays audible sound, whether a frame captures the
+    /// camera or the microphone, which the capture script of the page world reports to the script of the world, and whether a frame
+    /// holds a form flag; a new document clears the capture and the form flags.
+    // contract: platform.windows.document.query-answers-media-capture-and-form
+    #[test]
+    fn a_region_answers_its_media_capture_and_form() {
+        let mut channel = Channel::default();
+        assert_eq!(
+            query_reply(false, &channel),
+            r#"{"media":false,"capture":false,"form":false}"#
+        );
+        assert_eq!(
+            channel.received(r#"{"kind":"capture","frame":"a","capture":true}"#),
+            Ok(Vec::new())
+        );
+        channel
+            .received(r#"{"kind":"capture","frame":"b","capture":true}"#)
+            .expect("a capture flag");
+        channel
+            .received(r#"{"kind":"capture","frame":"a","capture":false}"#)
+            .expect("a capture flag");
+        channel
+            .received(r#"{"kind":"form","frame":"c","edited":true}"#)
+            .expect("a form flag");
+        assert_eq!(
+            query_reply(true, &channel),
+            r#"{"media":true,"capture":true,"form":true}"#
+        );
+        channel.committed();
+        assert_eq!(
+            query_reply(false, &channel),
+            r#"{"media":false,"capture":false,"form":false}"#
+        );
+        assert!(
+            channel
+                .received(r#"{"kind":"capture","frame":"a"}"#)
+                .is_err()
+        );
+        assert!(CAPTURE_SCRIPT.contains("getUserMedia"));
+        assert!(CAPTURE_SCRIPT.contains("soksak-capture-on"));
+        assert!(SCRIPT.contains("soksak-capture-on"));
+        assert!(SCRIPT.contains("kind: 'capture'"));
     }
 
     /// A plugin document posts its plain JSON messages and the reasons of the others; the host posts only to a plugin document of the
