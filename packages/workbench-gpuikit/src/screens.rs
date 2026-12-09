@@ -361,7 +361,9 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
     let p = draw.palette();
     let glyph = declarations().length("notice-glyph");
     let mark = match entry.kind.as_str() {
-        "progress" => notice_ring(draw.binder, &draw.look, &entry.id).into_any_element(),
+        "progress" => {
+            notice_ring(draw.binder, &draw.look, &entry.id, draw.reduce_motion).into_any_element()
+        }
         kind => {
             let color = match kind {
                 "success" => p.ok,

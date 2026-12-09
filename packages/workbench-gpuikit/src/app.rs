@@ -67,7 +67,6 @@ pub const EVENTS_LEFT: &[&str] = &[
     "modal-content",
     "modal-position",
     "modal-rendered",
-    "motion",
     "overlay-pick",
     "page-ready",
     "project-activate",
@@ -194,6 +193,10 @@ impl App {
             }
             "appearance" => {
                 shell.appearance(payload, cx);
+                Ok(())
+            }
+            "motion" => {
+                shell.motion(payload, cx);
                 Ok(())
             }
             "project-clone" => {

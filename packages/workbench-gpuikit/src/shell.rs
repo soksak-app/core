@@ -24,6 +24,7 @@ use jiff::Timestamp;
 use serde_json::{Map, Value, json};
 use soksak_host::log_policy::LogPolicy;
 
+use crate::components_notice::effective_reduce_motion;
 use crate::{
     accounts::{self, AccountOperation},
     activity::Activities,
@@ -322,6 +323,9 @@ pub struct Model {
     /// appearance is the appearance of the system, `dark` or `light`, that the host reported, from which the mode `system` takes its
     /// palette; None until the host answers the read of the shell or publishes a change.
     pub appearance: Option<String>,
+    /// reduce_motion is the reduced motion override of the application, which the host answers to `motion` and publishes with the
+    /// event `motion {reduce}`; None reads the platform value ([diagnostic builds](../../../docs/spec/endpoint.md#diagnostic-builds)).
+    pub reduce_motion: Option<bool>,
     /// app is the application update of the window: the candidate that the host read, the plugins that judge it and the operation
     /// of `core.app.update` ([application update](../../../docs/spec/installation.md#application-update)).
     pub app: AppUpdates,
@@ -626,6 +630,7 @@ impl Model {
         let mut model = Self {
             window: window.to_string(),
             appearance: None,
+            reduce_motion: None,
             app: AppUpdates::default(),
             controls_width: 0.,
             common: Map::new(),
@@ -1152,6 +1157,21 @@ impl Model {
                 "the system appearance is not dark or light: {reported}"
             )),
         }
+    }
+
+    /// take_motion takes the reduced motion override that the host reports as `{reduce}`, true, false or null for the platform value,
+    /// and refuses a value of another form with that value.
+    pub fn take_motion(&mut self, reported: &Value) -> Result<(), String> {
+        match &reported["reduce"] {
+            Value::Bool(reduce) => self.reduce_motion = Some(*reduce),
+            Value::Null if reported.get("reduce").is_some() => self.reduce_motion = None,
+            _ => {
+                return Err(format!(
+                    "the motion carries no boolean or null reduce: {reported}"
+                ));
+            }
+        }
+        Ok(())
     }
 
     /// opened returns the project that the window shows, which the work area draws while the project home is not in front.
@@ -2129,6 +2149,8 @@ pub struct Draw<'a> {
     pub frame: FrameLook,
     pub look: Look,
     pub shell: WeakEntity<Shell>,
+    /// reduce_motion is the reduced motion of the window: the override of the application, else the platform value.
+    pub reduce_motion: bool,
 }
 
 impl Draw<'_> {
@@ -2511,6 +2533,16 @@ impl Shell {
                 Some(_) => answer.map(drop),
                 None => answer.and_then(|reported| model.take_appearance(&reported)),
             },
+            cx,
+        );
+        // The platform value of the reduced motion, which gpui keeps in the app and gpui-base follows; the override of the application
+        // comes with the answer of motion and each event motion.
+        gpui_kit::base::apply_system_reduce_motion(cx);
+        shell.call_in_order(
+            "motion",
+            "motion",
+            |calls| calls("motion", Value::Null),
+            |model, answer| answer.and_then(|reported| model.take_motion(&reported)),
             cx,
         );
         shell.read_app_update(cx);
@@ -3295,6 +3327,15 @@ impl Shell {
             cx,
         );
         Ok(())
+    }
+
+    /// motion takes the reduced motion override that the host published with the event `motion {reduce}` and draws the window again; a
+    /// value of another form shows as an error of the window.
+    pub fn motion(&mut self, published: &Value, cx: &mut Context<Self>) {
+        if let Err(error) = self.model.take_motion(published) {
+            self.model.fail("motion", error);
+        }
+        cx.notify();
     }
 
     /// appearance takes the appearance of the system that the host published with the event `appearance`, `{mode}`, and draws the
@@ -7973,6 +8014,7 @@ impl Render for Shell {
             frame,
             look,
             shell: cx.entity().downgrade(),
+            reduce_motion: effective_reduce_motion(model.reduce_motion, cx.reduce_motion()),
         };
         let viewport = window.viewport_size();
         let (width, height) = (viewport.width, viewport.height);

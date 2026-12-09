@@ -379,9 +379,14 @@ func (s *Shell) noticeGlyph(kind string) *ui.SVG {
 func (s *Shell) noticeIcon(c *ui.Context, kind string, size float32, color ui.Color) ui.Element {
 	icon := noticeGlyphIcon(c, s, kind, size, color)
 	if noticeTurns(kind, effectiveReduceMotion(s.reduceMotionOverride(), c.Preferences().ReduceMotion)) {
-		icon.Rotate(icon.Loop("notice-ring", time.Second, ui.Linear) * 360)
+		icon.Rotate(icon.Loop("notice-ring", s.noticeRingPeriod(), ui.Linear) * 360)
 	}
 	return icon
+}
+
+// noticeRingPeriod is the time of one turn of the notice ring, the chrome metric spinner-turn, as on the page and in gpuikit.
+func (s *Shell) noticeRingPeriod() time.Duration {
+	return s.metrics.spinnerTurn
 }
 
 // noticeKindColor is the color of a kind's icon: the error token for an error, the accent for info and progress.

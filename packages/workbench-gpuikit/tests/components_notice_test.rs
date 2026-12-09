@@ -217,7 +217,7 @@ impl Render for Bar {
                 },
                 press("settings"),
             ))
-            .child(notice_ring(binder, &look, "n1"))
+            .child(notice_ring(binder, &look, "n1", false))
             .child(notice_meta_row([NoticeSource::new("build", frame(&look))]))
     }
 }
