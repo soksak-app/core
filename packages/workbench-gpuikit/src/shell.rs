@@ -5270,7 +5270,25 @@ impl Shell {
     /// run_surface_save runs the save that a pick of the answer 저장하고 닫기 or 저장하고 적용 started on the surface of its tab, and gives
     /// the answer of the save command to the model, which closes the tab, goes on with the settle or shows the error of the tab
     /// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
-    fn run_surface_save(&mut self, _cx: &mut Context<Self>) {}
+    fn run_surface_save(&mut self, cx: &mut Context<Self>) {
+        let Some(save) = self.model.surface_save.take() else {
+            return;
+        };
+        let (tab, command) = (save.tab.clone(), save.command.clone());
+        self.run_on_view(&tab, &command, json!({}), cx, move |shell, ran, cx| {
+            let before = shell.model.layout_write();
+            let answered = shell
+                .model
+                .save_answered(&save, ran, &shell.binder, shell.plane);
+            if let Err(error) = answered {
+                shell.model.fail("tabs", error);
+            }
+            // A tab that the save closed ends its program state and the error of its value.
+            shell.model.forget_left_programs();
+            shell.write_layout(before, "tabs", cx);
+            cx.notify();
+        });
+    }
 
     /// run_on_view runs command with params on the view of surface as a core caller: the window forwards the request `command.run`
     /// to the view through the host call `exposureForward` without an origin, because no request of the exposure started it, and

@@ -533,8 +533,17 @@ fn surface_drop(id: &str, manifest: &Value) -> Result<Option<String>, String> {
 
 /// surface_save reads `surface.save` of the manifest of the plugin id, the command that the plugin exposes and that saves the changes
 /// of its surface, and refuses any other value ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
-fn surface_save(_id: &str, _manifest: &Value) -> Result<Option<String>, String> {
-    Ok(None)
+fn surface_save(id: &str, manifest: &Value) -> Result<Option<String>, String> {
+    match manifest["surface"].get("save") {
+        // default: surface.save is an optional member of plugin.json; a plugin without it offers no save answer.
+        None => Ok(None),
+        Some(Value::String(command)) if exposed_commands(manifest).contains(&command.as_str()) => {
+            Ok(Some(command.clone()))
+        }
+        Some(save) => Err(format!(
+            "plugin {id}: surface.save {save} is no command that the plugin exposes"
+        )),
+    }
 }
 
 /// surface_menu reads `surface.menu` of the manifest of the plugin id: a non-empty list of at most 16 items `{command, title}`, each

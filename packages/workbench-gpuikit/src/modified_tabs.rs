@@ -111,6 +111,25 @@ impl Model {
         Ok(found)
     }
 
+    /// window_tab returns the stored tab tab of a space of a project tab of the window, or None for a tab that the window does not
+    /// hold. A stored layout that does not read holds no tab.
+    pub(crate) fn window_tab(&self, tab: &str) -> Option<serde_json::Value> {
+        self.open
+            .iter()
+            .filter_map(|id| self.project(id))
+            .flat_map(|project| project.record["spaces"].as_array().into_iter().flatten())
+            // silent: a stored layout that does not read holds no tab here; the settle refuses it with its error.
+            .filter_map(|space| read_state(&space["layout"]["state"]).ok())
+            .flat_map(|root| {
+                root.cards()
+                    .into_iter()
+                    .filter_map(|card| card.data.as_ref().map(card_data::tabs_of))
+                    .flatten()
+                    .collect::<Vec<_>>()
+            })
+            .find(|held| held["id"] == tab)
+    }
+
     /// still_unsettled returns whether the tab of at is still modified and still in its space, which an earlier answer or a change
     /// of the layout during the questions can end.
     pub fn still_unsettled(&self, at: &Unsettled) -> bool {
@@ -190,7 +209,8 @@ impl Model {
                     then: then.clone(),
                 }
         });
-        if open {
+        // The save of the tab answers the question when its command answers.
+        if open || self.saving.as_deref() == Some(tab) {
             return None;
         }
         Some(self.settled.take().as_deref() == Some(tab))

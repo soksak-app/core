@@ -23,11 +23,13 @@ use crate::{
     components_picker::{PickerItem, PickerPlace, PickerRow, picker_menu, picker_size},
     declarations::declarations,
     layout::{card_data, groups::GroupTree, spaces::space_tab_ids, tree::is_place},
+    modified_settle::unsaved_text,
     platform::MAC_KEYS,
     plugins::LoadedPlugin,
     projects::issue_id,
     shell::{Draw, Model, Screen},
     shortcuts::keystroke,
+    tab_errors::{TabError, save_failed},
 };
 
 /// CARD_COMMANDS are the commands that [Model::card_command] runs.
@@ -72,16 +74,26 @@ const TAB: &str = "core.card.tab";
 const UNSAVED_ASK: &str = "탭에 저장하지 않은 변경이 있습니다";
 
 /// UNSAVED_ANSWERS are the keys and the names of the answers of the question of a modified tab: Close without saving closes the tab and
-/// discards its changes, and Do not close keeps it ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+/// discards its changes, and Do not close keeps it; Save and close comes first for a plugin that declares `surface.save`
+/// ([SAVE_ANSWER], [tab reports](../../../docs/spec/plugins.md#tab-reports)).
 const UNSAVED_ANSWERS: [(&str, &str); 2] =
     [("discard", "저장하지 않고 닫기"), ("keep", "닫지 않기")];
 
 /// APPLY_ANSWERS are the keys and the names of the answers of the question of a modified tab before the apply of a plugin change:
 /// Apply without saving leaves the changes of the tab to the new start, and Do not apply keeps the workbench
-/// ([applying a change](../../../docs/spec/installation.md#applying-a-change)). Save and apply needs `surface.save`, which the window
-/// does not run, as the question of a close has no Save and close.
+/// ([applying a change](../../../docs/spec/installation.md#applying-a-change)). Save and apply comes first for a plugin that declares
+/// `surface.save` ([APPLY_SAVE_ANSWER]).
 const APPLY_ANSWERS: [(&str, &str); 2] =
     [("discard", "저장하지 않고 적용"), ("keep", "적용하지 않기")];
+
+/// SAVE_ANSWER is the key and the name of the answer 저장하고 닫기 of the question of a modified tab whose plugin declares `surface.save`,
+/// which runs the save command on the surface and closes the tab when it saved
+/// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+const SAVE_ANSWER: (&str, &str) = ("save", "저장하고 닫기");
+
+/// APPLY_SAVE_ANSWER is the key and the name of the answer 저장하고 적용 of the question before the apply of a plugin change, which
+/// saves as [SAVE_ANSWER] does and goes on with the apply ([applying a change](../../../docs/spec/installation.md#applying-a-change)).
+const APPLY_SAVE_ANSWER: (&str, &str) = ("save", "저장하고 적용");
 
 /// MENUS are the menus of `core.card.menu`: the menu, the key of its tool in the ⋯ menu, the element name of its tool and the side
 /// that a split of the menu takes. The tool of a group header is named as in [GROUP_MENUS].
@@ -767,7 +779,7 @@ impl Model {
 
     /// ask_unsaved opens at the tab tab of the card card of tree the question that the tab <name> holds unsaved changes with the answers
     /// Close without saving and Do not close, or Apply without saving and Do not apply for the apply of a plugin change, whose
-    /// discard runs then, and answers `{closed: false}`; a question that is open for the tab is asked again as the one question of the layer. A tab that the last
+    /// discard runs then, after Save and close or Save and apply when the plugin of the tab declares `surface.save`, and answers `{closed: false}`; a question that is open for the tab is asked again as the one question of the layer. A tab that the last
     /// frame did not draw is refused, since the question stands at the tab ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
     pub(crate) fn ask_unsaved(
         &mut self,
@@ -782,22 +794,29 @@ impl Model {
         let at = self
             .tab_anchor(binder, tree, card, &id)
             .ok_or_else(|| format!("tab {id} is not drawn"))?;
+        let (answers, save_answer) = match then {
+            Unsaved::Apply => (APPLY_ANSWERS, APPLY_SAVE_ANSWER),
+            _ => (UNSAVED_ANSWERS, SAVE_ANSWER),
+        };
+        // The save answer comes first and only for a plugin that declares surface.save.
+        let save = tab["plugin"]
+            .as_str()
+            .and_then(|plugin| self.save_of(plugin))
+            .map(|_| save_answer);
         self.picker = Some(Picker {
             title: format!("{} {UNSAVED_ASK}", card_data::tab_name(tab, None, false)),
-            items: match then {
-                Unsaved::Apply => APPLY_ANSWERS,
-                _ => UNSAVED_ANSWERS,
-            }
-            .iter()
-            .map(|(key, name)| LayerItem {
-                key: key.to_string(),
-                name: name.to_string(),
-                icon: None,
-                mark: String::new(),
-                active: false,
-                group: None,
-            })
-            .collect(),
+            items: save
+                .into_iter()
+                .chain(answers)
+                .map(|(key, name)| LayerItem {
+                    key: key.to_string(),
+                    name: name.to_string(),
+                    icon: None,
+                    mark: String::new(),
+                    active: false,
+                    group: None,
+                })
+                .collect(),
             groups: Vec::new(),
             card: card.to_string(),
             anchor: TAB,
@@ -810,8 +829,11 @@ impl Model {
     }
 
     /// save_of returns the save command that the plugin plugin declares with `surface.save`, or None for a plugin without one.
-    pub fn save_of(&self, _plugin: &str) -> Option<String> {
-        None
+    pub fn save_of(&self, plugin: &str) -> Option<String> {
+        self.plugins
+            .iter()
+            .find(|loaded| loaded.id == plugin)
+            .and_then(|loaded| loaded.save.clone())
     }
 
     /// save_answered takes ran, the answer of the save command of save on the surface of its tab. A command that succeeds and leaves
@@ -821,12 +843,50 @@ impl Model {
     /// it saved shows that error as an error of `tabs` ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
     pub fn save_answered(
         &mut self,
-        _save: &SurfaceSave,
-        _ran: Result<Value, String>,
-        _binder: &Binder,
-        _plane: Option<Size<Pixels>>,
+        save: &SurfaceSave,
+        ran: Result<Value, String>,
+        binder: &Binder,
+        plane: Option<Size<Pixels>>,
     ) -> Result<Value, String> {
-        Ok(Value::Null)
+        if self.saving.as_deref() == Some(save.tab.as_str()) {
+            self.saving = None;
+        }
+        let present = self.window_tab(&save.tab).is_some();
+        let failure = match ran {
+            Err(cause) => Some(save_failed(&save.command, &cause)),
+            Ok(_) if present && self.modified.contains(&save.tab) => Some(TabError {
+                text: unsaved_text(&save.command, "tab"),
+                cause: None,
+            }),
+            Ok(_) => None,
+        };
+        match (failure, present) {
+            (Some(error), true) => {
+                self.set_tab_error(&save.tab, Some(error));
+                return Ok(Value::Null);
+            }
+            // The tab left the window while it saved, so no card shows the failure, which the error display of the window shows.
+            (Some(error), false) => {
+                return Err(match error.cause {
+                    Some(cause) => format!("{}; full cause: {cause}", error.text),
+                    None => error.text,
+                });
+            }
+            (None, false) => return Ok(Value::Null),
+            (None, true) => {}
+        }
+        match &save.then {
+            // The removal that asked goes on to its next question, as after Close without saving.
+            Unsaved::Settle | Unsaved::Apply => {
+                self.settled = Some(save.tab.clone());
+                Ok(Value::Null)
+            }
+            Unsaved::Card(closed) => {
+                let tree = self.plane_tree(plane)?;
+                self.close_card(tree, closed, binder)
+            }
+            Unsaved::Tab => self.close_tab(&save.tab, binder, plane),
+        }
     }
 
     /// set_modified keeps whether the surface of the tab holds changes that are not saved, as its report `tab.modified` states
@@ -1208,6 +1268,20 @@ impl Model {
                 ("discard", Unsaved::Tab) => {
                     self.modified.remove(&tab);
                     self.close_tab(&tab, binder, plane)
+                }
+                // The shell runs the save command on the surface of the tab, and its answer runs what follows the save.
+                ("save", then) => {
+                    let command = self
+                        .window_tab(&tab)
+                        .and_then(|held| {
+                            held["plugin"]
+                                .as_str()
+                                .and_then(|plugin| self.save_of(plugin))
+                        })
+                        .ok_or_else(|| format!("tab {tab} has no save command"))?;
+                    self.saving = Some(tab.clone());
+                    self.surface_save = Some(SurfaceSave { tab, command, then });
+                    Ok(Value::Null)
                 }
                 _ => Ok(Value::Null),
             },
