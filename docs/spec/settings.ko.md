@@ -103,7 +103,7 @@
 - 설정을 바꾸면 토스트 `<label>: <old> → <new>`와 버튼 `되돌리기`가 5초 동안(5000 ms) 보인다. 버튼 `되돌리기`(`core.settings-tab.undo`)는 바꾼 명령을 이전 값으로 실행하고 토스트를 지운다. 새 토스트는 보이는 토스트를 바꾼다. 토스트에는 닫기 컨트롤이 없고, 시간이 끝나면 사라진다. 토스트는 요소 `core.settings-tab.toast`이며, 탭의 하단(페이지 본문 아래의 행)에 문구와 버튼 `되돌리기`를 담아 그린다.
 - 사이드바 변 스위치의 토스트는 `왼쪽 사이드바 보이기: 켬 → 끔`이다. 사이드바 순서의 토스트는 `배치 순서: 왼쪽 → 오른쪽 → 위 → 아래`다. 플러그인 순서의 토스트는 `창 사이드바 배치 순서: <sides>` 또는 `카드 사이드바 배치 순서: <sides>`이며, `<sides>`는 변 이름을 ` → `로 잇는다.
 - 슬라이더는 끄는 동안 토스트를 만들지 않는다. 끌기가 끝나면 토스트를 한 번 만든다.
-- 토스트는 설정 탭에서만 보인다. 작업 화면에서 사이드바 단축키로 바꾼 값은 토스트 없이 같은 저장 값에 쓰인다.
+- 토스트는 설정 탭이 열려 있고 앞에 있는 동안에만 보인다([열기와 닫기](#열기와-닫기)). 탭이 닫혀 있거나, 열려 있어도 작업 화면이나 프로젝트 홈 뒤에 있는 동안 바꾼 값(예: 작업 화면의 사이드바 단축키)은 토스트 없이 같은 저장 값에 쓰이며, 그 뒤에 탭을 앞으로 가져와도 토스트는 보이지 않는다. `docs/spec/cases/settings-tab-commands.json`의 `undo` case가 이 규칙을 담고, 페이지, mygo workbench, gpuikit workbench가 그 case를 돌린다.
 
 ## 검색
 
@@ -350,6 +350,17 @@ lead는 문자 아이콘과 머리를 `set-plugin-lead-gap`(10 point) 간격으�
 목록은 한 번에 30개 행을 보인다. 더 맞는 행이 있으면 버튼 `<n>개 더 보기`가 나온다. `<n>`은 누를 때 더해지는 행의 수다. 30개이고, 마지막 행에서는 더 적다. 버튼은 `core.settings-tab.browse {more: true}`를 실행한다. 맞는 것이 없으면 `맞는 플러그인이 없다.`를 보인다.
 
 행은 select `정렬`이 고른 순서로 나열한다. `installs`(설치 많은 순)는 설치 수가 많은 행부터 두고, `updated`(최근 업데이트 순)는 갱신 날짜가 최신인 행부터 두며 날짜가 없는 행은 마지막에 둔다. `name`(이름 순)은 이름의 `localeCompare` 순서다. 설치 수나 갱신 날짜가 같으면 이름 순이다. 기본값은 `installs`다. 설치 수는 1000 미만이면 그대로의 수이고, 10000 미만이면 소수 한 자리의 천 단위, 10000 이상이면 소수 없는 천 단위다(예: `1.2k`, `12k`). 레지스트리 인덱스는 plugin마다 만든 이, 분류, 갱신 날짜, 설치 수를 나열하고, 페이지는 만든 이로 거른다. 행은 manifest와 인덱스가 제공하는 필드만 보인다. 찾아보기의 행은 `soksak`이 만든 plugin일 때 이름 옆에 배지 `공식`을 보이고, 누락된 의존의 배지 `<id> 필요`, 설명, 그리고 메타 줄 `<분류 label> · <만든 이> · 설치 <설치 수> · 업데이트 <날짜>`를 보인다. 분류 label은 `전체` 칩을 고른 동안만 보인다. 설치 수는 1000 미만이면 그대로 쓰고, 그 밖에는 소수 한 자리의 `<k>k`(10000 미만)이거나 소수 없는 `<k>k`(10000 이상)다. 분류 label과 만든 이는 레지스트리 항목의 값이고, 날짜는 갱신 날짜의 상대 날짜로, 현재 날짜부터 세며 프로젝트 목록과 같은 형식이다: `오늘`, `어제`, 최근 일주일 안은 `<n>일 전`, 그 이전은 `<M>월 <D>일`. 값이 없는 부분은 뺀다. 레지스트리가 실행 중인 core에 맞는 버전을 나열하지 않으면 메타 줄은 `core <running>에 맞는 버전 없음`으로 끝난다. 업데이트 날짜가 `YYYY-MM-DD` 형식의 날짜가 아닌 레지스트리 항목은 플러그인 행 전체를 거부한다. 상태 읽기가 실패하고, 그 오류는 플러그인, 날짜, 형식을 밝힌다. x.y.z가 아닌 설치 version이나 레지스트리 version은 업데이트 확인을 실패시킨다. 설정 탭이 닫히고 비교 오류가 오류 표시에 나타난다.
+
+`core.settings-tab.browse`와 `core.settings-tab.search`는 아래 순서로 탭의 상태를 바꾼다. 모든 registry의 parameter 검사([명령 parameter](exposure.ko.md#command-parameters))가 먼저 돌므로, params schema가 허용하지 않는 member를 가진 요청은 탭이 실행하지 않는다. 거부는 모두 code -32602(invalid params)이며 상태의 member를 하나도 바꾸지 않는다:
+
+| 명령 | 요청 | 거부 |
+| --- | --- | --- |
+| `core.settings-tab.browse` | 문자열이 아닌 `query`, boolean이 아닌 `hideInstalled`, 선택지 밖의 `maker`, `category`, `sort`, boolean이 아닌 `more`, 또는 schema가 이름 짓지 않은 member | parameter 검사의 거부. 예: `invalid params for core.settings-tab.browse` |
+| `core.settings-tab.browse` | `more: false` | `more must be true` |
+| `core.settings-tab.search` | `query` 없음 | `command core.settings-tab.search: parameter query is required` |
+| `core.settings-tab.search` | 문자열이 아닌 `query` | `invalid params for core.settings-tab.search` |
+
+표가 거부하지 않는 요청은 이름 지은 member를 각각 정하고, `more`가 아닌 member는 첫 30개 행을 다시 보인다. status `core.settings-tab`은 다섯 선택을 `browse`의 `query`, `hideInstalled`, `maker`, `category`, `sort`로 알린다. `docs/spec/cases/settings-tab-commands.json`의 `browse`와 `search` case가 이 규칙을 담고, 페이지, mygo workbench, gpuikit workbench가 그 case를 돌린다.
 
 ### 플러그인 페이지
 
@@ -811,6 +822,17 @@ view component kit의 글꼴 `--ui-font`와 `--ui-mono-font`는 theme token이 �
 모든 `set`은 알려진 세트 ID다. 각 place와 plugin 쌍은 한 번만 나온다. 플러그인 변 연결, null 세트, rail 연결은 거부한다. 세트 ID `off`와 `inherit`은 예약되어 있다. 고정 사이드바 선택과 재정의 rail 경계선은 [외부 창 사이드바](external-sidebars.ko.md)를 따른다. 변의 스위치는 선택을 바꾸지 않고 그 변의 고정 사이드바를 숨긴다. 스위치가 꺼진 변에 플러그인 세트를 고르면 연결은 저장되지만 그 변에는 아무것도 그리지 않는다. 플러그인 세트는 보이는 변의 내용만 바꾼다.
 
 `core.settings.link {place, plugin, set, scope}`는 세트 ID를 받아 연결을 저장하고, `off`를 받아 연결을 지운다. `inherit`은 모든 기본 연결에 대해 -32602로 실패한다. 별도의 `core.card.sidebar.set` 명령은 여전히 `inherit`을 받아 특정 카드의 명시적 재정의를 지운다([예제 모델](example-model.ko.md)).
+
+`core.settings.link`는 registry의 parameter 검사([명령 parameter](exposure.ko.md#command-parameters)) 뒤에 이 표의 순서로 요청을 검사한다. 거부는 모두 code -32602(invalid params)이며 아무것도 저장하지 않는다:
+
+| 요청 | 거부 |
+| --- | --- |
+| 위 표의 자리 밖의 `place`, 또는 다른 형식의 member | parameter 검사의 거부. 예: `invalid params for core.settings.link` |
+| `off`도 `inherit`도 범위의 세트 id도 아닌 `set` | `unknown set <set>` |
+| 일반 변(`left`, `right`, `top`, `bottom`)의 `plugin`, 또는 다른 자리에서 `plugin`이 없거나 `null` | `invalid plugin for <place>` |
+| `inherit` | `<place> has no inherit choice` |
+
+표가 거부하지 않는 연결은 범위의 연결에서 같은 자리와 plugin의 연결을 바꾸고, `off`는 그 연결을 지운다. `docs/spec/cases/settings-tab-commands.json`의 `link` case가 이 규칙을 담고, 페이지, mygo workbench, gpuikit workbench가 그 case를 돌린다.
 
 ## 배치 값
 

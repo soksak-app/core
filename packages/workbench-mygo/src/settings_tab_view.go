@@ -1231,7 +1231,7 @@ func (s *Shell) settingsStatus() (any, error) {
 		rows[i] = settingsRowValue{Key: row.key, Name: row.name, Description: optional(row.description)}
 	}
 	status := settingsTabStatus{Page: w.page, Scope: w.scope, Find: w.find, Query: w.query, Filter: w.filter, Back: w.back,
-		Browse:   settingsBrowseStatus{Query: w.browse.query, HideInstalled: w.browse.hideInstalled, Maker: w.browse.maker, Sort: w.browse.sort, Shown: model.shown},
+		Browse:   settingsBrowseStatus{Query: w.browse.query, HideInstalled: w.browse.hideInstalled, Maker: w.browse.maker, Category: w.browse.category, Sort: w.browse.sort, Shown: model.shown},
 		Listed:   settingsList(model.listed),
 		Actions:  settingsList(model.actions),
 		Rows:     settingsList(rows),
@@ -1801,12 +1801,22 @@ func (s *Shell) registerSettingsValues() {
 	act(s, "core.settings.link", func(value settingsParam) error { return invalidSetting(s.linkSet(value)) })
 }
 
-// linkSet runs core.settings.link.
+// linkSet runs core.settings.link. A set that is neither off, inherit nor a set of the scope is refused before the place, the plugin
+// and inherit, as docs/spec/settings.md#sidebar-choices orders the refusals.
 func (s *Shell) linkSet(value settingsParam) error {
 	scope := inScope(value.Scope)
 	plugin := ""
 	if value.Plugin != nil {
 		plugin = *value.Plugin
+	}
+	if value.Set != "off" && value.Set != "inherit" {
+		sets, err := s.settings.Sets(scope)
+		if err != nil {
+			return err
+		}
+		if _, err := setIndex(sets, value.Set); err != nil {
+			return err
+		}
 	}
 	links, err := s.settings.Links(scope)
 	if err != nil {
@@ -1904,15 +1914,16 @@ type windowParam struct {
 	Sort *string `json:"sort,omitempty"`
 	// Category is the choice of the chip core.settings-tab.browse-category of Browse.
 	Category *string `json:"category,omitempty"`
-	More     bool    `json:"more,omitempty"`
-	Filter   string  `json:"filter,omitempty"`
-	Scope    string  `json:"scope,omitempty"`
-	Plugin   *string `json:"plugin,omitempty"`
-	Query    *string `json:"query,omitempty"`
-	Set      *string `json:"set,omitempty"`
-	Name     *string `json:"name,omitempty"`
-	Kind     *string `json:"kind,omitempty"`
-	ID       *string `json:"id,omitempty"`
+	// More is absent, or true for the next rows; false is refused (docs/spec/settings.md#browse).
+	More   *bool   `json:"more,omitempty"`
+	Filter string  `json:"filter,omitempty"`
+	Scope  string  `json:"scope,omitempty"`
+	Plugin *string `json:"plugin,omitempty"`
+	Query  *string `json:"query,omitempty"`
+	Set    *string `json:"set,omitempty"`
+	Name   *string `json:"name,omitempty"`
+	Kind   *string `json:"kind,omitempty"`
+	ID     *string `json:"id,omitempty"`
 }
 
 // windowAct is a command of the open window.

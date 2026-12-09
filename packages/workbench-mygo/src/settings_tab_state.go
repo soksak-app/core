@@ -50,6 +50,7 @@ type settingsBrowseStatus struct {
 	Query         string `json:"query"`
 	HideInstalled bool   `json:"hideInstalled"`
 	Maker         string `json:"maker"`
+	Category      string `json:"category"`
 	Sort          string `json:"sort"`
 	Shown         int    `json:"shown"`
 }

@@ -19,7 +19,7 @@ func (s *Shell) registerSettingsTabCommands() {
 	w := &s.settingsTab
 	search := func(value windowParam) error {
 		if value.Query == nil {
-			return errors.New("query must be a string")
+			return Refuse(InvalidParams, "query must be a string")
 		}
 		w.query = *value.Query
 		return nil
@@ -36,26 +36,29 @@ func (s *Shell) registerSettingsTabCommands() {
 		}
 		if value.Maker != nil {
 			if !slices.Contains(settingsBrowseMakers, *value.Maker) {
-				return fmt.Errorf("maker must be one of %v, found %s", settingsBrowseMakers, *value.Maker)
+				return oneOf("maker", settingsBrowseMakers)
 			}
 			w.browse.maker = *value.Maker
 			w.browse.limit = settingsBrowseFirst
 		}
 		if value.Sort != nil {
 			if !slices.Contains(settingsBrowseSorts, *value.Sort) {
-				return fmt.Errorf("sort must be one of %v, found %s", settingsBrowseSorts, *value.Sort)
+				return oneOf("sort", settingsBrowseSorts)
 			}
 			w.browse.sort = *value.Sort
 			w.browse.limit = settingsBrowseFirst
 		}
 		if value.Category != nil {
 			if !slices.Contains(s.settings.Catalog.BrowseCategories(), *value.Category) {
-				return fmt.Errorf("category must be one of %v, found %s", s.settings.Catalog.BrowseCategories(), *value.Category)
+				return oneOf("category", s.settings.Catalog.BrowseCategories())
 			}
 			w.browse.category = *value.Category
 			w.browse.limit = settingsBrowseFirst
 		}
-		if value.More {
+		if value.More != nil {
+			if !*value.More {
+				return Refuse(InvalidParams, "more must be true")
+			}
 			w.browse.limit += settingsBrowseFirst
 		}
 		// The command opens the page Browse from any page, with no chosen plugin and no find text (docs/spec/settings.md#browse).
@@ -88,6 +91,12 @@ func (s *Shell) registerSettingsTabCommands() {
 	})
 }
 
+// oneOf is the refusal of a member name of core.settings-tab.browse whose value is not one of choices, with the text of the page
+// (docs/spec/settings.md#browse).
+func oneOf(name string, choices []string) error {
+	return Refuse(InvalidParams, "%s must be one of %s", name, strings.Join(choices, ", "))
+}
+
 // confirmed runs the removal that a confirmation of kind confirmed: a set is deleted in the scope of its sets, and a plugin is removed.
 func (s *Shell) confirmed(kind, id string) error {
 	switch kind {
@@ -102,11 +111,12 @@ func (s *Shell) confirmed(kind, id string) error {
 	return nil
 }
 
-// recordChange shows the toast of a change that the tab made: the old and new value of key in scope. A change made outside the tab shows
-// no toast. The toast lasts settingsUndoDelay and a new toast replaces the one shown.
+// recordChange shows the toast of a change made while the tab is open in front: the old and new value of key in scope. A change made
+// while the tab is closed or behind the work screen or the project home shows no toast. The toast lasts settingsUndoDelay and a new toast replaces the one shown.
 func (s *Shell) recordChange(key, scope string, old, new any, wasOverridden bool) {
 	w := &s.settingsTab
-	if !w.open || key == "" || undoQuiet(key) {
+	// The toast shows while the tab is open in front only (docs/spec/settings.md#saving-and-undo).
+	if !w.open || !w.front || key == "" || undoQuiet(key) {
 		return
 	}
 	label := key
@@ -123,7 +133,7 @@ func (s *Shell) recordChange(key, scope string, old, new any, wasOverridden bool
 // recordTheme shows the toast of a theme change: Theme: <old> → <new>. Its undo restores the old theme and mode.
 func (s *Shell) recordTheme(scope, oldName, oldMode, newName string) {
 	w := &s.settingsTab
-	if !w.open || oldName == newName {
+	if !w.open || !w.front || oldName == newName {
 		return
 	}
 	toast := &settingsUndo{key: "theme", label: "테마", scope: scope, old: oldName, new: newName, mode: oldMode}

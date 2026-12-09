@@ -126,7 +126,7 @@ var linkPlaces = []string{"left", "right", "top", "bottom", "window-left", "wind
 // a side.
 func ChooseLink(links []StoredLink, place, plugin, choice string) ([]StoredLink, error) {
 	if !slices.Contains(linkPlaces, place) {
-		return nil, fmt.Errorf("unknown sidebar place %s", place)
+		return nil, fmt.Errorf("unknown place %s", place)
 	}
 	general := layout.IsWindowSide(place)
 	if general != (plugin == "") {

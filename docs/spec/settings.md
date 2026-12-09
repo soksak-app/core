@@ -102,7 +102,7 @@ A setting that the shown scope does not store shows its default. The default of 
 - A change of a setting shows a toast `<label>: <old> → <new>` with the button `되돌리기` for 5 seconds (5000 ms). The button `되돌리기` (`core.settings-tab.undo`) runs the command of the change with the old value and removes the toast. A new toast replaces the one that is shown. The toast has no close control and disappears when its time ends. The toast is the element `core.settings-tab.toast`, drawn in the foot of the tab with its text and the button `되돌리기`; the foot is the row below the page body.
 - The toast of a side switch reads `왼쪽 사이드바 보이기: 켬 → 끔`. The toast of a sidebar order reads `배치 순서: 왼쪽 → 오른쪽 → 위 → 아래`. The toast of a plugin order reads `창 사이드바 배치 순서: <sides>` or `카드 사이드바 배치 순서: <sides>`, where `<sides>` joins the side names with ` → `.
 - A slider does not show a toast while it is dragged. It shows one toast when the drag ends.
-- The toast appears on the settings tab only. A change made on the work screen, such as a sidebar shortcut, shows no toast and writes the same stored value.
+- The toast appears while the settings tab is open and in front only ([opening and closing](#opening-and-closing)). A change made while the tab is closed, or open behind the work screen or the project home, such as a sidebar shortcut on the work screen, shows no toast and writes the same stored value; bringing the tab to the front afterwards shows no toast either. The cases `undo` of `docs/spec/cases/settings-tab-commands.json` hold this rule, and the page, the mygo workbench and the gpuikit workbench run them.
 
 ## Search
 
@@ -349,6 +349,17 @@ Clicking the row runs `core.settings-tab.plugin {plugin}`, which opens the plugi
 The list shows 30 rows at once. When more rows match, the button `<n>개 더 보기` shows, where `<n>` is the number of rows that the press adds: 30, or fewer for the last rows. The button runs `core.settings-tab.browse {more: true}`. When no row matches, the page shows `맞는 플러그인이 없다.`
 
 The rows are sorted by the select `정렬`: `installs` (설치 많은 순: the highest install count first), `updated` (최근 업데이트 순: the newest update date first, a row without a date last) or `name` (이름 순: `localeCompare` order of the name). A tie in installs or in the update date is ordered by name. The default is `installs`. The install count is the plain count below 1000, else thousands with one decimal below 10000 and none from 10000 on, such as `1.2k` and `12k`. The registry index lists the maker, the categories, the update date and the installs of each plugin, and the page filters by the maker. Rows show only the fields that the manifest and the index provide. A row of Browse shows its name with the badge `공식` when the maker is `soksak`, the badges `<id> 필요` of its missing dependencies, its description, and the meta line `<category labels> · <maker> · 설치 <installs> · 업데이트 <date>`, where the category labels are those of the registry entry and show only while the chip `전체` is chosen, the maker is its maker, the installs are the count of the registry entry in the form `1234` below 1000, `1.2k` below 10000 and `12k` from 10000 on, and the date is the relative day of its update date counted from the current day, in the forms of the project list: `오늘`, `어제`, `<n>일 전` within the last week, and `<M>월 <D>일` for older days; a part without a value is left out. When the registry lists no version of the plugin that fits the running core, the meta line ends with `core <running>에 맞는 버전 없음`. A registry entry whose update date is not a day of the form YYYY-MM-DD refuses the plugin rows: the state read fails, and its error names the plugin, the date and the form. An installed or registry version that is not x.y.z fails the update check: the settings tab closes and the error of the comparison shows in the error display.
+
+`core.settings-tab.browse` and `core.settings-tab.search` change the state of the tab in the order below. The parameter check of every registry ([command parameters](exposure.md#command-parameters)) runs first, so the tab never runs a request with a member that the params schema does not allow; each refusal has the code -32602 (invalid params) and changes no member of the state:
+
+| Command | Request | Refusal |
+| --- | --- | --- |
+| `core.settings-tab.browse` | `query` that is no text, `hideInstalled` that is no boolean, `maker`, `category` or `sort` outside its choices, `more` that is no boolean, or a member that the schema does not name | the refusal of the parameter check, such as `invalid params for core.settings-tab.browse` |
+| `core.settings-tab.browse` | `more: false` | `more must be true` |
+| `core.settings-tab.search` | no `query` | `command core.settings-tab.search: parameter query is required` |
+| `core.settings-tab.search` | `query` that is no text | `invalid params for core.settings-tab.search` |
+
+A request that the table does not refuse sets each member that it names, and every member but `more` shows the first 30 rows again; the status `core.settings-tab` reports the five choices in `browse` with `query`, `hideInstalled`, `maker`, `category` and `sort`. The cases `browse` and `search` of `docs/spec/cases/settings-tab-commands.json` hold these rules, and the page, the mygo workbench and the gpuikit workbench run them.
 
 ### Plugin page
 
@@ -810,6 +821,17 @@ An absent link explicitly selects `off`. Every selector rejects a current value 
 Every `set` is a known set ID. Each place/plugin pair appears at most once. Reject plugin side links, null sets and rail links. Set IDs `off` and `inherit` are reserved. Fixed sidebar selection and override rail borders follow [external window sidebars](external-sidebars.md). The switch of a side hides its fixed sidebar without changing choices. A plugin set on a side whose switch is off stores the link and draws nothing on that side: the plugin set replaces only the content of a shown side.
 
 `core.settings.link {place, plugin, set, scope}` accepts a set ID to store a link, or `off` to remove it. `inherit` fails with -32602 for every default link. The separate `core.card.sidebar.set` command still accepts `inherit` to remove a particular card's explicit override ([example model](example-model.md)).
+
+`core.settings.link` checks its request in the order of this table after the parameter check of the registry ([command parameters](exposure.md#command-parameters)); each refusal has the code -32602 (invalid params) and stores nothing:
+
+| Request | Refusal |
+| --- | --- |
+| a `place` outside the places of the table above, or a member of another type | the refusal of the parameter check, such as `invalid params for core.settings.link` |
+| a `set` that is neither `off`, `inherit` nor the id of a set of the scope | `unknown set <set>` |
+| a `plugin` for a general side (`left`, `right`, `top`, `bottom`), or no `plugin` or `null` for another place | `invalid plugin for <place>` |
+| `inherit` | `<place> has no inherit choice` |
+
+A link that the table does not refuse replaces the link of the same place and plugin in the links of the scope, and `off` removes it. The cases `link` of `docs/spec/cases/settings-tab-commands.json` hold these rules, and the page, the mygo workbench and the gpuikit workbench run them.
 
 ## Layout values
 

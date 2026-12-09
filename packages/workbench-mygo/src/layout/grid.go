@@ -406,8 +406,10 @@ func (g *Grid) SetFixed(id string, fixed bool) bool {
 	return true
 }
 
-// SetSize sets a card's px width or height, or removes it with nil, on every card in that slot. It is false for an unknown axis, a
-// size that is not a finite non-negative number, or a card spanning more than one slot on that axis.
+// SetSize sets a card's px width or height, or removes it with nil. The size belongs to that card in the tree, so the other cards of
+// its row or column keep theirs, and a card that stands across the cells of several cuts of the other axis takes it as any card
+// (docs/spec/example-model.md#card-tools). It is false for an unknown card, an unknown axis or a size that is not a finite
+// non-negative number.
 func (g *Grid) SetSize(id string, axis Axis, px *float64) bool {
 	if noAxis(axis) {
 		return false
