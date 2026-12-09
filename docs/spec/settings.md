@@ -52,7 +52,7 @@ The catalog holds the plugins that the registry index lists with a version that 
 
 Group `설정이 있는 플러그인`: one item for each installed plugin (`installed.json` lists it or the window loaded it), labelled with the plugin name and a chevron icon before the name. An enabled plugin shows a dot at its end (title `사용 중`, in the accent color, as the web draws it); a disabled plugin shows the badge `꺼짐` (neutral). Each item is the element `core.settings-tab.plugin-item` with the item `plugin:<id>`. Every installed plugin has its plugin page, whether or not it declares settings or accounts.
 
-Each page item runs `core.settings-tab.nav {page}`. `core.settings-tab.nav` also takes the optional `group`, the `id` of a group of that page ([rows](#rows)): the page scrolls the group to the top of the view. The command brings the settings tab to the front, also when the tab is closed, as core.settings.open does, so the gear of the notice center can run it. An unknown group is refused with -32602 and the page does not change. Each plugin item runs `core.settings-tab.plugin {plugin}`. Only an installed plugin has a plugin page, so `core.settings-tab.plugin` refuses a plugin that is not installed, and `core.settings-tab.back` refuses while no plugin page is shown; the page does not change. The item of the page in front is selected: its background is the accent tint and its text is bold. A search shows no selected item.
+Each page item runs `core.settings-tab.nav {page}`. `core.settings-tab.nav` also takes the optional `group`, the `id` of a group of that page ([rows](#rows)): the page scrolls the group to the top of the view. The command brings the settings tab to the front, also when the tab is closed, as core.settings.open does, so the gear of the notice center can run it. An unknown group is refused with -32602 and the page does not change. Each plugin item runs `core.settings-tab.plugin {plugin}`. Every plugin of the plugin state has a plugin page: an installed plugin, and a catalog plugin that is not installed, whose page is the page [before installation](#plugin-page), opened from a row of 찾아보기. `core.settings-tab.plugin` refuses a plugin that the plugin state does not list, and `core.settings-tab.back` refuses while no plugin page is shown; the page does not change. Decision: the earlier sentence allowed only installed plugins, while the same file draws the page before installation and opens it from a row of 찾아보기; the page that the rows open is the contract. The item of the page in front is selected: its background is the accent tint and its text is bold. A search shows no selected item.
 
 ## Page head
 
@@ -371,7 +371,9 @@ Before installation the page shows:
 | `사이드카` | The name and the range of each sidecar, or `없음` |
 | `더하는 것` | `사이드바 섹션 <n> · 설정 <n> · <기여>` from the loaded manifest, or `—` when no manifest is loaded |
 
-- The line `설치하면 왼쪽 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다.`
+- The line `설치하면 왼쪽 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다.` under the box, the note `settingsSectionNote` of the component set.
+
+Every case of `docs/spec/cases/settings-plugin-preview.json` gives, for one plugin state, the rows of 찾아보기 with their texts and their action, and the page before installation of a catalog plugin with its card row, its info rows and its note; the page, the mygo workbench and the gpuikit workbench run the cases.
 
 After installation the page shows an info card with these rows:
 
