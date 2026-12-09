@@ -7,8 +7,9 @@
 use serde_json::{Map, Value, json};
 use soksak_sok::ui_protocol::DEFAULT_UI_CAPS;
 use soksak_workbench_gpuikit::spec_surface::{
-    SpecClock, SpecDrawn, SpecListHeights, SpecListMeasure, SpecSurface, spec_elapsed_label,
-    spec_elapsed_label_at, spec_list_measure, spec_list_rows, spec_stick_end, spec_suggest_side,
+    SpecClock, SpecDrawn, SpecListAnchor, SpecListHeights, SpecListMeasure, SpecSurface,
+    spec_elapsed_label, spec_elapsed_label_at, spec_list_anchor, spec_list_measure, spec_list_rows,
+    spec_stick_end, spec_suggest_side,
 };
 
 fn cases() -> Vec<Value> {
@@ -361,6 +362,50 @@ fn a_list_of_rows_of_their_own_heights_scrolls_the_sum_of_the_heights_and_keeps_
                 want["atEnd"].as_bool().unwrap(),
                 number(want, "endTop"),
             ),
+            "{step}"
+        );
+    }
+}
+
+#[test]
+fn a_list_keeps_its_first_visible_row_in_place_as_the_rows_above_it_measure_and_scrolls_to_its_end_when_stuck()
+{
+    let each = cases()
+        .into_iter()
+        .find(|each| each["member"] == "List.anchor")
+        .unwrap();
+    for step in each["rows"].as_array().unwrap() {
+        let floats = |field: &str| -> Vec<f32> {
+            step[field]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|height| height.as_f64().unwrap() as f32)
+                .collect()
+        };
+        let count = |field: &str| step[field].as_u64().unwrap() as usize;
+        let (heights, viewport) = (floats("heights"), number(step, "viewport"));
+        let top = spec_list_anchor(&SpecListAnchor {
+            old: floats("old"),
+            heights: heights.clone(),
+            from: count("from"),
+            count: count("count"),
+            top: number(step, "top"),
+            viewport,
+            stick: step["stick"].as_str().unwrap().to_string(),
+        });
+        let first = spec_list_rows(&SpecListHeights {
+            heights,
+            from: count("from"),
+            count: count("count"),
+            top,
+            viewport,
+        })
+        .first;
+        let want = &step["want"];
+        assert_eq!(
+            (top, first),
+            (number(want, "top"), want["first"].as_u64().unwrap() as usize),
             "{step}"
         );
     }

@@ -235,6 +235,18 @@
       ]
     },
     {
+      "name": "a list keeps its first visible row in place as the rows above it measure",
+      "member": "List.anchor",
+      "spec": { "kind": "List", "id": "lines", "stick": "end", "item": { "kind": "Text", "props": { "text": "item:/text" } } },
+      "state": {},
+      "rows": [
+        { "old": [40, 40, 40, 40], "heights": [20, 40, 40, 60], "from": 0, "count": 4, "top": 80, "viewport": 70, "stick": "",
+          "want": { "top": 60, "first": 2 } },
+        { "old": [40, 40, 40, 40], "heights": [20, 40, 40, 60], "from": 0, "count": 4, "top": 90, "viewport": 70, "stick": "end",
+          "want": { "top": 90, "first": 2 } }
+      ]
+    },
+    {
       "name": "a list whose when fails is not drawn",
       "member": "List.when",
       "spec": { "kind": "List", "id": "members", "when": { "eq": ["/show", true] }, "item": { "kind": "Text", "props": { "text": "item:/name" } } },

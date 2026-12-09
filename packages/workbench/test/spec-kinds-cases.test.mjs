@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { SpecSurface, specElapsedLabel, specListMeasure, specListRows, specStickEnd, specSuggestSide, specSuggestWord } from "../spec-surface.js";
+import { SpecSurface, specElapsedLabel, specListAnchor, specListMeasure, specListRows, specStickEnd, specSuggestSide, specSuggestWord } from "../spec-surface.js";
 
 const CASES = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/spec-kinds.json", import.meta.url), "utf8"));
 
@@ -170,5 +170,15 @@ test("page: a list of rows of their own heights scrolls the sum of the heights a
       const last = got.content - known[known.length - 1];
       assert.ok(last >= rows.top && got.content <= rows.top + rows.viewport, "the end row is whole in the viewport");
     }
+  }
+});
+
+test("page: a list keeps its first visible row in place as the rows above it measure, and scrolls to its end when stuck", () => {
+  const each = CASES.cases.find((one) => one.member === "List.anchor");
+  for (const step of each.rows) {
+    const { want, old, heights, from, count, top, viewport, stick } = step;
+    const next = specListAnchor({ old, heights, from, count, top, viewport, stick });
+    assert.equal(next, want.top, JSON.stringify(step));
+    assert.equal(specListRows({ heights, from, count, top: next, viewport }).first, want.first, JSON.stringify(step));
   }
 });

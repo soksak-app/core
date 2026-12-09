@@ -74,7 +74,12 @@ type specKindCase struct {
 	} `json:"measure"`
 	Rows []struct {
 		SpecListHeights
-		Want SpecListPlaced `json:"want"`
+		Old   []float32 `json:"old"`
+		Stick string    `json:"stick"`
+		Want  struct {
+			SpecListPlaced
+			Top float32 `json:"top"`
+		} `json:"want"`
 	} `json:"rows"`
 }
 
@@ -414,8 +419,16 @@ func TestSpecKindList(t *testing.T) {
 			}
 		case "List.heights":
 			for _, step := range each.Rows {
-				if got := specListRows(step.SpecListHeights); got != step.Want {
+				if got := specListRows(step.SpecListHeights); got != step.Want.SpecListPlaced {
 					t.Fatalf("%s: %+v places %+v, want %+v", each.Name, step.SpecListHeights, got, step.Want)
+				}
+			}
+		case "List.anchor":
+			for _, step := range each.Rows {
+				top := specListAnchor(SpecListAnchor{Old: step.Old, Heights: step.Heights, From: step.From, Count: step.Count, Top: step.Top, Viewport: step.Viewport, Stick: step.Stick})
+				first := specListRows(SpecListHeights{Heights: step.Heights, From: step.From, Count: step.Count, Top: top, Viewport: step.Viewport}).First
+				if top != step.Want.Top || first != step.Want.First {
+					t.Fatalf("%s: %+v anchors to %v with first %d, want %+v", each.Name, step, top, first, step.Want)
 				}
 			}
 		}
