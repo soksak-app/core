@@ -141,7 +141,7 @@ func TestAPlanOfACountAnswersTheMostEvenGridAndChangesNothing(t *testing.T) {
 	// The plane stands above the status bar of the window (docs/spec/external-sidebars.md#status-bar), so its height is the window height less statusbar-h.
 	// The stage holds the gutter of 12 points on each side, 5 points more than the 7 points it held before, so the plane is 10 points
 	// smaller in each direction.
-	if *plan.Plane != (plannedSize{772, 712 - float64(statusBarHeight(t)) + spaceStripLoss - 10}) || *plan.Minimum != (plannedSize{127, 96}) {
+	if *plan.Plane != (plannedSize{772, 712 - float64(statusBarHeight(t)) + spaceStripLoss - 10}) || *plan.Minimum != (plannedSize{126, 96}) {
 		t.Fatalf("the plane is %v and the minimum %v", *plan.Plane, *plan.Minimum)
 	}
 	// Of the grids of 1 to 10 rows, three rows of 4, 3 and 3 cards are nearest to a square in a plane of 772 × (712 less statusbar-h).
@@ -229,14 +229,14 @@ func TestAPlanBelowTheMinimumStatesThePlaneAndTheNearestGrid(t *testing.T) {
 	f := layoutShell(t, oneCard(tab("tab-aaaaaa", "plain")))
 	before := f.described()
 	plan := f.mustPlan(terminalRow(30))
-	// 30 cards of 127 points and 29 corridors of 12 points need 4158 points across.
+	// 30 cards of 126 points and 29 corridors of 12 points need 4128 points across.
 	// The plane is 24 points lower than the window: the status bar takes the height statusbar-h (docs/spec/external-sidebars.md#status-bar).
-	want := "card 1 of the tree would be 14 × 683 points, below the minimum 127 × 96 points; the tree needs a plane of 4158 × 96 points and " +
+	want := "card 1 of the tree would be 14 × 683 points, below the minimum 126 × 96 points; the tree needs a plane of 4128 × 96 points and " +
 		"the plane is 772 × 683 points"
 	if plan.Feasible || plan.Reason == nil || *plan.Reason != want {
 		t.Fatalf("the plan is feasible %v with the reason %v", plan.Feasible, plan.Reason)
 	}
-	if *plan.Needed != (plannedSize{4158, 96}) {
+	if *plan.Needed != (plannedSize{4128, 96}) {
 		t.Fatalf("the plan needs %v", *plan.Needed)
 	}
 	if got := rowSizes(plan.Proposal.Cards); !slices.Equal(got, []int{5, 5, 5, 5, 5, 5}) {
@@ -249,7 +249,7 @@ func TestAPlanBelowTheMinimumStatesThePlaneAndTheNearestGrid(t *testing.T) {
 		t.Fatalf("the apply answered %v", err)
 	}
 	// Of more cards than any grid fits, the proposal is the most even grid of the largest count that fits, five across and six down, at the
-	// minimum of 127 points across the plane of 772 points: six across would draw a card of (772 - 5 × 12) / 6 ≈ 119 points, below it.
+	// minimum of 126 points across the plane of 772 points: six across would draw a card of (772 - 5 × 12) / 6 ≈ 119 points, below it.
 	// Its last card takes the rest; the plan is of the grid nearest to a square.
 	many := f.mustPlan(`{"count":60,"plugin":"notes"}`)
 	if many.Feasible || many.Proposal == nil {

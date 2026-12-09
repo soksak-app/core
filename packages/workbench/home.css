@@ -8,7 +8,7 @@ body[data-screen=home] #projectBar{display:none}
 #home [hidden]{display:none}
 .home{display:flex;justify-content:center;padding:var(--home-pad-top) var(--home-pad-x) var(--home-pad-bottom);min-width:0}
 /* The launcher column: centred, at most 660 points wide, with a 12 point gap between its parts. */
-.home__panel{display:flex;flex-direction:column;gap:var(--space-3);width:min(var(--home-w),var(--fill));min-width:0}
+.home__panel{display:flex;flex-direction:column;gap:var(--u-6);width:min(var(--home-w),var(--fill));min-width:0}
 .home__brand{display:flex;align-items:center;gap:var(--home-brand-gap);margin-bottom:var(--home-brand-below);color:var(--fg)}
 /* The logo is the soksak logo of the title bar in the brand text colour of the mode (docs/spec/projects.md#project-home). */
 .home__logo{display:block;height:var(--home-brand-mark);width:auto;color:var(--brand-text-dark)}
@@ -16,7 +16,7 @@ body[data-screen=home] #projectBar{display:none}
 .home__question{color:var(--muted);font-size:var(--set-text)}
 .home__search{position:relative;display:block}
 .home__search-icon{position:absolute;left:var(--home-search-icon-x);top:var(--home-search-icon-y);color:var(--muted)}
-.home__search-icon svg{width:var(--space-4);height:var(--space-4)}
+.home__search-icon svg{width:var(--u-8);height:var(--u-8)}
 .home__search input{width:var(--fill);max-width:var(--fill);height:var(--home-search-h);padding:0 var(--home-search-pad-end) 0 var(--home-search-pad-start);border-radius:var(--home-search-r);font-size:var(--home-search-text)}
 .home__search-key{position:absolute;top:var(--home-search-key-top);right:var(--home-search-key-end);color:var(--muted);font-size:var(--set-text-kbd)}
 .home__actions{display:flex;gap:var(--home-acts-gap);flex-wrap:wrap}
@@ -26,7 +26,7 @@ body[data-screen=home] #projectBar{display:none}
 .home__list{display:flex;flex-direction:column;border:var(--bw) solid var(--rule);border-radius:var(--home-list-r);background:var(--card);overflow:hidden}
 .home-group__title{margin:0;padding:var(--home-group-pad-top) var(--home-group-pad-x) var(--home-group-pad-bottom);color:var(--muted);font-size:var(--set-text-xs);font-weight:var(--home-group-weight)}
 /* A project row: letter square, name and path, the space count and the day, and the buttons that show on hover or selection. */
-.home-row{min-height:var(--home-row-min-h);display:grid;grid-template-columns:var(--mark) minmax(0,1fr) auto auto;align-items:center;gap:var(--space-3);padding:var(--home-row-pad-y) var(--space-2) var(--home-row-pad-y) var(--space-3);border-top:var(--bw) solid var(--rule)}
+.home-row{min-height:var(--home-row-min-h);display:grid;grid-template-columns:var(--mark) minmax(0,1fr) auto auto;align-items:center;gap:var(--u-6);padding:var(--home-row-pad-y) var(--u-4) var(--home-row-pad-y) var(--u-6);border-top:var(--bw) solid var(--rule)}
 .home-row:first-child{border-top:0}
 .home-row[data-selected=true]{background:var(--acc-soft)}
 /* The hover background of an unselected row is bg4 (design: .ln-row:hover:not(.hi)). */
@@ -45,17 +45,17 @@ body[data-screen=home] #projectBar{display:none}
 .home-row[data-pinned=true] .home-row__remove{opacity:var(--opaque)}
 /* The row buttons are the design's small icon button (.c-btn.sm.icon, 24 points), and their icons stroke 1.6 (.ln-ra svg). */
 .home-row .home-row__pin,.home-row .home-row__remove{width:var(--act-w);height:var(--button-sm-h)}
-.home-row .home-row__pin svg,.home-row .home-row__remove svg{stroke-width:var(--home-icon-stroke)}
+.home-row .home-row__pin svg,.home-row .home-row__remove svg{stroke-width:var(--icon-stroke-home)}
 .home-row__confirm{grid-column:1/-1;margin:0;color:var(--fg)}
 .home-row[data-confirm]{grid-template-columns:minmax(0,1fr) auto;background:color-mix(in srgb,var(--no) var(--home-confirm-mix),transparent)}
-.home-row__buttons{display:flex;gap:var(--space-2)}
+.home-row__buttons{display:flex;gap:var(--u-4)}
 .home-path{display:flex;align-items:center;flex-wrap:wrap;gap:var(--home-empty-gap);padding:var(--home-empty-pad-y) var(--home-empty-pad-x);color:var(--fg2);font-size:var(--set-text)}
 .home-path__value{color:var(--fg);overflow-wrap:anywhere}
 .home-no-results{margin:0;padding:var(--home-empty-pad-y) var(--home-empty-pad-x);color:var(--fg2);font-size:var(--set-text)}
 .home-clone-progress{margin:0;padding:var(--home-empty-pad-y) var(--home-empty-pad-x);color:var(--fg2);font-family:var(--ui-mono-font);font-size:var(--set-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .home__hint{display:flex;flex-wrap:wrap;gap:var(--home-foot-gap);margin:0;padding:var(--home-foot-pad-y) var(--home-foot-pad-x);color:var(--muted);font-size:var(--set-text-xs)}
 .home__hint kbd{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);border:var(--pixel) solid var(--edge);border-radius:var(--home-kbd-r);padding:0 var(--home-kbd-pad-x);margin-right:var(--home-kbd-gap);color:var(--fg2)}
-.chrome-sep{width:var(--pixel);height:var(--title-bar-sep-h);margin:0 var(--title-bar-sep-mx);background:var(--line2)}
+.chrome-sep{width:var(--pixel);height:var(--u-8);margin:0 var(--u-2);background:var(--line2)}
 .sr-only{position:absolute;width:var(--pixel);height:var(--pixel);overflow:hidden;clip-path:inset(var(--clip-all));white-space:nowrap}
 body[data-screen=home] .chrome-bar__acts{margin-left:auto}
 /* The edge of a hidden side with a choice: the + <side> button shows while the pointer is over the edge (docs/spec/external-sidebars.md). */
@@ -72,19 +72,12 @@ body[data-screen=home] .chrome-bar__acts{margin-left:auto}
 .sidebar-edge[data-side=left] .sidebar-edge__button{writing-mode:vertical-rl}
 .sidebar-edge[data-side=right] .sidebar-edge__button{writing-mode:vertical-rl}
 /* The edge button has a dashed border that is transparent at rest, and its label is fg3 (design: .edge). */
-.sidebar-edge__button{opacity:0;border:var(--bw) dashed transparent;border-radius:var(--r-xs);background:none;color:var(--fg3);font-size:var(--text-caption);padding:0 var(--space-2)}
+.sidebar-edge__button{opacity:0;border:var(--bw) dashed transparent;border-radius:var(--r-2);background:none;color:var(--fg3);font-size:var(--text-caption);padding:0 var(--u-4)}
 /* The button shows while the content area of the stage is hovered (design: .area:hover .edge), with the card background and the line2 border. */
 .stage:hover .sidebar-edge__button{opacity:var(--opaque);border-color:var(--line2);background:var(--card)}
 .sidebar-edge__button:hover{color:var(--fg);border-color:var(--focus);background:var(--acc-soft)}
 .sidebar-edge__button:focus-visible{color:var(--fg);border-color:var(--focus);background:var(--acc-soft)}
-/* The settings tab chip beside the project tabs and the container of the settings content (docs/spec/settings.md#opening-and-closing). */
-.settings-chip{display:flex;align-items:center;gap:0;flex:0 0 auto;margin-left:var(--space-1)}
+/* The settings tab chip beside the project tabs, whose look is the generated block chromeSettingsChip of app.css, and the container of the
+   settings content (docs/spec/settings.md#opening-and-closing). */
 .settings-chip[hidden],.settings-tab[hidden],.work[hidden]{display:none}
-.settings-chip__open{display:inline-flex;align-items:center;gap:var(--title-bar-chip-gap);border:var(--bw) solid transparent;border-radius:var(--r-xs);background:transparent;color:var(--fg2);font-family:var(--ui-mono-font);font-size:var(--text-control);padding:0 var(--title-bar-chip-pad);height:var(--title-bar-chip-h)}
-.settings-chip__close{display:grid;place-items:center;width:var(--title-bar-chip-x);height:var(--title-bar-chip-x);margin-right:var(--title-bar-chip-x-end);border:0;border-radius:var(--set-r-in);background:transparent;color:var(--fg3);padding:0}
-.settings-chip__close:hover{background:var(--line2);color:var(--fg)}
-.settings-chip__close svg{width:var(--set-menu-icon);height:var(--set-menu-icon)}
-/* While the settings tab is in front, the chip and its close control share one frame and the open control has no frame of its own (design: tgroup). */
-.settings-chip[data-on=true]{border:var(--bw) solid var(--line2);border-radius:var(--r-xs);background:var(--bg4)}
-.settings-chip[data-on=true] .settings-chip__open{border-color:transparent;background:transparent;color:var(--fg)}
 .settings-tab{flex:1 1 auto;min-width:0;min-height:0;overflow:auto;background:var(--bg)}

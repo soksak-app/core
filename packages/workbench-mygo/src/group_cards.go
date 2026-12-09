@@ -318,7 +318,7 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 		s.drawGroupChoices(c, id)
 		if fit.Tools != "bar" {
 			s.drawKeptTools(c, id, kept)
-			s.headButton(c, "core.card.tools", "core.card.tools", id, cardParam{Card: id}, "카드 도구", s.headIcon("card-more", true), true, false)
+			s.headButton(c, "core.card.tools", "core.card.tools", id, cardParam{Card: id}, "카드 도구", s.headIcon("card-more"), true, false)
 			return
 		}
 		s.headToolsRow(c, func() {

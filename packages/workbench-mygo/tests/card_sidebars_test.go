@@ -373,6 +373,11 @@ func TestASectionStandsInItsSurface(t *testing.T) {
 	if process := surface["start"].(map[string]any)["process"]; process != "plugin" {
 		t.Fatalf("the start value process of the section is %#v", process)
 	}
+	// Only the view of a tab carries the icon of its plugin, so a section starts with the icon null
+	// (docs/spec/native-surfaces.md#view-surfaces).
+	if icon, held := surface["start"].(map[string]any)["icon"]; !held || icon != nil {
+		t.Fatalf("the start value icon of the section is %#v, held %v", icon, held)
+	}
 	if page := surface["composition"].(map[string]any)["page"]; page != "ui/tree.html" {
 		t.Fatalf("the composition of the section is %v", surface["composition"])
 	}

@@ -5,13 +5,17 @@
 // the NSView that holds that container and lies in a window. The function makes the container when view holds none. On the
 // hosts with a main web view, view is the window composition that sp_window_set_main_webview returns.
 void *sp_surface_create(void *view);
-// Marks the surface host as the dialog host of its container (docs/spec/native-surfaces.md#surface-host-container): a surface host that
-// sp_surface_create makes in that container while the dialog host is in it is inserted below the dialog host, so the dialog stays above
-// every other surface host. The host marks the surface host of a dialog surface when it creates it. Call it on the main thread.
-void sp_surface_mark_dialog(void *surface);
+// Gives the surface host the layer of the seat of its surface, 10, 20 or 30 (docs/spec/native-surfaces.md#surface-host-container): the
+// container keeps its hosts in the order of their layers and the hosts of one layer in the order in which they took it, so a new layer
+// puts the host at the top of that layer and the layer that the host holds moves nothing. A new host stands on top, hidden, until it
+// takes a layer, and a host without a layer sorts below every host with one. The host gives it when it creates a surface host and when
+// the layer of its surface changes. Call it on the main thread.
+void sp_surface_set_layer(void *surface, int layer);
+// Puts surface at the top of its layer, as the raise of a layer that was pressed does (docs/spec/native-surfaces.md#surface-host-container).
+void sp_surface_raise(void *surface);
 // Passes a wheel event that the page of the web view did not use to the content behind it: a document region to the web view of its
 // surface and the web view of another surface to the main web view of the window or the view that draws its workbench. Answers
-// false for a web view outside every surface host and for a dialog host, whose content behind it is not the content of the dialog
+// false for a web view outside every surface host and for a dialog host, the host of layer 30, whose content behind it is not the content of the dialog
 // (docs/spec/native-surfaces.md#unused-wheels).
 bool sp_surface_pass_unused_wheel(void *webview, void *event);
 // Clips the surface host to the rectangle x, y, width, height in its own bounds, top left origin, when clipped is true, and removes the

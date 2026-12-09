@@ -1,0 +1,216 @@
+{
+  "family": "status",
+  "components": [
+    {
+      "name": "statusBar",
+      "family": "status",
+      "summary": "the status bar of a window",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "size",
+          "kind": "size"
+        },
+        {
+          "name": "topLine",
+          "kind": "length",
+          "default": "bw"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "height": "statusbar-h",
+        "padX": "statusbar-pad",
+        "gap": "statusbar-gap",
+        "align": "center",
+        "fixed": true,
+        "background": "bg2",
+        "borderTop": {
+          "width": "topLine",
+          "color": "line"
+        },
+        "text": {
+          "font": "ui-mono-font",
+          "size": "statusbar-text",
+          "color": "fg3"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "statusbar"
+        }
+      }
+    },
+    {
+      "name": "statusText",
+      "family": "status",
+      "summary": "one text item of a status bar in one line of the size statusbar-text",
+      "element": "name",
+      "role": null,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text",
+          "default": ""
+        },
+        {
+          "name": "color",
+          "kind": "color"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-mono-font",
+        "size": "statusbar-text",
+        "line": "line-height",
+        "wrap": "none",
+        "color": "color"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "statusbar__item"
+        },
+        "gpuikit": {
+          "inherits": [
+            "font"
+          ],
+          "reason": "the gpuikit status bar draws its items in the UI font of the window, where the page and mygo draw ui-mono-font"
+        }
+      }
+    },
+    {
+      "name": "statusButton",
+      "family": "status",
+      "summary": "a button item of a status bar: its label in one line of the size statusbar-text",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "color",
+          "kind": "color",
+          "default": "fg2"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label"
+      },
+      "look": {
+        "font": "ui-mono-font",
+        "size": "statusbar-text",
+        "line": "line-height",
+        "wrap": "none",
+        "color": "color"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg",
+            "underline": true
+          },
+          "design": "docs/design/settings-projects-plugins.html, .sbar button:hover"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "statusbar__item"
+        },
+        "gpuikit": {
+          "inherits": [
+            "font"
+          ],
+          "reason": "the gpuikit status bar draws its items in the UI font of the window, where the page and mygo draw ui-mono-font"
+        }
+      }
+    },
+    {
+      "name": "statusSpacer",
+      "family": "status",
+      "summary": "the flexible space that moves the items after it to the end of a status bar",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "space"
+      },
+      "look": {
+        "grow": 1
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "statusbar__spacer"
+        }
+      }
+    },
+    {
+      "name": "statusDot",
+      "family": "status",
+      "summary": "the round run-state dot of a member or a work item",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "state",
+          "kind": "tone",
+          "tones": {
+            "work": "rail",
+            "wait": "warn"
+          },
+          "default": "edge"
+        }
+      ],
+      "parts": {
+        "kind": "dot"
+      },
+      "look": {
+        "diameter": "u-3",
+        "fill": "state"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "status-dot"
+        }
+      }
+    }
+  ]
+}

@@ -42,6 +42,17 @@ Windows에서는 debug target이 application folder `target/debug/<host>/soksak`
 
 Rust build는 `target/`을 빠르게 늘린다. Cargo는 `CARGO_INCREMENTAL=0`으로 실행한다. 각 verification checkout은 자기 `target/`, native build output과 application bundle을 보유한다. Cargo가 build한 실행 파일을 복사하거나 실행하는 모든 Makefile target은 그 실행 파일을 `cargo metadata`가 보고하는 target 폴더에서 가져오며, 이 폴더는 `CARGO_TARGET_DIR`와 Cargo configuration의 `build.target-dir`를 따른다. 여러 checkout이 공유하는 target 폴더에서는 다른 checkout의 build가 recipe의 build와 복사 사이에 실행 파일을 바꿀 수 있으므로, 다른 checkout과 동시에 build하는 각 checkout은 자기 target 폴더를 사용한다. 다른 checkout의 host crate를 정리하지 않는다. 시작 전에 계획한 build에 필요한 disk 공간을 확인한다. 현재 task가 소유하고 실행 중인 process가 사용하지 않는 verification output만 제거한다. `target/test-runs/`는 test runner의 실행을 보관하며(Test runner 참고), `node scripts/test-runs.mjs prune`이 실패 없는 실행을 제거한다.
 
+## 로컬 mygo fork
+
+`apps/mygo`, `packages/host/mygo`, `packages/workbench-mygo`의 go.mod는 `github.com/egoist/mygo`를 fork `github.com/min-0-max/mygo`의 tag 판으로 바꾼다. tag 전의 fork 변경을 build하고 시험하려면 그 checkout을 준다.
+
+```sh
+make test-mygo MYGO_PATH=~/path/to/mygo
+make create-mygo-path MYGO_PATH=~/path/to/mygo
+```
+
+`scripts/mygo-path.mjs`는 `target/mygo-path/go.work`를 쓴다. 이 파일은 `go.work`의 module을 절대 경로로 쓰고 mygo를 checkout으로 바꾼다. Makefile은 그것을 `GOWORK`로 go에 주므로 저장소의 go.mod, go.sum, `go.work.sum`은 바뀌지 않는다. `go.mod`가 mygo module이 아닌 폴더는 거부한다. `make create-mygo-path`는 `GOWORK`와 `MYGO_PATH`를 쓰고 보인다. release는 go.mod가 이름 붙인 tag된 fork를 build하므로, 모든 release target(`build-<host>-release`, `check-release`, `check-release-<host>`)은 `check-no-mygo-path`로 `MYGO_PATH`를 거부한다.
+
 ## Linux 시스템 패키지
 
 Linux test target(`make -C packages/native test`, `repeat`, `repeat-suite`, `make test-rust-linux`, `make test-go-linux`, `make test-gpuikit-linux`)은 display run `scripts/platform/linux/display-run.mjs`를 통해 test를 실행하고, display run은 그 실행의 display session을 시작한다([X11 display](../spec/hosts.md#x11-display)). test와 session은 저장소의 어떤 package manager도 설치하지 않는 system command를 시작하고 session bus service를 activate하며, `scripts/platform/linux/system-packages.json`은 그 각각을 Debian·Ubuntu package와 함께 한 번 선언한다.
@@ -509,7 +520,7 @@ Rust에서 `TEST`는 정규식이나 `|`로 잇는 목록이 아니라 완전한
 
 ## 커밋 hook
 
-`make install-hooks`는 checkout의 hook을 설정하며, workspace의 모든 저장소가 자기 hook을 가진다. commit-msg hook은 커밋 메시지 형식과 용어를 검사한다. pre-commit hook은 기록과 용어 검사를 실행한다. push 때 도는 hook은 없고, push나 pull request는 CI를 시작하지 않는다. CI는 사람이 시작한 release에서 release.yml이 부르거나 사람이 직접 시작할 때 돌고, 이전 release tag 이후 커밋의 메시지, 체크리스트 이력, 바뀐 owner를 검사한다([release checks](../spec/installation.ko.md#release-checks)). `make check-preflight`는 사람이 시작할 때 그 범위에서 CI의 정적 검사를 돌린다. hook 폴더가 절대경로라 모든 worktree에서 한 checkout의 hook이 실행되면, hook은 자기가 작업하는 checkout의 같은 hook에 일을 넘긴다. 그래서 각 worktree는 자기 hook으로 검사한다. test runner(`scripts/test-runner.mjs`)는 저장소를 가리키는 git 변수(`git rev-parse --local-env-vars`)와 함께 어느 test process도 시작하지 않는다. 그래서 임시 폴더에서 git을 실행하는 test가 호출한 쪽의 저장소를 바꾸지 않는다. release gate는 green 실행만 release한다. `make check-docs`는 저장소에 관한 사실이 아닌 내용을 적은 기록 줄을 각각 보고한다.
+`make install-hooks`는 checkout의 hook을 설정하며, workspace의 모든 저장소가 자기 hook을 가진다. commit-msg hook은 커밋 메시지 형식과 용어를 검사하고, `scripts/check-message-words.mjs`는 문서에서 거부하는 비유 동사를 메시지에서도 거부한다. pre-commit hook은 `make check-docs`와 같은 문서 검사인 checkout의 `scripts/check-docs.mjs`를 실행한 뒤 기록과 용어 검사를 실행한다. push 때 도는 hook은 없고, push나 pull request는 CI를 시작하지 않는다. CI는 사람이 시작한 release에서 release.yml이 부르거나 사람이 직접 시작할 때 돌고, 이전 release tag 이후 커밋의 메시지, 체크리스트 이력, 바뀐 owner를 검사한다([release checks](../spec/installation.ko.md#release-checks)). `make check-preflight`는 사람이 시작할 때 그 범위에서 CI의 정적 검사를 돌린다. hook 폴더가 절대경로라 모든 worktree에서 한 checkout의 hook이 실행되면, hook은 자기가 작업하는 checkout의 같은 hook에 일을 넘긴다. 그래서 각 worktree는 자기 hook으로 검사한다. test runner(`scripts/test-runner.mjs`)는 저장소를 가리키는 git 변수(`git rev-parse --local-env-vars`)와 함께 어느 test process도 시작하지 않는다. 그래서 임시 폴더에서 git을 실행하는 test가 호출한 쪽의 저장소를 바꾸지 않는다. release gate는 green 실행만 release한다. `make check-docs`는 저장소에 관한 사실이 아닌 내용을 적은 기록 줄을 각각 보고한다.
 
 커밋 메시지는 `type(scope): Subject (#<체크리스트 ID>)` 형식을 쓴다. type은 `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore` 중 하나다. 제목은 대문자로 시작하는 명령문이고 50자 이내이며 마침표로 끝내지 않는다. 빈 줄 뒤 본문은 비우지 않고 72자에서 줄을 바꾸며 무엇을 왜 바꿨는지 적는다. 커밋 메시지에는 어떤 꼬리말도 없다(체크리스트 꼬리말, 자동 생성 표시, 공동 작성자 트레일러, 서명 줄, 세션 링크 없음). 모든 커밋의 작성자는 `min-0-max <max@blue.tools>`다. 게시된 커밋 메시지는 보존하며, 이 형식은 새 커밋에 적용한다.
 

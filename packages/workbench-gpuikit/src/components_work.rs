@@ -138,7 +138,7 @@ pub fn placeholder(
 
 /// empty_state draws the empty state over the body of an empty card ([empty card](../../../docs/spec/example-model.md#empty-card)):
 /// the line above the button, in the look of the placeholder: the line in the body text size, the line height `line-height` and
-/// the muted color, inside the side padding `space-3`, and the gap `placeholder-gap` and one line between them. The column stacks
+/// the muted color, inside the side padding `u-6`, and the gap `placeholder-gap` and one line between them. The column stacks
 /// its children from the bottom and wraps, and the button comes first, so the line stands above the button while both fit, and a
 /// body too low for both wraps the line into a second column outside the body, which clips it, and keeps the button, as
 /// `emptyCardFrame` of the page lays it out. The line wraps inside the width of the body; the button keeps its label on one line.
@@ -173,7 +173,7 @@ pub fn empty_state(
             div()
                 .flex_none()
                 .w_full()
-                .px(declared.length("space-3"))
+                .px(declared.length("u-6"))
                 .text_center()
                 .text_size(px(look.size))
                 .line_height(relative(declared.number("line-height")))

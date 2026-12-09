@@ -39,8 +39,8 @@ pub struct DebugStyle {
     pub muted: Hsla,
     /// The line width of the theme shape.
     pub border: Pixels,
-    /// The corner of the card, the theme radius at r-sm-ratio, and of a button and an image, the theme radius at r-xs-ratio, each
-    /// rounded to whole points.
+    /// The corner of the card, the theme radius at r-sm-ratio rounded to whole points, and of a button and an image, the radius step
+    /// r-2 of the theme radius.
     pub radius: Pixels,
     pub button_radius: Pixels,
     /// The space above the card (set-card-top), its width (dbg-card-w) and its greatest height as a share of the window height
@@ -73,7 +73,7 @@ pub struct DebugStyle {
     pub caption_gap: Pixels,
     pub actions_gap: Pixels,
     pub actions_margin: Pixels,
-    /// The spaces space-1, space-2 and space-3.
+    /// The spaces u-2, u-4 and u-6.
     pub space1: Pixels,
     pub space2: Pixels,
     pub space3: Pixels,
@@ -108,7 +108,7 @@ impl DebugStyle {
             muted: palette.muted.into(),
             border: px(f32::from(palette.bw)),
             radius: corner("r-sm-ratio"),
-            button_radius: corner("r-xs-ratio"),
+            button_radius: Look { palette, size }.radius_small(),
             top: declared.length("set-card-top"),
             card_w: declared.length("dbg-card-w"),
             card_max_h: declared.unit("set-card-max-h", "vh") / 100.,
@@ -129,9 +129,9 @@ impl DebugStyle {
             caption_gap: declared.length("set-caption-gap"),
             actions_gap: declared.length("set-actions-gap"),
             actions_margin: declared.length("set-actions-margin"),
-            space1: declared.length("space-1"),
-            space2: declared.length("space-2"),
-            space3: declared.length("space-3"),
+            space1: declared.length("u-2"),
+            space2: declared.length("u-4"),
+            space3: declared.length("u-6"),
             line_height: declared.number("line-height"),
             text_control: text("text-control-at-base"),
             text_small: text("text-small-at-base"),
@@ -420,8 +420,8 @@ fn path(style: &DebugStyle, text: SharedString) -> impl IntoElement {
 }
 
 /// debug_bar draws the head of a shown file, of a state file or of the timeline, the .dbg-card__bar of the design: its buttons, its
-/// path and its note in a row dbg-bar-gap apart, at least dbg-row-h high, padded by space-1 above and below, on the card color, and
-/// space-3 above the body.
+/// path and its note in a row dbg-bar-gap apart, at least dbg-row-h high, padded by u-2 above and below, on the card color, and
+/// u-6 above the body.
 pub fn debug_bar(
     binder: &Rc<Binder>,
     style: &DebugStyle,
@@ -451,7 +451,7 @@ pub fn debug_bar(
 }
 
 /// debug_file_row draws a file of the list, the element core.debug.file with the role row: its path, its facts (size and modification
-/// time) at the small text size in the muted color, and its three actions, each dbg-act-w wide and space-2 apart, in a row dbg-row-gap
+/// time) at the small text size in the muted color, and its three actions, each dbg-act-w wide and u-4 apart, in a row dbg-row-gap
 /// apart and at least dbg-row-h high. The column of the state action keeps its place on a file without a state.
 pub fn debug_file_row(
     binder: &Rc<Binder>,
@@ -596,7 +596,7 @@ pub fn debug_group(
 }
 
 /// debug_compare draws the choice of the state file that the shown state file is compared with, the select core.debug.state.with
-/// with No comparison, whose value is empty, and the other state files, in a group at the start of its row, space-3 above the differences.
+/// with No comparison, whose value is empty, and the other state files, in a group at the start of its row, u-6 above the differences.
 /// A choice runs choose with the chosen path.
 pub fn debug_compare(
     binder: &Rc<Binder>,
@@ -670,7 +670,7 @@ pub fn debug_filter_field(
 }
 
 /// debug_save_row draws the save action of the selected timeline rows and its warning, the element core.debug.timeline.warning with
-/// the role note, space-2 apart.
+/// the role note, u-4 apart.
 pub fn debug_save_row(
     binder: &Rc<Binder>,
     style: &DebugStyle,
@@ -702,7 +702,7 @@ pub struct DebugRow {
 }
 
 /// debug_timeline_row draws a row of the timeline: its selection button, its context button and its text, the element
-/// core.debug.timeline.row, space-2 apart. A context row is in the muted color and a selected row is bold.
+/// core.debug.timeline.row, u-4 apart. A context row is in the muted color and a selected row is bold.
 pub fn debug_timeline_row(
     binder: &Rc<Binder>,
     style: &DebugStyle,
@@ -731,7 +731,7 @@ pub fn debug_timeline_row(
         )
 }
 
-/// debug_filter_row draws the wrapping row of the filter controls of the timeline, space-2 apart and space-3 above the save row.
+/// debug_filter_row draws the wrapping row of the filter controls of the timeline, u-4 apart and u-6 above the save row.
 pub fn debug_filter_row(
     style: &DebugStyle,
     controls: impl IntoIterator<Item = impl IntoElement>,
@@ -749,7 +749,7 @@ pub fn debug_filter_row(
 
 /// debug_progress draws the progress of a save of the logs folder: the bar core.debug.progress with the role progressbar, which
 /// takes the room of its row, and after it the text of the written and the listed megabytes at the small text size in the muted color,
-/// space-2 apart and space-2 above the rest of the pane. gpui_base::Progress reports done, a share from 0 to 1, as its value from 0
+/// u-4 apart and u-4 above the rest of the pane. gpui_base::Progress reports done, a share from 0 to 1, as its value from 0
 /// to 100, and the bar is the progress bar of a notice entry ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
 pub fn debug_progress(
     binder: &Rc<Binder>,

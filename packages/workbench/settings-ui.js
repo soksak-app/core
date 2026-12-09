@@ -13,7 +13,7 @@ import { commandOf, delegate, mark, run } from "./commands.js";
 import { EXPOSURE_ERRORS, ExposureError } from "@soksak/plugin-api";
 import { ALL_ROWS, CHOICE_KEYS, MENU, ORDER_KEYS, SIDE_KEYS, STORED_KEYS, THEME_KEYS, choicesOf, pageOf, ruledSections, sectionsOf } from "./settings-rows.js";
 import { editable } from "./settings-controls.js";
-import { badge, backLink, foot, mainColumn, menu, menuCount, menuDot, menuGroup, navButton, pageHead, pane, search as searchField, shortcutText } from "./settings-components.js";
+import { badge, backLink, foot, mainColumn, menu, menuCount, menuGroup, navButton, pageHead, pane, search as searchField, settingsMenuDotElement, shortcutText } from "./settings-components.js";
 import { state, setScope, projectSelected, projectTitle, projectFolder, shownValue, BROWSE_CATEGORIES } from "./settings-state.js";
 import { headScope, scopeSegment, setupWarnings } from "./settings-pages.js";
 import { setRowOf } from "./settings-sets.js";
@@ -224,7 +224,7 @@ function menuEl() {
     groups.push(menuGroup("설정이 있는 플러그인", items.map((row) => navButton({
       label: row.name, iconName: "chevron", expose: "core.settings-tab.plugin-item", command: "core.settings-tab.plugin", params: { plugin: row.id },
       key: `plugin:${row.id}`, selected: !searching && state.page === "plugin" && state.plugin === row.id,
-      trailing: [row.installed.enabled ? menuDot("사용 중", `plugin:${row.id}`) : badge({ text: "꺼짐" })],
+      trailing: [row.installed.enabled ? settingsMenuDotElement(document, { name: "core.settings-tab.dot", label: "사용 중", item: `plugin:${row.id}` }) : badge({ text: "꺼짐" })],
     }))));
   }
   // The search field is the Search of the design, with the search icon at its start (docs/spec/settings.md#menu).
@@ -353,8 +353,8 @@ function controlOf() {
       // The command of the control with its params, so a reader of the status knows the setting and the scope that it writes.
       command,
       value: "value" in el && (el.tagName !== "BUTTON" || isSelect) && el.type !== "checkbox" ? String(el.value) : null,
-      // A switch reports its state; the Toggle of the component set holds it in aria-checked (docs/spec/settings.md#controls).
-      on: el.getAttribute("role") === "switch" ? el.getAttribute("aria-checked") === "true" : el.dataset.on === undefined ? null : el.dataset.on === "true",
+      // A switch and a radio report their state; the Toggle and the Segmented hold it in aria-checked (docs/spec/settings.md#controls).
+      on: ["switch", "radio"].includes(el.getAttribute("role")) ? el.getAttribute("aria-checked") === "true" : el.dataset.on === undefined ? null : el.dataset.on === "true",
       options: !isSelect ? null : el.tagName === "SELECT" ? [...el.querySelectorAll("option")].map((option) => option.value) : JSON.parse(el.dataset.options),
     };
   };

@@ -52,6 +52,57 @@ func (t Tab) MarshalJSON() ([]byte, error) {
 	return json.Marshal(members)
 }
 
+// LayerFrame is the frame of a layer, in points of the content of the window from its top-left corner.
+type LayerFrame struct {
+	X      float64 `json:"x"`
+	Y      float64 `json:"y"`
+	Width  float64 `json:"width"`
+	Height float64 `json:"height"`
+}
+
+// LayerMark is the mark of the tab of a layer, which its home card holds at its place but neither selects nor draws: the frame of the
+// layer and whether it is shown (docs/spec/plugins.md#layers).
+type LayerMark struct {
+	Frame LayerFrame `json:"frame"`
+	Shown bool       `json:"shown"`
+}
+
+// Layer is the mark of the layer of the tab, or nil for a tab that is no layer tab. A mark that does not read is no mark: the check of
+// the stored layout refuses it before a tab holds it.
+func (t Tab) Layer() *LayerMark {
+	raw, has := t.Rest["layer"]
+	if !has {
+		return nil
+	}
+	var mark LayerMark
+	if json.Unmarshal(raw, &mark) != nil {
+		return nil
+	}
+	return &mark
+}
+
+// SetLayer marks the tab as the tab of a layer with mark, or takes the mark away for nil.
+func (t *Tab) SetLayer(mark *LayerMark) {
+	if mark == nil {
+		delete(t.Rest, "layer")
+		return
+	}
+	raw, err := json.Marshal(mark)
+	if err != nil {
+		panic(err) // A mark of finite numbers always marshals.
+	}
+	if t.Rest == nil {
+		t.Rest = map[string]json.RawMessage{}
+	}
+	t.Rest["layer"] = raw
+}
+
+// IsLayer tells whether the tab is the tab of a layer.
+func (t Tab) IsLayer() bool {
+	_, has := t.Rest["layer"]
+	return has
+}
+
 // CardData is the data of a card. A member that the data does not hold keeps its zero value: Tabs nil, TextSize nil and Sidebars nil. Rest
 // holds every member that the layout does not read, as it is stored.
 type CardData struct {
@@ -138,6 +189,17 @@ func (d *CardData) TabList() []Tab {
 	return d.Tabs
 }
 
+// DrawnTabs is the tabs that the card draws: its tabs without the tabs of its layers, in their order (docs/spec/plugins.md#layers).
+func (d *CardData) DrawnTabs() []Tab {
+	drawn := []Tab{}
+	for _, tab := range d.TabList() {
+		if !tab.IsLayer() {
+			drawn = append(drawn, tab)
+		}
+	}
+	return drawn
+}
+
 // ActiveTab is the tab of the active id, or nil when no tab has that id.
 func (d *CardData) ActiveTab() *Tab {
 	if d == nil {
@@ -187,16 +249,21 @@ func (d *CardData) InsertTabs(index int, tabs ...Tab) {
 // SelectTab makes the tab id the active tab.
 func (d *CardData) SelectTab(id string) { d.setActive(&id) }
 
-// SettleActiveTab selects the first tab when the active tab has left the card. A card with no tabs left has no active tab.
+// SettleActiveTab selects the first tab that the card draws when the active tab has left the card or became the tab of a layer. A card with
+// no drawn tab left has no active tab.
 func (d *CardData) SettleActiveTab() {
-	if d == nil || d.ActiveTab() != nil {
+	if d == nil {
 		return
 	}
-	if len(d.Tabs) == 0 {
+	if active := d.ActiveTab(); active != nil && !active.IsLayer() {
+		return
+	}
+	drawn := d.DrawnTabs()
+	if len(drawn) == 0 {
 		d.setActive(nil)
 		return
 	}
-	d.setActive(&d.Tabs[0].ID)
+	d.setActive(&drawn[0].ID)
 }
 
 // setActive stores the active id, null for nil.

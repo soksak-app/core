@@ -16,8 +16,7 @@ use crate::{
     binder::{Binder, Press},
     components::FrameLook,
     components_binder::Bound,
-    components_sidebar::faded,
-    declarations::declarations,
+    components_chrome::ChromeBarAdd,
 };
 
 /// ProjectsLook holds the chrome metrics of the declarations that the project tab components read, in points at the text size of
@@ -35,15 +34,12 @@ pub struct ProjectsLook {
     pub tab_pad: f32,
     pub tab_x_inset: f32,
     pub bar_x_pad: f32,
-    /// add_h is the height of the add button of the column (`project-tab-add-h`) and add_text the size of its mark (`bar-tab-add-text`).
-    pub add_h: f32,
-    pub add_text: f32,
-    /// radius is the small radius of the theme, text the size of the text of a control, border_width the width of a line and
-    /// chip_hover_mix the text share of the fill of a control under the pointer.
+    /// radius is the small radius of the theme, text the size of the text of a control and border_width the width of a line.
     pub radius: f32,
     pub text: f32,
     pub border_width: f32,
-    pub chip_hover_mix: f32,
+    /// frame is the frame look of the window, with which the add button of the column (chromeBarAdd) draws.
+    pub frame: FrameLook,
     /// The colors of the theme: the card, the line, the text and the muted text.
     pub card: Hsla,
     pub edge: Hsla,
@@ -54,7 +50,6 @@ pub struct ProjectsLook {
 impl ProjectsLook {
     /// declared reads the look from the declarations at the text size and the frame factor of look, with the colors of its theme.
     pub fn declared(look: &FrameLook) -> Self {
-        let declared = declarations();
         let length = |name: &str| f32::from(look.length(name));
         let palette = &look.palette;
         Self {
@@ -65,12 +60,10 @@ impl ProjectsLook {
             tab_pad: length("project-tab-pad"),
             tab_x_inset: length("project-tab-x-inset"),
             bar_x_pad: length("bar-tab-x-pad"),
-            add_h: length("project-tab-add-h"),
-            add_text: length("bar-tab-add-text"),
             radius: f32::from(look.radius_small()),
             text: f32::from(look.text("text-control-at-base")),
             border_width: f32::from(palette.bw),
-            chip_hover_mix: declared.share("chip-hover-mix"),
+            frame: *look,
             card: palette.card.into(),
             edge: palette.edge.into(),
             fg: palette.fg.into(),
@@ -113,36 +106,12 @@ pub fn project_column(
         Place::Left => column.border_r(px(look.border_width)),
         Place::Right => column.border_l(px(look.border_width)),
     };
-    let hover = faded(look.fg, look.chip_hover_mix);
     Bound::new(
         binder.clone(),
         "core.projects.column",
         column.children(tabs).child(
-            Bound::new(
-                binder.clone(),
-                "core.project-tab.add",
-                Button::new("project-column-add")
-                    .accessibility_label("+")
-                    .w_full()
-                    .h(px(look.add_h))
-                    .rounded(px(look.radius))
-                    .hover(move |style| style.bg(hover))
-                    .on_click({
-                        let add = add.clone();
-                        move |_, window, cx| add(window, cx)
-                    })
-                    .child(
-                        div()
-                            .whitespace_nowrap()
-                            .text_size(px(look.add_text))
-                            .text_color(look.muted)
-                            .child("+"),
-                    ),
-            )
-            .role("button")
-            .text("+")
-            .disabled(false)
-            .on_press(add),
+            ChromeBarAdd::new(binder, "core.project-tab.add", "+", "column", look.frame)
+                .on_press(add),
         ),
     )
 }

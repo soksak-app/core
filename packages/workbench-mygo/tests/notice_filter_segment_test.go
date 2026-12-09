@@ -2,8 +2,8 @@ package workbench_test
 
 import "testing"
 
-// The selected filter of the notice center is the segment choice of the design (docs/design/settings-projects-plugins.html, .c-seg-b.on: the accent soft
-// fill, not the accent in full). Its fill is not the full rail, and an unselected filter draws no fill.
+// The selected filter of the notice center is no primary button: its fill is not the full rail. Since F2011-2 a filter draws no fill at
+// all, as .notice-center__filters button of the page (notice_filter_look_test.go).
 func TestTheSelectedNoticeFilterIsASegmentChoice(t *testing.T) {
 	f := noticeShell(t, nil)
 	if err := f.finish("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"}); err != nil {

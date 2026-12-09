@@ -10,6 +10,7 @@ use crate::{
     card_moves::MOVE_COMMANDS,
     card_sidebars::SIDEBAR_COMMANDS,
     group_choices::CHOICE_COMMANDS,
+    layers::LAYER_COMMANDS,
     layout_operations::LAYOUT_COMMANDS,
     layout_plan::PLAN_COMMANDS,
     modals::MODAL_COMMANDS,
@@ -195,6 +196,8 @@ pub enum Checked {
     Plan,
     /// A command of [MODAL_COMMANDS].
     Modal,
+    /// A command of [LAYER_COMMANDS].
+    Layer,
     /// A command of [BADGE_COMMANDS].
     Badge,
     /// A command of [CHOICE_COMMANDS].
@@ -218,6 +221,7 @@ const TABLES: [(&[&str], Runner); 14] = [
     (&MOVE_COMMANDS, Runner::Checked(Checked::Move)),
     (&PLAN_COMMANDS, Runner::Checked(Checked::Plan)),
     (&MODAL_COMMANDS, Runner::Checked(Checked::Modal)),
+    (&LAYER_COMMANDS, Runner::Checked(Checked::Layer)),
     (&BADGE_COMMANDS, Runner::Checked(Checked::Badge)),
     (&CHOICE_COMMANDS, Runner::Checked(Checked::Choice)),
     (&SIDEBAR_COMMANDS, Runner::Checked(Checked::Sidebar)),

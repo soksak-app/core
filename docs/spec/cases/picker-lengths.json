@@ -1,0 +1,178 @@
+{
+  "description": "The lengths of the picker (docs/spec/text-size.md#rendering). The picker reads the frame factor: each length is its step of the scale (step), a chrome metric (metric) or a frame text (text, the size setting times the chrome ratio over text-base) at the text size and the radius of the case, times the frame factor of the case. The heights picker-max-h and picker-grouped-max-h stay chrome metrics until the scale has height roles. Each case gives the text size, the radius and the frame factor, and the lengths at them in points.",
+  "lengths": {
+    "minW": {
+      "step": "w-picker-min"
+    },
+    "maxW": {
+      "step": "w-picker"
+    },
+    "groupedMaxW": {
+      "step": "w-picker-grouped"
+    },
+    "maxH": {
+      "metric": "picker-max-h"
+    },
+    "groupedMaxH": {
+      "metric": "picker-grouped-max-h"
+    },
+    "groupedMargin": {
+      "step": "u-12"
+    },
+    "anchorGap": {
+      "step": "u-3"
+    },
+    "outerPad": {
+      "step": "u-2"
+    },
+    "shadowY": {
+      "step": "u-6"
+    },
+    "shadowBlur": {
+      "step": "u-16"
+    },
+    "headTop": {
+      "step": "u-2"
+    },
+    "headX": {
+      "step": "u-4"
+    },
+    "headBottom": {
+      "step": "u-3"
+    },
+    "gap": {
+      "step": "u-4"
+    },
+    "groupTop": {
+      "step": "u-3"
+    },
+    "groupBottom": {
+      "step": "u-2"
+    },
+    "pad": {
+      "step": "u-4"
+    },
+    "indent": {
+      "step": "u-6"
+    },
+    "icon": {
+      "step": "size-lead"
+    },
+    "iconH": {
+      "step": "size-lead"
+    },
+    "groupedIcon": {
+      "step": "u-12"
+    },
+    "itemPadY": {
+      "step": "u-3"
+    },
+    "noteGap": {
+      "step": "u-4"
+    },
+    "caption": {
+      "text": "text-caption-at-base"
+    },
+    "control": {
+      "text": "text-control-at-base"
+    }
+  },
+  "cases": [
+    {
+      "size": 13,
+      "radius": 10,
+      "frame": 1,
+      "lengths": {
+        "minW": 168,
+        "maxW": 264,
+        "groupedMaxW": 304,
+        "maxH": 238,
+        "groupedMaxH": 480,
+        "groupedMargin": 24,
+        "anchorGap": 6,
+        "outerPad": 4,
+        "shadowY": 12,
+        "shadowBlur": 32,
+        "headTop": 4,
+        "headX": 8,
+        "headBottom": 6,
+        "gap": 8,
+        "groupTop": 6,
+        "groupBottom": 4,
+        "pad": 8,
+        "indent": 12,
+        "icon": 14,
+        "iconH": 14,
+        "groupedIcon": 24,
+        "itemPadY": 6,
+        "noteGap": 8,
+        "caption": 10,
+        "control": 12
+      }
+    },
+    {
+      "size": 13,
+      "radius": 10,
+      "frame": 1.5,
+      "lengths": {
+        "minW": 252,
+        "maxW": 396,
+        "groupedMaxW": 456,
+        "maxH": 357,
+        "groupedMaxH": 720,
+        "groupedMargin": 36,
+        "anchorGap": 9,
+        "outerPad": 6,
+        "shadowY": 18,
+        "shadowBlur": 48,
+        "headTop": 6,
+        "headX": 12,
+        "headBottom": 9,
+        "gap": 12,
+        "groupTop": 9,
+        "groupBottom": 6,
+        "pad": 12,
+        "indent": 18,
+        "icon": 21,
+        "iconH": 21,
+        "groupedIcon": 36,
+        "itemPadY": 9,
+        "noteGap": 12,
+        "caption": 15,
+        "control": 18
+      }
+    },
+    {
+      "size": 16,
+      "radius": 6,
+      "frame": 2,
+      "lengths": {
+        "minW": 336,
+        "maxW": 528,
+        "groupedMaxW": 608,
+        "maxH": 476,
+        "groupedMaxH": 960,
+        "groupedMargin": 48,
+        "anchorGap": 12,
+        "outerPad": 8,
+        "shadowY": 24,
+        "shadowBlur": 64,
+        "headTop": 8,
+        "headX": 16,
+        "headBottom": 12,
+        "gap": 16,
+        "groupTop": 12,
+        "groupBottom": 8,
+        "pad": 16,
+        "indent": 24,
+        "icon": 35,
+        "iconH": 35,
+        "groupedIcon": 48,
+        "itemPadY": 12,
+        "noteGap": 16,
+        "caption": 24.6154,
+        "control": 29.5385
+      }
+    }
+  ]
+}

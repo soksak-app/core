@@ -1143,14 +1143,20 @@ func (s *Shell) viewSettings(unit *installedUnit) map[string]any {
 }
 
 // surfaceTextSize returns the text scale of the surface: the frame factor multiplied by the factor of its card, the card of the covered
-// tab for a tab overlay, and false for a tab of a space off the screen, which has no card.
+// tab for a tab overlay, the frame factor for the tab of a layer without a home and its overlays, and false for a tab of a space off the
+// screen, which has no card.
 func (s *Shell) surfaceTextSize(surface string) (float64, bool) {
 	// A section and the open dialog surface, a shown modal included, are in no card and read the frame factor (docs/spec/text-size.md).
 	if held := s.surfaces.held[surface]; held != nil && (held.section != nil || held.dialog != nil) {
 		return s.text.Frame(), true
 	}
-	// A tab overlay has the text scale of the tab that it covers (docs/spec/plugins.md#tab-overlays).
-	card := s.cardOfTab(s.tabOfSurface(surface))
+	// A tab overlay has the text scale of the tab that it covers (docs/spec/plugins.md#tab-overlays), and the tab of a layer without a
+	// home is in no card and reads the frame factor (docs/spec/text-size.md).
+	tab := s.tabOfSurface(surface)
+	if slices.ContainsFunc(s.looseLayers, func(layer layout.Tab) bool { return layer.ID == tab }) {
+		return s.text.Frame(), true
+	}
+	card := s.cardOfTab(tab)
 	if card == "" {
 		return 0, false
 	}
@@ -1172,8 +1178,10 @@ func (s *Shell) viewTextSize(surface string, view *viewState) (float64, error) {
 	return 0, fmt.Errorf("surface %s is not in the layout", surface)
 }
 
-// storedTextSize returns the text scale of a tab of a space off the screen, which reads the factor of its stored card.
+// storedTextSize returns the text scale of a tab of a space off the screen, which reads the factor of its stored card, and of a tab
+// overlay of such a tab; the tab of a stored layer without a home and its overlays read the frame factor (docs/spec/text-size.md).
 func (s *Shell) storedTextSize(surface string) (float64, bool) {
+	surface = s.tabOfSurface(surface)
 	for _, project := range s.projects {
 		if !s.windowProjects[project.ID] {
 			continue
@@ -1182,6 +1190,9 @@ func (s *Shell) storedTextSize(surface string) (float64, bool) {
 			var stored storedLayout
 			if (project.ID == s.active && space.ID == project.ActiveSpaceID) || json.Unmarshal(space.Layout, &stored) != nil {
 				continue // silent: the memory saver reports a stored layout that does not read.
+			}
+			if slices.ContainsFunc(stored.Layers, func(layer layout.Tab) bool { return layer.ID == surface }) {
+				return s.text.Frame(), true
 			}
 			cards, err := stored.State.Cards()
 			if err != nil {

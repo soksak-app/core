@@ -194,6 +194,24 @@ impl Bound {
         self
     }
 
+    /// level sets the rank of a heading, one to six, which the element records with its role heading ([Facts]).
+    pub fn level(mut self, level: u8) -> Self {
+        self.facts.level = Some(level);
+        self
+    }
+
+    /// checked sets the checked state of a radio, which the element records ([Facts]).
+    pub fn checked(mut self, checked: bool) -> Self {
+        self.facts.checked = Some(checked);
+        self
+    }
+
+    /// expanded sets whether a button that opens a list holds it open, which the element records ([Facts]).
+    pub fn expanded(mut self, expanded: bool) -> Self {
+        self.facts.expanded = Some(expanded);
+        self
+    }
+
     /// command sets the declared command that the element runs, which the element tree holds. A command that the declaration does
     /// not hold stops the build with the command.
     pub fn command(mut self, command: impl Into<SharedString>) -> Self {

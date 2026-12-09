@@ -10,15 +10,21 @@ use serde_json::{Map, Value, json};
 
 use crate::{
     declarations::declarations,
+    layers::Layer,
     layout::{spaces::space_tabs, state::read_state},
     plugins::{LoadedPlugin, TabOverlay},
-    shell::{Model, Project},
+    shell::{Model, Project, Screen},
     sidebar_sections::{DrawnSection, DrawnSidebar},
     surfaces::{Placement, Shape},
 };
 
 /// KINDS are the kinds of the declaration entries of the start values of a view, in the order of their members.
 const KINDS: [&str; 3] = ["status", "commands", "element"];
+
+/// The layer of the seat of a card, a sidebar, a hidden mount and a service, and the layer of the seat of a layer, which order the
+/// surface hosts of the window ([surface host container](../../../docs/spec/native-surfaces.md#surface-host-container)).
+const CARD_LAYER: u8 = 10;
+const LAYER_LAYER: u8 = 20;
 
 /// Held is what the host of the window holds from the preparations that it took: the surfaces whose composition it holds, the start
 /// values of each view as they were sent, the entries of the surfaces of the last preparation and that preparation without its
@@ -208,6 +214,7 @@ fn services(model: &Model, process: &str) -> Result<Vec<Service>, String> {
                 "diagnostics": null,
                 "section": null,
                 "dialog": null,
+                "icon": null,
                 "process": process,
             }),
         });
@@ -271,24 +278,25 @@ fn shown_tab(project: &Project, id: &str) -> Result<Option<(String, Value)>, Str
     }))
 }
 
-/// held_tab returns whether a space of a project that the window opened holds the tab id in its layout, which keeps the view of the
-/// tab in the window while another space or screen shows.
+/// held_tab returns whether a space of a project that the window opened holds the tab id in its layout or as a layer, which keeps
+/// the view of the tab in the window while another space or screen shows.
 fn held_tab(model: &Model, id: &str) -> bool {
-    model
-        .open
-        .iter()
-        .filter_map(|project| model.project(project))
-        .flat_map(|project| project.record["spaces"].as_array().into_iter().flatten())
-        // silent: the reader of the project refused a space whose state does not read and showed that error.
-        .filter_map(|space| read_state(&space["layout"]["state"]).ok())
-        .any(|root| {
-            root.cards().iter().any(|card| {
-                card.data
-                    .as_ref()
-                    .and_then(|data| data["tabs"].as_array())
-                    .is_some_and(|tabs| tabs.iter().any(|tab| tab["id"].as_str() == Some(id)))
+    model.is_layer(id)
+        || model
+            .open
+            .iter()
+            .filter_map(|project| model.project(project))
+            .flat_map(|project| project.record["spaces"].as_array().into_iter().flatten())
+            // silent: the reader of the project refused a space whose state does not read and showed that error.
+            .filter_map(|space| read_state(&space["layout"]["state"]).ok())
+            .any(|root| {
+                root.cards().iter().any(|card| {
+                    card.data
+                        .as_ref()
+                        .and_then(|data| data["tabs"].as_array())
+                        .is_some_and(|tabs| tabs.iter().any(|tab| tab["id"].as_str() == Some(id)))
+                })
             })
-        })
 }
 
 /// origin_of returns the origin of the view tab tab of the plugin plugin, `{directory}` with an absolute path or null, and refuses
@@ -309,6 +317,16 @@ fn origin_of(tab: &Value, id: &str, plugin: &str) -> Result<Value, String> {
         false => Err(format!(
             "tab {id} of plugin {plugin}: the origin {origin} is not {{directory}} with an absolute path or null, so its view does not start"
         )),
+    }
+}
+
+/// start_icon returns the start value icon of the view of the surface id of plugin: the icon of the plugin for the view of a tab, and
+/// null for a tab overlay and a tab of a plugin without an icon, because only a tab becomes a layer, whose head draws the icon
+/// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+fn start_icon(id: &str, plugin: &LoadedPlugin) -> Value {
+    match (SurfaceKind::of(id), &plugin.icon) {
+        (SurfaceKind::Tab, Some(icon)) => Value::String(icon.clone()),
+        _ => Value::Null,
     }
 }
 
@@ -398,7 +416,8 @@ fn hidden_mounts(model: &Model) -> Vec<(&Project, Value)> {
         let Ok(tabs) = space_tabs(&project.record) else {
             continue;
         };
-        for tab in tabs {
+        // The tab of a layer has its seat at the frame of the layer (seated_layers), not a hidden mount.
+        for tab in tabs.into_iter().filter(|tab| tab.get("layer").is_none()) {
             let viewed = tab["plugin"].as_str().is_some_and(|plugin| {
                 model
                     .plugins
@@ -412,6 +431,68 @@ fn hidden_mounts(model: &Model) -> Vec<(&Project, Value)> {
         }
     }
     mounts
+}
+
+/// layer_seat returns the seat of the layer layer of a project of the window that model shows `{x, y, w, h, visible, raise}`: its
+/// frame, visible while the layer is shown and its space is the shown space of the window, and else invisible, so the host keeps its
+/// view ([layers](../../../docs/spec/plugins.md#layers)), and the raise of the layer
+/// ([surface host container](../../../docs/spec/native-surfaces.md#surface-host-container)).
+fn layer_seat(model: &Model, layer: &Layer) -> Value {
+    let shown = model.screen() == Screen::Work
+        && model
+            .shown_project_and_space()
+            .is_some_and(|(project, space)| layer.project == project && layer.space == space);
+    json!({
+        "x": layer.frame.x,
+        "y": layer.frame.y,
+        "w": layer.frame.width,
+        "h": layer.frame.height,
+        "visible": layer.shown && shown,
+        "raise": model.layer_raise(layer.id()),
+    })
+}
+
+/// seated_layers returns each layer of a project of the window whose tab is not unloaded and whose plugin the window loaded with a
+/// surface, with its project.
+fn seated_layers(model: &Model) -> Vec<(&Project, Layer)> {
+    model
+        .window_layers()
+        .into_iter()
+        // An unloaded tab stays out, as a hidden mount does, so the memory saver restores it ([memory saver](crate::memory_saver)).
+        .filter(|layer| model.open.contains(&layer.project) && !model.tab_unloaded(layer.id()))
+        .filter(|layer| {
+            layer.tab["plugin"].as_str().is_some_and(|plugin| {
+                model
+                    .plugins
+                    .iter()
+                    .any(|loaded| loaded.surface && loaded.id == plugin)
+            })
+        })
+        .filter_map(|layer| {
+            model
+                .project(&layer.project)
+                .map(|project| (project, layer))
+        })
+        .collect()
+}
+
+/// layers_pending returns whether the seat of a layer of the window (layer_seat) differs from the seat that held states that the
+/// host holds, or the host holds no seat of it, so the window places it also when no frame drew other lines: a place, a show and a
+/// hide of a layer change no line of the frame.
+pub fn layers_pending(model: &Model, held: &Held) -> bool {
+    seated_layers(model).into_iter().any(|(_, layer)| {
+        if held.refused.contains_key(layer.id()) {
+            return false;
+        }
+        let seat = layer_seat(model, &layer);
+        let seated = model.seat_of(&layer.tab);
+        !held.surfaces.iter().any(|placed| {
+            placed["id"] == seated.as_str()
+                && ["x", "y", "w", "h", "visible", "raise"]
+                    .iter()
+                    .all(|key| placed[*key] == seat[*key])
+        })
+    })
 }
 
 /// mounts_pending returns whether a hidden tab that the window mounts (hidden_mounts) is no surface that held states that the host
@@ -515,8 +596,11 @@ pub fn build(
             .active_space()
             .and_then(|space| space["layout"]["focusedId"].as_str());
         let applied = slot.applied();
+        // The seat layer orders the surface host among the hosts of the window: 10 for a card, 20 for a layer
+        // (docs/spec/native-surfaces.md#surface-host-container).
         let mut entry = json!({
             "id": id,
+            "layer": CARD_LAYER,
             "x": f64::from(f32::from(applied.origin.x)),
             "y": f64::from(f32::from(applied.origin.y)),
             "w": f64::from(f32::from(applied.size.width)),
@@ -546,6 +630,7 @@ pub fn build(
             "diagnostics": null,
             "section": null,
             "dialog": null,
+            "icon": start_icon(&id, plugin),
             "process": process,
         });
         if held.resend || held.starts.get(&id) != Some(&start) {
@@ -555,6 +640,61 @@ pub fn build(
         next.starts.insert(id.clone(), start);
         if !held.declared.contains(&id) {
             declares.push(json!({"surface": id, "plugin": plugin_id, "composition": composition}));
+        }
+        next.declared.insert(id);
+        surfaces.push(entry);
+    }
+    // The surface of each layer stands at its frame, visible while it is shown in the shown space, and else invisible with the same
+    // frame, so the host keeps its view ([layers](../../../docs/spec/plugins.md#layers)). The shown overlay of the tab of a layer takes
+    // its seat, and the tab is kept invisible as a held surface, as under a card
+    // ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+    for (project, layer) in seated_layers(model) {
+        let id = model.seat_of(&layer.tab);
+        if next.declared.contains(&id) {
+            continue;
+        }
+        let view = match view_of(model, &id, &layer.tab) {
+            Ok(view) => view,
+            Err(Refused::Placement(error)) => return Err(error),
+            // The refusal of the origin of a tab is held by the tab, so the overlay of the same tab does not show it again.
+            Err(Refused::Origin(refusal)) => {
+                if held.refused.get(layer.id()) != Some(&refusal) {
+                    refusals.push(refusal.clone());
+                }
+                next.refused.insert(layer.id().to_string(), refusal);
+                continue;
+            }
+        };
+        let seat = layer_seat(model, &layer);
+        let mut entry = json!({
+            "id": id, "layer": LAYER_LAYER, "raise": seat["raise"], "x": seat["x"], "y": seat["y"], "w": seat["w"], "h": seat["h"], "visible": seat["visible"], "dim": false,
+            "plugin": view.plugin.id, "composition": view.composition, "programs": view.plugin.programs,
+        });
+        next.surfaces.push(entry.clone());
+        next.frames.insert(
+            id.clone(),
+            json!({"x": seat["x"], "y": seat["y"], "w": seat["w"], "h": seat["h"]}),
+        );
+        let start = json!({
+            "params": view.params,
+            "origin": view.origin,
+            "project": {"id": project.id, "root": project.root},
+            "declarations": declarations_of(view.plugin)?,
+            "diagnostics": null,
+            "section": null,
+            "dialog": null,
+            "icon": start_icon(&id, view.plugin),
+            "process": process,
+        });
+        if held.resend || held.starts.get(&id) != Some(&start) {
+            entry["start"] = wire_start(&mut table, &start);
+            sent = true;
+        }
+        next.starts.insert(id.clone(), start);
+        if !held.declared.contains(&id) {
+            declares.push(
+                json!({"surface": id, "plugin": view.plugin.id, "composition": view.composition}),
+            );
         }
         next.declared.insert(id);
         surfaces.push(entry);
@@ -622,7 +762,7 @@ pub fn build(
             }
         };
         let mut entry = json!({
-            "id": id, "x": 0., "y": 0., "w": 0., "h": 0., "visible": false, "dim": false,
+            "id": id, "layer": CARD_LAYER, "x": 0., "y": 0., "w": 0., "h": 0., "visible": false, "dim": false,
             "plugin": view.plugin.id, "composition": view.composition, "programs": view.plugin.programs,
         });
         next.surfaces.push(entry.clone());
@@ -634,6 +774,7 @@ pub fn build(
             "diagnostics": null,
             "section": null,
             "dialog": null,
+            "icon": start_icon(&id, view.plugin),
             "process": process,
         });
         if held.resend || held.starts.get(&id) != Some(&start) {
@@ -652,7 +793,7 @@ pub fn build(
     for service in services(model, &process)? {
         let id = service.id;
         let mut entry = json!({
-            "id": id, "x": 0., "y": 0., "w": 0., "h": 0., "visible": false, "dim": false,
+            "id": id, "layer": CARD_LAYER, "x": 0., "y": 0., "w": 0., "h": 0., "visible": false, "dim": false,
             "plugin": service.plugin, "composition": service.composition, "programs": service.programs,
         });
         next.surfaces.push(entry.clone());
@@ -796,8 +937,11 @@ impl<'a> SectionSeat<'a> {
     /// as the body of a section is not the body of a card.
     fn entry(&self, [x, y, w, h]: [Pixels; 4], visible: bool) -> Value {
         let number = |value: Pixels| f64::from(f32::from(value));
+        // A section surface is a sidebar surface, so its seat has the layer of a card
+        // (docs/spec/native-surfaces.md#surface-host-container).
         json!({
             "id": self.id,
+            "layer": CARD_LAYER,
             "x": number(x), "y": number(y), "w": number(w), "h": number(h),
             "visible": visible,
             "dim": false,

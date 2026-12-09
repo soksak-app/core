@@ -362,7 +362,8 @@ func TestTheIconsOfAnActivityStandOnItsHolders(t *testing.T) {
 	}
 }
 
-// declaredChrome reads the unitless and the point values of the chrome declaration of packages/workbench/workbench.json.
+// declaredChrome reads the unitless and the point values of the chrome declaration of packages/workbench/workbench.json, and the space
+// steps u-k of its scale, which a chrome length names (docs/spec/host-parity.md#the-scale).
 func declaredChrome(t *testing.T) map[string]float32 {
 	t.Helper()
 	raw, err := os.ReadFile("../src/workbench.json")
@@ -371,11 +372,18 @@ func declaredChrome(t *testing.T) map[string]float32 {
 	}
 	var declared struct {
 		Chrome map[string]string `json:"chrome"`
+		Scale  struct {
+			Unit  float32 `json:"unit"`
+			Space []int   `json:"space"`
+		} `json:"scale"`
 	}
 	if err := json.Unmarshal(raw, &declared); err != nil {
 		t.Fatal(err)
 	}
 	out := map[string]float32{}
+	for _, k := range declared.Scale.Space {
+		out["u-"+strconv.Itoa(k)] = float32(k) * declared.Scale.Unit
+	}
 	for name, text := range declared.Chrome {
 		// A length in em is read as its number of the text size, as the activity icon and its gap are declared.
 		if value, err := strconv.ParseFloat(strings.TrimSuffix(strings.TrimSuffix(text, "px"), "em"), 32); err == nil {

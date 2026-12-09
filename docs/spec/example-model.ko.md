@@ -65,7 +65,8 @@ card의 도구 줄은 도구마다 갈래를 두지 않고, 도구 표 하나로
 - button은 자기 폭에서 label을 한 줄로 지키고, 줄은 body의 폭 안에서 줄바꿈한다. body가 줄, 간격, button을 담기에 낮으면 button만 선다. 그래서 body가 줄이 아니라 button만 담는 최소 크기의 card([최소 크기](groups.ko.md#최소-크기))도 동작을 보인다.
 - button은 `core.card.empty-add {card}`를 실행한다. 이 명령은 card의 추가 menu를 button 아래에 열고, 거기에 열려 있으면 닫는다. 추가 menu는 머리의 탭 추가 도구가 여는 menu이며 item이 같다. 고르면 고른 plugin의 탭이 card에 더해지고, card는 빈 상태 대신 그 탭을 보인다. 머리의 도구는 그대로다. 좁은 머리는 그것을 ⋯ menu로 접지만 body는 button을 지킨다.
 - card가 전체 화면인 동안 button은 꺼지고, 머리의 탭 추가 도구처럼 tooltip이 배치 도구의 이유인 전체 화면에서는 배치를 바꿀 수 없다를 말한다. 켜진 button은 label이 동작을 말하므로 tooltip이 없다.
-- `core.card.empty-add`는 탭을 가진 card를 `card <id> is not empty`로, group card나 plane에 없는 card를 `no card <id>`로, 전체 화면 layout을 `core.card.menu`의 거부로 거부한다.
+- 모든 탭이 [레이어](plugins.ko.md#layers)의 탭인 card는 그 탭들을 가졌으므로 빈 카드가 아니지만, 그리는 탭이 없으므로 body에 빈 상태를 보이고 그 button은 빈 카드에서처럼 동작한다.
+- `core.card.empty-add`는 그리는 탭, 곧 레이어 탭이 아닌 탭을 가진 card를 `card <id> is not empty`로, group card나 plane에 없는 card를 `no card <id>`로, 전체 화면 layout을 `core.card.menu`의 거부로 거부한다.
 - 빈 카드에서 키보드는 워크벤치에 머문다([키보드 포커스](exposure.ko.md#키보드는-focus-ring을-따른다)). `Tab` 키는 button에 서고, `Return`이나 `Space`가 그것을 누른다.
 
 `docs/spec/cases/empty-card.json`이 card의 body가 보이는 것을 밝히고, `packages/workbench/card-tools.js`, `packages/workbench-mygo/src/cards.go`, `packages/workbench-gpuikit/src/cards.rs`가 그 case를 실행한다.

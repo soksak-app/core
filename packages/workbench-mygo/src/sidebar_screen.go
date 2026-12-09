@@ -3,7 +3,6 @@ package workbench
 import (
 	"encoding/json"
 	"fmt"
-	"math"
 	"slices"
 
 	"github.com/egoist/mygo/ui"
@@ -442,14 +441,14 @@ func drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFrame, metrics 
 		}
 		// The spacer takes the free space of the head before the hide button, as the design's .sp does (docs/design/settings-projects-plugins.html).
 		statusSpacer(c)
-		icon, title := foldIcon(foldPaths[frame.Side], metrics.IconStroke), sideNames[frame.Side]+" 창 사이드바 숨기기"
+		icon, title := foldIcon(metrics.HideIcon), sideNames[frame.Side]+" 창 사이드바 숨기기"
 		params := settingChange{Key: frame.Side, Value: false, Scope: frame.Scope}
 		if !shown {
 			binder.Absent(c, "core.sidebar.fold", "core.settings.change", frame.Side, params).Label(title)
 			return
 		}
 		fold := binder.Press(c, "core.sidebar.fold", "core.settings.change", frame.Side, params).Label(title).Size(metrics.FoldButton, metrics.FoldButton).
-			Radius(float32(math.Round(float64(theme.Radius * metrics.FoldRadiusRatio))))
+			Radius(metrics.FoldRadius(theme.Radius))
 		color := styleFoldHover(fold, theme, metrics)
 		fold.Children(func() {
 			headFoldIcon(c, icon, metrics, color)

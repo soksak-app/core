@@ -80,7 +80,7 @@ func (s *Shell) noticeCenterStyle() string {
 func (s *Shell) drawNoticeHead(c *ui.Context) {
 	m := s.metrics
 	noticeBar(c, s, m.noticeHeadPad, func() {
-		noticeHeading(c, s, "알림")
+		s.noticeHeading(c, "", "알림")
 		noticeSpacer(c)
 		// The read-all control is an icon of the head, named by its label.
 		// read-all is disabled while no notice is unread, as the design states (disabled:!unread).
@@ -103,19 +103,21 @@ func (s *Shell) drawNoticeHead(c *ui.Context) {
 func (s *Shell) drawNoticeFilters(c *ui.Context, counts map[string]int) {
 	// The filters form a radio group, and the switch Quiet stands at the right end of the row (docs/spec/notifications.md#notice-center).
 	noticeFilterRow(c, s, func() {
-		// The filters are the segment choices of the design (.c-seg-b), drawn with the look of the settings segments.
-		pane := s.readSettingsPane()
+		// The filters draw as the text buttons of the page (.notice-center__filters button); no design file draws them.
 		for _, filter := range noticeFilters {
 			label := fmt.Sprintf("%s %d", noticeFilterLabel[filter], counts[filter])
 			button := s.binder.Press(c, "core.notices.filter", "core.notices.filter", filter, map[string]any{"filter": filter}).Role(ui.RoleRadio)
-			s.segmentChoice(c, button, label, filter == s.errors.noticeFilter, pane)
+			noticeFilterChoice(c, s, button, label, filter == s.errors.noticeFilter)
 		}
 		noticeSpacer(c)
 		// The switch core.notices.quiet runs core.settings.set with the patch of quietToasts.
 		// silent: the settings store checks that quietToasts is a boolean, as a switch of the declaration.
 		quiet, _ := s.settings.Value("quietToasts").(bool)
-		quietButton := s.binder.Press(c, "core.notices.quiet", "core.settings.set", "", s.appliedPatch("quietToasts", !quiet)).Role(ui.RoleSwitch)
-		s.uiButton(c, quietButton, "조용히", quiet)
+		// The switch is the shared Toggle of the component set after its label, which names it (.set-toggle).
+		s.noticeQuietLabel(c, "", "조용히")
+		quietButton := s.binder.Press(c, "core.notices.quiet", "core.settings.set", "", s.appliedPatch("quietToasts", !quiet)).Role(ui.RoleSwitch).
+			Label("조용히")
+		s.toggleLook(c, quietButton, quiet, s.readSettingsPane())
 	})
 }
 
@@ -136,11 +138,12 @@ func (s *Shell) drawNoticeGroups(c *ui.Context, shown []*errorToast) {
 	for _, group := range order {
 		noticeColumn(c, s, func() {
 			noticeBar(c, s, s.metrics.noticeGroupPad, func() {
-				noticeMutedLine(c, s, groupLabel(group))
+				s.noticeGroupName(c, "", groupLabel(group))
 				noticeSpacer(c)
 				if group != "progress" {
 					clear := s.binder.Press(c, "core.notices.clear", "core.notices.clear", group, map[string]any{"group": group})
-					s.uiButton(c, clear, "지우기", false)
+					// .notice-center__label button: fg3 in the caption size and weight 650 of the label.
+					noticeTextButton(c, clear, "지우기", s.textCaption(), 650, s.palette.Fg3)
 				}
 			})
 			for _, toast := range groups[group] {
@@ -187,15 +190,15 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 			// The room of the icon, which stands over the entry as its sibling (see the holder above).
 			noticeIconRoom(c, s)
 			noticeColumn(c, s, func() {
-				noticeTitleText(c, s, displayTitle(toast))
+				s.noticeEntryTitle(c, "", displayTitle(toast))
 				if toast.text != "" {
-					noticeBodyText(c, s, toast.text)
+					s.noticeEntryText(c, "", toast.text)
 				}
 				if toast.kind == "progress" {
 					s.drawNoticeProgress(c, toast)
 				}
 				noticeRow(c, s, func() {
-					noticeMutedLine(c, s, sourceChip(toast.source))
+					s.noticeSource(c, "", sourceChip(toast.source))
 				})
 				if len(toast.actions) > 0 {
 					noticeActionRow(c, s, func() {
@@ -203,14 +206,16 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 							if !s.binder.Declares(action.Command) {
 								continue
 							}
-							s.uiButton(c, s.binder.Press(c, "core.notices.action", action.Command, toast.id, action.Params), action.Label, false)
+							// .toast__action: focus in the small size at weight 600.
+							noticeTextButton(c, s.binder.Press(c, "core.notices.action", action.Command, toast.id, action.Params), action.Label,
+								s.textSmall(), 600, s.palette.Focus)
 						}
 					})
 				}
 			})
 			// The side column holds the time and, except for a progress entry, the close control of the entry.
 			noticeSideColumn(c, s, func() {
-				noticeMutedLine(c, s, toast.at.Local().Format("15:04"))
+				s.noticeTime(c, "", toast.at.Local().Format("15:04"))
 				if toast.kind != "progress" {
 					remove := s.binder.Press(c, "core.notices.close", "core.notices.close", toast.id, map[string]any{"id": toast.id})
 					noticeRemove(c, s, remove, displayTitle(toast)+" 지우기")
@@ -230,7 +235,8 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 		ring.Absolute().Left(m.noticeItemPad[3]).Top(m.noticeItemPad[0]).PassThrough()
 	})
 	if !toast.read {
-		noticeDot(c, s, color)
+		// The spec has no field of a place yet, so the entry places its unread dot by hand.
+		s.noticeUnreadDot(c, toast.kind).Absolute().Left(m.noticeDotLeft).Top(m.noticeDotTop)
 	}
 }
 
@@ -249,24 +255,15 @@ func sourceChip(source NoticeSource) string {
 
 // drawNoticeProgress draws the bar of a progress entry; a progress that is not known yet draws an empty bar.
 func (s *Shell) drawNoticeProgress(c *ui.Context, toast *errorToast) {
-	bar := noticeProgressBar(c, s)
-	fraction := float32(0)
-	if toast.progress != nil {
-		fraction = float32(min(max(*toast.progress, 0), 1))
-	}
-	bar.Children(func() {
-		if fraction > 0 {
-			noticeProgressFill(c, s, fraction)
-		}
-		noticeProgressRest(c, fraction)
-	})
+	s.noticeProgressBar(c, toast.progress)
 }
 
 // drawNoticeFoot draws the rule of the lifetime of the entries and the core.notices.clear-all button.
 func (s *Shell) drawNoticeFoot(c *ui.Context) {
-	noticeBar(c, s, s.metrics.noticeFootPad, func() {
-		noticeBodyText(c, s, noticeFootText)
-		s.uiButton(c, s.binder.Press(c, "core.notices.clear-all", "core.notices.clear-all", "", nil), "모두 지우기", false)
+	noticeFootRow(c, s, func() {
+		s.noticeFootText(c, "", noticeFootText)
+		// .notice-center__foot button: rail in the caption size of the foot.
+		noticeTextButton(c, s.binder.Press(c, "core.notices.clear-all", "core.notices.clear-all", "", nil), "모두 지우기", s.textCaption(), 400, s.palette.Rail)
 	})
 }
 
@@ -294,18 +291,12 @@ func (e *ShownErrors) sidebarNotice(sidebar string) *errorToast {
 }
 
 // noticeGlyphName is the key of the declared icon of a notice kind. The kinds are a closed set, so a kind without a declared icon is an error.
-func noticeGlyphName(kind string, icons map[string]string) (string, error) {
+func noticeGlyphName[Icon any](kind string, icons map[string]Icon) (string, error) {
 	name := "notice-" + kind
 	if _, ok := icons[name]; !ok {
 		return "", fmt.Errorf("no icon for notice kind %s", kind)
 	}
 	return name, nil
-}
-
-// noticeIconPaint is the paint of the notice icons on their 24 point viewBox: strokes of the declared chrome metric icon-stroke, as the
-// page workbench draws the icons of the notices.
-func (s *Shell) noticeIconPaint() string {
-	return fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, s.metrics.iconStroke)
 }
 
 // noticeTurns reports whether the icon of a notice kind turns: only the progress ring turns, and only while the desktop allows motion.

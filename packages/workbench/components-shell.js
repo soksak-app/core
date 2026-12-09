@@ -1,8 +1,7 @@
 // The components of the workbench shell: the brand logo, the activity icon of a tab or group, the dialog seat, the picker, the surface
 // status and the surface placeholder and host, and the retained surface mounts. Each object of these modules is drawn here once, and the
 // modules compose these components. A component carries its element name, and a command is bound by the module that owns it.
-import declaration from "./workbench.json" with { type: "json" };
-import { CHROME } from "./chrome-metrics.js";
+import { declaredIcon, designIcon, iconMarkup } from "./icons.js";
 
 /** Creates an element with a class and a text, in the document that owns the picker or the page. */
 function element(tag, className = "", text = null, doc = document) {
@@ -36,19 +35,16 @@ export function projectHome(doc = document) {
  * The window chrome: the brand, the project tabs and the frequently used switches. Depending on the settings, the project tabs stand here or
  * go to the vertical rail on the left. The drag area covers all the empty space of the bar and the buttons and tabs stand above it: if the
  * bar itself were marked, its children would inherit the mark and the window would move under a pressed button. The colour of the icon
- * tile of the logo is fixed, and its letters follow the .brand colour of app.css by mode.
+ * tile of the logo is fixed, and its letters follow the mode color brand-text of chromeBrand.
  */
 export function chromeBar(doc = document) {
   const bar = part("header", null, "chrome-bar", { "data-expose": "core.chrome.bar" }, doc);
-  const brand = part("div", null, "brand", { "data-expose": "core.chrome.projects", role: "img", "aria-label": "soksak" }, doc);
-  const logo = doc.createElementNS(SVG, "svg");
-  logo.setAttribute("class", "brand__logo");
-  logo.setAttribute("aria-hidden", "true");
-  brand.append(logo);
+  // The logo is the button chromeBrand of docs/spec/components/menu.json, which index.html binds to core.projects.browse.
+  const brand = chromeBrandElement(doc, { name: "core.chrome.projects", label: "soksak", icon: "brand-logo" });
   const settingsChip = part("div", "settingsChip", "settings-chip", {}, doc);
   settingsChip.hidden = true;
   bar.append(part("div", "winDrag", "chrome-bar__drag", {}, doc), brand, part("div", "projectBar", "tabs tabs--project", {}, doc), settingsChip,
-    part("div", "chromeActs", "chrome-bar__acts", {}, doc));
+    chromeToolsElement(part("div", "chromeActs", "", {}, doc)));
   return bar;
 }
 
@@ -110,10 +106,11 @@ export function shell(doc = document) {
   return fragment;
 }
 
-/** Draws the brand logo, the one declaration of both workbenches, in the logo element of the chrome bar. */
+/** Draws the brand logo, the one declaration of both workbenches, in the logo element of the project home. */
 export function drawBrandLogo(logo) {
-  logo.setAttribute("viewBox", CHROME["brand-logo-box"]);
-  logo.innerHTML = declaration.icons["brand-logo"];
+  const { svg, box } = declaredIcon("brand-logo");
+  logo.setAttribute("viewBox", box);
+  logo.innerHTML = svg;
 }
 
 /** The activity icon of a tab or a group: an image that the activity names, with its expose name. */
@@ -124,14 +121,19 @@ export function activityIcon(expose) {
   return icon;
 }
 
-/** Draws the glyph of an activity into icon, from the body of a declared icon. */
-export function activityGlyph(icon, body) {
-  icon.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${body}</svg>`;
+/** Draws the glyph of an activity into icon, the declared icon iconName. */
+export function activityGlyph(icon, iconName) {
+  icon.innerHTML = iconMarkup(iconName);
 }
 
 /** The seat of a dialog: the slot that the dialog surface is placed in, over every other surface. */
 export function dialogSeat() {
   return element("div", "dialog-seat slot");
+}
+
+/** The seat of a layer: the slot that the surface of a layer is placed in, at the frame of the layer (docs/spec/plugins.md#layers). */
+export function layerSeat() {
+  return element("div", "layer-seat slot");
 }
 
 /** The question of a picker, shown above its groups; a layer with no question has no head. */
@@ -221,3 +223,114 @@ export function retainedRoot() {
 export function retainedSlot() {
   return element("div");
 }
+
+// generated:begin chromeBrand by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the logo of the workbench at the start of the title bar in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
+export function chromeBrandElement(doc, { name, label, icon } = {}) {
+  const el = doc.createElement("button");
+  el.className = "brand";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = iconMarkup(icon);
+  return el;
+}
+// generated:end chromeBrand
+
+// generated:begin chromeAct by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates an icon button of the title bar, the settings button in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
+export function chromeActElement(doc, { name, label, icon } = {}) {
+  const el = doc.createElement("button");
+  el.className = "chrome-act";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = designIcon(icon, "act");
+  return el;
+}
+// generated:end chromeAct
+
+// generated:begin chromeSwitch by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates a side switch of the title bar, pressed while its window sidebar shows in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
+export function chromeSwitchElement(doc, { name, label, icon, pressed = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "tb-tg";
+  el.type = "button";
+  el.setAttribute("aria-pressed", String(pressed));
+  el.dataset.expose = name;
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = designIcon(icon, "act");
+  return el;
+}
+// generated:end chromeSwitch
+
+// generated:begin chromeTools by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Sets the class of root to the group of tools at the end of the title bar and returns root. */
+export function chromeToolsElement(root) {
+  root.className = "chrome-bar__acts";
+  return root;
+}
+// generated:end chromeTools
+
+// generated:begin chromeBellCount by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the count of the unread notices over the corner of the bell, in focus, or in the error color while a warning or an error is unread in the document doc, showing text, in the tone of tone. */
+export function chromeBellCountElement(doc, { tone = null, text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-bell__count";
+  if (tone !== null) el.dataset.tone = tone;
+  el.textContent = text;
+  return el;
+}
+// generated:end chromeBellCount
+// generated:begin chromeSettingsChip by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Sets the class of root to the group of the settings tab chip beside the project tabs, framed while the settings tab is in front and returns root. */
+export function chromeSettingsChipElement(root, { active = false } = {}) {
+  root.className = "settings-chip";
+  root.toggleAttribute("data-active", active);
+  return root;
+}
+// generated:end chromeSettingsChip
+// generated:begin chromeSettingsChipOpen by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the open button of the settings tab chip, the gear and its label, in fg while the tab is in front in the document doc, showing label, exposed as the element name. */
+export function chromeSettingsChipOpenElement(doc, { name, label, icon, active = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "settings-chip__open";
+  el.type = "button";
+  el.toggleAttribute("data-active", active);
+  el.dataset.expose = name;
+  el.insertAdjacentHTML("beforeend", designIcon(icon, "act"));
+  const labelEl = doc.createElement("span");
+  labelEl.className = "settings-chip__open__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
+}
+// generated:end chromeSettingsChipOpen
+// generated:begin chromeSettingsChipClose by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the close button of the settings tab chip in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
+export function chromeSettingsChipCloseElement(doc, { name, label, icon } = {}) {
+  const el = doc.createElement("button");
+  el.className = "settings-chip__close";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.title = label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = designIcon(icon, "design");
+  return el;
+}
+// generated:end chromeSettingsChipClose
+// generated:begin chromeBarAdd by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the add button + at the end of a tab strip or of the column of the projects in the document doc, showing text, exposed as the element name. */
+export function chromeBarAddElement(doc, { name, text, place = "project" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "bar-tab-add";
+  el.type = "button";
+  el.dataset.place = place;
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end chromeBarAdd

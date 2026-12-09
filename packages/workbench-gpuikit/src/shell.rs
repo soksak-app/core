@@ -35,7 +35,7 @@ use crate::{
     cards,
     chrome::{self, chrome_bar},
     commands::{self, Checked, CheckedCommand, ModelCommand, Runner, ShellCommand},
-    components::{FontStack, FrameLook, Look, Palette, read_font_families},
+    components::{FontStack, FrameLook, Look, Palette, accent_foreground_text, read_font_families},
     components_binder::Root,
     components_cards::StageDrag,
     components_chrome::{WindowRoot, chrome_height},
@@ -245,6 +245,56 @@ impl Applied {
         }
     }
 
+    /// page_theme returns the theme that the views of the window read, `{scheme, tokens}`, as the page workbench sends it with
+    /// `setTheme`: the scheme and the value of each theme token of `themeTokens`, as `tokensOf` of the page workbench computes it
+    /// from the theme, the scheme and the shape and font settings ([theme tokens](../../../docs/spec/settings.md#theme-tokens)). A
+    /// name of `themeTokens` that the theme gives no value is refused by name.
+    pub fn page_theme(&self) -> Result<Value, String> {
+        let declarations = declarations();
+        let stack = |id: &str| declarations.font_stack(id).to_string();
+        let chrome_stack = |name: &str| stack(declarations.token(name));
+        let rail = declarations
+            .theme_color(&self.theme, &self.scheme, "rail")
+            .map(gpui_kit::rgba)?;
+        let preview = match self.font.starts_with("mono-") {
+            true => self.font.as_str(),
+            false => "mono-system",
+        };
+        let mut tokens = Map::new();
+        for name in declarations.theme_tokens() {
+            let value = match name.as_str() {
+                "--acc-fg" => accent_foreground_text(rail).to_string(),
+                "--r" => format!("{}px", self.radius),
+                "--half-gap" => format!("{}px", self.half_gap()?),
+                "--bw" => declarations
+                    .theme_shape_value(&self.theme, "bw")?
+                    .as_str()
+                    .ok_or_else(|| {
+                        format!("workbench.json: theme {} shape bw is no text", self.theme)
+                    })?
+                    .to_string(),
+                "--size" => format!("{}px", self.size),
+                "--font" => stack(&self.font),
+                "--font-mono" => stack("mono-system"),
+                "--set-preview-font" => stack(preview),
+                "--order-badge-font-stack" => chrome_stack("order-badge-font"),
+                "--sidebar-head-font-stack" => chrome_stack("sidebar-head-font"),
+                "--sidebar-section-font-stack" => chrome_stack("sidebar-section-font"),
+                "--bar-tab-font-stack" => chrome_stack("bar-tab-font"),
+                "--card-tab-font-stack" => chrome_stack("card-tab-font"),
+                color => match color.strip_prefix("--") {
+                    Some(color) => declarations
+                        .theme_text(&self.theme, &self.scheme, color)
+                        .map_err(|error| format!("the theme token {name}: {error}"))?
+                        .to_string(),
+                    None => return Err(format!("the theme token {name} does not start with --")),
+                },
+            };
+            tokens.insert(name.clone(), Value::String(value));
+        }
+        Ok(json!({"scheme": self.scheme, "tokens": tokens}))
+    }
+
     /// font_stack returns the font stack of the font setting, the font of the text of the window (`--font`).
     pub fn font_stack(&self) -> FontStack {
         FontStack::declared(declarations().font_stack(&self.font))
@@ -266,6 +316,15 @@ impl Applied {
         Ok(Look {
             palette: self.palette()?,
             size: self.size * self.text_size,
+        })
+    }
+
+    /// page returns the look of the settings tab and of the project home: the palette and the size setting at no text size factor,
+    /// because the two are in no card and are no frame chrome ([rendering](../../../docs/spec/text-size.md#rendering)).
+    pub fn page(&self) -> Result<Look, String> {
+        Ok(Look {
+            palette: self.palette()?,
+            size: self.size,
         })
     }
 }
@@ -465,6 +524,9 @@ pub struct Model {
     /// directories holds the working directory that the surface of each tab reported, by tab id, which the layout does not store
     /// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
     pub(crate) directories: HashMap<String, String>,
+    /// labels holds the title that the view of each tab reported with `tab.title`, by tab id, which the tab shows in place of its
+    /// name and the layout does not store ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+    pub(crate) labels: HashMap<String, String>,
     /// modals holds the modals of the window, the shown one first and then the waiting ones in the order of their opens
     /// ([presentations](../../../docs/spec/plugins.md#presentations)).
     pub(crate) modals: Vec<crate::modals::Modal>,
@@ -472,12 +534,19 @@ pub struct Model {
     pub(crate) modal_count: u64,
     /// ended_modals holds the surface ids of the modals of the window that ended, which a close answers again.
     pub(crate) ended_modals: HashSet<String>,
+    /// layer_order is the order of the layers of the window by the id of their tab, `(turn, raise)`: state of the window and not of the
+    /// stored layout ([surface host container](../../../docs/spec/native-surfaces.md#surface-host-container)).
+    pub(crate) layer_order: HashMap<String, (u64, u64)>,
+    /// layer_turns is the last number that a place, a first raise check or a raise of a layer of the window took.
+    pub(crate) layer_turns: u64,
     /// renaming is the rename of a project tab, a space tab or a group name in progress, or None
     /// ([headers](../../../docs/spec/groups.md#headers)).
     pub renaming: Option<crate::rename::Renaming>,
     /// dragging is the drag of a group header in progress, or None
     /// ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
     pub dragging: Option<crate::plane_drag::GroupDragging>,
+    /// layer_drag is the drag of the chip of the head of a layer, or None ([layers](../../../docs/spec/plugins.md#layers)).
+    pub layer_drag: Option<crate::layers::LayerDrag>,
     /// diagnostics is what the window told the host of the diagnostic settings
     /// ([logging policy](../../../docs/spec/logging.md#policy)).
     pub diagnostics: crate::diagnostics::Diagnostics,
@@ -675,11 +744,15 @@ impl Model {
             start: String::new(),
             started_at: 0,
             window_view: crate::workbench_statuses::WindowView::default(),
+            labels: HashMap::new(),
             modals: Vec::new(),
             modal_count: 0,
             ended_modals: HashSet::new(),
+            layer_order: HashMap::new(),
+            layer_turns: 0,
             renaming: None,
             dragging: None,
+            layer_drag: None,
             diagnostics: crate::diagnostics::Diagnostics::default(),
             window_sidebars: crate::window_sidebars::WindowSidebars::default(),
             toast_list: false,
@@ -1281,6 +1354,7 @@ impl Model {
         self.opened().map(|project| {
             let record = &project.record;
             json!({"kind": "patch", "id": project.id, "patch": {
+                // The tab of each layer stays in its home card with its mark ([layers](crate::layers)).
                 "spaces": record["spaces"],
                 "activeSpaceId": record["activeSpaceId"],
                 "named": record["named"],
@@ -1664,6 +1738,8 @@ impl Model {
         if opened.local {
             if !self.open.iter().any(|open| open == id) {
                 self.open.push(id.to_string());
+                // A window that opens a project shows its stored layers closed ([layers](crate::layers)).
+                self.open_layers(id);
             }
             self.shown = Some(id.to_string());
             self.browsing = false;
@@ -1792,6 +1868,7 @@ impl Model {
                     self.overlays_open.remove(&tab);
                     self.modified.remove(&tab);
                     self.directories.remove(&tab);
+                    self.labels.remove(&tab);
                     self.tab_errors.remove(&tab);
                 }
             }
@@ -2442,8 +2519,16 @@ pub struct Shell {
     surfaces: Rc<SurfaceSlots>,
     /// held is what the host holds from the placements of the window that it took ([native views](../../../docs/spec/hosts.md#native-views)).
     held: Held,
-    /// placing is whether a placement runs; the lines that frames leave meanwhile wait for its answer.
+    /// placing is whether a placement or a `setTheme` call runs; the lines that frames leave meanwhile wait for its answer.
     placing: bool,
+    /// theme is the theme `{scheme, tokens}` that the host holds from the last answered `setTheme`, None before the first answer
+    /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+    theme: Option<Value>,
+    /// theme_failed is the theme whose `setTheme` the host refused last, which is not held: a change of the theme sends at once, and
+    /// the refused theme goes again before the next placement.
+    theme_failed: Option<Value>,
+    /// theme_error is the error of the theme that the window could not compute, which the window shows once.
+    theme_error: Option<String>,
     /// run is the end of the drag of a group header, the run of the window, which waits for the presentation of its settled placement
     /// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
     run: Run,
@@ -2575,6 +2660,9 @@ impl Shell {
             surfaces,
             held: Held::default(),
             placing: false,
+            theme: None,
+            theme_failed: None,
+            theme_error: None,
             run: Run::Idle,
             services_failed: false,
             last_placement: Ok(()),
@@ -3081,6 +3169,20 @@ impl Shell {
         Ok(())
     }
 
+    /// press_surface runs a press on the view of the surface id (`surface-pressed`): a press on a shown layer below another shown layer
+    /// raises it, also a press on the overlay of its tab, which holds the seat of the layer
+    /// ([surface host container](../../../docs/spec/native-surfaces.md#surface-host-container)).
+    pub fn press_surface(&mut self, id: &str, cx: &mut Context<Self>) {
+        let tab = self
+            .model
+            .overlay_parts(id)
+            .map_or(id, |(tab, _)| tab)
+            .to_string();
+        if self.model.raise_layer(&tab) {
+            cx.notify();
+        }
+    }
+
     /// window_active reads what changes without an event of the host again when the window becomes the key window
     /// (`window-active`): the plugin state and the candidate of the application update, because the registry sends no change event,
     /// and the state of each account that the agents page or a plugin page shows, because a login in a terminal sends none
@@ -3558,6 +3660,8 @@ impl Shell {
                 .map(|error| ("surface layout".to_string(), error)),
         );
         self.record_verification();
+        // A part that met an error in the frame, such as radios whose value is no choice, queued it in the binder.
+        failures.extend(self.binder.take_failures());
         self.send_changes(cx);
         self.follow_statuses(cx);
         for (call, answer) in std::mem::take(&mut self.model.view_replies) {
@@ -3665,6 +3769,9 @@ impl Shell {
         if self.placing || self.keyboard.running {
             return;
         }
+        if self.tell_theme(cx) {
+            return;
+        }
         if self.follow_keyboard(true, cx) {
             return;
         }
@@ -3676,6 +3783,83 @@ impl Shell {
             match self.placing {
                 true => self.run = Run::Ending { placed: true },
                 false => self.end_run(cx),
+            }
+        }
+    }
+
+    /// window_theme returns the theme of the window, `{scheme, tokens}`, and Err(waits) while it has none: waits is whether a
+    /// placement waits for it, while the mode `system` waits for the appearance of the system and the host holds no theme yet. A
+    /// theme that the window cannot compute shows as an error of the window once.
+    fn window_theme(&mut self, cx: &mut Context<Self>) -> Result<Value, bool> {
+        let theme = match self.model.look() {
+            Ok(Some(applied)) => applied.page_theme(),
+            Ok(None) => return Err(self.theme.is_none()),
+            // default: an applied setting of another form shows where the window draws its look, and the host keeps its theme.
+            Err(_) => return Err(false),
+        };
+        theme.map_err(|error| {
+            if self.theme_error.as_ref() != Some(&error) {
+                self.model.fail("theme", error.clone());
+                self.theme_error = Some(error);
+                cx.notify();
+            }
+            false
+        })
+    }
+
+    /// tell_theme sends a changed theme of the window to the host with `setTheme`, and returns whether the placement waits: while
+    /// that call runs, and while the window has no theme yet. A placement goes after the answer, so a view starts with the theme of
+    /// the window and each theme change reaches the views ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)). A
+    /// refused theme shows as an error of the window and is not held, so the next placement sends it again before its views.
+    fn tell_theme(&mut self, cx: &mut Context<Self>) -> bool {
+        let theme = match self.window_theme(cx) {
+            Ok(theme) => theme,
+            Err(waits) => return waits,
+        };
+        if self.theme.as_ref() == Some(&theme) || self.theme_failed.as_ref() == Some(&theme) {
+            return false;
+        }
+        self.placing = true;
+        let calls = self.calls.clone();
+        let sent = theme.clone();
+        cx.spawn(async move |shell, cx| {
+            let answered = cx
+                .background_executor()
+                .spawn(async move { calls("setTheme", sent).map(drop) })
+                .await;
+            shell
+                .update(cx, |shell, cx| {
+                    shell.placing = false;
+                    shell.theme_answered(theme, answered, true);
+                    shell.place(cx);
+                    if !shell.placing {
+                        for id in std::mem::take(&mut shell.placement_waits) {
+                            shell.placement_last(id, cx);
+                        }
+                    }
+                    cx.notify();
+                })
+                // default: an update fails only for a shell that ended, whose window closed before the answer, and the answer of a
+                // call of an ended workbench states nothing.
+                .unwrap_or_default();
+        })
+        .detach();
+        true
+    }
+
+    /// theme_answered takes the answer of `setTheme` with theme: the host holds an answered theme, and a refused one shows as an error
+    /// of the window when shown, the name of the call with the error of the host, and goes again before the next placement.
+    fn theme_answered(&mut self, theme: Value, answered: Result<(), String>, shown: bool) {
+        match answered {
+            Ok(()) => {
+                self.theme = Some(theme);
+                self.theme_failed = None;
+            }
+            Err(error) => {
+                if shown {
+                    self.model.fail("theme", format!("setTheme: {error}"));
+                }
+                self.theme_failed = Some(theme);
             }
         }
     }
@@ -3803,7 +3987,8 @@ impl Shell {
                     Ok(pending)
                         if pending
                             || waits
-                            || placement::mounts_pending(&self.model, &self.held) =>
+                            || placement::mounts_pending(&self.model, &self.held)
+                            || placement::layers_pending(&self.model, &self.held) =>
                     {
                         (self.surfaces.take_lines(), true)
                     }
@@ -3834,6 +4019,13 @@ impl Shell {
                 None
             }
         };
+        // A theme that the host does not hold, refused before, goes before the preparation; a refusal refuses a placement that
+        // holds a view ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+        let theme = self
+            .window_theme(cx)
+            .ok()
+            .filter(|theme| self.theme.as_ref() != Some(theme));
+        let sent = theme.clone();
         let mut reloads = Vec::new();
         let (work, held): (PlacementWork, Option<Held>) = match built {
             Some(built) => {
@@ -3845,9 +4037,21 @@ impl Shell {
                 let (declares, request) = (built.declares, built.request);
                 let opened = lines.opened;
                 reloads = built.reloads;
+                let views = request["surfaces"].as_array().is_some_and(|surfaces| {
+                    surfaces
+                        .iter()
+                        .any(|surface| surface["composition"]["kind"] == "view")
+                });
                 (
                     Box::new(move |calls| {
-                        send_placement(calls, &declares, request, opened).map(Some)
+                        let answered = theme.map(|theme| calls("setTheme", theme).map(drop));
+                        let placed = match &answered {
+                            Some(Err(error)) if views => {
+                                refuse_placement(calls, format!("setTheme: {error}"), opened)
+                            }
+                            _ => send_placement(calls, &declares, request, opened).map(Some),
+                        };
+                        (answered, placed)
                     }),
                     Some(built.held),
                 )
@@ -3855,7 +4059,10 @@ impl Shell {
             None => match lines.opened {
                 Some(ticket) => (
                     Box::new(move |calls| {
-                        calls("cancelSurfaces", json!({ "ticket": ticket })).map(|_| None)
+                        (
+                            None,
+                            calls("cancelSurfaces", json!({ "ticket": ticket })).map(|_| None),
+                        )
                     }),
                     None,
                 ),
@@ -3869,13 +4076,17 @@ impl Shell {
         self.placing = true;
         let calls = self.calls.clone();
         cx.spawn(async move |shell, cx| {
-            let placed = cx
+            let (answered, placed) = cx
                 .background_executor()
                 .spawn(async move { work(&calls) })
                 .await;
             shell
                 .update(cx, |shell, cx| {
                     shell.placing = false;
+                    if let (Some(theme), Some(answered)) = (sent, answered) {
+                        // A refusal that refused the placement shows as the error of the placement.
+                        shell.theme_answered(theme, answered, placed.is_ok());
+                    }
                     shell.surfaces.placement_ended();
                     shell.last_placement = placed.clone().map(drop);
                     shell.verifying.placed(&placed);
@@ -4623,6 +4834,17 @@ impl Shell {
                 }
                 changed.map(|()| Value::Null).map_err(view_calls::failed)
             }
+            // The view reports the title that its tab shows in place of its name, or removes it with null.
+            Route::TabTitle => view_calls::title(&call.params)
+                .map(|title| {
+                    match title {
+                        Some(title) => self.model.labels.insert(call.surface.clone(), title),
+                        None => self.model.labels.remove(&call.surface),
+                    };
+                    cx.notify();
+                    Value::Null
+                })
+                .map_err(view_calls::failed),
             // The tab of a view is the tab whose identifier is the surface of the view.
             Route::TabModified => view_calls::modified(&call.params)
                 .map(|modified| {
@@ -6959,6 +7181,14 @@ impl Shell {
                 &self.caller,
             ),
             Checked::Modal => self.model.modal_command(command, params, self.plane),
+            // The drag of the chip of a layer names the card under a point of the window, so it reads the place of the plane that the
+            // last frame drew.
+            Checked::Layer => self.model.layer_command(
+                command,
+                params,
+                self.plane,
+                cards::drawn_plane(&self.binder),
+            ),
             Checked::Badge => {
                 if self.model.badge_command(command, params, &self.caller)? {
                     cx.notify();
@@ -6981,6 +7211,15 @@ impl Shell {
                 .model
                 .notice_command(command, params)
                 .map_err(|refusal| refusal.message),
+            // The select of the tab of a layer returns it to its home card at its place ([layers](crate::layers)).
+            Checked::Model(ModelCommand::TabSelect)
+                if self
+                    .model
+                    .is_shown_layer(params["tab"].as_str().unwrap_or_default()) =>
+            {
+                self.model
+                    .select_layer_tab(params["tab"].as_str().unwrap_or_default(), self.plane)
+            }
             Checked::Model(command) => self.model.run(command, params),
             Checked::Shell(shell) => match shell {
                 CheckedCommand::RenameCommit => {
@@ -7940,9 +8179,27 @@ enum Asker {
     View(Call),
 }
 
-/// PlacementWork is the host calls of a placement, which a thread of the background executor runs: the preparation that the host
+/// PlacementWork is the host calls of a placement, which a thread of the background executor runs: the answer of the `setTheme`
+/// call that goes before it, None without one, and the result of the placement: the preparation that the host
 /// answered for a request that it presented, or None for a placement that sent no request.
-type PlacementWork = Box<dyn FnOnce(&Calls) -> Result<Option<Value>, String> + Send>;
+type PlacementWork =
+    Box<dyn FnOnce(&Calls) -> (Option<Result<(), String>>, Result<Option<Value>, String>) + Send>;
+
+/// refuse_placement refuses a placement with error before its preparation and cancels the transaction opened, which no preparation
+/// took over.
+fn refuse_placement(
+    calls: &Calls,
+    error: String,
+    opened: Option<u64>,
+) -> Result<Option<Value>, String> {
+    match opened {
+        Some(ticket) => match calls("cancelSurfaces", json!({ "ticket": ticket })) {
+            Ok(_) => Err(error),
+            Err(cancel) => Err(format!("{error}; cancelling the opened layout: {cancel}")),
+        },
+        None => Err(error),
+    }
+}
 
 /// send_placement declares each composition of declares, sends the preparation request, presents the preparation that the host
 /// answered and returns that preparation. A declaration that fails cancels the transaction opened, which no preparation took over.
@@ -8048,9 +8305,14 @@ fn read_status(
         "core.verify" => Some(Ok(plane_verify::verify_status(model, binder, verifying))),
         "core.activity" => Some(model.activity_state()),
         "core.modals" => Some(Ok(model.modals_status())),
+        "core.layers" => Some(Ok(model.layers_status())),
         "core.modal" => Some(Ok(model.modal_status())),
         "core.rename" => Some(Ok(model.rename_status())),
-        "core.drag" => Some(Ok(model.drag_status())),
+        // The drag of the chip of a layer and the drag of a group header are two kinds of one status.
+        "core.drag" => Some(Ok(match model.layer_drag_status() {
+            Some(layer) => layer,
+            None => model.drag_status(),
+        })),
         // default: the state of the last drop is null before the first drop.
         "core.drop" => Some(Ok(model.last_drop.clone().unwrap_or(Value::Null))),
         "core.app" => Some(Ok(model.app.status())),
@@ -8230,11 +8492,17 @@ impl Render for Shell {
             .on_left_release(release_frame(&draw))
             .on_key(&self.root_focus, press_key(&draw))
             .part(chrome_bar(&draw, width));
+        // The settings tab and the project home draw with the look of a page, at no text size factor.
+        let page = Draw {
+            look: applied.page().expect("the applied theme"),
+            shell: draw.shell.clone(),
+            ..draw
+        };
         let root = match (screen, model.opened()) {
             (Screen::Settings, _) => root.part(settings_tab_host(
                 width,
                 content,
-                settings_tab_view::settings_tab(&draw),
+                settings_tab_view::settings_tab(&page),
             )),
             (Screen::Work, Some(project)) => {
                 let root = root.part(cards::work(&draw, project, width, content));
@@ -8244,7 +8512,7 @@ impl Render for Shell {
                     None => root,
                 }
             }
-            _ => root.part(home_page::home(&draw, width, content)),
+            _ => root.part(home_page::home(&page, width, content)),
         };
         let root = root.part(chrome::status_bar(&draw, width, bar));
         let root = match model.toasts().is_empty() {

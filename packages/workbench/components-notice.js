@@ -143,13 +143,16 @@ export function noticeCenterHead(document) {
   return node;
 }
 
-/** The title of the notice center. */
-export function noticeCenterTitle(document, title) {
-  const node = document.createElement("strong");
-  node.className = "notice-center__title";
-  node.textContent = title;
-  return node;
+// generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the title of the head of the notice center in one line in the document doc, showing text, exposed when name is a string. */
+export function noticeHeadingElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("strong");
+  el.className = "notice-center__heading";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
 }
+// generated:end noticeHeading
 
 /** The row of the filter buttons of the notice center. */
 export function noticeCenterFilters(document) {
@@ -164,6 +167,17 @@ export function noticeCenterSpacer(document) {
   node.className = "notice-center__spacer";
   return node;
 }
+
+// generated:begin noticeQuietLabel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the label of the quiet switch of the notice center in one line in the document doc, showing text, exposed when name is a string. */
+export function noticeQuietLabelElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-center__quiet-label";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end noticeQuietLabel
 
 /** The column of the groups of entries of the notice center. */
 export function noticeCenterGroups(document) {
@@ -186,12 +200,16 @@ export function noticeCenterLabel(document) {
   return node;
 }
 
-/** The name of a group of the notice center. */
-export function noticeCenterGroupName(document, name) {
-  const node = document.createElement("span");
-  node.textContent = name;
-  return node;
+// generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the name of a group of the notice center in one line in the document doc, showing text, exposed when name is a string. */
+export function noticeGroupNameElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-center__group-name";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
 }
+// generated:end noticeGroupName
 
 /** The foot of the notice center: its retention text and its clear-all button. */
 export function noticeCenterFoot(document) {
@@ -200,12 +218,16 @@ export function noticeCenterFoot(document) {
   return node;
 }
 
-/** The retention text of the notice center foot. */
-export function noticeCenterFootText(document, text) {
-  const node = document.createElement("span");
-  node.textContent = text;
-  return node;
+// generated:begin noticeFootText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the rule of the lifetime of the entries in the foot of the notice center, which wraps in the document doc, showing text, exposed when name is a string. */
+export function noticeFootTextElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-center__foot-text";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
 }
+// generated:end noticeFootText
 
 /** The empty state of the notice list: its mark and its text. */
 export function noticeCenterEmpty(document) {
@@ -218,6 +240,17 @@ export function noticeCenterEmpty(document) {
 export function noticeCenterEmptyMark(document) {
   return document.createElement("span");
 }
+
+// generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the text of the empty state of the notice center in one line in the document doc, showing text, exposed when name is a string. */
+export function noticeEmptyTextElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-center__empty-text";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end noticeEmptyText
 
 /** One entry of the notice center; the view sets its kind, id and read state. */
 export function noticeCenterEntry(document) {
@@ -240,28 +273,45 @@ export function noticeCenterBody(document) {
   return node;
 }
 
-/** The title of an entry of the notice center. */
-export function noticeCenterEntryTitle(document, title) {
-  const node = document.createElement("div");
-  node.className = "notice-center__title";
-  node.textContent = title;
-  return node;
+// generated:begin noticeEntryTitle by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the title of an entry of the notice center, which wraps in the document doc, showing text, exposed when name is a string. */
+export function noticeEntryTitleElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "notice-center__title";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
 }
+// generated:end noticeEntryTitle
 
-/** The text of an entry of the notice center. */
-export function noticeCenterEntryText(document, text) {
-  const node = document.createElement("div");
-  node.className = "notice-center__text";
-  node.textContent = text;
-  return node;
+// generated:begin noticeEntryText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the text of an entry of the notice center, which wraps in the document doc, showing text, exposed when name is a string. */
+export function noticeEntryTextElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "notice-center__text";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
 }
+// generated:end noticeEntryText
 
-/** The progress bar of a progress entry of the notice center. */
-export function noticeCenterProgress(document) {
-  const node = document.createElement("progress");
-  node.className = "notice-center__progress";
-  return node;
+// generated:begin noticeProgressBar by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the progress bar of a progress entry in the document doc, filled by the share fraction of 0 to 1, or empty while fraction is null. */
+export function noticeProgressBarElement(doc, fraction) {
+  const el = doc.createElement("div");
+  el.className = "notice-center__progress";
+  el.setAttribute("role", "progressbar");
+  el.setAttribute("aria-valuemin", "0");
+  el.setAttribute("aria-valuemax", "1");
+  const share = fraction === null ? 0 : Math.min(Math.max(fraction, 0), 1);
+  if (fraction !== null) el.setAttribute("aria-valuenow", String(share));
+  const fill = doc.createElement("span");
+  fill.className = "notice-center__progress-fill";
+  fill.style.width = `${share * 100}%`;
+  el.append(fill);
+  return el;
 }
+// generated:end noticeProgressBar
 
 /** The meta line of an entry of the notice center: its source chip. */
 export function noticeCenterMeta(document) {
@@ -270,13 +320,16 @@ export function noticeCenterMeta(document) {
   return node;
 }
 
-/** The source chip of an entry of the notice center. */
-export function noticeCenterSource(document, text) {
-  const node = document.createElement("span");
-  node.className = "notice-center__source";
-  node.textContent = text;
-  return node;
+// generated:begin noticeSource by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the source chip of an entry of the notice center: its text in one line of the mono font on its fill in the document doc, showing text, exposed when name is a string. */
+export function noticeSourceElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-center__source";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
 }
+// generated:end noticeSource
 
 /** The actions of an entry of the notice center. */
 export function noticeCenterActions(document) {
@@ -292,12 +345,26 @@ export function noticeCenterSide(document) {
   return node;
 }
 
-/** The time of an entry of the notice center. */
-export function noticeCenterTime(document, text) {
-  const node = document.createElement("time");
-  node.textContent = text;
-  return node;
+// generated:begin noticeTime by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the time of an entry of the notice center in one line of the mono font in the document doc, showing text, exposed when name is a string. */
+export function noticeTimeElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("time");
+  el.className = "notice-center__time";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
 }
+// generated:end noticeTime
+
+// generated:begin noticeUnreadDot by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the unread dot at the left of an unread entry in the document doc, in the tone of kind. */
+export function noticeUnreadDotElement(doc, { kind = null } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-center__dot";
+  if (kind !== null) el.dataset.kind = kind;
+  return el;
+}
+// generated:end noticeUnreadDot
 
 /** A button of the notice view that runs its declared command with its parameters, and is named by the element name (docs/spec/exposure.md). */
 export function noticeButton(document, className, label, name, command, params) {
@@ -315,7 +382,7 @@ export function setIcon(node, name) {
   node.innerHTML = icon(name);
 }
 
-/** Fills the bell with its icon and the count of unread notices, which stays hidden until the count is set. */
+/** Fills the bell with its icon; the refresh of the bell adds the count of unread notices, the badge chromeBellCount. */
 export function bellFace(button) {
-  button.innerHTML = `${icon("bell")}<span class="notice-bell__count" hidden></span>`;
+  button.innerHTML = icon("bell");
 }

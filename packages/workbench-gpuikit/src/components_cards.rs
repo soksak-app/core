@@ -16,10 +16,10 @@ use serde_json::{Map, Value, json};
 
 use crate::{
     binder::{Amount, Binder, Press},
-    components::{Icon, Look, Palette, Tipped, hovered, mix, transparent},
+    components::{FrameLook, Icon, Look, Palette, Tipped, hovered, mix, transparent},
     components_activity::{ActivityIcon, activity_mark},
     components_binder::Bound,
-    components_controls::{Badge, Choice, Segmented, Tone, WorkbenchButton},
+    components_controls::{Badge, Choice, ControlsOverlayToggle, Segmented, Tone, WorkbenchButton},
     components_rename::RenameField,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
@@ -82,15 +82,24 @@ pub fn card_frame(
         })
 }
 
-/// radius_xs returns the small radius of the controls of a card head, the radius of the theme times `r-xs-ratio` in whole points
-/// (`--r-xs`).
+/// radius_xs returns the small radius of the controls of a card head, the radius step r-2 of the radius of the theme (`--r-2`).
 fn radius_xs(look: &Look) -> Pixels {
-    px((f32::from(look.palette.r) * declarations().number("r-xs-ratio")).round())
+    look.radius_small()
 }
 
 /// points returns the chrome length name as a number of points, the unit of the head fold.
 fn points(name: &str) -> f64 {
     f64::from(f32::from(declarations().length(name)))
+}
+
+/// head_dot_look returns the look of the accent dot of a card head, CardHeadDot: the palette and the size of look at the frame factor 1,
+/// as the head of a card draws its lengths without a factor ([rendering](../../../docs/spec/text-size.md#rendering)).
+fn head_dot_look(look: Look) -> FrameLook {
+    FrameLook {
+        palette: look.palette,
+        size: look.size,
+        frame: 1.,
+    }
 }
 
 /// HeadTool is a tool of the head of a content card ([card tools](../../../docs/spec/example-model.md#card-tools)): its element name,
@@ -117,9 +126,9 @@ impl HeadTool {
 }
 
 /// HeadButton is a button of a card head with a declared icon, the `.chrome__ham`, `.chrome__apps`, `.chrome__act` and
-/// `.chrome__more` of the page workbench: a square of `card-button` with the radius r-xs that draws its icon at `card-icon` with the
-/// stroke `icon-stroke` and the half of a split icon filled at `card-act-half-opacity`, or filled without a stroke for the tool menu
-/// button, in the muted color, and in fg on fg mixed at inset-mix while the pointer stands on it; a pressed switch draws
+/// `.chrome__more` of the page workbench: a square of `card-button` with the radius r-2 that draws its icon at `card-icon` with the
+/// named stroke `icon` and the half of a split icon filled at `card-act-half-opacity`, or filled by its shape, as the tool menu
+/// `card-more`, in the muted color, and in fg on fg mixed at inset-mix while the pointer stands on it; a pressed switch draws
 /// its icon in the focus color, and a disabled button fades to `disabled-opacity` and takes no press. Its title is its accessible
 /// name and its Tooltip, which a disabled button shows too. A button that the head does not show is recorded out of the layout with its press, so a request still presses it.
 #[derive(IntoElement)]
@@ -133,7 +142,6 @@ pub struct HeadButton {
     enabled: bool,
     pressed: Option<bool>,
     shown: bool,
-    filled: bool,
     look: Look,
     press: Press,
 }
@@ -159,7 +167,6 @@ impl HeadButton {
             enabled: true,
             pressed: None,
             shown: true,
-            filled: false,
             look,
             press,
         }
@@ -184,12 +191,6 @@ impl HeadButton {
                 tool.press,
             )
         }
-    }
-
-    /// filled draws the icon of the button filled without a stroke, as the tool menu button `.chrome__more` draws `card-more`.
-    pub fn filled(mut self) -> Self {
-        self.filled = true;
-        self
     }
 
     /// shown keeps the button in the layout when shown is true and out of it otherwise.
@@ -252,14 +253,7 @@ impl RenderOnce for HeadButton {
             .when_some(press.clone(), |button, press| {
                 button.on_click(move |_, window, cx| press(window, cx))
             })
-            .child({
-                let icon = Icon::new(self.icon, d.length("card-icon"), color);
-                if self.filled {
-                    icon.head_filled()
-                } else {
-                    icon.head("icon-stroke")
-                }
-            });
+            .child(Icon::new(self.icon, d.length("card-icon"), color).head("icon"));
         let bound = Bound::new(self.binder, self.name, button)
             .role("button")
             .text("")
@@ -281,7 +275,7 @@ pub struct HeadPresses {
 
 /// CardHead is the head of a content card, the `.card-h` of the design: a band of width and height named `core.card.header` with the
 /// role `group`, with the side padding `card-head-pad`, the gap `card-head-gap` and the line of the theme border width in line under
-/// it (edge, and rule at the seam). It draws the accent dot of `card-head-dot` in the rail color, ≡ (`core.card.tab-list`), the tabs
+/// it (edge, and rule at the seam). It draws the accent dot CardHeadDot in the rail color, ≡ (`core.card.tab-list`), the tabs
 /// of the card, the toggles of the overlays of its shown tab and its tools, and folds them through the head fold by the widths that
 /// it draws: the widths of its tabs and of its toggles as they lay out, and the tool row, the kept tools and ⋯ of `card-button`
 /// ([card tabs](../../../docs/spec/example-model.md#card-tabs)). In the stage `bar` the tools stand in their row, the two group split
@@ -386,7 +380,7 @@ impl CardHead {
             padding_right: points("card-head-pad"),
             // The badge stands in every stage, so it takes its width and the head gap from the room of the tabs.
             // The sidebar controls stand in every stage, so they take their widths and the head gaps from the room of the tabs.
-            lead: points("card-head-dot")
+            lead: points("u-3")
                 + gap
                 + button
                 + self.sides.len() as f64 * (button + gap)
@@ -442,7 +436,6 @@ impl RenderOnce for CardHead {
             .map(|(side_key, tool)| HeadButton::tool(&binder, side_key, tool, look))
             .collect();
         let tools = tool_parts(&binder, &key, look, self.tools, tools_fit);
-        let dot = d.length("card-head-dot");
         let row = div()
             .w(self.size.0)
             .h(self.size.1)
@@ -455,13 +448,7 @@ impl RenderOnce for CardHead {
             .overflow_hidden()
             .border_b(look.palette.bw)
             .border_color(self.line)
-            .child(
-                div()
-                    .size(dot)
-                    .flex_shrink_0()
-                    .rounded(dot / 2.)
-                    .bg(look.palette.rail),
-            )
+            .child(CardHeadDot::new(head_dot_look(look)))
             .child(
                 button(
                     ("core.card.space-apps", "core.space.apps"),
@@ -497,7 +484,6 @@ impl RenderOnce for CardHead {
                     CARD_TOOLS,
                     self.presses.tools,
                 )
-                .filled()
                 .shown(tools_fit != ToolsFit::Bar),
             );
         Bound::new(binder, "core.card.header", row)
@@ -642,23 +628,10 @@ fn overlays_width(overlays: &[OverlayToggle], window: &Window) -> f64 {
         .sum::<f64>()
 }
 
-/// overlay_tip returns the tooltip of the toggle of the overlay with the label label: Close `<label>` and show the tab while shown is true and
-/// Show `<label>` otherwise. The ⋯ menu of a head that folds the toggles lists each under it
-/// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
-pub fn overlay_tip(label: &str, shown: bool) -> String {
-    match shown {
-        true => format!("{label} 닫고 탭 보기"),
-        false => format!("{label} 보기"),
-    }
-}
-
-/// OverlayToggle is the toggle of a tab overlay of the shown tab of a card head, the `.chrome__overlay` of the page workbench: the
-/// workbench button, the border of the theme width in edge, rail under the pointer, the fill bg and the radius r-xs, at the height
-/// `card-button`, with its label in fg at the small text size inside the padding `space-2` on each side. While its overlay is shown
-/// it is pressed and takes the fill rail mixed with bg at `chip-on-mix` and the border rail. It runs `core.tab.overlay` with its
-/// press, its label is its accessible name, its Tooltip names what a press shows, the overlay while it is hidden and the tab while
-/// it is shown, and it is a stop of the Tab key. A toggle that the head folds into ⋯ is recorded out of the layout with its press
-/// ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
+/// OverlayToggle is the toggle of a tab overlay of the shown tab of a card head: the part `controlsOverlayToggle` of
+/// docs/spec/components/controls.json ([ControlsOverlayToggle]), keyed by `<tab id>/<overlay>` and pressed while its overlay is
+/// shown. It runs `core.tab.overlay` with its press, and its title names what a press shows. A toggle that the head folds into ⋯
+/// is recorded out of the layout with its press ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)).
 #[derive(IntoElement)]
 pub struct OverlayToggle {
     binder: Rc<Binder>,
@@ -699,7 +672,7 @@ impl OverlayToggle {
     }
 
     /// width returns the width in points that the toggle lays out in window: its label at the small text size, the padding
-    /// `space-2` and the border on each side. The label takes the font of the text style of window, which the head reads where it
+    /// `u-4` and the border on each side. The label takes the font of the text style of window, which the head reads where it
     /// draws the toggle.
     fn width(&self, window: &Window) -> f64 {
         let size = self.look.text("text-small-at-base");
@@ -709,66 +682,37 @@ impl OverlayToggle {
             .layout_line(&self.label, size, &[run], None);
         // A text element lays out at the whole points above the width of its line.
         f64::from(f32::from(line.width.ceil()))
-            + 2. * points("space-2")
+            + 2. * points("u-4")
             + 2. * f64::from(f32::from(self.look.palette.bw))
     }
 }
 
 impl RenderOnce for OverlayToggle {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let bound = if self.in_head {
-            let d = declarations();
-            let p = self.look.palette;
-            let size = self.look.text("text-small-at-base");
-            let (fill, border) = if self.shown {
-                (mix(p.rail, d.share("chip-on-mix"), p.bg), p.rail)
-            } else {
-                (p.bg, p.edge)
-            };
-            let press = self.press.clone();
-            let tip = overlay_tip(&self.label, self.shown);
-            let button = ButtonBase::new(ElementId::Name(
-                format!("core.tab.overlay/{}", self.key).into(),
-            ))
-            .accessibility_label(self.label.clone())
-            .aria_toggled(if self.shown {
-                Toggled::True
-            } else {
-                Toggled::False
-            })
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_center()
-            .h(d.length("card-button"))
-            .px(d.length("space-2"))
-            .border(p.bw)
-            .border_color(border)
-            .hover(move |style| style.border_color(p.rail))
-            .rounded(radius_xs(&self.look))
-            .bg(fill)
-            .text_size(size)
-            .line_height(px(f32::from(size) * d.number("line-height-tight")))
-            .text_color(p.fg)
-            .whitespace_nowrap()
-            .tipped(tip, self.look)
-            .on_click(move |_, window, cx| press(window, cx))
-            .child(self.label.clone());
-            Bound::new(self.binder, "core.tab.overlay", button)
-        } else {
-            Bound::absent(self.binder, "core.tab.overlay")
-        };
-        bound
+        if self.in_head {
+            return ControlsOverlayToggle::new(
+                &self.binder,
+                "core.tab.overlay",
+                self.label,
+                self.key,
+                self.shown,
+                self.look.unframed(),
+            )
+            .on_press(self.press)
+            .into_any_element();
+        }
+        Bound::absent(self.binder, "core.tab.overlay")
             .role("button")
             .text(self.label)
             .disabled(false)
             .command("core.tab.overlay")
             .on_press(self.press)
+            .into_any_element()
     }
 }
 
 /// tool_row draws the row of the tools of a card head, the `.chrome__acts` of the page workbench: the tools `card-acts-gap` apart
-/// inside the padding `card-acts-pad` and the border of the theme width in edge, with the radius r-xs.
+/// inside the padding `card-acts-pad` and the border of the theme width in edge, with the radius r-2.
 fn tool_row(look: &Look, tools: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
     let d = declarations();
     div()
@@ -803,7 +747,7 @@ fn pair_frame(look: &Look, tools: [HeadButton; 2]) -> impl IntoElement {
 }
 
 /// card_status_row draws the status line of a content card of height, named `core.card.status` with the role `status`: a row with
-/// the side padding `space-2` and the line of the theme border width in line above it, which holds the state and the text of its
+/// the side padding `u-4` and the line of the theme border width in line above it, which holds the state and the text of its
 /// active tab.
 pub fn card_status_row(
     binder: &Rc<Binder>,
@@ -822,7 +766,7 @@ pub fn card_status_row(
             .flex()
             .flex_row()
             .items_center()
-            .px(declarations().length("space-2"))
+            .px(declarations().length("u-4"))
             .overflow_hidden()
             .border_t(look.palette.bw)
             .border_color(line)
@@ -860,7 +804,7 @@ pub fn card_status(
             .flex()
             .flex_row()
             .items_center()
-            .gap(declarations().length("space-2"))
+            .gap(declarations().length("u-4"))
             .child(status_note(look, "표면 오류", color))
             .child(
                 WorkbenchButton::new(binder, "core.tab.reload", "다시 불러오기", *look)
@@ -873,7 +817,7 @@ pub fn card_status(
         .flex_row()
         .items_center()
         .min_w_0()
-        .gap(declarations().length("space-2"))
+        .gap(declarations().length("u-4"))
         .children(failure)
         .child(status_note(look, status, color))
 }
@@ -1239,7 +1183,6 @@ impl RenderOnce for GroupHead {
             look,
             self.presses.tools,
         )
-        .filled()
         .shown(tools_fit != ToolsFit::Bar);
         let choices = self.choices.map(|offered| {
             let choices = offered
@@ -1554,7 +1497,7 @@ const TAB_CLOSE_TIP: &str = "닫기";
 /// CardTab is a tab of a card head, the `.tab` of the design: the whole tab is the button `core.card.tab`, which shows the tab, with
 /// its name in the card tab text size inside the padding `tab-pad-y` and `tab-pad-x`, cut at `tab-max-w`, and the close control
 /// `core.card.tab-close` after the name. The tab shows its whole name as its Tooltip, also where `tab-max-w` cuts it, and the close
-/// control shows Close. The tab in front takes fg mixed at `chip-sel-mix` as its fill and fg as its text; a tab behind
+/// control shows Close. The tab in front takes fg at the alpha step `alpha-2` as its fill and fg as its text; a tab behind
 /// has fg3, and fg while the pointer stands on it. The close mark stands at the opacity `tab-x-opacity`, and the pointer over it fills
 /// it with no mixed at `tab-x-hover-mix` ([card tabs](../../../docs/spec/example-model.md#card-tabs)). The head of its card decides
 /// whether the tab is shown, and the active tab of a head that shows one tab shrinks to the room of the head, cutting its name; a tab
@@ -1741,7 +1684,7 @@ impl RenderOnce for CardTab {
             .px(d.length("tab-pad-x"))
             .rounded(radius)
             .when(self.on, |tab| {
-                tab.bg(mix(p.fg, d.share("chip-sel-mix"), transparent()))
+                tab.bg(mix(p.fg, d.number("alpha-2"), transparent()))
             })
             .on_hover(on_hover)
             .tipped(self.title.clone(), self.look)
@@ -1791,6 +1734,32 @@ impl RenderOnce for CardTab {
         }
     }
 }
+
+// generated:begin cardHeadDot by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardHeadDot is the accent dot at the start of a card head.
+#[derive(IntoElement)]
+pub struct CardHeadDot {
+    look: FrameLook,
+}
+
+impl CardHeadDot {
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for CardHeadDot {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let fill = self.look.palette.rail;
+        let diameter = self.look.step("u-3");
+        div().flex_none().size(diameter).rounded_full().bg(fill)
+    }
+}
+
+// generated:end cardHeadDot
 
 // ---- the sidebars of a card ([example model](../../../docs/spec/example-model.md#example-model)) ------------------------------
 //
@@ -1899,7 +1868,7 @@ impl SideColumn {
                 .flex_row()
                 .items_center()
                 .gap(d.length("sidebar-status-gap"))
-                .px(d.length("space-2"))
+                .px(d.length("u-4"))
                 .overflow_hidden()
                 .border_t(p.bw)
                 .border_color(p.edge)

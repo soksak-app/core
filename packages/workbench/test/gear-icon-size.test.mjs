@@ -9,7 +9,7 @@ import { installExposure } from "../exposure.js";
 import { beginSettings } from "../settings.js";
 import { errorToasts } from "../shown-errors.js";
 import { notificationStore } from "../tab-reports.js";
-import { icon } from "../icons.js";
+import { designIcon, icon, iconStroke } from "../icons.js";
 import { createSettingsChip } from "../settings-chip.js";
 
 installExposure(JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")));
@@ -33,7 +33,7 @@ function drawn(win, gear) {
   return { width: style.width, height: style.height, stroke: style.strokeWidth };
 }
 
-const titleBar = { width: "var(--act-icon)", height: "var(--act-icon)", stroke: "var(--act-stroke)" };
+const titleBar = { width: "var(--act-icon)", height: "var(--act-icon)", stroke: "var(--icon-stroke-act)" };
 
 test("the gear of the notice center is the settings icon at the size of the title bar gear", (t) => {
   const win = page(t);
@@ -52,5 +52,13 @@ test("the gear of the settings tab chip is the settings icon at the size of the 
   createSettingsChip(document.getElementById("chip"), document.getElementById("tab"), { mount: () => {}, front: () => false, open: () => true }).draw();
   const chip = document.querySelector('[data-expose="core.settings-tab.chip"]');
   assert.equal(chip.textContent.trim(), "설정", "the chip names the tab 설정 beside its gear");
-  assert.deepEqual(drawn(win, chip), titleBar);
+  // The chip of the spec draws the declared settings icon at the named stroke act of the title bar gear, as the buttons of an icon of the
+  // title bar draw theirs, and its rule gives it the size act-icon (chromeSettingsChipOpen of docs/spec/components/menu.json).
+  const svg = chip.querySelector("svg");
+  const declared = win.document.createElement("template");
+  declared.innerHTML = designIcon("settings", "act");
+  assert.equal(svg?.outerHTML, declared.content.firstElementChild.outerHTML, "the chip draws another icon than the settings icon at the stroke act");
+  const style = win.getComputedStyle(svg);
+  assert.deepEqual({ width: style.width, height: style.height, stroke: svg.getAttribute("stroke-width") },
+    { width: "var(--act-icon)", height: "var(--act-icon)", stroke: iconStroke("act") });
 });

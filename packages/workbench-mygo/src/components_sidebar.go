@@ -4,7 +4,6 @@
 package workbench
 
 import (
-	"fmt"
 	"slices"
 	"strconv"
 
@@ -377,24 +376,17 @@ func (s *Shell) drawGripDots(box ui.Element, side layout.Side) {
 	})
 }
 
-// foldIcons holds the parsed icon of a fold control by its path and stroke.
+// foldIcons holds the parsed icon of a fold control by its SVG document.
 var foldIcons = map[string]*ui.SVG{}
 
-// foldIcon is the glyph of the path d at the icon stroke of the chrome, as the other buttons of a card have it.
-func foldIcon(d string, stroke float32) *ui.SVG {
-	key := fmt.Sprintf("%s %g", d, stroke)
-	icon, ok := foldIcons[key]
+// foldIcon is the parsed icon of the SVG document document of a fold control, parsed once.
+func foldIcon(document string) *ui.SVG {
+	icon, ok := foldIcons[document]
 	if !ok {
-		icon = ui.MustParseSVG([]byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="%g" stroke-linecap="round" stroke-linejoin="round"><path d="%s"/></svg>`, stroke, d)))
-		foldIcons[key] = icon
+		icon = ui.MustParseSVG([]byte(document))
+		foldIcons[document] = icon
 	}
 	return icon
-}
-
-// strokeIcon is the stroke icon of the shapes of body.
-func strokeIcon(body string) *ui.SVG {
-	return ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#888" ` +
-		`stroke-width="2" stroke-linecap="round" stroke-linejoin="round">` + body + `</svg>`))
 }
 
 // SidebarMetrics are the chrome metrics of workbench.json that the frame reads, in points.
@@ -465,9 +457,13 @@ type SidebarMetrics struct {
 	// FoldButton and FoldIcon are the sizes of the fold control of a status line and of its icon.
 	FoldButton float32
 	FoldIcon   float32
-	// IconStroke is the stroke of its icon, FoldRadiusRatio the share of the theme radius in its corners, and FoldHoverMix the share
-	// of the text color in its background under the pointer.
-	IconStroke, FoldRadiusRatio, FoldHoverMix float32
+	// FoldHoverMix is the share of the text color in its background under the pointer.
+	FoldHoverMix float32
+	// FoldRadius returns the radius of its corners at the theme radius, the radius step r-2.
+	FoldRadius func(radius float32) float32
+	// HideIcon is the SVG document of the icon of the hide button of a head: the design × (the declared icon card-close) at the named
+	// stroke icon on every side, as the head of packages/workbench/components-card.js draws it.
+	HideIcon string
 }
 
 // tabStripHeight is the height of the row of the chips of a tabs set of the width: the rows that the chips fill when they wrap at the

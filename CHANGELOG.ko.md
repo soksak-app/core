@@ -10,11 +10,37 @@
 - F2085: 소유 group의 머리줄은 choice 옆에 머리 버튼이 들어가지 않으면 머리 버튼을 도구 메뉴로 접으며, page, mygo, gpuikit에서 같은 너비에서 접는다.
 - F2076: group의 소유자 tab은 `core.group.choices`로 멤버 배치 방법을 group 머리줄에 내놓고, page, mygo, gpuikit는 그것을 이름 뒤의 Segmented로 그리며, 누르면 `core.group.choice`가 실행되어 아무것도 저장하지 않고 구독한 소유자 view에 `group-choice`를 보낸다.
 - F1798-1-5: gpuikit workbench는 page와 mygo처럼 각 plugin 범주의 불러온 plugin인 `core.plugin-categories`를 보고한다.
-- F1798-1-5: gpuikit workbench는 page와 mygo처럼 `core.plugin.open-calls`, `core.plugin.losses`, `core.plugin.views`를 보고하고, 실행 중인 app에서 view의 응답이 이제 그 요청에 닿는다.
+- F1798-1-5: gpuikit workbench는 page와 mygo처럼 `core.plugin.open-calls`, `core.plugin.losses`, `core.plugin.views`를 보고하고, 실행 중인 app이 이제 view의 응답을 그 요청에 전달한다.
 - F1798-1-5: gpuikit workbench는 mygo처럼 element tree 위의 마지막 pointer sequence인 `core.pointer`를 보고한다.
 - F1798-1-5: gpuikit workbench는 page와 mygo처럼 card의 너비나 높이를 저장하는 `core.grid.size`를 실행한다.
 - F1798-1-5: gpuikit workbench는 page와 mygo처럼 이름 붙은 workbench 요소에 키보드 focus를 주는 `core.focus.set`을 실행하고, 키보드 focus를 받지 않는 요소는 거부한다.
 - F1798-1-5: gpuikit workbench는 page와 mygo처럼 창이 불러오지 않은 plugin의 탭에 그 이유의 줄과 plugin을 켜거나 설치하는 버튼이 있는 placeholder를 그린다.
+- F1987-6.24: title bar 앞의 로고를 page, mygo, gpuikit workbench가 component spec에서 button `chromeBrand`로 그려요. 크기와 색은 전과 같아요. page에서는 pointer로만 누르던 image 대신 keyboard focus를 받는 button이 되었고, 세 host 모두 tooltip `soksak`을 보이며 keyboard focus를 받으면 control의 focus ring을 그려요.
+- F1987-6.11: title bar 종 모서리 위 읽지 않은 개수를 page, mygo, gpuikit workbench가 component spec에서 그려요. 높이 14 point에 폭도 최소 그만큼이고(design `.tb-n`, page는 15, mygo와 gpuikit은 12였어요), 가운데의 caption 글은 `bg`예요(mygo와 gpuikit은 act 글 크기의 `card`였어요). 좌우 padding 10, 둥근 끝, `focus`로 채우고 경고나 오류를 안 읽었으면 `no`로 채우며, frame 글 크기를 따라요. chrome metric `notice-badge-min`은 14px이고 `notice-badge-radius`(7px)가 새로 생겼어요.
+- F1987-6.10: 알림 센터 progress 항목의 막대를 page, mygo, gpuikit workbench가 component spec에서 그려요. 높이 4 point에 끝이 둥글고, track은 `line2`, fill은 design 막대의 강조색 `rail`이에요. page는 native `progress` element 대신 이 막대를 그리고, mygo와 gpuikit은 `focus`로 칠하던 fill을 `rail`로 칠하며, 모두 값을 가진 progress bar로 보고해요. 양을 모르는 progress는 모든 workbench에서 빈 track을 보여요(page는 브라우저의 움직이는 막대, gpuikit은 막대 없음이었어요). gpuikit의 logs 폴더 저장 progress 막대도 같은 모양을 써요. chrome metric `notice-prog-h`, `notice-prog-radius`, `notice-prog-width`는 지웠어요.
+- F1987-6.9: gpuikit workbench에서 생성된 part가 다시 role, 이름, 상태를 접근성에 알려요. 손으로 쓴 part가 gpui-base의 button으로 알리던 것과 같아요: title bar의 스위치와 그 pressed 상태, 설정 버튼, status bar의 버튼과 group, controls의 link, settings menu에서 켜진 plugin의 점이에요.
+- F1987-6.9: page, mygo, gpuikit에서 아이콘을 그리는 곳마다 `workbench.json`의 `iconStrokes` 중 이름 붙은 굵기(`act`, `icon`, `activity`, `home`, `design`, `select`)를 고르고, 선언된 아이콘의 상자와 모양을 읽어요. chrome metric `act-stroke`, `icon-stroke`, `activity-stroke`, `home-icon-stroke`, `brand-logo-box`는 없어지고, page의 context 아이콘 일곱 개를 선언하며, 그려진 선 굵기는 그대로예요. view kit의 `DesignIcon`은 design 아이콘을 context 아이콘의 굵기 icon(1.3)이 아니라 설정처럼 굵기 `design`(1.6)으로 그려요.
+- F1987-6.8: 알림 항목의 안 읽은 점, 설정 menu에서 켜진 plugin의 점, 카드 머리와 look 미리보기의 강조 점을 page, mygo, gpuikit workbench가 component spec에서 단계 u-3, 6 point로 그린다. 안 읽은 점은 5에서 6 point로 커지고 모든 workbench에서 rail(오류는 no)로 그린다. 카드 머리 점은 7에서 6 point로 작아져서 content card의 최소 너비는 127 대신 126 point다. 설정 menu의 점은 각 workbench에서 role image, label 사용 중인 element `core.settings-tab.dot`이고, label은 tooltip이기도 하다.
+- F1987-4.7: page, mygo, gpuikit workbench의 tab, 도구 묶음, 그 안의 control은 radius의 절반 대신 radius에서 4 px를 뺀 값으로 둥글린다. radius 10에서 모서리는 5에서 6 px, 20에서 10에서 16, 6에서 3에서 2가 되고, radius 1에서 4까지는 모서리가 각진다.
+- F1987-4.7: page, mygo, gpuikit workbench의 title bar, picker, 닫힌 설정 안내, chip은 scale의 step을 읽는다. 일부 길이가 1에서 4 px 바뀌고, chip 채움이 7%, 12%, 22%에서 8%, 15%, 25%로 바뀌며, hover된 chip은 선택된 chip처럼 채워진다.
+- F2011-4: mygo와 gpuikit notice center는 panel 테두리와 filter 아래, 각 entry와 foot 위의 선을 그리고, 지우기, 모두 지우기, action button을 page의 글 button으로 그린다.
+- F2011-5: page와 mygo notice center의 스위치 조용히는 label 뒤의 component set 공용 Toggle이 되어, 켜졌는지 보인다.
+- F2011-3: gpuikit notice center의 filter는 page처럼 감싸는 box와 바탕 없이 muted 글로, 선택된 것은 fg와 굵기 600으로 그린다.
+- F2011-2: mygo notice center의 filter는 page처럼 바탕과 ring 없이 caption 크기 muted 글로, 선택된 것은 fg와 굵기 600으로 그리고, 그 줄은 notice-bar-pad로 여백을 둔다.
+- F2011-1: page, mygo, gpuikit workbench의 notice center 글 조각 아홉 개를 component spec `docs/spec/components.json`으로 쓰고, 그 글 look은 굵기, scale, wrap, mono, box, page tag를 얻는다.
+- F2009-5: mygo와 gpuikit workbench Segmented에서 선택된 칸은 page처럼 acc-soft로 채운다.
+- F2009-1: mygo 설정 탭에서 plugin이 load되지 않은 section의 chip은 page처럼 miss opacity로 서고, rule 테두리는 점선, 이름에는 취소선을 긋는다.
+- F2009-2: gpuikit workbench Segmented에서 선택되지 않은 칸의 글자는 page처럼 fg2로 그려진다.
+- F2009-3: mygo 설정 탭의 비활성 Segmented는 press를 받지 않고 각 칸을 input의 비활성 opacity로 흐리게 그린다.
+- F2008-2: gpuikit workbench의 notice center는 제목, label, entry 글, 시각, source chip, foot, 조용히 label을 page의 크기, 굵기, 색, font로 그린다.
+- F2008-1: mygo workbench의 notice center는 제목, label, entry 글, 시각, source chip, foot을 page의 크기, 굵기, 색, font로 그린다.
+- F1990: page, mygo, gpuikit workbench의 상태 줄 row `statusBar`와 늘어나는 빈 자리 `statusSpacer`는 component spec `docs/spec/components.json`에서 쓰인다.
+- F1982: sync 요청의 각 surface는 seat의 `layer`인 10, 20, 30을 싣고, host는 그것이 없는 surface를 거부한다. 창의 surface host는 layer 순서로 서고, 같은 layer의 host는 그 layer를 받은 순서로 선다. dialog host는 layer 30의 host이며, 어떤 host도 surface의 id로 dialog host를 알아보지 않는다.
+- F1980: `core.layer.place {tab, frame?}`은 `layer`를 선언한 plugin의 탭을 보이는 space의 떠 있는 틀 속 레이어로 바꾸고, 떠난 카드를 `home`으로 둔다. `core.layer.show`, `core.layer.hide`, `core.layer.off`는 레이어를 보이고, 숨기고, 끝내며, `core.layers`는 보이는 space의 레이어를 나열한다. 저장된 layout은 레이어의 탭을 home 카드에 둔다. `core.layout.move`는 레이어의 탭을 같은 surface로 카드에 돌려놓고, `core.layer.drag`는 레이어의 칩을 포인터 아래 카드에 놓는다.
+- F1995: `@soksak/plugin-api`는 레이어의 view 안에 머리줄을 그린다. grip, plugin 아이콘, 제목을 가진 탭 칩, 선언된 activity 배지, 이동 자리, `카드로 돌려놓기`, `닫기`, `끄기`, 그리고 레이어 크기를 바꾸는 가장자리 여덟 개이며, 각각 자기 core 명령을 실행한다.
+- F1995: 탭의 view는 plugin 아이콘인 start 값 `icon`으로 시작하고, 레이어 머리줄이 이를 그린다. host는 텍스트가 아닌 start 값 `icon`을 거부한다.
+- F1979: plugin은 `surface.presentations`에 `layer`를 선언할 수 있다. `@soksak/plugin-api`, Go `sok`, Rust `sok`의 reader는 `tab`, `modal`, `layer` 가운데 `tab`을 가진 값 1개에서 3개의 목록을 받고, 모르는 값을 `<value> is not tab, modal or layer`로 거부한다. `layer`를 선언하는 plugin은 `engines.soksak`을 `>=0.0.78`로 선언한다.
+- F1992: `projects.json`은 형식 5다. 형식 4 파일은 모든 프로젝트와 함께 형식 5로 읽히고 다음 쓰기가 형식 5를 저장하며, 이것이 저장 데이터 형식 규칙의 유일한 예외다. group card의 box data는 `owner`, `tools`, `choices`, `choice`를, tab은 `closable`, `home`, 그리고 home 카드에 있는 레이어 탭의 표시 `layer`를 가질 수 있다. Go와 Rust host, 세 workbench, e2e projects reader가 `groups.md#storage`와 `projects.md#owned-members`의 거부로 이를 읽고, 이름 바꾸기, leader 바꾸기, group 범위 apply가 이를 유지한다.
 - F1798-1-5: gpuikit workbench는 page와 mygo처럼 `core.card.get`에 content card나 group card의 상태를 탭의 summary status와 함께 답하고, 창 sidebar와 card가 아닌 id를 거부한다.
 - F2060: 모든 workbench는 탭을 id의 모양이 아니라 창이 가진 표면으로 가른다. id에 `/`가 있거나 `service/`, `overlay/`, `dialog/`로 시작하는 탭도 page, mygo, gpuikit에서 `surface` 없는 요청에 답하고, `core.surfaces`는 그것을 탭으로 보고하며, 그 view는 `tab.*`를 받는다. `surface` 없는 요청은 노출 spec대로 탭과 탭 오버레이 가운데서 고른다.
 - F1798-1-5: gpuikit workbench는 section이나 dialog의 view call `tab.params`를 page와 mygo처럼 `view call tab.params is served to a tab only`로 거부한다.
@@ -39,6 +65,9 @@
 - F1975: `core.layout.plan`과 `core.layout.apply`는 group card 식별자이거나 카드 자리에 새 group card를 만드는 `{name, card}`인 `group`을 받으며, 그때 그 group card의 member만 바꾸고 평면의 다른 share는 모두 유지한다. 결과는 그 group card를 `group`으로 밝힌다.
 
 ## 2026-12-08
+- F1989: gpuikit workbench의 상태 줄 항목 `StatusText`와 `StatusButton`은 component spec `docs/spec/components.json`에서 쓰이고, style chain은 전과 같다.
+- F1988: mygo workbench의 상태 줄 항목 `statusText`와 `statusButton`은 component spec `docs/spec/components.json`에서 쓰이고, builder chain은 전과 같다.
+- F1987: page의 상태 줄 항목 `statusText`와 `statusButton`은 component spec `docs/spec/components.json`에서 `scripts/generate-components.mjs`가 쓰고, `make check-generated-copies`는 component file의 생성 block이 spec과 다르면 실패한다.
 - F1998: host contract check는 `platform/unix/` 폴더나 Go build 제약 `unix`의 test를 darwin과 linux에서 세고 Windows에서는 세지 않으며, `platform/unix/`와 `platform/darwin/` 또는 `platform/linux/`에 함께 있는 경로를 실패시키고, platform file check는 `mod unix`에 `#[cfg(unix)]`를 요구한다.
 - F1972: `core.session.open`은 각 agent CLI가 선언하는 입력 `{steer, sendNow?}`를 받는다. `core.session.submit`은 paste 뒤에 steer 입력을 입력하는 `core.session.send`로 이름이 바뀌고, 새 `core.session.sendnow`는 sendNow 입력을 입력하므로, program은 자기 키로 줄을 즉시 받는다.
 - F1970: layout command가 다른 탭이 보이는 세션의 두 번째 탭을 layout이 바뀌기 전에 거절하므로, terminal 없는 탭이 남지 않는다.

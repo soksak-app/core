@@ -13,8 +13,8 @@ use soksak_workbench_gpuikit::{
     binder::Press,
     components::logo_shape,
     components_chrome::{
-        Act, BarAdd, Bell, Brand, ChromeBar, SettingsChip, TextAct, ToolSeparator, act_color,
-        chrome_height,
+        Bell, ChromeAct, ChromeBar, ChromeBarAdd, ChromeBrand, ChromeSwitch, SettingsChip,
+        ToolSeparator, act_color, chrome_height,
     },
     components_tabs::{BarTab, TabKind},
     declarations::declarations,
@@ -54,7 +54,7 @@ fn the_title_bar_holds_its_parts(app: &mut TestAppContext) {
         vec![
             ChromeBar::new(binder, "core.chrome.bar", (px(900.), px(70.)), look)
                 .brand(
-                    Brand::new(binder, "core.chrome.projects", "dark", look)
+                    ChromeBrand::new(binder, "core.chrome.projects", "soksak", "brand-logo", look)
                         .on_press(presses[0].clone()),
                 )
                 .tab(
@@ -69,7 +69,7 @@ fn the_title_bar_holds_its_parts(app: &mut TestAppContext) {
                     .on(true),
                 )
                 .tab(
-                    BarAdd::new(binder, "core.project-tab.add", TabKind::Project, look)
+                    ChromeBarAdd::new(binder, "core.project-tab.add", "+", "project", look)
                         .on_press(presses[5].clone()),
                 )
                 .chip(
@@ -87,11 +87,24 @@ fn the_title_bar_holds_its_parts(app: &mut TestAppContext) {
                     .on_close(presses[2].clone()),
                 )
                 .tool(
-                    Act::new(binder, "core.chrome.left", "panel-left", look)
-                        .on_press(presses[3].clone()),
+                    ChromeSwitch::new(
+                        binder,
+                        "core.chrome.left",
+                        "왼쪽 사이드바 보이기",
+                        "panel-left",
+                        true,
+                        look,
+                    )
+                    .on_press(presses[3].clone()),
                 )
                 .tool(ToolSeparator::new(look))
-                .tool(TextAct::new(binder, "core.chrome.settings", "설정", look))
+                .tool(ChromeAct::new(
+                    binder,
+                    "core.chrome.settings",
+                    "설정",
+                    "settings",
+                    look,
+                ))
                 .tool(
                     Bell::new(binder, "core.chrome.notices", (3, true), look)
                         .on_press(presses[4].clone()),
@@ -106,7 +119,7 @@ fn the_title_bar_holds_its_parts(app: &mut TestAppContext) {
     let brand = named(&binder, "core.chrome.projects")[0].bounds.unwrap();
     assert_eq!(
         brand.origin.x - bar.origin.x,
-        declarations().length("space-3") + px(70.),
+        declarations().length("u-6") + px(70.),
         "the brand stands after the controls of the window"
     );
     let high = look.text("brand-logo-at-base");
@@ -121,13 +134,19 @@ fn the_title_bar_holds_its_parts(app: &mut TestAppContext) {
     let bell = named(&binder, "core.chrome.notices")[0].bounds.unwrap();
     assert_eq!(
         bar.right() - bell.right(),
-        declarations().length("title-bar-pad-r"),
+        declarations().length("u-4"),
         "the bell is the last element of the bar"
     );
     let chip = named(&binder, "core.settings-tab.chip")[0].bounds.unwrap();
-    assert_eq!(chip.size.height, look.length("title-bar-chip-h"));
+    assert_eq!(
+        chip.size.height,
+        look.step("line-base") + look.step("u-1") * 2.
+    );
     let closing = named(&binder, "core.settings-tab.close")[0].bounds.unwrap();
-    assert_eq!(closing.size.width, look.length("title-bar-chip-x"));
+    assert_eq!(
+        closing.size.width,
+        look.step("size-control") + look.step("u-2") * 2.
+    );
     assert!(
         named(&binder, "core.chrome.settings")[0].press.is_none(),
         "an act without a press takes none"
@@ -137,7 +156,7 @@ fn the_title_bar_holds_its_parts(app: &mut TestAppContext) {
         ("core.chrome.projects", "", false),
         ("core.project-tab.add", "+", false),
         ("core.settings-tab.chip", "설정", false),
-        ("core.settings-tab.close", "", false),
+        ("core.settings-tab.close", "설정 탭 닫기", false),
         ("core.chrome.left", "", false),
         ("core.chrome.settings", "설정", true),
         ("core.chrome.notices", "3", false),
@@ -176,17 +195,29 @@ fn an_act_reports_its_label_and_the_on_state_of_a_switch(app: &mut TestAppContex
     let (_, _, cx) = draw(app, (0, 900.), move |binder, _| {
         vec![
             ChromeBar::new(binder, "core.chrome.bar", (px(900.), px(70.)), look)
-                .tool(
-                    Act::new(binder, "core.chrome.left", "panel-left", look)
-                        .title("왼쪽 사이드바 보이기")
-                        .on(true),
-                )
-                .tool(
-                    Act::new(binder, "core.chrome.right", "panel-right", look)
-                        .title("오른쪽 사이드바 보이기")
-                        .on(false),
-                )
-                .tool(Act::new(binder, "core.chrome.settings", "settings", look).title("설정"))
+                .tool(ChromeSwitch::new(
+                    binder,
+                    "core.chrome.left",
+                    "왼쪽 사이드바 보이기",
+                    "panel-left",
+                    true,
+                    look,
+                ))
+                .tool(ChromeSwitch::new(
+                    binder,
+                    "core.chrome.right",
+                    "오른쪽 사이드바 보이기",
+                    "panel-right",
+                    false,
+                    look,
+                ))
+                .tool(ChromeAct::new(
+                    binder,
+                    "core.chrome.settings",
+                    "설정",
+                    "settings",
+                    look,
+                ))
                 .tool(Bell::new(binder, "core.chrome.notices", (2, false), look).open(true))
                 .into_any_element(),
         ]

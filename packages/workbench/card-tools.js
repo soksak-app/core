@@ -1,7 +1,7 @@
 // Manages the display and the command bindings of the card header tools.
 import { bind } from "./commands.js";
 import { cardFramePairElement, cardToolbarElement, cardToolElement, setCardToolIcon } from "./components-bars.js";
-import { declaredIcons as icons } from "./icons.js";
+import { iconMarkup } from "./icons.js";
 import declaration from "./workbench.json" with { type: "json" };
 
 /** The names of the card tools and the reasons of their refusals, declared in workbench.json for both workbenches (docs/spec/example-model.md#card-tools). */
@@ -9,16 +9,15 @@ const names = declaration.cardTools;
 
 export const CARD_TOOL_MENUS = { add: "add", x: "split-x", y: "split-y", gx: "group-x", gy: "group-y" };
 const definitions = [
-  ["add", names.add, "core.card.add", icons["card-add"]],
-  ["x", names["split-x"], "core.card.split-x", icons["card-split-x"]],
-  ["y", names["split-y"], "core.card.split-y", icons["card-split-y"]],
-  ["gx", names["group-x"], "core.card.group-x", icons["card-split-x"]],
-  ["gy", names["group-y"], "core.card.group-y", icons["card-split-y"]],
-  ["leader", names.leader, "core.card.leader", icons["card-leader"]],
-  ["fullscreen", names.fullscreen, "core.card.fullscreen", icons["card-expand"]],
-  ["close", names.close, "core.card.close", icons["card-close"]],
+  ["add", names.add, "core.card.add", "card-add"],
+  ["x", names["split-x"], "core.card.split-x", "card-split-x"],
+  ["y", names["split-y"], "core.card.split-y", "card-split-y"],
+  ["gx", names["group-x"], "core.card.group-x", "card-split-x"],
+  ["gy", names["group-y"], "core.card.group-y", "card-split-y"],
+  ["leader", names.leader, "core.card.leader", "card-leader"],
+  ["fullscreen", names.fullscreen, "core.card.fullscreen", "card-expand"],
+  ["close", names.close, "core.card.close", "card-close"],
 ];
-const icon = (path) => `<svg viewBox="0 0 16 16" aria-hidden="true">${path}</svg>`;
 
 /**
  * What the body of a card shows (docs/spec/example-model.md#empty-card, docs/spec/cases/empty-card.json): null for a card that holds a tab,
@@ -33,8 +32,8 @@ export function emptyCardBody({ tabs, fullscreen }) {
 
 export function createCardTools(card) {
   const toolbar = cardToolbarElement(document);
-  for (const [action, title, expose, svg] of definitions) {
-    const button = cardToolElement(document, action, title, expose, icon(svg));
+  for (const [action, title, expose, iconName] of definitions) {
+    const button = cardToolElement(document, action, title, expose, iconMarkup(iconName));
     const menu = CARD_TOOL_MENUS[action];
     if (menu) bind(button, "core.card.menu", { card, menu });
     else if (action === "leader") bind(button, "core.group.leader", { card });
@@ -119,7 +118,7 @@ export function updateCardTools(toolbar, { canClose, canSplitX, canSplitY, canGr
     if (action === "fullscreen") {
       const pressed = String(fullscreen);
       if (button.getAttribute("aria-pressed") !== pressed) {
-        setCardToolIcon(button, icon(icons[fullscreen ? "card-restore" : "card-expand"]));
+        setCardToolIcon(button, iconMarkup(fullscreen ? "card-restore" : "card-expand"));
         button.setAttribute("aria-pressed", pressed);
       }
     }

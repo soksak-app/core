@@ -15,8 +15,10 @@ use crate::{
     declarations::declarations,
 };
 
-/// StatusBar is the status bar of a window: a row of the width width and the height height in bg2 whose top line has the width
-/// top_line, recorded as the element of its name with the role group. Its children are its items.
+// generated:begin statusBar by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+/// StatusBar is the status bar of a window: a row of its size in bg2 whose top line has the width top_line, recorded as the element of its
+/// name with the role group. Its children are its items.
 #[derive(IntoElement)]
 pub struct StatusBar {
     binder: Rc<Binder>,
@@ -28,7 +30,7 @@ pub struct StatusBar {
 }
 
 impl StatusBar {
-    /// new returns the status bar of the element name name with the size (width, height) and the top line top_line.
+    /// new returns the status bar of a window of the element name name.
     pub fn new(
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
@@ -41,13 +43,13 @@ impl StatusBar {
             name: name.into(),
             size,
             top_line,
-            look,
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
 
-    /// part adds part, an item of the bar, as its next child: a page composes the bar through it, because a page names no trait that
-    /// adds a child to an element.
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
         self
@@ -64,7 +66,8 @@ impl RenderOnce for StatusBar {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
         let p = self.look.palette;
-        let bar = div()
+        let id = ElementId::Name(self.name.clone());
+        let row = crate::components::accessible(div().id(id), "group", self.name.clone())
             .flex()
             .items_center()
             .flex_none()
@@ -76,16 +79,15 @@ impl RenderOnce for StatusBar {
             .border_t(self.top_line)
             .border_color(p.line)
             .children(self.children);
-        Bound::new(self.binder, self.name, bar).role("group")
+        Bound::new(self.binder, self.name, row).role("group")
     }
 }
 
-/// status_line returns the line of a status bar text: the line box of statusbar-text at the line height.
-fn status_line(look: &FrameLook) -> Pixels {
-    look.line(declarations().length("statusbar-text"))
-}
+// generated:end statusBar
 
-/// StatusText is one text item of a status bar in one line of the size statusbar-text and the color color. A named item is the
+// generated:begin statusText by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+/// StatusText is one text item of a status bar in one line of the size statusbar-text, showing text in the color color. A named item is the
 /// element of its name, whose text the commands read; an item without a name is no element.
 #[derive(IntoElement)]
 pub struct StatusText {
@@ -101,7 +103,7 @@ impl StatusText {
             named: None,
             text: text.into(),
             color,
-            look,
+            look: look.unframed(),
         }
     }
 
@@ -118,7 +120,7 @@ impl RenderOnce for StatusText {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("statusbar-text"))
-            .line_height(status_line(&self.look))
+            .line_height(self.look.line(declarations().length("statusbar-text")))
             .text_color(self.color)
             .child(self.text.clone());
         match self.named {
@@ -130,8 +132,12 @@ impl RenderOnce for StatusText {
     }
 }
 
-/// StatusButton is a button item of a status bar: its label in the color color, which the hover draws in fg and underlines, as the
-/// button of the bar of the design does. It is the element of its name with the role button.
+// generated:end statusText
+
+// generated:begin statusButton by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+/// StatusButton is a button item of a status bar: its label in one line of the size statusbar-text, showing label in the color color, which
+/// the hover draws in fg and underlines. It is the element of its name with the role button.
 #[derive(IntoElement)]
 pub struct StatusButton {
     binder: Rc<Binder>,
@@ -155,7 +161,7 @@ impl StatusButton {
             name: name.into(),
             label: label.into(),
             color,
-            look,
+            look: look.unframed(),
             press: None,
         }
     }
@@ -167,23 +173,27 @@ impl StatusButton {
 }
 
 impl RenderOnce for StatusButton {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
         let fg = self.look.palette.fg;
-        let button = div()
-            .id(ElementId::Name(
-                format!("{}/{}", self.name, self.label).into(),
-            ))
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("statusbar-text"))
-            .line_height(status_line(&self.look))
+            .line_height(self.look.line(declarations().length("statusbar-text")))
             .text_color(self.color)
             .hover(move |style| style.text_color(fg).underline())
+            .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
                 button.on_click(move |_, window, cx| press(window, cx))
             })
             .child(self.label.clone());
         let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
             .role("button")
             .text(self.label)
             .disabled(self.press.is_none());
@@ -194,6 +204,10 @@ impl RenderOnce for StatusButton {
     }
 }
 
+// generated:end statusButton
+
+// generated:begin statusSpacer by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
 /// StatusSpacer is the flexible space that moves the items after it to the end of a status bar.
 #[derive(IntoElement)]
 pub struct StatusSpacer;
@@ -203,3 +217,37 @@ impl RenderOnce for StatusSpacer {
         div().flex_1()
     }
 }
+
+// generated:end statusSpacer
+
+// generated:begin statusDot by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+/// StatusDot is the round run-state dot of a member or a work item, in the tone of state.
+#[derive(IntoElement)]
+pub struct StatusDot {
+    state: SharedString,
+    look: FrameLook,
+}
+
+impl StatusDot {
+    pub fn new(state: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            state: state.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for StatusDot {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let fill = match self.state.as_ref() {
+            "work" => self.look.palette.rail,
+            "wait" => self.look.palette.warn,
+            _ => self.look.palette.edge,
+        };
+        let diameter = self.look.step("u-3");
+        div().flex_none().size(diameter).rounded_full().bg(fill)
+    }
+}
+
+// generated:end statusDot

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import {
@@ -785,4 +786,30 @@ test("the snapshot lists only the drawn elements of an element entry with their 
   ]);
   for (const item of group.element[0].items) assert.equal("visible" in item, false, `the item ${item.index} carries visible`);
   window.close();
+});
+
+// An item carries the level of a heading, whether a radio is checked and whether a button holds its list open, as the element states
+// them, and leaves out each state that the element does not state, by the shared cases of docs/spec/cases/snapshot-item-states.json,
+// which mygo and gpuikit read too (docs/spec/exposure.md#window-snapshot).
+test("the snapshot carries the level, the checked state and the expanded state of an item by the shared cases", async () => {
+  const { cases } = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/snapshot-item-states.json", import.meta.url), "utf8"));
+  for (const { name, element, item } of cases) {
+    const declared = declarationMap({ element: [{ name: "probe.state", description: "States.", many: true }] });
+    const { window } = new JSDOM("<div></div>");
+    const doc = window.document;
+    const el = doc.createElement(element.role === "heading" ? `h${element.level}` : element.role === "paragraph" ? "p" : "button");
+    if (element.role === "radio") el.setAttribute("role", "radio");
+    if (element.checked !== undefined) el.setAttribute("aria-checked", String(element.checked));
+    if (element.expanded !== undefined) el.setAttribute("aria-expanded", String(element.expanded));
+    el.textContent = name;
+    doc.body.firstChild.append(el);
+    el.getBoundingClientRect = () => ({ left: 1, top: 2, width: 3, height: 4, right: 4, bottom: 6 });
+    const entries = exposureEntries(declared, {});
+    entries.element("probe.state", () => [el]);
+    const [got] = (await entries.snapshot()).element[0].items;
+    assert.equal(got.role, element.role, name);
+    const states = Object.fromEntries(["level", "checked", "expanded"].filter((key) => Object.hasOwn(got, key)).map((key) => [key, got[key]]));
+    assert.deepEqual(states, item, name);
+    window.close();
+  }
 });

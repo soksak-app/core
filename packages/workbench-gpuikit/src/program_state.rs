@@ -258,7 +258,8 @@ impl Model {
         });
     }
 
-    /// held_tabs returns the stored tabs of every space of the projects of the window.
+    /// held_tabs returns the stored tabs of every space of the projects of the window, the tab of a layer among them in its home card
+    /// ([layers](crate::layers)).
     pub(crate) fn held_tabs(&self) -> Vec<Value> {
         self.open
             .iter()

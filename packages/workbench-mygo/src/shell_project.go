@@ -26,6 +26,8 @@ type storedLayout struct {
 	FocusedID      json.RawMessage `json:"focusedId"`
 	WindowSidebars json.RawMessage `json:"windowSidebars"`
 	Sidebars       json.RawMessage `json:"sidebars"`
+	// Layers are the tabs of the layers of the space without a home, stored only while it holds one (docs/spec/projects.md#owned-members).
+	Layers []layout.Tab `json:"layers"`
 }
 
 // newLayout returns the layout of a new space, from the grid of the environment declaration: its tree, each card node with the tabs that
@@ -572,15 +574,10 @@ func (s *Shell) showThen(id string, done func(err error)) {
 	s.options.Invalidate()
 }
 
-// checkStoredSpace checks the stored layout of a space and its layers, an owned member of format 5 (docs/spec/projects.md#owned-members).
+// checkStoredSpace checks the stored layout of a space, whose tabs carry the mark of a layer, an owned member of format 5
+// (docs/spec/projects.md#owned-members).
 func checkStoredSpace(space *layout.Space, units []layout.PluginUnit) error {
-	if err := layout.CheckStoredLayout(space.Layout, units); err != nil {
-		return err
-	}
-	if space.Layers == nil {
-		return nil
-	}
-	return layout.CheckStoredLayers(space.Layers, space.Layout, units)
+	return layout.CheckStoredLayout(space.Layout, units)
 }
 
 // loadSpace makes the plane of the active space of project.
@@ -596,6 +593,12 @@ func (s *Shell) loadSpace(project *projectRecord) error {
 	}
 	var stored storedLayout
 	if err := json.Unmarshal(space.Layout, &stored); err != nil {
+		return fmt.Errorf("space %s: %w", space.ID, err)
+	}
+	// The layer tabs of the space stay in their home cards with their marks, and the layers without a home in the list of the space
+	// (docs/spec/plugins.md#layers).
+	var loose []layout.Tab
+	if stored.State, loose, err = s.layersOnAdopt(stored.State, stored.Layers, spaceKey(project.ID, space.ID)); err != nil {
 		return fmt.Errorf("space %s: %w", space.ID, err)
 	}
 	if space.ID != s.planeSpace {
@@ -632,6 +635,7 @@ func (s *Shell) loadSpace(project *projectRecord) error {
 		}
 	}
 	s.showPlane(plane)
+	s.looseLayers = loose
 	s.fullscreen = ""
 	// A new space stores no focus and focuses the card that workspace.focus of the environment names (docs/spec/plugins.md#environmentjson);
 	// a stored group card focuses the first card with a tab; a stored null keeps the focus clear (docs/spec/groups.md#focus), and so
@@ -757,6 +761,13 @@ func (s *Shell) keepPlane(project *projectRecord) error {
 	layout.KeepWindowSidebarWidths(s.plane, s.windowSidebars)
 	if kept["windowSidebars"], err = json.Marshal(s.windowSidebars); err != nil {
 		return err
+	}
+	// The layers without a home of the space are stored only while it holds one (docs/spec/projects.md#owned-members).
+	delete(kept, "layers")
+	if len(s.looseLayers) > 0 {
+		if kept["layers"], err = json.Marshal(s.looseLayers); err != nil {
+			return err
+		}
 	}
 	next, err := json.Marshal(kept)
 	if err != nil {
@@ -957,6 +968,8 @@ func (s *Shell) dropProject(id string) {
 		s.active, s.browsing, s.fullscreen = "", true, ""
 		s.savedLayout = ""
 		s.showPlane(nil)
+		// The layers without a home belonged to the space of the project that left.
+		s.looseLayers = nil
 		s.options.Library = ""
 		s.options.Located("", "")
 		// The project home shows the common settings until another project shows (beginSettings).
@@ -1071,7 +1084,10 @@ func (s *Shell) closeSpace(id string) error {
 	if err != nil {
 		return fmt.Errorf("space %s: %w", id, err)
 	}
-	eachTab(cards, func(tab layout.Tab, _ bool) { dropped = append(dropped, tab.ID) })
+	drop := func(tab layout.Tab, _ bool) { dropped = append(dropped, tab.ID) }
+	eachTab(cards, drop)
+	// The close of a space closes its layers without a home with its other tabs (docs/spec/plugins.md#layers).
+	eachLooseTab(stored.Layers, drop)
 	for surface, held := range s.surfaces.held {
 		if held.section != nil && strings.HasPrefix(surface, id+"/") {
 			dropped = append(dropped, surface)
@@ -1286,16 +1302,21 @@ func (s *Shell) closeCard(id string) error {
 	if err := s.layoutChangeable(id); err != nil {
 		return err
 	}
+	// The tabs that the cards draw close with them, and their layers stay without a home (docs/spec/plugins.md#layers).
 	var dropped []string
-	for _, card := range s.planes.ContentInside(id) {
+	inside := s.planes.ContentInside(id)
+	for _, card := range inside {
 		if data, err := s.cardData(card); err == nil && data != nil {
-			for _, tab := range data.TabList() {
+			for _, tab := range data.DrawnTabs() {
 				dropped = append(dropped, tab.ID)
 			}
 		}
 	}
+	loose := s.looseLayers
+	s.keepLayersOf(inside)
 	ended, err := s.planes.Close(id)
 	if err != nil {
+		s.looseLayers = loose
 		return err
 	}
 	delete(s.operated, id)
@@ -1348,19 +1369,28 @@ func (s *Shell) addTab(id, plugin string, params json.RawMessage) (string, error
 // layout and the matching of core.layout.open and of the tab actions read them; null removes them, and equal params change nothing. The
 // tab keeps its identifier, its view and the session that it shows (docs/spec/plugins.md#pluginjson).
 func (s *Shell) replaceTabParams(id string, params json.RawMessage) error {
+	// The tab of a layer without a home is a tab of the space too, which the list of the space holds (docs/spec/plugins.md#layers).
+	var data *layout.CardData
+	var tab *layout.Tab
 	card := s.cardOfTab(id)
-	if card == "" {
-		return fmt.Errorf("tab %s is not in the layout of window %s", id, s.options.Name)
+	loose := slices.Clone(s.looseLayers)
+	if index := s.looseIndex(id); index >= 0 {
+		loose[index].Rest = maps.Clone(loose[index].Rest)
+		tab = &loose[index]
+	} else {
+		if card == "" {
+			return fmt.Errorf("tab %s is not in the layout of window %s", id, s.options.Name)
+		}
+		var err error
+		if data, err = s.cardData(card); err != nil {
+			return err
+		}
+		index := slices.IndexFunc(data.Tabs, func(tab layout.Tab) bool { return tab.ID == id })
+		if index < 0 {
+			return fmt.Errorf("tab %s is not in the layout of window %s", id, s.options.Name)
+		}
+		tab = &data.Tabs[index]
 	}
-	data, err := s.cardData(card)
-	if err != nil {
-		return err
-	}
-	index := slices.IndexFunc(data.Tabs, func(tab layout.Tab) bool { return tab.ID == id })
-	if index < 0 {
-		return fmt.Errorf("tab %s is not in the layout of window %s", id, s.options.Name)
-	}
-	tab := &data.Tabs[index]
 	known, err := s.knownPlugin(tab.Plugin)
 	if err != nil {
 		return err
@@ -1388,7 +1418,9 @@ func (s *Shell) replaceTabParams(id string, params json.RawMessage) error {
 		}
 		tab.Rest["params"] = checked
 	}
-	if err := s.storeCard(card, data); err != nil {
+	if data == nil {
+		s.looseLayers = loose
+	} else if err := s.storeCard(card, data); err != nil {
 		return err
 	}
 	s.settle()
@@ -1433,6 +1465,15 @@ func checkTabParams(plugin *LoadedPlugin, params json.RawMessage) (json.RawMessa
 
 // selectTab shows the tab id in its card.
 func (s *Shell) selectTab(id string) error {
+	// The select of the tab of a layer returns it to its home card at its place, and a layer without a home is shown and raised
+	// (docs/spec/plugins.md#layers).
+	if entry := s.layerOf(id); entry != nil && entry.home == "" {
+		return s.showLooseLayer(entry)
+	}
+	if entry := s.layerOf(id); entry != nil {
+		_, err := s.moveLayerTab(entry, layoutMoveParam{Tab: id, Card: entry.home})
+		return err
+	}
 	card := s.cardOfTab(id)
 	if card == "" {
 		return fmt.Errorf("no tab %s", id)

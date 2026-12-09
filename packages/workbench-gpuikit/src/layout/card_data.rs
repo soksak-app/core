@@ -45,17 +45,36 @@ pub fn remove_tab(data: &mut Value, id: &str) {
     }
 }
 
-/// Selects the first tab when the active id names no tab, and no tab when the card has none.
+/// Whether the tab is the tab of a layer, which its card holds at its place but neither selects nor draws
+/// ([layers](../../../../docs/spec/plugins.md#layers)).
+pub fn is_layer_tab(tab: &Value) -> bool {
+    tab.get("layer").is_some()
+}
+
+/// The tabs that the card draws: its tabs without the tabs of its layers, in their order.
+pub fn drawn_tabs(data: &Value) -> Vec<Value> {
+    tabs(data)
+        .iter()
+        .filter(|tab| !is_layer_tab(tab))
+        .cloned()
+        .collect()
+}
+
+/// Selects the first tab that the card draws when the active id names no drawn tab, and no tab when the card draws none.
 pub fn settle_active_tab(data: &mut Value) {
     let Some(Value::Array(tabs)) = data.get("tabs") else {
         return;
     };
     let active = data.get("activeId").and_then(Value::as_str);
-    if active.is_some_and(|active| tabs.iter().any(|tab| tab_id(tab) == Some(active))) {
+    if active.is_some_and(|active| {
+        tabs.iter()
+            .any(|tab| tab_id(tab) == Some(active) && !is_layer_tab(tab))
+    }) {
         return;
     }
     let first = tabs
-        .first()
+        .iter()
+        .find(|tab| !is_layer_tab(tab))
         .and_then(tab_id)
         .map(|id| Value::String(id.to_string()))
         // default: a card without tabs stores the active id null.

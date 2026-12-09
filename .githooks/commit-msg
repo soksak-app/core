@@ -13,4 +13,6 @@ if [ -L "$root/node_modules" ]; then
   echo "$root/node_modules is a symbolic link to $(readlink "$root/node_modules"); this checkout needs its own install: run pnpm install" >&2
   exit 1
 fi
+# A message takes the word rules of the documents, by the same check of this repository in every worktree (#F1987).
+(cd "$root" && node scripts/check-message-words.mjs "$1") || exit 1
 exec pnpm --dir "$root" exec sok-check commits "$1"

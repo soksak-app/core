@@ -83,6 +83,11 @@ type installedUnit struct {
 	Service *serviceDeclaration
 	// Modal tells that surface.presentations holds modal (docs/spec/plugins.md#presentations).
 	Modal bool
+	// Layer tells that surface.presentations holds layer (docs/spec/plugins.md#layers).
+	Layer bool
+	// Icon is the icon of plugin.json, which the view of a tab of the plugin receives as its start value icon, and empty for a plugin
+	// without one (docs/spec/native-surfaces.md#view-surfaces).
+	Icon string
 }
 
 // serviceDeclaration is the declaration service of plugin.json: the page of the view without presentation.
@@ -133,6 +138,7 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 				Data         map[string]dataDeclaration   `json:"data"`
 				Dialogs      map[string]dialogDeclaration `json:"dialogs"`
 				Service      *serviceDeclaration          `json:"service"`
+				Icon         string                       `json:"icon"`
 			} `json:"manifest"`
 		} `json:"plugins"`
 	}
@@ -158,6 +164,7 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 		unit.Programs = plugin.Manifest.Programs
 		unit.Accounts = plugin.Manifest.Accounts
 		unit.Service = plugin.Manifest.Service
+		unit.Icon = plugin.Manifest.Icon
 		for name, dialog := range plugin.Manifest.Dialogs {
 			if unit.Dialogs == nil {
 				unit.Dialogs = map[string]dialogDeclaration{}
@@ -221,6 +228,7 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 		unit.Drop = plugin.Manifest.Surface.Drop
 		unit.Program = plugin.Manifest.Surface.Program
 		unit.Modal = slices.Contains(plugin.Manifest.Surface.Presentations, "modal")
+		unit.Layer = slices.Contains(plugin.Manifest.Surface.Presentations, "layer")
 	}
 	return units, nil
 }
@@ -249,6 +257,16 @@ type heldSurface struct {
 	// view.
 	declared bool
 	hosted   bool
+}
+
+// startIcon returns the start value icon of the view of the surface: the icon of the plugin unit for the view of a tab, and nil for a
+// section, a dialog, a modal included, a service, a tab overlay and a tab of a plugin without an icon, because only a tab becomes a layer,
+// whose head draws the icon (docs/spec/native-surfaces.md#view-surfaces).
+func (held *heldSurface) startIcon(unit *installedUnit) any {
+	if held.section != nil || held.dialog != nil || held.service || held.overlay != nil || unit.Icon == "" {
+		return nil
+	}
+	return unit.Icon
 }
 
 // sectionStart is the start value section of a section surface. A section of a window sidebar has no card.
@@ -559,6 +577,9 @@ func (s *Shell) pressSurface(surface string) {
 	if s.plane == nil {
 		return
 	}
+	// A press on a shown layer below another shown layer raises it first, also a press on the overlay that holds the seat of the layer
+	// (docs/spec/native-surfaces.md#surface-host-container).
+	s.raiseLayer(s.tabOfSurface(surface))
 	var sectionCard string
 	if held := s.surfaces.held[surface]; held != nil && held.section != nil {
 		sectionCard = held.section.Sidebar
@@ -680,6 +701,20 @@ func (s *Shell) surfaceLines() []surfaceLine {
 	return lines
 }
 
+// seatLayer is the layer of the seat of a held surface, which orders its surface host among the hosts of the window
+// (docs/spec/native-surfaces.md#surface-host-container): 30 for a dialog, 20 for the tab of a layer, whose record carries the mark of the
+// layer, and for the overlay of such a tab, which takes the seat of the layer, and 10 for the surface of a card, a sidebar, another overlay
+// or a service.
+func (s *Shell) seatLayer(held *heldSurface) int {
+	if held.dialog != nil {
+		return 30
+	}
+	if held.tab.IsLayer() || s.layerOf(s.tabOfSurface(held.tab.ID)) != nil {
+		return 20
+	}
+	return 10
+}
+
 // surfaceRequest returns the request of syncSurfaces for the surfaces that the host holds: a seated surface stands in its box
 // and the others stay hidden.
 func (s *Shell) surfaceRequest() (map[string]any, error) {
@@ -700,11 +735,12 @@ func (s *Shell) surfaceRequest() (map[string]any, error) {
 			tables[unit.ID] = index
 			table = append(table, marks)
 		}
-		entry := map[string]any{"id": id, "visible": visible, "dim": visible && s.surfaceDimmed(id), "plugin": unit.ID,
+		entry := map[string]any{"id": id, "layer": s.seatLayer(held), "raise": s.layerRaise(s.tabOfSurface(id)), "visible": visible, "dim": visible && s.surfaceDimmed(id), "plugin": unit.ID,
 			"composition": held.composition, "x": held.box.X, "y": held.box.Y, "w": held.box.W, "h": held.box.H,
 			"start": map[string]any{"params": tabMember(held.tab, "params", "null"), "origin": tabMember(held.tab, "origin", `{"directory":null}`),
 				"project": held.project, "declarations": index, "diagnostics": rawOrNull(unit.Diagnostics), "section": held.section,
 				"dialog": held.dialog,
+				"icon":   held.startIcon(unit),
 				// The setting viewProcess at the creation of the view decides whether it shares the process of its plugin
 				// (docs/spec/plugin-processes.md#view-processes).
 				"process": s.settings.Value("viewProcess")}}
@@ -728,6 +764,10 @@ func (s *Shell) surfaceRequest() (map[string]any, error) {
 
 // surfaceDimmed tells whether the setting dims the surface: a card has one surface shown, and the card without focus dims it.
 func (s *Shell) surfaceDimmed(id string) bool {
+	// A layer stands in no card, so no card focus dims it (docs/spec/plugins.md#layers).
+	if s.layerOf(id) != nil {
+		return false
+	}
 	return s.settings.Value("dim") == true && s.cardOfTab(s.tabOfSurface(id)) != s.focused
 }
 
@@ -827,6 +867,7 @@ func (s *Shell) placeSurfaces() {
 		return
 	}
 	// The preparation of these lines takes the opened layout over, and the host cancels it when the preparation fails.
+	handed := s.surfaces.opened
 	s.surfaces.opened = 0
 	s.surfaces.placed, s.surfaces.titlebar = lines, s.surfaces.row
 	s.surfaces.running = true
@@ -852,6 +893,54 @@ func (s *Shell) placeSurfaces() {
 	}
 	settled := request["settled"]
 	requested := slices.Clone(s.surfaces.order)
+	prepare := func() { s.prepareSurfaces(request, settled, requested, record) }
+	// A placement with a view waits for the answer of the latest setTheme. After a refused theme it sends that theme again, and a
+	// refusal of the theme that it waits for refuses it with the name of the call; a placement without a view goes on
+	// (docs/spec/native-surfaces.md#view-surfaces).
+	if !s.placesView() || (s.theme.pending == 0 && s.theme.refused == nil) {
+		prepare()
+		return
+	}
+	if s.theme.pending == 0 {
+		s.sendTheme(s.theme.values)
+	}
+	s.calls.AfterOrder(surfaceOrder, func() {
+		if s.theme.refused == nil {
+			prepare()
+			return
+		}
+		if handed != 0 {
+			s.calls.CallInOrder(surfaceOrder, "cancelSurfaces", map[string]any{"ticket": handed}, func(_ any, err error) {
+				if err != nil {
+					s.fail(fmt.Errorf("cancelling the layout of the frame: %w", err))
+				}
+			})
+		}
+		s.placed(fmt.Errorf("setTheme: %w", s.theme.refused))
+		s.placeOpened()
+	})
+}
+
+// placesView tells whether the surfaces of the placement hold a view.
+func (s *Shell) placesView() bool {
+	for _, id := range s.surfaces.order {
+		held := s.surfaces.held[id]
+		if held == nil {
+			continue
+		}
+		var composition struct {
+			Kind string `json:"kind"`
+		}
+		if json.Unmarshal(held.composition, &composition) == nil && composition.Kind == "view" {
+			return true
+		}
+	}
+	return false
+}
+
+// prepareSurfaces sends the preparation of a placement, request, and then its presentation with settled; requested are the surfaces of
+// the request and record the record of the placement.
+func (s *Shell) prepareSurfaces(request map[string]any, settled any, requested []string, record *VerifyRecord) {
 	s.calls.CallInOrder(surfaceOrder, "syncSurfaces", request, func(value any, err error) {
 		if err != nil {
 			s.placed(err)

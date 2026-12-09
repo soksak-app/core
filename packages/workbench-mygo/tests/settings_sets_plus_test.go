@@ -23,7 +23,7 @@ func TestTheNewSetButtonDrawsThePlusIconBeforeItsLabel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	padding := float32(declared.ChromeNumber("space-3", "px"))
+	padding := float32(declared.ChromeNumber("u-6", "px"))
 	icon := float32(declared.ChromeNumber("set-menu-icon", "px"))
 	gap := float32(declared.ChromeNumber("set-btn-gap", "px"))
 	want := padding + icon + gap
