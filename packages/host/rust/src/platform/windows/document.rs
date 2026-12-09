@@ -481,6 +481,10 @@ unsafe extern "system" fn document_procedure(
             {
                 log_error("document region", failure);
             }
+            #[cfg(feature = "diagnostics")]
+            if let Err(failure) = marker::raise(window) {
+                log_error("document region", failure);
+            }
         }
         WM_NCDESTROY => {
             let region = REGIONS.with(|regions| regions.borrow_mut().remove(&(window.0 as Handle)));
@@ -1072,10 +1076,16 @@ mod channel;
 
 #[path = "document_scheme.rs"]
 mod scheme;
+
+#[cfg(feature = "diagnostics")]
+#[path = "document_marker.rs"]
+mod marker;
 pub use channel::{
     ack_document_stream, box_document, post_document, query_document, set_document_event,
     set_document_message, set_document_stream, set_document_stream_on,
 };
+#[cfg(feature = "diagnostics")]
+pub use marker::document_viewport_marker;
 
 #[cfg(test)]
 #[path = "document_test.rs"]

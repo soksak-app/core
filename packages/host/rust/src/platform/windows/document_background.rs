@@ -289,6 +289,9 @@ fn fit_blur(document: HWND, blur: HWND) -> Result<(), String> {
     // default: InvalidateRect of a window of this thread with no rectangle fails only for a destroyed window, which SetWindowPos
     // above refused.
     let _invalidated = unsafe { InvalidateRect(Some(blur), None, false) };
+    // The marker of a diagnostic build stays above the still.
+    #[cfg(feature = "diagnostics")]
+    super::marker::raise(document)?;
     Ok(())
 }
 

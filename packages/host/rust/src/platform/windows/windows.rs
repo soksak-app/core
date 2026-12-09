@@ -615,10 +615,10 @@ impl Platform for Windows {
     #[cfg(feature = "diagnostics")]
     fn document_viewport_marker(
         &self,
-        _document: Option<Handle>,
-        _enabled: bool,
+        document: Option<Handle>,
+        enabled: bool,
     ) -> Result<DocumentViewportMarker, String> {
-        Err("not implemented on Windows".into())
+        document::document_viewport_marker(document, enabled)
     }
     fn set_document_background(&self, document: Handle, enabled: bool) -> Result<(), String> {
         document::set_document_background(document, enabled)
