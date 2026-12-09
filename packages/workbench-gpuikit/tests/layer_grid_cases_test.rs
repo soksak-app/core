@@ -275,7 +275,7 @@ fn run_the_case(file: &CaseFile, index: usize) -> Result<(), String> {
             answer["tab"] = letter(file, &tab);
         }
         if let Some(expected) = step.get("answer")
-            && &answer != expected
+            && !same(&answer, expected)
         {
             return Err(format!(
                 "{command} {params} answered {answer}, not {expected}"
@@ -396,5 +396,22 @@ fn run_the_case(file: &CaseFile, index: usize) -> Result<(), String> {
         false => Err(format!(
             "the member layers of the stored layout is {actual}, not {expected}"
         )),
+    }
+}
+
+/// same tells whether two JSON values are the same value: a number is compared by the double that it denotes, so a frame of the
+/// workbench, which holds doubles and writes 80 as 80.0, is the frame 80 of a case, as JSON and the page read both.
+fn same(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Number(a), Value::Number(b)) => a.as_f64() == b.as_f64(),
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same(a, b))
+        }
+        (Value::Object(a), Value::Object(b)) => {
+            a.len() == b.len()
+                && a.iter()
+                    .all(|(key, a)| b.get(key).is_some_and(|b| same(a, b)))
+        }
+        _ => a == b,
     }
 }
