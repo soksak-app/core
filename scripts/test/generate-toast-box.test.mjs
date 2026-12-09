@@ -71,6 +71,18 @@ test("the page grows the row, casts the shadow, clips and takes the height of it
   }
 });
 
+// A row whose page target names a tag creates its element from the document it is given, so a page caller draws no element of its own
+// (F1987 notice view): the factory takes doc, not the element to fill.
+test("a row with a page tag creates its element from the document, and the reader takes the tag", () => {
+  const tagged = { ...sampleBox(), targets: { page: { class: "sample-box", tag: "div" } } };
+  assert.ok(Array.isArray(readOne(tagged)), readOne(tagged));
+  const factory = written("page", tagged, 0);
+  assert.ok(factory.includes("export function sampleBoxElement(doc) {"), factory);
+  assert.ok(factory.includes('  const root = doc.createElement("div");'), factory);
+  assert.ok(factory.includes('  root.className = "sample-box";'), factory);
+  assert.ok(factory.includes("  return root;"), factory);
+});
+
 test("mygo returns the placed row, which grows, casts the shadow, clips and takes its height", () => {
   const method = written("mygo", sampleBox());
   assert.ok(method.includes("func (s *Shell) sampleBox(c *ui.Context, children func()) ui.Element {"), method);
