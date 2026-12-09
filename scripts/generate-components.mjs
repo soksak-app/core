@@ -3748,7 +3748,8 @@ function pageToggleRules(component) {
 function goToggle(component) {
   const { width, height, background } = component.look;
   const { knob } = component.parts;
-  const number = (name) => `float32(s.options.Declared.ChromeNumber(${JSON.stringify(name)}, ""))`;
+  // The sizes of the track and the knob are lengths of the chrome, which carry their unit: goLength reads each as a length.
+  const number = (name) => goLength(name);
   const field = (name) => name.split("-").map((word) => word[0].toUpperCase() + word.slice(1)).join("");
   return [
     ...commentLines("//", `${component.name} draws ${component.summary}, bound to the element name and labelled by label; the press belongs to the caller.`),
@@ -3766,7 +3767,7 @@ function goToggle(component) {
     "\t\tui.Box(c).Absolute().Left(left).Top(inset).Size(knobSize, knobSize).Radius(knobSize / 2).Background(ink)",
     "\t})",
     "\tif disabled {",
-    `\t\tbody.DimDisabled(false).Opacity(${number(component.parts.disabled.opacity)})`,
+    `\t\tbody.DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(component.parts.disabled.opacity)}, "")))`,
     "\t}",
     "\treturn body",
     "}",
