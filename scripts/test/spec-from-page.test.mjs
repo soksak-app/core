@@ -12,6 +12,8 @@ import { convertPart, matchRate, missingOf } from "../spec-from-page.mjs";
 // hand code, and the truth is the spec that was written from it.
 const HAND = "8f202e6289";
 const readHand = (path) => execFileSync("git", ["show", `${HAND}:${path}`], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] });
+/** The reader of the page at the commit commit, for a part that the generator draws since that commit. */
+const readAt = (commit) => (path) => execFileSync("git", ["show", `${commit}:${path}`], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] });
 const TRUTH = JSON.parse(readFileSync(new URL("./fixtures/spec-from-page/truth.json", import.meta.url), "utf8"));
 
 /**
@@ -57,7 +59,8 @@ const childOf = (component, text) => (Array.isArray(component.parts.children) ? 
 const innerTodo = (todo) => todo.filter((item) => item.what === "inner part");
 
 test("the title and the path of a status row are nested text parts of its draft", () => {
-  const { component, todo } = convertPart("settingsStatusRow");
+  // The row is drawn from its spec since 31.01, so the draft reads the page as it drew the row by hand just before.
+  const { component, todo } = convertPart("settingsStatusRow", readAt("4a977a0ee0^"));
   assert.deepEqual(childOf(component, "title"), { kind: "text", text: "title", look: { font: "ui-font", size: "set-text", weight: "weight-strong" } });
   assert.deepEqual(childOf(component, "path"), { kind: "text", text: "path", look: { color: "muted", font: "ui-mono-font", size: "set-text-xs", wrap: "ellipsis" } });
   for (const name of ["title", "path"]) assert.ok(component.params.some((param) => param.name === name && param.kind === "text"), name);
