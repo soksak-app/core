@@ -434,10 +434,15 @@ func (h *storedHost) table() map[string]workbench.HostCall {
 		}),
 		"setTheme":           answer("setTheme", func(argument json.RawMessage) (any, error) { h.theme = argument; return nil, nil }),
 		"compositionDeclare": answer("compositionDeclare", none),
-		"syncSurfaces": answer("syncSurfaces", func(json.RawMessage) (any, error) {
-			return map[string]any{"ticket": 1, "placements": []any{}, "chrome": map[string]any{}}, nil
+		"syncSurfaces": answer("syncSurfaces", func(argument json.RawMessage) (any, error) {
+			var request map[string]any
+			if err := json.Unmarshal(argument, &request); err != nil {
+				return nil, err
+			}
+			// The window of the fixture has the backing scale 2 (newShell).
+			return map[string]any{"ticket": 1, "placements": seatedPlacements(request, 2), "chrome": map[string]any{}}, nil
 		}),
-		"presentSurfaces": answer("presentSurfaces", none),
+		"presentSurfaces": answer("presentSurfaces", presentedPlacements),
 		"surfaceFocus":    answer("surfaceFocus", none),
 		"exposureForward": answer("exposureForward", func(argument json.RawMessage) (any, error) {
 			var request map[string]any
@@ -1521,4 +1526,40 @@ func declaredStartRow() float64 {
 		panic("the declaration has no chrome metric chrome-h")
 	}
 	return row
+}
+
+// seatedPlacements answers the surfaces of a placement request as a host does (docs/spec/native-surfaces.md): each surface stands on
+// the device pixels of scale nearest its slot, and a visible one names scale as the backing scale it was seated on.
+func seatedPlacements(request map[string]any, scale float64) []any {
+	placements := []any{}
+	surfaces, _ := request["surfaces"].([]any)
+	for _, entry := range surfaces {
+		surface, _ := entry.(map[string]any)
+		x, _ := surface["x"].(float64)
+		y, _ := surface["y"].(float64)
+		w, _ := surface["w"].(float64)
+		h, _ := surface["h"].(float64)
+		left, top := math.Round(x*scale)/scale, math.Round(y*scale)/scale
+		right, bottom := math.Round((x+w)*scale)/scale, math.Round((y+h)*scale)/scale
+		placement := map[string]any{"id": surface["id"], "visible": surface["visible"], "x": left, "y": top, "w": max(right-left, 0), "h": max(bottom-top, 0)}
+		if surface["visible"] == true {
+			placement["scale"] = scale
+		}
+		placements = append(placements, placement)
+	}
+	return placements
+}
+
+// presentedPlacements answers a presentation with the placements that it presented, as the host answers presentSurfaces.
+func presentedPlacements(argument json.RawMessage) (any, error) {
+	var presented struct {
+		Placements json.RawMessage `json:"placements"`
+	}
+	if err := json.Unmarshal(argument, &presented); err != nil {
+		return nil, err
+	}
+	if len(presented.Placements) == 0 {
+		return []any{}, nil
+	}
+	return presented.Placements, nil
 }

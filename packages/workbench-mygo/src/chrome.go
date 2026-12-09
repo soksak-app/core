@@ -18,10 +18,13 @@ import (
 // packages/workbench/index.html sets --controls-w. An answer without buttons (w 0) sets nothing, so the row keeps the width of
 // the last answer with buttons, and 0 before any.
 func (s *Shell) keepControls(at layout.Rect) {
-	s.surfaces.controls = &at
-	if at.W > 0 {
-		s.controlsWidth = float32(at.X + at.W)
+	// An answer without buttons states that the window shows none, so the verification has no buttons to measure (check W).
+	if at.W <= 0 {
+		s.surfaces.controls = nil
+		return
 	}
+	s.surfaces.controls = &at
+	s.controlsWidth = float32(at.X + at.W)
 }
 
 // settingChange is the parameter of core.settings.change that writes a value of a side switch to its scope

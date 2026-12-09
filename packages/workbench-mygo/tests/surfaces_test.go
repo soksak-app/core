@@ -171,7 +171,8 @@ func (h *surfaceHost) surfaceTable() map[string]workbench.HostCall {
 		}
 		h.requests = append(h.requests, request)
 		h.called("syncSurfaces")
-		return map[string]any{"ticket": len(h.requests), "placements": []any{}, "chrome": map[string]any{}}, nil
+		placements := seatedPlacements(request, h.window.Scale)
+		return map[string]any{"ticket": len(h.requests), "placements": placements, "chrome": map[string]any{}}, nil
 	}
 	table["programRun"] = func(_ context.Context, argument json.RawMessage) (any, error) {
 		var request map[string]any
@@ -242,7 +243,7 @@ func (h *surfaceHost) surfaceTable() map[string]workbench.HostCall {
 	table["waitPresented"] = func(context.Context, json.RawMessage) (any, error) {
 		return 0, h.presentedFailure
 	}
-	table["presentSurfaces"] = func(context.Context, json.RawMessage) (any, error) {
+	table["presentSurfaces"] = func(_ context.Context, argument json.RawMessage) (any, error) {
 		if h.presentFailure != nil && len(h.requests) >= h.presentFailureFrom {
 			return nil, h.presentFailure
 		}
@@ -254,7 +255,7 @@ func (h *surfaceHost) surfaceTable() map[string]workbench.HostCall {
 		}
 		h.placed++
 		h.called("presentSurfaces")
-		return []any{}, nil
+		return presentedPlacements(argument)
 	}
 	table["surfaceFocus"] = func(_ context.Context, argument json.RawMessage) (any, error) {
 		var request struct {
