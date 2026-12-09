@@ -2546,6 +2546,7 @@ impl RenderOnce for ControlsSelect {
         let shown: SharedString = if failed {
             SharedString::default()
         } else {
+            // default: with no checked option the shown text is that of the first choice.
             self.options[checked.unwrap_or_default()].text.clone()
         };
         let id = format!("{}/{}", self.name, self.item);
@@ -2571,6 +2572,7 @@ impl RenderOnce for ControlsSelect {
             move |open, _, cx| {
                 state.update(cx, |state, cx| {
                     state.open = open;
+                    // default: with no checked option the highlight rests on the first option.
                     state.at = checked.unwrap_or_default();
                     cx.notify();
                 })
