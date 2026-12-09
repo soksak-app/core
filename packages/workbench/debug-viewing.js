@@ -6,5 +6,5 @@
  * its load event.
  */
 export function viewingOf(read) {
-  return { path: read.path, size: read.size, truncated: read.truncated, kind: read.kind, length: read.text.length, loaded: read.kind !== "image" };
+  return { path: read.path, size: read.size, truncated: read.truncated, kind: read.kind, length: [...read.text].length, loaded: read.kind !== "image" };
 }

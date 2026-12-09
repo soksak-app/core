@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-09
+- F2063: The `length` of the shown file in the status `core.debug` counts the characters of its text, Unicode scalar values, on the page, mygo and gpuikit, which counted UTF-16 units.
 - F2063: A Text field of the settings and of the view component kit holds its `maxLength` in characters, Unicode scalar values, instead of the UTF-16 count of the maxlength attribute, and cuts a text that an input method composes only when the composition ends, so a Hangul syllable is not broken.
 - F2063: The page counts the address of `core.url.open` and the Go host the URL that it opens for `runtime.links.open` in characters, Unicode scalar values, so an address of 8192 characters outside the basic plane is accepted as on the other hosts.
 - F2063: The value of a Text setting counts characters, Unicode scalar values, against its `maxLength` on the page, in `@soksak/plugin-api` and on gpuikit, and an address or a Folder value of up to 2048 characters is accepted on mygo and gpuikit, which counted UTF-16 units; both workbenches take the rules of an address and a Folder value from sok, so gpuikit also accepts a Windows path as a Folder value.

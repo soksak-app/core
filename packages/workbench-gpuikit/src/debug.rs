@@ -481,7 +481,7 @@ impl Model {
         let debug = &self.debug;
         let viewing = debug.viewing.as_ref().map(|viewing| {
             let (kind, length) = match &viewing.content {
-                Content::Text(text) => ("text", text.encode_utf16().count()),
+                Content::Text(text) => ("text", text.chars().count()),
                 Content::Image(_) => ("image", 0),
             };
             json!({"path": viewing.path, "size": viewing.size, "truncated": viewing.truncated, "kind": kind,

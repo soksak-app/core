@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf16"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui"
 
@@ -1197,7 +1197,7 @@ func (s *Shell) debugStatusOf() debugStatus {
 	}
 	if d.viewing != nil {
 		status.Viewing = &debugViewingStatus{Path: d.viewing.Path, Size: d.viewing.Size, Truncated: d.viewing.Truncated, Kind: d.viewing.Kind,
-			Length: len(utf16.Encode([]rune(d.viewing.Text))), Loaded: true}
+			Length: utf8.RuneCountInString(d.viewing.Text), Loaded: true}
 	}
 	if t := d.timeline; t != nil {
 		status.Timeline = &debugTimelineStatus{Following: t.following, Appended: t.appended, Held: len(t.rows), Older: t.older, Omitted: t.omitted,
