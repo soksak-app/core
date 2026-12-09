@@ -3,10 +3,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";
-import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 import { pluginsStateBrowse } from "./support/plugin-catalog.mjs";
+let startSettingsTab, openSettingsTab;
 
 const wire = selectPageWire("settings-browse-preview-settings-browse-maker-segment");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ startSettingsTab, openSettingsTab } = await import("./support/settings-tab-window.mjs"));
 wire.declareReply("pluginsState", pluginsStateBrowse);
 const { pluginOperations } = await import("../installed-plugins.js");
 await pluginOperations.refresh();

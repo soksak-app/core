@@ -6,9 +6,12 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 // The page of the window is drawn in this document, which the modules read when they are imported.
+const wire = selectPageWire("picker-close-trace-dismiss");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 const markup = pageMarkup();
 const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
 dom.window.matchMedia = (query) => ({ media: query, matches: true,
@@ -35,7 +38,6 @@ pickerEl.style.borderTopColor = "rgb(7, 8, 9)";
 pickerEl.style.backgroundColor = "rgb(255, 255, 255)";
 pickerEl.style.borderTopLeftRadius = "4px";
 
-const wire = selectPageWire("picker-close-trace-dismiss");
 const { installEnvironment } = await import("../environment.js");
 const { registry } = await import("../exposure.js");
 const { setLogPolicy } = await import("../log-policy.js");

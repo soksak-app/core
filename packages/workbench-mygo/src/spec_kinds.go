@@ -328,6 +328,12 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["homeSearchField"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.specField(c, n, s.homeSearchField(c, n.Expose, s.specDraft(n), specText(n, "placeholder"), specText(n, "label")), nil)
 	}
+	kinds["setupStatus"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.setupStatus(c, children)
+	}
+	kinds["setupSummary"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.setupSummary(c, children)
+	}
 	kinds["chromeBrand"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.chromeBrand(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), specParams(n, "press"))
 	}
@@ -423,6 +429,18 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["noticeCardText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeCardText(c, n.Expose, specText(n, "text"))
+	}
+	kinds["noticeMeta"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeMeta(c, children)
+	}
+	kinds["noticeEntryActions"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeEntryActions(c, children)
+	}
+	kinds["noticeSide"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeSide(c, children)
+	}
+	kinds["noticeCardClose"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.noticeCardClose(c, n.Expose, specCommand(n, "press"), specText(n, "text"), specParams(n, "press"))
 	}
 	kinds["roomStateDot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.roomStateDot(c, specText(n, "state"))
@@ -580,6 +598,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsPluginWarnText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPluginWarnText(c, specText(n, "text"))
 	}
+	kinds["settingsPageHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPageHead(c, children)
+	}
 	kinds["sidebarHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarHead(c, n.Expose, specText(n, "label"), n.Item, children)
 	}
@@ -603,6 +624,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["sidebarStatus"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarStatus(c, n.Expose, specText(n, "label"), n.Item, specLengthOr(n, "topLine", s.palette.BorderWidth), children)
+	}
+	kinds["sidebarTabStrip"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarTabStrip(c, n.Expose, specText(n, "key"), children)
 	}
 	kinds["statusBar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.statusBar(c, n.Expose, specAxis(n, "size", 0), specAxis(n, "size", 1), specLengthOr(n, "topLine", s.palette.BorderWidth), children)
@@ -755,6 +779,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["noticeClearButton"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeCardAction"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeCardText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeCardClose"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPageTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPageDescription"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsMenuLabel"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

@@ -4,10 +4,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";
-import { startSettingsTab, openSettingsTab, declareAccountReplies } from "./support/settings-tab-window.mjs";
+let startSettingsTab, openSettingsTab, declareAccountReplies;
 
 const PATTERNS = [{ pattern: "[a-z]+" }, { pattern: "/.+" }];
 const wire = selectPageWire("settings-accounts-id-error");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ startSettingsTab, openSettingsTab, declareAccountReplies } = await import("./support/settings-tab-window.mjs"));
 // The replies of the host calls of the test: the plugin state, the account homes and the two status runs.
 declareAccountReplies(wire, [
   { result: { code: 0, stdout: "{\"login\":true,\"source\":\"환경 인증\",\"until\":\"2026-12-01T09:00:00+09:00\",\"usage\":[{\"label\":\"5시간\",\"used\":42,\"resets\":\"2026-11-26T15:00:00+09:00\"}]}\n", stderr: "", truncated: { stdout: false, stderr: false } } },
@@ -56,7 +58,8 @@ test("the identifier field is the Text of the component set, and an identifier o
   // The field is the one-line field of the Text component in monospace, as every other text field of the tab (docs/spec/settings.md#controls).
   const field = document.querySelector('[data-expose="core.settings-tab.account-id"]');
   assert.ok(field?.matches("input.set-input.set-input--mono"), `the identifier field is not the Text of the component set: ${field?.className}`);
-  assert.deepEqual([...document.querySelectorAll("#settingsTab input:not(.set-input)")].map((el) => el.className), [], "the tab draws an input outside the Text");
+  // The search box of the tab is a component of the spec (components-form.js, input.set-search-input), so it is not an input drawn by hand.
+  assert.deepEqual([...document.querySelectorAll("#settingsTab input:not(.set-input):not(.set-search-input)")].map((el) => el.className), [], "the tab draws an input outside the Text");
   const error = () => document.querySelector('[data-expose="core.settings-tab.text-error"][data-key="account-id:agents"]');
   const add = () => document.querySelector('[data-expose="core.settings-tab.account-add"]');
   for (const [id, text] of [["Bad", "소문자, 숫자, _ - 만 쓸 수 있다."], ["work", "이미 있는 식별자다."]]) {

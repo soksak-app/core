@@ -196,13 +196,6 @@ func setTabs(c *ui.Context, width, room float32, children func()) {
 	ui.Column(c).Size(width, room).Children(children)
 }
 
-// setTabStrip draws the row of the section tab chips of a tabs set, the design .sb-tabs: the chips wrap at the width, the tab gap apart,
-// and the row is height high, with the tab margin below it, where the body of the selected section starts.
-func setTabStrip(c *ui.Context, binder *Binder, frame SidebarFrame, width, height float32, metrics SidebarMetrics, children func()) {
-	ui.Row(binder.Name(c, "core.sidebar.tabs", frame.Sidebar)).Size(width, height).Margin(0, 0, metrics.TabsMb, 0).Wrap().Gap(metrics.TabGap).AlignItems(ui.Start).
-		Role(ui.RoleTabList).Children(children)
-}
-
 // setTabMissing draws the chip of a section id that the frame does not load, at the opacity of a missing tab with its name struck through.
 func setTabMissing(c *ui.Context, id string, metrics SidebarMetrics, color ui.Color) {
 	ui.Box(c).Shrink(0).Padding(metrics.TabPadY, metrics.TabPadX).Radius(metrics.TabRadius).Background(metrics.TabBg).Opacity(metrics.TabMissOpacity).
@@ -309,6 +302,15 @@ func (s *Shell) sidebarSectionName(c *ui.Context, name, text, item string) {
 }
 
 // generated:end sidebarSectionName
+// generated:begin sidebarTabStrip by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarTabStrip draws the strip of section chips of a tabs set, wrapping at the width as the element name, which is also its label of the
+// item key: a row, and children draws its items.
+func (s *Shell) sidebarTabStrip(c *ui.Context, name, key string, children func()) {
+	ui.Row(s.binder.Name(c, name, key)).Wrap().AlignContent(ui.Stretch).Margin(0, 0, float32(s.options.Declared.ChromeNumber("sidebar-tabs-mb", "px")), 0).Gap(s.step("u-2")).Role(ui.RoleTabList).Label(name).FocusGroup(ui.Horizontal).Children(children)
+}
+
+// generated:end sidebarTabStrip
 
 // headFoldIcon draws the icon of the fold control of a sidebar head at its size, in color.
 func headFoldIcon(c *ui.Context, icon *ui.SVG, metrics SidebarMetrics, color ui.Color) {

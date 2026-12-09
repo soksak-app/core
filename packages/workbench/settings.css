@@ -29,17 +29,6 @@
 .set-main{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;height:var(--fill)}
 /* generated:end settingsMain */
 
-.set-head {
-  display: flex;
-  flex-shrink: 0;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--u-8);
-  padding: var(--u-8) var(--set-pad-x) var(--set-head-pad-b);
-  border-bottom: var(--bw) solid var(--rule);
-}
-
 /* generated:begin controlsLink by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-link{overflow-wrap:anywhere;text-decoration:underline;color:var(--rail);cursor:pointer}
 .set-link:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
@@ -199,7 +188,6 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 
 .set-chips,
 .set-chip-group,
-.set-actions,
 /* The head of an account row: the name and the kind value in the UI mono font, then the login badge (docs/spec/settings.md#plugin-page). */
 .set-account__head {
   display: flex;
@@ -323,11 +311,6 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 /* generated:begin settingsAccountList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-accounts-list{display:flex;flex-direction:column;width:var(--fill)}
 /* generated:end settingsAccountList */
-
-.set-setups {
-  display: flex;
-  flex-direction: column;
-}
 
 /* The list of Installed holds one plugin row under another (docs/spec/settings.md#special-components). */
 /* generated:begin settingsPluginList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
@@ -704,7 +687,6 @@ button.set-overlay-toggle[aria-pressed="true"]{background:color-mix(in srgb, var
 button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end controlsOverlayToggle */
 
-.set-btn:disabled,
 /* generated:begin controlsSegmented by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-segmented{display:inline-flex;flex:none;gap:var(--set-seg-pad);box-sizing:border-box;height:var(--field-h);padding-top:var(--set-seg-pad);padding-right:var(--set-seg-pad);padding-bottom:var(--set-seg-pad);padding-left:var(--set-seg-pad);border:var(--bw) solid var(--edge);border-radius:var(--set-r);background:var(--bg)}
 .set-segmented__b{display:inline-flex;align-items:center;gap:var(--set-seg-b-gap);padding-top:0;padding-right:var(--set-seg-b-pad);padding-bottom:0;padding-left:var(--set-seg-b-pad);border:0;border-radius:var(--set-r-in);background:transparent;color:var(--fg2);font-family:var(--ui-font);font-size:var(--set-text-sm);white-space:nowrap;cursor:pointer}
@@ -1293,7 +1275,7 @@ input.set-search-input:focus{outline:none}
 /* generated:end settingsPluginWarnText */
 
 /* generated:begin settingsSearchCrumb by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-search__crumb{font-size:var(--set-text-help);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0;color:var(--fg3)}
+.set-search__crumb{font-size:var(--set-text-help);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0;color:var(--muted)}
 /* generated:end settingsSearchCrumb */
 
 /* generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
@@ -1326,6 +1308,9 @@ input.set-search-input:focus{outline:none}
 /* generated:begin settingsBrowseCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-browse-count{display:flex;margin-inline-start:auto}
 /* generated:end settingsBrowseCount */
+/* generated:begin settingsPageHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--u-8);flex:0 0 auto;flex-wrap:wrap;padding:var(--u-8) var(--set-pad-x) var(--set-head-pad-b) var(--set-pad-x);border-bottom:var(--bw) solid var(--rule)}
+/* generated:end settingsPageHead */
 
 /* generated:begin controlsButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 button.set-btn{display:flex;align-items:center;gap:var(--u-3);padding:0 var(--set-btn-pad);border:var(--bw) solid var(--edge);background:var(--card);border-radius:var(--set-r);height:var(--field-h);box-sizing:border-box;justify-content:center;color:var(--fg);cursor:pointer}

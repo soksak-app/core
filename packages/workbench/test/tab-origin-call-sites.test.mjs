@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import test, { after } from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const plainId = "fixture-origin-plain";
 const viewId = "fixture-origin-view";
@@ -17,6 +17,8 @@ const MISSING = 'surface "%ID%": view start origin is missing';
 // The host calls of the page are answered by the page-wire case tab-origin-call-sites-session (docs/spec/cases/page-wire/README.md). The case
 // is selected before the modules are imported, because the page reads the host when it imports them.
 const wire = selectPageWire("tab-origin-call-sites-session");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 
 // The page of the window is drawn in this document, which the plane reads at its import (plane.js).
 const markup = pageMarkup();

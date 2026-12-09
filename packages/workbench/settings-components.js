@@ -10,6 +10,7 @@ import { formBadge, formCaption, formChip, formChoice, formField, formLink, form
   controlsStepUnitTextElement, controlsStepValueElement, controlsSliderUnitElement, controlsSliderValueBoxElement, controlsSliderValueElement,
   controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement }
   from "./components-form.js";
+import { setupStatusElement } from "./components-home.js";
 import { designIcon, icon } from "./icons.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
 import { showError } from "./shown-errors.js";
@@ -150,7 +151,7 @@ export function searchHead({ query, countLine, scope }) {
 
 /** The list of the SetupStatus: the rows of the setup parts and the actions below them (docs/spec/settings.md#agents). */
 export function setupList(children) {
-  const list = element("div", "set-setups");
+  const list = setupStatusElement(document.createElement("div"));
   list.append(...children);
   return list;
 }
@@ -1275,7 +1276,7 @@ export function settingsMenuLabelElement(doc, { text } = {}) {
  * back is a button or null; folder is the path of the project, or null when the page shows no folder (docs/spec/settings.md#page-head).
  */
 export function pageHead({ back = null, title, description, descriptionExpose = null, scope = null, folder = null }) {
-  const head = element("header", "set-head");
+  const head = settingsPageHeadElement(document.createElement("header"));
   const text = element("div", "set-head__text");
   if (back !== null) text.append(back);
   // The title is the heading core.settings-tab.title (docs/spec/settings.md#page-head).
@@ -1430,3 +1431,10 @@ export function settingsMenuDotElement(doc, { name, label, item } = {}) {
   return el;
 }
 // generated:end settingsMenuDot
+// generated:begin settingsPageHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the page head: title block (back link, title, description) and the side block (scope control or badge, folder caption), ruled below and returns root. */
+export function settingsPageHeadElement(root) {
+  root.className = "set-head";
+  return root;
+}
+// generated:end settingsPageHead

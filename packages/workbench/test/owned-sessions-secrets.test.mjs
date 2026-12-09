@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 // The shared cases: the settings of the plugin keys, the answers of the keychain and the requests with their answers.
 const CASES = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/session-secrets.json", import.meta.url), "utf8"));
@@ -22,6 +22,8 @@ const CONSUMER_SURFACE = "tab-consumer";
 // of the sidecar holds it.
 const VALUE = CASES.keychain["keys.token"].value;
 const wire = selectPageWire("owned-sessions-secrets");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 wire.declareReply("sidecarSessions", { result: { sessions: [] } });
 // The sidecar answers an open with the session ses-1 for a deferred open and ses-plain for any other, and every other message with its session.
 wire.declareReply("sidecarSend", ({ payload: { body } }) => ({ result: body.operation === "open"

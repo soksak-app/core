@@ -7,13 +7,17 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { pageMemorySaver } from "./support/memory-saver.mjs";
 import { selectPageWire } from "@soksak/runtime";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const INVALID_PARAMS = -32602;
 const FAILED = -32000;
 
 /** Starts the core commands over a memory store with one plugin of each declared string form. */
 async function start(t) {
+  // The start reads the appearance of the system through the host, which the page-wire case settings-change-types-start answers (docs/spec/cases/page-wire/README.md).
+  const startWire = selectPageWire("settings-change-types-start");
+  // The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+  ({ pageMarkup } = await import("./support/page-markup.mjs"));
   const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/" });
   dom.window.matchMedia = (query) => ({ media: query, matches: true,
@@ -35,8 +39,6 @@ async function start(t) {
     { component: "Text", label: "글꼴", key: "family", kind: "text", maxLength: 40, default: "Menlo" },
     { component: "Text", label: "홈 주소", key: "home", kind: "address", default: "" },
   ] }] }] }]);
-  // The start reads the appearance of the system through the host, which the page-wire case settings-change-types-start answers (docs/spec/cases/page-wire/README.md).
-  const startWire = selectPageWire("settings-change-types-start");
   t.after(async () => await startWire.finish());
   await settings.connectSettings({
     snapshot: async () => structuredClone(memory),

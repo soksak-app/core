@@ -247,7 +247,7 @@ func (s *Shell) DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, m
 			case window && !named:
 				s.sidebarNoSet(c, noSetText)
 			case frame.Layout == "tabs":
-				drawSectionTabs(c, binder, frame, metrics, setWidth, setRoom, body)
+				s.drawSectionTabs(c, binder, frame, metrics, setWidth, setRoom, body)
 			case frame.Orientation == "horizontal":
 				s.drawHorizontalList(c, binder, frame, metrics, setWidth, setRoom, body)
 			default:
@@ -354,7 +354,7 @@ func (s *Shell) drawHorizontalList(c *ui.Context, binder *Binder, frame SidebarF
 }
 
 // drawSectionTabs draws the row of tabs and only the section of the selected tab.
-func drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, width, room float32, seat seatDrawer) {
+func (s *Shell) drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, width, room float32, seat seatDrawer) {
 	// Order lists every section of the set (fill), so a loaded section outside it would draw no tab; the frame is refused instead.
 	for _, section := range frame.Sections {
 		if !slices.Contains(frame.Order, section.ID) {
@@ -366,16 +366,19 @@ func drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFrame, metrics 
 	top := strip + metrics.TabsMb
 	// The set keeps the height of the room, so a section with an integer height leaves the status line at the end of the sidebar.
 	setTabs(c, width, room, func() {
-		setTabStrip(c, binder, frame, width, strip, metrics, func() {
-			// The tabs keep the order of the set. A tab of a missing section is dimmed and its name struck through; it selects nothing
-			// (docs/spec/plugins.md#missing-plugins).
-			for _, id := range frame.Order {
-				if section, ok := sectionOf(frame, id); ok {
-					drawSectionTab(c, binder, frame, section, metrics, theme)
-					continue
+		// The generated strip holds the margin below it, so the box that keeps the measured height takes the strip and its margin.
+		ui.Column(c).Size(width, top).Children(func() {
+			s.sidebarTabStrip(c, "core.sidebar.tabs", frame.Sidebar, func() {
+				// The tabs keep the order of the set. A tab of a missing section is dimmed and its name struck through; it selects nothing
+				// (docs/spec/plugins.md#missing-plugins).
+				for _, id := range frame.Order {
+					if section, ok := sectionOf(frame, id); ok {
+						drawSectionTab(c, binder, frame, section, metrics, theme)
+						continue
+					}
+					setTabMissing(c, id, metrics, theme.TextMuted)
 				}
-				setTabMissing(c, id, metrics, theme.TextMuted)
-			}
+			})
 		})
 		for _, section := range frame.Sections {
 			height := room - top

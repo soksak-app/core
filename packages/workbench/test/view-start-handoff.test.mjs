@@ -5,7 +5,7 @@ import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import { logGate } from "../log-gate.js";
 import { drained } from "./support/drained.mjs";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const pluginId = "fixture-start-handoff";
 
@@ -21,6 +21,8 @@ const hiddenPlacement = (id) => ({ id, visible: false, x: 0, y: 0, w: 0, h: 0 })
 // released at the point where the test lets the host answer.
 test("core.file.open parameters reach the host placement request", { timeout: 5000 }, async () => {
   const wire = selectPageWire("view-start-handoff-file-open");
+  // The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+  ({ pageMarkup } = await import("./support/page-markup.mjs"));
   // The calls of the page to the host, as {name, request}.
   const hostCalls = () => wire.calls.map(({ name, payload }) => ({ name, request: payload }));
   const markup = pageMarkup();
@@ -31,6 +33,9 @@ test("core.file.open parameters reach the host placement request", { timeout: 50
   // The plane aligns itself to the device pixel grid of this scale on every draw (device-grid.js).
   globalThis.devicePixelRatio = dom.window.devicePixelRatio;
   globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
+  // The host module reads the viewport as the bare globals of a page (host.js, topLayerOfPlacement).
+  globalThis.innerWidth = dom.window.innerWidth;
+  globalThis.innerHeight = dom.window.innerHeight;
   globalThis.CSS = dom.window.CSS;
   globalThis.PointerEvent = dom.window.PointerEvent;
   globalThis.MouseEvent = dom.window.MouseEvent;

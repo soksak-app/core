@@ -12,7 +12,7 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import { pageMemorySaver } from "./support/memory-saver.mjs";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const behaviorName = "modified tabs require a clean save before tab or window closure";
 const pluginId = "fixture-close-modified";
@@ -20,6 +20,8 @@ const saveName = `${pluginId}.save`;
 
 // The case is selected before the modules are imported, because the page reads the host when it imports them.
 const wire = selectPageWire("plane-close-modified-session");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 // The overlay that shows the close question answers with the anchor rect of its tab; a recording answers with this declared reply.
 wire.declareReply("overlayShow", { result: { x: 2, y: 2, w: 1, h: 1 } });
 // The save commands of the surface answer in the order of the saves: a save that succeeds, a refusal, a refusal with another text, then successes.

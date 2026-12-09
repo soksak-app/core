@@ -56,7 +56,7 @@ test("the reader takes a row of nested parts and refuses a list that leaves a pa
   assert.throws(() => readOne(withChildren([{ kind: "dot" }, head, slot])), /a child of a row is a text, icon, svg, row or slot part/);
   // A nested row of a role group needs a label, and its look takes the row fields that every host draws alike.
   assert.throws(() => readOne(withChildren([{ ...head, label: undefined }, slot])), /the nested row head of the role group needs a label/);
-  assert.throws(() => readOne(withChildren([{ ...head, look: { padding: "u-2" } }, slot])), /the nested row head look has the field padding/);
+  assert.throws(() => readOne(withChildren([{ ...head, look: { background: "card" } }, slot])), /the nested row head look has the field background/);
 });
 
 test("the page appends the nested parts to the row in the order of the spec, and its rules give each its look", () => {

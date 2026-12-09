@@ -18,6 +18,7 @@
 //
 //   node scripts/generate-components.mjs     writes every block
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -507,7 +508,9 @@ const modifierHovers = (component) => overLooks(component).filter((each) => each
 // (F1987-6.35).
 // doublePress and drag are gestures of a pressed part beside its press (F1987-8.30): a part runs a declared command for each gesture
 // that it declares, which gpuikit holds as one list of named gestures, crate::settings_controls::Gestures.
-const BEHAVIORS = Object.freeze(["press", "focus", "doublePress", "drag"]);
+// The behavior roving makes a tab list one stop of Tab whose arrows, Home and End move the focus among its tabs without choosing one
+// (manual activation of the ARIA tabs pattern), the same in every host.
+const BEHAVIORS = Object.freeze(["press", "focus", "doublePress", "drag", "roving"]);
 // The gestures of a part: its behavior, the builder of gpuikit that sets its command and its variant of crate::settings_controls::Gesture.
 const GESTURES = Object.freeze([["press", "command", "Press"], ["doublePress", "double_command", "DoublePress"], ["drag", "drag_command", "Drag"]]);
 // A radio is a button that one of its row checks (F1987-6.4). A link is a text whose press opens the web address of its parameter into
@@ -1598,9 +1601,13 @@ export function readSpec(spec, declaration) {
           }
           const nested = child.look ?? {};
           if (nested.direction !== undefined && nested.direction !== "column") refuse(name, `${where} look direction ${nested.direction} is not column`);
-          if (nested.gap !== undefined && !(steps.has(nested.gap) && nested.gap.startsWith("u-"))) refuse(name, `${where} look gap ${nested.gap} is no step u- of the scale`);
+          if (nested.gap !== undefined && !(steps.has(nested.gap) && nested.gap.startsWith("u-")) && !Object.hasOwn(chrome, nested.gap)) refuse(name, `${where} look gap ${nested.gap} is no step u- of the scale and no chrome metric`);
           if (nested.align !== undefined && !["start", "center", "end"].includes(nested.align)) refuse(name, `${where} look align ${nested.align} is not start, center or end`);
           for (const key of ["wrap", "grow", "fixed"]) if (nested[key] !== undefined && nested[key] !== true) refuse(name, `${where} look ${key} is not true`);
+          // A nested row shrinks below its content in width, height or both, as a row of a component does (F1987-27).
+          if (nested.shrink !== undefined && !["width", "height", "both"].includes(nested.shrink)) refuse(name, `${where} look shrink ${nested.shrink} is not width, height or both`);
+          // Its padding, margin and widths are the structure of a row, which each host draws by its structure writer (F1987-27).
+          structure(`${where} look`, { ...nested, shrink: undefined });
           childName(where, child);
           // gpuikit binds a named part through the binder of its row, which a row of no element name does not keep.
           if (child.name !== undefined && component.element === null) refuse(name, `${where} name needs a row of an element name`);
@@ -2464,6 +2471,7 @@ export function readSpec(spec, declaration) {
       }
     }
     for (const behavior of component.behaviors) if (!BEHAVIORS.includes(behavior)) refuse(name, `has the behavior ${behavior}`);
+    if (component.behaviors.includes("roving") && (kind !== "row" || component.role !== "tablist")) refuse(name, "the behavior roving needs a row of the role tablist");
     // The behavior focus moves the focus of the keys among the instances of an item, which the state highlighted draws (F1987-6.35).
     const focus = component.behaviors.includes("focus");
     if (focus && !component.behaviors.includes("press")) refuse(name, "the behavior focus needs press");
@@ -3023,7 +3031,7 @@ const eachChild = (list) => (list ?? []).flatMap((child) => [child, ...(child.ki
 const partChildren = (component) => eachChild(childrenOf(component) ?? rowChildren(component));
 
 // The look of a nested row: the fields that every host draws alike (F1987-18.00); its roles and their names.
-export const NESTED_ROW_LOOK_KEYS = Object.freeze(["direction", "gap", "align", "wrap", "grow", "fixed"]);
+export const NESTED_ROW_LOOK_KEYS = Object.freeze(["direction", "gap", "align", "wrap", "grow", "fixed", "margin", ...STRUCTURE_KEYS]);
 const NESTED_ROW_ROLES = Object.freeze(["group", "list", "listitem", "status"]);
 
 // The look of a button of children: the row of its children, its radius and the color that a child without one takes.
@@ -3586,6 +3594,7 @@ function pageRowFactory(component) {
     // A row of the role listitem, status, row or tablist states its role; a group is the element that the shell creates, which names no
     // role, and the row takes its accessible name from the text that it holds (F1987-6.45, F1987-8.46).
     ...(["listitem", "status", "row", "tablist"].includes(component.role) && !labelled ? [`  root.setAttribute("role", ${JSON.stringify(component.role)});`] : []),
+    ...(component.behaviors.includes("roving") ? pageRovingLines() : []),
     // A row of an empty label is no group and no list, as a section of no title names no box.
     ...(named ? [`  if (${label} !== "") {`, `    root.setAttribute("role", ${JSON.stringify(component.role)});`, `    root.setAttribute("aria-label", ${label});`, "  }"] : []),
     ...flagStates(component).map((state) => `  ${rowMark(state.state)(flagOf(component, state.state).name).replace(/^el\./, "root.")}`),
@@ -6816,7 +6825,7 @@ function pageChildRules(component, list, selector, row) {
     // A nested row lays its list as the row of a component does, in a div of the class <class>__<key>.
     if (child.kind === "row") {
       const look = child.look ?? {};
-      const out = ["display:flex", ...(look.direction === "column" ? ["flex-direction:column"] : []),
+      const out = ["display:flex", ...(look.direction === "column" ? ["flex-direction:column"] : []), ...pageStructure(look),
         ...(look.align === undefined ? [] : [`align-items:${{ start: "flex-start", center: "center", end: "flex-end" }[look.align]}`]),
         ...pageGaps(look), ...(look.fixed === true ? ["flex:0 0 auto"] : []),
         ...(look.grow === true ? ["flex:1 1 0", "min-width:0", "min-height:0"] : []), ...(look.wrap === true ? ["flex-wrap:wrap"] : [])];
@@ -7006,11 +7015,33 @@ function goColor(component, value) {
 }
 
 /** The Go value of a length of a look in mygo: a step of the scale of the shell, or a chrome metric, at the frame factor when frame. */
+/**
+ * The fields of the metrics struct of the mygo shell (packages/workbench-mygo/src/shell.go), which the shell fills by hand: a chrome
+ * metric that it lacks is read by its declared number in pixels (F1987-27).
+ */
+const GO_METRIC_FIELDS = (() => {
+  let text;
+  try {
+    text = readFileSync(join(ROOT, "packages/workbench-mygo/src/shell.go"), "utf8");
+  } catch {
+    return new Set();
+  }
+  const body = /\ntype metrics struct \{\n([\s\S]*?)\n\}/.exec(text)?.[1] ?? "";
+  const fields = new Set();
+  for (const line of body.split("\n")) {
+    const code = line.replace(/\/\/.*$/, "").trim();
+    if (code === "") continue;
+    for (const name of code.replace(/\s+(float32|string|int|bool|[*\w.\[\]]+)$/, "").split(",")) if (/^\w+$/.test(name.trim())) fields.add(name.trim());
+  }
+  return fields;
+})();
+
 const goLength = (value, frame = false) => {
   // A length of the frame is the length times the frame factor of the shell.
   if (frame) return `s.frameLength(${goLength(value)})`;
   if (typeof value === "object") return `${goLength(value.of)} * s.step(${JSON.stringify(value.ratio)})`;
-  return isStep(value) ? `s.step(${JSON.stringify(value)})` : `s.metrics.${goName(value)}`;
+  if (isStep(value)) return `s.step(${JSON.stringify(value)})`;
+  return GO_METRIC_FIELDS.has(goName(value)) ? `s.metrics.${goName(value)}` : `float32(s.options.Declared.ChromeNumber(${JSON.stringify(value)}, "px"))`;
 };
 
 /** The builder calls of a wrap of a text in mygo, which goText draws for its look and a modifier of a wrap for itself (F1987-9.25). */
@@ -7788,6 +7819,8 @@ function goRow(component) {
   else if (component.parts.label !== undefined) chain += `.Role(${component.role === "list" ? "ui.RoleList" : "ui.RoleGroup"}).Label(${component.parts.label})`;
   // The optional title of a named row is its tooltip, which mygo shows for a text that is not empty (F1987-25.32).
   if (!bare && intoOf(component, "title") !== undefined) chain += `.Tooltip(${intoOf(component, "title").name})`;
+  // A tab list of roving keys is a focus group: one stop of Tab, whose arrows, Home and End move the focus among its tabs.
+  if (component.behaviors.includes("roving")) chain += ".FocusGroup(ui.Horizontal)";
   // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
   const focused = look.focusWithin !== undefined;
   // A state of a flag draws its background and its line of bw on the row while its flag is set.
@@ -7872,7 +7905,12 @@ function goRow(component) {
   if (reveal !== undefined) chain += `\n\tif !(${[...reveal.flags, "hovered"].join(" || ")}) {\n\t\trow.${reveal.leave === true ? "Hidden(true)" : "Opacity(0)"}\n\t}`;
   // A row of nested parts draws them in the order of the spec, each text and icon in the color fg, as a row has no color (F1987-18.00).
   const list = rowChildren(component);
+  // A row that wraps at a basis puts each nested part and each part of the slot in a box of the basis (F1987-27).
+  const basisBox = "ui.Box(c).Basis(basis).Grow(1).Shrink(1).MinWidth(0)";
   const items = list === undefined ? children
+    : look.wrap?.basis !== undefined ? `func() {\n\t\tbasis := ${length(look.wrap.basis)}\n${list.flatMap((child) => (child.kind === "slot"
+      ? [`\t\tfor _, item := range ${child.children} {`, `\t\t\t${basisBox}.Children(item)`, "\t\t}"]
+      : [`\t\t${basisBox}.Children(func() {`, ...goChildLines(component, child, "\t\t\t", { colorValue: goColor(component, "fg"), weightValue: undefined, framed: look.frame === true, item }), "\t\t})"])).join("\n")}\n\t}`
     : `func() {\n${list.flatMap((child) => goChildLines(component, child, "\t\t", { colorValue: goColor(component, "fg"), weightValue: undefined, framed: look.frame === true, item })).join("\n")}\n\t}`;
   if (framed.length > 0 || reveal !== undefined || breakpoints.length > 0 || modified.length > 0 || bounded.length > 0 || (rowHover !== undefined && !focused)) chain += `\n\t${end}row.Children(${items})`;
   else if (placed && focused) chain += `\n\treturn row.Children(${items})`;
@@ -7934,7 +7972,7 @@ function goChildLines(component, child, indent, context) {
   if (child.kind === "row") {
     const look = child.look ?? {};
     const role = child.role === undefined ? "" : `.Role(ui.Role${{ group: "Group", list: "List", listitem: "ListItem", status: "Status" }[child.role]}).Label(${child.label ?? JSON.stringify(child.name)})`;
-    const head = `${indent}ui.${look.direction === "column" ? "Column" : "Row"}(${goChildAt(child, item)})${look.fixed === true ? ".Shrink(0)" : ""}`
+    const head = `${indent}ui.${look.direction === "column" ? "Column" : "Row"}(${goChildAt(child, item)})${goStructure(look, framed)}${look.fixed === true ? ".Shrink(0)" : ""}`
       + `${look.grow === true ? ".Grow(1).Basis(0).MinWidth(0).MinHeight(0)" : ""}${look.align === undefined ? "" : `.AlignItems(ui.${{ start: "Start", center: "Center", end: "End" }[look.align]})`}`
       + `${look.wrap === true ? ".Wrap().AlignContent(ui.Stretch)" : ""}${look.gap === undefined ? "" : goGapChain(look, length)}${role}.Children(func() {`;
     return [head, ...child.children.flatMap((each) => goChildLines(component, each, `${indent}\t`, context)), `${indent}})`];
@@ -8791,6 +8829,27 @@ const rustLookValue = (look) => (look.frame === true ? "look" : "look: look.unfr
 /** Lines of a Rust documentation comment of at most 140 columns at indent. */
 const rustDoc = (indent, text) => commentLines(`${indent}///`, text);
 
+/**
+ * The lines of a tab list of roving keys on the page: the arrows move the focus to the previous or the next tab that is not disabled,
+ * round at the ends, and Home and End to the first and the last; the moved focus chooses no tab, and the focused tab is the one stop of
+ * Tab.
+ */
+function pageRovingLines() {
+  return [
+    '  root.addEventListener("keydown", (event) => {',
+    "    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;",
+    '    const live = [...root.querySelectorAll("[role=tab]")].filter((tab) => !tab.disabled);',
+    "    const at = live.indexOf(event.target);",
+    "    const to = { ArrowLeft: at - 1, ArrowUp: at - 1, ArrowRight: at + 1, ArrowDown: at + 1, Home: 0, End: live.length - 1 }[event.key];",
+    "    if (at < 0 || to === undefined) return;",
+    "    event.preventDefault();",
+    "    const next = live[(to + live.length) % live.length];",
+    "    for (const tab of live) tab.tabIndex = tab === next ? 0 : -1;",
+    "    next.focus();",
+    "  });",
+  ];
+}
+
 /** The role that Bound records for a role of the spec: img for image, as the page names it. */
 const boundRole = (role) => (role === "image" ? "img" : role);
 
@@ -8810,6 +8869,8 @@ function rustAccessibleLines(component, local, label, calls) {
   ...(component.role === "tab" ? flagStates(component).filter((state) => state.state === "selected").map((state) => `.aria_selected(self.${flagOf(component, state.state).name})`) : []),
   ...(component.role === "heading" ? [`.aria_level(${component.level})`] : [])];
   const role = JSON.stringify(boundRole(component.role));
+  // A tab list of roving keys is the Tabs of gpui-base, which states the role tablist and moves the focus among its tabs.
+  if (component.behaviors.includes("roving")) return [`        let ${local} = gpui_kit::base::Tabs::new(id)`, ...calls];
   const head = `        let ${local} = crate::components::accessible(div().id(id), ${role}, ${label})`;
   // The formatter keeps the arguments of a call on its line while they fit in 60 columns and the line in 100.
   if (head.length <= 100 && `div().id(id), ${role}, ${label}`.length <= 60) return [head, ...facts.map((call) => `            ${call}`), ...calls];
@@ -10472,7 +10533,7 @@ function rustRowChild(component, child, indent, rowLength, tail = [], ids = []) 
   }
   if (child.kind === "row") {
     const look = child.look ?? {};
-    const calls = [".flex()", ...(look.direction === "column" ? [".flex_col()"] : []), ...(look.fixed === true ? [".flex_none()"] : []),
+    const calls = [".flex()", ...rustStructure(look, (metric) => rowLength(metric)), ...(look.direction === "column" ? [".flex_col()"] : []), ...(look.fixed === true ? [".flex_none()"] : []),
       ...(look.grow === true ? [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".min_h_0()"] : []),
       ...(look.align === undefined ? [] : [`.items_${look.align}()`]), ...(look.wrap === true ? [".flex_wrap()"] : []),
       ...(look.gap === undefined ? [] : rustGapCalls(look, rowLength))];
@@ -10776,7 +10837,7 @@ function rustRow(component) {
   const fill = fillTrackOf(look);
   // A grid or a row of lines between its items that holds nested parts gathers them and the parts of its caller in a list of items, which
   // the grid or the cells take in the order of the spec (F1987-18.04).
-  const gathered = list !== undefined && (look.between !== undefined || look.columns !== undefined);
+  const gathered = list !== undefined && (look.between !== undefined || look.columns !== undefined || look.wrap?.basis !== undefined);
   // The ids of the nested rows of a role, which the render binds first (F1987-18.04).
   const ids = [];
   const source = gathered ? "items" : "self.children";
@@ -12150,6 +12211,25 @@ const commentLine = (style, text) => (style === "css" ? `/* ${text} */` : `// ${
  * The writer write with a comment line first that names each context flag of the part as the flag of its holder, in the comment style
  * of its file, so the line joins the doc comment of the factory, the method or the component (F1987-6.87).
  */
+/**
+ * text in the form of rustfmt of the toolchain of rust-toolchain.toml (edition 2024), so a written block keeps the form that
+ * make check-rust-format wants whatever widths its writer measured: the writers lay most lines out themselves, and rustfmt settles a
+ * line that they did not measure, as a long condition of when or a tuple of a match arm. A text that rustfmt cannot read is returned
+ * as it is, so the compiler names its error.
+ */
+let rustfmtRun;
+function rustFormatted(text) {
+  if (rustfmtRun === undefined) {
+    const channel = /channel = "([^"]+)"/.exec(readFileSync(join(ROOT, "rust-toolchain.toml"), "utf8"))[1];
+    rustfmtRun = [["rustfmt", []], [join(process.env.HOME ?? "", ".cargo", "bin", "rustup"), ["run", channel, "rustfmt"]]]
+      .find(([command, prefix]) => spawnSync(command, [...prefix, "--version"], { cwd: ROOT, encoding: "utf8" }).status === 0) ?? null;
+    if (rustfmtRun === null) throw new Error(`no rustfmt of the toolchain ${channel}: install it with rustup component add rustfmt`);
+  }
+  const [command, prefix] = rustfmtRun;
+  const done = spawnSync(command, [...prefix, "--edition", "2024", "--emit", "stdout"], { cwd: ROOT, input: `${text}\n`, encoding: "utf8" });
+  return done.status === 0 ? done.stdout.replace(/\n$/, "") : text;
+}
+
 const contextNamed = (write, style) => (component) => {
   const text = write(component);
   const flags = component.params.filter((param) => param.kind === "flag" && param.context === true).map((param) => param.name);
@@ -12164,7 +12244,7 @@ export const TARGETS = Object.freeze([
   { target: "page", file: (component) => componentFile(asComponent(component), "page"), comment: "js", write: contextNamed(pageFactory, "//") },
   { target: "page", file: (component) => componentFile(asComponent(component), "css"), comment: "css", write: pageRules },
   { target: "mygo", file: (component) => componentFile(asComponent(component), "mygo"), comment: "go", pad: true, write: contextNamed(goMethod, "//") },
-  { target: "gpuikit", file: (component) => componentFile(asComponent(component), "gpuikit"), comment: "rust", pad: true, write: contextNamed(rustComponent, "///") },
+  { target: "gpuikit", file: (component) => componentFile(asComponent(component), "gpuikit"), comment: "rust", pad: true, write: contextNamed((component) => rustFormatted(rustComponent(component)), "///") },
   { target: "plugin", file: (component) => pluginFile("ui-elements.js")(asComponent(component).family), comment: "js", write: pluginElement },
   { target: "plugin", file: (component) => pluginFile("ui-elements.d.ts")(asComponent(component).family), comment: "js", write: pluginTypes },
 ]);

@@ -48,7 +48,8 @@ test("a redraw of the view and the bell while the center is closed copies no lis
   bell.refresh();
   assert.deepEqual(calls, [], "a closed center copied the entries");
   assert.equal(bell.querySelector(".notice-bell__count").textContent, "51", "the bell still counts the unread entries");
-  assert.equal(bell.dataset.tone, "problem");
+  // The tone problem is the tone of the count badge (chromeBellCount), which the bell holds.
+  assert.equal(bell.querySelector(".notice-bell__count").dataset.tone, "problem");
   proxy.toggle();
   view.redraw();
   assert.ok(document.querySelector("[data-expose='core.notices.panel']"), "an open center is drawn");

@@ -4,10 +4,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";
-import { startSettingsTab, openSettingsTab, declareAccountReplies } from "./support/settings-tab-window.mjs";
+let startSettingsTab, openSettingsTab, declareAccountReplies;
 
 const PATTERNS = [{ pattern: "[a-z]+" }, { pattern: "/.+" }];
 const wire = selectPageWire("settings-accounts-status-failed");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ startSettingsTab, openSettingsTab, declareAccountReplies } = await import("./support/settings-tab-window.mjs"));
 // The replies of the host calls of the test: the plugin state, the account homes and the two status runs.
 declareAccountReplies(wire, [
   { result: { code: 0, stdout: "{\"login\":true,\"source\":null,\"until\":\"2026-12-01T09:00:00+09:00\",\"usage\":[{\"label\":\"5시간\",\"used\":42,\"resets\":\"2026-11-26T15:00:00+09:00\"}]}\n", stderr: "", truncated: { stdout: false, stderr: false } } },

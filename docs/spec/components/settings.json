@@ -1201,7 +1201,7 @@
       "look": {
         "size": "set-text-help",
         "wrap": "ellipsis",
-        "color": "fg3"
+        "color": "muted"
       },
       "states": [],
       "behaviors": [],
@@ -1929,6 +1929,49 @@
       "targets": {
         "page": {
           "class": "set-plugin-warn__text"
+        }
+      }
+    },
+    {
+      "name": "settingsPageHead",
+      "family": "settings",
+      "summary": "the page head: title block (back link, title, description) and the side block (scope control or badge, folder caption), ruled below",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "fixed": true,
+        "wrap": true,
+        "align": "start",
+        "justify": "between",
+        "gap": "u-8",
+        "padding": [
+          "u-8",
+          "set-pad-x",
+          "set-head-pad-b",
+          "set-pad-x"
+        ],
+        "border": {
+          "sides": [
+            "bottom"
+          ],
+          "color": "rule"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-head"
         }
       }
     }

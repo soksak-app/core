@@ -826,6 +826,68 @@
           "class": "home__search-input"
         }
       }
+    },
+    {
+      "name": "setupStatus",
+      "family": "home",
+      "summary": "the agent setup group (Integration status): the list of setup part rows and its summary/actions line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-setups"
+        }
+      }
+    },
+    {
+      "name": "setupSummary",
+      "family": "home",
+      "summary": "the summary line of the agent setup: count badge (All installed / n of m differ), Check again, Install all",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "wrap": true,
+        "gap": "u-2",
+        "margin": [
+          "u-0",
+          "u-0",
+          "set-actions-margin",
+          "u-0"
+        ],
+        "align": "center"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-actions"
+        }
+      }
     }
   ]
 }

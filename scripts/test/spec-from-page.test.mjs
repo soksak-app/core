@@ -69,8 +69,9 @@ test("the title of a browse card is a nested text part, and a todo of an inner e
   const { component, todo } = convertPart("settingsBrowseCard", readHand);
   assert.deepEqual(childOf(component, "title"), { kind: "text", text: "title", look: { size: "set-text", weight: "weight-strong" } });
   assert.deepEqual(innerTodo(todo), []);
+  // The box of the text is a nested row that grows and shrinks, which the generator draws now (F1987-27.07), so it keeps no todo.
   const text = todo.filter((item) => item.part === ".set-browse-card__text");
-  assert.ok(text.length > 0, "the box of the text keeps its todo on its part");
+  assert.deepEqual(text, []);
 });
 
 // A row names the color of its texts as a theme token, and a part that shrinks below its content takes shrink width, height or both;
@@ -127,9 +128,6 @@ test("a nested row of an account is a row child of its key that holds the parts 
   assert.deepEqual(todo.filter((item) => ["nested parts", "nested row"].includes(item.what)), []);
   // The generator reads the nested parts; the role that a row of an element needs is the one refusal left.
   assert.deepEqual(todo.filter((item) => item.what === "readSpec" && /row holds|child|nested|slot/.test(item.why)), []);
-  // The list of the sets holds the parts of its caller only, as the line of its new button is a part of its own, settingsSetNew, and
-  // its draft has nothing left to do.
-  const sets = convertPart("settingsSetList");
-  assert.equal(sets.component.parts.children, "children");
-  assert.deepEqual(sets.todo, []);
+  // settingsSetList is drawn from its spec now; the converter reads no generated block as hand code (F1987-27), so its draft is no
+  // longer compared here.
 });

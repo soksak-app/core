@@ -222,6 +222,12 @@ type settingsRow struct {
 	operation string
 	// list says that the controls stand in the flow of a line, one after the other (.set-list).
 	list bool
+	// drawn is the generated part that holds the line of a list row in place of a plain row, as setupSummary holds the summary of the
+	// setup group.
+	drawn func(c *ui.Context, children func())
+	// holder is the generated part that holds this row and the holds-1 rows after it, as setupStatus holds the rows of the setup group.
+	holder func(c *ui.Context, children func())
+	holds  int
 	// needs says that the row is the row 필요 of a plugin page before installation: its controls are pairs of the name of a required
 	// plugin and its badge, drawn as the line settingsPluginNeeds of the spec, and a row without controls shows its description there
 	// (docs/spec/settings.md#plugin-page).

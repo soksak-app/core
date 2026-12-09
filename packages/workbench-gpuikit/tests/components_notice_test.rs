@@ -11,11 +11,11 @@ use soksak_workbench_gpuikit::{
     components::{FrameLook, Icon, Look, Palette, read_font_families},
     components_binder::Root,
     components_notice::{
-        FilterChoice, HeadButton, NoticeClearButton, NoticeEntryTitle, NoticeFilterLook,
-        NoticeHeading, NoticeLine, NoticeSource, NoticeUnreadDot, Section, notice_bar,
-        notice_card_line, notice_column, notice_entry, notice_filter_look, notice_filters,
-        notice_head_button, notice_icon, notice_kind_color, notice_line, notice_meta_row,
-        notice_panel, notice_ring, notice_scroll,
+        FilterChoice, HeadButton, NoticeButtonLook, NoticeClearButton, NoticeEntryTitle,
+        NoticeFilterLook, NoticeHeading, NoticeLine, NoticeMeta, NoticeSource, NoticeUnreadDot,
+        Section, notice_bar, notice_button_look, notice_card_line, notice_column, notice_entry,
+        notice_filter_look, notice_filters, notice_head_button, notice_icon, notice_kind_color,
+        notice_line, notice_panel, notice_ring, notice_scroll,
     },
     declarations::declarations,
 };
@@ -221,7 +221,7 @@ impl Render for Bar {
                 press("settings"),
             ))
             .child(notice_ring(binder, &look, "n1", false))
-            .child(notice_meta_row([NoticeSource::new("build", frame(&look))]))
+            .child(NoticeMeta::new(frame(&look)).child(NoticeSource::new("build", frame(&look))))
     }
 }
 

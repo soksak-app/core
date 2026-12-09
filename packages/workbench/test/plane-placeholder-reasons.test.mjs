@@ -8,7 +8,7 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import { recordsOf, shownRecord } from "./support/records.mjs";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const pluginId = "fixture-placeholder-reasons";
 
@@ -16,6 +16,8 @@ test("the placeholder reasons that the host state gives write no error", { timeo
   // The host calls of the page are answered by the page-wire case (docs/spec/cases/page-wire/README.md). The case is selected before the modules of the page
   // are imported, because host.js reads the host when it is imported.
   const wire = selectPageWire("plane-placeholder-reasons");
+  // The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+  ({ pageMarkup } = await import("./support/page-markup.mjs"));
   // The plugin state of the host at the start, and at each of the three reads of the test: no plugin is installed, the plugin is installed
   // disabled, and the plugin is installed enabled. The host reports the registry, which the page reads as a whole.
   const pluginState = (folders, plugins) => ({ result: { core: "0.0.40", registry: null, index: null, folders, installed: { format: 3, plugins, sidecars: {} }, firstRun: false, starter: null } });
