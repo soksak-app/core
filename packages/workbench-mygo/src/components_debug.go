@@ -269,7 +269,6 @@ func (st DebugStyle) mono(text ui.Element) ui.Element {
 type DebugStyle struct {
 	Card, Background, Edge, Rail, Fg, Muted, Scrim ui.Color
 	Border, Radius, ButtonRadius, Top              float32
-	HeadH, HeadGap, HeadPadStart, HeadPadEnd       float32
 	ShadowY, ShadowBlur, ShadowAlpha               float32
 	PanePadX, PaneTop, PaneBottom                  float32
 	RowGap, RowH, ActW, BarGap, CaptionGap         float32

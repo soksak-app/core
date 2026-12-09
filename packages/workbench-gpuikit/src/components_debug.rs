@@ -49,12 +49,6 @@ pub struct DebugStyle {
     pub top: Pixels,
     pub card_w: Pixels,
     pub card_max_h: f32,
-    /// The head of the card: its height, its gap and its padding at the start and the end (set-card-head-h, set-card-head-gap,
-    /// set-card-head-pad-start, set-card-head-pad-end).
-    pub head_h: Pixels,
-    pub head_gap: Pixels,
-    pub head_pad_start: Pixels,
-    pub head_pad_end: Pixels,
     /// The shadow of the card (set-card-shadow-y, set-card-shadow-blur, set-card-shadow-alpha).
     pub shadow_y: Pixels,
     pub shadow_blur: Pixels,
@@ -109,10 +103,6 @@ impl DebugStyle {
             top: declared.length("set-card-top"),
             card_w: declared.length("dbg-card-w"),
             card_max_h: declared.unit("set-card-max-h", "vh") / 100.,
-            head_h: declared.length("set-card-head-h"),
-            head_gap: declared.length("set-card-head-gap"),
-            head_pad_start: declared.length("set-card-head-pad-start"),
-            head_pad_end: declared.length("set-card-head-pad-end"),
             shadow_y: declared.length("set-card-shadow-y"),
             shadow_blur: declared.length("set-card-shadow-blur"),
             shadow_alpha: declared.number("set-card-shadow-alpha"),
