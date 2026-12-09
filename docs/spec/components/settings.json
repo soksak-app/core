@@ -1003,6 +1003,221 @@
       }
     },
     {
+      "name": "settingsSetCard",
+      "family": "settings",
+      "summary": "the card of one sidebar set (.set-row): its body and its actions set-card-gap apart, padded by set-card-pad-y and set-card-pad-x, in the rule edge of the set-card-r corner on the background color, the rail edge while the set is edited, a group named by the set",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "on",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-card-gap",
+        "padding": [
+          "set-card-pad-y",
+          "set-card-pad-x"
+        ],
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "rule"
+        },
+        "radius": "set-card-r",
+        "background": "bg",
+        "width": "fill"
+      },
+      "modifiers": [
+        {
+          "modifier": "on",
+          "look": {
+            "border": "rail"
+          },
+          "design": "docs/design/settings-projects-plugins.html .set-row.on"
+        }
+      ],
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-set"
+        }
+      }
+    },
+    {
+      "name": "settingsSetBody",
+      "family": "settings",
+      "summary": "the body of a set card, its head over the line of its section chips, set-card-line-gap apart, which takes the rest of the card",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "set-card-line-gap",
+        "grow": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-set__body"
+        }
+      }
+    },
+    {
+      "name": "settingsSetHead",
+      "family": "settings",
+      "summary": "the head of a set card, its name, its layout badge and its usage line set-card-name-gap apart on a line that wraps",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-card-name-gap",
+        "wrap": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-set__head"
+        }
+      }
+    },
+    {
+      "name": "settingsSetTitle",
+      "family": "settings",
+      "summary": "the name of a set on its card in fg at weight 600, broken anywhere",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text",
+        "weight": 600,
+        "color": "fg",
+        "wrap": "anywhere"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-set__title"
+        }
+      }
+    },
+    {
+      "name": "settingsSetActions",
+      "family": "settings",
+      "summary": "the actions of a set card, its buttons or the confirmation of its removal, u-2 apart at its end",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-2",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-set__actions"
+        }
+      }
+    },
+    {
+      "name": "settingsSetConfirm",
+      "family": "settings",
+      "summary": "the confirmation of the removal of a set, its line and the buttons Cancel and Delete u-4 apart",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-confirm"
+        }
+      }
+    },
+    {
       "name": "settingsSetNew",
       "family": "settings",
       "summary": "the line of the button New set under the set cards, which keeps the button at its own width at the start of the line",
@@ -1411,7 +1626,8 @@
           "width": "theme-box-border"
         },
         "background": "fill",
-        "stage": true
+        "stage": true,
+        "fillHeight": true
       },
       "states": [],
       "behaviors": [],

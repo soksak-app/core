@@ -2396,6 +2396,7 @@ impl RenderOnce for SettingsThemeCard {
             .flex_basis(gpui_kit::px(0.))
             .min_w_0()
             .min_h_0()
+            .h_full()
             .bg(self.fill)
             .border_t(self.look.length("theme-box-border"))
             .border_r(self.look.length("theme-box-border"))
@@ -2718,6 +2719,313 @@ impl RenderOnce for SettingsSetList {
 }
 
 // generated:end settingsSetList
+
+// generated:begin settingsSetCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSetCard is the card of one sidebar set (.set-row): its body and its actions set-card-gap apart, padded by set-card-pad-y and
+/// set-card-pad-x, in the rule edge of the set-card-r corner on the background color, the rail edge while the set is edited, a group named
+/// by the set: a row in bg, recorded as the element of its name keyed by its item with the role group and the label label. Its children are
+/// its items.
+#[derive(IntoElement)]
+pub struct SettingsSetCard {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
+    label: SharedString,
+    on: bool,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsSetCard {
+    /// new returns the card of one sidebar set (.set-row): its body and its actions set-card-gap apart, padded by set-card-pad-y and set-card-pad-x, in the rule edge of the set-card-r corner on the background color, the rail edge while the set is edited, a group named by the set of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        on: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            label: label.into(),
+            on,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsSetCard {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsSetCard {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let row = crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .items_center()
+            .gap(self.look.length("set-card-gap"))
+            .pt(self.look.length("set-card-pad-y"))
+            .pr(self.look.length("set-card-pad-x"))
+            .pb(self.look.length("set-card-pad-y"))
+            .pl(self.look.length("set-card-pad-x"))
+            .w_full()
+            .bg(p.bg)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.rule)
+            .rounded(self.look.length("set-card-r"))
+            .when(self.on, |row| row.border_color(p.rail))
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .item(self.item.clone())
+            .role("group")
+            .text(self.label)
+    }
+}
+
+// generated:end settingsSetCard
+
+// generated:begin settingsSetBody by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSetBody is the body of a set card, its head over the line of its section chips, set-card-line-gap apart, which takes the rest of
+/// the card: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsSetBody {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsSetBody {
+    /// new returns the body of a set card, its head over the line of its section chips, set-card-line-gap apart, which takes the rest of the card.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsSetBody {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsSetBody {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
+            .gap(self.look.length("set-card-line-gap"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsSetBody
+
+// generated:begin settingsSetHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSetHead is the head of a set card, its name, its layout badge and its usage line set-card-name-gap apart on a line that wraps: a
+/// row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsSetHead {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsSetHead {
+    /// new returns the head of a set card, its name, its layout badge and its usage line set-card-name-gap apart on a line that wraps.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsSetHead {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsSetHead {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .flex_wrap()
+            .gap(self.look.length("set-card-name-gap"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsSetHead
+
+// generated:begin settingsSetTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSetTitle is the name of a set on its card in fg at weight 600, broken anywhere, showing text in the color fg. It is no element.
+#[derive(IntoElement)]
+pub struct SettingsSetTitle {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsSetTitle {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsSetTitle {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .text_size(declarations().length("set-text"))
+            .font_weight(FontWeight(600.))
+            .text_color(self.look.palette.fg)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsSetTitle {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsSetTitle
+
+// generated:begin settingsSetActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSetActions is the actions of a set card, its buttons or the confirmation of its removal, u-2 apart at its end: a row of no
+/// element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsSetActions {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsSetActions {
+    /// new returns the actions of a set card, its buttons or the confirmation of its removal, u-2 apart at its end.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsSetActions {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsSetActions {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .flex_none()
+            .gap(self.look.step("u-2"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsSetActions
+
+// generated:begin settingsSetConfirm by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSetConfirm is the confirmation of the removal of a set, its line and the buttons Cancel and Delete u-4 apart: a row of no
+/// element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsSetConfirm {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsSetConfirm {
+    /// new returns the confirmation of the removal of a set, its line and the buttons Cancel and Delete u-4 apart.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsSetConfirm {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsSetConfirm {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-4"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsSetConfirm
 
 // generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
@@ -4054,34 +4362,23 @@ pub fn value_chips(
 /// the line No sections; the actions, u-2 apart, are Edit (secondary) or Done (primary) and Delete (ghost), or the confirmation.
 fn set_card(binder: &Rc<Binder>, look: &Look, card: SetCard) -> impl IntoElement {
     let d = chrome();
-    let p = look.palette;
     let name = if card.name.trim().is_empty() {
         SharedString::from("(이름 없음)")
     } else {
         card.name
     };
     let id = card.id;
-    let head = div()
-        .flex()
-        .flex_row()
-        .flex_wrap()
-        .items_center()
-        .gap(d.length("set-card-name-gap"))
-        .font_weight(FontWeight::SEMIBOLD)
-        .child(div().text_color(p.fg).child(name.clone()).test_text(name))
-        .child(
+    let frame = look.unframed();
+    let head = SettingsSetHead::new(frame)
+        .part(SettingsSetTitle::new(name.clone(), frame))
+        .part(
             controls::Badge::new(card.layout, controls::Tone::Neutral, *look)
                 .named(binder, "core.settings-tab.badge"),
         )
         .when_some(card.usage, |head, users| {
-            head.child(controls::Caption::new(format!("· 쓰는 곳: {users}"), *look).help())
+            head.part(controls::Caption::new(format!("· 쓰는 곳: {users}"), *look).help())
         });
-    let chips = div()
-        .flex()
-        .flex_row()
-        .flex_wrap()
-        .items_center()
-        .gap(d.length("u-2"))
+    let chips = SettingsPluginSections::new(frame)
         .when(card.sections.is_empty(), |chips| {
             chips.child(controls::Caption::new("섹션 없음", *look).help())
         })
@@ -4099,19 +4396,10 @@ fn set_card(binder: &Rc<Binder>, look: &Look, card: SetCard) -> impl IntoElement
                     }
                 }),
         );
-    let actions = div()
-        .flex()
-        .flex_row()
-        .flex_shrink_0()
-        .items_center()
-        .gap(d.length("u-2"));
+    let actions = SettingsSetActions::new(frame);
     let actions = match card.confirm {
         Some((line, no, yes)) => actions.child(
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap(d.length("u-4"))
+            SettingsSetConfirm::new(frame)
                 .child(controls::Caption::new(line, *look).help())
                 .child(
                     controls::ControlsButton::new(
@@ -4184,41 +4472,22 @@ fn set_card(binder: &Rc<Binder>, look: &Look, card: SetCard) -> impl IntoElement
                 .on_press(card.delete),
             ),
     };
-    let row = div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .w_full()
-        .gap(d.length("set-card-gap"))
-        .py(d.length("set-card-pad-y"))
-        .px(d.length("set-card-pad-x"))
-        .border(p.bw)
-        .border_color(if card.editing { p.rail } else { p.rule })
-        .rounded(d.length("set-card-r"))
-        .bg(p.bg)
-        .text_size(d.length("set-text"))
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .flex_grow(1.)
-                .flex_basis(px(0.))
-                .min_w(px(0.))
-                .gap(d.length("set-card-line-gap"))
-                .child(head)
-                .child(chips),
-        )
-        .child(actions);
+    let row = SettingsSetCard::new(
+        binder,
+        "core.settings-tab.set-card",
+        id.clone(),
+        name,
+        card.editing,
+        frame,
+    )
+    .part(SettingsSetBody::new(frame).part(head).part(chips))
+    .part(actions);
     div()
         .flex()
         .flex_col()
         .w_full()
         .gap(d.length("u-4"))
-        .child(
-            Bound::new(binder.clone(), "core.settings-tab.set-card", row)
-                .item(id.clone())
-                .role("group"),
-        )
+        .child(row)
         .children(card.editor)
 }
 

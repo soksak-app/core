@@ -217,56 +217,36 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 }
 
 
-/* A set row is a card: the body with the head, the chips and the warnings, and the actions in the second column of the same row
-   (the layout of the design, settings-36 page 3, .set-row; the tokens and class names are ours). */
-.set-set {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: var(--set-card-gap);
-  row-gap: var(--set-card-gap);
-  padding-top: var(--set-card-pad-y);
-  padding-right: var(--set-card-pad-x);
-  padding-bottom: var(--set-card-pad-y);
-  padding-left: var(--set-card-pad-x);
-  border-width: var(--bw);
-  border-style: solid;
-  border-color: var(--rule);
-  border-radius: var(--set-card-r);
-  background-color: var(--bg);
-}
-.set-set--on {
-  border-color: var(--rail);
-}
-.set-set__body {
-  display: flex;
-  flex-direction: column;
-  row-gap: var(--set-card-line-gap);
-  min-width: 0;
-}
-.set-set__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: var(--set-card-name-gap);
-  row-gap: var(--set-card-name-gap);
-  font-weight: 600;
-}
-.set-set__actions {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--u-2);
-}
-.set-set__title {
-  overflow-wrap: anywhere;
-}
-
 /* The list of the sets and the editor under the edited row (settings-36 page 3, .sets and .set-edit): the label column of the editor
    is the design's 72 units wide, and the sections stack beside the label of the sections field. */
 /* generated:begin settingsSetList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .sets{display:flex;flex-direction:column;gap:var(--u-4);width:var(--fill)}
 /* generated:end settingsSetList */
+
+/* generated:begin settingsSetCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-set{display:flex;align-items:center;gap:var(--set-card-gap);padding:var(--set-card-pad-y) var(--set-card-pad-x);width:var(--fill);border:var(--bw) solid var(--rule);border-radius:var(--set-card-r);background:var(--bg)}
+.set-set.set-set--on{border-color:var(--rail)}
+/* generated:end settingsSetCard */
+
+/* generated:begin settingsSetBody by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-set__body{display:flex;flex-direction:column;gap:var(--set-card-line-gap);flex:1 1 0;min-width:0;min-height:0}
+/* generated:end settingsSetBody */
+
+/* generated:begin settingsSetHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-set__head{display:flex;align-items:center;gap:var(--set-card-name-gap);flex-wrap:wrap}
+/* generated:end settingsSetHead */
+
+/* generated:begin settingsSetTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-set__title{font-size:var(--set-text);font-weight:600;overflow-wrap:anywhere;color:var(--fg)}
+/* generated:end settingsSetTitle */
+
+/* generated:begin settingsSetActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-set__actions{display:flex;align-items:center;gap:var(--u-2);flex:0 0 auto}
+/* generated:end settingsSetActions */
+
+/* generated:begin settingsSetConfirm by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-confirm{display:flex;align-items:center;gap:var(--u-4)}
+/* generated:end settingsSetConfirm */
 
 /* The line of the button New set is a block, in which the button keeps its own width at the start, as the design's div around it
    (docs/spec/settings.md#sidebar-sets). */
@@ -510,12 +490,6 @@ button.set-menu-item:hover:not([data-on="true"]){color:var(--fg);background:var(
 button.set-menu-item[data-on="true"]{color:var(--fg);font-weight:var(--weight-strong);background:var(--acc-soft)}
 button.set-menu-item:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end settingsMenuItem */
-
-.set-confirm {
-  display: flex;
-  align-items: center;
-  gap: var(--u-4);
-}
 
 /* The control of a setup part stacks its state and its file (docs/spec/settings.md#agents). */
 .set-setup {
@@ -875,7 +849,7 @@ button.set-theme:focus-visible{outline:var(--bw) solid var(--rail);outline-offse
 /* generated:end settingsThemeRail */
 
 /* generated:begin settingsThemeCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-theme__card{display:flex;flex:1 1 0;min-width:0;min-height:0;position:relative;border:var(--theme-box-border) solid var(--set-theme__card-edge);border-radius:var(--theme-card-r);background:var(--set-theme__card-fill)}
+.set-theme__card{display:flex;flex:1 1 0;min-width:0;min-height:0;position:relative;border:var(--theme-box-border) solid var(--set-theme__card-edge);border-radius:var(--theme-card-r);background:var(--set-theme__card-fill);height:var(--fill)}
 /* generated:end settingsThemeCard */
 
 /* generated:begin settingsThemeDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */

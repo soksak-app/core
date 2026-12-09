@@ -850,23 +850,24 @@ export function setNewButton({ scope = "common" }) {
  * core.settings-tab.edit, which reads done while the set is edited, and core.settings-tab.delete, which runs core.settings-tab.confirm {kind: "set", id, answer: "ask"}.
  */
 export function setRow({ set, usedBy, editing = false, confirming = false, scope = "common" }) {
-  const row = element("div", editing ? "set-set set-set--on" : "set-set");
+  // The card and its parts are the generated settingsSetCard, settingsSetBody, settingsSetHead, settingsSetTitle and settingsSetActions
+  // (docs/spec/settings.md#sidebar-sets).
+  const title = set.title.trim() === "" ? "(이름 없음)" : set.title;
+  const row = settingsSetCardElement(document, { name: "core.settings-tab.set-card", item: set.id, label: title, on: editing });
   row.dataset.set = set.id;
-  row.dataset.expose = "core.settings-tab.set-card";
   row.dataset.key = set.id;
-  const body = element("div", "set-set__body");
-  const head = element("span", "set-set__head");
-  head.append(element("span", "set-set__title", set.title.trim() === "" ? "(이름 없음)" : set.title));
+  const head = settingsSetHeadElement(document);
+  head.append(settingsSetTitleElement(document, { text: title }));
   head.append(badge({ text: set.layout === "tabs" ? "탭" : "목록", tone: "neutral" }));
   if (usedBy.length > 0) head.append(caption(`· 쓰는 곳: ${usedBy.join(", ")}`, { help: true }));
-  body.append(head);
-  const chips = element("div", "set-chips");
+  const chips = settingsPluginSectionsElement(document);
   if (set.sections.length === 0) chips.append(caption("섹션 없음", { help: true, regular: true }));
   for (const section of set.sections) {
     chips.append(chip({ text: section.label, key: section.id, missing: section.missing }));
   }
-  body.append(chips);
-  const actions = element("div", "set-set__actions");
+  const body = settingsSetBodyElement(document);
+  body.append(head, chips);
+  const actions = settingsSetActionsElement(document);
   if (confirming) {
     actions.append(setConfirm({ set, uses: usedBy }));
   } else {
@@ -879,13 +880,8 @@ export function setRow({ set, usedBy, editing = false, confirming = false, scope
   row.append(body, actions);
   return row;
 }
-
-/**
- * The confirmation of a removal under the row of a set: its line, and the buttons core.settings-tab.confirm-no (answer no) and core.settings-tab.confirm-yes (answer yes). A set that a link
- * uses becomes unused when it is removed, so the line says so (docs/spec/settings.md#stored-sets-and-links).
- */
 export function setConfirm({ set, uses }) {
-  const wrap = element("div", "set-confirm");
+  const wrap = settingsSetConfirmElement(document);
   wrap.append(caption(uses.length > 0 ? "쓰는 곳은 “사용 안 함”이 된다." : "삭제할까?", { help: true, regular: true }));
   wrap.append(button({ label: "취소", variant: "ghost", size: "sm", command: "core.settings-tab.confirm", params: { kind: "set", id: set.id, answer: "no" }, expose: "core.settings-tab.confirm-no" }));
   wrap.append(button({ label: "삭제", variant: "danger", size: "sm", command: "core.settings-tab.confirm", params: { kind: "set", id: set.id, answer: "yes" }, expose: "core.settings-tab.confirm-yes" }));
@@ -1406,6 +1402,85 @@ export function settingsSetListApply(root) {
   return root;
 }
 // generated:end settingsSetList
+
+// generated:begin settingsSetCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the card of one sidebar set (.set-row): its body and its actions set-card-gap apart, padded by set-card-pad-y and set-card-pad-x, in the rule edge of the set-card-r corner on the background color, the rail edge while the set is edited, a group named by the set, a group labelled by label in the document doc and returns it. */
+export function settingsSetCardElement(doc, { name, label = "", on = false } = {}) {
+  return settingsSetCardApply(doc.createElement("div"), { name, label, on });
+}
+
+/** Sets the class and the attributes of settingsSetCard on root, an element that the caller holds, and returns root. */
+export function settingsSetCardApply(root, { name, label = "", on = false } = {}) {
+  root.className = "set-set";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "group");
+  if (label !== "") root.setAttribute("aria-label", label);
+  root.classList.toggle("set-set--on", on);
+  return root;
+}
+// generated:end settingsSetCard
+
+// generated:begin settingsSetBody by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the body of a set card, its head over the line of its section chips, set-card-line-gap apart, which takes the rest of the card in the document doc and returns it. */
+export function settingsSetBodyElement(doc) {
+  return settingsSetBodyApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsSetBody on root, an element that the caller holds, and returns root. */
+export function settingsSetBodyApply(root) {
+  root.className = "set-set__body";
+  return root;
+}
+// generated:end settingsSetBody
+
+// generated:begin settingsSetHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the head of a set card, its name, its layout badge and its usage line set-card-name-gap apart on a line that wraps in the document doc and returns it. */
+export function settingsSetHeadElement(doc) {
+  return settingsSetHeadApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsSetHead on root, an element that the caller holds, and returns root. */
+export function settingsSetHeadApply(root) {
+  root.className = "set-set__head";
+  return root;
+}
+// generated:end settingsSetHead
+
+// generated:begin settingsSetTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the name of a set on its card in fg at weight 600, broken anywhere in the document doc, showing text. */
+export function settingsSetTitleElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-set__title";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsSetTitle
+
+// generated:begin settingsSetActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the actions of a set card, its buttons or the confirmation of its removal, u-2 apart at its end in the document doc and returns it. */
+export function settingsSetActionsElement(doc) {
+  return settingsSetActionsApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsSetActions on root, an element that the caller holds, and returns root. */
+export function settingsSetActionsApply(root) {
+  root.className = "set-set__actions";
+  return root;
+}
+// generated:end settingsSetActions
+
+// generated:begin settingsSetConfirm by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the confirmation of the removal of a set, its line and the buttons Cancel and Delete u-4 apart in the document doc and returns it. */
+export function settingsSetConfirmElement(doc) {
+  return settingsSetConfirmApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsSetConfirm on root, an element that the caller holds, and returns root. */
+export function settingsSetConfirmApply(root) {
+  root.className = "set-confirm";
+  return root;
+}
+// generated:end settingsSetConfirm
 
 // generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the div of the actions of a plugin row, its buttons and its switch in one line at the start of the action column of the row, set-control-w wide in the document doc and returns it. */

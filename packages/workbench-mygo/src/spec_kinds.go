@@ -549,6 +549,24 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsSetList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsSetList(c, children)
 	}
+	kinds["settingsSetCard"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSetCard(c, n.Expose, n.Item, specText(n, "label"), children, specFlag(n, "on"))
+	}
+	kinds["settingsSetBody"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSetBody(c, children)
+	}
+	kinds["settingsSetHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSetHead(c, children)
+	}
+	kinds["settingsSetTitle"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSetTitle(c, specText(n, "text"))
+	}
+	kinds["settingsSetActions"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSetActions(c, children)
+	}
+	kinds["settingsSetConfirm"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSetConfirm(c, children)
+	}
 	kinds["settingsSetNew"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsSetNew(c, children)
 	}
@@ -885,6 +903,8 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsSection"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsFold"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "summary", Kind: "text", Required: true}}
 	props["settingsPluginMeta"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsSetCard"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["settingsSetTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsPluginNeedName"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsThemeSwatch"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsThemePreview"] = []SpecProp{{Name: "fill", Kind: "color", Required: true}, {Name: "edge", Kind: "color", Required: true}}

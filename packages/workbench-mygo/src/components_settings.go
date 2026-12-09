@@ -967,7 +967,7 @@ func (s *Shell) settingsThemeRail(c *ui.Context, fill ui.Color, children func())
 // settingsThemeCard draws a card of a theme preview in the bg2 of its theme with its line2 edge, which holds the dot of the first card: a
 // row of no element name, and children draws its items.
 func (s *Shell) settingsThemeCard(c *ui.Context, fill, edge ui.Color, children func()) {
-	ui.Row(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Background(fill).BorderWidth(float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px"))).BorderColor(edge).Radius(float32(s.options.Declared.ChromeNumber("theme-card-r", "px"))).Children(children)
+	ui.Row(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).FillHeight().Background(fill).BorderWidth(float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px"))).BorderColor(edge).Radius(float32(s.options.Declared.ChromeNumber("theme-card-r", "px"))).Children(children)
 }
 
 // generated:end settingsThemeCard
@@ -1041,6 +1041,71 @@ func (s *Shell) settingsSetList(c *ui.Context, items func()) {
 }
 
 // generated:end settingsSetList
+
+// generated:begin settingsSetCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetCard draws the card of one sidebar set (.set-row): its body and its actions set-card-gap apart, padded by set-card-pad-y and
+// set-card-pad-x, in the rule edge of the set-card-r corner on the background color, the rail edge while the set is edited, a group named
+// by the set as the element name labelled by label of the item item: a row, and children draws its items.
+func (s *Shell) settingsSetCard(c *ui.Context, name, item, label string, children func(), on bool) {
+	row := ui.Row(s.binder.Name(c, name, item)).Padding(float32(s.options.Declared.ChromeNumber("set-card-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-card-pad-x", "px")), float32(s.options.Declared.ChromeNumber("set-card-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-card-pad-x", "px"))).FillWidth().AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-card-gap", "px"))).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(float32(s.options.Declared.ChromeNumber("set-card-r", "px"))).Role(ui.RoleGroup).Label(label)
+	if on {
+		row.BorderColor(s.palette.Rail)
+	}
+	row.Children(children)
+}
+
+// generated:end settingsSetCard
+
+// generated:begin settingsSetBody by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetBody draws the body of a set card, its head over the line of its section chips, set-card-line-gap apart, which takes the rest
+// of the card: a row of no element name, and children draws its items.
+func (s *Shell) settingsSetBody(c *ui.Context, children func()) {
+	ui.Column(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Gap(float32(s.options.Declared.ChromeNumber("set-card-line-gap", "px"))).Children(children)
+}
+
+// generated:end settingsSetBody
+
+// generated:begin settingsSetHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetHead draws the head of a set card, its name, its layout badge and its usage line set-card-name-gap apart on a line that wraps:
+// a row of no element name, and children draws its items.
+func (s *Shell) settingsSetHead(c *ui.Context, children func()) {
+	ui.Row(c).Wrap().AlignContent(ui.Stretch).AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-card-name-gap", "px"))).Children(children)
+}
+
+// generated:end settingsSetHead
+
+// generated:begin settingsSetTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetTitle draws the name of a set on its card in fg at weight 600, broken anywhere, showing text in the color fg. It is no
+// element.
+func (s *Shell) settingsSetTitle(c *ui.Context, text string) {
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setText).FontWeight(600).TextColor(s.palette.Fg)
+}
+
+// generated:end settingsSetTitle
+
+// generated:begin settingsSetActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetActions draws the actions of a set card, its buttons or the confirmation of its removal, u-2 apart at its end: a row of no
+// element name, and children draws its items.
+func (s *Shell) settingsSetActions(c *ui.Context, children func()) {
+	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.step("u-2")).Children(children)
+}
+
+// generated:end settingsSetActions
+
+// generated:begin settingsSetConfirm by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetConfirm draws the confirmation of the removal of a set, its line and the buttons Cancel and Delete u-4 apart: a row of no
+// element name, and children draws its items.
+func (s *Shell) settingsSetConfirm(c *ui.Context, children func()) {
+	ui.Row(c).AlignItems(ui.Center).Gap(s.step("u-4")).Children(children)
+}
+
+// generated:end settingsSetConfirm
 
 // generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
@@ -1504,34 +1569,29 @@ func (s *Shell) drawBoxRow(c *ui.Context, row settingsRow, pane, inner settingsP
 // badges and the section chips fill its first column, and the buttons stand in a second column at the end of the same row. The edge of the
 // edited set takes the rail color.
 func (s *Shell) drawSetCard(c *ui.Context, row settingsRow, pane settingsPane) {
-	edge := s.palette.Rule
-	if row.current {
-		edge = s.palette.Rail
-	}
-	card := ui.Row(s.binder.Name(c, "core.settings-tab.set-card", row.key)).Role(ui.RoleGroup).Label(row.name).FillWidth().Gap(pane.setCardGap).AlignItems(ui.Center).
-		Padding(pane.setCardPadY, pane.setCardPadX, pane.setCardPadY, pane.setCardPadX).BorderWidth(s.palette.BorderWidth).BorderColor(edge).Radius(pane.setCardR).Background(s.palette.Bg)
-	card.Children(func() {
-		// .set-set__body: the lines stand set-card-line-gap apart; the head holds its controls set-card-name-gap apart, and each other line
-		// wraps its controls with the gap u-2 of the chips. .set-set__actions: the actions with the gap u-2.
-		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.setCardLineGap).Children(func() {
+	// The card and its parts are the generated settingsSetCard, settingsSetBody, settingsSetHead and settingsSetActions; the head is the
+	// first line, and each other line wraps its controls as the chips of settingsPluginSections (docs/spec/settings.md#sidebar-sets).
+	s.settingsSetCard(c, "core.settings-tab.set-card", row.key, row.name, func() {
+		s.settingsSetBody(c, func() {
 			for index, line := range row.lines {
-				gap := pane.nameGap
-				if index == 0 {
-					gap = pane.setCardNameGap
-				}
-				ui.Row(c).FillWidth().Wrap().Gap(gap).AlignItems(ui.Center).Children(func() {
+				draw := func() {
 					for _, control := range line {
 						s.drawControl(c, control, pane)
 					}
-				})
+				}
+				if index == 0 {
+					s.settingsSetHead(c, draw)
+				} else {
+					s.settingsPluginSections(c, draw)
+				}
 			}
 		})
-		ui.Row(c).Shrink(0).Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
+		s.settingsSetActions(c, func() {
 			for _, control := range row.controls {
 				s.drawControl(c, control, pane)
 			}
 		})
-	})
+	}, row.current)
 }
 
 // generated:begin settingsSideList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
