@@ -11341,22 +11341,50 @@ impl Shell {
         };
         let request = crate::spec_host::spec_request(&id, call, chosen);
         let (expose, item) = (expose.to_string(), item.to_string());
+        let (command, started) = (request.command.clone(), std::time::Instant::now());
         self.request_view(
             &service,
             request,
-            move |shell, answer, cx| match answer {
-                Err(refusal) => {
-                    shell.model.fail(&format!("ui {id}"), refusal.message);
-                    cx.notify();
-                }
-                Ok(_) if clear => {
-                    shell.spec.committed(&id, &expose, &item);
-                    cx.notify();
-                }
-                Ok(_) => {}
+            move |shell, answer, cx| {
+                // default: a press cannot run longer than u64 microseconds.
+                let micros = u64::try_from(started.elapsed().as_micros()).unwrap_or(u64::MAX);
+                let error = answer
+                    .as_ref()
+                    .err()
+                    .map(|refusal| format!("{}: {}", refusal.code, refusal.message));
+                shell.model.events.push(crate::events::command_event(
+                    &command,
+                    micros,
+                    error.as_deref(),
+                ));
+                spec_answered(shell, answer, &id, &expose, &item, clear, cx)
             },
             cx,
         );
+    }
+}
+
+/// spec_answered takes the answer of the service to the press of the element expose in the row item of the spec surface id: a refusal
+/// is the error of the surface, and a commit by Enter that ran clears the draft when clear holds.
+fn spec_answered(
+    shell: &mut Shell,
+    answer: Result<Value, Refusal>,
+    id: &str,
+    expose: &str,
+    item: &str,
+    clear: bool,
+    cx: &mut Context<Shell>,
+) {
+    match answer {
+        Err(refusal) => {
+            shell.model.fail(&format!("ui {id}"), refusal.message);
+            cx.notify();
+        }
+        Ok(_) if clear => {
+            shell.spec.committed(id, expose, item);
+            cx.notify();
+        }
+        Ok(_) => {}
     }
 }
 
