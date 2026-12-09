@@ -685,3 +685,13 @@ func (s *Shell) cardLineHold(c *ui.Context, children func()) {
 }
 
 // generated:end cardLineHold
+
+// generated:begin cardSpecSurface by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardSpecSurface draws the root of a spec surface of a plugin in its slot, which holds the tree that the renderer draws: a row of no
+// element name, and children draws its items.
+func (s *Shell) cardSpecSurface(c *ui.Context, children func()) {
+	ui.Column(c).Children(children)
+}
+
+// generated:end cardSpecSurface

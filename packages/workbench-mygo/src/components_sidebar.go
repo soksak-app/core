@@ -553,3 +553,13 @@ func (s *Shell) sidebarLineHold(c *ui.Context, children func()) {
 }
 
 // generated:end sidebarLineHold
+
+// generated:begin sidebarTabsBox by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarTabsBox draws the box of the tab strip of a sidebar and the margin below it, at the measured height of the strip: a row of no
+// element name, and children draws its items.
+func (s *Shell) sidebarTabsBox(c *ui.Context, width, height float32, children func()) {
+	ui.Column(c).Size(width, height).Children(children)
+}
+
+// generated:end sidebarTabsBox

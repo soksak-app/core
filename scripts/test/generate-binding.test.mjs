@@ -254,7 +254,7 @@ ELEMENTS.set("sok-sample-toast", (Base) => class extends Base {
   get text() { return this.getAttribute("text") ?? ""; }
   set text(value) { this.setAttribute("text", value); }
   draw(doc) {
-    const root = shapes.sampleToastElement(doc.createElement("div"), { text: this.text });
+    const root = shapes.sampleToastElement(doc, { text: this.text });
     root.append(doc.createElement("slot"));
     return root;
   }

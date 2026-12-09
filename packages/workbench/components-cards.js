@@ -22,13 +22,13 @@ export function groupCardElement(id) {
   // focus: a group card takes no ring, and the press lands on no content card (docs/spec/groups.md#focus).
   bind(el, "core.card.focus", { card: null }, { event: "pointerdown", when: pressOutsideControls });
   // The header, groupHead of the spec, whose height and colors its group sets (docs/spec/groups.md#drawing).
-  const head = groupHeadElement(document.createElement("header"));
+  const head = groupHeadElement(document);
   head.dataset.expose = "core.group.header";
   // The name, groupName of the spec, fills the header outside its controls: a press clears the focus, a double press renames the group
   // card and a drag moves it, which the plane takes (docs/spec/groups.md#moving-and-dropping).
   const name = groupNameElement(document, { name: "core.group.name", text: "" });
   mark(name, "core.card.focus", { card: null });
-  const acts = cardToolRowElement(document.createElement("span"));
+  const acts = cardToolRowElement(document);
   const more = cardHeadButtonElement(document, { name: "core.card.tools", label: "카드 도구", icon: "card-more" });
   more.classList.add("chrome__more");
   bind(more, "core.card.tools", { card: id });

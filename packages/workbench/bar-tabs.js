@@ -158,7 +158,7 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
       column = null;
     }
     if (sided && !column) {
-      column = projectColumnElement(document.createElement("div"), { name: "core.projects.column", label: "프로젝트 탭", place });
+      column = projectColumnElement(document, { name: "core.projects.column", label: "프로젝트 탭", place });
       // The left column stands before the work area and the right column after it, so the column is the outer edge of the window.
       if (place === "left") workarea.prepend(column);
       else workarea.append(column);

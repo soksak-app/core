@@ -22,8 +22,13 @@ function bindCommand(el, command, params) {
 }
 
 // generated:begin homeSearchBox by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
-/** Sets the class of root to the box of the project home search: the search icon, the field and the key hint in one frame of the launcher, a group labelled by label and returns root. */
-export function homeSearchBoxElement(root, { name, label = "" } = {}) {
+/** Creates the div of the box of the project home search: the search icon, the field and the key hint in one frame of the launcher, a group labelled by label in the document doc and returns it. */
+export function homeSearchBoxElement(doc, { name, label = "" } = {}) {
+  return homeSearchBoxApply(doc.createElement("div"), { name, label });
+}
+
+/** Sets the class and the attributes of homeSearchBox on root, an element that the caller holds, and returns root. */
+export function homeSearchBoxApply(root, { name, label = "" } = {}) {
   root.className = "home__search";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
@@ -60,30 +65,50 @@ export function homeSearchFieldElement(doc, { name, now = "", placeholder = null
 // generated:end homeSearchField
 
 // generated:begin homeScreen by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
-/** Sets the class of root to the screen of the project home on bg1, which scrolls the launcher and returns root. */
-export function homeScreenElement(root) {
+/** Creates the div of the screen of the project home on bg1, which scrolls the launcher in the document doc and returns it. */
+export function homeScreenElement(doc) {
+  return homeScreenApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of homeScreen on root, an element that the caller holds, and returns root. */
+export function homeScreenApply(root) {
   root.className = "home-screen";
   return root;
 }
 // generated:end homeScreen
 // generated:begin homePad by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
-/** Sets the class of root to the column that centres the launcher inside the home padding and returns root. */
-export function homePadElement(root) {
+/** Creates the div of the column that centres the launcher inside the home padding in the document doc and returns it. */
+export function homePadElement(doc) {
+  return homePadApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of homePad on root, an element that the caller holds, and returns root. */
+export function homePadApply(root) {
   root.className = "home";
   return root;
 }
 // generated:end homePad
 // generated:begin homePanel by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
-/** Sets the class of root to the launcher column of the home width, whose parts stand u-6 apart and returns root. */
-export function homePanelElement(root) {
+/** Creates the div of the launcher column of the home width, whose parts stand u-6 apart in the document doc and returns it. */
+export function homePanelElement(doc) {
+  return homePanelApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of homePanel on root, an element that the caller holds, and returns root. */
+export function homePanelApply(root) {
   root.className = "home__panel";
   return root;
 }
 // generated:end homePanel
 
 // generated:begin homeBrand by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
-/** Sets the class of root to the brand line of the launcher: the soksak logo and the question where to start and returns root. */
-export function homeBrandElement(root) {
+/** Creates the div of the brand line of the launcher: the soksak logo and the question where to start in the document doc and returns it. */
+export function homeBrandElement(doc) {
+  return homeBrandApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of homeBrand on root, an element that the caller holds, and returns root. */
+export function homeBrandApply(root) {
   root.className = "home__brand";
   return root;
 }
@@ -115,7 +140,7 @@ export function homeQuestionElement(doc, { text } = {}) {
  * docs/spec/components/controls.json; homeSearch only composes them (F1987-7.88).
  */
 export function homeSearch() {
-  const box = homeSearchBoxElement(document.createElement("div"), { label: "프로젝트 찾기" });
+  const box = homeSearchBoxElement(document, { label: "프로젝트 찾기" });
   box.dataset.expose = "core.home.search-box";
   const input = homeSearchFieldElement(document, { name: "core.home.search", placeholder: "프로젝트 찾기 또는 폴더 경로 붙여넣기", label: "프로젝트 찾기" });
   input.dataset.command = "core.home.search";
@@ -126,7 +151,7 @@ export function homeSearch() {
   // (docs/spec/projects.md#project-home).
   const key = shortcutText("core.home.search.focus");
   if (key !== null) {
-    const hint = controlsSearchKeyElement(document.createElement("span"));
+    const hint = controlsSearchKeyElement(document);
     hint.append(controlsSearchKeyTextElement(document, { text: key }));
     box.append(hint);
   }
@@ -134,18 +159,26 @@ export function homeSearch() {
 }
 
 // generated:begin homeFoot by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
-/** Creates the div of the key hints of the home footer, each a key cap and its label, which start a new line when they do not fit in the document doc, sets its class and returns it. */
+/** Creates the div of the key hints of the home footer, each a key cap and its label, which start a new line when they do not fit in the document doc and returns it. */
 export function homeFootElement(doc) {
-  const root = doc.createElement("div");
+  return homeFootApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of homeFoot on root, an element that the caller holds, and returns root. */
+export function homeFootApply(root) {
   root.className = "home__hint";
   return root;
 }
 // generated:end homeFoot
 
 // generated:begin homeFootKey by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
-/** Creates the span of a key hint of the home footer, its key cap and then its label in the document doc, sets its class and returns it. */
+/** Creates the span of a key hint of the home footer, its key cap and then its label in the document doc and returns it. */
 export function homeFootKeyElement(doc) {
-  const root = doc.createElement("span");
+  return homeFootKeyApply(doc.createElement("span"));
+}
+
+/** Sets the class and the attributes of homeFootKey on root, an element that the caller holds, and returns root. */
+export function homeFootKeyApply(root) {
   root.className = "home__hint-pair";
   return root;
 }
@@ -172,8 +205,13 @@ export function homeFootLabelElement(doc, { text } = {}) {
 // generated:end homeFootLabel
 
 // generated:begin homeActions by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
-/** Sets the class of root to the row of the launcher buttons, which starts a new line when they do not fit and returns root. */
-export function homeActionsElement(root) {
+/** Creates the div of the row of the launcher buttons, which starts a new line when they do not fit in the document doc and returns it. */
+export function homeActionsElement(doc) {
+  return homeActionsApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of homeActions on root, an element that the caller holds, and returns root. */
+export function homeActionsApply(root) {
   root.className = "home__actions";
   return root;
 }
@@ -196,9 +234,13 @@ export function homeActionButtonElement(doc, { name, label, icon, primary = fals
 // generated:end homeActionButton
 
 // generated:begin homeList by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
-/** Creates the div of the project list of the home, a list box whose options are the project rows, with the group titles and the lines that stand in for the rows in the document doc, sets its class and returns it. */
+/** Creates the div of the project list of the home, a list box whose options are the project rows, with the group titles and the lines that stand in for the rows, the list box of the element name and the label in the document doc and returns it. */
 export function homeListElement(doc, { name, label } = {}) {
-  const root = doc.createElement("div");
+  return homeListApply(doc.createElement("div"), { name, label });
+}
+
+/** Sets the class and the attributes of homeList on root, an element that the caller holds, and returns root. */
+export function homeListApply(root, { name, label } = {}) {
   root.className = "home__list";
   root.dataset.expose = name;
   root.setAttribute("role", "listbox");
@@ -218,9 +260,13 @@ export function homeGroupTitleElement(doc, { text } = {}) {
 // generated:end homeGroupTitle
 
 // generated:begin homeEntry by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
-/** Creates the div of the row that stands in for the rows of a typed path or git address that matches no project: a hint, the path or the address and the button that opens or clones it in the document doc, sets its class and returns it. */
+/** Creates the div of the row that stands in for the rows of a typed path or git address that matches no project: a hint, the path or the address and the button that opens or clones it in the document doc and returns it. */
 export function homeEntryElement(doc) {
-  const root = doc.createElement("div");
+  return homeEntryApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of homeEntry on root, an element that the caller holds, and returns root. */
+export function homeEntryApply(root) {
   root.className = "home-entry";
   return root;
 }
@@ -347,9 +393,13 @@ export function homeRowMissingElement(doc, { name = null, text } = {}) {
 // generated:end homeRowMissing
 
 // generated:begin homeRowMeta by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
-/** Creates the div of the meta of a project row, a column of its lines that stand at its end and neither grow nor shrink in the document doc, sets its class and returns it. */
+/** Creates the div of the meta of a project row, a column of its lines that stand at its end and neither grow nor shrink in the document doc and returns it. */
 export function homeRowMetaElement(doc) {
-  const root = doc.createElement("div");
+  return homeRowMetaApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of homeRowMeta on root, an element that the caller holds, and returns root. */
+export function homeRowMetaApply(root) {
   root.className = "home-row__meta";
   return root;
 }
@@ -365,9 +415,13 @@ export function homeRowMetaLineElement(doc, { text } = {}) {
 }
 // generated:end homeRowMetaLine
 // generated:begin homeRowActions by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
-/** Creates the div of the pin and remove buttons of a project row, kept in their place and shown while the row is selected, pinned or under the pointer in the document doc, sets its class and returns it. */
+/** Creates the div of the pin and remove buttons of a project row, kept in their place and shown while the row is selected, pinned or under the pointer in the document doc and returns it. */
 export function homeRowActionsElement(doc, { selected = false, pinned = false } = {}) {
-  const root = doc.createElement("div");
+  return homeRowActionsApply(doc.createElement("div"), { selected, pinned });
+}
+
+/** Sets the class and the attributes of homeRowActions on root, an element that the caller holds, and returns root. */
+export function homeRowActionsApply(root, { selected = false, pinned = false } = {}) {
   root.className = "home-row__actions";
   root.dataset.selected = String(selected);
   root.dataset.pinned = String(pinned);
@@ -404,15 +458,25 @@ export function homeRowRemoveElement(doc, { name, label, icon, item = "" } = {})
 }
 // generated:end homeRowRemove
 // generated:begin setupStatus by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
-/** Sets the class of root to the agent setup group (Integration status): the list of setup part rows and its summary/actions line and returns root. */
-export function setupStatusElement(root) {
+/** Creates the div of the agent setup group (Integration status): the list of setup part rows and its summary/actions line in the document doc and returns it. */
+export function setupStatusElement(doc) {
+  return setupStatusApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of setupStatus on root, an element that the caller holds, and returns root. */
+export function setupStatusApply(root) {
   root.className = "set-setups";
   return root;
 }
 // generated:end setupStatus
 // generated:begin setupSummary by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
-/** Sets the class of root to the summary line of the agent setup: count badge (All installed / n of m differ), Check again, Install all and returns root. */
-export function setupSummaryElement(root) {
+/** Creates the div of the summary line of the agent setup: count badge (All installed / n of m differ), Check again, Install all in the document doc and returns it. */
+export function setupSummaryElement(doc) {
+  return setupSummaryApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of setupSummary on root, an element that the caller holds, and returns root. */
+export function setupSummaryApply(root) {
   root.className = "set-actions";
   return root;
 }
@@ -432,8 +496,13 @@ export function projectMarkElement(doc, { text, id } = {}) {
 // generated:end projectMark
 
 // generated:begin projectColumn by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
-/** Sets the class of root to the column of the project tabs at the left or the right side of the work area, with its line on the inner edge, a group labelled by label and returns root. */
-export function projectColumnElement(root, { name, label = "", place = "left" } = {}) {
+/** Creates the div of the column of the project tabs at the left or the right side of the work area, with its line on the inner edge, a group labelled by label in the document doc and returns it. */
+export function projectColumnElement(doc, { name, label = "", place = "left" } = {}) {
+  return projectColumnApply(doc.createElement("div"), { name, label, place });
+}
+
+/** Sets the class and the attributes of projectColumn on root, an element that the caller holds, and returns root. */
+export function projectColumnApply(root, { name, label = "", place = "left" } = {}) {
   root.className = "project-column";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
@@ -444,8 +513,13 @@ export function projectColumnElement(root, { name, label = "", place = "left" } 
 // generated:end projectColumn
 
 // generated:begin projectRow by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
-/** Sets the class of root to the row of the project tabs under the work area, with its line on the top edge, as high as its padding, a tab and the line, a group named label, and returns root. */
-export function projectRowElement(root, { label = "" } = {}) {
+/** Creates the div of the row of the project tabs under the work area, with its line on the top edge, as high as its padding, a tab and the line, a group named label, in the document doc and returns it. */
+export function projectRowElement(doc, { label = "" } = {}) {
+  return projectRowApply(doc.createElement("div"), { label });
+}
+
+/** Sets the class and the attributes of projectRow on root, an element that the caller holds, and returns root. */
+export function projectRowApply(root, { label = "" } = {}) {
   root.className = "project-row";
   if (label !== "") {
     root.setAttribute("role", "group");
@@ -455,8 +529,13 @@ export function projectRowElement(root, { label = "" } = {}) {
 }
 // generated:end projectRow
 // generated:begin setupControl by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
-/** Sets the class of root to the control of a setup row: the state badge of the part over its file, set-caption-gap apart and returns root. */
-export function setupControlElement(root) {
+/** Creates the div of the control of a setup row: the state badge of the part over its file, set-caption-gap apart in the document doc and returns it. */
+export function setupControlElement(doc) {
+  return setupControlApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of setupControl on root, an element that the caller holds, and returns root. */
+export function setupControlApply(root) {
   root.className = "set-setup";
   return root;
 }

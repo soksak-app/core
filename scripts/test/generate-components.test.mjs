@@ -414,11 +414,11 @@ test("the page writes statusBar and statusSpacer with the rules that app.css hel
 });
 
 test("the page factories of statusBar and statusSpacer draw the elements that the hand-written factories drew", async () => {
-  const { statusBarElement, statusSpacerElement } = await import("../../packages/workbench/components-bars.js");
+  const { statusBarApply, statusSpacerElement } = await import("../../packages/workbench/components-bars.js");
   const doc = fakeDocument();
   const root = doc.createElement("div");
   root.dataset.expose = "core.statusbar";
-  assert.equal(statusBarElement(root), root);
+  assert.equal(statusBarApply(root), root);
   assert.equal(String(root), '<div class="statusbar" data-expose="core.statusbar"></div>');
   assert.equal(String(statusSpacerElement(doc)), '<span class="statusbar__spacer"></span>');
 });
@@ -969,7 +969,7 @@ test("a row of a label is a group of that name in each writer, and a row of cont
   const [box] = readSpec({ components: [labelledBox()] }, DECLARATION);
   assert.match(writerOf("page", 1)(box), /container-type:inline-size/);
   const page = writerOf("page")(box);
-  assert.match(page, /export function sampleToolsElement\(root, \{ label = "" \} = \{\}\)/);
+  assert.match(page, /export function sampleToolsApply\(root, \{ label = "" \} = \{\}\)/);
   assert.match(page, /if \(label !== ""\) \{\n {4}root\.setAttribute\("role", "group"\);\n {4}root\.setAttribute\("aria-label", label\);/);
   assert.match(writerOf("mygo")(box), /func \(s \*Shell\) sampleTools\(c \*ui\.Context, label string, children func\(\)\) \{/);
   assert.match(writerOf("mygo")(box), /\.Radius\(s\.metrics\.setBoxR\)\.Role\(ui\.RoleGroup\)\.Label\(label\)\.Children\(children\)/);
@@ -1252,9 +1252,9 @@ test("the writers draw chromeTools with the rules and the chains of the hand-wri
   // the brand, the project tabs and the space tabs. The gap is the step u-1, 2px as the chrome metric title-bar-tools-gap was.
   assert.equal(writerOf("page", 1)(tools), [".chrome-bar__acts{display:flex;align-items:center;gap:var(--u-1);flex:0 0 auto}",
     ":root[data-frame-text] .chrome-bar__acts{zoom:var(--frame-text)}"].join("\n"));
-  const { chromeToolsElement } = await import(`data:text/javascript,${encodeURIComponent(writerOf("page")(tools))}`);
+  const { chromeToolsApply } = await import(`data:text/javascript,${encodeURIComponent(writerOf("page")(tools))}`);
   const root = fakeDocument().createElement("div");
-  assert.equal(String(chromeToolsElement(root)), '<div class="chrome-bar__acts"></div>');
+  assert.equal(String(chromeToolsApply(root)), '<div class="chrome-bar__acts"></div>');
   // The row of drawChrome in components_chrome.go before F1987-4.7, with the gap as the step u-1 at the frame factor and the tools
   // as the children.
   assert.deepEqual(goStatements(writerOf("mygo")(tools)), goStatements(`func (s *Shell) chromeTools(c *ui.Context, children func()) {

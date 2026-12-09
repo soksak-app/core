@@ -23,8 +23,8 @@ test("the head of a plugin row is settingsPluginHead, its name line settingsPlug
   const head = plugHead([lab, document.createElement("p")]);
   assert.equal(head.className, "set-plugin-row__head");
   assert.deepEqual([...head.children].map((child) => child.className || child.tagName), ["set-plugin-row__lab", "P"]);
-  assert.match(source, /settingsPluginHeadElement\(document\.createElement\("div"\)\)/);
-  assert.match(source, /settingsPluginLabElement\(document\.createElement\("div"\)\)/);
+  assert.match(source, /settingsPluginHeadElement\(document\)/);
+  assert.match(source, /settingsPluginLabElement\(document\)/);
   assert.match(source, /controlsRowNameElement\(document, \{ text \}\)/);
 });
 

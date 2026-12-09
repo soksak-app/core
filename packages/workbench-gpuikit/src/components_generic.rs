@@ -1982,6 +1982,121 @@ impl RenderOnce for GenericListScroll {
 
 // generated:end genericListScroll
 
+// generated:begin genericListSpace by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericListSpace is the space of the rows of a list of a spec surface before or after the rows of its window, as high as those rows: a
+/// row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct GenericListSpace {
+    height: Pixels,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl GenericListSpace {
+    /// new returns the space of the rows of a list of a spec surface before or after the rows of its window, as high as those rows.
+    pub fn new(height: Pixels, _look: FrameLook) -> Self {
+        Self {
+            height,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for GenericListSpace {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for GenericListSpace {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_none()
+            .h(self.height)
+            .children(self.children)
+    }
+}
+
+// generated:end genericListSpace
+
+// generated:begin genericCaretMirror by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericCaretMirror is a box out of sight in the box and the font of a text field at its place, which holds the text before the caret and
+/// the mark of the caret, so the place of the mark is the place of the caret: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct GenericCaretMirror {
+    text: SharedString,
+    mark: SharedString,
+    left: Pixels,
+    top: Pixels,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl GenericCaretMirror {
+    /// new returns a box out of sight in the box and the font of a text field at its place, which holds the text before the caret and the mark of the caret, so the place of the mark is the place of the caret.
+    pub fn new(
+        text: impl Into<SharedString>,
+        mark: impl Into<SharedString>,
+        left: Pixels,
+        top: Pixels,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            text: text.into(),
+            mark: mark.into(),
+            left,
+            top,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for GenericCaretMirror {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for GenericCaretMirror {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .absolute()
+            .left(self.left)
+            .top(self.top)
+            .child(
+                div()
+                    .text_color(self.look.palette.fg)
+                    .child(self.text.clone()),
+            )
+            .child(
+                div()
+                    .text_color(self.look.palette.fg)
+                    .child(self.mark.clone()),
+            )
+            .children(self.children)
+    }
+}
+
+// generated:end genericCaretMirror
+
 // generated:begin genericSuggest by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 /// GenericSuggest draws the suggestion list of a text area of a spec surface: a row per suggestion, drawn by the item of its suggest, the
@@ -2138,3 +2253,57 @@ impl RenderOnce for GenericSuggest {
 }
 
 // generated:end genericSuggest
+
+// generated:begin genericSuggestAnchor by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericSuggestAnchor is the box that the suggestion list of a text area stands at, the caret as high as the caret and as wide as the
+/// field from it, in the top layer of the window: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct GenericSuggestAnchor {
+    left: Pixels,
+    top: Pixels,
+    width: Pixels,
+    height: Pixels,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl GenericSuggestAnchor {
+    /// new returns the box that the suggestion list of a text area stands at, the caret as high as the caret and as wide as the field from it, in the top layer of the window.
+    pub fn new(left: Pixels, top: Pixels, width: Pixels, height: Pixels, _look: FrameLook) -> Self {
+        Self {
+            left,
+            top,
+            width,
+            height,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for GenericSuggestAnchor {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for GenericSuggestAnchor {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .absolute()
+            .left(self.left)
+            .top(self.top)
+            .w(self.width)
+            .h(self.height)
+            .children(self.children)
+    }
+}
+
+// generated:end genericSuggestAnchor

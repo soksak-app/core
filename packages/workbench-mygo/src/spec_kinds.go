@@ -43,6 +43,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["cardLineHold"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.cardLineHold(c, children)
 	}
+	kinds["cardSpecSurface"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.cardSpecSurface(c, children)
+	}
 	kinds["controlsLink"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsLink(c, n.Expose, specText(n, "text"), specText(n, "url"))
 	}
@@ -465,6 +468,12 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["closedHint"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.closedHint(c, children)
 	}
+	kinds["topLayerCopy"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.topLayerCopy(c, specLength(n, "left"), specLength(n, "top"), specLength(n, "width"), specLength(n, "height"), specText(n, "markup"), specText(n, "classes"), children)
+	}
+	kinds["topLayerSheet"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.topLayerSheet(c, children)
+	}
 	kinds["noticeHeading"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.noticeHeading(c, n.Expose, specText(n, "text"))
 	}
@@ -741,6 +750,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["sidebarLineHold"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarLineHold(c, children)
 	}
+	kinds["sidebarTabsBox"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarTabsBox(c, specAxis(n, "size", 0), specAxis(n, "size", 1), children)
+	}
 	kinds["statusBar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.statusBar(c, n.Expose, specAxis(n, "size", 0), specAxis(n, "size", 1), specLengthOr(n, "topLine", s.palette.BorderWidth), children)
 	}
@@ -894,6 +906,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["pickerHead"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["pickerGroup"] = []SpecProp{{Name: "depth", Kind: "depth", Required: true}}
 	props["pickerItem"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "svg", Required: true}, {Name: "mark", Kind: "text", Required: true}, {Name: "depth", Kind: "depth", Required: true}}
+	props["topLayerCopy"] = []SpecProp{{Name: "left", Kind: "length", Required: true}, {Name: "top", Kind: "length", Required: true}, {Name: "width", Kind: "length", Required: true}, {Name: "height", Kind: "length", Required: true}, {Name: "markup", Kind: "text", Required: true}, {Name: "classes", Kind: "text", Required: true}}
 	props["noticeHeading"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeGroupName"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["noticeEntryTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
@@ -938,6 +951,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["sidebarHead"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["sidebarSectionHeader"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["sidebarStatus"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["sidebarTabsBox"] = []SpecProp{{Name: "size", Kind: "size", Required: true}}
 	props["statusBar"] = []SpecProp{{Name: "size", Kind: "size", Required: true}}
 	props["statusText"] = []SpecProp{{Name: "color", Kind: "color", Required: true}}
 	props["statusButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "color", Kind: "color"}}
@@ -952,8 +966,8 @@ func generatedSpecProps() map[string][]SpecProp {
 }
 
 // specPaletteColors is the color of each theme token that a color prop may name, in the palette p (docs/spec/settings.md#theme-tokens).
-func specPaletteColors(p Palette) map[string]ui.Color {
-	return map[string]ui.Color{
+func specPaletteColors(p Palette) map[string]PaletteColor {
+	return map[string]PaletteColor{
 		"bg":       p.Bg,
 		"card":     p.Card,
 		"fg":       p.Fg,

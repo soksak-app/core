@@ -92,7 +92,7 @@ fn draw(
             let style = DebugStyle::declared("midnight", "dark", 13.).expect("the debug style");
             let head = debug_head(&style, "debug", div());
             let scroll = ScrollHandle::new();
-            let pane = debug_pane(&style, &scroll, false, None::<Div>, div());
+            let pane = debug_pane(&style, &scroll, None::<Div>, div());
             debug_view(
                 window,
                 cx,

@@ -24,7 +24,7 @@ export function createSettingsChip(root, container, { mount, front, open, hint =
   // The chip is the group chromeSettingsChip of its open button, the gear and the label, and its close control, the design .tchip-x
   // with the icon settings-close (docs/spec/components/menu.json).
   const doc = root.ownerDocument;
-  chromeSettingsChipElement(root);
+  chromeSettingsChipApply(root);
   const openButton = chromeSettingsChipOpenElement(doc, { name: "core.settings-tab.chip", label: "설정", icon: "settings" });
   const closeButton = chromeSettingsChipCloseElement(doc, { name: "core.settings-tab.close", label: "설정 탭 닫기", icon: "settings-close" });
   root.replaceChildren(openButton, closeButton);
@@ -36,7 +36,7 @@ export function createSettingsChip(root, container, { mount, front, open, hint =
   let opened = false;
   let closed = false;
   if (hint) {
-    closedHintElement(hint);
+    closedHintApply(hint);
     const hintContent = closedHintContent();
     hint.replaceChildren(...hintContent);
     bind(hintContent[1], "core.settings.open", {});
@@ -47,7 +47,7 @@ export function createSettingsChip(root, container, { mount, front, open, hint =
     root.hidden = !shown;
     const isFront = shown && front();
     // The group and its open button take the state active while the tab is in front (.tgroup.on and .tgroup.on .tchip of the design).
-    chromeSettingsChipElement(root, { active: isFront });
+    chromeSettingsChipApply(root, { active: isFront });
     openButton.toggleAttribute("data-active", isFront);
     container.hidden = !isFront;
     // While the tab is in front, the work surfaces are not drawn; the window hides them through the work screen.

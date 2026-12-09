@@ -164,7 +164,7 @@ test("the status line of a card sidebar is the generated sidebarStatus in the th
   assert.equal(component.role, "status");
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   const read = (path) => readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), "utf8");
-  assert.match(read("packages/workbench/components-card.js"), /sidebarStatusElement\(document\.createElement\("footer"\)\)/);
+  assert.match(read("packages/workbench/components-card.js"), /sidebarStatusElement\(document\)/);
   assert.match(read("packages/workbench/sidebar-sections.js"), /cardParts\.cardStatusTextElement\(document, \{ text \}\)/);
   assert.match(read("packages/workbench-mygo/src/sidebar_screen.go"), /s\.sidebarStatus\(c, cardStatusName, label, frame\.Sidebar, metrics\.BorderWidth/);
   assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /SidebarStatus::new\(/);

@@ -1914,3 +1914,96 @@ impl RenderOnce for ClosedHint {
 }
 
 // generated:end closedHint
+
+// generated:begin topLayerCopy by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// TopLayerCopy is a copy of a part of the main page in the layer document of the top layer, at the box of the part, in its classes and
+/// with its markup: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct TopLayerCopy {
+    left: Pixels,
+    top: Pixels,
+    width: Pixels,
+    height: Pixels,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl TopLayerCopy {
+    /// new returns a copy of a part of the main page in the layer document of the top layer, at the box of the part, in its classes and with its markup.
+    pub fn new(left: Pixels, top: Pixels, width: Pixels, height: Pixels, _look: FrameLook) -> Self {
+        Self {
+            left,
+            top,
+            width,
+            height,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for TopLayerCopy {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for TopLayerCopy {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .absolute()
+            .left(self.left)
+            .top(self.top)
+            .w(self.width)
+            .h(self.height)
+            .children(self.children)
+    }
+}
+
+// generated:end topLayerCopy
+
+// generated:begin topLayerSheet by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// TopLayerSheet is the style sheet of the layer document of the top layer, which holds the rules of the main page: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct TopLayerSheet {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl TopLayerSheet {
+    /// new returns the style sheet of the layer document of the top layer, which holds the rules of the main page.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for TopLayerSheet {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for TopLayerSheet {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex().children(self.children)
+    }
+}
+
+// generated:end topLayerSheet
