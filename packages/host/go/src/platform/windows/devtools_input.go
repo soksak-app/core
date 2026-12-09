@@ -1,7 +1,6 @@
 package windows
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -24,18 +23,21 @@ const (
 // maxClicks is the largest click count of a press and a release, as on the other platforms.
 const maxClicks = 3
 
-// devToolsCall is one call of the DevTools protocol, with its parameters as JSON.
+// devToolsCall is one call of the DevTools protocol, with its parameters as JSON, or with the refusal of parameters that JSON
+// cannot carry, which the call returns in place of a start.
 type devToolsCall struct {
 	method, params string
+	refusal        error
 }
 
-// newCall builds the call of method. The parameters are maps of plain values, so they always encode.
+// newCall builds the call of method. Parameters that hold a number that JSON cannot carry, such as a position of Infinity, are
+// refused with its path, so the call fails and nothing panics (docs/spec/hosts.md#rules).
 func newCall(method string, params map[string]any) devToolsCall {
-	text, err := json.Marshal(params)
+	text, err := platform.WriteJSON(params)
 	if err != nil {
-		panic(err)
+		return devToolsCall{method: method, refusal: fmt.Errorf("%s: %w", method, err)}
 	}
-	return devToolsCall{method, string(text)}
+	return devToolsCall{method: method, params: string(text)}
 }
 
 // pressState is the open press of each button of a window and the pointer that holds them. A page has one mouse pointer, so a

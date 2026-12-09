@@ -521,7 +521,8 @@ func TestCallRefusesParametersThatJSONCannotCarry(t *testing.T) {
 	if panicked != nil {
 		t.Fatalf("newCall panicked: %v", panicked)
 	}
-	if call.method != "Input.dispatchMouseEvent" || call.params != "" {
-		t.Fatalf("newCall gives %+v, want the method without parameters", call)
+	want := "Input.dispatchMouseEvent: x is Infinity, which JSON cannot carry"
+	if call.method != "Input.dispatchMouseEvent" || call.params != "" || call.refusal == nil || call.refusal.Error() != want {
+		t.Fatalf("newCall gives %+v, want the method without parameters and the refusal %s", call, want)
 	}
 }

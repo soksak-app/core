@@ -1391,13 +1391,21 @@ func (e *Endpoint) notifyPage(t topic, on bool) error {
 	switch {
 	case diagnostic:
 		method, params := request(on)
-		_, err = e.pageRequest(context.Background(), t.window, method, mustJSON(params))
+		var written []byte
+		if written, err = platform.WriteJSON(params); err == nil {
+			_, err = e.pageRequest(context.Background(), t.window, method, written)
+		}
 	case isHostName(t.name):
 		e.backend.HostWatched(t.window, t.name, on)
-	case on:
-		_, err = e.pageRequest(context.Background(), t.window, "status.watch", mustJSON(t.watchParams()))
 	default:
-		_, err = e.pageRequest(context.Background(), t.window, "status.unwatch", mustJSON(t.watchParams()))
+		method := "status.unwatch"
+		if on {
+			method = "status.watch"
+		}
+		var written []byte
+		if written, err = platform.WriteJSON(t.watchParams()); err == nil {
+			_, err = e.pageRequest(context.Background(), t.window, method, written)
+		}
 	}
 	return err
 }
@@ -1450,12 +1458,31 @@ func (e *Endpoint) replyWithCompletion(c *endpointConn, req request, result any,
 	c.sendFrame(endpointFrame{body: data, name: "reply to " + string(req.ID), answer: answer})
 }
 
-func mustJSON(value any) json.RawMessage {
-	data, err := json.Marshal(value)
-	if err != nil {
-		panic(err)
+// jsonWrites writes the JSON parts of one result and keeps the first refusal of a value that JSON cannot carry, which the operation
+// returns as its error in place of the result; no write panics (docs/spec/hosts.md#rules).
+type jsonWrites struct {
+	err error
+}
+
+// raw returns the JSON text of value, or null in the result that the kept refusal replaces, which what names.
+func (w *jsonWrites) raw(what string, value any) json.RawMessage {
+	data, err := platform.WriteJSON(value)
+	if err == nil {
+		return data
 	}
-	return data
+	if w.err == nil {
+		w.err = fmt.Errorf("%s: %w", what, err)
+	}
+	return json.RawMessage("null")
+}
+
+// jsonText returns the JSON text of value for an error message, or the refusal of a value that JSON cannot carry.
+func jsonText(value any) string {
+	data, err := platform.WriteJSON(value)
+	if err != nil {
+		return err.Error()
+	}
+	return string(data)
 }
 
 // method returns the handling of a declared method.
@@ -1539,7 +1566,10 @@ func surfaceWindow(e *Endpoint, _ *endpointConn, params json.RawMessage, scope *
 	if json.Unmarshal(fields.Surface, &surface) != nil || surface == "" {
 		return nil, rpcError(codeInvalidParams, "surface must be a non-empty string")
 	}
-	asked := mustJSON(map[string]string{"surface": surface})
+	asked, err := platform.WriteJSON(map[string]string{"surface": surface})
+	if err != nil {
+		return nil, err
+	}
 	loading := ""
 	for _, entry := range e.backend.Windows() {
 		if !entry.Ready {
@@ -1651,7 +1681,13 @@ func withoutWindow(params json.RawMessage) json.RawMessage {
 		return params
 	}
 	delete(fields, "window")
-	return mustJSON(fields)
+	// default: members that json.Unmarshal read write again; a refusal passes the params on as they came, as a params that is no
+	// object does.
+	written, err := platform.WriteJSON(fields)
+	if err != nil {
+		return params
+	}
+	return written
 }
 
 func exposureList(e *Endpoint, _ *endpointConn, params json.RawMessage, scope *ReplyScope) (any, error) {
@@ -1684,11 +1720,15 @@ func exposureList(e *Endpoint, _ *endpointConn, params json.RawMessage, scope *R
 	if err := json.Unmarshal(reply, &list); err != nil {
 		return nil, rpcError(codeInternal, "page exposure.list: %v", err)
 	}
+	var writes jsonWrites
 	for _, entry := range listedEntries(hostStatus, true) {
-		list["status"] = append(list["status"], mustJSON(entry))
+		list["status"] = append(list["status"], writes.raw("host status", entry))
 	}
 	for _, entry := range listedEntries(hostCommands, false) {
-		list["commands"] = append(list["commands"], mustJSON(entry))
+		list["commands"] = append(list["commands"], writes.raw("host command", entry))
+	}
+	if writes.err != nil {
+		return nil, rpcError(codeInternal, "exposure.list: %v", writes.err)
 	}
 	if list["element"] == nil {
 		list["element"] = []json.RawMessage{}
@@ -1747,7 +1787,11 @@ func exposureSnapshot(e *Endpoint, _ *endpointConn, params json.RawMessage, scop
 		return nil, rpcError(codeInternal, "page exposure.snapshot groups is %s, not an array", compact.String())
 	}
 	if own != nil {
-		groups = append([]json.RawMessage{mustJSON(own)}, groups...)
+		written, err := platform.WriteJSON(own)
+		if err != nil {
+			return nil, rpcError(codeInternal, "host exposure.snapshot group: %v", err)
+		}
+		groups = append([]json.RawMessage{written}, groups...)
 	}
 	return map[string]any{
 		"window": map[string]any{"window": entry.Window, "title": entry.Title, "project": entry.Project},
@@ -1868,7 +1912,11 @@ func commandRun(e *Endpoint, conn *endpointConn, params json.RawMessage, reply *
 	}
 	delete(members, "window")
 	members["caller"] = caller
-	return e.pageRequest(reply.Context(), window, "command.run", mustJSON(members))
+	written, err := platform.WriteJSON(members)
+	if err != nil {
+		return nil, rpcError(codeInvalidParams, "command.run: %v", err)
+	}
+	return e.pageRequest(reply.Context(), window, "command.run", written)
 }
 
 // outsideCaller and coreCaller are the callers of a command request that no surface made: a request from outside every surface, and a
@@ -1900,7 +1948,7 @@ func (e *Endpoint) connectionCaller(ctx context.Context, conn *endpointConn) (js
 	case err != nil:
 		return nil, err
 	}
-	return mustJSON(map[string]string{"kind": "surface", "surface": surface}), nil
+	return platform.WriteJSON(map[string]string{"kind": "surface", "surface": surface})
 }
 
 func elementRequest(method string) endpointMethod {
