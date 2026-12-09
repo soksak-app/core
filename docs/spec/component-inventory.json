@@ -3072,7 +3072,7 @@
       "name": "spaceRow",
       "family": "card",
       "summary": "the row of the space tabs above the plane",
-      "spec": null,
+      "spec": "spaceRow",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3091,28 +3091,20 @@
           "symbol": ".tabs--space"
         },
         {
-          "file": "packages/workbench/bar-tabs.js",
-          "symbol": "createBarTabs"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "spaceRowElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_spaces.go",
-          "symbol": "drawSpaces"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "spaceRow"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_spaces.rs",
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
           "symbol": "SpaceRow"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_spaces.rs",
-          "symbol": "space_row_height"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/cards.rs",
-          "symbol": "spaces"
         }
       ]
     },

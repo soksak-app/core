@@ -648,6 +648,22 @@ func (s *Shell) cardTabStrip(c *ui.Context, children func(), strip *ui.ScrollSta
 
 // generated:end cardTabStrip
 
+// generated:begin spaceRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// spaceRow draws the row of the space tabs above the plane, a band of bg1 with the line under it: a row of no element name, and children
+// draws its items.
+func (s *Shell) spaceRow(c *ui.Context, children func()) {
+	ui.Row(c).Shrink(0).Padding(s.frameLength(float32(s.options.Declared.ChromeNumber("space-tabs-pad-y", "px"))), s.frameLength(float32(s.options.Declared.ChromeNumber("space-tabs-pad-x", "px"))), s.frameLength(float32(s.options.Declared.ChromeNumber("space-tabs-pad-y", "px"))), s.frameLength(float32(s.options.Declared.ChromeNumber("space-tabs-pad-x", "px")))).Height(s.spaceRowHeight()).AlignItems(ui.Center).Gap(s.frameLength(float32(s.options.Declared.ChromeNumber("space-tabs-gap", "px")))).Background(s.palette.Bg1).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Line).Clip().Children(children)
+}
+
+// spaceRowHeight is the height of the row of the space tabs above the plane, a band of bg1 with the line under it: the chrome height
+// space-tab-h and the line bw between the top and the bottom side of its padding, which a layout reads.
+func (s *Shell) spaceRowHeight() float32 {
+	return s.frameLength(s.metrics.spaceTabH) + s.frameLength(float32(s.options.Declared.ChromeNumber("space-tabs-pad-y", "px"))) + s.frameLength(float32(s.options.Declared.ChromeNumber("space-tabs-pad-y", "px"))) + s.palette.BorderWidth
+}
+
+// generated:end spaceRow
+
 // generated:begin cardTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // cardTabClose draws the ✕ close mark of a card tab: a button of the small text in the color of the tab, faint at rest and opaque under the

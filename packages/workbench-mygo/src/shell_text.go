@@ -104,10 +104,6 @@ func (s *Shell) ChromeBarHeight() float32 { return s.chromeHeight() }
 
 // spaceRowHeight is the height of the row of the spaces: the space tab, the vertical padding above and below it and the line under the
 // row (docs/design/settings-projects-plugins.html, .ptabs). It grows with the frame factor and stays on whole pixels.
-func (s *Shell) spaceRowHeight() float32 {
-	m := s.metrics
-	return float32(math.Round(float64(s.frameLength(m.spaceTabH) + 2*s.frameLength(m.spaceStripPadY) + s.palette.BorderWidth)))
-}
 
 // frameFont is the size of a text of the frame chrome.
 func (s *Shell) frameFont(size float32) float32 { return size * float32(s.text.Frame()) }

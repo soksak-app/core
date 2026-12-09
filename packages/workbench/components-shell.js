@@ -1,7 +1,7 @@
 // The components of the workbench shell: the brand logo, the activity icon of a tab or group, the dialog seat, the picker, the surface
 // status and the surface placeholder and host, and the retained surface mounts. Each object of these modules is drawn here once, and the
 // modules compose these components. A component carries its element name, and a command is bound by the module that owns it.
-import { planeDropPreviewElement, planeFocusMarkElement, planeStageElement } from "./components-card.js";
+import { planeDropPreviewElement, planeFocusMarkElement, planeStageElement, spaceRowElement } from "./components-card.js";
 import { declaredIcon, designIcon, iconMarkup } from "./icons.js";
 
 /** Creates an element with a class and a text, in the document that owns the picker or the page. */
@@ -87,7 +87,7 @@ export function workArea(doc = document) {
   stage.append(part("div", "sidebarEdges", "sidebar-edges", {}, doc), plane(doc));
   const bottom = part("div", "projectRow", "tabs tabs--project tabs--bottom", {}, doc);
   bottom.hidden = true;
-  work.append(hint, part("div", "spaceBar", "tabs tabs--space", {}, doc), stage, bottom);
+  work.append(hint, spaceRowElement(part("div", "spaceBar", null, {}, doc)), stage, bottom);
   area.append(settingsTab, work);
   return area;
 }

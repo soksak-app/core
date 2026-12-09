@@ -3711,7 +3711,7 @@ const FEATURE_LINKS = [
   {
     id: "F1442",
     implementation: [
-      { file: "packages/workbench-mygo/src/shell_text.go", symbol: "return float32(math.Round(float64(s.frameLength(m.spaceTabH) + 2*s.frameLength(m.spaceStripPadY) + s.palette.BorderWidth)))" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "func (s *Shell) spaceRowHeight() float32 {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/layout_plan_test.go", id: "TestAPlanBelowTheMinimumStatesThePlaneAndTheNearestGrid" },
@@ -4107,8 +4107,7 @@ const FEATURE_LINKS = [
     id: "F1290-11-1-14",
     implementation: [
       { file: "packages/workbench/app.css", symbol: "padding:var(--space-tabs-pad-y) var(--space-tabs-pad-x);" },
-      { file: "packages/workbench-mygo/src/components_spaces.go", symbol: "Padding(s.frameLength(m.spaceStripPadY), s.frameLength(m.spaceStripPad))" },
-      { file: "packages/workbench-mygo/src/shell_text.go", symbol: "return float32(math.Round(float64(s.frameLength(m.spaceTabH) + 2*s.frameLength(m.spaceStripPadY) + s.palette.BorderWidth)))" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "func (s *Shell) spaceRowHeight() float32 {" },
     ],
     tests: [
       { file: "packages/workbench/test/space-strip-height.test.mjs", id: "the space strip pads its top and bottom by the declared 4px" },

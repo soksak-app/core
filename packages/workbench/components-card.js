@@ -450,6 +450,14 @@ export function cardTabStripElement(root) {
 }
 // generated:end cardTabStrip
 
+// generated:begin spaceRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the row of the space tabs above the plane, a band of bg1 with the line under it and returns root. */
+export function spaceRowElement(root) {
+  root.className = "tabs--space";
+  return root;
+}
+// generated:end spaceRow
+
 // generated:begin cardTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Creates the ✕ close mark of a card tab: a button of the small text in the color of the tab, faint at rest and opaque under the pointer in the document doc, showing label, exposed as the element name. */
 export function cardTabCloseElement(doc, { name, label = "✕", item = "", title = "닫기", accessible = "닫기" } = {}) {

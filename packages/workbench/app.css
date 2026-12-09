@@ -82,7 +82,6 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 /* Frame text scale (docs/spec/text-size.md). The first row never becomes smaller than --chrome-h, and when the enlarged tab row
    is higher, the row follows that height. The column of the project tabs zooms too, so its width grows with its text. */
 :root[data-frame-text] .chrome-bar > .brand,:root[data-frame-text] .chrome-bar > .tabs--project,
-:root[data-frame-text] .tabs--space,
 :root[data-frame-text] .workarea > .tabs--project,:root[data-frame-text] .workarea > .project-column{zoom:var(--frame-text)}
 /* The first row takes its scaled height in whole pixels, which is the title bar height that the page gives the host
    (chromeRow of frame-text.js, docs/spec/native-surfaces.md#title-bar-height). The rows above and left of the plane need no
@@ -159,9 +158,6 @@ button.notice-bell:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* Space tab row. It sits directly above the plane, so the bottom of a tab continues into the plane. */
 /* The row is as high as its padding, a tab and its rule, as .ptabs of the design is, so it takes no height of .tabs. The height is fixed,
    so the rename field, which is higher than a tab, stands in the padding and does not move the plane. */
-.tabs--space{flex:0 0 auto;height:calc(var(--space-tab-h) + var(--space-tabs-pad-y) + var(--space-tabs-pad-y) + var(--bw));gap:var(--space-tabs-gap);
-  padding:var(--space-tabs-pad-y) var(--space-tabs-pad-x);
-  align-items:center;background:var(--bg1);border-bottom:var(--bw) solid var(--line)}
 .tabs--space .bar-tab{height:var(--space-tab-h);padding:0 var(--space-tab-pad)}
 .tabs--space .bar-tab[data-on=true]{background:var(--acc-soft)}
 
@@ -1173,6 +1169,11 @@ textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 
 .chrome__tabs{display:flex;align-items:center;gap:var(--card-tabs-gap);flex:1 1 0;min-width:0;min-height:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .chrome__tabs::-webkit-scrollbar{display:none}
 /* generated:end cardTabStrip */
+/* generated:begin spaceRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+:root{--space-row-height:calc(var(--space-tab-h) + var(--space-tabs-pad-y) + var(--space-tabs-pad-y) + var(--bw))}
+.tabs--space{display:flex;align-items:center;gap:var(--space-tabs-gap);flex:0 0 auto;position:relative;overflow:hidden;height:var(--space-row-height);box-sizing:border-box;padding:var(--space-tabs-pad-y) var(--space-tabs-pad-x);border-bottom:var(--bw) solid var(--line);background:var(--bg1)}
+:root[data-frame-text] .tabs--space{zoom:var(--frame-text)}
+/* generated:end spaceRow */
 /* generated:begin noticeMeta by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__meta{display:flex;align-items:center;gap:var(--notice-meta-gap);margin:var(--notice-meta-top) 0 0 0;font-size:var(--text-caption);color:var(--fg3)}
 /* generated:end noticeMeta */

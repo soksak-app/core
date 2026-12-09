@@ -15,9 +15,9 @@ use crate::{
     components_cards::{
         CardButton, CardHead, CardStatusText, CardTab, Frame, GroupChoices, GroupColors, GroupHead,
         GroupPresses, HeadPresses, HeadTool, OverlayToggle, PlaneDivider, PlaneDropPreview,
-        PlaneFocusMark, PlaneRule, PlaneStage, SideColumn, TAB_LIST, card_body, card_frame,
-        card_place, card_status, card_status_row, dragged, group_card, group_focus_color,
-        head_dot_look, sided, stage,
+        PlaneFocusMark, PlaneRule, PlaneStage, SideColumn, SpaceRow, TAB_LIST, card_body,
+        card_frame, card_place, card_status, card_status_row, dragged, group_card,
+        group_focus_color, head_dot_look, sided, space_row_height, stage,
     },
     components_chrome::ChromeBarAdd,
     components_notice::{
@@ -29,7 +29,6 @@ use crate::{
         SidebarNotice, card_surface, head_fold_absent, head_spacer, set_header,
         sidebar_notice_line, sidebar_set,
     },
-    components_spaces::{SpaceRow, space_row_height},
     components_tabs::{BarTab, TabClose, TabKind},
     components_work::{ProjectTabs, WorkParts, empty_state, placeholder, work_area, work_column},
     declarations::declarations,
@@ -72,7 +71,7 @@ pub fn work(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> im
         ProjectTabs::default(),
         WorkParts {
             work: work_column(
-                spaces(draw, project, width),
+                spaces(draw, project),
                 plane(draw, project, width, (height - row).max(px(0.))),
             )
             .into_any_element(),
@@ -83,9 +82,9 @@ pub fn work(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> im
     )
 }
 
-/// spaces draws the space row of project, width wide: a tab for each space, with its close control while the project has more than
+/// spaces draws the space row of project, as wide as the work column: a tab for each space, with its close control while the project has more than
 /// one space, and the button that adds a space.
-fn spaces(draw: &Draw, project: &Project, width: Pixels) -> impl IntoElement {
+fn spaces(draw: &Draw, project: &Project) -> impl IntoElement {
     let list = project.record["spaces"]
         .as_array()
         .cloned()
@@ -95,7 +94,7 @@ fn spaces(draw: &Draw, project: &Project, width: Pixels) -> impl IntoElement {
         .active_space()
         .and_then(|space| space["id"].as_str());
     let closable = list.len() > 1;
-    let mut row = SpaceRow::new(width, draw.frame);
+    let mut row = SpaceRow::new(draw.frame);
     for space in &list {
         // default: a space without a text id shows the empty id.
         let id = space["id"].as_str().unwrap_or_default().to_string();

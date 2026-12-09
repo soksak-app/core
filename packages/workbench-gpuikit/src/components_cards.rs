@@ -3064,6 +3064,72 @@ impl RenderOnce for CardTabStrip {
 
 // generated:end cardTabStrip
 
+// generated:begin spaceRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// SpaceRow is the row of the space tabs above the plane, a band of bg1 with the line under it: a row of no element name. Its children are
+/// its items.
+#[derive(IntoElement)]
+pub struct SpaceRow {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SpaceRow {
+    /// new returns the row of the space tabs above the plane, a band of bg1 with the line under it.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SpaceRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SpaceRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_center()
+            .flex_none()
+            .relative()
+            .overflow_hidden()
+            .gap(self.look.length("space-tabs-gap"))
+            .pt(self.look.length("space-tabs-pad-y"))
+            .pr(self.look.length("space-tabs-pad-x"))
+            .pb(self.look.length("space-tabs-pad-y"))
+            .pl(self.look.length("space-tabs-pad-x"))
+            .h(space_row_height(&self.look))
+            .bg(p.bg1)
+            .border_b(p.bw)
+            .border_color(p.line)
+            .children(self.children)
+    }
+}
+
+/// space_row_height is the height of the row of the space tabs above the plane, a band of bg1 with the line under it: the chrome height
+/// space-tab-h and the line bw between the top and the bottom side of its padding, which a layout reads.
+pub fn space_row_height(look: &FrameLook) -> Pixels {
+    look.length("space-tab-h")
+        + look.length("space-tabs-pad-y")
+        + look.length("space-tabs-pad-y")
+        + look.palette.bw
+}
+
+// generated:end spaceRow
+
 // generated:begin cardTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 /// CardTabClose is the ✕ close mark of a card tab: a button of the small text in the color of the tab, faint at rest and opaque under the

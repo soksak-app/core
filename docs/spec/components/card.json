@@ -240,6 +240,53 @@
       }
     },
     {
+      "name": "spaceRow",
+      "family": "card",
+      "summary": "the row of the space tabs above the plane, a band of bg1 with the line under it",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "space-tabs-gap",
+        "fixed": true,
+        "frame": true,
+        "clip": true,
+        "padding": [
+          "space-tabs-pad-y",
+          "space-tabs-pad-x"
+        ],
+        "height": {
+          "space": "padding",
+          "metric": "space-tab-h",
+          "border": "bw"
+        },
+        "background": "bg1",
+        "border": {
+          "sides": [
+            "bottom"
+          ],
+          "color": "line"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "tabs--space"
+        }
+      }
+    },
+    {
       "name": "cardToolPair",
       "family": "card",
       "summary": "the rounded frame around the two group split buttons inside the tool row of a card or group head",
