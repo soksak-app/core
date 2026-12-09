@@ -12,7 +12,7 @@ import (
 
 // The refusal of the shared case file of the page before installation (docs/spec/cases/settings-plugin-preview.json,
 // docs/spec/settings.md#menu): core.settings-tab.plugin refuses a plugin that the plugin state does not list with its code and its error,
-// and the tab still shows 찾아보기.
+// and the tab still shows Browse.
 // contract: settings.plugins.page-before-installation
 func TestTheSharedPreviewRefusalRefusesAPluginThatTheStateDoesNotList(t *testing.T) {
 	text, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "spec", "cases", "settings-plugin-preview.json"))

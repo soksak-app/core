@@ -210,7 +210,7 @@ export function debugRowsElement(root, { name, label = "" } = {}) {
   root.className = "dbg-card__rows";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
-  root.setAttribute("aria-label", label);
+  if (label !== "") root.setAttribute("aria-label", label);
   return root;
 }
 // generated:end debugRows
@@ -235,7 +235,7 @@ export function debugFileRowElement(root, { name, label = "" } = {}) {
   root.className = "dbg-row";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "row");
-  root.setAttribute("aria-label", label);
+  if (label !== "") root.setAttribute("aria-label", label);
   return root;
 }
 // generated:end debugFileRow
@@ -245,7 +245,7 @@ export function debugScrimElement(root, { name, label = "" } = {}) {
   root.className = "dbg-scrim";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
-  root.setAttribute("aria-label", label);
+  if (label !== "") root.setAttribute("aria-label", label);
   return root;
 }
 // generated:end debugScrim
@@ -255,7 +255,7 @@ export function debugCardElement(root, { name, label = "" } = {}) {
   root.className = "dbg-card";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "dialog");
-  root.setAttribute("aria-label", label);
+  if (label !== "") root.setAttribute("aria-label", label);
   root.setAttribute("aria-modal", "true");
   return root;
 }

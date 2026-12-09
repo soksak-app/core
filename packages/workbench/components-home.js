@@ -27,7 +27,7 @@ export function homeSearchBoxElement(root, { name, label = "" } = {}) {
   root.className = "home__search";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
-  root.setAttribute("aria-label", label);
+  if (label !== "") root.setAttribute("aria-label", label);
   return root;
 }
 // generated:end homeSearchBox

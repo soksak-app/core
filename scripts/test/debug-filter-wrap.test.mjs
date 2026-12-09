@@ -44,7 +44,7 @@ test("gpuikit draws the filter row with DebugFilterRow and the text field in the
   const rust = read("packages/workbench-gpuikit/src/components_debug.rs");
   assert.match(rust, /pub struct DebugFilterRow \{/);
   assert.match(rust, /\.flex_wrap\(\)/);
-  assert.match(rust, /div\(\)\s*\.flex_basis\(basis\)\s*\.flex_grow\(\)\s*\.flex_shrink\(\)\s*\.min_w_0\(\)\s*\.child\(child\)/);
+  assert.match(rust, /div\(\)\s*\.flex_basis\(basis\)\s*\.flex_grow\(1\.\)\s*\.flex_shrink\(1\.\)\s*\.min_w_0\(\)\s*\.child\(child\)/);
   assert.doesNotMatch(rust, /pub fn debug_filter_row\(/);
   const screens = read("packages/workbench-gpuikit/src/screens.rs");
   assert.match(screens, /DebugFilterRow::new\(/);

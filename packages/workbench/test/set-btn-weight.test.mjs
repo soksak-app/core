@@ -11,9 +11,10 @@ test("the set-btn weight is the design weight of .c-btn, declared once as a chro
   assert.equal(chrome["set-btn-weight"], "500");
 });
 
-test(".set-btn reads the declared weight instead of a literal", () => {
-  const start = css.indexOf(".set-btn {");
-  assert.ok(start >= 0, ".set-btn has a rule");
+test(".set-btn__label reads the declared weight instead of a literal", () => {
+  // The label is the part of the generated button controlsButton that holds the text.
+  const start = css.indexOf(".set-btn__label{");
+  assert.ok(start >= 0, ".set-btn__label has a rule");
   const body = css.slice(start, css.indexOf("}", start));
   assert.match(body, /font-weight:\s*var\(--set-btn-weight\)/);
 });

@@ -143,7 +143,7 @@ export function pickerLayerElement(root, { name, label = "", grouped = false } =
   root.className = "picker";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
-  root.setAttribute("aria-label", label);
+  if (label !== "") root.setAttribute("aria-label", label);
   root.classList.toggle("picker--grouped", grouped);
   return root;
 }
