@@ -72,17 +72,17 @@ func (s *Shell) drawPickerList(c *ui.Context, metrics pickerMetrics) {
 	})
 }
 
-// drawPickerGroup draws the heading of a group: the map of the plane and the name. It does not receive presses.
+// drawPickerGroup draws the heading of a group, the row pickerGroup of the spec: the map of the plane and the name, in the text of the
+// heading (docs/spec/host-parity.md#structure-fields). It does not receive presses.
 func (s *Shell) drawPickerGroup(c *ui.Context, id string, metrics pickerMetrics) {
 	group := s.pickerGroupOf(id)
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(metrics.gap).
-		Padding(metrics.groupTop, metrics.pad, metrics.groupBottom, metrics.pad+float32(group.Depth)*metrics.indent).Children(func() {
+	s.pickerGroup(c, func() {
 		slot := ui.Box(s.binder.Name(c, "core.picker.group-icon", id)).Size(metrics.groupedIcon, metrics.iconH).Role(ui.RoleGroup).Label(group.Name).Center().AlignItems(ui.Center)
 		slot.Children(func() {
 			ui.Icon(c, group.Map).Size(metrics.groupedIcon, metrics.groupedIcon*pickerMapHeight/pickerMapWidth).TextColor(s.palette.Muted)
 		})
-		ui.Text(s.binder.Name(c, "core.picker.group-name", id), group.Name).FontSize(metrics.caption).SingleLine().Ellipsis("…").TextColor(s.palette.Muted)
-	})
+		ui.Text(s.binder.Name(c, "core.picker.group-name", id), group.Name).FontSize(s.frameLength(s.step("size-small"))).SingleLine().Ellipsis("…").TextColor(s.palette.Muted)
+	}, group.Depth)
 }
 
 // drawPickerItem draws an item of the layer.

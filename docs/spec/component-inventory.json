@@ -4986,9 +4986,19 @@
       "name": "pickerGroup",
       "family": "menu",
       "summary": "A group heading inside a grouped picker: the map of the plane (own card filled) and the group name, indented by tree depth; not pressable.",
-      "spec": null,
-      "design": [],
+      "spec": "pickerGroup",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 397,
+          "selector": ".vs-qp-g"
+        }
+      ],
       "page": [
+        {
+          "file": "packages/workbench/components-shell.js",
+          "symbol": "pickerGroupElement"
+        },
         {
           "file": "packages/workbench/app.css",
           "symbol": ".picker__group"
@@ -5008,6 +5018,10 @@
       ],
       "mygo": [
         {
+          "file": "packages/workbench-mygo/src/components_chrome.go",
+          "symbol": "pickerGroup"
+        },
+        {
           "file": "packages/workbench-mygo/src/components_picker.go",
           "symbol": "drawPickerGroup"
         },
@@ -5017,6 +5031,10 @@
         }
       ],
       "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_chrome.rs",
+          "symbol": "PickerGroup"
+        },
         {
           "file": "packages/workbench-gpuikit/src/components_picker.rs",
           "symbol": "picker_group"

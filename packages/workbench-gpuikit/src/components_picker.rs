@@ -21,6 +21,7 @@ use gpui_kit::{
 use crate::{
     binder::{Binder, Press},
     components::{FrameLook, mix, scale_step, transparent},
+    components_chrome::PickerGroup,
     components_binder::Bound,
     declarations::declarations,
 };
@@ -311,10 +312,10 @@ pub fn picker_menu(
     )
 }
 
-/// picker_group draws the heading of a group at depth, indented by `indent` for each level, with the padding
-/// `groupTop`, `pad` and `groupBottom` and the gap `gap`: the map of the plane of the group at
-/// the asset path map, `groupedIcon` by `iconH`, named `core.picker.group-icon`, and its name, named
-/// `core.picker.group-name`, in the caption size and the muted color. It takes no press.
+/// picker_group draws the heading of a group at depth, the row [PickerGroup] of the spec, which fills the layer and stands at the
+/// depth of the group: the map of the plane of the group at the asset path map, `groupedIcon` by `iconH`, named
+/// `core.picker.group-icon`, and its name, named `core.picker.group-name`, in the text of the heading, the step `size-small` in the
+/// muted color ([structure fields](../../../docs/spec/host-parity.md#structure-fields)). It takes no press.
 pub fn picker_group(
     binder: &Rc<Binder>,
     look: &FrameLook,
@@ -323,18 +324,9 @@ pub fn picker_group(
     name: impl Into<SharedString>,
 ) -> impl IntoElement {
     let l = Lengths::of(look);
-    let (icon, icon_h, pad) = (l.get("groupedIcon"), l.get("iconH"), l.get("pad"));
-    div()
-        .w_full()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(l.get("gap"))
-        .pt(l.get("groupTop"))
-        .pr(pad)
-        .pb(l.get("groupBottom"))
-        .pl(pad + l.get("indent") * depth as f32)
-        .child(Bound::new(
+    let (icon, icon_h) = (l.get("groupedIcon"), l.get("iconH"));
+    PickerGroup::new(depth as u32, *look)
+        .part(Bound::new(
             binder.clone(),
             "core.picker.group-icon",
             div()
@@ -352,7 +344,7 @@ pub fn picker_group(
                         .text_color(look.palette.muted),
                 ),
         ))
-        .child({
+        .part({
             let name: SharedString = name.into();
             Bound::new(
                 binder.clone(),
@@ -360,7 +352,7 @@ pub fn picker_group(
                 div()
                     .min_w_0()
                     .truncate()
-                    .text_size(l.get("caption"))
+                    .text_size(look.step("size-small"))
                     .text_color(look.palette.muted)
                     .child(name.clone()),
             )

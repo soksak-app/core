@@ -1268,3 +1268,55 @@ impl RenderOnce for ChromeBarAdd {
 }
 
 // generated:end chromeBarAdd
+
+// generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// PickerGroup is the heading of a group of the picker, the map of its plane and its name at the depth of the group: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct PickerGroup {
+    depth: u32,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl PickerGroup {
+    /// new returns the heading of a group of the picker, the map of its plane and its name at the depth of the group.
+    pub fn new(depth: u32, look: FrameLook) -> Self {
+        Self {
+            depth,
+            look,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for PickerGroup {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for PickerGroup {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-4"))
+            .pt(self.look.step("u-3"))
+            .pr(self.look.step("u-4"))
+            .pb(self.look.step("u-2"))
+            .pl(self.look.step("u-4") + self.look.step("u-6") * self.depth as f32)
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end pickerGroup

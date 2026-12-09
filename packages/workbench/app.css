@@ -598,9 +598,10 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .picker--grouped{max-width:calc(var(--w-picker-grouped) * var(--frame-text));max-height:min(calc(var(--picker-grouped-max-h) * var(--frame-text)),calc(var(--viewport-h) - calc(var(--u-12) * var(--frame-text))))}
 .picker--grouped .picker__group svg,.picker--grouped .picker__item svg{width:calc(var(--u-12) * var(--frame-text))}
 /* A title and an item at the same depth have the same x for the icon cell and the same x for the name. The cell width, inner padding, gap and indentation are each one step of the scale at the frame factor (docs/spec/text-size.md#rendering). */
-.picker__group{display:flex;align-items:center;gap:calc(var(--u-4) * var(--frame-text));
-  padding:calc(var(--u-3) * var(--frame-text)) calc(var(--u-4) * var(--frame-text)) calc(var(--u-2) * var(--frame-text)) calc((var(--u-4) + var(--depth,0) * var(--u-6)) * var(--frame-text));
-  font-size:calc(var(--text-caption) * var(--frame-text));color:var(--muted)}
+/* generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.picker__group{display:flex;align-items:center;gap:calc(var(--u-4) * var(--frame-text));padding:calc(var(--u-3) * var(--frame-text)) calc(var(--u-4) * var(--frame-text)) calc(var(--u-2) * var(--frame-text)) calc(var(--u-4) * var(--frame-text));padding-inline-start:calc((var(--u-4) + var(--depth) * var(--u-6)) * var(--frame-text));width:var(--fill);font-size:calc(var(--size-small) * var(--frame-text));color:var(--muted)}
+/* generated:end pickerGroup */
+.picker__group-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .picker__group svg{width:calc(var(--size-lead) * var(--frame-text));height:calc(var(--size-lead) * var(--frame-text));flex:0 0 auto}
 .picker__group rect{fill:none;stroke:currentColor;stroke-width:var(--picker-group-stroke)}
 .picker__group rect[data-own=true]{fill:currentColor}

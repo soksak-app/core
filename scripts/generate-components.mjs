@@ -586,7 +586,9 @@ export function readSpec(spec, declaration) {
       for (const key of WIDTH_KEYS) {
         // The minWidth of a box of a text may be a chrome metric, as the count badge of the bell is at least as wide as high (F1987-6.23).
         const boxMetric = key === "minWidth" && value.fill !== undefined && typeof value[key] === "string" && Object.hasOwn(chrome, value[key]);
-        if (value[key] !== undefined && !boxMetric && !(typeof value[key] === "string" && steps.has(value[key]) && value[key].startsWith("w-"))) {
+        // The width of a row may be the chrome metric fill, the width of its container, as the heading of a picker group (F1987-6.31).
+        const rowFill = key === "width" && value[key] === "fill" && kind === "row" && where === "the look";
+        if (value[key] !== undefined && !boxMetric && !rowFill && !(typeof value[key] === "string" && steps.has(value[key]) && value[key].startsWith("w-"))) {
           refuse(name, `${where} ${key} ${value[key]} is no width step w- of the scale${value.fill === undefined ? "" : " and no chrome metric"}`);
         }
       }
@@ -1113,7 +1115,7 @@ export function readSpec(spec, declaration) {
       if (!TARGET_NAMES.includes(target)) refuse(name, `has the target ${target}`);
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
       // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
-      const pageKeys = ["class", "inherits", "reason", "kit", ...(kind === "text" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : [])];
+      const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
         if (typeof value.kit !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.kit)) refuse(name, `the kit factory ${value.kit} is no name of a function`);
@@ -1127,6 +1129,12 @@ export function readSpec(spec, declaration) {
       for (const key of value.inherits ?? []) if (!(key === "font" || (key === "frame" && target === "page"))) refuse(name, `the target ${target} inherits ${key}`);
       if (value.inherits?.includes("frame") && component.look.frame !== true) refuse(name, `the target ${target} inherits frame of a part that is not of the frame`);
       if (value.inherits !== undefined && typeof value.reason !== "string") refuse(name, `the target ${target} inherits without a reason`);
+      // A part of a layer that carries the frame factor on its own element, as the picker, multiplies its lengths by it on the page.
+      if (value.frame !== undefined) {
+        if (value.frame !== "carried") refuse(name, `the page frame ${value.frame} is not carried`);
+        if (component.look.frame !== true) refuse(name, "the page frame carried of a part that is not of the frame");
+        if (value.inherits?.includes("frame")) refuse(name, "the page target both inherits frame and carries it");
+      }
     }
     if (typeof component.targets?.page?.class !== "string") refuse(name, "names no class of the page");
     // An indent grows the start side of the padding by its space step for each level of the one depth parameter, which reads nothing else.
@@ -2096,6 +2104,47 @@ function pageIconRules(component) {
 
 /** The rules of a component on the page, one per line as app.css writes them. */
 function pageRules(component) {
+  const rules = pageRulesOf(component);
+  return component.targets.page.frame === "carried" ? rules.split("\n").map(carryFrame).join("\n") : rules;
+}
+
+/** Whether the page zooms a part of the frame: neither its container zooms it nor its layer carries the frame factor. */
+const zooms = (component) => lookOf(component, "page").frame === true && component.targets.page.frame !== "carried";
+
+// The properties of a length or a text size that a part of a carried frame multiplies by --frame-text (F1987-6.31).
+const CARRIED_PROPERTIES = new Set(["gap", "padding", "padding-inline-start", "width", "min-width", "max-width", "height", "font-size", "border-radius"]);
+
+/** The values of a CSS value at its top level, apart at the spaces outside parentheses. */
+function cssValues(value) {
+  const out = [""];
+  let depth = 0;
+  for (const ch of value) {
+    if (ch === " " && depth === 0) out.push("");
+    else {
+      depth += ch === "(" ? 1 : ch === ")" ? -1 : 0;
+      out[out.length - 1] += ch;
+    }
+  }
+  return out;
+}
+
+/**
+ * A rule of a part of a carried frame: each length and text size times --frame-text, a calc of a calc in parentheses, so the factor
+ * applies once; 0 and the width fill stay as they are.
+ */
+function carryFrame(rule) {
+  return rule.replace(/\{([^}]*)\}/, (_, body) => `{${body.split(";").map((declaration) => {
+    const at = declaration.indexOf(":");
+    const property = declaration.slice(0, at);
+    if (!CARRIED_PROPERTIES.has(property)) return declaration;
+    const times = (value) => (value === "0" || value === "var(--fill)" ? value
+      : value.startsWith("calc(") ? `calc(${value.slice(4)} * var(--frame-text))` : `calc(${value} * var(--frame-text))`);
+    return `${property}:${cssValues(declaration.slice(at + 1)).map(times).join(" ")}`;
+  }).join(";")}}`);
+}
+
+/** The rules of a component on the page, before a carried frame multiplies their lengths. */
+function pageRulesOf(component) {
   unwritten(component, "page");
   const selector = `.${component.targets.page.class}`;
   if (component.parts.kind === "select") return pageSelectRules(component);
@@ -2137,7 +2186,7 @@ function pageRules(component) {
       if (look.text.color !== undefined) out.push(`color:${pageColor(component, look.text.color)}`);
     }
     // A row of the frame zooms by the frame text factor while the root holds it, unless its container zooms.
-    const frame = lookOf(component, "page").frame === true ? [`:root[data-frame-text] ${selector}{zoom:var(--frame-text)}`] : [];
+    const frame = zooms(component) ? [`:root[data-frame-text] ${selector}{zoom:var(--frame-text)}`] : [];
     const focus = look.focusWithin === true ? [pageFocus(`${selector}:focus-within`)] : [];
     // A state of a flag frames the row while the flag marks it: its background and a line of bw on every side.
     const states = flagStates(component).map((state) => `${selector}${FLAG_STATES[state.state].selector}{${[
@@ -2237,7 +2286,7 @@ function pageTextRules(component) {
   // A press part that the keys focus draws the focus of a part in place of the ring of the browser.
   if (component.behaviors.includes("press")) rules.push(pageFocus(`${selector}:focus-visible`));
   // A part of the frame zooms by the frame text factor while the root holds it, as a row of the frame does, unless its container zooms.
-  if (lookOf(component, "page").frame === true) rules.push(`:root[data-frame-text] ${selector}{zoom:var(--frame-text)}`);
+  if (zooms(component)) rules.push(`:root[data-frame-text] ${selector}{zoom:var(--frame-text)}`);
   return rules.join("\n");
 }
 
@@ -2328,7 +2377,12 @@ function goStructure(look, frame = false, depth = "depth") {
   if (look.indent !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}float32(${depth})*${goLength(look.indent, frame)}`;
   if (look.padding !== undefined && look.fill === undefined) chain += `.Padding(${sides.join(", ")})`;
   // The widths of a box are those of the box, which the method draws around the text.
-  if (look.fill === undefined) for (const key of WIDTH_KEYS) if (look[key] !== undefined) chain += `.${key[0].toUpperCase()}${key.slice(1)}(${goLength(look[key], frame)})`;
+  if (look.fill === undefined) {
+    for (const key of WIDTH_KEYS) {
+      if (look[key] === "fill") chain += ".FillWidth()";
+      else if (look[key] !== undefined) chain += `.${key[0].toUpperCase()}${key.slice(1)}(${goLength(look[key], frame)})`;
+    }
+  }
   return chain;
 }
 
@@ -3268,7 +3322,10 @@ function rustStructure(look, metric = (name) => `declarations().length(${JSON.st
       else if (side !== "u-0") calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${step(side)})`);
     });
   }
-  for (const [key, call] of [["width", "w"], ["minWidth", "min_w"], ["maxWidth", "max_w"]]) if (look[key] !== undefined) calls.push(`.${call}(${step(look[key])})`);
+  for (const [key, call] of [["width", "w"], ["minWidth", "min_w"], ["maxWidth", "max_w"]]) {
+    if (look[key] === "fill") calls.push(".w_full()");
+    else if (look[key] !== undefined) calls.push(`.${call}(${step(look[key])})`);
+  }
   return calls;
 }
 

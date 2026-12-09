@@ -332,3 +332,13 @@ func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params a
 }
 
 // generated:end chromeBarAdd
+
+// generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// pickerGroup draws the heading of a group of the picker, the map of its plane and its name at the depth of the group: a row of no element
+// name, and children draws its items.
+func (s *Shell) pickerGroup(c *ui.Context, children func(), depth int) {
+	ui.Row(c).Padding(s.frameLength(s.step("u-3")), s.frameLength(s.step("u-4")), s.frameLength(s.step("u-2")), s.frameLength(s.step("u-4"))+float32(depth)*s.frameLength(s.step("u-6"))).FillWidth().AlignItems(ui.Center).Gap(s.frameLength(s.step("u-4"))).Children(children)
+}
+
+// generated:end pickerGroup

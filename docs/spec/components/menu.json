@@ -531,6 +531,52 @@
           "reason": "the strips .tabs--project and .tabs--space and the column .project-column that hold it zoom by --frame-text on the page"
         }
       }
+    },
+    {
+      "name": "pickerGroup",
+      "family": "menu",
+      "summary": "the heading of a group of the picker, the map of its plane and its name at the depth of the group",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "depth",
+          "kind": "depth"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4",
+        "padding": [
+          "u-3",
+          "u-4",
+          "u-2",
+          "u-4"
+        ],
+        "indent": "u-6",
+        "frame": true,
+        "width": "fill",
+        "text": {
+          "size": "size-small",
+          "color": "muted"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "picker__group",
+          "frame": "carried"
+        }
+      }
     }
   ]
 }
