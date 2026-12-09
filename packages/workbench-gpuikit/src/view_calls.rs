@@ -413,16 +413,6 @@ const COMPOSITION_CALLS: [&str; 2] = ["compositionDeclare", "compositionPlace"];
 /// `runtime.native.on` beside the region events.
 pub const REQUEST_EVENT: &str = "exposure-request";
 
-/// REGION_EVENTS are the host events of the regions of a view and of their captures, which a view subscribes to through
-/// `runtime.native.on` and which the gpuikit workbench does not serve yet, because it places no region.
-const REGION_EVENTS: [&str; 5] = [
-    "document-stream",
-    "document-state",
-    "document-message",
-    "image-event",
-    "document-capture",
-];
-
 /// holds_view_entries returns whether a view of surface registered an entry that its document answers in a window snapshot: a
 /// registration of surface that is not a status that a service registered there, which served lists as (spec surface, service,
 /// name). A spec surface has no view, so the statuses of its service alone ask no document of it
