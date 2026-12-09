@@ -110,34 +110,6 @@
 .set-link:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end controlsLink */
 
-.set-back {
-  display: flex;
-  align-items: center;
-  gap: var(--set-back-gap);
-  margin: 0 0 var(--set-back-space);
-  padding: var(--set-back-pad-y) 0;
-  border: 0;
-  background: none;
-  color: var(--rail);
-  font: inherit;
-  font-size: var(--set-text-sm);
-  cursor: pointer;
-}
-
-.set-back svg {
-  width: var(--set-menu-icon);
-  height: var(--set-menu-icon);
-  flex: none;
-}
-
-.set-back:hover {
-  text-decoration: underline;
-}
-
-/* .vs-link:focus-visible{outline:2px solid var(--acc)} of the design. */
-.set-back:focus-visible {
-  outline: var(--bw) solid var(--rail);
-}
 
 /* generated:begin settingsPageTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-head__title{font-size:var(--set-head-title);font-weight:var(--set-head-title-weight);margin:0;color:var(--fg)}
@@ -807,6 +779,13 @@
 /* generated:begin settingsMenuCount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-count{font-size:var(--set-text-help);flex:none;white-space:nowrap;color:var(--muted)}
 /* generated:end settingsMenuCount */
+/* generated:begin settingsBackLink by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+button.set-back{display:flex;align-items:center;gap:var(--u-4);margin:0 0 var(--set-back-space);padding:var(--set-back-pad-y) 0;border:0;background:none;color:var(--rail);cursor:pointer}
+button.set-back > svg{width:var(--set-menu-icon);height:var(--set-menu-icon);flex:none}
+.set-back__label{font-size:var(--set-text-sm);flex:none;white-space:nowrap}
+button.set-back:hover{text-decoration:underline}
+button.set-back:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end settingsBackLink */
 
 .set-confirm {
   display: flex;

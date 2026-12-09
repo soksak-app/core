@@ -905,6 +905,20 @@ test("a row of a label is a group of that name in each writer, and a row of cont
   assert.throws(() => readSpec({ components: [{ ...labelledBox(), look: { container: false } }] }, DECLARATION), /the look container is not true/);
 });
 
+test("the hover of a button of children underlines its text children, and after is the space below the button", () => {
+  const [link] = readSpec({ components: [repositorySpec().find((component) => component.name === "settingsBackLink")] }, DECLARATION);
+  assert.match(writerOf("page", 1)(link), /button\.set-back\{[^}]*margin:0 0 var\(--set-back-space\)/);
+  assert.match(writerOf("page", 1)(link), /button\.set-back:hover\{text-decoration:underline\}/);
+  const go = writerOf("mygo")(link);
+  assert.match(go, /\.Margin\(0, 0, s\.metrics\.setBackSpace, 0\)/);
+  assert.match(go, /labelText := ui\.Text\(c, label\)[^\n]*\n\t\tif hovered \{\n\t\t\tlabelText\.Underline\(\)\n\t\t\}/);
+  const rust = rustTokens(writerOf("gpuikit")(link));
+  assert.match(rust, /\.mb\(declarations\(\)\.length\("set-back-space"\)\)\.hover\(move\|style\|style\.underline\(\)\)/);
+  const { components } = JSON.parse(read("docs/spec/components/settings.json"));
+  const pressed = { ...components.find((component) => component.name === "settingsBackLink"), states: [{ state: "hover", look: { weight: 600 } }] };
+  assert.throws(() => readSpec({ components: [pressed] }, DECLARATION), /the state hover of a button of children draws only color, background, border, underline/);
+});
+
 test("the mygo writer draws a row of no element name as a ui.Row of the context, with no role and no label", () => {
   const [row] = readSpec({ components: [bareRow({ align: "center", gap: "tabs-gap" })] }, DECLARATION);
   assert.deepEqual(goStatements(writerOf("mygo")(row)), goStatements(`func (s *Shell) sampleTools(c *ui.Context, children func()) {

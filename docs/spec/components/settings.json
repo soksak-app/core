@@ -214,6 +214,80 @@
           "class": "set-group__note"
         }
       }
+    },
+    {
+      "name": "settingsBackLink",
+      "family": "settings",
+      "summary": "the back link above the title of a plugin page, the arrow and the name of the page it returns to in the accent, underlined under the pointer (.vs-link, .bl-back)",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "icon",
+          "kind": "icon",
+          "default": "settings-left"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "icon",
+            "icon": "icon",
+            "look": {
+              "size": "set-menu-icon",
+              "stroke": "design"
+            }
+          },
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "size": "set-text-sm",
+              "wrap": "none"
+            }
+          }
+        ]
+      },
+      "look": {
+        "padding": [
+          "set-back-pad-y",
+          "u-0"
+        ],
+        "gap": "u-4",
+        "color": "rail",
+        "after": "set-back-space"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "underline": true
+          },
+          "design": "docs/design/settings-projects-plugins.html:386 .vs-link:hover"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-back"
+        }
+      }
     }
   ]
 }

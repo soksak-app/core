@@ -643,10 +643,9 @@ pub fn menu(
     column
 }
 
-/// BackLink is the back link of a plugin page: its label, the asset path of its icon and the handler of its press.
+/// BackLink is the back link of a plugin page: its label and the handler of its press.
 pub struct BackLink {
     pub label: SharedString,
-    pub icon: SharedString,
     pub press: Press,
 }
 
@@ -711,43 +710,19 @@ impl PageHead {
     }
 }
 
-/// back_link draws the back link of a plugin page, the design's .vs-link.bl-back: a button core.settings-tab.back with the icon and the
-/// label in the rail color at set-text-sm, set-back-gap apart, set-back-pad-y above and below and set-back-space under it, without a
-/// border or a fill; its label is underlined while the pointer is over it ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+/// back_link draws the back link of a plugin page, SettingsBackLink of the spec, at the start of its line
+/// ([plugin page](../../../docs/spec/settings.md#plugin-page)).
 fn back_link(binder: &Rc<Binder>, pane: &SettingsPane, back: BackLink) -> impl IntoElement {
-    let press = back.press.clone();
-    let button = Button::new("core.settings-tab.back")
-        .accessibility_label(back.label.clone())
-        .on_click(move |_, window, cx| press(window, cx))
-        .group("core.settings-tab.back")
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(pane.back_gap)
-        .py(pane.back_pad_y)
-        .mb(pane.back_space)
-        .text_size(pane.text_sm)
-        .text_color(pane.rail)
-        .child(
-            svg()
-                .path(back.icon)
-                .size(pane.menu_icon)
-                .flex_shrink_0()
-                .text_color(pane.rail),
-        )
-        .child(
-            div()
-                .whitespace_nowrap()
-                .group_hover("core.settings-tab.back", |style| style.underline())
-                .child(back.label.clone())
-                .test_text(back.label.clone()),
-        );
     div().flex().flex_row().child(
-        Bound::new(binder.clone(), "core.settings-tab.back", button)
-            .role("button")
-            .text(back.label)
-            .disabled(false)
-            .on_press(back.press),
+        SettingsBackLink::new(
+            binder,
+            "core.settings-tab.back",
+            back.label,
+            "",
+            "settings-left",
+            pane.parts,
+        )
+        .on_press(back.press),
     )
 }
 
@@ -4132,3 +4107,101 @@ impl RenderOnce for SettingsMenuCount {
 }
 
 // generated:end settingsMenuCount
+// generated:begin settingsBackLink by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsBackLink is the back link above the title of a plugin page, the arrow and the name of the page it returns to in the accent,
+/// underlined under the pointer (.vs-link, .bl-back), showing label in the color rail, which the hover draws underlines it. It is the
+/// element of its name with the role button.
+#[derive(IntoElement)]
+pub struct SettingsBackLink {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    item: SharedString,
+    icon: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl SettingsBackLink {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            item: item.into(),
+            icon: icon.into(),
+            look: look.unframed(),
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl SettingsBackLink {
+    fn drawn(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let color = self.look.palette.rail;
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-4"))
+            .text_color(self.look.palette.rail)
+            .pt(declarations().length("set-back-pad-y"))
+            .pb(declarations().length("set-back-pad-y"))
+            .mb(declarations().length("set-back-space"))
+            .hover(move |style| style.underline())
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(
+                crate::components::Icon::new(
+                    self.icon.clone(),
+                    declarations().length("set-menu-icon"),
+                    color,
+                )
+                .drawn("design"),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(declarations().length("set-text-sm"))
+                    .child(self.label.clone()),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for SettingsBackLink {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsBackLink

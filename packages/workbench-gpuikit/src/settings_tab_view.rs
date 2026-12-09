@@ -382,7 +382,6 @@ fn page_head_of(draw: &Draw, shown: &ShownPage) -> PageHead {
     PageHead::plugin(
         BackLink {
             label: label.into(),
-            icon: "icons/settings-left.svg".into(),
             press: draw.press("core.settings-tab.back", json!({})),
         },
         plugin.name.clone(),

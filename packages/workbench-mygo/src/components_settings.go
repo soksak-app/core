@@ -679,22 +679,10 @@ func (s *Shell) drawPluginHead(c *ui.Context, plugin *pluginHead, pane settingsP
 	}
 }
 
-// drawBackLink draws the back link of a plugin page, the design .vs-link.bl-back: the icon settings-left and the label in the accent
-// color at set-text-sm, set-back-gap apart, with set-back-pad-y above and below and set-back-space below it; it draws no border or fill,
-// and its label is underlined while the pointer is over it (docs/spec/settings.md#plugin-page).
+// drawBackLink draws the back link of a plugin page, settingsBackLink of the spec, at the start of its line (docs/spec/settings.md#plugin-page).
 func (s *Shell) drawBackLink(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	ui.Row(c).Children(func() {
-		link := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params).Label(control.Label).
-			AlignItems(ui.Center).Gap(pane.backGap).Padding(pane.backPadY, 0).Margin(0, 0, pane.backSpace, 0).
-			FontSize(s.settingsText("set-text-sm")).Cursor(ui.CursorPointer)
-		hovered := link.Hovered()
-		link.Children(func() {
-			ui.Icon(c, s.designIcon("settings-left")).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(s.palette.Rail)
-			label := ui.Text(c, control.Label).SingleLine().FontSize(s.settingsText("set-text-sm")).TextColor(s.palette.Rail)
-			if hovered {
-				label.Underline()
-			}
-		})
+		s.settingsBackLink(c, control.Name, control.Command.Name, control.Label, control.item(), "settings-left", control.Command.Params)
 	})
 }
 
@@ -1959,3 +1947,23 @@ func (s *Shell) settingsMenuCount(c *ui.Context, text string) {
 }
 
 // generated:end settingsMenuCount
+// generated:begin settingsBackLink by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsBackLink draws the back link above the title of a plugin page, the arrow and the name of the page it returns to in the accent,
+// underlined under the pointer (.vs-link, .bl-back), showing label in the color rail. It presses the command command with params under the
+// element name name.
+func (s *Shell) settingsBackLink(c *ui.Context, name, command, label, item, icon string, params any) {
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).AlignItems(ui.Center).Gap(s.step("u-4")).Padding(s.metrics.setBackPadY, 0, s.metrics.setBackPadY, 0).Margin(0, 0, s.metrics.setBackSpace, 0)
+	s.partFocus(button, button.FocusVisible(), 0)
+	// The hover draws underlines it (docs/design/settings-projects-plugins.html:386 .vs-link:hover).
+	hovered := button.Hovered()
+	button.Children(func() {
+		ui.Icon(c, s.declaredIcon(icon, "design")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).TextColor(s.palette.Rail)
+		labelText := ui.Text(c, label).SingleLine().FontSize(s.metrics.setTextSm).TextColor(s.palette.Rail)
+		if hovered {
+			labelText.Underline()
+		}
+	})
+}
+
+// generated:end settingsBackLink

@@ -111,8 +111,9 @@ const RULES = [
   { css: "button.set-overlay-toggle:hover", why: "the design draws no toggle of a tab overlay; its hover draws the border rail (docs/spec/plugins.md#tab-overlays)" },
   { css: 'button.set-overlay-toggle[aria-pressed="true"]', why: "the design draws no toggle of a tab overlay; the shown state fills rail mixed into bg at mix-3 with the border rail (docs/spec/plugins.md#tab-overlays)" },
   { css: "button.set-overlay-toggle:focus-visible", why: "the focus of the toggle is the one focus of a part (docs/spec/cases/part-focus.json)" },
-  { css: ".set-back", design: ".vs-link" },
-  { css: ".set-back:focus-visible", design: ".vs-link:focus-visible" },
+  // The back link is the generated part settingsBackLink, whose focus is the one focus of a part, compared by its line as the link.
+  { css: "button.set-back", design: ".vs-link" },
+  { css: "button.set-back:focus-visible", design: ".vs-link:focus-visible", only: ["outline"] },
   { css: ".set-head__desc", design: ".c-head p" },
   { css: ".set-head__title", why: "the design .c-head h2 sets no color and takes fg, the text color of the window; settingsPageTitle of the spec states fg" },
   { css: ".set-caption", design: ".c-desc" },

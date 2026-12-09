@@ -941,6 +941,7 @@ export function readSpec(spec, declaration) {
       if (value.frame !== undefined && value.frame !== true) refuse(name, "the look frame is not true");
       if (value.color !== undefined) color("the look", value.color);
       if (value.radius !== undefined) metric(name, "radius", value.radius);
+      if (value.after !== undefined) metric(name, "after", value.after);
       // A height of the row is the line of a text step and twice a space step, or a chrome metric, as the height of a modifier.
       if (typeof value.height === "string") {
         if (!Object.hasOwn(chrome, value.height) || steps.has(value.height)) refuse(name, `the look height ${value.height} is no chrome metric`);
@@ -1027,8 +1028,10 @@ export function readSpec(spec, declaration) {
     }
     for (const state of component.states) {
       onlyKeys(name, `the state ${state.state}`, state, ["state", "look", "title", "design"]);
-      if (childrenOf(component) !== undefined && Object.keys(state.look).some((key) => !["color", "background", "border"].includes(key))) {
-        refuse(name, `the state ${state.state} of a button of children draws only color, background and border`);
+      // The hover of a button of children may also underline its text children, as the hover of a link does.
+      const childrenKeys = state.state === "hover" ? ["color", "background", "border", "underline"] : ["color", "background", "border"];
+      if (childrenOf(component) !== undefined && Object.keys(state.look).some((key) => !childrenKeys.includes(key))) {
+        refuse(name, `the state ${state.state} of a button of children draws only ${childrenKeys.join(", ")}`);
       }
       if (!STATES.includes(state.state)) refuse(name, `has the state ${state.state}`);
       // The states of a select are read with its looks.
@@ -1486,7 +1489,8 @@ const childClass = (component, child) => `${component.targets.page.class}__${chi
 const childrenOf = (component) => (component.parts.kind === "button" ? component.parts.children : undefined);
 
 // The look of a button of children: the row of its children, its radius and the color that a child without one takes.
-const CHILDREN_LOOK_KEYS = Object.freeze(["padding", "gap", "indent", "frame", "color", "background", "border", "radius", "height", "edge", ...WIDTH_KEYS]);
+// after is the space below the button in its column, a chrome metric, as the back link of a plugin page keeps set-back-space under it.
+const CHILDREN_LOOK_KEYS = Object.freeze(["padding", "gap", "indent", "frame", "color", "background", "border", "radius", "height", "edge", "after", ...WIDTH_KEYS]);
 
 /** The parameters of a component of one kind. */
 const paramsOf = (component, kind) => component.params.filter((param) => param.kind === kind);
@@ -2526,7 +2530,8 @@ function pageTextRules(component) {
   const selector = component.parts.kind === "button" ? `button.${page.class}` : `.${page.class}`;
   // A button of children lays them in a row at its center, its gap apart.
   const children = childrenOf(component);
-  const row = children === undefined ? [] : ["display:flex", "align-items:center", ...(component.look.gap === undefined ? [] : [`gap:var(--${component.look.gap})`])];
+  const row = children === undefined ? [] : ["display:flex", "align-items:center", ...(component.look.gap === undefined ? [] : [`gap:var(--${component.look.gap})`]),
+    ...(component.look.after === undefined ? [] : [`margin:0 0 ${pageLength(component.look.after)}`])];
   const declarations = [...row, ...pageDeclarations(component, lookOf(component, "page")), ...pageBox(component, component.look)];
   // The browser gives h<level> and p a margin, and mygo and gpuikit draw no space around a text, so a heading and a paragraph take none.
   if (["heading", "paragraph"].includes(component.role)) declarations.push("margin:0");
@@ -3340,7 +3345,7 @@ function goTextMethod(component) {
     // A button of children draws their row on the pressed element: its center alignment, its gap and its structure fields.
     const children = childrenOf(component);
     const row = children === undefined ? ""
-      : `.AlignItems(ui.Center)${look.gap === undefined ? "" : `.Gap(${length(look.gap)})`}${goStructure(look, framed, depths[0])}`;
+      : `.AlignItems(ui.Center)${look.gap === undefined ? "" : `.Gap(${length(look.gap)})`}${goStructure(look, framed, depths[0])}${look.after === undefined ? "" : `.Margin(0, 0, ${length(look.after)}, 0)`}`;
     // The corner of the look rounds the pressed element and its focus.
     const corner = look.radius === undefined ? "0" : length(look.radius);
     const rounded = look.radius === undefined ? "" : `.Radius(${corner})`;
@@ -3389,8 +3394,14 @@ function goTextMethod(component) {
         ...hovers.flatMap((each) => [`\t\tif ${each.go} {`, ...assign(each.hover, "\t\t\t"), "\t\t}"])];
       if (inside.length > 0) lines.push("\tif hovered {", ...inside, "\t}");
       lines.push(...boxLine, `\t${local}.Children(func() {`);
-      if (hover?.look.underline === true) lines.push(`\t\ttext := ${textLine("c")}`, "\t\tif hovered {", "\t\t\ttext = text.Underline()", "\t\t}");
-      else lines.push(...bodyLines());
+      if (hover?.look.underline === true && childrenOf(component) === undefined) lines.push(`\t\ttext := ${textLine("c")}`, "\t\tif hovered {", "\t\t\ttext = text.Underline()", "\t\t}");
+      else if (hover?.look.underline === true) {
+        // The hover underlines each text child of a button of children, which mygo draws as a text of its own.
+        for (const [at, line] of bodyLines().entries()) {
+          if (childrenOf(component)[at].kind === "icon") lines.push(line);
+          else lines.push(line.replace("\t\tui.Text(", `\t\t${childrenOf(component)[at].text}Text := ui.Text(`), "\t\tif hovered {", `\t\t\t${childrenOf(component)[at].text}Text.Underline()`, "\t\t}");
+        }
+      } else lines.push(...bodyLines());
       lines.push("\t})");
     }
   } else {
@@ -5125,6 +5136,8 @@ function rustTextComponent(component) {
     lines.push("            .border(self.look.palette.bw)", `            .border_color(${rest.border === undefined ? "crate::components::transparent()" : rustColor(component, rest.border)})`);
   }
   if (rest.background !== undefined) lines.push(`            .bg(${rustColor(component, rest.background)})`);
+  // The space below a button of children in its column.
+  if (rest.after !== undefined) lines.push(`            .mb(${look.frame === true ? `self.look.length(${JSON.stringify(rest.after)})` : `declarations().length(${JSON.stringify(rest.after)})`})`);
   // A chosen modifier gives the part the hover of the part with its own colors after it, as the hover of a part is one style.
   const baseHover = hover === undefined ? [] : [...(hoverColor !== undefined ? [`.text_color(${rustField(hoverColor)})`] : []), ...(hover.look.underline === true ? [".underline()"] : []),
     ...(hover.look.background !== undefined ? [".bg(hover_background)"] : []), ...(hover.look.border !== undefined ? [".border_color(hover_border)"] : [])];

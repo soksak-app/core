@@ -178,14 +178,9 @@ export function link({ text, url, target = null, expose = "core.settings-tab.lin
   return el;
 }
 
-/** Back link: the link above the title of a plugin page, the design .vs-link.bl-back: the icon settings-left and the label in the accent
- * color. It runs command with params (docs/spec/settings.md#plugin-page). */
+/** The back link above the title of a plugin page, settingsBackLink of the spec; its press runs command with params. */
 export function backLink({ label, command, params = {}, expose = "core.settings-tab.back" }) {
-  const el = element("button", "set-back");
-  el.type = "button";
-  el.dataset.expose = expose;
-  el.insertAdjacentHTML("afterbegin", designIcon("settings-left"));
-  el.append(label);
+  const el = settingsBackLinkElement(document, { name: expose, label });
   mark(el, command, params);
   return el;
 }
@@ -957,6 +952,21 @@ export function settingsMenuCountElement(doc, { text } = {}) {
   return el;
 }
 // generated:end settingsMenuCount
+// generated:begin settingsBackLink by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the back link above the title of a plugin page, the arrow and the name of the page it returns to in the accent, underlined under the pointer (.vs-link, .bl-back) in the document doc, showing label, exposed as the element name. */
+export function settingsBackLinkElement(doc, { name, label, icon = "settings-left" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "set-back";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.insertAdjacentHTML("beforeend", designIcon(icon, "design"));
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set-back__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
+}
+// generated:end settingsBackLink
 
 /** The foot: the line of saving, the ok icon of the design and its text, and the undo toast when one is shown (docs/spec/settings.md#saving-and-undo). */
 export function foot(saved, toast = null) {

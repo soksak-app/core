@@ -9,11 +9,11 @@ import { JSDOM } from "jsdom";
 const { window } = new JSDOM("<!doctype html><body></body>", { url: "https://example.test/" });
 globalThis.window = window;
 globalThis.document = window.document;
-const { backLink } = await import("../settings-components.js");
+const { settingsBackLinkElement } = await import("../settings-components.js");
 const source = readFileSync(new URL("../settings-components.js", import.meta.url), "utf8");
 
 test("the back link is settingsBackLink: the arrow and the label of its page", () => {
-  const link = backLink({ label: "설치된 플러그인", command: "core.settings-tab.back" });
+  const link = settingsBackLinkElement(document, { name: "core.settings-tab.back", label: "설치된 플러그인" });
   assert.equal(link.className, "set-back");
   assert.equal(link.dataset.expose, "core.settings-tab.back");
   assert.equal(link.firstElementChild.tagName.toLowerCase(), "svg");
