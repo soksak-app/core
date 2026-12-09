@@ -1397,6 +1397,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-8.67",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "const DIALOG_ROW_KEYS" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-picker-layer.test.mjs", id: "the reader takes a modifier of a row that draws its maxWidth and maxHeight, and refuses another field" },
+      { file: "scripts/test/generate-picker-layer.test.mjs", id: "the page marks a grouped row by its class and bounds it by the window less the margin at the frame factor" },
+      { file: "scripts/test/generate-picker-layer.test.mjs", id: "mygo and gpuikit draw the grouped bounds while the flag is set" },
+    ],
+    expected: "A flag modifier of a row draws its maxWidth and its maxHeight, at most the window less a step, at the frame factor, in the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-8.64",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "const DIALOG_ROW_KEYS" },

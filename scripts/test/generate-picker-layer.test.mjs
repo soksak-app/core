@@ -76,3 +76,46 @@ test("every host draws a maxHeight of a chrome length at the frame factor of the
   const share = writerOf("gpuikit")(readOne(card({ maxHeight: "set-card-max-h" })));
   assert.ok(share.includes('.max_h(window.viewport_size().height * (d.unit("set-card-max-h", "vh") / 100.))'), share);
 });
+
+/** A card row of a flag grouped whose modifier widens it and bounds its height by a chrome length and by the window less a step. */
+const GROUPED = { modifier: "grouped", look: { maxWidth: "w-picker-grouped", maxHeight: { length: "picker-grouped-max-h", margin: "u-12" } } };
+const grouped = (modifier = GROUPED) => card({ maxWidth: "w-picker", maxHeight: "picker-max-h" }, {
+  params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "items", kind: "children" }, { name: "grouped", kind: "flag" }],
+  modifiers: [modifier],
+});
+
+test("the reader takes a modifier of a row that draws its maxWidth and maxHeight, and refuses another field", () => {
+  assert.deepEqual(readOne(grouped()).modifiers[0].look, GROUPED.look);
+  assert.throws(() => readOne(grouped({ modifier: "grouped", look: { background: "card" } })), /the modifier grouped of a row draws only maxWidth and maxHeight/);
+  assert.throws(() => readOne(grouped({ modifier: "grouped", look: { maxWidth: "picker-max-h" } })), /the modifier grouped maxWidth picker-max-h is no width step w- of the scale/);
+  assert.throws(() => readOne(grouped({ modifier: "grouped", look: { maxHeight: { length: "picker-grouped-max-h", margin: "picker-max-h" } } })),
+    /the modifier grouped maxHeight margin picker-max-h is no step u- of the scale/);
+  assert.throws(() => readOne(grouped({ modifier: "grouped", look: { maxHeight: { length: "u-12", margin: "u-12" } } })),
+    /the modifier grouped maxHeight u-12 is no chrome length/);
+});
+
+test("the page marks a grouped row by its class and bounds it by the window less the margin at the frame factor", () => {
+  const rules = writerOf("page", 1)(readOne(grouped()));
+  const rule = ".sample-card--grouped{max-width:calc(var(--w-picker-grouped) * var(--frame-text));"
+    + "max-height:min(calc(var(--picker-grouped-max-h) * var(--frame-text)),calc(var(--viewport-h) - calc(var(--u-12) * var(--frame-text))))}";
+  assert.ok(rules.includes(rule), `the rules lack ${rule}:\n${rules}`);
+  const factory = writerOf("page")(readOne(grouped()));
+  assert.ok(factory.includes("export function sampleCardElement(root, { name, label, grouped = false } = {}) {"), factory);
+  assert.ok(factory.includes('root.classList.toggle("sample-card--grouped", grouped);'), factory);
+});
+
+test("mygo and gpuikit draw the grouped bounds while the flag is set", () => {
+  const go = writerOf("mygo")(readOne(grouped()));
+  assert.ok(go.includes("func (s *Shell) sampleCard(c *ui.Context, name, label string, items func(), grouped bool) {"), go);
+  const goBounds = 'row.MaxWidth(s.frameLength(s.step("w-picker-grouped"))).MaxHeight(min(s.frameLength(float32(s.options.Declared.ChromeNumber("picker-grouped-max-h", "px"))), '
+    + 's.windowLess(c, s.frameLength(s.step("u-12")))))';
+  assert.ok(go.includes(`if grouped {\n\t\t${goBounds}\n\t}`), `the method lacks ${goBounds}:\n${go}`);
+  const rust = writerOf("gpuikit")(readOne(grouped()));
+  assert.ok(rust.includes("fn render(self, window: &mut Window, _: &mut App)"), rust);
+  for (const line of [".when(self.grouped, |row| {", 'row.max_w(self.look.step("w-picker-grouped")).max_h(', 'self.look.length("picker-grouped-max-h")',
+    '.min(window.viewport_size().height - self.look.step("u-12"))']) {
+    assert.ok(rust.includes(line), `the component lacks ${line}:\n${rust}`);
+  }
+  const cards = readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/cards.go"), "utf8");
+  assert.ok(cards.includes("func (s *Shell) windowLess(c *ui.Context, length float32) float32"), "mygo has no windowLess");
+});
