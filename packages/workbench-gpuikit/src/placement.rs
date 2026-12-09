@@ -584,6 +584,55 @@ pub fn build(model: &Model, placement: &Placement, held: &Held) -> Result<Option
         next.declared.insert(id);
         surfaces.push(entry);
     }
+    // The dialog of the window covers its content below the title bar, above the other surfaces, until its close
+    // ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+    if let Some(dialog) = &model.dialog {
+        let plugin = model
+            .plugins
+            .iter()
+            .find(|plugin| plugin.id == dialog.plugin)
+            .ok_or_else(|| format!("dialog {} names no loaded plugin", dialog.id))?;
+        let row = f64::from(f32::from(placement.row));
+        let id = dialog.id.clone();
+        let mut entry = json!({
+            "id": id, "x": 0., "y": row,
+            "w": f64::from(f32::from(placement.viewport.width)),
+            "h": (f64::from(f32::from(placement.viewport.height)) - row).max(0.),
+            "visible": true, "dim": false,
+            "plugin": plugin.id, "composition": dialog.composition, "programs": plugin.programs,
+        });
+        next.surfaces.push(entry.clone());
+        next.frames.insert(
+            id.clone(),
+            json!({"x": entry["x"], "y": entry["y"], "w": entry["w"], "h": entry["h"]}),
+        );
+        let project = model.opened().map_or(
+            Value::Null,
+            |project| json!({"id": project.id, "root": project.root}),
+        );
+        let start = json!({
+            "params": dialog.params,
+            "origin": {"directory": null},
+            "project": project,
+            "declarations": declarations_of(plugin)?,
+            "diagnostics": null,
+            "section": null,
+            "dialog": dialog.start(),
+            "process": process,
+        });
+        if held.resend || held.starts.get(&id) != Some(&start) {
+            entry["start"] = wire_start(&mut table, &start);
+            sent = true;
+        }
+        next.starts.insert(id.clone(), start);
+        if !held.declared.contains(&id) {
+            declares.push(
+                json!({"surface": id, "plugin": plugin.id, "composition": dialog.composition}),
+            );
+        }
+        next.declared.insert(id);
+        surfaces.push(entry);
+    }
     let mut layout = json!({
         "settled": true,
         "overlays": [],

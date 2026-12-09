@@ -238,8 +238,8 @@ impl Model {
 }
 
 /// Follows holds what the views of the window follow beyond the statuses and the project data, each by the surface and the
-/// generation of its view: the ids of the failures of a sidecar session that a view follows with `runtime.sidecar.onFailure`.
-/// The screens hold the views that watch the screen of each owned session with `runtime.session.watch`, in the order of their
+/// generation of its view.
+/// The failures hold the ids of the failures of a sidecar session that a view follows with `runtime.sidecar.onFailure`. The screens hold the views that watch the screen of each owned session with `runtime.session.watch`, in the order of their
 /// watches, and registered the sessions whose screen notifications the sidecar sends
 /// ([owned sessions](../../../docs/spec/plugins.md#owned-sessions)).
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -247,6 +247,8 @@ pub struct Follows {
     pub failures: HashSet<(String, u64, String)>,
     pub screens: BTreeMap<String, Vec<(String, u64)>>,
     pub registered: HashSet<String>,
+    /// dialog is the call `runtime.dialog.open` of the opener of the open dialog, which the close of the dialog answers.
+    pub dialog: Option<Call>,
 }
 
 impl Follows {
@@ -416,4 +418,138 @@ impl Model {
             taken: Taken::Written,
         })
     }
+}
+
+/// command_run reads the params `{name, surface, params?}` of the view call `runtime.command.run` of call in the window of model and
+/// returns the owner of the command, its name, the surface that runs it and its params, null when absent: a command of the plugin of
+/// the view, or a command that a plugin that the view treats as a dependency declares in `exposes.commands`
+/// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)). The shell checks that the surface is a surface of the owner.
+pub fn command_run(model: &Model, call: &Call) -> Result<(String, String, String, Value), String> {
+    let command = &call.command;
+    let fields = object(command, &call.params)?;
+    // default: a missing name reads as the empty text, which names no command of the plugin.
+    let name = fields.get("name").and_then(Value::as_str).unwrap_or_default();
+    let owner = name.split('.').next().unwrap_or_default();
+    let other = owner != call.plugin
+        && !owner.is_empty()
+        && model.dependency_plugins(&call.plugin).contains(owner);
+    if owner != call.plugin && !other {
+        return Err(format!(
+            "view call {command} {name} is not a command of {}",
+            call.plugin
+        ));
+    }
+    if other {
+        let declared = model
+            .plugins
+            .iter()
+            .find(|plugin| plugin.id == owner)
+            .and_then(|plugin| plugin.exposes.get("commands"))
+            .and_then(Value::as_array)
+            .is_some_and(|commands| commands.iter().any(|entry| entry["name"] == name));
+        if !declared {
+            return Err(format!("view call {command} {name} is not a declared command"));
+        }
+    }
+    // default: a missing surface reads as the empty text, which no surface of the owner is, and absent params run the command with
+    // null.
+    let surface = fields.get("surface").and_then(Value::as_str).unwrap_or_default();
+    let params = fields.get("params").cloned().unwrap_or_default();
+    Ok((owner.to_string(), name.to_string(), surface.to_string(), params))
+}
+
+/// program_run reads the params `{name, args?}` of the view call `runtime.program.run` of call and returns the argument of the host
+/// call `programRun`, which runs the declared program `name` of the plugin with the argument texts for the surface of the view and
+/// answers when it exits; an absent args is an empty list ([program runs](../../../docs/spec/native-surfaces.md#program-runs)).
+pub fn program_run(call: &Call) -> Result<Value, String> {
+    let command = &call.command;
+    let fields = object(command, &call.params)?;
+    let name = fields
+        .get("name")
+        .and_then(Value::as_str)
+        .filter(|name| !name.is_empty())
+        .ok_or_else(|| format!("view call {command} requires a non-empty name"))?;
+    let args = match fields.get("args") {
+        // default: a run without args passes no argument.
+        None => json!([]),
+        Some(Value::Array(args)) if args.iter().all(Value::is_string) => json!(args),
+        Some(_) => return Err(format!("view call {command} args must be an array of texts")),
+    };
+    Ok(json!({"surface": call.surface, "id": call.id, "name": name, "args": args}))
+}
+
+/// Dialog is the dialog of a window ([dialogs](../../../docs/spec/plugins.md#dialogs)): the declared page of a plugin that a view
+/// opened over the content of the window below the title bar, as the surface `dialog/<window>/<plugin>/<name>` with the composition
+/// of its declaration, the params of its open and the surface of the view that opened it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Dialog {
+    pub id: String,
+    pub plugin: String,
+    pub name: String,
+    pub composition: Value,
+    pub params: Value,
+    pub opener: String,
+}
+
+impl Dialog {
+    /// start returns the start value `dialog` of the view of the dialog: its name and its opener.
+    pub fn start(&self) -> Value {
+        json!({"name": self.name, "opener": self.opener})
+    }
+}
+
+impl Model {
+    /// open_dialog opens the dialog of the view call `runtime.dialog.open {name, params}` of call: the dialog name that the plugin of
+    /// the view declares, with params, null when absent. A window that shows a dialog or a modal opens no other, and a name that the
+    /// plugin does not declare is refused.
+    pub fn open_dialog(&mut self, call: &Call) -> Result<Dialog, String> {
+        let command = &call.command;
+        let fields = object(command, &call.params)?;
+        // default: a missing name reads as the empty text, which no plugin declares as a dialog.
+        let name = fields.get("name").and_then(Value::as_str).unwrap_or_default();
+        let declaration = self
+            .plugins
+            .iter()
+            .find(|plugin| plugin.id == call.plugin)
+            .and_then(|plugin| plugin.dialogs.get(name))
+            .ok_or_else(|| format!("view call {command} {name} is not a dialog of {}", call.plugin))?;
+        if let Some(open) = &self.dialog {
+            return Err(format!(
+                "view call {command}: the window shows the dialog {} of {}",
+                open.name, open.plugin
+            ));
+        }
+        if let Some(modal) = self.modals.first() {
+            return Err(format!(
+                "view call {command}: the window shows the modal {}",
+                modal.tab
+            ));
+        }
+        let mut composition = json!({"kind": "view", "page": declaration["page"]});
+        if let Some(regions) = declaration.get("regions") {
+            composition["regions"] = regions.clone();
+        }
+        let dialog = Dialog {
+            id: format!("dialog/{}/{}/{name}", self.window, call.plugin),
+            plugin: call.plugin.clone(),
+            name: name.to_string(),
+            composition,
+            // default: a dialog opened without params starts with null.
+            params: fields.get("params").cloned().unwrap_or_default(),
+            opener: call.surface.clone(),
+        };
+        self.dialog = Some(dialog.clone());
+        Ok(dialog)
+    }
+}
+
+/// dialog_close reads the params `{result}` of the view call `runtime.dialog.close` of call, which only the view of the open dialog
+/// makes, and returns the result with which the open call of its opener replies, null when absent.
+pub fn dialog_close(dialog: Option<&Dialog>, call: &Call) -> Result<Value, String> {
+    if dialog.is_none_or(|dialog| dialog.id != call.surface) {
+        return Err("view call runtime.dialog.close is served only to a dialog".to_string());
+    }
+    let fields = object(&call.command, &call.params)?;
+    // default: a close without a result answers null.
+    Ok(fields.get("result").cloned().unwrap_or_default())
 }

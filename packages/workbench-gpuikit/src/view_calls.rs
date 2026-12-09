@@ -123,6 +123,10 @@ pub enum Route {
     RuntimeSessionUnwatch,
     RuntimeFilesWatch,
     RuntimeFilesUnwatch,
+    RuntimeCommandRun,
+    RuntimeProgramRun,
+    RuntimeDialogOpen,
+    RuntimeDialogClose,
     Refused(String),
 }
 
@@ -154,11 +158,15 @@ pub fn route(command: &str) -> Route {
         "runtime.session.unwatch" => Route::RuntimeSessionUnwatch,
         "runtime.files.watch" => Route::RuntimeFilesWatch,
         "runtime.files.unwatch" => Route::RuntimeFilesUnwatch,
+        "runtime.command.run" => Route::RuntimeCommandRun,
         "runtime.data.get" => Route::RuntimeDataGet,
         "runtime.data.set" => Route::RuntimeDataSet,
         "runtime.data.replace" => Route::RuntimeDataReplace,
         "runtime.data.on" => Route::RuntimeDataOn,
         "runtime.links.open" => Route::RuntimeLinksOpen,
+        "runtime.program.run" => Route::RuntimeProgramRun,
+        "runtime.dialog.open" => Route::RuntimeDialogOpen,
+        "runtime.dialog.close" => Route::RuntimeDialogClose,
         "tab.title" => Route::TabTitle,
         "tab.focus" => Route::TabFocus,
         "tab.params" => Route::TabParams,
@@ -175,11 +183,7 @@ pub fn route(command: &str) -> Route {
         "page.done" => Route::PageDone,
         "tab.keep" => Route::TabKeep,
         "runtime.error" => Route::RuntimeError,
-        "runtime.command.run"
-        | "runtime.program.run"
-        | "runtime.dialog.open"
-        | "runtime.dialog.close"
-        | "runtime.shortcuts.read"
+        "runtime.shortcuts.read"
         | "runtime.contributions"
         | "runtime.contributions.fail"
         | "runtime.textSize.read"

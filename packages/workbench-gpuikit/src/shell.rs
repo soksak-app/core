@@ -465,6 +465,9 @@ pub struct Model {
     /// events holds the events of the workbench that the window has not sent to the writer of the host
     /// ([writers](../../../docs/spec/logging.md#writers)).
     pub events: Vec<crate::events::Event>,
+    /// dialog is the dialog that a view of the window opened with `runtime.dialog.open`, None while the window shows none; a window
+    /// shows one dialog at a time ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+    pub dialog: Option<view_services::Dialog>,
     pub(crate) next_failure: u64,
 }
 
@@ -645,6 +648,7 @@ impl Model {
             toast_list: false,
             random: Random(system_random),
             events: Vec::new(),
+            dialog: None,
             next_failure: 0,
         };
         model.show_missing();
@@ -4495,9 +4499,72 @@ impl Shell {
                     Err(error) => Err(view_calls::failed(error)),
                 }
             }
+            // A command runs on a named surface of its owner as a request of the view to that surface, and answers with its reply.
+            Route::RuntimeCommandRun => match view_services::command_run(&self.model, &call) {
+                Ok((owner, name, surface, params))
+                    if self.surface_plugin(&surface).as_deref() == Some(owner.as_str()) =>
+                {
+                    let request = view_commands::Request {
+                        command: name,
+                        params,
+                        caller: json!({"kind": "surface", "surface": call.surface}),
+                        cids: call.cids.clone().map(|cids| json!(cids)),
+                    };
+                    self.request_view(
+                        &surface,
+                        request,
+                        move |shell, answer, cx| shell.send_view_reply(&call, &answer, cx),
+                        cx,
+                    );
+                    return;
+                }
+                Ok((owner, _, surface, _)) => Err(view_calls::failed(format!(
+                    "view call runtime.command.run surface {surface} is not a surface of {owner}"
+                ))),
+                Err(error) => Err(view_calls::failed(error)),
+            },
+            // A program answers when it exits, so its run waits outside the orders of the window.
+            Route::RuntimeProgramRun => match view_services::program_run(&call) {
+                Ok(request) => {
+                    self.answer_by_host(call, None, "programRun", request, Ok, cx);
+                    return;
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
+            // The open answers when the dialog closes; the placement of the next frame places the dialog surface
+            // ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+            Route::RuntimeDialogOpen => match self.model.open_dialog(&call) {
+                Ok(_) => {
+                    self.follows.dialog = Some(call);
+                    cx.notify();
+                    return;
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
+            // The close answers before the dialog ends, because the end of the dialog view ends its calls without an answer.
+            Route::RuntimeDialogClose => {
+                match view_services::dialog_close(self.model.dialog.as_ref(), &call) {
+                    Ok(result) => {
+                        self.send_view_reply(&call, &Ok(Value::Null), cx);
+                        self.end_dialog(Ok(result), cx);
+                        return;
+                    }
+                    Err(error) => Err(view_calls::failed(error)),
+                }
+            }
             Route::Refused(error) => Err(view_calls::failed(error)),
         };
         self.send_view_reply(&call, &answer, cx);
+    }
+
+    /// end_dialog ends the open dialog and answers the open call of its opener with answer, the result of its close or the reason
+    /// for which it ended; the next placement leaves its surface out, which closes its view.
+    fn end_dialog(&mut self, answer: Result<Value, String>, cx: &mut Context<Self>) {
+        self.model.dialog = None;
+        if let Some(opener) = self.follows.dialog.take() {
+            self.send_view_reply(&opener, &answer.map_err(view_calls::failed), cx);
+        }
+        cx.notify();
     }
 
     /// screen_watch answers the view call `runtime.session.watch` or `runtime.session.unwatch` of call on session, an owned session of
@@ -5160,6 +5227,16 @@ impl Shell {
         self.request_watches
             .retain(|(watched, held)| watched != surface || *held > generation);
         self.status_watches.view_ended(surface, generation);
+        // The end of the opener of a dialog ends the dialog, and no call waits for its close.
+        if self
+            .follows
+            .dialog
+            .as_ref()
+            .is_some_and(|opener| opener.surface == surface && opener.generation <= generation)
+        {
+            self.follows.dialog = None;
+            self.model.dialog = None;
+        }
         for session in self.follows.view_ended(surface, generation) {
             self.register_screen(session, false, surface.to_string(), None, cx);
         }
@@ -5331,6 +5408,19 @@ impl Shell {
     /// window again.
     pub fn view_stopped(&mut self, payload: &Value, cx: &mut Context<Self>) {
         self.model.view_stopped(payload);
+        // A dialog whose view stopped its restarts is removed, its reason shows at dialog <plugin> <name>, and its open call fails
+        // with it ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+        if let Some(dialog) = self.model.dialog.clone()
+            && payload["surface"].as_str() == Some(dialog.id.as_str())
+        {
+            // default: a stop without a reason ends the dialog with the empty reason.
+            let reason = payload["reason"].as_str().unwrap_or_default().to_string();
+            self.model.fail(
+                &format!("dialog {} {}", dialog.plugin, dialog.name),
+                reason.clone(),
+            );
+            self.end_dialog(Err(reason), cx);
+        }
         cx.notify();
     }
 

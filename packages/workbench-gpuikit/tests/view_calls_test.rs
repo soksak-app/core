@@ -98,14 +98,11 @@ fn a_core_command_runs_and_the_calls_that_no_host_serves_are_refused() {
     assert_eq!(route("page.notify"), Route::PageNotify);
     assert_eq!(route("page.progress"), Route::PageProgress);
     assert_eq!(route("page.done"), Route::PageDone);
-    // A row without a handler and a call that no row names are refused with the one text of an unrouted call.
-    for command in ["runtime.dialog.open", "probe.unrouted"] {
-        assert_eq!(
-            route(command),
-            Route::Refused(format!("view call {command} is not routed")),
-            "{command}"
-        );
-    }
+    // A call that no row names is refused with the one text of an unrouted call.
+    assert_eq!(
+        route("probe.unrouted"),
+        Route::Refused("view call probe.unrouted is not routed".to_string())
+    );
 }
 
 /// `surface.menu` takes the point of a right click as two finite numbers `{x, y}`

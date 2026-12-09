@@ -112,6 +112,9 @@ pub struct LoadedPlugin {
     /// background is whether plugin.json declares `background`, whose session keeps the program of a hidden tab, so the memory
     /// saver never unloads a tab of the plugin ([background sessions](../../../docs/spec/plugins.md#background-sessions)).
     pub background: bool,
+    /// dialogs is `dialogs` of plugin.json, the declaration `{page, regions?}` of each dialog that the views of the plugin open by its
+    /// name, the empty object for a plugin that declares none ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+    pub dialogs: Map<String, Value>,
 }
 
 impl LoadedPlugin {
@@ -290,6 +293,12 @@ impl LoadedPlugin {
                 )
             })?),
         };
+        let dialogs = match manifest.get("dialogs") {
+            // default: dialogs is an optional member of plugin.json; a plugin without it opens no dialog.
+            None => Map::new(),
+            Some(Value::Object(dialogs)) => dialogs.clone(),
+            Some(_) => return Err(format!("plugin {id}: dialogs must be an object")),
+        };
         Ok(Self {
             id: id.to_string(),
             name: name.to_string(),
@@ -300,6 +309,7 @@ impl LoadedPlugin {
             service,
             unload,
             background: manifest.get("background").is_some(),
+            dialogs,
             composition: manifest["surface"].get("composition").cloned(),
             // default: programs is an optional member of plugin.json; a plugin without it declares no program.
             programs: manifest
