@@ -682,6 +682,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                     binder,
                     "core.debug.text",
                     text.clone(),
+                    shown.tail,
                     style.look.unframed(),
                 )
                 .into_any_element(),

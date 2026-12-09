@@ -76,7 +76,7 @@ export const generatedSpecKinds = () => ({
   "debugFilterRow": (doc, n, children, ctx) => specParent(debugFilterRowElement(specRoot(doc, n)), children),
   "debugBar": (doc, n, children, ctx) => specParent(debugBarElement(specRoot(doc, n)), children),
   "debugChoiceRow": (doc, n, children, ctx) => specParent(debugChoiceRowElement(specRoot(doc, n)), children),
-  "debugFileText": (doc, n, children, ctx) => debugFileTextElement(doc, { name: n.expose, text: specText(n, "text") }),
+  "debugFileText": (doc, n, children, ctx) => debugFileTextElement(doc, { name: n.expose, text: specText(n, "text"), tail: specFlag(n, "tail") }),
   "debugTimelineRow": (doc, n, children, ctx) => specParent(debugTimelineRowElement(doc), children),
   "debugScrim": (doc, n, children, ctx) => specParent(debugScrimElement(specRoot(doc, n), { name: n.expose, label: specText(n, "label") }), children),
   "debugCard": (doc, n, children, ctx) => specParent(debugCardElement(specRoot(doc, n), { name: n.expose, label: specText(n, "label") }), children),

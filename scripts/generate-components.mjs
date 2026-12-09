@@ -529,7 +529,7 @@ const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "he
 const ROW_ROLES = Object.freeze(["group", "listbox", "listitem", "status", "row", "tablist", "dialog"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
-  "targets", "title", "bars", "kind", "provides", "holders", "files"]);
+  "targets", "title", "bars", "kind", "provides", "holders", "files", "follow"]);
 /** The fields of a look that a state of a flag and a modifier draw over the look. */
 const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
 /** The fields of a state of the item of radios: over the text look, its background and an inset ring of the width bw. */
@@ -866,6 +866,13 @@ export function readSpec(spec, declaration) {
     }
     if (kind === "rule" && component.role !== null) refuse(name, "a rule has no role");
     if (kind === "rule" && component.params.length > 0) refuse(name, "a rule has no parameter");
+    // follow: the flag of a selectable text that, while it is set, shows the end of the text in its scroller in this frame, as the tail
+    // view of a shown file follows its end; the component scrolls, so no host code calls a scroll of its own (F1987-36.02).
+    if (component.follow !== undefined) {
+      const flag = params.get(component.follow);
+      if (kind !== "text" || component.look?.selectable !== true) refuse(name, "only a selectable text follows its end");
+      if (flag?.kind !== "flag") refuse(name, `the follow ${component.follow} is no flag of the component`);
+    }
     if (kind === "text" || kind === "button") {
       // A button may hold text children in place of one label, or an icon; the text of the button names it, and a child shows it.
       onlyKeys(name, "the part", component.parts, kind === "button" ? ["kind", "text", "children", "icon", "badge", "command"] : ["kind", "text"]);
@@ -2655,7 +2662,7 @@ export function readSpec(spec, declaration) {
       if (secret && (stated || modified(param))) refuse(name, `the flag parameter ${param.name} masks the field and is read by no state and no modifier`);
       if (!stated && !modified(param) && !revealed && !secret && !(kind === "mark" && component.parts.turn === param.name) && !(kind === "countdown" && component.parts.hold === param.name)
         && !(kind === "stack" && component.parts.spread === param.name) && !(kind === "seam" && [component.parts.grip, component.parts.held].includes(param.name))
-        && !(kind === "handle" && [component.parts.lead, component.parts.fold].includes(param.name))) {
+        && !(kind === "handle" && [component.parts.lead, component.parts.fold].includes(param.name)) && component.follow !== param.name) {
         refuse(name, `the flag parameter ${param.name} is read by no state, no modifier and no reveal`);
       }
     }
@@ -6038,6 +6045,8 @@ function pageTextFactory(component, kit = false) {
     `  el.className = ${JSON.stringify(component.targets.page.class)};`,
   );
   if (tag === "button") lines.push(`  el.type = "button";`);
+  // A followed text shows its end once the caller has placed it, while its flag is set.
+  if (component.follow !== undefined) lines.push(`  if (${component.follow}) queueMicrotask(() => el.scrollIntoView?.({ block: "end" }));`);
   if (component.role === "radio" || component.role === "tab") lines.push(`  el.setAttribute("role", ${JSON.stringify(component.role)});`);
   lines.push(...pageMarks(component));
   // The tone of a box is its data attribute, which a rule of each value of the tone fills (F1987-6.23).
@@ -8424,10 +8433,13 @@ function goTextMethod(component) {
     };
     // A selectable text is a container of mygo whose accessible name is its text, as the page names the pre by its text (F1987-8.61).
     const named = selectable ? `.Label(${text.name})` : "";
-    if (!isBox(look) && aligned.length === 0 && wraps.length === 0) lines.push(`\t${selectable ? "return " : ""}${textLine(at)}${tip}${goSelf(look)}${named}`);
+    // A followed text shows its end while its flag is set, which the framework resolves against the layout of this frame.
+    const follow = component.follow === undefined ? [] : [`\tif ${component.follow} {`, "\t\tline.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollEnd})", "\t}"];
+    if (!isBox(look) && aligned.length === 0 && wraps.length === 0 && follow.length > 0) lines.push(`\tline := ${textLine(at)}${tip}${goSelf(look)}${named}`, ...follow, "\treturn line");
+    else if (!isBox(look) && aligned.length === 0 && wraps.length === 0) lines.push(`\t${selectable ? "return " : ""}${textLine(at)}${tip}${goSelf(look)}${named}`);
     else if (!isBox(look)) {
       lines.push(`\tline := ${textLine(at, wraps.length === 0 ? look : { ...look, wrap: undefined })}${tip}${goSelf(look)}${named}`, ...alignLines("line"), ...wrapLines("line"),
-        ...(selectable ? ["\treturn line"] : []));
+        ...follow, ...(selectable ? ["\treturn line"] : []));
     }
     else {
       // The box of the text: a ui.Box with the padding, the radius and the fill, which is the element and holds the text; a tone fills it
@@ -11471,6 +11483,12 @@ function rustTextComponent(component) {
   }
   if (commanded) lines.push(...rustCommandMethods({ name: element.name, label: text.name, disabled: disabled ? flagName("disabled") : undefined, named, behaviors: component.behaviors }));
   else if (!bare) lines.push(...rustControlLines({ name: element.name, label: text.name, disabled: disabled ? flagName("disabled") : undefined, named }));
+  // gpui scrolls through the scroll handle of the scroller that holds the text, so a followed text tells that scroller whether it shows its
+  // end in this frame (F1987-36.02).
+  if (component.follow !== undefined) {
+    lines.push("", `    /// follows reports whether the text shows its end in this frame, which the scroller that holds it reveals.`,
+      "    pub fn follows(&self) -> bool {", `        self.${rustSnake(component.follow)}`, "    }");
+  }
   if (focus) lines.push("", "    pub fn focus(mut self, focus: FocusHandle) -> Self {", "        self.focus = Some(focus);", "        self", "    }");
   for (const slot of slots) {
     lines.push("", `    /// ${slot} adds part as the next part of the ${slot} of the item, after its text.`,

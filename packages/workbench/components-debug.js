@@ -155,10 +155,11 @@ export function debugImageElement(doc, { name, label } = {}) {
 }
 // generated:end debugImage
 // generated:begin debugFileText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
-/** Creates the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable in the document doc, showing text, exposed as the element name. */
-export function debugFileTextElement(doc, { name, text } = {}) {
+/** Creates the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable, showing its end while tail is set in the document doc, showing text, exposed as the element name. */
+export function debugFileTextElement(doc, { name, text, tail = false } = {}) {
   const el = doc.createElement("pre");
   el.className = "dbg-card__text";
+  if (tail) queueMicrotask(() => el.scrollIntoView?.({ block: "end" }));
   el.dataset.expose = name;
   el.textContent = text;
   return el;
