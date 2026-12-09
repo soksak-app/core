@@ -817,9 +817,14 @@ export function readSpec(spec, declaration) {
       const { height, border, background, radius, placeholder, align, ...rest } = component.look;
       onlyKeys(name, "the look", component.look, [...FIELD_TEXT_KEYS, ...FIELD_LOOK_KEYS]);
       look("the look", rest);
-      if (height !== undefined) textHeight(height);
+      // A height and a radius may also be chrome metrics, as the field of a text of the settings is field-h high with the radius set-r,
+      // as the box of a select (F1987-7.70).
+      const chromeMetric = (value) => typeof value === "string" && Object.hasOwn(chrome, value) && !steps.has(value);
+      if (height !== undefined && !chromeMetric(height)) textHeight(height);
       for (const [key, value] of [["border", border], ["background", background], ["placeholder", placeholder]]) if (value !== undefined) color(`the look ${key}`, value);
-      if (radius !== undefined && !(steps.has(radius) && radius.startsWith("r-"))) refuse(name, `the look radius ${radius} is no step r- of the scale`);
+      if (radius !== undefined && !chromeMetric(radius) && !(steps.has(radius) && radius.startsWith("r-"))) {
+        refuse(name, `the look radius ${radius} is no step r- of the scale and no chrome metric`);
+      }
       if (align !== undefined && align !== "end") refuse(name, `the look align ${align} is not end`);
     } else if (kind === "range") {
       // A range draws a track of a height u-, a radius r- and a least width w-, in a color, filled in a color up to the value, and a thumb
@@ -2580,7 +2585,8 @@ function goField(component) {
     const set = assign(each.look, "\t\t");
     if (set.length > 0) lines.push(`\tif ${each.go} {`, ...set, "\t}");
   }
-  const height = look.height === undefined ? "" : `.Height(${goLength(`line-${look.height.text}`)}${look.height.space === "u-0" ? "" : `${GO_PLUS}2*${goLength(look.height.space)}`})`;
+  const height = look.height === undefined ? "" : typeof look.height === "string" ? `.Height(${goLength(look.height)})`
+    : `.Height(${goLength(`line-${look.height.text}`)}${look.height.space === "u-0" ? "" : `${GO_PLUS}2*${goLength(look.height.space)}`})`;
   const weighted = variables.some(([key]) => key === "weight");
   const { color, background, border, radius, ...text } = look;
   const own = { ...text, ...(weighted ? { weight: undefined } : {}), ...(fonted ? { font: undefined, mono: undefined } : {}), ...(sized ? { size: undefined } : {}) };
@@ -3531,6 +3537,10 @@ function rustAccessibleLines(component, local, label, calls) {
  * flag holds, each modifier and each state of a flag draws over the look, and the frame draws the focus of a part while the input holds
  * the focus.
  */
+// A length of a field in gpuikit: a step of the scale at the frame look, or a chrome metric of the declaration, as the text size of a
+// modifier reads it (F1987-7.70).
+const fieldLength = (value) => (isStep(value) ? `self.look.step(${JSON.stringify(value)})` : `declarations().length(${JSON.stringify(value)})`);
+
 function rustFieldComponent(component) {
   const type = rustType(component.name);
   const element = component.params.find((param) => param.name === component.element);
@@ -3619,7 +3629,8 @@ function rustFieldComponent(component) {
   }
   lines.push("        let field = div()", ...(hover === undefined ? [] : [`            .id(gpui_kit::ElementId::Name(self.${element.name}.clone()))`]),
     "            .flex()", "            .items_center()");
-  if (look.height !== undefined) {
+  if (typeof look.height === "string") lines.push(`            .h(${fieldLength(look.height)})`);
+  else if (look.height !== undefined) {
     const step = (value) => `self.look.step(${JSON.stringify(value)})`;
     lines.push(`            .h(${step(`line-${look.height.text}`)}${look.height.space === "u-0" ? "" : ` + ${step(look.height.space)} * 2.`})`);
   }
@@ -3627,7 +3638,7 @@ function rustFieldComponent(component) {
   lines.push(...rustLook(component, text, "            "));
   if (look.background !== undefined) lines.push(`            .bg(${paint(look.background)})`);
   if (look.border !== undefined) lines.push("            .border(self.look.palette.bw)", `            .border_color(${paint(look.border)})`);
-  if (look.radius !== undefined) lines.push(`            .rounded(self.look.step(${JSON.stringify(look.radius)}))`);
+  if (look.radius !== undefined) lines.push(`            .rounded(${fieldLength(look.radius)})`);
   // The hover, then each modifier and each state of a flag, draws its background, its border and its weight over the look.
   for (const each of [...(hover === undefined ? [] : [{ rust: "hover", look: hover.look }]), ...overs]) {
     const calls = [];
