@@ -50,7 +50,7 @@ test("the page places a row by its place and its modifiers", () => {
 test("mygo places a row by its place and its modifiers", () => {
   const go = writerOf("mygo")(read(panel()));
   assert.match(go, /\.Absolute\(\)\.Top\(top\)/);
-  assert.match(go, /if style == "drawer" \{\n\t\trow\.Right\(0\)\.Height\(room\)\n\t\} else \{\n\t\trow\.Right\(s\.metrics\.toastRight\)\.MaxHeight\(min\(s\.metrics\.noticeCenterMaxH, room\)\)\n\t\}/);
+  assert.match(go, /if style == "drawer" \{\n\t\trow\.Height\(room\)\.Right\(0\)\n\t\} else \{\n\t\trow\.Right\(s\.metrics\.toastRight\)\.MaxHeight\(min\(s\.metrics\.noticeCenterMaxH, room\)\)\n\t\}/);
   assert.match(go, /if style == "drawer" \{\n\t\trow\.Radius\(0\)\.Shadow\(s\.metrics\.noticeDrawerShadowX, s\.metrics\.noticeDrawerShadowY, s\.metrics\.noticeDrawerShadowBlur, 0, /);
 });
 
