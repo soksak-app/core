@@ -400,6 +400,13 @@ export function declaredPage(page, { plugin = null } = {}) {
     // The core sidebar order is the side list of the design with its caption line of shortcuts under the card (docs/spec/settings.md#order-rows).
     if (plugin === null && section.items.some((item) => item.component === "Order" && item.shortcuts === true)) return workspaceSideSection(section);
     if (section.items.some((item) => item.component === "LookPreview")) return set.section({ id: section.id, content: lookPreviewBox(section.label) });
+    // The Browse section is the column settingsBrowseColumn of the spec: its head, its rows and its row of more, u-6 apart without the
+    // box of a section, as mygo and gpuikit draw it (docs/spec/settings.md#browse).
+    if (plugin === null && section.items.some((item) => item.component === "BrowseHead")) {
+      const column = set.settingsBrowseColumnElement(document);
+      column.append(...section.items.flatMap((item) => itemParts(item).rows));
+      return set.section({ id: section.id, label: section.label, description: section.description ?? null, content: column });
+    }
     // A section whose item is a LookPreview is the preview card of the design, which replaces its rows (docs/spec/settings.md#pages).
     const parts = section.items.map((item, index) => {
       try {
