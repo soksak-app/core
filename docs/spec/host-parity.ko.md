@@ -64,6 +64,8 @@ spec의 component는 아래 field를 가진다. reader는 다른 field, 모르�
 
 생성된 block은 주석 줄 `generated:begin <name>`으로 시작해 `generated:end <name>` 줄로 끝나며, 주석 문법은 그 file의 것을 따른다. 그래서 block 밖의 글은 손으로 쓴 채 남는다. 새 component는 이 두 줄로 block의 자리를 한 번 표시하고, `node scripts/generate-components.mjs`가 모든 block을 쓴다. `make check-generated-copies`는 각 block을 지금 writer가 주는 것과 비교하고, 다른 block, 없는 block, spec의 component를 이름하지 않는 block에서 실패한다.
 
+plugin surface의 vocabulary에 더한 kind는 fixture `docs/spec/cases/ui-kinds/<kind>.json`을 가진다: 각 case는 part 하나와, host(page, mygo, gpuikit)마다 그 writer가 내는 조각, 또는 reader의 거부다. `node scripts/check-ui-kinds.mjs`는 한 process 안에서 모든 case를 writer에 대어 읽고, 빠진 조각, 빠진 host, 다른 거부를 실패로 낸다.
+
 ### 구조 field
 
 look은 구조 field도 받는다. 구조 field는 scale의 단계와 theme token만 이름한다(F1987):

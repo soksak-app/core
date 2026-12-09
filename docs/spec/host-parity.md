@@ -64,6 +64,8 @@ Each writer maps the spec to its workbench:
 
 A generated block starts with a comment line `generated:begin <name>` and ends with a line `generated:end <name>` in the comment syntax of its file, so the text outside the blocks stays hand-written. A new component marks the place of its block by these two lines once; `node scripts/generate-components.mjs` writes every block. `make check-generated-copies` compares each block with what the writers give now and fails on a block that differs, a missing block and a block that names no component of the spec.
 
+A kind added to the vocabulary for plugin surfaces has a fixture `docs/spec/cases/ui-kinds/<kind>.json`: each case is a part with, per host (page, mygo, gpuikit), the fragments its writer emits, or the refusal of the reader. `node scripts/check-ui-kinds.mjs` reads every case against the writers in one process and fails on a missing fragment, a missing host or another refusal.
+
 ### Structure fields
 
 A look also takes structure fields, which name steps of the scale and theme tokens only (F1987):
