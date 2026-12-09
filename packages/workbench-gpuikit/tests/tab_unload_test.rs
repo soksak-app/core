@@ -19,7 +19,10 @@ use std::{
     },
 };
 
-use gpui_kit::{Entity, TestAppContext, VisualTestContext, size};
+use gpui_kit::{
+    Entity, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, TestAppContext,
+    VisualTestContext, point, size,
+};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
@@ -691,5 +694,59 @@ fn core_tab_memory_reports_each_tab_with_its_state_and_reasons(app: &mut TestApp
                 entry("a3", "plain", "loaded", json!(["undeclared"])),
             ],
         })
+    );
+}
+
+/// A right click on a tab button runs `core.tab.menu` at the point of the click when the menu of the tab has an item: the menu of a
+/// tab that the memory saver can unload opens with the item 메모리에 유지, and a tab that can never be unloaded opens no menu
+/// ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
+#[gpui_kit::test]
+fn a_right_click_on_a_tab_button_opens_its_menu(app: &mut TestAppContext) {
+    let mut window = open(app);
+    let right_click = |window: &mut Window, index: usize| {
+        let tab = window
+            .binder
+            .tree()
+            .into_iter()
+            .find(|element| element.name == "core.card.tab" && element.index == index)
+            .expect("the tab button");
+        let bounds = tab.bounds.expect("a drawn tab button");
+        let at = point(
+            bounds.origin.x + bounds.size.width / 2.,
+            bounds.origin.y + bounds.size.height / 2.,
+        );
+        window.cx.simulate_event(MouseDownEvent {
+            position: at,
+            button: MouseButton::Right,
+            modifiers: Modifiers::none(),
+            click_count: 1,
+            first_mouse: false,
+        });
+        window.cx.simulate_event(MouseUpEvent {
+            position: at,
+            button: MouseButton::Right,
+            modifiers: Modifiers::none(),
+            click_count: 1,
+        });
+        redraw(window.cx);
+    };
+    right_click(&mut window, 2);
+    assert_eq!(
+        window.picker()["open"],
+        false,
+        "the plain tab a3 has no menu item"
+    );
+    right_click(&mut window, 1);
+    let picker = window.picker();
+    assert_eq!(
+        (&picker["open"], &picker["title"]),
+        (&json!(true), &json!("a2"))
+    );
+    assert!(window.named("core.tab.menu-keep"));
+    assert_eq!(
+        window
+            .cx
+            .update(|_, cx| window.shell.read(cx).model().failures.clone()),
+        Vec::new()
     );
 }
