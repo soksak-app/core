@@ -7,10 +7,11 @@ use soksak_workbench_gpuikit::{
     registry::{FAILED, Refusal},
     shell::{Model, Project},
     view_calls::{
-        Call, Incoming, Native, Registration, Route, changed, directory, menu_point, modified,
-        native, native_on, not_served, read, registration, reply, route, spec_tab_call,
-        status_surface, title,
+        Call, Incoming, Native, Registration, Route, changed, changed_surface, directory,
+        menu_point, modified, native, native_on, not_served, read, registration, reply, route,
+        spec_tab_call, status_surface, title,
     },
+    view_exposure::forward_served,
 };
 
 fn call(command: &str, params: Value) -> Call {
@@ -642,5 +643,54 @@ fn a_service_serves_the_spec_surfaces_of_its_plugin() {
     assert_eq!(
         status_surface(&status("tab-view1"), SurfaceKind::Service, spec),
         Err("view call registered status notes.state surface tab-view1 is not a spec surface of notes".to_string())
+    );
+}
+
+/// A service sends a value of a status of a spec surface of its plugin with that surface, which names the watches of the spec
+/// surface; another surface is refused, and a value without `surface` stays the value of the service. A request that names the spec
+/// surface is forwarded to the service with `served`
+/// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+// contract: service.records-spec-statuses-with-the-service
+#[test]
+fn a_service_answers_the_statuses_of_its_spec_surfaces() {
+    let spec = |surface: &str| surface == "tab-spec1";
+    let service = |payload: Value| {
+        let mut call = call(
+            "runtime.native.call",
+            json!({"name": "changed", "payload": payload}),
+        );
+        call.surface = "service/main/notes".to_string();
+        call
+    };
+    let value = json!({"name": "notes.rows", "value": [1], "version": 1});
+    let mut named = value.clone();
+    named["surface"] = json!("tab-spec1");
+    assert_eq!(
+        changed_surface(&service(named), SurfaceKind::Service, spec),
+        Ok("tab-spec1".to_string())
+    );
+    assert_eq!(
+        changed_surface(&service(value.clone()), SurfaceKind::Service, spec),
+        Ok("service/main/notes".to_string())
+    );
+    let mut other = value;
+    other["surface"] = json!("tab-view1");
+    assert_eq!(
+        changed_surface(&service(other), SurfaceKind::Service, spec),
+        Err(
+            "view call changed status notes.rows surface tab-view1 is not a spec surface of notes"
+                .to_string()
+        )
+    );
+    assert_eq!(
+        forward_served(
+            "service/main/notes",
+            "tab-spec1",
+            7,
+            "status.watch",
+            &json!({"name": "notes.rows"})
+        ),
+        json!({"surface": "service/main/notes", "served": "tab-spec1", "method": "status.watch",
+            "params": {"name": "notes.rows"}, "origin": 7})
     );
 }

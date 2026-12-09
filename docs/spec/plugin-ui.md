@@ -182,6 +182,8 @@ Core registers the elements of a spec surface itself, under the surface id and t
 
 A status that a plugin keeps per spec surface is registered by the service with the registration `{kind: "status", name, surface}`, where `surface` is a mounted spec surface of its plugin; a request that names that surface reads the status from that registration. Another surface is refused with `view call registered status <name> surface <surface> is not a spec surface of <plugin>`.
 
+The main page relays that registration as `exposureRegister {surface: <service>, kind: "status", name, served: <spec surface>}`: the host records it with the service, so it ends with the service, and announces it with `served`, so a reloaded main page registers it again on the spec surface and not on the service. The workbench forwards a request that names the spec surface to the service as `{id, surface: <service>, served: <spec surface>, method, params}`, and the service sends each value of a watch of it as `changed {name, surface: <spec surface>, value, version}`. `served` is accepted only from a service and only for a status; another registration with it is refused with `only a service registers a status on a served surface`.
+
 The service reads and writes the tab state and the tab parameters of a spec surface with `tab.state.read {surface}`, `tab.state.write {surface, state}` and `tab.params {surface, params}`; these are the presenting calls that a service is otherwise refused, served for a spec surface of its plugin, because the spec surface has no view of its own to call them. A `surface` that is not a mounted spec surface of its plugin is refused with `ui <surface>: not a mounted spec surface of <plugin>`.
 
 ## Load

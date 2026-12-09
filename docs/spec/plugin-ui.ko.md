@@ -182,6 +182,8 @@ surface 상태의 바이트는 인코딩하지 않고 센다. 그래야 모든 �
 
 플러그인이 스펙 surface마다 두는 상태는 서비스가 `{kind: "status", name, surface}` 등록으로 등록한다. `surface`는 그 플러그인의 마운트된 스펙 surface다. 그 surface를 가리키는 요청은 그 등록에서 상태를 읽는다. 다른 surface는 `view call registered status <name> surface <surface> is not a spec surface of <plugin>`으로 거부한다.
 
+메인 페이지는 그 등록을 `exposureRegister {surface: <service>, kind: "status", name, served: <spec surface>}`로 전달한다. 호스트는 그것을 서비스에 기록하므로 서비스가 끝나면 함께 끝나고, `served`와 함께 알리므로 다시 읽은 메인 페이지는 그것을 서비스가 아니라 스펙 surface에 다시 등록한다. 워크벤치는 스펙 surface를 가리키는 요청을 `{id, surface: <service>, served: <spec surface>, method, params}`로 서비스에 전달하고, 서비스는 그 watch의 값마다 `changed {name, surface: <spec surface>, value, version}`을 보낸다. `served`는 서비스에서, status에만 받는다. 그 밖의 등록은 `only a service registers a status on a served surface`로 거부한다.
+
 서비스는 `tab.state.read {surface}`, `tab.state.write {surface, state}`, `tab.params {surface, params}`로 스펙 surface의 탭 상태와 탭 파라미터를 읽고 쓴다. 이것들은 원래 서비스에 거부하는 표시 호출이지만, 자기 플러그인의 스펙 surface에 대해서는 응한다. 스펙 surface에는 그것을 호출할 자기 view가 없기 때문이다. 자기 플러그인의 마운트된 스펙 surface가 아닌 `surface`는 `ui <surface>: not a mounted spec surface of <plugin>`으로 거부한다.
 
 ## 부하
