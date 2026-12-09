@@ -37,7 +37,7 @@ use crate::{
     commands::{self, Checked, CheckedCommand, ModelCommand, Runner, ShellCommand},
     components::{FontStack, FrameLook, Look, Palette, read_font_families},
     components_binder::Root,
-    components_cards::StageDrag,
+    components_cards::{StageDrag, TabMenu},
     components_chrome::{WindowRoot, chrome_height},
     components_controls::FieldState,
     components_errors::Holder,
@@ -2163,6 +2163,30 @@ impl Draw<'_> {
         });
         self.binder.command_press(&press, command.to_string(), kept);
         press
+    }
+
+    /// tab_menu returns the handler that a right click on the tab button of tab runs at its point in the window: `core.tab.menu` with
+    /// that point when the menu of the tab has an item, as the page and mygo open it; a tab that can never be unloaded has no item, and
+    /// its right click runs nothing ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
+    pub fn tab_menu(&self, tab: &str) -> TabMenu {
+        let (shell, tab) = (self.shell.clone(), tab.to_string());
+        Rc::new(move |at: Point<Pixels>, _: &mut Window, cx: &mut App| {
+            let ran = shell.update(cx, |shell, cx| {
+                let items = shell.model.memory_reasons(&tab).is_ok_and(|reasons| {
+                    !reasons
+                        .iter()
+                        .any(|reason| crate::memory_saver::NEVER.contains(reason))
+                });
+                if items {
+                    let params = json!({"tab": tab, "x": f32::from(at.x), "y": f32::from(at.y)});
+                    shell.perform("core.tab.menu", &params, cx);
+                    cx.notify();
+                }
+            });
+            if let Err(error) = ran {
+                panic!("core.tab.menu: the shell of a drawn element is gone: {error}");
+            }
+        })
     }
 
     /// drag_begin returns the handler that starts the drag of the header of the group card card

@@ -1382,7 +1382,8 @@ fn card(
         .on(key == active_id)
         .focused(focused == Some(id))
         .activity(activity)
-        .on_press(draw.press("core.tab.select", json!({"tab": key})));
+        .on_press(draw.press("core.tab.select", json!({"tab": key})))
+        .on_menu(draw.tab_menu(&key));
         match closes {
             true => chip.on_close(draw.press("core.tab.close", json!({"tab": key}))),
             false => chip,
