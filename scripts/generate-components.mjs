@@ -1720,6 +1720,10 @@ function rustTextComponent(component) {
   // A title is the tooltip of the element in the look of the frame; a tooltip needs an id, which a text takes from its element name.
   else if (title !== undefined) lines.push(`            .id(ElementId::Name(self.${element.name}.clone()))`);
   if (title !== undefined) lines.push(`            .tipped(self.${title.name}.clone(), self.look.look())`);
+  // A button of children lays them in a row at its center, its gap apart.
+  if (childrenOf(component) !== undefined) {
+    lines.push("            .flex()", "            .items_center()", ...(look.gap === undefined ? [] : [`            .gap(self.look.step(${JSON.stringify(look.gap)}))`]));
+  }
   lines.push(...rustLook(component, look, "            "));
   // A part with a state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
   // A part of a height or a square box of a modifier centers its label in the box, as a button of the page does.
@@ -1785,7 +1789,17 @@ function rustTextComponent(component) {
   } else if (press) {
     lines.push("            .when_some(self.press.clone(), |button, press| {", "                button.on_click(move |_, window, cx| press(window, cx))", "            })");
   }
-  lines.push(bare ? `            .child(self.${text.name})` : `            .child(self.${text.name}.clone());`);
+  if (childrenOf(component) !== undefined) {
+    // Each child is a div of its own look that takes the text color of the button when it names none, and a child at the end takes the
+    // free space before it; the formatter keeps a child on one line while it fits, and else breaks its chain one call a line.
+    childrenOf(component).forEach((child, at) => {
+      const calls = [...(child.place === "end" ? [".ml_auto()"] : []), ...rustLook(component, child.look, ""), `.child(self.${child.text}.clone())`];
+      const end = at === childrenOf(component).length - 1 ? ";" : "";
+      const one = `            .child(div()${calls.join("")})${end}`;
+      if (one.length <= 100 && `div()${calls.join("")}`.length <= 60) lines.push(one);
+      else lines.push("            .child(", "                div()", ...calls.map((call, index) => `                    ${call}${index === calls.length - 1 ? "," : ""}`), `            )${end}`);
+    });
+  } else lines.push(bare ? `            .child(self.${text.name})` : `            .child(self.${text.name}.clone());`);
   if (named) {
     lines.push("        match self.named {", `            Some((binder, name)) => Bound::new(binder, name, ${local})`, ...(press ? ["                .focus(&focus)"] : []),
       ...(component.role === "heading" ? ['                .role("heading")', `                .level(${component.level})`] : []),

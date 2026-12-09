@@ -763,7 +763,8 @@ test("mygo draws the row of the button on the pressed element and a ui.Text of e
 test("gpuikit draws the row of the button and a div of each child in the button", () => {
   const drawn = squeezed(rust(read(entry())));
   assert.ok(drawn.includes('.flex().items_center().gap(self.look.step("u-4"))'), drawn);
-  assert.ok(drawn.includes(".child(div().min_w_0().overflow_hidden().whitespace_nowrap().text_ellipsis().child(self.label.clone()))"), drawn);
-  assert.ok(drawn.includes('.child(div().ml_auto().text_size(self.look.text("text-small-at-base")).text_color(self.look.palette.muted).child(self.mark.clone()))'), drawn);
+  // The formatter breaks a child wider than a chain item one call a line, with a trailing comma after the last call.
+  assert.ok(drawn.includes(".child(div().min_w_0().overflow_hidden().whitespace_nowrap().text_ellipsis().child(self.label.clone()),)"), drawn);
+  assert.ok(drawn.includes('.child(div().ml_auto().text_size(self.look.text("text-small-at-base")).text_color(self.look.palette.muted).child(self.mark.clone()),)'), drawn);
   assert.ok(drawn.includes(".text_color(self.look.palette.fg)"), drawn);
 });
