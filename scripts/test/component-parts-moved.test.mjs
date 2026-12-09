@@ -57,3 +57,7 @@ test("the hint of a closed settings tab, its text and its place, is written from
 test("a tab of a set of the tab layout, selected or missing, is written from the spec", () => {
   fromSpec("sidebarTab");
 });
+
+test("a line of the timeline, of a state tree or of a difference is written from the spec", () => {
+  fromSpec("debugLine");
+});
