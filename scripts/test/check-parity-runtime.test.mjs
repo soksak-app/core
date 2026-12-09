@@ -2,7 +2,7 @@
 // conversation with a running application goes through the sok of a stack and is not run here.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { caseSteps, declaredCommands, matches, resolveNames, runtimeCaseRows, runtimeFindings, shapeOf, staticFindings, stepFailure }
+import { caseSteps, declaredCommands, inOrder, matches, resolveNames, runtimeCaseRows, runtimeFindings, shapeOf, staticFindings, stepFailure }
   from "../check-parity-runtime.mjs";
 
 const FILE = "docs/spec/cases/runtime/probe.json";
@@ -23,6 +23,29 @@ test("a case is its steps in order, and a case with command and params is the on
     /step 1 of late names the answer added, which no step before it names/);
 });
 
+test("a log step reads its query and states an order, a restart names a sidecar and an occlude step a boolean", () => {
+  const [entry] = caseSteps(FILE, { cases: [{ name: "kinds", steps: [
+    { log: { event: "host.binding.call" }, order: [{ fields: { name: "set_theme" } }, { fields: { name: "sync_surfaces" } }] },
+    { restart: "agentprobe" }, { occlude: true }] }] });
+  assert.deepEqual(entry.steps.map(({ kind, name, params }) => [kind, name, params]),
+    [["log", null, { event: "host.binding.call" }], ["restart", "agentprobe", {}], ["occlude", null, { minimized: true }]]);
+  assert.deepEqual(entry.steps[0].expect, [{ fields: { name: "set_theme" } }, { fields: { name: "sync_surfaces" } }]);
+  assert.throws(() => caseSteps(FILE, { cases: [{ name: "bare", steps: [{ log: {} }] }] }), /step 1 of bare is a log step without a query object and a non-empty order/);
+  assert.throws(() => caseSteps(FILE, { cases: [{ name: "nameless", steps: [{ restart: "" }] }] }), /step 1 of nameless restarts no sidecar/);
+  assert.throws(() => caseSteps(FILE, { cases: [{ name: "vague", steps: [{ occlude: "yes" }] }] }), /step 1 of vague occludes with no boolean/);
+});
+
+test("a log order holds when its rows appear in that order with other rows between them", () => {
+  const rows = [{ event: "a" }, { event: "x" }, { event: "b", fields: { n: 1 } }];
+  assert.ok(inOrder([{ event: "a" }, { event: "b" }], rows));
+  assert.ok(!inOrder([{ event: "b" }, { event: "a" }], rows));
+  assert.ok(!inOrder([{ event: "b", fields: { n: 2 } }], rows));
+  const log = { kind: "log", name: null, error: null, code: null, expect: [{ event: "b" }, { event: "a" }] };
+  assert.equal(stepFailure({ ...log, expect: [{ event: "a" }, { event: "b" }] }, { result: { rows } }), null);
+  assert.equal(stepFailure(log, { result: { rows } }), 'states log order [{"event":"b"},{"event":"a"}], answered events ["a","x","b"]');
+  assert.equal(stepFailure(log, { error: { code: -32602, message: "bad" } }), 'states log order [{"event":"b"},{"event":"a"}], answered error -32602 bad');
+});
+
 test("an expected value matches an answer by its members, items and values, with $absent, $any and $some", () => {
   assert.ok(matches({ a: 1, b: "$absent" }, { a: 1, c: 2 }));
   assert.ok(!matches({ a: 1, b: "$absent" }, { a: 1, b: null }));
@@ -34,6 +57,8 @@ test("an expected value matches an answer by its members, items and values, with
   assert.ok(matches(["$some", { id: 2 }], [{ id: 1 }, { id: 2, more: true }]));
   assert.ok(!matches(["$some", { id: 3 }], [{ id: 1 }, { id: 2 }]));
   assert.ok(matches(null, null) && !matches(null, 0));
+  assert.ok(matches({ args: "$text:\"watch\"" }, { args: '[{"operation":"watch"}]' }));
+  assert.ok(!matches("$text:watch", "open") && !matches("$text:1", 1));
 });
 
 test("a text $<name>.<path> stands for the value at that path of a named answer", () => {

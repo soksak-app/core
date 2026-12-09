@@ -6,6 +6,11 @@
 //   until    status.watch of a status until its value matches the value of the step
 //   view     a view call with its params, made by the view of the fixture plugin viewprobe (e2e/fixtures/viewcall-probe) through its
 //            declared command viewprobe.call {call, params}, which answers {answer, refused}
+//   log      log.query with the query of the step over the records since the start of the case, oldest first; the step states with
+//            `order` the records that appear in that order, each matched against a row as an expected value, other rows between them
+//   restart  diagnostics.sidecar.disconnect of the sidecar that the step names: the host loses its connection to the persistent
+//            service and revives it as after any lost connection
+//   occlude  host.window.minimize {minimized} of the window, with the boolean of the step: a minimized window is off the screen
 // A step states its answer (error and code, or result; value for get and until), and a step with `as` names its answer for the texts
 // "$<name>.<path>" of the steps after it. Each application runs on an instance of a local stack, labelled by its workbench, and the
 // runner talks to it only through the sok of the stack (`<stack>/sok.sh <instance> session`, one JSON-RPC frame per line):
@@ -38,7 +43,7 @@ const CORE_EXPOSURE = "packages/workbench/exposure.json";
 // The fixture plugin whose view makes the view calls, its readiness status and its command.
 export const PROBE = Object.freeze({ plugin: "viewprobe", ready: "viewprobe.ready", command: "viewprobe.call" });
 // The kinds of a step: the member that names each kind, and the member that holds what it states.
-const KINDS = Object.freeze(["fixture", "run", "get", "until", "view"]);
+const KINDS = Object.freeze(["fixture", "run", "get", "until", "view", "log", "restart", "occlude"]);
 // The bound of an until step, the last resort that ends a run whose application never reports the value.
 const UNTIL_MS = 30000;
 
@@ -46,7 +51,7 @@ const isObject = (value) => value !== null && typeof value === "object" && !Arra
 const NAME = /^\$([A-Za-z][\w-]*)((?:\.[^.]+)*)$/;
 // The texts of an expected value that name no answer.
 const TOKENS = new Set(["$absent", "$any", "$some"]);
-const isName = (value) => typeof value === "string" && !TOKENS.has(value) && NAME.test(value);
+const isName = (value) => typeof value === "string" && !TOKENS.has(value) && !value.startsWith("$text:") && NAME.test(value);
 
 /** The names of answers that a value refers to with "$<name>.<path>" texts, at any depth. */
 function referredNames(value) {
@@ -81,10 +86,17 @@ export function caseSteps(file, json) {
       }
       if (typeof step.as === "string") named.add(step.as);
       const [kind] = kinds;
+      if (kind === "log" && (!isObject(step.log) || !Array.isArray(step.order) || step.order.length === 0)) {
+        throw new Error(`${at} is a log step without a query object and a non-empty order`);
+      }
+      if (kind === "restart" && (typeof step.restart !== "string" || step.restart === "")) throw new Error(`${at} restarts no sidecar`);
+      if (kind === "occlude" && typeof step.occlude !== "boolean") throw new Error(`${at} occludes with no boolean`);
+      const params = kind === "fixture" ? step.fixture : kind === "log" ? step.log : kind === "occlude" ? { minimized: step.occlude }
+        : Object.hasOwn(step, "params") ? step.params : {};
       return {
-        kind, name: kind === "fixture" ? null : step[kind], params: kind === "fixture" ? step.fixture : Object.hasOwn(step, "params") ? step.params : {},
+        kind, name: kind === "fixture" || kind === "log" || kind === "occlude" ? null : step[kind], params,
         surface: step.surface ?? null, as: step.as ?? null, error: step.error ?? null, code: step.code ?? null,
-        expect: kind === "get" || kind === "until" ? step.value : step.result,
+        expect: kind === "get" || kind === "until" ? step.value : kind === "log" ? step.order : step.result,
         ...(kind === "view" ? { routes: step.routes === true } : {}),
       };
     });
@@ -94,11 +106,13 @@ export function caseSteps(file, json) {
 }
 
 /**
- * Whether an answer matches an expected value: by members for an object, with "$absent" and "$any", item by item for an array, and
+ * Whether an answer matches an expected value: by members for an object, with "$absent" and "$any", a text that holds the part after
+ * "$text:", item by item for an array, and
  * for an array that starts with "$some" by an item of the answer for each of its other items.
  */
 export function matches(expected, actual) {
   if (expected === "$any") return actual !== undefined;
+  if (typeof expected === "string" && expected.startsWith("$text:")) return typeof actual === "string" && actual.includes(expected.slice(6));
   if (Array.isArray(expected) && expected[0] === "$some") {
     return Array.isArray(actual) && expected.slice(1).every((item) => actual.some((value) => matches(item, value)));
   }
@@ -120,6 +134,15 @@ export function resolveNames(value, names) {
   if (Array.isArray(value)) return value.map((item) => resolveNames(item, names));
   if (isObject(value)) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, resolveNames(item, names)]));
   return value;
+}
+
+/**
+ * Whether the expected rows appear among the rows in their order, each matched by an expected value, with other rows between them.
+ */
+export function inOrder(expected, rows) {
+  let next = 0;
+  for (const row of rows) if (next < expected.length && matches(expected[next], row)) next += 1;
+  return next === expected.length;
 }
 
 /** The answer of a step as one reply: a view call answers the refusal of the view as its error. */
@@ -145,6 +168,12 @@ export function stepFailure(step, reply) {
     const stated = `error ${step.code === null ? "" : `${step.code} `}${step.error}`;
     const same = answer.error && answer.error.message === step.error && (step.code === null || answer.error.code === step.code);
     return same ? null : `states ${stated}, answered ${answerText(answer)}`;
+  }
+  if (step.kind === "log") {
+    if (answer.error) return `states log order ${JSON.stringify(step.expect)}, answered ${answerText(answer)}`;
+    const rows = answer.result?.rows ?? [];
+    return inOrder(step.expect, rows) ? null
+      : `states log order ${JSON.stringify(step.expect)}, answered events ${JSON.stringify(rows.map(({ event }) => event))}`;
   }
   if (answer.error) return `states ${step.expect === undefined ? "a result" : `result ${JSON.stringify(step.expect)}`}, answered ${answerText(answer)}`;
   if (step.expect !== undefined && !matches(step.expect, answer.result)) return `states result ${JSON.stringify(step.expect)}, answered ${answerText(answer)}`;
@@ -341,8 +370,8 @@ async function probeTab(conversation, window, bound) {
   return ready.error ? ready : { tab: added.result.tab };
 }
 
-/** Sends one step and answers its reply. */
-async function sendStep(conversation, window, step, names, probe, bound) {
+/** Sends one step and answers its reply; a log step reads the records from the start of its case, `since` in microseconds. */
+async function sendStep(conversation, window, step, names, probe, bound, since) {
   const params = resolveNames(step.params, names);
   const surface = resolveNames(step.surface, names);
   switch (step.kind) {
@@ -350,6 +379,9 @@ async function sendStep(conversation, window, step, names, probe, bound) {
     case "run": return conversation.request("command.run", { window, name: step.name, params, ...(surface === null ? {} : { surface }) });
     case "get": return conversation.request("status.get", { window, name: step.name, ...(surface === null ? {} : { surface }) });
     case "until": return untilValue(conversation, window, step.name, surface, resolveNames(step.expect, names), bound);
+    case "log": return conversation.request("log.query", { channel: "all", limit: 5000, ...params, from_us: since, order: "asc" });
+    case "restart": return conversation.request("diagnostics.sidecar.disconnect", { window, sidecar: step.name });
+    case "occlude": return conversation.request("command.run", { window, name: "host.window.minimize", params });
     case "view": {
       if (probe.tab === undefined) {
         const opened = await probeTab(conversation, window, bound);
@@ -374,8 +406,10 @@ async function applicationRecords(stack, label, instance, cases, bound) {
       const names = new Map();
       const probe = {};
       const steps = [];
+      // The records of the case start here: the host stamps them with the clock of this machine in microseconds.
+      const since = Date.now() * 1000;
       for (const step of entry.steps) {
-        const reply = await sendStep(conversation, window, step, names, probe, bound);
+        const reply = await sendStep(conversation, window, step, names, probe, bound, since);
         // The expected value of the step with the answers that it names, so the findings judge the recorded value against it.
         const expect = resolveNames(step.expect, names);
         steps.push({ kind: step.kind, name: step.name, expect, reply: { ...(reply.error ? { error: reply.error } : { result: reply.result ?? null }) } });
