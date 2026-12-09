@@ -492,6 +492,23 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1968-1",
+    implementation: [
+      { file: "packages/workbench/owned-sessions.js", symbol: "export async function addSessionSecrets({ session, secrets }, surface, settings) {" },
+      { file: "packages/workbench-mygo/src/owned_sessions_shell.go", symbol: "func (s *Shell) addSessionSecrets(surface, session string, raw json.RawMessage, answer func(error)) {" },
+      { file: "packages/workbench-gpuikit/src/shell.rs", symbol: "fn run_session_secrets(" },
+      { file: "packages/host/go/src/secret.go", symbol: "func (h *Host) secretService() string {" },
+      { file: "packages/host/rust/src/host.rs", symbol: "pub fn secret_service(app: &AppHandle) -> Result<String, String> {" },
+      { file: "e2e/fixtures/sidecars/secretprobe/src/service.rs", symbol: "merge(&mut session.env, added);" },
+      { file: "e2e/fixtures/secret-session/secretconsumer/ui/secret-consumer.js", symbol: "await bridge.runtime.command(\"core.session.secrets\", { session, secrets: [{ name, plugin: \"secretconsumer\", key: \"token\" }] });" },
+    ],
+    tests: [
+      { file: "e2e/secret-session.test.mjs", id: "a consumer adds its secret setting to a deferred session of another plugin, and only the process environment holds the value" },
+    ],
+    expected: "On each application, the fixture value of the secret setting secretconsumer.token, added by its consumer with core.session.secrets to a deferred session that secretsession owns, reaches the environment of the child process of the fixture sidecar secretprobe, whose screen shows its digest, and no reply, transcript line, record or file of the configuration folder of the check holds the value; the keychain item lies under the hashed service of that folder.",
+    levels: ["application"],
+  },
+  {
     id: "F1966",
     implementation: [
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "box := ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Rule)" },

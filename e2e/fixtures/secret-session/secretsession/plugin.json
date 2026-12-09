@@ -1,0 +1,41 @@
+{
+  "id": "secretsession",
+  "name": "Secret session probe",
+  "maker": "soksak fixtures",
+  "description": "Window check fixture in the place of a session plugin: its view opens a deferred owned session of its fixture sidecar, starts it and reads its screen, whose child process reports a digest of one variable of its environment.",
+  "surface": { "composition": { "kind": "view", "page": "ui/page.html" } },
+  "dependencies": { "@sok-check/sidecar-secretprobe": "*" },
+  "sessions": true,
+  "mark": "S",
+  "icon": "<rect x=\"3\" y=\"3\" width=\"10\" height=\"10\" rx=\"2\"/>",
+  "exposes": {
+    "status": [],
+    "commands": [
+      {
+        "name": "secretsession.open",
+        "description": "Opens a deferred owned session of the surface with core.session.open; the child process of the session reports the digest of the variable.",
+        "params": { "type": "object", "properties": { "variable": { "type": "string" } }, "required": ["variable"] },
+        "result": { "type": "object", "properties": { "session": { "type": "string" } } }
+      },
+      {
+        "name": "secretsession.start",
+        "description": "Starts the deferred session with core.session.start.",
+        "params": { "type": "object", "properties": { "session": { "type": "string" } }, "required": ["session"] },
+        "result": { "type": "null" }
+      },
+      {
+        "name": "secretsession.read",
+        "description": "Reads the screen of the session with core.session.read and answers its rows.",
+        "params": { "type": "object", "properties": { "session": { "type": "string" } }, "required": ["session"] },
+        "result": { "type": "object", "properties": { "rows": { "type": "array", "items": { "type": "string" } } } }
+      },
+      {
+        "name": "secretsession.end",
+        "description": "Ends the session with core.session.end.",
+        "params": { "type": "object", "properties": { "session": { "type": "string" } }, "required": ["session"] },
+        "result": { "type": "null" }
+      }
+    ],
+    "element": []
+  }
+}

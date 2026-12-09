@@ -1,0 +1,49 @@
+{
+  "id": "secretconsumer",
+  "name": "Secret consumer probe",
+  "maker": "soksak fixtures",
+  "description": "Window check fixture in the place of the consumer of a secret setting: it declares the secret setting token, whose consumer it is, and its view adds that setting to the environment of a session that another plugin owns.",
+  "surface": { "composition": { "kind": "view", "page": "ui/page.html" } },
+  "settings": [
+    {
+      "id": "secretconsumer",
+      "label": "Secret consumer probe",
+      "description": "The secret setting that the secret consumer probe adds to a session.",
+      "sections": [
+        {
+          "id": "secret",
+          "label": "Secret",
+          "description": "The secret of the probe.",
+          "items": [
+            {
+              "component": "Text",
+              "kind": "secret",
+              "key": "token",
+              "label": "Token",
+              "description": "The value that core.session.secrets puts into the environment of the session.",
+              "consumer": "secretconsumer"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "mark": "C",
+  "icon": "<rect x=\"3\" y=\"3\" width=\"10\" height=\"10\" rx=\"2\"/>",
+  "exposes": {
+    "status": [],
+    "commands": [
+      {
+        "name": "secretconsumer.give",
+        "description": "Adds the secret setting secretconsumer.token as the variable name to the environment of the deferred session with core.session.secrets.",
+        "params": {
+          "type": "object",
+          "properties": { "session": { "type": "string" }, "name": { "type": "string" } },
+          "required": ["session", "name"]
+        },
+        "result": { "type": "null" }
+      }
+    ],
+    "element": []
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "executable": "bin/sok-secretprobe",
+  "displayName": "soksak://sidecar/secretprobe",
+  "protocol": 1,
+  "transport": "persistent",
+  "message": { "form": "json-object", "operationField": "operation" }
+}

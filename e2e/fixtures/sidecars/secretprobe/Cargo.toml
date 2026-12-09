@@ -1,0 +1,26 @@
+# The fixture sidecar of the secret session window check (e2e/secret-session.test.mjs, docs/spec/plugin-processes.md#verification-boundaries):
+# a persistent service that holds owned sessions, each with one child process that reports a digest of one variable of its
+# environment. It is its own workspace and not a member of the core workspace: the core build does not build it, and it keeps its
+# own Cargo.lock. Its build script copies the executable from the target folder that cargo metadata reports.
+[workspace]
+
+[package]
+name = "sok-secretprobe"
+version = "0.0.40"
+edition = "2024"
+publish = false
+license = "MIT"
+
+[[bin]]
+name = "sok-secretprobe"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2.189"
+serde_json = "1.0.151"
+
+[build-dependencies]
+serde_json = "1.0.151"
+
+[profile.release]
+strip = true

@@ -1,0 +1,11 @@
+{
+  "name": "@sok-check/secretsession",
+  "version": "0.0.40",
+  "private": true,
+  "type": "module",
+  "description": "Window check fixture: a view that opens, starts, reads and ends a deferred owned session of its fixture sidecar secretprobe.",
+  "license": "MIT",
+  "repository": "https://github.com/soksak-app/core",
+  "engines": { "soksak": "*" },
+  "files": ["plugin.json", "ui"]
+}
