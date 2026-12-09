@@ -7005,12 +7005,17 @@ impl ParentElement for SettingsFoldTitle {
 
 impl RenderOnce for SettingsFoldTitle {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        div()
-            .flex()
-            .flex_col()
-            .pb(self.look.length("set-grp-t-gap"))
-            .w_full()
-            .children(self.children)
+        crate::components::accessible(
+            div().id(ElementId::Name("settingsFoldTitle".into())),
+            "heading",
+            SharedString::default(),
+        )
+        .aria_level(3)
+        .flex()
+        .flex_col()
+        .pb(self.look.length("set-grp-t-gap"))
+        .w_full()
+        .children(self.children)
     }
 }
 

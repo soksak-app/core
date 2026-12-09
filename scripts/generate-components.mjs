@@ -343,8 +343,14 @@ const rustWeight = (value) => (isStep(value) ? `self.look.weight(${JSON.stringif
   : typeof value === "string" ? `FontWeight(declarations().number(${JSON.stringify(value)}))` : `FontWeight(${value}.)`);
 // The tags of the page element of a text; a text without a tag is a span.
 // An anchor a is the tag of a link, whose address is a text parameter into href, and pre holds the text of a file (F1987-7.18).
-// A kbd is a key of the keyboard, as the key caps of the home (F1987-6.66), and h3 the title of a folding section (F1987-27.75).
-const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time", "a", "kbd", "pre", "nav", "header", "footer", "ol", "ul", "section", "style", "h3"]);
+// A kbd is a key of the keyboard, as the key caps of the home (F1987-6.66), and h1 to h6 a heading of that level, as the title of a
+// folding section (F1987-27.75), which every host draws as a heading (headingTag).
+/** The level of the heading tag h1 to h6 of the page target of a part, which every host draws as a heading of it; none for another tag. */
+const headingTag = (component) => {
+  const tag = component.targets?.page?.tag;
+  return typeof tag === "string" && /^h[1-6]$/.test(tag) ? Number(tag.slice(1)) : undefined;
+};
+const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time", "a", "kbd", "pre", "nav", "header", "footer", "ol", "ul", "section", "style", "h1", "h2", "h3", "h4", "h5", "h6"]);
 // The places of a text parameter besides the label of its part (into): href, the web address that the press of a link opens with
 // core.url.open {url}, title, the tooltip of the element, and label, the accessible name of a pressed element in place of the text of its
 // part. Each host puts the value in its own counterpart (docs/spec/host-parity.md).
@@ -9309,6 +9315,8 @@ function goRow(component) {
   const optional = !bare && component.params.find((param) => param.name === component.element)?.optional === true;
   const prelude = optional ? `at := c\n\tif ${component.element} != "" {\n\t\tat = s.binder.Name(c, ${component.element}, ${item === undefined ? '""' : item.name})\n\t}\n\t` : "";
   let chain = `ui.${kindOf}(${bare ? "c" : optional ? "at" : `s.binder.Name(c, ${component.element}, ${item === undefined ? '""' : item.name})`})`;
+  // A row of a heading tag of the page is a heading of its level (F1987-27.76).
+  if (headingTag(component) !== undefined) chain += `.Role(ui.RoleHeading).Level(${headingTag(component)})`;
   // A layer is an overlay root, whose presses the binder gives to the pointer sequence of the window, over the whole window (F1987-8.64).
   if (look.layer !== undefined) chain = `s.binder.Watched(${chain}).Absolute().Left(0).Top(0).Right(0).Bottom(0)`;
   const track = (value) => (isShrinkTrack(value) ? `ui.Fixed(${length(value.shrink)}).Shrink()` : isFillTrack(value) ? `ui.Fr(1).Min(${length(value.fill)}).AutoFill()`
@@ -12703,6 +12711,9 @@ function rustRow(component) {
         : bare && scrolls.length > 0 && !scrollX ? ["        div()", "            .relative()", ...box.map((call) => `            ${call}`), "            .child(", "                div()",
           ...calls.map((call, at) => `                    ${at === calls.length - 1 ? `${call},` : call}`), "            )",
           `            .child(gpui_kit::base::Scrollbar::vertical(&self.${scrolls[0]}))`]
+        // A bare row of a heading tag of the page is an accessible heading of its level, of the id of its kind (F1987-27.76).
+        : bare && headingTag(component) !== undefined ? ["        crate::components::accessible(", `            div().id(ElementId::Name(${JSON.stringify(component.name)}.into())),`,
+          '            "heading",', "            SharedString::default(),", "        )", `        .aria_level(${headingTag(component)})`, ...calls.map((call) => `        ${call}`)]
         : bare ? (`div()${calls.join("")}`.length <= 60 && calls.every((call) => !call.includes("\n")) ? [`        div()${calls.join("")}`]
           // rustfmt keeps a short chain on the line of its last call when only that call breaks, as the AutoFillGrid of a bare row.
           : overflowLast !== null ? overflowLast
