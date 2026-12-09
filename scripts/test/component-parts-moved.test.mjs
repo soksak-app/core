@@ -49,3 +49,7 @@ test("the head row of the debug card is written from the spec", () => {
 test("a button of the debug view is the workbench button of the spec, its width the column of its row", () => {
   fromSpec("debugButton", "cardButton");
 });
+
+test("the hint of a closed settings tab, its text and its place, is written from the spec", () => {
+  fromSpec("closedHint");
+});
