@@ -498,6 +498,64 @@
           "class": "set-pane"
         }
       }
+    },
+    {
+      "name": "settingsPluginHead",
+      "family": "settings",
+      "summary": "the head of a plugin row (.c-lab-row): the name line, the meta line and the line of its operation, one under the other in the room beside the Mark",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "grow": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-row__head"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginLab",
+      "family": "settings",
+      "summary": "the name line of a plugin row (.c-lab): the name and the badges on lines that wrap",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-plugin-lab-gap",
+        "wrap": true,
+        "minHeight": "set-plugin-lab-min-h"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-row__lab"
+        }
+      }
     }
   ]
 }

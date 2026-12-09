@@ -8274,14 +8274,44 @@
     {
       "name": "settingsPluginHead",
       "family": "settings",
-      "summary": "the head of a plugin row: name line (name + badges), meta line, and the running operation line",
-      "spec": null,
+      "summary": "the head of a plugin row: the name line, the meta line and the running operation line, in the room beside the Mark",
+      "spec": "settingsPluginHead",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 319,
           "selector": ".c-lab-row"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-plugin-row__head"
         },
+        {
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPluginHeadElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsPluginHead"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsPluginHead"
+        }
+      ]
+    },
+    {
+      "name": "settingsPluginLab",
+      "family": "settings",
+      "summary": "the name line of a plugin row: the name (controlsRowName) and the badges on lines that wrap, at least set-plugin-lab-min-h high",
+      "spec": "settingsPluginLab",
+      "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 320,
@@ -8291,47 +8321,23 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-plugin-row__head"
-        },
-        {
-          "file": "packages/workbench/settings.css",
           "symbol": ".set-plugin-row__lab"
         },
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-plugin-row__name"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugHead"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugLab"
-        },
-        {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugName"
-        },
-        {
-          "file": "packages/workbench/settings-plugins.js",
-          "symbol": "pluginHead"
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPluginLabElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawPluginLead"
-        },
-        {
-          "file": "packages/workbench-mygo/src/settings_plugin_pages.go",
-          "symbol": "pluginOperationLine"
+          "symbol": "settingsPluginLab"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "plugin_row_lines"
+          "symbol": "SettingsPluginLab"
         }
       ]
     },

@@ -174,11 +174,11 @@ func (s *Shell) drawWideRow(c *ui.Context, row settingsRow, pane settingsPane) {
 func (s *Shell) drawPluginLead(c *ui.Context, row settingsRow, pane settingsPane) {
 	ui.Row(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.pluginLeadGap).AlignItems(ui.Center).Children(func() {
 		s.drawMark(c, row.plugin, row.name)
-		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Children(func() {
-			// The lines of the name line stretch to its height, as WebKit stretches the lines of a wrapping flex container
-			// (align-content: normal), so the name and the badges stand in the middle of the whole line.
-			ui.Row(c).FillWidth().Wrap().Gap(pane.pluginLabGap).MinHeight(pane.pluginLabMinH).AlignItems(ui.Center).AlignContent(ui.Stretch).Children(func() {
-				ui.Text(c, row.name).SingleLine().Ellipsis("…").MinWidth(0).FontSize(s.settingsText("set-text")).FontWeight(550).TextColor(s.palette.Fg)
+		// The head is settingsPluginHead of the spec, its name line settingsPluginLab, and the name controlsRowName, the name of every
+		// settings row.
+		s.settingsPluginHead(c, func() {
+			s.settingsPluginLab(c, func() {
+				s.controlsRowName(c, row.name)
 				for _, badge := range row.badges {
 					s.drawControl(c, badge, pane)
 				}
@@ -1996,3 +1996,21 @@ func (s *Shell) settingsBody(c *ui.Context, children func(), position *ui.Scroll
 }
 
 // generated:end settingsBody
+// generated:begin settingsPluginHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPluginHead draws the head of a plugin row (.c-lab-row): the name line, the meta line and the line of its operation, one under the
+// other in the room beside the Mark: a row of no element name, and children draws its items.
+func (s *Shell) settingsPluginHead(c *ui.Context, children func()) {
+	ui.Column(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Children(children)
+}
+
+// generated:end settingsPluginHead
+// generated:begin settingsPluginLab by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPluginLab draws the name line of a plugin row (.c-lab): the name and the badges on lines that wrap: a row of no element name, and
+// children draws its items.
+func (s *Shell) settingsPluginLab(c *ui.Context, children func()) {
+	ui.Row(c).Wrap().AlignContent(ui.Stretch).MinHeight(s.metrics.setPluginLabMinH).AlignItems(ui.Center).Gap(s.metrics.setPluginLabGap).Children(children)
+}
+
+// generated:end settingsPluginLab

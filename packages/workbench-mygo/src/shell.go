@@ -201,6 +201,8 @@ type metrics struct {
 	setBackPadY, setBackSpace float32
 	// setPadX and setPanePadB are the side padding of the settings pane and the padding under its sections.
 	setPadX, setPanePadB float32
+	// setPluginLabGap and setPluginLabMinH are the gap and the least height of the name line of a plugin row.
+	setPluginLabGap, setPluginLabMinH float32
 	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
 	noticeLineH, noticeLineGap, noticeToneMix float32
 	// debugW is the width of the debug view, and debugH its largest share of the window height.
@@ -486,6 +488,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-back-space", &m.setBackSpace)
 	read("set-pad-x", &m.setPadX)
 	read("set-pane-pad-b", &m.setPanePadB)
+	read("set-plugin-lab-gap", &m.setPluginLabGap)
+	read("set-plugin-lab-min-h", &m.setPluginLabMinH)
 	read("disabled-opacity", &m.disabledOpacity)
 	read("button-disabled-opacity", &m.buttonDisabledOpacity)
 	read("r-sm-ratio", &m.radiusMiddleRatio)

@@ -2,7 +2,9 @@
 // (docs/spec/settings.md#plugins). Each draws the markup of the settings design with the classes of settings.css; the plugin pages
 // compose these components and create no element of their own.
 import { mark } from "./commands.js";
+import { controlsRowNameElement } from "./components-form.js";
 import { designIcon } from "./icons.js";
+import { settingsPluginHeadElement, settingsPluginLabElement } from "./settings-components.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className, text = null) {
@@ -23,7 +25,8 @@ export function plugRow({ plugin, expose = null, children }) {
 
 /** The name of a plugin row, in its head. */
 export function plugName(text) {
-  return element("span", "set-plugin-row__name", text);
+  // The name of a plugin row is the name of every settings row, controlsRowName of the spec.
+  return controlsRowNameElement(document, { text });
 }
 
 /** The lead of a plugin row: the letter icon and the head, which the row sets in its first column (docs/spec/settings.md#plugins). */
@@ -35,7 +38,7 @@ export function plugLead(children) {
 
 /** The name line of a plugin row: the name and its badges, on one line (docs/spec/settings.md#plugins). */
 export function plugLab(children) {
-  const lab = element("div", "set-plugin-row__lab");
+  const lab = settingsPluginLabElement(document.createElement("div"));
   lab.append(...children);
   return lab;
 }
@@ -47,7 +50,7 @@ export function plugMeta(text) {
 
 /** The head of a plugin row: the name line, the meta line and the message of its operation (docs/spec/settings.md#plugins). */
 export function plugHead(children) {
-  const head = element("div", "set-plugin-row__head");
+  const head = settingsPluginHeadElement(document.createElement("div"));
   head.append(...children);
   return head;
 }

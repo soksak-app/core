@@ -1017,6 +1017,20 @@ export function mainColumn(head, pane, foot) {
   return main;
 }
 
+// generated:begin settingsPluginHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the head of a plugin row (.c-lab-row): the name line, the meta line and the line of its operation, one under the other in the room beside the Mark and returns root. */
+export function settingsPluginHeadElement(root) {
+  root.className = "set-plugin-row__head";
+  return root;
+}
+// generated:end settingsPluginHead
+// generated:begin settingsPluginLab by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the name line of a plugin row (.c-lab): the name and the badges on lines that wrap and returns root. */
+export function settingsPluginLabElement(root) {
+  root.className = "set-plugin-row__lab";
+  return root;
+}
+// generated:end settingsPluginLab
 // generated:begin settingsMain by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Sets the class of root to the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the other in the room beside the menu and the height of the tab and returns root. */
 export function settingsMainElement(root) {

@@ -2788,32 +2788,12 @@ fn plugin_row_lines(
         .disabled(false)
         .test_text(name.clone())
         .into_any_element(),
-        None => special_text(
-            div().font_weight(FontWeight(550.)),
-            name.clone(),
-            d.length("set-text"),
-            p.fg,
-        )
-        .into_any_element(),
+        // The name is the name of every settings row, ControlsRowName of the spec.
+        None => controls::ControlsRowName::new(name.clone(), look.unframed()).into_any_element(),
     };
-    let head = div()
-        .flex()
-        .flex_col()
-        .flex_grow(1.)
-        .flex_basis(px(0.))
-        .min_w(px(0.))
-        .child(
-            div()
-                .flex()
-                .flex_row()
-                .flex_wrap()
-                .items_center()
-                .min_w(px(0.))
-                .min_h(d.length("set-plugin-lab-min-h"))
-                .gap(d.length("set-plugin-lab-gap"))
-                .child(title)
-                .children(badges),
-        )
+    // The head is SettingsPluginHead of the spec and its name line SettingsPluginLab.
+    let head = SettingsPluginHead::new()
+        .child(SettingsPluginLab::new().child(title).children(badges))
         .when_some(about, |head, about| {
             head.child(
                 Bound::new(
@@ -4427,3 +4407,93 @@ impl RenderOnce for SettingsBody {
 }
 
 // generated:end settingsBody
+// generated:begin settingsPluginHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginHead is the head of a plugin row (.c-lab-row): the name line, the meta line and the line of its operation, one under the
+/// other in the room beside the Mark: a row of no element name. Its children are its items.
+#[derive(Default, IntoElement)]
+pub struct SettingsPluginHead {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPluginHead {
+    /// new returns the head of a plugin row (.c-lab-row): the name line, the meta line and the line of its operation, one under the other in the room beside the Mark.
+    pub fn new() -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsPluginHead {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPluginHead {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
+            .children(self.children)
+    }
+}
+
+// generated:end settingsPluginHead
+// generated:begin settingsPluginLab by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginLab is the name line of a plugin row (.c-lab): the name and the badges on lines that wrap: a row of no element name. Its
+/// children are its items.
+#[derive(Default, IntoElement)]
+pub struct SettingsPluginLab {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPluginLab {
+    /// new returns the name line of a plugin row (.c-lab): the name and the badges on lines that wrap.
+    pub fn new() -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsPluginLab {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPluginLab {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .items_center()
+            .flex_wrap()
+            .min_h(d.length("set-plugin-lab-min-h"))
+            .gap(d.length("set-plugin-lab-gap"))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsPluginLab

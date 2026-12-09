@@ -183,8 +183,10 @@ const INTOS = Object.freeze(["href", "title"]);
 // page; mygo and gpuikit give the width of a box to the rows that read it.
 // A row of fillHeight is as high as its container, and a column of scroll scrolls its items in that height, as the settings menu does.
 // A row of grow takes the room that its container leaves, from no least size, as the main column and the pane of the settings tab do.
+// A row of wrap lays its items on lines that wrap, and a row of minHeight (a chrome metric) is at least that high, as the name line of a
+// plugin row is (F1987-8.82).
 const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "container",
-  "fillHeight", "scroll", "grow", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS]);
+  "fillHeight", "scroll", "grow", "wrap", "minHeight", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
 const DOT_LOOK_KEYS = Object.freeze(["diameter", "fill"]);
@@ -825,6 +827,8 @@ export function readSpec(spec, declaration) {
       if (value.fillHeight !== undefined && value.fillHeight !== true) refuse(name, "the look fillHeight is not true");
       if (value.scroll !== undefined && (value.scroll !== true || value.direction !== "column")) refuse(name, "the look scroll is true on a column only");
       if (value.grow !== undefined && value.grow !== true) refuse(name, "the look grow is not true");
+      if (value.wrap !== undefined && (value.wrap !== true || value.direction === "column" || value.columns !== undefined)) refuse(name, "the look wrap is true on a row only");
+      if (value.minHeight !== undefined) metric(name, "minHeight", value.minHeight);
       if (value.grow === true && value.fixed === true) refuse(name, "a row of grow is not fixed");
       // The position of a column of scroll is one scroll parameter, which a column that does not scroll does not take.
       const scrolls = paramsOf(component, "scroll");
@@ -2527,6 +2531,8 @@ function pageRules(component) {
     if (look.gap !== undefined) out.push(`gap:${pageLength(look.gap)}`);
     if (look.fixed === true) out.push("flex:0 0 auto");
     if (look.grow === true) out.push("flex:1 1 0", "min-width:0", "min-height:0");
+    if (look.wrap === true) out.push("flex-wrap:wrap");
+    if (look.minHeight !== undefined) out.push(`min-height:var(--${look.minHeight})`);
     if (typeof look.height === "string") out.push(`height:var(--${look.height})`);
     else if (look.height !== undefined) {
       out.push(look.height.space === "u-0" ? `height:var(--line-${look.height.text})` : `height:calc(var(--line-${look.height.text}) + var(--${look.height.space}) + var(--${look.height.space}))`);
@@ -3204,6 +3210,9 @@ function goRow(component) {
   // A row of grow takes the room of its container from no least size (flex:1 1 0 of the page).
   if (look.grow === true) chain += ".Grow(1).Basis(0).MinWidth(0).MinHeight(0)";
   if (look.fillHeight === true) chain += ".FillHeight()";
+  // mygo stretches the lines of a row of wrap to its height, as WebKit does (align-content: normal), so its items stand in the middle.
+  if (look.wrap === true) chain += ".Wrap().AlignContent(ui.Stretch)";
+  if (look.minHeight !== undefined) chain += `.MinHeight(${length(look.minHeight)})`;
   if (look.padX !== undefined) chain += `.Padding(0, ${length(look.padX)}, 0, ${length(look.padX)})`;
   chain += goStructure(look, look.frame === true);
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
@@ -4837,6 +4846,7 @@ function rustRow(component) {
   const box = [...(look.grow === true ? [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".min_h_0()"] : []),
     ...(look.fixed === true ? [".flex_none()"] : []), ...(look.fillHeight === true ? [".h_full()"] : [])];
   if (scrolls.length === 0) calls.push(...box);
+  if (look.wrap === true) calls.push(".flex_wrap()");
   // A column of scroll scrolls its items, which takes an id of its div, its name, when it has no element name.
   if (look.scroll === true && scrolls.length === 0) {
     calls.unshift(...(bare && component.parts.label === undefined ? [`.id(${JSON.stringify(component.name)})`] : [])), calls.push(".overflow_y_scroll()");
@@ -4845,6 +4855,7 @@ function rustRow(component) {
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
   // A row of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step of the scale.
   const rowLength = (value) => rustLength(value, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `d.length(${JSON.stringify(name)})`));
+  if (look.minHeight !== undefined) calls.push(`.min_h(${rowLength(look.minHeight)})`);
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
   if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
   calls.push(...rustStructure(look));
