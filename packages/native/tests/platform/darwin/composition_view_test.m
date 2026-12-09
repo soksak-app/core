@@ -29,6 +29,58 @@ static void check(BOOL ok, NSString *message) {
 - (BOOL)acceptsFirstResponder { return YES; }
 @end
 
+// The stand-in for the view of GPUI as a drag destination: it registers file URLs, as the view of GPUI registers file names, and
+// records each dragging message with the dragging information it received.
+@interface SPDropGpuiView : SPGpuiView
+@property(nonatomic, retain) NSMutableArray<NSString *> *messages;
+@property(nonatomic, assign) id senders;
+@end
+@implementation SPDropGpuiView
+- (instancetype)initWithFrame:(NSRect)frame {
+    if (!(self = [super initWithFrame:frame])) return nil;
+    _messages = [[NSMutableArray alloc] init];
+    [self registerForDraggedTypes:@[NSPasteboardTypeFileURL]];
+    return self;
+}
+- (void)dealloc {
+    [_messages release];
+    [super dealloc];
+}
+- (void)record:(NSString *)message sender:(id)sender {
+    [self.messages addObject:sender == self.senders ? message : [message stringByAppendingString:@" with other information"]];
+}
+- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
+    [self record:@"entered" sender:sender];
+    return NSDragOperationCopy;
+}
+- (NSDragOperation)draggingUpdated:(id<NSDraggingInfo>)sender {
+    [self record:@"updated" sender:sender];
+    return NSDragOperationLink;
+}
+- (void)draggingExited:(id<NSDraggingInfo>)sender { [self record:@"exited" sender:sender]; }
+- (BOOL)prepareForDragOperation:(id<NSDraggingInfo>)sender {
+    [self record:@"prepared" sender:sender];
+    return YES;
+}
+- (BOOL)performDragOperation:(id<NSDraggingInfo>)sender {
+    [self record:@"performed" sender:sender];
+    return YES;
+}
+- (void)concludeDragOperation:(id<NSDraggingInfo>)sender { [self record:@"concluded" sender:sender]; }
+@end
+
+// The dragging information of a check: a pasteboard and a location in window coordinates.
+@interface SPTestDraggingInfo : NSObject
+@property(nonatomic, retain) NSPasteboard *draggingPasteboard;
+@property(nonatomic, assign) NSPoint draggingLocation;
+@end
+@implementation SPTestDraggingInfo
+- (void)dealloc {
+    [_draggingPasteboard release];
+    [super dealloc];
+}
+@end
+
 static NSDictionary *parsed(char *json) {
     if (!json) return nil;
     NSDictionary *value = [NSJSONSerialization JSONObjectWithData:[NSData dataWithBytes:json length:strlen(json)] options:0 error:nil];
@@ -192,6 +244,85 @@ static void checkComposition(void) {
     closeWindow(window);
 }
 
+// The direct subviews of the composition that registered dragged types.
+static NSArray<NSView *> *dragDestinations(NSView *composition) {
+    return [composition.subviews filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(id view, NSDictionary *bindings) {
+        return [view registeredDraggedTypes].count > 0;
+    }]];
+}
+
+// A file dropped over a view of the composition reaches the view of GPUI below it. AppKit gives a drag to the topmost view under the
+// pointer that registered its types, whatever hit testing answers, and the web view of a view registers its own types, so the open
+// places a forward view at the top of the composition that registers the types of the content view and passes each dragging message
+// to it (docs/spec/native-surfaces.md#input-over-native-views).
+// contract: gpuikit.platform.darwin-file-drop-reaches-the-gpui-view
+static void checkFileDrop(void) {
+    SPDropGpuiView *gpui = [[[SPDropGpuiView alloc] initWithFrame:NSMakeRect(0, 0, 400, 300)] autorelease];
+    NSWindow *window = makeWindow(gpui);
+    NSView *composition = (NSView *)sp_composition_view_open(window, NULL);
+    void *surface = composition ? sp_surface_create(composition) : NULL;
+    check(surface != NULL, @"file drop: a surface host is created in the composition");
+    if (!surface) {
+        closeWindow(window);
+        return;
+    }
+    webviewSetFrame(surface, 200, 0, 200, 300);
+    webviewSetSurfaceHidden(surface, false);
+    WKWebView *web = [[[WKWebView alloc] initWithFrame:NSZeroRect] autorelease];
+    check(sp_surface_place_view(surface, web) && web.registeredDraggedTypes.count > 0,
+        @"file drop: the web view of a view registers dragged types of its own");
+
+    NSView *forward = composition.subviews.lastObject;
+    NSArray<NSView *> *destinations = dragDestinations(composition);
+    check(destinations.count == 1 && destinations[0] == forward,
+        [NSString stringWithFormat:@"file drop: the one drag destination among the views of the composition lies at its top (%@)", destinations]);
+    check([[NSSet setWithArray:forward.registeredDraggedTypes] isEqualToSet:[NSSet setWithArray:gpui.registeredDraggedTypes]],
+        [NSString stringWithFormat:@"file drop: the forward view registers the dragged types of the content view (%@, content %@)",
+            forward.registeredDraggedTypes, gpui.registeredDraggedTypes]);
+    NSPoint onView = [gpui convertPoint:NSMakePoint(300, 150) fromView:composition];
+    check([forward hitTest:onView] == nil && [composition hitTest:onView] != forward,
+        @"file drop: hit testing passes the forward view");
+
+    NSView *later = [[[NSView alloc] initWithFrame:NSMakeRect(0, 0, 10, 10)] autorelease];
+    [composition addSubview:later];
+    check(composition.subviews.lastObject == forward, @"file drop: the forward view stays above a view added later");
+    [later removeFromSuperview];
+    check(sp_composition_view_open(window, NULL) == composition && dragDestinations(composition).count == 1,
+        @"file drop: a second open keeps one forward view");
+
+    if (destinations.count == 1 && destinations[0] == forward && [forward respondsToSelector:@selector(performDragOperation:)]) {
+        NSPasteboard *board = [NSPasteboard pasteboardWithUniqueName];
+        [board clearContents];
+        [board writeObjects:@[[NSURL fileURLWithPath:@"/"]]];
+        SPTestDraggingInfo *info = [[[SPTestDraggingInfo alloc] init] autorelease];
+        info.draggingPasteboard = board;
+        info.draggingLocation = [composition convertPoint:NSMakePoint(300, 150) toView:nil];
+        gpui.senders = info;
+        id<NSDraggingDestination> destination = (id<NSDraggingDestination>)forward;
+        id<NSDraggingInfo> sender = (id<NSDraggingInfo>)info;
+        NSDragOperation entered = [destination draggingEntered:sender];
+        NSDragOperation updated = [destination draggingUpdated:sender];
+        [destination draggingExited:sender];
+        [destination draggingEntered:sender];
+        BOOL prepared = [destination prepareForDragOperation:sender];
+        BOOL performed = [destination performDragOperation:sender];
+        [destination concludeDragOperation:sender];
+        NSArray *expected = @[@"entered", @"updated", @"exited", @"entered", @"prepared", @"performed", @"concluded"];
+        check([gpui.messages isEqualToArray:expected] && entered == NSDragOperationCopy && updated == NSDragOperationLink
+                && prepared && performed,
+            [NSString stringWithFormat:@"file drop: each dragging message reaches the view of GPUI with the same information and its "
+                "answer comes back (%@, entered %lu, updated %lu)", gpui.messages, (unsigned long)entered, (unsigned long)updated]);
+        gpui.senders = nil;
+    } else {
+        check(NO, @"file drop: no forward view takes the dragging messages");
+    }
+
+    sp_surface_unplace_view(web);
+    [web removeFromSuperview];
+    sp_surface_close(surface);
+    closeWindow(window);
+}
+
 // A framework that puts the native view below its own view, as mygo does, keeps the hit of the view that holds the surface hosts in
 // a hole of its view: only the open marks the native view as lying above the view of the framework.
 static void checkNativeViewBelowFramework(void) {
@@ -216,6 +347,7 @@ int main(void) { @autoreleasepool {
     [NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited];
     checkRefusals();
     checkComposition();
+    checkFileDrop();
     checkNativeViewBelowFramework();
     return failures == 0 ? 0 : 1;
 } }
