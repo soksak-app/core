@@ -1277,6 +1277,6 @@ test("controlsButton takes an item key on every host", () => {
 test("a mygo press with no command runs no command", () => {
   const source = read("packages/workbench-mygo/src/binder.go");
   const press = source.slice(source.indexOf("func (b *Binder) Press("), source.indexOf("// PressWith is Press"));
-  assert.match(press, /if command != "" \{\n\t\tb\.run\(command, params\)\n\t\}/);
+  assert.match(press, /if command != "" \{\n\t\t\tb\.run\(command, params\)\n\t\t\}/);
   assert.doesNotMatch(press, /^\t\tb\.run\(command, params\)$/m);
 });
