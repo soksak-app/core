@@ -5,7 +5,8 @@ use gpui_kit::{Bounds, point, px, size};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::{Binder, Facts},
-    window_snapshot::drawn_items,
+    registry::{FAILED, Refusal},
+    window_snapshot::{drawn_items, view_part},
 };
 
 /// An item carries each fact that the component of its element states, in the order of the specification, and leaves out each fact
@@ -137,5 +138,25 @@ fn an_item_refuses_a_number_json_cannot_carry_with_its_path() {
             }
         ),
         Err("items[0].radius[1] is NaN, which JSON cannot carry".to_string())
+    );
+}
+
+/// An item of a view whose origin in the window JSON cannot carry fails the request with its path, not written as null.
+#[test]
+fn a_view_item_refuses_a_rect_json_cannot_carry_with_its_path() {
+    let group = json!({"owner": "surface", "surface": "tab-aaaaaa"});
+    let answer = json!({"status": [], "commands": [], "element": [
+        {"name": "probe.row", "items": [
+            {"index": 0, "rect": {"x": 1, "y": 1, "width": 1, "height": 1}},
+            {"index": 1, "rect": {"x": f64::MAX, "y": 1, "width": 1, "height": 1}},
+        ]},
+    ]});
+    assert_eq!(
+        view_part(group, Ok(answer), (f64::MAX, 0.), false),
+        Err(Refusal {
+            code: FAILED,
+            message: "surface \"tab-aaaaaa\": element \"probe.row\" items[1].rect.x is Infinity, which JSON cannot carry"
+                .to_string(),
+        })
     );
 }

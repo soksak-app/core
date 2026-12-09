@@ -255,6 +255,11 @@ fn an_element_request_goes_to_its_view_and_its_rectangle_takes_the_origin_of_the
         )
     );
     assert_eq!(
+        in_window(json!({"x": 0, "y": f64::MAX}), (10., f64::MAX)),
+        Err("y is Infinity, which JSON cannot carry".to_string()),
+        "a sum that JSON cannot carry is refused, not written as null"
+    );
+    assert_eq!(
         in_window(json!({"width": 1}), (10., 40.)),
         Err(
             "element.rect of a view answered {\"width\":1}, not a rectangle with x and y"
