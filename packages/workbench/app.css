@@ -188,7 +188,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .tabs--bottom[hidden]{display:none}
 /* The hint of a closed settings tab, at the bottom right of the work screen (docs/spec/settings.md#opening-and-closing). */
 .work{position:relative}
-.closed-hint{position:absolute;right:var(--u-8);bottom:var(--u-8);z-index:3;display:flex;align-items:center;gap:var(--u-4);padding:var(--closed-hint-pad-y) var(--closed-hint-pad-end) var(--closed-hint-pad-y) var(--closed-hint-pad-start);border:var(--bw) solid var(--line2);border-radius:var(--closed-hint-radius);background:var(--bg2);font-size:var(--set-text-sm);color:var(--fg2);box-shadow:0 var(--closed-hint-shadow-y) var(--closed-hint-shadow-blur) rgb(0 0 0 / var(--closed-hint-shadow-alpha))}
+.closed-hint{position:absolute;right:var(--u-8);bottom:var(--u-8);z-index:3;display:flex;align-items:center;gap:var(--u-4);padding:var(--u-4) var(--u-6) var(--u-4) var(--u-8);border:var(--bw) solid var(--line2);border-radius:var(--r-1);background:var(--bg2);font-size:var(--set-text-sm);color:var(--fg2);box-shadow:0 var(--u-4) var(--u-12) rgb(0 0 0 / var(--closed-hint-shadow-alpha))}
 .closed-hint[hidden]{display:none}
 /* The status bar at the bottom of the main window (docs/spec/external-sidebars.md#status-bar). */
 /* generated:begin statusBar by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
