@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { applyUiMessage, UI_CAPS, UI_VOCABULARY, UiRefusal } from "../ui-protocol.js";
+import { applyUiMessage, applyUiMessageUndoable, UI_CAPS, UI_VOCABULARY, UiRefusal } from "../ui-protocol.js";
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../../../docs/spec/${path}`, import.meta.url), "utf8"));
 const table = read("cases/plugin-ui-protocol.json");
@@ -29,5 +29,15 @@ for (const entry of table.cases) {
       assert.deepEqual(applyUiMessage(surface, entry.command, params, options), entry.reply);
       assert.deepEqual(surface, entry.after);
     }
+  });
+}
+
+for (const entry of table.cases.filter((item) => item.reply)) {
+  test(`plugin UI protocol undo: ${entry.name}`, () => {
+    const surface = structuredClone(entry.before);
+    const options = { caps: table.caps, ...(entry.maxBytes === undefined ? {} : { maxBytes: entry.maxBytes }) };
+    const { undo } = applyUiMessageUndoable(surface, entry.command, structuredClone(entry.params), options);
+    undo();
+    assert.deepEqual(surface, entry.before);
   });
 }
