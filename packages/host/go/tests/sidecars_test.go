@@ -722,8 +722,8 @@ func TestStopReadsOutputToItsEnd(t *testing.T) {
 func TestStopReportsExitStatus(t *testing.T) {
 	written := support.CaptureLog(t)
 	for ending, want := range map[string]string{
-		"exit 3":     "error host sidecar @fixture/sidecar-echo: exited while stopping: exit status 3\n",
-		"signal HUP": "error host sidecar @fixture/sidecar-echo: exited while stopping: signal 1\n",
+		"exit 3":      "error host sidecar @fixture/sidecar-echo: exited while stopping: exit status 3\n",
+		"signal KILL": "error host sidecar @fixture/sidecar-echo: exited while stopping: signal 9\n",
 	} {
 		sidecars := fixtureSidecars(t, t.TempDir(), "ignore-term\non any echo\nat-eof "+ending+"\n")
 		owner := support.NewSidecarRecorder(t, "/projects/test")

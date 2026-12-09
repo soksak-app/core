@@ -566,9 +566,11 @@ fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
     // The description is one paragraph whose line breaks stay inside it, settingsPageDescription of the spec (F1987-7.27); the
     // gap under the title is its top padding.
     assert_eq!(about.len(), 1);
+    // The element text is the text content of the snapshot rule (exposure.md, item text): each run of white space is one space.
+    // The drawn paragraph keeps the line break.
     assert_eq!(
         (about[0].role, about[0].facts.text.as_deref()),
-        (Some("paragraph"), Some("첫 줄\n둘째 줄"))
+        (Some("paragraph"), Some("첫 줄 둘째 줄"))
     );
     let first = about[0].bounds.expect("the description in the layout");
     assert_eq!(first.origin.y, name.origin.y + name.size.height);

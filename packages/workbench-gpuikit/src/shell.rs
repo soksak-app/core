@@ -9537,7 +9537,9 @@ impl Shell {
         {
             return Err(refusal);
         }
+        // A command that settles at once stores its answer while it starts, so the stored answer is the answer.
         self.start(command, params, cx)
+            .map(|answered| answered.or_else(|| self.model.answers.remove(command)))
             .map(Option::unwrap_or_default)
     }
 

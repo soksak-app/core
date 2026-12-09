@@ -277,9 +277,9 @@ fn the_path_the_address_and_the_keys_take_the_mono_font() {
             .child(HomeFootCap::new("Enter", look.frame))
             .into_any_element()
     });
-    let mono = fonts.chosen(&FontStack::declared(
-        declarations().font_stack("mono-system"),
-    ));
+    // The path, the address and the keys are in ui-mono-font of the spec (homeEntryValue, homeFootCap), not in the mono-system
+    // font of the settings.
+    let mono = fonts.chosen(&FontStack::declared(declarations().token("ui-mono-font")));
     for text in ["/work/alpha", "git@host:alpha.git", "Enter"] {
         assert_eq!(fonts.line(text), mono, "{text}");
     }
