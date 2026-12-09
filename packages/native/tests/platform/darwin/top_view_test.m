@@ -83,9 +83,45 @@ static void checkTopView(void) {
     [window release];
 }
 
+// The view of the layer is the content view of the GPUI window of the layer, which is never shown: GPUI draws the view only while
+// that window states the occlusion Visible, and reads the size, the screen, the scale and the pointer of the view from that window.
+// Once adopted, the window of the layer states those of the window that holds the view, and the view needs display, so GPUI draws its
+// first frame there and starts its display link.
+static void checkLayerWindow(void) {
+    SPGpuiView *gpui = [[[SPGpuiView alloc] initWithFrame:NSMakeRect(0, 0, 400, 300)] autorelease];
+    NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 400, 300) styleMask:NSWindowStyleMaskTitled
+        backing:NSBackingStoreBuffered defer:NO];
+    window.releasedWhenClosed = NO;
+    window.contentView = gpui;
+    NSWindow *own = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 10, 10) styleMask:NSWindowStyleMaskBorderless
+        backing:NSBackingStoreBuffered defer:NO];
+    own.releasedWhenClosed = NO;
+    SPLayerView *layer = [[[SPLayerView alloc] initWithFrame:NSMakeRect(0, 0, 10, 10)] autorelease];
+    own.contentView = layer;
+    char *error = NULL;
+    check(sp_top_view_adopt(window, layer, &error) == 1, @"the content view of the window of the layer is adopted");
+    free(error);
+    check(layer.window == window, @"the view of the layer lies in the window");
+    check(own.contentView == layer, @"the window of the layer states the adopted view as its content view");
+    check(NSEqualSizes(own.contentView.frame.size, gpui.bounds.size), @"the window of the layer states the size of the content view");
+    check(own.occlusionState == window.occlusionState, @"the window of the layer states the occlusion of the window");
+    check(own.screen == window.screen, @"the window of the layer states the screen of the window");
+    check(own.backingScaleFactor == window.backingScaleFactor, @"the window of the layer states the scale of the window");
+    NSPoint ownPointer = own.mouseLocationOutsideOfEventStream, pointer = window.mouseLocationOutsideOfEventStream;
+    check(NSEqualPoints(ownPointer, pointer), @"the window of the layer states the pointer in the window");
+    check(layer.needsDisplay, @"the adoption asks the view of the layer for a frame");
+    sp_top_view_remove(layer);
+    check(own.contentView != layer, @"after the removal the window of the layer states its own content view");
+    [own close];
+    [own release];
+    [window close];
+    [window release];
+}
+
 int main(void) { @autoreleasepool {
     [NSApplication sharedApplication];
     [NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited];
     checkTopView();
+    checkLayerWindow();
     return failures == 0 ? 0 : 1;
 } }
