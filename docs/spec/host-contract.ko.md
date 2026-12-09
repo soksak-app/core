@@ -1572,6 +1572,8 @@ Workbench host call: mygo host의 window와 Linux에서 gpuikit host의 window�
 | `surfaces.top-layer.hit-inside-items-only` | point는 `docs/spec/cases/top-layer.json`의 `hits` 각 case대로 최상위 층의 item 하나 안에서만 최상위 층으로 가며, 오른쪽과 아래쪽 가장자리와 둥근 모서리의 바깥은 제외된다. | all |
 | `surfaces.top-layer.created-once-and-kept` | window의 최상위 층은 `docs/spec/cases/top-layer.json`의 `lifecycles` 각 case대로 item을 담은 첫 request가 만들고, item이 없는 이후의 모든 request는 그것을 빈 채로 유지한다. | all |
 | `surfaces.top-layer.platform-layer-follows-the-items` | host는 layout transaction 안에서 최상위 층을 만드는 request에서만 window의 네이티브 최상위 층을 만들고, 층이 있으면 적용한 모든 request의 item을(빈 목록도) 층에 주며, window가 닫힐 때 한 번 없앤다. `docs/spec/cases/top-layer.json`의 `lifecycles` 각 case가 그렇게 밝힌다. platform이 거부한 생성은 `top layer: `를 앞에 붙인 transaction의 오류이며 최상위 층을 남기지 않는다. | all |
+| `surfaces.top-layer.status-of-the-workbench` | mygo workbench처럼 frontend가 자기 최상위 층을 밝히는 window의 status는 host의 것이 아니라 그 최상위 층을 `topLayer`로 밝힌다. | all |
+| `mygo.top-layer.states-its-covers` | mygo adapter는 마지막 frame의 native view element의 cover를 window의 최상위 층으로 밝힌다: `cover <element>.<cover>`, radius 0, `blended` true이며, frame이 cover를 주기 전에는 `null`, 그 뒤에는 각 frame의 cover(없음도)다. | all |
 | `surfaces.top-layer.status-states-the-layer` | window의 status는 최상위 층이 있기 전에는 `topLayer`를 `null`로, 그 뒤에는 마지막으로 적용한 request의 item과 platform이 층의 alpha를 보이는지를 담은 `{items, blended}`로 밝힌다. | all |
 | `surfaces.sync.failure-leaves-no-begun-layout` | 표면 동기화는 시작한 배치 트랜잭션의 첫 단계에서 창 덮개를 놓고, 덮개가 거부되거나 뒤 단계가 실패하면 그 트랜잭션을 취소한다. 성공한 동기화는 취소하지 않는다. | all |
 | `surfaces.sync.titlebar.accepts-heights-in-range` | 배치 트랜잭션을 시작하기 전에 실행하는 검사는 `titlebar` 가 32 이상 200 이하 point 인 동기화 요청을 받는다. | all |
