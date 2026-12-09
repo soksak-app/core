@@ -45,6 +45,11 @@ test("the background blur of each web document is the chrome metric scrim-blur",
   assert.ok(read("background.js").includes(backgroundBlurRule));
 });
 
+test("background.js holds no literal blur length, so its blur is the chrome metric scrim-blur and no other value", () => {
+  // The script reads no module, so a literal length in its blur rule would be a value of its own beside workbench.json.
+  assert.doesNotMatch(read("background.js"), /blur\([^)]*\d/);
+});
+
 test("the rules of a narrow row take their widths from the chrome metrics, and the page installs them after settings.css", () => {
   const chrome = declared();
   assert.ok(ROW_WIDTH_RULES.includes(`@container (width < ${chrome["set-row-narrow-w"]}) {`));
