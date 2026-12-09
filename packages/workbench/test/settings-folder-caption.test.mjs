@@ -40,12 +40,18 @@ test("the folder caption and the path of the folder control are the path of the 
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.scope", { scope: "project" });
   const caption = document.querySelector('[data-expose="core.settings-tab.folder"]');
-  assert.ok(caption.classList.contains("set-path"), `the folder caption is ${caption.className}`);
+  // The caption is the generated settingsHeadFolder, whose own rule .set-folder is the path look: the UI mono font at set-text-xs, muted.
+  assert.ok(caption.classList.contains("set-folder"), `the folder caption is ${caption.className}`);
+  const css0 = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
+  const caption0 = css0.match(/(?:^|\})\s*\.set-folder\s*\{([^}]*)\}/m)?.[1];
+  assert.match(caption0, /font-family:\s*var\(--ui-mono-font\)/);
+  assert.match(caption0, /font-size:\s*var\(--set-text-xs\)/);
+  assert.match(caption0, /color:\s*var\(--muted\)/);
   await ctx.run("core.settings-tab.scope", { scope: "common" });
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
   const row = document.querySelector('.set-row[data-row="projectsFolder"]');
   assert.ok(row, "the workspace page has no folder row");
-  const path = row.querySelector(".set-folder > span");
+  const path = row.querySelector(".set-folder-control > span");
   assert.ok(path?.classList.contains("set-path"), `the path of the folder control is ${path?.className}`);
   const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
   const at = (selector) => css.search(new RegExp(`(?:^|\\})\\s*${selector.replace(".", "\\.")}\\s*\\{`, "m"));

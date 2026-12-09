@@ -22,9 +22,10 @@ export function themeGridOf(themes, { mode, now, scope }) {
   return theme({ themes, now, mode, scope });
 }
 
-/** The folder control: the path and the button that chooses another folder (docs/spec/settings.md#controls). */
+/** The folder control: the path and the button that chooses another folder (docs/spec/settings.md#controls). Its class is not set-folder,
+ * the class of the folder caption of the page head (settingsHeadFolder), whose rule is the look of the caption. */
 export function folderBox(children) {
-  const wrap = element("div", "set-folder");
+  const wrap = element("div", "set-folder-control");
   wrap.append(...children);
   return wrap;
 }
