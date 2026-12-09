@@ -13,10 +13,10 @@ use crate::{
     card_badge,
     card_sidebars::DrawnSides,
     components_cards::{
-        CardButton, CardHead, CardStatusText, CardTab, Frame, GroupChoices, GroupColors, GroupHead,
-        GroupPresses, HeadPresses, HeadTool, OverlayToggle, PlaneDivider, PlaneDropPreview,
-        PlaneFocusMark, PlaneRule, PlaneStage, SideColumn, SpaceRow, TAB_LIST, card_body,
-        card_frame, card_place, card_status, card_status_row, dragged, group_card,
+        CardButton, CardHead, CardStatusText, CardTab, Frame, GroupChoices, GroupColors,
+        GroupHeader, GroupPresses, HeadPresses, HeadTool, OverlayToggle, PlaneDivider,
+        PlaneDropPreview, PlaneFocusMark, PlaneRule, PlaneStage, SideColumn, SpaceRow, TAB_LIST,
+        card_body, card_frame, card_place, card_status, card_status_row, dragged, group_card,
         group_focus_color, head_dot_look, sided, space_row_height, stage,
     },
     components_chrome::ChromeBarAdd,
@@ -1417,14 +1417,11 @@ fn group(
             _ => colors.frame,
         },
     };
-    let head = GroupHead::new(
+    let head = GroupHeader::new(
         draw.binder,
         id.to_string(),
         (draw.look, colors),
-        (
-            (rect.size.width, d.length("head-h")),
-            d.length("card-head-pad") + border,
-        ),
+        ((rect.size.width, d.length("head-h")), seam),
         // default: a group without a name has the empty name.
         tree.name(id).unwrap_or_default(),
         GroupPresses {

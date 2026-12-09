@@ -31,6 +31,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["cardOverlayRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.cardOverlayRow(c, children)
 	}
+	kinds["groupHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.groupHead(c, n.Expose, n.Item, specLength(n, "height"), specColor(s, n, "head"), specColor(s, n, "line"), children)
+	}
 	kinds["cardTabClose"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.cardTabClose(c, n.Expose, specCommand(n, "press"), specTextOr(n, "label", "✕"), n.Item, specTextOr(n, "title", "닫기"), specTextOr(n, "accessible", "닫기"), specParams(n, "press"), specColor(s, n, "color"))
 	}
@@ -678,6 +681,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["cardButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["cardHeadButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["cardToolPair"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["groupHead"] = []SpecProp{{Name: "height", Kind: "length", Required: true}, {Name: "head", Kind: "color", Required: true}, {Name: "line", Kind: "color", Required: true}}
 	props["cardTabClose"] = []SpecProp{{Name: "color", Kind: "color", Required: true}}
 	props["controlsLink"] = []SpecProp{{Name: "text", Kind: "text", Required: true}, {Name: "url", Kind: "text", Required: true}}
 	props["controlsValue"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

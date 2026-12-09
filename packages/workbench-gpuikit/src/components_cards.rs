@@ -947,9 +947,9 @@ fn choices_width(look: &Look, offered: &GroupChoices, window: &Window) -> Pixels
     look.palette.bw * 2. + pad * 2. + pad * (count - 1.) + segments
 }
 
-/// GroupHead is the header of a group card, a card head of the existing design ([headers](../../../docs/spec/groups.md#headers)): a
-/// band of width and height named `core.group.header` with the role `group`, in the head color of its colors with the line of the
-/// theme border width in the line color under it, its content the side padding pad inside the line and `card-head-gap` apart. In the
+/// GroupHeader composes the header of a group card ([headers](../../../docs/spec/groups.md#headers)): the generated [GroupHead] of
+/// width and height in the head color of its colors with the line color under it, which starts its content inside the line of the
+/// frame, none at the seam, holds its parts and is named `core.group.header`. In the
 /// place of the tab strip it shows the name of the group, `core.group.name`, in fg2 at the small text size inside the padding
 /// `tab-pad-x` of a tab, cut with an ellipsis, and then its tools; it folds through the head fold with the name as its one tab and no
 /// leading button, so in the stage `menu` it keeps the fullscreen toggle and the leader mark beside ⋯ (`core.card.tools`), and in the
@@ -963,13 +963,13 @@ fn choices_width(look: &Look, offered: &GroupChoices, window: &Window) -> Pixels
 /// and a drag carries its drag command as a [HeaderDrag], which runs its hold handler
 /// ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)).
 #[derive(IntoElement)]
-pub struct GroupHead {
+pub struct GroupHeader {
     binder: Rc<Binder>,
     key: SharedString,
     look: Look,
     colors: GroupColors,
     size: (Pixels, Pixels),
-    pad: Pixels,
+    seam: bool,
     name: SharedString,
     presses: GroupPresses,
     tools: Vec<HeadTool>,
@@ -980,14 +980,14 @@ pub struct GroupHead {
     choices: Option<GroupChoices>,
 }
 
-impl GroupHead {
-    /// new returns the header of the group card key named name, width by height (size), in colors, with its content the padding
-    /// pad inside its sides, whose ⋯ runs presses.
+impl GroupHeader {
+    /// new returns the header of the group card key named name, width by height (size), in colors, at the seam or not (seam),
+    /// whose ⋯ runs presses.
     pub fn new(
         binder: &Rc<Binder>,
         key: impl Into<SharedString>,
         (look, colors): (Look, GroupColors),
-        (size, pad): ((Pixels, Pixels), Pixels),
+        (size, seam): ((Pixels, Pixels), bool),
         name: impl Into<SharedString>,
         presses: GroupPresses,
     ) -> Self {
@@ -997,7 +997,7 @@ impl GroupHead {
             look,
             colors,
             size,
-            pad,
+            seam,
             name: name.into(),
             presses,
             tools: Vec::new(),
@@ -1060,7 +1060,13 @@ impl GroupHead {
             let (icon, gap) = activity_mark(size);
             name += f64::from(f32::from(icon + gap)) - points("tab-pad-x");
         }
-        let pad = f64::from(f32::from(self.pad));
+        // The content starts card-head-pad inside the line of the frame, which a card at the seam does not draw.
+        let border = if self.seam {
+            px(0.)
+        } else {
+            self.look.palette.bw
+        };
+        let pad = f64::from(f32::from(declarations().length("card-head-pad") + border));
         // The choices of the owner stand in every stage, so they take their width and the head gap from the room of the name, as the
         // elements that lead it do ([owned groups](../../../docs/spec/groups.md#owned-groups)).
         let lead = match &self.choices {
@@ -1089,7 +1095,7 @@ impl GroupHead {
     }
 }
 
-impl RenderOnce for GroupHead {
+impl RenderOnce for GroupHeader {
     fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
         let (tabs_fit, tools_fit, _) = fold(&self.widths(window));
@@ -1167,31 +1173,28 @@ impl RenderOnce for GroupHead {
             .on_choose(choosing(offered.choose))
         });
         let tools = tool_parts(&self.binder, &self.key, look, self.tools, tools_fit);
-        let row = div()
-            .id(ElementId::Name(
-                format!("core.group.header/{}", self.key).into(),
-            ))
-            .w(self.size.0)
-            .h(self.size.1)
-            .flex_shrink_0()
-            .flex()
-            .flex_row()
-            .items_center()
-            .px(self.pad)
-            .gap(d.length("card-head-gap"))
-            .overflow_hidden()
-            .bg(self.colors.head)
-            .border_b(look.palette.bw)
-            .border_color(self.colors.line)
-            .children(activity)
-            .child(name)
-            .children(choices)
-            .children(tools)
-            .child(more);
-        Bound::new(self.binder, "core.group.header", row)
-            .item(self.key.clone())
-            .role("group")
-            .report(self.key, Value::Object(acts))
+        // The header reports for its group card the state of each tool, as the head of a content card reports its acts.
+        self.binder.report(
+            "core.group.header".into(),
+            self.key.clone(),
+            Value::Object(acts),
+        );
+        let row = GroupHead::new(
+            &self.binder,
+            "core.group.header",
+            self.key,
+            self.size.1,
+            self.colors.head,
+            self.colors.line,
+            self.seam,
+            look.unframed(),
+        )
+        .children(activity)
+        .child(name)
+        .children(choices)
+        .children(tools)
+        .child(more);
+        div().w(self.size.0).flex_none().child(row)
     }
 }
 
@@ -2740,6 +2743,88 @@ impl RenderOnce for PlaneStage {
 
 // generated:end planeStage
 
+// generated:begin groupHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// GroupHead is the header band of a group card in the head color of its group with the line under it, whose content starts card-head-pad
+/// inside the line of the frame: a row in head, recorded as the element of its name keyed by its item with the role group. Its children are
+/// its items.
+#[derive(IntoElement)]
+pub struct GroupHead {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
+    height: Pixels,
+    head: Rgba,
+    line: Rgba,
+    seam: bool,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl GroupHead {
+    /// new returns the header band of a group card in the head color of its group with the line under it, whose content starts card-head-pad inside the line of the frame of the element name name.
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        height: Pixels,
+        head: Rgba,
+        line: Rgba,
+        seam: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            height,
+            head,
+            line,
+            seam,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for GroupHead {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for GroupHead {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let row = crate::components::accessible(div().id(id), "group", self.name.clone())
+            .flex()
+            .items_center()
+            .flex_none()
+            .relative()
+            .overflow_hidden()
+            .h(self.height)
+            .px(self.look.length("card-head-pad") + if self.seam { px(0.) } else { p.bw })
+            .gap(self.look.length("card-head-gap"))
+            .bg(self.head)
+            .border_b(p.bw)
+            .border_color(self.line)
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .item(self.item.clone())
+            .role("group")
+    }
+}
+
+// generated:end groupHead
 // generated:begin groupName by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 /// GroupName is the name of a group card in its header, which fills the room of the header outside its controls: a press clears the focus,

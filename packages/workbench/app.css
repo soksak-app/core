@@ -304,14 +304,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* The rename field of a group takes the place of the name: its text starts where the text of the name started in the size of the name,
    and it grows over the place of the name (docs/spec/groups.md#headers). */
 .group__rename{flex:1 1 0px;min-width:0;font-size:var(--text-small);margin-left:calc(var(--tab-pad-x) - var(--bw) - var(--bar-tab-root-pad))}
-/* The header draws the line below it as the head of a card does, in the color that the plane writes from groupLook of group-look.js:
-   edge with a gap and rule at the seam (docs/spec/groups.md#drawing). */
-.group__head{display:flex;align-items:center;gap:var(--card-head-gap);padding:0 calc(var(--card-head-pad) + var(--bw));overflow:hidden;
-  border-bottom:var(--bw) solid}
-/* The fit of a group header measures the name at the width of its text (docs/spec/groups.md#headers). */
-.group__head[data-measure] .group__name{flex:0 0 auto}
-/* In the ham stage no room is left for the name: it folds with its padding, and the choices and the head buttons keep their places (docs/spec/groups.md#headers). */
-.group__head[data-fit=ham] .group__name{padding-left:0;padding-right:0}
 
 /* The focus mark is shown only at the four corners of the body. A native surface is outside the CSS stack, so a mark drawn inside the
    card would be hidden under the surface; it is placed on the same layer as the surface. */
@@ -1134,6 +1126,10 @@ textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 
 .sp-rule[data-virtual=true]{background:color-mix(in srgb, var(--rule) var(--sp-line-crossing-mix), transparent)}
 /* generated:end planeRule */
 
+/* generated:begin groupHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.group__head{display:flex;align-items:center;gap:var(--card-head-gap);flex:0 0 auto;position:relative;overflow:hidden;padding:0 calc(var(--card-head-pad) + var(--bw));border-bottom:var(--bw) solid}
+:root[data-seam=line] .group__head{padding:0 var(--card-head-pad)}
+/* generated:end groupHead */
 /* generated:begin groupName by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .group__name{flex:1 1 auto;min-width:0;padding-left:var(--tab-pad-x);padding-right:var(--tab-pad-x);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--text-small);color:var(--fg2);cursor:grab;user-select:none}
 .group__name--lead{padding-left:0}

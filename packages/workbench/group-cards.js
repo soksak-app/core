@@ -5,7 +5,7 @@ import { framePair, iconOf } from "./card-tools.js";
 import { bind } from "./commands.js";
 import { cardHeadButtonElement, groupNameDraw } from "./components-card.js";
 import {
-  drawGroupFocus, drawGroupHead, groupCardElement, groupChoices, markOwnedGroup, placeGroupCard,
+  drawGroupFocus, groupCardElement, groupChoices, markOwnedGroup, placeGroupCard,
 } from "./components-cards.js";
 import { CHROME } from "./chrome-metrics.js";
 import { currentGroupLook } from "./settings.js";
@@ -179,7 +179,8 @@ export function drawGroupCards(planeEl, tree, rects, { head, fullscreen, focused
     markOwnedGroup(el, owned);
     markHeldFocus(el, tree.focusDistance(id, focused));
     const header = el.querySelector(".group__head");
-    drawGroupHead(header, { height: head, background: look.head, line: look.line });
+    // The height and the colors of groupHead are its parameters, which its group gives (docs/spec/groups.md#headers).
+    Object.assign(header.style, { height: `${head}px`, backgroundColor: look.head, borderBottomColor: look.line });
     const name = header.querySelector(".group__name");
     groupNameDraw(name, { text: node.name });
     drawRename(header, name, renaming?.kind === "group" && renaming.id === id, renameField);

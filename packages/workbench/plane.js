@@ -1862,11 +1862,13 @@ function fitChrome(chrome, strip) {
 function fitGroupHead(head) {
   head.dataset.fit = "strip";
   head.dataset.tools = "bar";
-  // The name grows over the room of the header, so it is measured at the width of its text while data-measure holds its growth, as a
-  // tab is measured; no render happens between the two writes.
-  head.dataset.measure = "";
-  const name = head.querySelector(".group__name").getBoundingClientRect().width;
-  delete head.dataset.measure;
+  // The name grows over the room of the header, so it is measured unfolded at the width of its text while its own style holds its growth,
+  // as a tab is measured; no render happens between the writes.
+  const nameEl = head.querySelector(".group__name");
+  parts.groupNameDraw(nameEl, { fold: false });
+  nameEl.style.flex = "0 0 auto";
+  const name = nameEl.getBoundingClientRect().width;
+  nameEl.style.removeProperty("flex");
   const acts = head.querySelector(".chrome__acts");
   const edges = chromeEdges(CHROME, {
     width: head.clientWidth,
@@ -1883,10 +1885,12 @@ function fitGroupHead(head) {
   // that lead it do (docs/spec/groups.md#owned-groups).
   const choices = head.querySelector(':scope > [data-expose="core.group.choices"]');
   const offered = choices ? choices.getBoundingClientRect().width + edges.gap : 0;
-  // The padding of the header is card-head-pad plus the theme border width on each side, the rule of .group__head; both are read from the
-  // declared metrics, so the fold reads no computed style (docs/spec/groups.md#headers).
-  const padding = parseFloat(CHROME["card-head-pad"]) + borderWidth();
+  // The padding of the header is card-head-pad plus the border of a card on each side, none at the seam, the padding of groupHead; both
+  // are read from the declared metrics, so the fold reads no computed style (docs/spec/groups.md#drawing).
+  const padding = parseFloat(CHROME["card-head-pad"]) + (seam() === "line" ? 0 : borderWidth());
   foldHead(head, { ...edges, lead: offered, tabWidths: [lead + name], tabGap: 0, paddingLeft: padding, paddingRight: padding });
+  // In the ham stage no room is left for the name: it folds with its padding, and the choices and the head buttons keep their places.
+  parts.groupNameDraw(nameEl, { fold: head.dataset.fit === "ham" });
 }
 
 /**

@@ -79,10 +79,10 @@ func (s *Shell) groupFrame(c *ui.Context, id string, rect layout.Rect, inset flo
 }
 
 // groupHeadBox draws the clipped box of the header of a group card, whose header rectangle is head, with the rounded top corners of the
-// card; children draw the header in it.
+// card; children draw the header in it, across its width.
 func (s *Shell) groupHeadBox(c *ui.Context, head layout.Rect, inset float32, children func()) {
 	radius := s.palette.CardRadius()
-	ui.Box(c).Absolute().Left(float32(head.X)+inset).Top(float32(head.Y)+inset).Size(float32(head.W), float32(head.H)).Radius(radius, radius, 0, 0).Clip().
+	ui.Column(c).AlignItems(ui.Stretch).Absolute().Left(float32(head.X)+inset).Top(float32(head.Y)+inset).Size(float32(head.W), float32(head.H)).Radius(radius, radius, 0, 0).Clip().
 		Children(children)
 }
 
@@ -92,15 +92,6 @@ func (s *Shell) groupSeamFrame(c *ui.Context, id string, rect layout.Rect, inset
 	line := s.palette.BorderWidth
 	ui.Box(c).Absolute().Left(float32(rect.X)+inset-line).Top(float32(rect.Y)+inset-line).Size(float32(rect.W)+2*line, float32(rect.H)+2*line).
 		Border(line, s.frameColor(id)).PassThrough()
-}
-
-// groupHeader draws the header row of the group card id, a band of width and height with the look of the group head, and the padding
-// pad at its sides; children draw its content.
-func (s *Shell) groupHeader(c *ui.Context, id string, width, height, pad float32, children func()) {
-	m := s.metrics
-	look := s.palette.GroupLook(s.planes.Level(id)+1, s.metrics.groupFillFade, s.groupOwned(id))
-	ui.Row(s.binder.Name(c, "core.group.header", id)).Size(width, height).PaddingX(pad).AlignItems(ui.Center).Gap(m.cardHeadGap).Clip().
-		Role(ui.RoleGroup).Label("core.group.header").BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(look.Line).Background(look.Head).Children(children)
 }
 
 // stageBox draws the stage around the plane: a box of width and stage that reports its presses to observe and holds children.
@@ -535,6 +526,15 @@ func (s *Shell) planeStage(c *ui.Context, rect ui.Rect) {
 
 // generated:end planeStage
 
+// generated:begin groupHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// groupHead draws the header band of a group card in the head color of its group with the line under it, whose content starts card-head-pad
+// inside the line of the frame as the element name, which is also its label of the item item: a row, and children draws its items.
+func (s *Shell) groupHead(c *ui.Context, name, item string, height float32, head, line ui.Color, children func()) {
+	ui.Row(s.binder.Name(c, name, item)).Height(height).Shrink(0).Padding(0, s.metrics.cardHeadPad+s.palette.CardBorder(), 0, s.metrics.cardHeadPad+s.palette.CardBorder()).AlignItems(ui.Center).Gap(s.metrics.cardHeadGap).Background(head).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(line).Clip().Role(ui.RoleGroup).Label(name).Children(children)
+}
+
+// generated:end groupHead
 // generated:begin groupName by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // groupName draws the name of a group card in its header, which fills the room of the header outside its controls: a press clears the

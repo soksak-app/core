@@ -25,7 +25,7 @@ use soksak_workbench_gpuikit::{
     components_activity::activity_mark,
     components_binder::Root,
     components_cards::{
-        CardHead, CardStatusText, CardTab, Frame, GroupColors, GroupHead, GroupPresses,
+        CardHead, CardStatusText, CardTab, Frame, GroupColors, GroupHeader, GroupPresses,
         HeadPresses, HeadTool, NativeView, OverlayToggle, PlaneStage, card_body, card_frame,
         card_place, card_status_row, group_focus_color, group_frame, stage,
     },
@@ -100,14 +100,11 @@ impl Render for Card {
                             CardStatusText::new("ready", palette.muted, look.unframed()),
                         ))],
                 ))
-                .child(GroupHead::new(
+                .child(GroupHeader::new(
                     binder,
                     "g",
                     (look, colors),
-                    (
-                        (px(WIDTH), px(HEAD)),
-                        declarations().length("card-head-pad"),
-                    ),
+                    ((px(WIDTH), px(HEAD)), true),
                     "그룹 1",
                     GroupPresses {
                         tools: Rc::new(|_, _| {}),
@@ -184,11 +181,11 @@ fn a_group_header_draws_the_icon_of_its_activity_before_its_name(app: &mut TestA
         let look = look();
         let colors = GroupColors::level(&look, 1, false, false);
         vec![
-            GroupHead::new(
+            GroupHeader::new(
                 binder,
                 "g",
                 (look, colors),
-                ((px(400.), px(HEAD)), declarations().length("card-head-pad")),
+                ((px(400.), px(HEAD)), true),
                 "그룹 1",
                 GroupPresses {
                     tools: Rc::new(|_, _| {}),

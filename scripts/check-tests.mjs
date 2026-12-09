@@ -7889,8 +7889,7 @@ const FEATURE_LINKS = [
   {
     id: "F937-20",
     implementation: [
-      { file: "packages/workbench/plane.js", symbol: 'head.dataset.measure = "";' },
-      { file: "packages/workbench/app.css", symbol: ".group__head[data-measure] .group__name{flex:0 0 auto}" },
+      { file: "packages/workbench/plane.js", symbol: 'nameEl.style.flex = "0 0 auto";' },
     ],
     tests: [
       { file: "packages/workbench/test/group-cards.test.mjs", id: "a group header too narrow for its buttons folds them into its tool menu, which runs them" },
@@ -26360,7 +26359,7 @@ const FEATURE_LINKS = [
   {
     id: "F1351-1",
     implementation: [
-      { file: "packages/workbench/plane.js", symbol: 'const padding = parseFloat(CHROME["card-head-pad"]) + borderWidth();' },
+      { file: "packages/workbench/plane.js", symbol: 'const padding = parseFloat(CHROME["card-head-pad"]) + (seam() === "line" ? 0 : borderWidth());' },
     ],
     tests: [
       { file: "packages/workbench/test/group-cards.test.mjs", id: "a group header 266 points wide counts the declared padding of its header in the fold" },

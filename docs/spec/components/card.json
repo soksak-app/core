@@ -639,6 +639,68 @@
       }
     },
     {
+      "name": "groupHead",
+      "family": "card",
+      "summary": "the header band of a group card in the head color of its group with the line under it, whose content starts card-head-pad inside the line of the frame",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "height",
+          "kind": "length"
+        },
+        {
+          "name": "head",
+          "kind": "color"
+        },
+        {
+          "name": "line",
+          "kind": "color"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "card-head-gap",
+        "fixed": true,
+        "padX": {
+          "metric": "card-head-pad",
+          "border": "card"
+        },
+        "clip": true,
+        "height": "height",
+        "background": "head",
+        "border": {
+          "sides": [
+            "bottom"
+          ],
+          "color": "line"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "group__head"
+        }
+      }
+    },
+    {
       "name": "groupName",
       "family": "card",
       "summary": "the name of a group card in its header, which fills the room of the header outside its controls: a press clears the focus, a double press renames the group card and a drag moves it",

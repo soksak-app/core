@@ -353,7 +353,9 @@ test("the header of a group card is the generated groupHead in the three workben
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   assert.doesNotMatch(read("packages/workbench/components-cards.js"), /export function drawGroupHead\(/);
   assert.match(read("packages/workbench/components-cards.js"), /groupHeadElement\(document\.createElement\("header"\)\)/);
-  assert.doesNotMatch(read("packages/workbench/app.css"), /^\.group__head\{|\.group__head\[data-(measure|fit=ham)\]/m);
+  const css = read("packages/workbench/app.css");
+  assert.equal(css.match(/^\.group__head\{/gm).length, 1, "the one rule of the header is the generated one");
+  assert.doesNotMatch(css, /\.group__head\[data-(measure|fit=ham)\]/);
   const go = read("packages/workbench-mygo/src/components_cards.go");
   assert.doesNotMatch(go, /func \(s \*Shell\) groupHeader\(/);
   assert.match(read("packages/workbench-mygo/src/group_cards.go"), /s\.groupHead\(c, "core\.group\.header", id, /);

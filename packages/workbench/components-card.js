@@ -364,6 +364,13 @@ export function planeStageElement(root) {
 }
 // generated:end planeStage
 
+// generated:begin groupHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the header band of a group card in the head color of its group with the line under it, whose content starts card-head-pad inside the line of the frame and returns root. */
+export function groupHeadElement(root) {
+  root.className = "group__head";
+  return root;
+}
+// generated:end groupHead
 // generated:begin groupName by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /**
  * Creates the name of a group card in its header, which fills the room of the header outside its controls: a press clears the focus, a

@@ -2,7 +2,7 @@
 // this module, which creates the element and the attributes of the object. A drawing module composes these components and creates no
 // element itself, so one component of an object serves every screen that shows it.
 import { bind, mark } from "./commands.js";
-import { cardHeadButtonElement, cardToolRowElement, groupNameElement } from "./components-card.js";
+import { cardHeadButtonElement, cardToolRowElement, groupHeadElement, groupNameElement } from "./components-card.js";
 import { formSegmented } from "./components-form.js";
 import { showError } from "./shown-errors.js";
 
@@ -21,8 +21,8 @@ export function groupCardElement(id) {
   // A left press on the frame, the header or the name of a group card outside its buttons, its tool menu and its rename field clears the
   // focus: a group card takes no ring, and the press lands on no content card (docs/spec/groups.md#focus).
   bind(el, "core.card.focus", { card: null }, { event: "pointerdown", when: pressOutsideControls });
-  const head = document.createElement("header");
-  head.className = "group__head";
+  // The header, groupHead of the spec, whose height and colors its group sets (docs/spec/groups.md#drawing).
+  const head = groupHeadElement(document.createElement("header"));
   head.dataset.expose = "core.group.header";
   // The name, groupName of the spec, fills the header outside its controls: a press clears the focus, a double press renames the group
   // card and a drag moves it, which the plane takes (docs/spec/groups.md#moving-and-dropping).
@@ -59,13 +59,6 @@ export function groupChoices(id, choices, choice) {
 /** Places the element of a group card on its drawn rectangle rect, with the body color of its look (docs/spec/groups.md#drawing). */
 export function placeGroupCard(el, rect, background) {
   Object.assign(el.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px`, background });
-}
-
-/** Draws the header of a group card: its height, its background and the line under it (docs/spec/groups.md#headers). */
-export function drawGroupHead(header, { height, background, line }) {
-  header.style.height = `${height}px`;
-  header.style.backgroundColor = background;
-  header.style.borderBottomColor = line;
 }
 
 /**

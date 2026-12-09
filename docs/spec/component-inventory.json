@@ -2862,6 +2862,10 @@
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
           "symbol": "frameColor"
+        },
+        {
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "groupHeadBox"
         }
       ],
       "gpuikit": [
@@ -2891,7 +2895,7 @@
       "name": "groupHead",
       "family": "card",
       "summary": "the header band of a group card: activity icon, name, tool row or ⋯; drag handle of the group",
-      "spec": null,
+      "spec": "groupHead",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2905,26 +2909,14 @@
           "symbol": ".group__head"
         },
         {
-          "file": "packages/workbench/components-cards.js",
-          "symbol": "drawGroupHead"
-        },
-        {
-          "file": "packages/workbench/plane.js",
-          "symbol": "fitGroupHead"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "groupHeadElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "groupHeader"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "groupHeadBox"
-        },
-        {
-          "file": "packages/workbench-mygo/src/group_cards.go",
-          "symbol": "drawGroupHead"
+          "symbol": "groupHead"
         }
       ],
       "gpuikit": [
