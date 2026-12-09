@@ -1163,6 +1163,12 @@ func specDepth(n SpecDrawn, prop string) int {
 	return max(int(depth), 0)
 }
 
+// specInt is the whole number prop of n; a missing or negative one is 0, which a component reads as an absent optional number.
+func specInt(n SpecDrawn, prop string) int {
+	number, _ := specNumber(n.Props[prop])
+	return max(int(number), 0)
+}
+
 // specHighlight is the focus reading of a part for n: the flag prop of n, since a spec surface moves no keyboard highlight of its own.
 func specHighlight(n SpecDrawn, prop string) func(ui.Element) bool {
 	highlighted := specFlag(n, prop)

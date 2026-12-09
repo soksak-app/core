@@ -18,10 +18,10 @@ use crate::{
     components::FrameLook,
     components_controls::{ControlsSelect, SelectOption, Toggle, choosing},
     components_debug::{
-        DebugActions, DebugButton, DebugCaption, DebugNote, DebugRow, DebugRows, DebugSaveRow,
-        DebugStyle, debug_bar, debug_button, debug_choice_row, debug_file_row, debug_file_text,
-        debug_filter_field, debug_filter_row, debug_head, debug_image, debug_line, debug_pane,
-        debug_progress, debug_rows, debug_timeline_row, debug_view,
+        DebugActions, DebugBar, DebugButton, DebugCaption, DebugChoiceRow, DebugFileText,
+        DebugFilterRow, DebugNote, DebugPath, DebugRow, DebugRows, DebugSaveRow, DebugStyle,
+        debug_button, debug_file_row, debug_filter_field, debug_head, debug_image, debug_line,
+        debug_pane, debug_progress, debug_rows, debug_timeline_row, debug_view,
     },
     components_errors::{
         ToastAction, ToastActionRow, ToastBar, ToastBody, ToastBox, ToastClose, ToastHead,
@@ -562,7 +562,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
             let Some(timeline) = shown.timeline.as_ref() else {
                 unreachable!("the arm holds a shown timeline");
             };
-            let (bar, body) = timeline_pane(draw, &style, timeline);
+            let (bar, body) = timeline_pane(draw, &style, timeline, window, cx);
             (Some(bar.into_any_element()), body.into_any_element())
         }
         (None, Some(state)) => {
@@ -571,13 +571,9 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 "목록",
                 draw.press("core.debug.list", json!({})),
             );
-            let bar = debug_bar(
-                binder,
-                &style,
-                vec![list],
-                Some(state.path.clone().into()),
-                None,
-            );
+            let bar = DebugBar::new(style.look.unframed())
+                .part(debug_button(binder, &style, list, None))
+                .part(DebugPath::new(state.path.clone(), style.look.unframed()));
             // The choice of the compared state file is the select of the component set; 비교 안 함 is the empty value, which ends
             // the comparison.
             let options = std::iter::once(SelectOption {
@@ -608,7 +604,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
             .now(state.with.clone().unwrap_or_default())
             .label("비교할 상태 파일")
             .on_choose(choosing(draw.input("core.debug.state.compare", "with")));
-            let compare = debug_choice_row(&style, select);
+            let compare = DebugChoiceRow::new(style.look.unframed()).part(select);
             let differences = DebugRows::new(
                 binder,
                 "core.debug.state.differences",
@@ -652,11 +648,18 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 .truncated
                 .then(|| DebugNote::new("앞부분 생략", style.look.unframed()));
             let path = format!("{} · {}", viewing.path, size_text(viewing.size));
-            let bar = debug_bar(binder, &style, vec![list], Some(path.into()), cut);
+            let bar = DebugBar::new(style.look.unframed())
+                .part(debug_button(binder, &style, list, None))
+                .part(DebugPath::new(path, style.look.unframed()))
+                .children(cut);
             let body = match &viewing.content {
-                Content::Text(text) => {
-                    debug_file_text(binder, &style, text.clone()).into_any_element()
-                }
+                Content::Text(text) => DebugFileText::new(
+                    binder,
+                    "core.debug.text",
+                    text.clone(),
+                    style.look.unframed(),
+                )
+                .into_any_element(),
                 Content::Image(image) => debug_image(binder, &style, image).into_any_element(),
             };
             (Some(bar.into_any_element()), body)
@@ -748,6 +751,8 @@ fn timeline_pane(
     draw: &Draw,
     style: &DebugStyle,
     timeline: &Timeline,
+    window: &mut Window,
+    cx: &mut App,
 ) -> (impl IntoElement, impl IntoElement) {
     let binder = draw.binder;
     let follow = match timeline.following {
@@ -783,7 +788,6 @@ fn timeline_pane(
         )
         .named(binder, "core.debug.timeline.omitted")
     });
-    let bar = debug_bar(binder, style, buttons, None, omitted);
     // Each select of the filter is the select of the component set, as wide as the row, and sets its member of the filter.
     let selects = CHOICES.iter().map(|(member, name, label, values)| {
         let options = values
@@ -808,7 +812,7 @@ fn timeline_pane(
         .on_choose(choosing(draw.input("core.debug.timeline.filter", member)))
         .into_any_element()
     });
-    let fields = FIELDS
+    let mut fields = FIELDS
         .iter()
         .zip(&draw.fields.debug_filter)
         .map(|((member, name, _), field)| {
@@ -824,9 +828,25 @@ fn timeline_pane(
                     }
                 },
             );
-            debug_filter_field(binder, style, name, field, submit).into_any_element()
+            debug_filter_field(binder, style, name, field, submit, window, cx).into_any_element()
+        })
+        .collect::<Vec<_>>();
+    // The text field of the rows, the first of FIELDS, sits in the bar after its buttons and fills the rest of the bar; the other fields
+    // and the selects share the lines of DebugFilterRow (docs/spec/debug.md).
+    let text = fields.remove(0);
+    let bar = DebugBar::new(style.look.unframed())
+        .children(
+            buttons
+                .into_iter()
+                .map(|button| debug_button(binder, style, button, None)),
+        )
+        .children(omitted)
+        .child(text);
+    let filter = selects
+        .chain(fields)
+        .fold(DebugFilterRow::new(style.look.unframed()), |row, item| {
+            row.part(item)
         });
-    let filter = debug_filter_row(style, selects.chain(fields));
     let save = DebugSaveRow::new(style.look.unframed())
         .child(debug_button(
             binder,

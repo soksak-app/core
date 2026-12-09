@@ -293,6 +293,38 @@ ELEMENTS.set("sok-controls-section-description", (Base) => class extends Base {
   }
 });
 // generated:end controlsSectionDescription
+// generated:begin controlsTextInput by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-text-input>: the field of a text in one line or several lines. */
+ELEMENTS.set("sok-controls-text-input", (Base) => class extends Base {
+  static observedAttributes = ["name", "now", "secret", "rows", "placeholder", "max-length", "mono", "invalid", "label", "disabled"];
+  static required = ["name"];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get now() { return this.getAttribute("now") ?? ""; }
+  set now(value) { this.setAttribute("now", value); }
+  get secret() { return this.hasAttribute("secret"); }
+  set secret(value) { this.toggleAttribute("secret", Boolean(value)); }
+  get rows() { const value = this.getAttribute("rows"); return value === null ? null : Number(value); }
+  set rows(value) { if (value === null) this.removeAttribute("rows"); else this.setAttribute("rows", String(value)); }
+  get placeholder() { return this.getAttribute("placeholder"); }
+  set placeholder(value) { if (value === null) this.removeAttribute("placeholder"); else this.setAttribute("placeholder", value); }
+  get maxLength() { const value = this.getAttribute("max-length"); return value === null ? null : Number(value); }
+  set maxLength(value) { if (value === null) this.removeAttribute("max-length"); else this.setAttribute("max-length", String(value)); }
+  get mono() { return this.hasAttribute("mono"); }
+  set mono(value) { this.toggleAttribute("mono", Boolean(value)); }
+  get invalid() { return this.hasAttribute("invalid"); }
+  set invalid(value) { this.toggleAttribute("invalid", Boolean(value)); }
+  get label() { return this.getAttribute("label"); }
+  set label(value) { if (value === null) this.removeAttribute("label"); else this.setAttribute("label", value); }
+  get disabled() { return this.hasAttribute("disabled"); }
+  set disabled(value) { this.toggleAttribute("disabled", Boolean(value)); }
+  draw(doc) {
+    const el = shapes.formField(doc, { now: this.now, secret: this.secret, rows: this.rows, placeholder: this.placeholder, maxLength: this.maxLength, mono: this.mono, invalid: this.invalid, label: this.label, disabled: this.disabled });
+    if (this.name !== null) el.dataset.expose = this.name;
+    return el;
+  }
+});
+// generated:end controlsTextInput
 
 /** Defines each element of elements in the window view whose name the window does not define yet. */
 export function defineElements(view = globalThis.window, elements = ELEMENTS) {

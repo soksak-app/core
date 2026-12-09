@@ -346,26 +346,29 @@ export function formPath(doc, text) {
   return el;
 }
 
-/**
- * The field of Text: one line (an input) or several lines (a textarea of rows lines), with no command. A secret is one masked line.
- */
-export function formField(doc, { now = "", secret = false, multiline = false, rows = null, placeholder = null, maxLength = null, mono = false, label = null, disabled = false }) {
-  if (multiline && secret) throw new Error("a secret Text is one line");
-  const input = part(doc, multiline ? "textarea" : "input", `set-input${multiline ? " set-input--multi" : ""}${mono ? " set-input--mono" : ""}`);
-  if (multiline) {
-    if (!Number.isInteger(rows) || rows < 2) throw new Error(`a Text of several lines shows at least 2 rows, not ${String(rows)}`);
-    input.rows = rows;
-    fitLines(doc, input);
-  } else input.type = secret ? "password" : "text";
-  input.value = now;
-  input.spellcheck = false;
-  input.autocomplete = "off";
-  if (placeholder !== null) input.placeholder = placeholder;
-  if (maxLength !== null) cutAtLength(input, maxLength);
-  if (label !== null) input.setAttribute("aria-label", label);
-  input.disabled = disabled;
-  return input;
+// generated:begin controlsTextInput by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the field of a text in one line or several lines in the document doc, showing now, for the view component kit, which binds it. */
+export function formField(doc, { now = "", secret = false, rows = null, placeholder = null, maxLength = null, mono = false, invalid = false, label = null, disabled = false } = {}) {
+  const el = doc.createElement(rows === null ? "input" : "textarea");
+  el.className = "set-input";
+  if (rows !== null) {
+    if (secret) throw new Error("controlsTextInput: a secret field is one line");
+    if (!Number.isInteger(rows) || rows < 2) throw new Error(`controlsTextInput: a field of several lines shows at least 2 rows, not ${String(rows)}`);
+    el.rows = rows;
+    fitLines(doc, el);
+  } else el.type = secret ? "password" : "text";
+  el.disabled = disabled;
+  el.classList.toggle("set-input--mono", mono);
+  el.classList.toggle("set-input--invalid", invalid);
+  el.spellcheck = false;
+  el.autocomplete = "off";
+  if (maxLength !== null) cutAtLength(el, maxLength);
+  if (label !== null) el.setAttribute("aria-label", label);
+  if (placeholder !== null) el.placeholder = placeholder;
+  el.value = now;
+  return el;
 }
+// generated:end controlsTextInput
 
 /**
  * Holds the text of a field to maxLength characters, Unicode scalar values (docs/spec/text-limits.md#unit), where the maxlength

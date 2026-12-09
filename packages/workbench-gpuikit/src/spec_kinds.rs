@@ -34,6 +34,11 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("debugFileSpace".into(), { Rc::new(move |_n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugFileSpace.into_any_element()) as SpecDrawer });
     kinds.insert("debugFileRow".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugFileRow::new(&binder, n.expose.clone(), n.item.clone(), spec_text(n, "label"), look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("debugHead".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugHead::new(look).children(children).into_any_element()) as SpecDrawer });
+    kinds.insert("debugFilterRow".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugFilterRow::new(look).children(children).into_any_element()) as SpecDrawer });
+    kinds.insert("debugBar".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugBar::new(look).children(children).into_any_element()) as SpecDrawer });
+    kinds.insert("debugChoiceRow".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugChoiceRow::new(look).children(children).into_any_element()) as SpecDrawer });
+    kinds.insert("debugFileText".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugFileText::new(&binder, n.expose.clone(), spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
+    kinds.insert("debugTimelineRow".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugTimelineRow::new(look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("Text".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_generic::GenericText::new(spec_text(n, "text"), spec_flag(n, "mono"), spec_text_or(n, "size", "default"), spec_text_or(n, "tone", "default"), spec_text_or(n, "weight", "default"), look).named(&binder, n.expose.clone()).into_any_element()) as SpecDrawer });
     kinds.insert("Row".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_generic::GenericRow::new(look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("Column".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_generic::GenericColumn::new(look).children(children).into_any_element()) as SpecDrawer });
@@ -133,6 +138,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("debugTitle", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("debugRows", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("debugFileRow", vec![SpecProp { name: "label", kind: "text", required: true }]);
+    props.insert("debugFileText", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("Button", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("homeList", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("homeGroupTitle", vec![SpecProp { name: "text", kind: "text", required: true }]);

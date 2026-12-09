@@ -70,6 +70,21 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["debugHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugHead(c, children)
 	}
+	kinds["debugFilterRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugFilterRow(c, children)
+	}
+	kinds["debugBar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugBar(c, children)
+	}
+	kinds["debugChoiceRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugChoiceRow(c, children)
+	}
+	kinds["debugFileText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugFileText(c, n.Expose, specText(n, "text"))
+	}
+	kinds["debugTimelineRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugTimelineRow(c, children)
+	}
 	kinds["Text"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.genericText(c, n.Expose, specText(n, "text"), specFlag(n, "mono"), specTextOr(n, "size", "default"), specTextOr(n, "tone", "default"), specTextOr(n, "weight", "default"))
 	}
@@ -320,6 +335,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["debugTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugRows"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["debugFileRow"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["debugFileText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["Button"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["homeList"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["homeGroupTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

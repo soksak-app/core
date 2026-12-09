@@ -72,4 +72,7 @@ test("the page rules of the spec draw .set-input as the settings drew it, and th
 test("the plugin binding has the element of the field of the spec", () => {
   assert.ok(fieldOf() !== undefined, "no component of the spec has the kit factory formField");
   assert.ok(ELEMENTS.has("sok-controls-text-input"), "ui-elements.js defines no sok-controls-text-input");
+  // The element draws the kit factory, which draws no element name, and sets the name of its attribute.
+  const draw = writer("plugin", "js")(fieldOf());
+  assert.ok(draw.includes("const el = shapes.formField(doc, { now: this.now,") && draw.includes("if (this.name !== null) el.dataset.expose = this.name;"), draw);
 });

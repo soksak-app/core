@@ -136,3 +136,23 @@ declare global {
   }
 }
 // generated:end controlsSectionDescription
+// generated:begin controlsTextInput by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-text-input>: the field of a text in one line or several lines. */
+export interface SokControlsTextInputElement extends HTMLElement {
+  name: string | null;
+  now: string;
+  secret: boolean;
+  rows: number | null;
+  placeholder: string | null;
+  maxLength: number | null;
+  mono: boolean;
+  invalid: boolean;
+  label: string | null;
+  disabled: boolean;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-text-input": SokControlsTextInputElement;
+  }
+}
+// generated:end controlsTextInput

@@ -4562,20 +4562,12 @@
         {
           "file": "packages/workbench-mygo/src/components_chrome.go",
           "symbol": "chromeBrand"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_chrome.go",
-          "symbol": "drawImageIcon"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_chrome.rs",
           "symbol": "ChromeBrand"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components.rs",
-          "symbol": "ImageIcon"
         }
       ]
     },
@@ -5865,8 +5857,8 @@
     {
       "name": "controlsTextInput",
       "family": "controls",
-      "summary": "Text field (one line, address/mono, secret, multi-line) in its wrapper with the error line under it; invalid shows the no edge",
-      "spec": null,
+      "summary": "Text field (one line, address/mono, secret, multi-line) of the set-input look that fills its row; invalid shows the no edge",
+      "spec": "controlsTextInput",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5889,14 +5881,52 @@
           "selector": ".set-input--multi"
         },
         {
-          "file": "canvas/Components.dc.html",
-          "line": 788,
-          "selector": ".set-text-w"
-        },
-        {
           "file": "docs/design/settings-projects-plugins.html",
           "line": 192,
           "selector": ".c-input"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-input"
+        },
+        {
+          "file": "packages/workbench/components-form.js",
+          "symbol": "formField"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsTextInput"
+        },
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsInput"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsTextInput"
+        },
+        {
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "field_frame"
+        }
+      ]
+    },
+    {
+      "name": "controlsTextBox",
+      "family": "controls",
+      "summary": "Text: the field and its error line under it in the box of the field, which shows the message of a refused value",
+      "spec": null,
+      "design": [
+        {
+          "file": "canvas/Components.dc.html",
+          "line": 788,
+          "selector": ".set-text-w"
         },
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -5907,35 +5937,11 @@
       "page": [
         {
           "file": "packages/workbench/settings.css",
-          "symbol": ".set-input"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-input--invalid"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-input--mono"
-        },
-        {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-input--multi"
-        },
-        {
-          "file": "packages/workbench/settings.css",
           "symbol": ".set-text-w"
         },
         {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formField"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
           "symbol": "formText"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "textInput"
         },
         {
           "file": "packages/workbench/settings-components.js",
@@ -5946,24 +5952,12 @@
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
           "symbol": "drawTextControl"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "settingsInput"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "field"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
           "symbol": "Text"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "field_frame"
         }
       ]
     },
@@ -6829,34 +6823,6 @@
           "symbol": "Folder"
         }
       ]
-    },
-    {
-      "name": "controlsPlainField",
-      "family": "controls",
-      "summary": "Plain text input without a class of its own, drawn as WebKit draws an input in the page color scheme (debug view filter)",
-      "spec": null,
-      "design": [],
-      "page": [
-        {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugFilterInput"
-        }
-      ],
-      "mygo": [
-        {
-          "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "field"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "plainControls"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_controls.go",
-          "symbol": "ring"
-        }
-      ],
-      "gpuikit": []
     },
     {
       "name": "settingsTab",
@@ -11504,24 +11470,28 @@
       "name": "debugBar",
       "family": "debug",
       "summary": "head of a shown file, a state file or the timeline: list button, other buttons, path, note; stays at the top of the pane",
-      "spec": null,
+      "spec": "debugBar",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".dbg-card__bar"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugBarElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugBar"
+          "symbol": "debugBar"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_bar"
+          "symbol": "DebugBar"
         }
       ]
     },
@@ -11529,32 +11499,28 @@
       "name": "debugFileText",
       "family": "debug",
       "summary": "the text of a shown file (core.debug.text), selectable, opened at its end",
-      "spec": null,
+      "spec": "debugFileText",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".dbg-card__text"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugFileTextElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugFileText"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "mono"
+          "symbol": "debugFileText"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_file_text"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "line"
+          "symbol": "DebugFileText"
         }
       ]
     },
@@ -11612,24 +11578,28 @@
       "name": "debugChoiceRow",
       "family": "debug",
       "summary": "row of the choice of the compared state file, as wide as the view, u-6 above the differences (the page rule .dbg-card__filters,.dbg-card__choice that the filter row shares)",
-      "spec": null,
+      "spec": "debugChoiceRow",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".dbg-card__filters"
+          "symbol": ".dbg-card__choice"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugChoiceRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugChoiceRow"
+          "symbol": "debugChoiceRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_choice_row"
+          "symbol": "DebugChoiceRow"
         }
       ]
     },
@@ -11707,7 +11677,7 @@
       "name": "debugTimelineRow",
       "family": "debug",
       "summary": "a row of the timeline: select mark button, context button and the row text",
-      "spec": null,
+      "spec": "debugTimelineRow",
       "design": [],
       "page": [
         {
@@ -11716,23 +11686,19 @@
         },
         {
           "file": "packages/workbench/components-debug.js",
-          "symbol": "debugPick"
+          "symbol": "debugTimelineRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugTimelineRow"
+          "symbol": "debugTimelineRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_timeline_row"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "DebugRow"
+          "symbol": "DebugTimelineRow"
         }
       ]
     },
@@ -11740,24 +11706,28 @@
       "name": "debugFilterRow",
       "family": "debug",
       "summary": "wrapping row of the timeline filter controls",
-      "spec": null,
+      "spec": "debugFilterRow",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".dbg-card__filters"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugFilterRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugFilterRow"
+          "symbol": "debugFilterRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_filter_row"
+          "symbol": "DebugFilterRow"
         }
       ]
     },
@@ -11789,29 +11759,25 @@
     {
       "name": "debugFilterField",
       "family": "debug",
-      "summary": "text field of a timeline filter member (text, class, event, surface, session, cid, run, from, to); runs on submit or blur",
-      "spec": null,
+      "summary": "text field of a timeline filter member (text, class, event, surface, session, cid, run, from, to), controlsTextInput filling its line of the filter row; runs on submit or blur (F1987-7.13)",
+      "spec": "controlsTextInput",
       "design": [],
       "page": [
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".dbg-card__filters .set-text"
-        },
-        {
-          "file": "packages/workbench/components-debug.js",
-          "symbol": "debugFilterInput"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "formField"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugFilterField"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsTextInput"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_filter_field"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsTextInput"
         }
       ]
     },

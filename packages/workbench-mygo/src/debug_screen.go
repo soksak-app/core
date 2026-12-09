@@ -185,7 +185,7 @@ func (s *Shell) drawDebugList(c *ui.Context, st DebugStyle, entries []DebugEntry
 }
 
 func (s *Shell) drawDebugFile(c *ui.Context, st DebugStyle, file DebugShown, textTail bool) {
-	s.drawDebugBar(c, st, func() {
+	s.debugBar(c, func() {
 		s.drawDebugButton(c, st, "core.debug.list", "core.debug.list", "", "목록", "", nil, false, 0)
 		s.debugPath(c, file.Path+" · "+sizeText(file.Size))
 		if file.Truncated {
@@ -196,11 +196,16 @@ func (s *Shell) drawDebugFile(c *ui.Context, st DebugStyle, file DebugShown, tex
 		s.drawDebugImage(c, st, file)
 		return
 	}
-	s.drawDebugFileText(c, st, file, textTail)
+	text := s.debugFileText(c, "core.debug.text", file.Text)
+	if textTail {
+		// The framework resolves the semantic end against this frame's actual
+		// layout. No estimated height or synthetic scroll offset is published.
+		text.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollEnd})
+	}
 }
 
 func (s *Shell) drawDebugState(c *ui.Context, st DebugStyle, state DebugStateView) {
-	s.drawDebugBar(c, st, func() {
+	s.debugBar(c, func() {
 		s.drawDebugButton(c, st, "core.debug.state.list", "core.debug.list", "", "목록", "", nil, false, 0)
 		s.debugPath(c, state.Path)
 	})
@@ -210,7 +215,7 @@ func (s *Shell) drawDebugState(c *ui.Context, st DebugStyle, state DebugStateVie
 		options = append(options, RadioChoice{Value: file, Text: file})
 	}
 	with := state.With
-	s.drawDebugChoiceRow(c, st, func() {
+	s.debugChoiceRow(c, func() {
 		s.controlsSelect(c, "core.debug.state.with", "core.debug.option", "core.settings-tab.select-value", "비교할 상태 파일", "", options, &with, false,
 			"core.debug.state.compare", func(value string) map[string]any { return map[string]any{"with": value} }).FillWidth()
 	})
@@ -239,7 +244,7 @@ func differenceLine(difference DebugDifference) string {
 }
 
 func (s *Shell) drawDebugTimeline(c *ui.Context, st DebugStyle, timeline DebugTimeline) {
-	s.drawDebugBar(c, st, func() {
+	s.debugBar(c, func() {
 		s.drawDebugButton(c, st, "core.debug.timeline.list", "core.debug.list", "", "목록", "", nil, false, 0)
 		label := "따라가기 다시 시작"
 		if timeline.Following {
@@ -253,6 +258,8 @@ func (s *Shell) drawDebugTimeline(c *ui.Context, st DebugStyle, timeline DebugTi
 			line := fmt.Sprintf("앞쪽 %d행은 보관하지 않음", timeline.Omitted)
 			s.debugNote(c, "core.debug.timeline.omitted", line)
 		}
+		// The text field of the rows sits in the bar after its buttons and fills the rest of the bar (docs/spec/debug.md).
+		s.drawDebugFilterField(c, st, timeline, "text", "text", "찾을 글자", timeline.Filter.Text)
 	})
 	s.drawTimelineFilters(c, st, timeline)
 	s.debugSaveRow(c, func() {
@@ -268,37 +275,39 @@ func (s *Shell) drawDebugTimeline(c *ui.Context, st DebugStyle, timeline DebugTi
 
 func (s *Shell) drawTimelineFilters(c *ui.Context, st DebugStyle, timeline DebugTimeline) {
 	filter := timeline.Filter
-	s.drawDebugFilterRow(c, st, func() {
-		// Each select of the filter is the select of the component set, as wide as the row, and sets its member of the filter.
-		for _, choice := range []struct {
-			member, label, now string
-			values             []string
-		}{
-			{"channel", "channel", filter.Channel, []string{"other", "debug", "all"}},
-			{"level", "가장 낮은 level", filter.Level, []string{"error", "warn", "info", "debug", "trace"}},
-			{"layer", "layer", filter.Layer, []string{"all", "native", "host", "workbench", "page", "plugin", "sidecar", "sok"}},
-		} {
-			options := make([]RadioChoice, 0, len(choice.values))
-			for _, value := range choice.values {
-				options = append(options, RadioChoice{Value: value, Text: value})
-			}
-			member, now := choice.member, choice.now
-			s.controlsSelect(c, "core.debug.timeline."+member, "core.debug.option", "core.settings-tab.select-value", choice.label, "", options, &now, false,
+	// Each control of the filter is an item of debugFilterRow, which starts at its basis and shares a line with the others.
+	items := []func(){}
+	// Each select of the filter is the select of the component set, filling its item, and sets its member of the filter.
+	for _, choice := range []struct {
+		member, label, now string
+		values             []string
+	}{
+		{"channel", "channel", filter.Channel, []string{"other", "debug", "all"}},
+		{"level", "가장 낮은 level", filter.Level, []string{"error", "warn", "info", "debug", "trace"}},
+		{"layer", "layer", filter.Layer, []string{"all", "native", "host", "workbench", "page", "plugin", "sidecar", "sok"}},
+	} {
+		options := make([]RadioChoice, 0, len(choice.values))
+		for _, value := range choice.values {
+			options = append(options, RadioChoice{Value: value, Text: value})
+		}
+		member, now, label := choice.member, choice.now, choice.label
+		items = append(items, func() {
+			s.controlsSelect(c, "core.debug.timeline."+member, "core.debug.option", "core.settings-tab.select-value", label, "", options, &now, false,
 				"core.debug.timeline.filter", func(value string) map[string]any { return map[string]any{member: value} }).FillWidth()
-		}
-		for _, field := range []struct{ member, name, label, value string }{
-			{"text", "text", "찾을 글자", filter.Text},
-			{"class", "class", "class", filter.Class},
-			{"event", "event", "event 이름", filter.Event},
-			{"event_prefix", "event-prefix", "event 이름의 앞부분", filter.EventPrefix},
-			{"surface", "surface", "surface", filter.Surface},
-			{"session", "session", "session", filter.Session},
-			{"cid", "cid", "correlation identifier", filter.Cid},
-			{"run", "run", "run 식별자", filter.Run},
-			{"from", "from", "시작 시각 (UTC)", filter.From},
-			{"to", "to", "끝 시각 (UTC)", filter.To},
-		} {
-			s.drawDebugFilterField(c, st, timeline, field.member, field.name, field.label, field.value)
-		}
-	})
+		})
+	}
+	for _, field := range []struct{ member, name, label, value string }{
+		{"class", "class", "class", filter.Class},
+		{"event", "event", "event 이름", filter.Event},
+		{"event_prefix", "event-prefix", "event 이름의 앞부분", filter.EventPrefix},
+		{"surface", "surface", "surface", filter.Surface},
+		{"session", "session", "session", filter.Session},
+		{"cid", "cid", "correlation identifier", filter.Cid},
+		{"run", "run", "run 식별자", filter.Run},
+		{"from", "from", "시작 시각 (UTC)", filter.From},
+		{"to", "to", "끝 시각 (UTC)", filter.To},
+	} {
+		items = append(items, func() { s.drawDebugFilterField(c, st, timeline, field.member, field.name, field.label, field.value) })
+	}
+	s.debugFilterRow(c, items...)
 }

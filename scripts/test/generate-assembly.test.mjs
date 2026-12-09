@@ -132,7 +132,7 @@ test("a field of the kit takes a secret, lines, a maximum length and a label in 
   for (const line of ['export function sampleKit(doc, { now = "", secret = false, rows = null, placeholder = null, maxLength = null, label = null } = {}) {',
     '  const el = doc.createElement(rows === null ? "input" : "textarea");', "    el.rows = rows;", "    fitLines(doc, el);",
     '  } else el.type = secret ? "password" : "text";', "  el.spellcheck = false;", '  el.autocomplete = "off";',
-    "  if (maxLength !== null) el.maxLength = maxLength;", '  if (label !== null) el.setAttribute("aria-label", label);']) {
+    "  if (maxLength !== null) cutAtLength(el, maxLength);", '  if (label !== null) el.setAttribute("aria-label", label);']) {
     assert.ok(page.split("\n").includes(line), `${line}\n${page}`);
   }
   assert.ok(!page.includes("dataset.expose"), page);
@@ -168,4 +168,15 @@ test("a field fills its container, and a modifier of the font alone keeps its ho
   const native = rust(field);
   assert.ok(native.includes("let hover = hovered && !focused && !self.invalid && !self.disabled;"), native);
   assert.ok(native.includes(".w_full()"), native);
+});
+
+// The formatter of Rust breaks a call wider than its line at the arguments of the call that it holds, one a line, so the block of a field of
+// a mixed ring and a mixed hover border passes rustfmt --check as written (F1987-7.74).
+test("gpuikit writes the mixed ring and the mixed hover border of a field as the formatter breaks them", () => {
+  const [field] = readSpec({ components: [filled] }, DECLARATION);
+  const native = rust(field);
+  assert.ok(native.includes(["            ring = crate::components::mix(", "                p.no,", '                declarations().share("set-err-ring-mix"),',
+    "                crate::components::transparent(),", "            );"].join("\n")), native);
+  assert.ok(native.includes(["                field.border_color(crate::components::mix(", "                    p.fg,",
+    '                    declarations().share("set-hover-edge-mix"),', "                    p.edge,", "                ))"].join("\n")), native);
 });

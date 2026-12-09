@@ -265,13 +265,17 @@
         },
         "radius": "r-2",
         "color": "fg2",
+        "start": "u-1",
+        "badge": {
+          "offset": "notice-badge-offset"
+        },
         "frame": true
       },
       "states": [
         {
           "state": "pressed",
           "look": {},
-          "design": "docs/design/settings-projects-plugins.html, .tb-bell, a .c-btn.ghost that draws in fg2 while the notice center is open"
+          "design": "docs/design/settings-projects-plugins.html, .tb-bell, a .c-btn.ghost with margin-left 2 that draws in fg2 while the notice center is open, its count .tb-n 3 past the top end corner"
         },
         {
           "state": "hover",

@@ -35,6 +35,10 @@ host 호출 `debugFiles()`는 `<config-dir>/logs/` 아래 모든 파일을 `path
 
 모든 파일은 모든 행의 같은 칸에 보기 단추와 저장 단추를 가진다. `core.debug.view {path}`는 host 호출 `debugRead({path})`를 실행하고, 이 호출은 글 파일에는 `{path, size, truncated, kind, text}`로, PNG 파일에는 `{path, size, truncated, kind, image}`로 답한다. `kind`는 `text`나 `image`다. 글 파일의 `text`는 파일의 내용이고, 파일이 더 크면 마지막 262144 byte(문자 경계에서 시작)이며 이때 `truncated`는 true다. PNG 파일의 `image`는 파일 전체의 `data:image/png;base64,` 주소이고 `truncated`는 false다. `logs/` 밖이거나 파일이 아니거나 16 MB보다 큰 PNG 파일이거나 이름이 `.png`인데 PNG signature로 시작하지 않거나 내용이 UTF-8 글이 아닌 다른 파일인 `path`는 그 경로를 밝히는 오류로 거부하고, 화면은 그 오류를 보인다. 화면은 글이나 이미지를 경로와 크기와 함께 보이고, `truncated`가 true이면 `앞부분 생략`을 밝히며, `core.debug.list`를 실행해 목록을 다시 보이는 목록 단추를 둔다. 글은 쓰인 순서(오래된 줄이 먼저)를 유지하고, 화면은 가장 새 줄이 있는 글의 끝으로 스크롤한 채 열린다.
 
+보이는 파일, 상태 파일, 타임라인의 bar는 `docs/spec/components/debug.json`의 `debugBar`다: 최소 `dbg-row-h` 높이의 sticky row로, 항목은 `dbg-bar-gap`만큼 떨어지고 card 색 위에 있으며 위로 `u-2`, 아래로 `u-8`의 padding을 가진다. 그래서 bar 아래의 `u-6` 간격도 card 색이고, 그 아래로 스크롤되는 본문이 비쳐 보이지 않는다. 비교할 상태 파일의 선택은 view만큼 넓고 아래에 `u-6`을 둔 row인 `debugChoiceRow`에 있다.
+
+보이는 파일의 text는 `debugFileText`다: fg 색의 작은 text 크기 mono text로, wrap `pre`라 파일의 줄을 그대로 두고 각 줄을 아무 곳에서나 줄바꿈하며, `selectable`이라 pointer로 선택된다. tail view는 그 끝을 연다.
+
 ## 타임라인
 
 목록 위의 타임라인 단추는 `core.debug.timeline`을 실행하며, `logs/`의 event 파일의 event를 행의 목록 하나로 보인다. 화면은 event 파일을 읽지 않는다. host 호출 `logQuery(request)`([logging](logging.ko.md#질의))로 host에 page 하나를 요청하고, 그 요청과 답은 endpoint 메서드 `log.query`([endpoint](endpoint.ko.md#log-query))와 같으며, 답의 cursor로 파일을 page 단위로 넘긴다. page는 파일 전체를 불러오거나 그리지 않으며 event 1,000,000개의 로그도 page 하나로 열린다.
@@ -57,7 +61,9 @@ host 호출 `debugFiles()`는 `<config-dir>/logs/` 아래 모든 파일을 `path
 - 트리는 파일 순서의 key마다 한 줄이고 깊이만큼 들여 쓴다: 값은 `key: <JSON 값>`, 원소가 `n`개인 객체나 배열은 `key {n}`이나 `key [n]`, 빈 객체나 배열은 `key: {}`나 `key: []`.
 - `core.debug.state.compare {with}`는 보이는 상태 파일을 목록의 다른 상태 파일과 비교하고, 값이 다른 경로마다 `path: <보이는 파일의 값> -> <다른 파일의 값>`을 트리 위에 나열한다. 경로는 맨 위부터의 key를 `.`로 이은 것이며, 배열 원소는 `[index]`, 식별자가 아닌 key는 `["key"]`로 쓴다. 한 파일에만 있는 경로는 다른 파일 쪽에 `(없음)`을 보인다. 차이는 보이는 파일의 경로를 파일 순서로, 그다음 다른 파일에만 있는 경로 순이다. 빈 `with`는 비교를 끝내고, 목록의 다른 상태 파일이 아닌 `with`는 그 경로를 밝히는 오류로 거부한다. 화면은 다른 상태 파일의 선택 상자를 두고 이 명령을 가리키며, `core.debug.list`를 실행하는 목록 단추를 둔다.
 
-화면의 선택 상자, 곧 비교할 상태 파일과 타임라인 filter의 channel, level, layer는 모든 workbench에서 component set의 select(`docs/spec/components/controls.json`의 `controlsSelect`)이고, 담는 줄만큼 넓어서 filter의 select는 저마다 한 줄을 차지한다. 비교 안 함은 비교할 상태 파일의 빈 값이다. box는 그 select의 element name을 가지고, option은 목록이 열린 동안 있는 element `core.debug.option`이다. native modal은 listener를 실행하지 않는 card 사본을 그린다: 사본에서 box나 option을 누르면 page card의 같은 element를 누른 것이고, 그것이 목록을 열거나 값을 고르며, 사본은 그 뒤 card를 다시 보인다. select는 choice나 값이 바뀔 때만 다시 그려서 열린 목록은 열린 채로 남는다.
+화면의 선택 상자, 곧 비교할 상태 파일과 타임라인 filter의 channel, level, layer는 모든 workbench에서 component set의 select(`docs/spec/components/controls.json`의 `controlsSelect`)이다. 상태 파일의 select는 담는 줄만큼 넓고, filter의 select는 filter 줄(아래)의 항목이다. 비교 안 함은 비교할 상태 파일의 빈 값이다. box는 그 select의 element name을 가지고, option은 목록이 열린 동안 있는 element `core.debug.option`이다. native modal은 listener를 실행하지 않는 card 사본을 그린다: 사본에서 box나 option을 누르면 page card의 같은 element를 누른 것이고, 그것이 목록을 열거나 값을 고르며, 사본은 그 뒤 card를 다시 보인다. select는 choice나 값이 바뀔 때만 다시 그려서 열린 목록은 열린 채로 남는다.
+
+타임라인 filter의 글 칸, 곧 행의 글과 항목 `class`, `event`, `event_prefix`, `surface`, `session`, `cid`, `run`, `from`, `to`는 모든 workbench에서 component set의 text input(`docs/spec/components/controls.json`의 `controlsTextInput`)이다. 항목의 이름이 hint이자 label이다. Enter와 focus를 잃는 것이 입력한 글로 `core.debug.timeline.filter`를 실행한다. 행의 글 칸은 타임라인 bar의 버튼 뒤에 서서 bar의 남은 너비를 채운다. select와 다른 칸은 filter 줄, 곧 `docs/spec/components/debug.json`의 `debugFilterRow`의 항목이다. 이 줄은 basis `w-sort`인 look `wrap`의 줄이다: 줄은 항목을 여러 줄로 나누고, 각 항목은 너비 `w-sort`에서 시작해 그 줄의 남은 너비로 늘어난다. 그래서 한 줄에 여러 항목이 서고, 줄이 basis 두 개보다 좁지 않으면 어느 항목도 한 줄을 혼자 차지하지 않는다.
 
 ## Status
 

@@ -146,9 +146,9 @@ button.bar-tab-add:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* generated:end chromeBarAdd */
 
 /* generated:begin chromeBell by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
-button.notice-bell{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--act-w);height:var(--act-h);padding:0;border:0;border-radius:var(--r-2);background:none;color:var(--fg2);cursor:pointer;position:relative}
+button.notice-bell{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--act-w);height:var(--act-h);padding:0;border:0;border-radius:var(--r-2);background:none;color:var(--fg2);cursor:pointer;position:relative;margin-left:var(--u-1)}
 button.notice-bell > svg{width:var(--act-icon);height:var(--act-icon)}
-button.notice-bell > .notice-bell__badge{position:absolute;top:0;right:0;display:flex}
+button.notice-bell > .notice-bell__badge{position:absolute;top:var(--notice-badge-offset);right:var(--notice-badge-offset);display:flex}
 button.notice-bell:hover{color:var(--fg);background:var(--bg4)}
 button.notice-bell:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end chromeBell */
@@ -669,14 +669,26 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .dbg-card__pane{flex:1 1 auto;min-height:0;padding:0 var(--dbg-pane-pad-x) var(--dbg-pane-pad-bottom);overflow:auto}
 .dbg-card__pane > :first-child{margin-top:var(--dbg-pane-pad-top)}
 /* The bar of a shown file stays at the top of the scrolling pane, so the list button is in view at the end of a long text. */
-.dbg-card__bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:var(--dbg-bar-gap);margin:0 0 var(--u-6);padding:var(--u-2) 0;min-height:var(--dbg-row-h);background:var(--card)}
+/* generated:begin debugBar by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__bar{display:flex;align-items:center;gap:var(--dbg-bar-gap);position:sticky;top:0;z-index:1;min-height:var(--dbg-row-h);padding:var(--u-2) 0 var(--u-8) 0;width:var(--fill);background:var(--card)}
+/* generated:end debugBar */
 .dbg-card__image{display:block;max-width:var(--fill);height:auto;border:var(--bw) solid var(--edge);border-radius:var(--r-2)}
-.dbg-card__text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:var(--text-small);line-height:var(--line-height);color:var(--fg)}
-.dbg-card__filters,.dbg-card__choice{display:flex;flex-wrap:wrap;align-items:center;gap:var(--u-4);margin:0 0 var(--u-6)}
-.dbg-card__filters .set-text{flex:1 1 auto;min-width:0}
+/* generated:begin debugFileText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__text{font-family:var(--font-mono);font-size:var(--text-small);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;margin:0;color:var(--fg)}
+.dbg-card__text::selection{background:color-mix(in srgb, var(--focus) var(--rename-selection-mix), var(--bg))}
+/* generated:end debugFileText */
+/* generated:begin debugChoiceRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__choice{display:flex;align-items:center;gap:var(--u-4);padding:0 0 var(--u-6) 0;width:var(--fill)}
+/* generated:end debugChoiceRow */
+/* generated:begin debugFilterRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__filters{display:flex;flex-wrap:wrap;align-items:center;gap:var(--u-4);padding:0 0 var(--u-6) 0;width:var(--fill)}
+.dbg-card__filters > *{flex:1 1 var(--w-sort);min-width:0}
+/* generated:end debugFilterRow */
 .dbg-card__line{white-space:pre-wrap;overflow-wrap:anywhere}
 .dbg-card__line[data-context]{color:var(--muted)}
-.dbg-card__pick{display:flex;gap:var(--u-4);align-items:flex-start}
+/* generated:begin debugTimelineRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__pick{display:flex;align-items:flex-start;gap:var(--u-4);width:var(--fill)}
+/* generated:end debugTimelineRow */
 .dbg-card__pick .ui-button{flex:none}
 .dbg-card__pick .dbg-card__line{flex:1 1 auto;min-width:0}
 .dbg-card__pick[data-selected="true"] .dbg-card__line{font-weight:600}

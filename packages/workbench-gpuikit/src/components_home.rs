@@ -1543,8 +1543,8 @@ impl RenderOnce for HomeFoot {
         let d = declarations();
         div()
             .flex()
-            .items_center()
             .flex_wrap()
+            .items_center()
             .gap(d.length("home-foot-gap"))
             .pt(declarations().length("home-foot-pad-y"))
             .pr(declarations().length("home-foot-pad-x"))

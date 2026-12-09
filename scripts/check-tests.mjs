@@ -73,7 +73,7 @@ const MATRIX = [
     "scripts/component-coverage.mjs",
     "scripts/check-hosts-same.mjs",
     "scripts/mygo-path.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-icon-item.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-picker.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-rule.test.mjs", "scripts/test/generate-bell.test.mjs", "scripts/test/generate-grow.test.mjs", "scripts/test/debug-path.test.mjs", "scripts/test/debug-title.test.mjs", "scripts/test/select-arrows-gone.test.mjs", "scripts/test/generate-test-text.test.mjs", "scripts/test/generate-bars.test.mjs", "scripts/test/select-adoption.test.mjs", "scripts/test/generate-toast-more.test.mjs", "scripts/test/generate-toast-parts.test.mjs", "scripts/test/generate-toast-bar.test.mjs", "scripts/test/generate-toast-box.test.mjs", "scripts/test/generate-toast-line-close.test.mjs", "scripts/test/toast-focus-hold.test.mjs", "scripts/test/generate-toast-stack.test.mjs", "scripts/test/debug-select.test.mjs", "scripts/test/components-home.test.mjs", "scripts/test/generate-list.test.mjs", "scripts/test/generate-text-box.test.mjs", "scripts/test/generate-reveal.test.mjs", "scripts/test/generate-fill-width.test.mjs", "scripts/test/generate-row-wrap.test.mjs", "scripts/test/generate-row-margin.test.mjs", "scripts/test/generate-row-metric-track.test.mjs", "scripts/test/generate-row-roles.test.mjs", "scripts/test/generate-text-tracking.test.mjs", "scripts/test/component-parts-moved.test.mjs", "scripts/test/generate-named-row.test.mjs", "scripts/test/generate-padded-row.test.mjs", "scripts/test/generate-button.test.mjs", "scripts/test/generate-spec-kinds.test.mjs", "scripts/test/generate-generic-kinds.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-icon-item.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-picker.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-rule.test.mjs", "scripts/test/generate-bell.test.mjs", "scripts/test/generate-grow.test.mjs", "scripts/test/debug-path.test.mjs", "scripts/test/debug-title.test.mjs", "scripts/test/select-arrows-gone.test.mjs", "scripts/test/generate-test-text.test.mjs", "scripts/test/generate-bars.test.mjs", "scripts/test/select-adoption.test.mjs", "scripts/test/generate-toast-more.test.mjs", "scripts/test/generate-toast-parts.test.mjs", "scripts/test/generate-toast-bar.test.mjs", "scripts/test/generate-toast-box.test.mjs", "scripts/test/generate-toast-line-close.test.mjs", "scripts/test/toast-focus-hold.test.mjs", "scripts/test/generate-toast-stack.test.mjs", "scripts/test/debug-select.test.mjs", "scripts/test/components-home.test.mjs", "scripts/test/generate-list.test.mjs", "scripts/test/generate-text-box.test.mjs", "scripts/test/generate-reveal.test.mjs", "scripts/test/generate-fill-width.test.mjs", "scripts/test/generate-row-wrap.test.mjs", "scripts/test/generate-row-margin.test.mjs", "scripts/test/generate-row-metric-track.test.mjs", "scripts/test/generate-row-roles.test.mjs", "scripts/test/generate-text-tracking.test.mjs", "scripts/test/component-parts-moved.test.mjs", "scripts/test/generate-named-row.test.mjs", "scripts/test/generate-padded-row.test.mjs", "scripts/test/generate-button.test.mjs", "scripts/test/generate-spec-kinds.test.mjs", "scripts/test/generate-generic-kinds.test.mjs", "scripts/test/debug-filter-field.test.mjs", "scripts/test/bell-offset.test.mjs", "scripts/test/debug-filter-wrap.test.mjs", "scripts/test/debug-bar.test.mjs", "scripts/test/chrome-brand-spec.test.mjs", "scripts/test/debug-file-text.test.mjs", "scripts/test/debug-timeline-row.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
@@ -1329,6 +1329,119 @@ const FEATURE_LINKS = [
       { file: "scripts/test/debug-select.test.mjs", id: "the plain controls declare no select, and the exposure declares the options of the debug selects" },
     ],
     expected: "The compared state file and the channel, level and layer of the timeline filter of the debug view are controlsSelect of the spec in the page, mygo and gpuikit; a press in the card copy of the native modal presses the same element of the page card, and no workbench draws or declares the plain select of the browser.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-7.19",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function rustRow(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/debug-timeline-row.test.mjs", id: "the spec names the timeline row a row aligned at its start" },
+      { file: "scripts/test/debug-timeline-row.test.mjs", id: "the generator refuses a row align that is neither center nor start" },
+      { file: "scripts/test/debug-timeline-row.test.mjs", id: "the page draws the timeline row from the spec" },
+      { file: "scripts/test/debug-timeline-row.test.mjs", id: "mygo draws debugTimelineRow aligned at its start" },
+      { file: "scripts/test/debug-timeline-row.test.mjs", id: "gpuikit draws DebugTimelineRow with no hand row box" },
+    ],
+    expected: "The timeline row is debugTimelineRow, a row aligned at its start, in the page, mygo and gpuikit; no hand row box remains.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-7.18",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function goTextMethod(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/debug-file-text.test.mjs", id: "the spec names the file text a selectable text of the wrap pre" },
+      { file: "scripts/test/debug-file-text.test.mjs", id: "the generator refuses a selectable look that is not true" },
+      { file: "scripts/test/debug-file-text.test.mjs", id: "the page draws the file text from the spec" },
+      { file: "scripts/test/debug-file-text.test.mjs", id: "mygo draws debugFileText and reveals the end of the returned text" },
+      { file: "scripts/test/debug-file-text.test.mjs", id: "gpuikit draws DebugFileText with no hand text" },
+    ],
+    expected: "The text of a shown file is debugFileText, a selectable text of the wrap pre, in the page, mygo and gpuikit; mygo reveals the end of the returned text; no hand file text remains.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-8.61",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "const SELECTION = " },
+    ],
+    tests: [
+      { file: "scripts/test/debug-file-text.test.mjs", id: "the page selects the file text in the workbench selection color" },
+      { file: "scripts/test/debug-file-text.test.mjs", id: "mygo names the selectable file text by its text and selects it in the workbench selection color" },
+      { file: "scripts/test/debug-file-text.test.mjs", id: "gpuikit draws the file text as the selectable text of gpui-base" },
+      { file: "scripts/test/debug-file-text.test.mjs", id: "a gpuikit window holds the text selection layer and copies the selection" },
+    ],
+    expected: "A selectable text is selected in the focus color mixed into bg at rename-selection-mix in the page, mygo and gpuikit; mygo labels it with its text; gpuikit draws it as SelectableText of gpui-base under a window text selection layer that copies the selection.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-7.17",
+    implementation: [
+      { file: "scripts/component-coverage.mjs", symbol: "export function coverage(inventory, read) {" },
+    ],
+    tests: [
+      { file: "scripts/test/chrome-brand-spec.test.mjs", id: "the inventory names only the generated chromeBrand in each workbench" },
+      { file: "scripts/test/chrome-brand-spec.test.mjs", id: "the image icon stays the icon runtime that the logo of the project home shares" },
+    ],
+    expected: "The inventory names only the generated chromeBrand block in each workbench; the image icon is the icon runtime, not a hand part of the logo.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-7.16",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function rustRow(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/debug-bar.test.mjs", id: "the spec names the sticky bar and the choice row" },
+      { file: "scripts/test/debug-bar.test.mjs", id: "the page draws the bar and the choice row from the spec" },
+      { file: "scripts/test/debug-bar.test.mjs", id: "mygo draws debugBar and debugChoiceRow" },
+      { file: "scripts/test/debug-bar.test.mjs", id: "gpuikit draws DebugBar and DebugChoiceRow with no hand wrapper" },
+    ],
+    expected: "The bar of the debug view is debugBar, a sticky row of a least height, and the choice of the compared state file is debugChoiceRow, in the page, mygo and gpuikit; no hand bar or choice row remains.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-7.15",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function goRow(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/debug-filter-wrap.test.mjs", id: "the spec names the wrapping filter row of a basis" },
+      { file: "scripts/test/debug-filter-wrap.test.mjs", id: "the page wraps the filter row and puts the text field in the bar" },
+      { file: "scripts/test/debug-filter-wrap.test.mjs", id: "mygo draws the filter row with debugFilterRow and the text field in the bar" },
+      { file: "scripts/test/debug-filter-wrap.test.mjs", id: "gpuikit draws the filter row with DebugFilterRow and the text field in the bar" },
+      { file: "scripts/test/debug-filter-wrap.test.mjs", id: "debug.md no longer gives each filter control a line of its own" },
+    ],
+    expected: "The text field of the timeline sits in its bar and fills the rest; the other fields and the selects share the lines of debugFilterRow, a row of the look wrap with the basis w-sort, in the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-7.14",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function pageIconRules(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/bell-offset.test.mjs", id: "the spec of the bell names the start and the badge offset" },
+      { file: "scripts/test/bell-offset.test.mjs", id: "the page draws the start and the offset" },
+      { file: "scripts/test/bell-offset.test.mjs", id: "mygo draws the start and the offset" },
+      { file: "scripts/test/bell-offset.test.mjs", id: "gpuikit draws the start and the offset" },
+    ],
+    expected: "The bell keeps the design margin 2 before it and the count offset -3 past its corner, as the look start and badge offset, in the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-7.13",
+    implementation: [
+      { file: "packages/workbench/debug-ui.js", symbol: "function filterField(name, expose, label) {" },
+    ],
+    tests: [
+      { file: "scripts/test/debug-filter-field.test.mjs", id: "the page draws the filter fields with formField, the field of controlsTextInput" },
+      { file: "scripts/test/debug-filter-field.test.mjs", id: "mygo draws the filter fields with controlsTextInput" },
+      { file: "scripts/test/debug-filter-field.test.mjs", id: "gpuikit draws the filter fields with ControlsTextInput and runs submit on Enter and blur" },
+      { file: "scripts/test/debug-filter-field.test.mjs", id: "the inventory names controlsTextInput for the filter field and drops the plain field" },
+    ],
+    expected: "The text fields of the timeline filter are controlsTextInput of controls.json in the page, mygo and gpuikit, each on a line of its own, and Enter or the loss of the focus runs the filter.",
     levels: ["unit"],
   },
   {
@@ -4198,7 +4311,7 @@ const FEATURE_LINKS = [
   {
     id: "F1290-12-15",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_controls.go", symbol: "func (p PlainControls) field(" },
+      { file: "packages/workbench-mygo/src/components_controls.go", symbol: "func (s *Shell) plainControls() PlainControls {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/look_setters_test.go", id: "TestPageFilesSetNoLookOfTheirOwn" },
@@ -21776,7 +21889,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/host.js", symbol: "if (deferredViews.length) surfaceModules.holdCompositionDeclarations(deferredViews, scheduled);" },
       { file: "packages/workbench-mygo/src/shell_exposure.go", symbol: "func (s *Shell) closeRegistrations(surface string) {" },
       { file: "packages/workbench-mygo/src/components_chrome.go", symbol: "ui.Text(c, mark).Padding(0, 0, 0, s.frameLength(s.step(\"u-4\"))).Margin(0, 0, 0, ui.Auto)" },
-      { file: "packages/workbench/components-form.js", symbol: "const input = part(doc, multiline ? \"textarea\" : \"input\", `set-input${multiline ? \" set-input--multi\" : \"\"}${mono ? \" set-input--mono\" : \"\"}`);" },
+      { file: "packages/workbench/components-form.js", symbol: "const el = doc.createElement(rows === null ? \"input\" : \"textarea\");" },
       { file: "packages/workbench/settings-plugins.js", symbol: "plugCaption(text, \"core.settings-tab.plugins.contribution\");" },
       { file: "packages/workbench-mygo/src/settings_plugin_pages.go", symbol: "func (s *Shell) contributionRows(b *settingsBuilder, plugin string) ([]settingsRow, error) {" },
       { file: "packages/workbench/verify.js", symbol: "const hasPlace = (s) => s.visible !== false || (s.declared.w > 0 && s.declared.h > 0);" },

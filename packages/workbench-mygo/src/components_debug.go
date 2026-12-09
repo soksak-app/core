@@ -57,10 +57,15 @@ func (s *Shell) drawDebugButton(c *ui.Context, st DebugStyle, name, command, ite
 	})
 }
 
-// drawDebugBar draws the head of a shown file, the .dbg-card__bar of packages/workbench/app.css: it stays at the top of the pane.
-func (s *Shell) drawDebugBar(c *ui.Context, st DebugStyle, children func()) {
-	ui.Row(c).FillWidth().Sticky().Top(0).Gap(st.BarGap).AlignItems(ui.Center).MinHeight(st.RowH).Padding(st.Space1, 0).Margin(0, 0, st.Space3, 0).Background(st.Card).Children(children)
+// generated:begin debugBar by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugBar draws the head of a shown file, a state file or the timeline, which stays at the top of the scrolling pane: a row of no element
+// name, and items draws its items.
+func (s *Shell) debugBar(c *ui.Context, items func()) {
+	ui.Row(c).MinHeight(s.metrics.dbgRowH).Padding(s.step("u-2"), 0, s.step("u-8"), 0).FillWidth().Sticky().Top(0).AlignItems(ui.Center).Gap(s.metrics.dbgBarGap).Background(s.palette.Card).Children(items)
 }
+
+// generated:end debugBar
 
 // generated:begin debugNote by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 
@@ -100,7 +105,7 @@ func (s *Shell) debugTitle(c *ui.Context, text string) {
 // debugActions draws the row of the actions of the list of the diagnostic files, which starts a new line when its buttons do not fit: a row
 // of no element name, and buttons draws its items.
 func (s *Shell) debugActions(c *ui.Context, buttons func()) {
-	ui.Row(c).Margin(0, 0, s.metrics.setActionsMargin, 0).Gap(s.metrics.setActionsGap).Wrap().Children(buttons)
+	ui.Row(c).Margin(0, 0, s.metrics.setActionsMargin, 0).Wrap().Gap(s.metrics.setActionsGap).Children(buttons)
 }
 
 // generated:end debugActions
@@ -190,29 +195,44 @@ func (s *Shell) drawDebugImage(c *ui.Context, st DebugStyle, file DebugShown) {
 	ui.Image(s.binder.Name(c, "core.debug.image", ""), file.Image).Border(st.Border, st.Edge).Radius(st.ButtonRadius).Role(ui.RoleImage).Label(file.Path)
 }
 
-// drawDebugFileText draws the text of a shown file. A tail view reveals the end of the text in this frame.
-func (s *Shell) drawDebugFileText(c *ui.Context, st DebugStyle, file DebugShown, textTail bool) {
-	text := st.mono(ui.Text(s.binder.Name(c, "core.debug.text", ""), file.Text).Label(file.Text)).TextColor(st.Fg)
-	if textTail {
-		// The framework resolves the semantic end against this frame's actual
-		// layout. No estimated height or synthetic scroll offset is published.
-		text.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollEnd})
-	}
+// generated:begin debugFileText by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugFileText draws the text of a shown file, its lines as the file holds them, each wrapped anywhere, selectable, showing text in the
+// color fg. It is the element name.
+func (s *Shell) debugFileText(c *ui.Context, name, text string) ui.Element {
+	return ui.Text(s.binder.Name(c, name, ""), text).Wrap().MinWidth(0).Shrink(1).Selectable().SelectionColor(mixed(s.palette.Focus, s.palette.Bg, s.chromePercent("rename-selection-mix"))).Font(s.fontStack("mono-system")).FontSize(s.textSmall()).TextColor(s.palette.Fg).Label(text)
 }
+
+// generated:end debugFileText
+
+// generated:begin debugTimelineRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugTimelineRow draws a row of the timeline: the select mark button, the context button and the row text, aligned at their top so a long
+// row text wraps beside the buttons: a row of no element name, and items draws its items.
+func (s *Shell) debugTimelineRow(c *ui.Context, items func()) {
+	ui.Row(c).FillWidth().AlignItems(ui.Start).Gap(s.step("u-4")).Children(items)
+}
+
+// generated:end debugTimelineRow
 
 // drawDebugLineText draws one line of a state file or of a difference.
 func (s *Shell) drawDebugLineText(c *ui.Context, st DebugStyle, line string) {
 	st.mono(ui.Text(c, line).Label(line)).TextColor(st.Fg)
 }
 
-// drawDebugChoiceRow draws the row of the choice of the compared state file, as wide as the view, u-6 above the differences.
-func (s *Shell) drawDebugChoiceRow(c *ui.Context, st DebugStyle, children func()) {
-	ui.Row(c).FillWidth().Margin(0, 0, st.Space3, 0).Children(children)
+// generated:begin debugChoiceRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugChoiceRow draws the row of the choice of the compared state file, as wide as the view, u-6 above the differences: a row of no
+// element name, and items draws its items.
+func (s *Shell) debugChoiceRow(c *ui.Context, items func()) {
+	ui.Row(c).Padding(0, 0, s.step("u-6"), 0).FillWidth().AlignItems(ui.Center).Gap(s.step("u-4")).Children(items)
 }
+
+// generated:end debugChoiceRow
 
 // drawDebugTimelineRow draws a row of the timeline: its selection and context controls and its text.
 func (s *Shell) drawDebugTimelineRow(c *ui.Context, st DebugStyle, index int, row DebugRow) {
-	ui.Row(c).FillWidth().Gap(st.Space2).Children(func() {
+	s.debugTimelineRow(c, func() {
 		mark, label := "○", "행 선택"
 		if row.Selected {
 			mark, label = "●", "행 선택 해제"
@@ -235,10 +255,20 @@ func (s *Shell) drawDebugRowText(c *ui.Context, st DebugStyle, row DebugRow) {
 	}
 }
 
-// drawDebugFilterRow draws the wrapping row of the filter controls of the timeline.
-func (s *Shell) drawDebugFilterRow(c *ui.Context, st DebugStyle, children func()) {
-	ui.Row(c).FillWidth().Gap(st.Space2).Wrap().Margin(0, 0, st.Space3, 0).Children(children)
+// generated:begin debugFilterRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugFilterRow draws the wrapping row of the controls of the timeline filter, whose items share its lines: a row of no element name, and
+// items draws its items.
+func (s *Shell) debugFilterRow(c *ui.Context, items ...func()) {
+	ui.Row(c).Padding(0, 0, s.step("u-6"), 0).FillWidth().Wrap().AlignItems(ui.Center).Gap(s.step("u-4")).Children(func() {
+		basis := s.step("w-sort")
+		for _, item := range items {
+			ui.Box(c).Basis(basis).Grow(1).Shrink(1).MinWidth(0).Children(item)
+		}
+	})
 }
+
+// generated:end debugFilterRow
 
 // drawDebugFilterField draws a text field of a filter member. It runs the filter when the field submits or loses the focus, as
 // the change of an input does, so a query does not run for each key.
@@ -248,7 +278,9 @@ func (s *Shell) drawDebugFilterField(c *ui.Context, st DebugStyle, timeline Debu
 		text = value
 	}
 	run := s.binder.Control(c, "core.debug.timeline."+name, "core.debug.timeline.filter", "")
-	field := st.Plain.field(c, s.binder.Bound(ui.TextInputBase(c, &text), "core.debug.timeline."+name)).Placeholder(label).Label(label).Grow(1)
+	// The field is controlsTextInput of docs/spec/components/controls.json, hinted and labelled by its member, filling its line of the
+	// wrapping filter row.
+	field := s.controlsTextInput(c, "core.debug.timeline."+name, &text, label, label, false, false, false, false, 0, 0)
 	if field.Changed() {
 		timeline.Drafts[member] = text
 		drafted = true

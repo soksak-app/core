@@ -30,19 +30,6 @@ func (s *Shell) partError(text string) {
 	s.fail(fmt.Errorf("%s", text))
 }
 
-// field gives a text field the look of an input: it starts as wide as twenty figures, the size that an input takes by default,
-// and the browser rings it while it has the focus.
-func (p PlainControls) field(c *ui.Context, field ui.Element) ui.Element {
-	focused, ring := field.Focused(), p.ringColor(c)
-	return field.Basis(p.Figures*p.textWidth(c, "0")+2*(p.PadX+p.EdgeW)).Height(p.Height).Padding(p.PadY, p.PadX, p.PadY, p.PadX).
-		Border(p.EdgeW, p.Edge).Radius(p.Radius).Background(p.Background).TextColor(p.Fg).PlaceholderColor(p.Placeholder).FontSize(p.Size).
-		DrawOver(func(painter *ui.Painter, box ui.Rect) {
-			if focused {
-				p.ring(painter, box, p.Radius, ring)
-			}
-		})
-}
-
 // ring draws the ring of the browser around box, whose corners have radius.
 func (p PlainControls) ring(painter *ui.Painter, box ui.Rect, radius float32, color ui.Color) {
 	painter.Stroke(ui.Rect{X: box.X - p.RingW, Y: box.Y - p.RingW, W: box.W + 2*p.RingW, H: box.H + 2*p.RingW}, color, radius+p.RingW, p.RingW)
@@ -87,11 +74,6 @@ func (p PlainControls) ringColor(c *ui.Context) ui.Color {
 		return ring
 	}
 	return p.Focus
-}
-
-// textWidth is the width of text in the font of the controls.
-func (p PlainControls) textWidth(c *ui.Context, text string) float32 {
-	return textWidth(c, text, p.Size, p.Font)
 }
 
 // generated:begin controlsLink by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
@@ -339,3 +321,52 @@ func (s *Shell) controlsSectionDescription(c *ui.Context, text string) {
 }
 
 // generated:end controlsSectionDescription
+
+// generated:begin controlsTextInput by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsTextInput draws the field of a text in one line or several lines, a text input of now in the color fg. It is the element name;
+// the caller keeps now and reads the field that it returns.
+func (s *Shell) controlsTextInput(c *ui.Context, name string, now *string, placeholder, label string, secret, mono, invalid, disabled bool, rows, maxLength int) ui.Element {
+	base := ui.TextInputBase
+	if rows >= 2 {
+		base = ui.TextAreaBase
+	}
+	field := s.binder.Bound(base(c, now), name)
+	if secret {
+		field.Password()
+	}
+	if maxLength > 0 {
+		field.MaxLength(maxLength)
+	}
+	if label != "" {
+		field.Label(label)
+	}
+	edge, opacity := s.palette.Edge, float32(1)
+	ring := s.palette.AccSoft
+	font, size := s.options.Declared.ChromeValue("ui-font"), s.metrics.setText
+	// The hover draws the border in fg mixed with edge at set-hover-edge-mix (docs/design/settings-projects-plugins.html:194 .c-input:hover)
+	// while no focus, no modifier and no state of a flag holds.
+	if field.Hovered() && !field.Focused() && !invalid && !disabled {
+		edge = mixed(s.palette.Fg, s.palette.Edge, s.chromePercent("set-hover-edge-mix"))
+	}
+	if field.Focused() {
+		edge = s.palette.Rail
+	}
+	if mono {
+		font, size = s.options.Declared.ChromeValue("ui-mono-font"), s.metrics.setTextSm
+	}
+	if invalid {
+		edge, ring = s.palette.No, faded(s.palette.No, s.chromePercent("set-err-ring-mix"))
+	}
+	if disabled {
+		opacity = s.step("alpha-5")
+	}
+	field.Height(s.metrics.fieldH).Padding(0, s.metrics.setInputPad, 0, s.metrics.setInputPad).FillWidth().Font(font).FontSize(size).TextColor(s.palette.Fg).PlaceholderColor(s.palette.Muted).Background(s.palette.Bg).Border(s.palette.BorderWidth, edge).Radius(s.metrics.setR).Opacity(opacity).Placeholder(placeholder).Disabled(disabled).DimDisabled(false)
+	if disabled {
+		field.Cursor(ui.CursorNotAllowed)
+	}
+	s.edgeFocus(field, field.Focused(), s.metrics.setR, ring)
+	return field
+}
+
+// generated:end controlsTextInput
