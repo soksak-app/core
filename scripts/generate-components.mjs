@@ -17,11 +17,10 @@
 // fails on a difference, a missing block and a block that no component of the spec names.
 //
 //   node scripts/generate-components.mjs     writes every block
-import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { scaleOf } from "../packages/workbench/scale.js";
 
@@ -1380,59 +1379,37 @@ export function typescriptCompiler(root = ROOT) {
 }
 
 /**
- * The names of the members of an interface of a declaration file of TypeScript and of the interfaces that it extends, through every
- * declaration of each: a member is a line of the body at one indent that starts with its name, after readonly, get or set.
+ * The properties of the type HTMLElement with every property that it inherits (from Element, Node, EventTarget and their mixins), as the
+ * checker of the TypeScript of the repository gives them: the API of the tsc of packages/soksak opens a project of the library DOM and
+ * asks its checker, so every member that lib.dom.d.ts declares is one, whatever the form of its declaration.
  */
-export function interfaceMembers(text, name) {
-  const interfaces = new Map();
-  for (const [, own, bases = "", body] of text.matchAll(/^interface (\w+)(?:<[^>{]*>)? (?:extends ([^{]+) )?\{\n([\s\S]*?)^\}/gm)) {
-    const entry = interfaces.get(own) ?? { bases: [], members: [] };
-    entry.bases.push(...bases.replace(/<[^<>]*>/g, "").split(",").map((base) => base.trim()).filter((base) => base !== ""));
-    for (const line of body.split("\n")) {
-      const member = /^ {4}(?:readonly )?(?:get |set )?([A-Za-z_$][\w$]*)\??\s*[(<:]/.exec(line);
-      if (member !== null) entry.members.push(member[1]);
-    }
-    interfaces.set(own, entry);
-  }
-  if (!interfaces.has(name)) throw new Error(`the declarations declare no interface ${name}`);
-  const members = new Set();
-  const seen = new Set();
-  const visit = (each) => {
-    if (seen.has(each) || !interfaces.has(each)) return;
-    seen.add(each);
-    for (const member of interfaces.get(each).members) members.add(member);
-    for (const base of interfaces.get(each).bases) visit(base);
-  };
-  visit(name);
-  return members;
-}
-
-/** The text of lib.dom.d.ts, as the tsc of the repository lists it for the library DOM. */
-function domLibrary(root) {
-  const folder = mkdtempSync(join(tmpdir(), "soksak-dom-library-"));
+export function elementMembers(root = ROOT) {
+  const { API, SymbolFlags } = createRequire(join(root, "packages/soksak/package.json"))("typescript/unstable/sync");
+  const folder = mkdtempSync(join(tmpdir(), "soksak-dom-members-"));
+  const api = new API({ cwd: folder });
   try {
+    writeFileSync(join(folder, "tsconfig.json"), JSON.stringify({ compilerOptions: { lib: ["DOM"], noEmit: true, types: [] }, files: ["empty.ts"] }));
     writeFileSync(join(folder, "empty.ts"), "export {};\n");
-    const listed = execFileSync(process.execPath, [typescriptCompiler(root), "--noEmit", "--lib", "DOM", "--listFilesOnly", "empty.ts"],
-      { cwd: folder, encoding: "utf8" });
-    const path = listed.split("\n").map((line) => line.trim()).find((line) => basename(line) === "lib.dom.d.ts");
-    if (path === undefined) throw new Error("the tsc of packages/soksak lists no lib.dom.d.ts for the library DOM");
-    return readFileSync(path, "utf8");
+    const [project] = api.updateSnapshot({ openProjects: [join(folder, "tsconfig.json")] }).getProjects();
+    const element = project.checker.resolveName("HTMLElement", SymbolFlags.Type, undefined, false);
+    if (element === undefined) throw new Error("the library DOM of the tsc of packages/soksak declares no HTMLElement");
+    return new Set(project.checker.getPropertiesOfType(project.checker.getDeclaredTypeOfSymbol(element)).map((member) => member.name));
   } finally {
+    api.close();
     rmSync(folder, { recursive: true, force: true });
   }
 }
 
 /**
- * The members that every custom element of the binding has: the members of HTMLElement and of the interfaces that it extends (Element,
- * Node, EventTarget and their mixins) in lib.dom.d.ts of the TypeScript of the repository, and the members of the base class that
- * ui-elements.js gives each element. A parameter of such a name would change how the element acts, so the writers refuse it. Read once,
- * when a writer first needs it.
+ * The members that every custom element of the binding has: the properties of HTMLElement (elementMembers) and the members of the base
+ * class that ui-elements.js gives each element. A parameter of such a name would change how the element acts, so the writers refuse it.
+ * Read once, when a writer first needs it.
  */
 const ELEMENT_RUNTIME = Object.freeze(["connectedCallback", "attributeChangedCallback", "render", "pressOn", "draw"]);
-let elementMembers = null;
+let everyMember = null;
 function everyElementHas(name) {
-  elementMembers ??= new Set([...interfaceMembers(domLibrary(ROOT), "HTMLElement"), ...ELEMENT_RUNTIME]);
-  return elementMembers.has(name);
+  everyMember ??= new Set([...elementMembers(ROOT), ...ELEMENT_RUNTIME]);
+  return everyMember.has(name);
 }
 
 /**
