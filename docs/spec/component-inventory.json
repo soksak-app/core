@@ -11862,6 +11862,10 @@
         {
           "file": "src/room/components.ts",
           "symbol": "Bubble"
+        },
+        {
+          "file": "src/main.ts",
+          "symbol": ".ch-bub"
         }
       ]
     },
@@ -11893,6 +11897,10 @@
         {
           "file": "src/room/components.ts",
           "symbol": ".ch-who b"
+        },
+        {
+          "file": "src/main.ts",
+          "symbol": ".ch-who"
         }
       ]
     },
@@ -12033,6 +12041,14 @@
         {
           "file": "src/room/components.ts",
           "symbol": ".ch-note"
+        },
+        {
+          "file": "src/main.ts",
+          "symbol": ".ch-note"
+        },
+        {
+          "file": "src/room/components.ts",
+          "symbol": "Bubble"
         }
       ]
     },
@@ -12049,6 +12065,14 @@
         {
           "file": "src/main.ts",
           "symbol": ".st-system"
+        },
+        {
+          "file": "src/main.ts",
+          "symbol": ".st-received"
+        },
+        {
+          "file": "src/main.ts",
+          "symbol": ".st-at"
         }
       ]
     },
@@ -12172,6 +12196,10 @@
         {
           "file": "src/main.ts",
           "symbol": "composer"
+        },
+        {
+          "file": "src/room/components.ts",
+          "symbol": ".ch-field>.ch-hint"
         }
       ]
     },
@@ -12200,6 +12228,10 @@
         {
           "file": "src/main.ts",
           "symbol": ".st-mention-nm"
+        },
+        {
+          "file": "src/main.ts",
+          "symbol": ".st-mention-at"
         }
       ]
     },

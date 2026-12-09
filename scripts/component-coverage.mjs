@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { scaleOf } from "../packages/workbench/scale.js";
-import { blocksOf } from "./generate-components.mjs";
+import { blocksOf, FAMILIES } from "./generate-components.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 export const INVENTORY = "docs/spec/component-inventory.json";
@@ -23,6 +23,11 @@ const KIT_STYLE = "packages/plugin-api/ui-style.js";
 // The custom elements of the plugin binding, one generated block for each component of a family that a plugin draws.
 const ELEMENTS = "packages/plugin-api/ui-elements.js";
 const PLUGIN_FAMILIES = Object.freeze(["controls", "room"]);
+// The plugin that draws a family in a repository of its own, by the family: the views of the clubhouse plugin draw the room. The inventory
+// names under the name of the plugin the places where it draws a part by hand, which this script cannot read, so each such place is a
+// place drawn by hand until the plugin draws the part with the kit (docs/spec/host-parity.md#targets-of-the-generator).
+const OUTSIDE = Object.freeze({ room: "clubhouse" });
+const OUTSIDE_NAMES = Object.freeze([...new Set(Object.values(OUTSIDE))]);
 
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -72,8 +77,11 @@ export function coverage(inventory, read) {
   return inventory.parts.map((part) => {
     const hosts = {};
     const hand = [];
+    // A workbench that has no file of the family draws none of its parts, as mygo and gpuikit draw no part of the room.
+    const drawn = (host) => FAMILIES[part.family]?.[host] !== null;
     for (const host of PLACED) {
       const places = part[host] ?? [];
+      if (places.length > 0 && !drawn(host)) throw new Error(`${INVENTORY}: the part ${part.name} names a place of ${host}, which draws no part of the family ${part.family}`);
       if (places.length === 0) {
         hosts[host] = "none";
         continue;
@@ -103,19 +111,33 @@ export function coverage(inventory, read) {
     // that only core draws.
     const binding = !PLUGIN_FAMILIES.includes(part.family) ? null
       : part.spec !== null && blocksOf(textOf(ELEMENTS), ELEMENTS).has(part.spec);
-    return { name: part.name, family: part.family, hosts, hand, binding,
-      fromSpec: PLACED.every((host) => hosts[host] === "spec") && hosts.plugin !== "hand" };
+    for (const name of OUTSIDE_NAMES) {
+      if (OUTSIDE[part.family] !== name && (part[name] ?? []).length > 0) {
+        throw new Error(`${INVENTORY}: the part ${part.name} names a place of ${name}, which draws no part of the family ${part.family}`);
+      }
+    }
+    // outside: the places where the plugin of OUTSIDE draws the part by hand.
+    const outside = OUTSIDE[part.family] === undefined ? [] : [...(part[OUTSIDE[part.family]] ?? [])];
+    return { name: part.name, family: part.family, hosts, hand, outside, binding,
+      fromSpec: PLACED.every((host) => hosts[host] === "spec" || (!drawn(host) && hosts[host] === "none")) && hosts.plugin !== "hand"
+        && outside.length === 0 };
   });
 }
 
 /**
- * The parts, the hand-drawn parts and the hand-drawn lines of each family of a coverage, in the order of their first part. A definition
- * that draws several parts of a family counts its lines once in that family.
+ * The parts, the hand-drawn parts, the hand-drawn lines and the places drawn by hand outside this repository of each family of a coverage,
+ * in the order of their first part. A definition that draws several parts of a family counts its lines once in that family, and a place
+ * outside counts once as well.
  */
 export function families(states) {
   const out = new Map();
   for (const state of states) {
-    const family = out.get(state.family) ?? { family: state.family, parts: 0, hand: 0, lines: 0, seen: new Set() };
+    const family = out.get(state.family) ?? { family: state.family, parts: 0, hand: 0, lines: 0, outside: 0, seen: new Set(), away: new Set() };
+    for (const { file, symbol } of state.outside ?? []) {
+      if (family.away.has(`${file} ${symbol}`)) continue;
+      family.away.add(`${file} ${symbol}`);
+      family.outside += 1;
+    }
     family.parts += 1;
     if (!state.fromSpec) family.hand += 1;
     for (const { file, symbol, lines } of state.hand) {
@@ -125,7 +147,7 @@ export function families(states) {
     }
     out.set(state.family, family);
   }
-  return [...out.values()].map(({ seen, ...family }) => family);
+  return [...out.values()].map(({ seen, away, ...family }) => family);
 }
 
 /** The fields of a look that take a step of the scale, by the kind of the step (docs/spec/host-parity.md#the-scale). */
@@ -229,7 +251,10 @@ export function repositoryCoverage(root = ROOT) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const states = repositoryCoverage();
-  for (const { family, parts, hand, lines } of families(states)) console.log(`${family}: ${hand} of ${parts} parts by hand, ${lines} lines`);
+  for (const { family, parts, hand, lines, outside } of families(states)) {
+    const away = outside === 0 ? "" : `, ${outside} places in ${OUTSIDE[family]}`;
+    console.log(`${family}: ${hand} of ${parts} parts by hand, ${lines} lines${away}`);
+  }
   const hand = states.filter((state) => !state.fromSpec).length;
   const kit = states.filter((state) => state.hosts.plugin !== "none");
   console.log(`plugin kit: ${kit.filter((state) => state.hosts.plugin === "hand").length} of ${kit.length} parts by hand`);
