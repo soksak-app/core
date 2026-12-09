@@ -1785,17 +1785,15 @@ fn the_window_answers_its_snapshot_with_the_layout_and_a_group_per_owner() {
     let unregistered = result["unregistered"]
         .as_array()
         .expect("the unregistered entries");
-    for (kind, name) in [
-        ("command", "core.window.new"),
-        ("command", "notes.save"),
-        ("status", "core.tab.memory"),
-    ] {
+    for (kind, name) in [("command", "core.window.new"), ("command", "notes.save")] {
         assert!(
             unregistered.contains(&json!({"kind": kind, "name": name})),
             "{kind} {name} in {unregistered:?}"
         );
     }
     assert!(!unregistered.contains(&json!({"kind": "status", "name": "notes.state"})));
+    // The window registers the status core.tab.memory itself, so no owner leaves it unregistered.
+    assert!(!unregistered.contains(&json!({"kind": "status", "name": "core.tab.memory"})));
     // With surface the groups hold only that group.
     let only = snapshot(&shell, cx, 3, json!({"surface": "b1"}));
     let only_groups = only["result"]["groups"].as_array().expect("the groups");
