@@ -541,9 +541,9 @@ func (s *Shell) genericList(c *ui.Context, children func(), layout string) {
 // generated:begin genericListRow by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 // genericListRow draws a row of a list of a spec surface: the item of the row with the space to the next row after it and at its end: a row
-// of no element name, and children draws its items.
-func (s *Shell) genericListRow(c *ui.Context, children func()) {
-	ui.Column(c).Padding(0, s.step("u-3"), s.step("u-3"), 0).Children(children)
+// of no element name, and children draws its items. It returns the row, which its caller places.
+func (s *Shell) genericListRow(c *ui.Context, children func()) ui.Element {
+	return ui.Column(c).Padding(0, s.step("u-3"), s.step("u-3"), 0).Children(children)
 }
 
 // generated:end genericListRow

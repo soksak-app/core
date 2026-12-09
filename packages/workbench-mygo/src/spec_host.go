@@ -66,6 +66,14 @@ type specListKept struct {
 	from, count, length int
 	before, after, row  float32
 	atEnd               bool
+	// heights is the measured height of each row by its key, and keys the key of each drawn index (docs/spec/spec-renderer.md#windowed-lists).
+	heights map[string]float32
+	keys    map[int]string
+}
+
+// specListRowKey keys the row box of a row of a drawn list, so that its bounds of the last frame follow the row.
+type specListRowKey struct {
+	List, Row string
 }
 
 // specTicker is the one timer of the spec host of a window that draws its elapsed texts again (docs/spec/spec-renderer.md#generic-kinds):
@@ -762,18 +770,14 @@ func (s *Shell) registerSpecCommands() {
 }
 
 // specList draws the rows of the drawn List n, each in a row box of row, in box, the generated list box, inside a scroll container that
-// fills its room (docs/spec/spec-renderer.md#windowed-lists). The space of the rows before and after the window is a box at the height
-// of a row that the last frame measured. The scroll and the bounds of the last frame give the view of the list, which the surface
+// fills its room (docs/spec/spec-renderer.md#windowed-lists). Each row box is keyed by its row, and its bounds of the last frame give the
+// height of the row by its key; the space of the rows before and after the window is a box at the sum of the heights of those rows, an
+// unmeasured row at the mean (specListRows). The scroll and the bounds of the last frame give the view of the list, which the surface
 // records; the container then takes the ui.scroll of the service, else keeps the end of a list of stick end whose view was at its end.
-func (s *Shell) specList(c *ui.Context, n SpecDrawn, box func(rows func()), row func(item func())) {
+func (s *Shell) specList(c *ui.Context, n SpecDrawn, box func(rows func()), row func(c *ui.Context, item func()) ui.Element) {
 	if s.spec == nil || n.List == nil {
 		box(func() {})
 		return
-	}
-	rows := func() {
-		for _, child := range n.Children {
-			row(func() { s.spec.dispatcher.Draw(s, c, n.List.Surface, []SpecDrawn{child}) })
-		}
 	}
 	key := n.List.Surface + "\x00" + n.List.ID
 	if s.spec.lists == nil {
@@ -781,33 +785,56 @@ func (s *Shell) specList(c *ui.Context, n SpecDrawn, box func(rows func()), row 
 	}
 	kept := s.spec.lists[key]
 	if kept == nil {
-		kept = &specListKept{atEnd: true}
+		kept = &specListKept{atEnd: true, heights: map[string]float32{}, keys: map[int]string{}}
 		s.spec.lists[key] = kept
 	}
 	s.spec.listsDrawn[key] = true
-	// The geometry and the scroll of the last frame, before this frame draws its own.
-	last := SpecListMeasure{From: kept.from, Count: kept.count, Length: kept.length, Top: kept.scroll.Y, Before: kept.before, After: kept.after}
-	scrolled := kept.scroll.MaxY
 	kept.from, kept.count, kept.length = specCount(n, "from"), len(n.Children), specCount(n, "length")
-	kept.before = float32(kept.from) * kept.row
-	kept.after = float32(max(kept.length-kept.from-kept.count, 0)) * kept.row
+	measuredChanged := false
+	rows := func() {
+		for i, child := range n.Children {
+			rowKey := specListRowKey{List: key, Row: fmt.Sprint(kept.from + i)}
+			if !child.Empty && child.Item != "" {
+				rowKey.Row = "item\x00" + child.Item
+				kept.keys[kept.from+i] = child.Item
+			}
+			element := row(c.Key(rowKey), func() { s.spec.dispatcher.Draw(s, c, n.List.Surface, []SpecDrawn{child}) })
+			// The bounds of the last frame of the row box, 0 before its first frame.
+			if height := element.LayoutBounds().H; height > 0 && !child.Empty && child.Item != "" && kept.heights[child.Item] != height {
+				kept.heights[child.Item] = height
+				measuredChanged = true
+			}
+		}
+	}
+	heights := func() []float32 {
+		out := make([]float32, kept.length)
+		for index := range out {
+			if item, ok := kept.keys[index]; ok {
+				out[index] = kept.heights[item]
+			}
+		}
+		return out
+	}
+	viewport := kept.scroll.Bounds(c).H
+	placed := specListRows(SpecListHeights{Heights: heights(), From: kept.from, Count: kept.count, Top: kept.scroll.Y, Viewport: viewport})
+	kept.before, kept.after = placed.Before, placed.After
 	// The rows scroll in the generated scroll box of the list, which keeps its position in the scroll of the list.
 	s.genericListScroll(c, func() {
 		ui.Box(c).Height(kept.before).Shrink(0)
 		box(rows)
 		ui.Box(c).Height(kept.after).Shrink(0)
 	}, &kept.scroll)
-	// The view of the last frame, from the scroll that the container wrote and the geometry that it drew, its bounds in the committed
-	// frame; a list of no last frame has no bounds and shows its drawn rows.
-	viewport := kept.scroll.Bounds(c).H
-	last.Viewport, last.Content = viewport, scrolled+viewport
-	view := specListMeasure(last)
+	// The view of the last frame, from the scroll that the container wrote and the heights that its rows measured; a list of no last
+	// frame has no bounds and shows its drawn rows.
+	view := specListRows(SpecListHeights{Heights: heights(), From: kept.from, Count: kept.count, Top: kept.scroll.Y, Viewport: viewport})
 	if viewport == 0 {
 		view.First, view.Visible = kept.from, kept.count
+	} else {
+		kept.atEnd = view.AtEnd
 	}
-	kept.atEnd = view.AtEnd
-	if view.Row > 0 {
-		kept.row = view.Row
+	kept.row = view.Estimate
+	if measuredChanged && s.options.Invalidate != nil {
+		s.options.Invalidate()
 	}
 	if surface := s.spec.surfaces[n.List.Surface]; surface != nil {
 		if surface.views[n.List.ID] != (specView{view.First, view.Visible}) {

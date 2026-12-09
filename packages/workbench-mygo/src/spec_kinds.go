@@ -95,7 +95,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.genericRichText(c, genericRichTextBlocks(n.Props["blocks"]), specFlag(n, "onAccent") || specContext(n, "accent"))
 	}
 	kinds["List"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.specList(c, n, func(rows func()) { s.genericList(c, rows, specTextOr(n, "layout", "column")) }, func(row func()) { s.genericListRow(c, row) })
+		s.specList(c, n, func(rows func()) { s.genericList(c, rows, specTextOr(n, "layout", "column")) }, func(c *ui.Context, row func()) ui.Element { return s.genericListRow(c, row) })
 	}
 	kinds["homeList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.homeList(c, n.Expose, specText(n, "label"), children)

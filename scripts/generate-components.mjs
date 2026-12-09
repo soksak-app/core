@@ -8756,7 +8756,7 @@ function goSpecCall(component) {
   const call = `${signature[1] === undefined ? "" : "s."}${component.name}(${args.join(", ")})`;
   // A List draws the rows of its window through the list of its host, each in its row box, in its box (docs/spec/spec-renderer.md#windowed-lists).
   if (component.parts.rows !== undefined) {
-    return `s.specList(c, n, func(rows func()) { ${call.replace(/\bchildren\b/, "rows")} }, func(row func()) { s.${component.parts.rows}(c, row) })`;
+    return `s.specList(c, n, func(rows func()) { ${call.replace(/\bchildren\b/, "rows")} }, func(c *ui.Context, row func()) ui.Element { return s.${component.parts.rows}(c, row) })`;
   }
   // A field commits its draft by the keys and the blur of its text widget through the surface (docs/spec/spec-renderer.md#generic-kinds).
   // A field of a suggestion list shows the suggestions of its surface in it.

@@ -2560,6 +2560,69 @@ pub fn spec_list_measure(m: &SpecListMeasure) -> SpecListView {
     }
 }
 
+/// SpecListHeights is a drawn list of rows of their own heights: heights holds the measured height of each row of the list, 0 for a
+/// row not measured yet, from and count are the drawn rows, top the scroll offset and viewport the visible height
+/// ([windowed lists](../../../docs/spec/spec-renderer.md#windowed-lists)).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SpecListHeights {
+    pub heights: Vec<f32>,
+    pub from: usize,
+    pub count: usize,
+    pub top: f32,
+    pub viewport: f32,
+}
+
+/// SpecListPlaced is the places of the rows of a SpecListHeights: the estimate of an unmeasured row, the sum of all heights, the
+/// heights of the rows before and after the drawn rows, the first visible row, the number of visible rows, whether the view is at the
+/// end, and the offset that shows the end row whole.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SpecListPlaced {
+    pub estimate: f32,
+    pub content: f32,
+    pub before: f32,
+    pub after: f32,
+    pub first: usize,
+    pub visible: usize,
+    pub at_end: bool,
+    pub end_top: f32,
+}
+
+/// spec_list_rows places the rows of h: an unmeasured row takes the mean of the measured rows, 0 while none is measured; first is the
+/// row at the offset and visible the rows that start inside the viewport, the drawn rows while no row is measured.
+pub fn spec_list_rows(h: &SpecListHeights) -> SpecListPlaced {
+    let measured: Vec<f32> = h
+        .heights
+        .iter()
+        .copied()
+        .filter(|height| *height > 0.0)
+        .collect();
+    let mut p = SpecListPlaced::default();
+    if !measured.is_empty() {
+        p.estimate = measured.iter().sum::<f32>() / measured.len() as f32;
+    }
+    for (index, height) in h.heights.iter().enumerate() {
+        let height = if *height > 0.0 { *height } else { p.estimate };
+        if index < h.from {
+            p.before += height;
+        } else if index >= h.from + h.count {
+            p.after += height;
+        }
+        if p.content <= h.top {
+            p.first = index;
+        }
+        if p.content < h.top + h.viewport && p.content + height > h.top {
+            p.visible += 1;
+        }
+        p.content += height;
+    }
+    if p.estimate == 0.0 {
+        (p.first, p.visible) = (h.from, h.count);
+    }
+    p.at_end = h.top + h.viewport >= p.content - 0.5;
+    p.end_top = (p.content - h.viewport).max(0.0);
+    p
+}
+
 /// spec_stick_end tells whether the drawn list n keeps its view at its end: a list of stick end whose view was at its end.
 pub fn spec_stick_end(n: &SpecDrawn, at_end: bool) -> bool {
     n.list.as_ref().is_some_and(|list| list.stick == "end") && at_end
@@ -2577,11 +2640,16 @@ struct SpecListKept {
     row: f32,
     at_end: bool,
     reported: Option<(usize, usize)>,
+    /// The measured height of each row by its key and the key of each drawn index
+    /// ([windowed lists](../../../docs/spec/spec-renderer.md#windowed-lists)).
+    heights: HashMap<String, f32>,
+    keys: HashMap<usize, String>,
 }
 
 /// spec_list draws the rows of the drawn List n, the elements children, each in the row box of row, in the generated list box of
-/// list_box, inside a scroll container that fills its room ([windowed lists](../../../docs/spec/spec-renderer.md#windowed-lists)). The
-/// space of the rows before and after the window is a box at the height of a row that the last draw measured. The scroll and the bounds
+/// list_box, inside a scroll container that fills its room ([windowed lists](../../../docs/spec/spec-renderer.md#windowed-lists)). Each
+/// row box is measured by the key of its row when it is prepainted, and the space of the rows before and after the window is a box at the
+/// sum of the heights of those rows, an unmeasured row at the mean (spec_list_rows). The scroll and the bounds
 /// of the last draw give the view of the list, which the drawer reports to the surface for its next frame and asks a frame for when it
 /// changed; the container then takes the ui.scroll of the service, else keeps the end of a list of stick end whose view was at its end.
 pub fn spec_list(
@@ -2592,9 +2660,8 @@ pub fn spec_list(
     list_box: impl FnOnce(Vec<AnyElement>) -> AnyElement,
     row: impl Fn(AnyElement) -> AnyElement,
 ) -> AnyElement {
-    let rows: Vec<AnyElement> = children.into_iter().map(row).collect();
     let Some(list) = n.list.clone() else {
-        return list_box(rows);
+        return list_box(children.into_iter().map(row).collect());
     };
     let id = format!("spec-list {} {}", list.surface, list.id);
     let kept = window.use_keyed_state(ElementId::Name(id.clone().into()), cx, |_, _| {
@@ -2608,6 +2675,8 @@ pub fn spec_list(
             row: 0.0,
             at_end: true,
             reported: None,
+            heights: HashMap::new(),
+            keys: HashMap::new(),
         }
     });
     // default: a list node always holds its from and its length, whole numbers that the surface wrote.
@@ -2617,36 +2686,85 @@ pub fn spec_list(
             .and_then(Value::as_u64)
             .unwrap_or_default() as usize
     };
-    let (from, count, length) = (count_of("from"), rows.len(), count_of("length"));
+    let (from, count, length) = (count_of("from"), children.len(), count_of("length"));
+    // Each row box is measured by the key of its row when it is prepainted; a changed height asks one more frame. An empty row, which
+    // core does not hold, is not measured.
+    let keys: Vec<Option<String>> = n
+        .children
+        .iter()
+        .map(|child| (!child.empty && !child.item.is_empty()).then(|| child.item.clone()))
+        .collect();
+    let rows: Vec<AnyElement> = children
+        .into_iter()
+        .zip(keys.iter().cloned())
+        .map(|(child, key)| {
+            let kept = kept.clone();
+            div()
+                .flex()
+                .flex_col()
+                .on_children_prepainted(move |bounds, window, cx| {
+                    let (Some(key), Some(bounds)) = (key.clone(), bounds.first()) else {
+                        return;
+                    };
+                    let height = f32::from(bounds.size.height);
+                    let changed = kept.update(cx, |kept, _| {
+                        height > 0.0 && kept.heights.insert(key, height) != Some(height)
+                    });
+                    if changed {
+                        window.request_animation_frame();
+                    }
+                })
+                .child(row(child))
+                .into_any_element()
+        })
+        .collect();
     let (scroll, before, after, changed) = kept.update(cx, |kept, _| {
-        // The view of the last draw, from the scroll that the container laid out and the geometry that it drew; a list of no last draw
-        // has no bounds and shows its drawn rows.
+        for (i, key) in keys.iter().enumerate() {
+            if let Some(key) = key {
+                kept.keys.insert(from + i, key.clone());
+            }
+        }
+        let heights = |kept: &SpecListKept, length: usize| -> Vec<f32> {
+            (0..length)
+                .map(|index| {
+                    kept.keys
+                        .get(&index)
+                        .and_then(|key| kept.heights.get(key))
+                        .copied()
+                        .unwrap_or_default()
+                })
+                .collect()
+        };
+        // The view of the last draw, from the scroll that the container laid out and the heights that its rows measured; a list of no
+        // last draw has no bounds and shows its drawn rows.
         let viewport = f32::from(kept.scroll.bounds().size.height);
-        let view = spec_list_measure(&SpecListMeasure {
+        let view = spec_list_rows(&SpecListHeights {
+            heights: heights(kept, kept.length),
             from: kept.from,
             count: kept.count,
-            length: kept.length,
             top: -f32::from(kept.scroll.offset().y),
             viewport,
-            content: f32::from(kept.scroll.max_offset().y) + viewport,
-            before: kept.before,
-            after: kept.after,
         });
         let seen = if viewport > 0.0 {
+            kept.at_end = view.at_end;
             (view.first, view.visible)
         } else {
             (from, count)
         };
-        kept.at_end = view.at_end;
-        if view.row > 0.0 {
-            kept.row = view.row;
-        }
+        kept.row = view.estimate;
         let changed = kept.reported != Some(seen);
         kept.reported = Some(seen);
         list.reports.view(&list.id, seen.0, seen.1);
         (kept.from, kept.count, kept.length) = (from, count, length);
-        kept.before = from as f32 * kept.row;
-        kept.after = length.saturating_sub(from + count) as f32 * kept.row;
+        let placed = spec_list_rows(&SpecListHeights {
+            heights: heights(kept, length),
+            from,
+            count,
+            top: -f32::from(kept.scroll.offset().y),
+            viewport,
+        });
+        kept.before = placed.before;
+        kept.after = placed.after;
         // The container lays the frame out after this draw, at the offset that it reads then.
         if list.scroll == "start" {
             kept.scroll.set_offset(point(px(0.0), px(0.0)));

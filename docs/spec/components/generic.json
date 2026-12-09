@@ -1132,7 +1132,8 @@
       ],
       "parts": {
         "kind": "row",
-        "children": "children"
+        "children": "children",
+        "placed": true
       },
       "look": {
         "direction": "column",

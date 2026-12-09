@@ -120,7 +120,7 @@ test("a List draws the rows of its window through the list of its host in the ge
   assert.match(files[SPEC_KIND_FILES.page],
     /"List": \(doc, n, children, ctx\) => specList\(ctx, n, genericListElement\(specRoot\(doc, n\), \{ layout: specTextOr\(n, "layout", "column"\) \}\), children, \(\) => genericListRowElement\(specRoot\(doc, n\)\)\),/);
   assert.match(files[SPEC_KIND_FILES.mygo],
-    /kinds\["List"\] = [^\n]*\n\t\ts\.specList\(c, n, func\(rows func\(\)\) \{ s\.genericList\(c, rows, specTextOr\(n, "layout", "column"\)\) \}, func\(row func\(\)\) \{ s\.genericListRow\(c, row\) \}\)\n/);
+    /kinds\["List"\] = [^\n]*\n\t\ts\.specList\(c, n, func\(rows func\(\)\) \{ s\.genericList\(c, rows, specTextOr\(n, "layout", "column"\)\) \}, func\(c \*ui\.Context, row func\(\)\) ui\.Element \{ return s\.genericListRow\(c, row\) \}\)\n/);
   assert.match(files[SPEC_KIND_FILES.gpuikit], /kinds\.insert\("List"\.into\(\), [^\n]*spec_list\(n, children, window, cx, \|rows\| crate::components_generic::GenericList::new\(spec_text_or\(n, "layout", "column"\)\)\.children\(rows\)\.into_any_element\(\), \|row\| crate::components_generic::GenericListRow::new\(look\)\.child\(row\)\.into_any_element\(\)\)/);
 });
 

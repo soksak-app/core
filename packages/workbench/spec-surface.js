@@ -1091,38 +1091,78 @@ export function specListMeasure({ from, count, length, top, viewport, content, b
   return { row, first, visible, atEnd: top + viewport >= content - 0.5, before: from * row, after: Math.max(length - from - count, 0) * row };
 }
 
+/**
+ * The places of the rows of a drawn list of rows of their own heights (docs/spec/spec-renderer.md#windowed-lists): heights holds the
+ * measured height of each row of the list, 0 for a row not measured yet, from and count are the drawn rows, top the scroll offset and
+ * viewport the visible height. An unmeasured row takes the estimate, the mean of the measured rows, 0 while none is measured. before and
+ * after are the heights of the rows before and after the drawn rows, content the sum of all, first the row at the offset and visible the
+ * rows that start inside the viewport; while no row is measured they are the drawn rows. endTop is the offset that shows the end row whole.
+ */
+export function specListRows({ heights, from, count, top, viewport }) {
+  const length = heights.length;
+  const measured = heights.filter((height) => height > 0);
+  const estimate = measured.length > 0 ? measured.reduce((sum, height) => sum + height, 0) / measured.length : 0;
+  let content = 0, before = 0, after = 0, first = 0, visible = 0;
+  for (let index = 0; index < length; index++) {
+    const height = heights[index] > 0 ? heights[index] : estimate;
+    if (index < from) before += height;
+    else if (index >= from + count) after += height;
+    if (content <= top) first = index;
+    if (content < top + viewport && content + height > top) visible++;
+    content += height;
+  }
+  if (estimate === 0) [first, visible] = [from, count];
+  return { estimate, content, before, after, first, visible, atEnd: top + viewport >= content - 0.5, endTop: Math.max(content - viewport, 0) };
+}
+
 /** Whether the drawn list n keeps its view at its end: a list of stick end whose view was at its end. */
 export const specStickEnd = (n, atEnd) => n.list?.stick === "end" && atEnd;
 
 /**
  * Draws the rows of the drawn list n, the elements children, each in a row box of row(), in box, the generated list box, and returns
  * the scroller of the list, a generated column that scrolls on y and fills its room (docs/spec/spec-renderer.md#windowed-lists). The
- * space of the rows before and after the window is a margin of box at the height of a row that the last draw measured. Once the host
- * placed the tree, the scroller takes the ui.scroll of the service, else keeps the end of a list of stick end that was at its end, else
- * its last offset, and reports its view; each scroll reports the view again. A node of no list, or a context of no host, draws box.
+ * space of the rows before and after the window is a margin of box at the sum of the heights of those rows (specListRows): each row
+ * box is measured by its key once the host placed the tree, and an unmeasured row takes the mean. Then the scroller takes the ui.scroll
+ * of the service, else keeps the end of a list of stick end that was at its end, else its last offset, and reports its view; each scroll
+ * reports the view again. A node of no list, or a context of no host, draws box.
  */
 export function specList(ctx, n, box, children, row) {
-  for (const child of children) box.append(specParent(row(), [child]));
+  const boxes = children.map((child) => specParent(row(), [child]));
+  for (const each of boxes) box.append(each);
   if (n.list == null || ctx.listDrawn === undefined) return box;
   const doc = box.ownerDocument;
   const kept = ctx.listKept(n);
   const from = Number.isSafeInteger(n.props.from) ? n.props.from : 0;
   const length = Number.isSafeInteger(n.props.length) ? n.props.length : 0;
   const count = children.length;
-  const before = from * kept.row;
-  const after = Math.max(length - from - count, 0) * kept.row;
-  box.style.marginTop = `${before}px`;
-  box.style.marginBottom = `${after}px`;
+  // The key of each drawn row that core holds; an empty row has none and is not measured.
+  children.forEach((child, i) => { if (!child.empty && child.item !== "") kept.keys.set(from + i, child.item); });
+  const heights = () => Array.from({ length }, (_, index) => kept.heights.get(kept.keys.get(index)) ?? 0);
+  const place = (top, viewport) => {
+    const rows = specListRows({ heights: heights(), from, count, top, viewport });
+    box.style.marginTop = `${rows.before}px`;
+    box.style.marginBottom = `${rows.after}px`;
+    return rows;
+  };
+  place(kept.top, 0);
   // The rows scroll in the generated scroll box of the list.
   const scroller = genericListScrollElement(doc.createElement("div"));
   scroller.append(box);
-  const report = () => ctx.listView(n, specListMeasure({ from, count, length, top: scroller.scrollTop, viewport: scroller.clientHeight,
-    content: scroller.scrollHeight, before, after }), scroller.scrollTop);
+  const report = () => {
+    const rows = specListRows({ heights: heights(), from, count, top: scroller.scrollTop, viewport: scroller.clientHeight });
+    ctx.listView(n, { row: rows.estimate, first: rows.first, visible: rows.visible, atEnd: rows.atEnd }, scroller.scrollTop);
+  };
   scroller.addEventListener("scroll", report, { passive: true });
   ctx.listDrawn(n, () => {
+    // Each drawn row is measured once the host placed the tree, then the space before and after takes the measured heights.
+    boxes.forEach((each, i) => {
+      const key = kept.keys.get(from + i);
+      if (!children[i].empty && key !== undefined && each.offsetHeight > 0) kept.heights.set(key, each.offsetHeight);
+    });
+    const rows = place(kept.top, scroller.clientHeight);
     const to = ctx.scrollRequest(n);
     if (to === "start") scroller.scrollTop = 0;
-    else if (to === "end" || specStickEnd(n, kept.atEnd)) scroller.scrollTop = scroller.scrollHeight;
+    else if (to === "end" || specStickEnd(n, kept.atEnd)) scroller.scrollTop = Math.max(scroller.scrollHeight - scroller.clientHeight, rows.endTop);
     else scroller.scrollTop = kept.top;
     report();
   });

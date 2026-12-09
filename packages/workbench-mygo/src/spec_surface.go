@@ -1696,6 +1696,71 @@ func specListMeasure(m SpecListMeasure) SpecListView {
 		Before: float32(m.From) * row, After: float32(max(m.Length-m.From-m.Count, 0)) * row}
 }
 
+// SpecListHeights is a drawn list of rows of their own heights: Heights holds the measured height of each row of the list, 0 for a row
+// not measured yet, From and Count are the drawn rows, Top the scroll offset and Viewport the visible height
+// (docs/spec/spec-renderer.md#windowed-lists).
+type SpecListHeights struct {
+	Heights  []float32 `json:"heights"`
+	From     int       `json:"from"`
+	Count    int       `json:"count"`
+	Top      float32   `json:"top"`
+	Viewport float32   `json:"viewport"`
+}
+
+// SpecListPlaced is the places of the rows of a SpecListHeights: the estimate of an unmeasured row, the sum of all heights, the heights
+// of the rows before and after the drawn rows, the first visible row, the number of visible rows, whether the view is at the end, and
+// the offset that shows the end row whole.
+type SpecListPlaced struct {
+	Estimate float32 `json:"estimate"`
+	Content  float32 `json:"content"`
+	Before   float32 `json:"before"`
+	After    float32 `json:"after"`
+	First    int     `json:"first"`
+	Visible  int     `json:"visible"`
+	AtEnd    bool    `json:"atEnd"`
+	EndTop   float32 `json:"endTop"`
+}
+
+// specListRows places the rows of h: an unmeasured row takes the mean of the measured rows, 0 while none is measured; first is the row at
+// the offset and visible the rows that start inside the viewport, the drawn rows while no row is measured.
+func specListRows(h SpecListHeights) SpecListPlaced {
+	var sum float32
+	measured := 0
+	for _, height := range h.Heights {
+		if height > 0 {
+			sum += height
+			measured++
+		}
+	}
+	var p SpecListPlaced
+	if measured > 0 {
+		p.Estimate = sum / float32(measured)
+	}
+	for index, height := range h.Heights {
+		if height <= 0 {
+			height = p.Estimate
+		}
+		if index < h.From {
+			p.Before += height
+		} else if index >= h.From+h.Count {
+			p.After += height
+		}
+		if p.Content <= h.Top {
+			p.First = index
+		}
+		if p.Content < h.Top+h.Viewport && p.Content+height > h.Top {
+			p.Visible++
+		}
+		p.Content += height
+	}
+	if p.Estimate == 0 {
+		p.First, p.Visible = h.From, h.Count
+	}
+	p.AtEnd = h.Top+h.Viewport >= p.Content-0.5
+	p.EndTop = max(p.Content-h.Viewport, 0)
+	return p
+}
+
 // specStickEnd tells whether the drawn list n keeps its view at its end: a list of stick end whose view was at its end.
 func specStickEnd(n SpecDrawn, atEnd bool) bool {
 	return n.List != nil && n.List.Stick == "end" && atEnd
