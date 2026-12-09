@@ -1,0 +1,267 @@
+{
+  "source": "The committed spec of five parts converted by hand, copied from the commits that hold them, as the truth of scripts/spec-from-page.mjs (F1987-11).",
+  "parts": [
+    {
+      "commit": "10becb9877",
+      "file": "docs/spec/components/card.json",
+      "component": {
+        "name": "groupName",
+        "family": "card",
+        "summary": "the name of a group card in its header, which fills the room of the header outside its controls: a press clears the focus, a double press renames the group card and a drag moves it",
+        "element": "name",
+        "role": "button",
+        "params": [
+          {
+            "name": "name",
+            "kind": "element"
+          },
+          {
+            "name": "key",
+            "kind": "item"
+          },
+          {
+            "name": "text",
+            "kind": "text"
+          },
+          {
+            "name": "lead",
+            "kind": "flag"
+          }
+        ],
+        "parts": {
+          "kind": "handle",
+          "text": "text",
+          "lead": "lead"
+        },
+        "look": {
+          "scale": "text-small-at-base",
+          "color": "fg2",
+          "pad": "tab-pad-x"
+        },
+        "states": [],
+        "behaviors": [
+          "press",
+          "doublePress",
+          "drag"
+        ],
+        "modifiers": [],
+        "targets": {
+          "page": {
+            "class": "group__name"
+          }
+        }
+      }
+    },
+    {
+      "commit": "10becb9877",
+      "file": "docs/spec/components/card.json",
+      "component": {
+        "name": "cardToolRow",
+        "family": "card",
+        "summary": "the framed row of the tools of a card or group head, which keeps its width at the end of the head",
+        "element": null,
+        "role": null,
+        "params": [
+          {
+            "name": "children",
+            "kind": "children"
+          }
+        ],
+        "parts": {
+          "kind": "row",
+          "children": "children"
+        },
+        "look": {
+          "align": "center",
+          "gap": "card-acts-gap",
+          "padding": [
+            "card-acts-pad"
+          ],
+          "radius": "r-2",
+          "border": {
+            "sides": [
+              "top",
+              "right",
+              "bottom",
+              "left"
+            ],
+            "color": "edge"
+          },
+          "fixed": true,
+          "end": true
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "chrome__acts"
+          }
+        }
+      }
+    },
+    {
+      "commit": "77389cfc54",
+      "file": "docs/spec/components/controls.json",
+      "component": {
+        "name": "toastUndo",
+        "family": "controls",
+        "summary": "the undo toast of the foot of a settings tab: its text and its undo button",
+        "element": "name",
+        "role": "status",
+        "params": [
+          {
+            "name": "name",
+            "kind": "element"
+          },
+          {
+            "name": "text",
+            "kind": "text"
+          },
+          {
+            "name": "children",
+            "kind": "children"
+          }
+        ],
+        "parts": {
+          "kind": "row",
+          "children": "children",
+          "label": "text"
+        },
+        "look": {
+          "height": "set-toast-h",
+          "gap": "u-4",
+          "align": "center",
+          "padding": [
+            "u-0",
+            "u-2",
+            "u-0",
+            "set-toast-pad-l"
+          ],
+          "background": "bg4",
+          "border": {
+            "sides": [
+              "top",
+              "right",
+              "bottom",
+              "left"
+            ],
+            "color": "edge"
+          },
+          "radius": "set-r"
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "set-toast"
+          }
+        }
+      }
+    },
+    {
+      "commit": "77389cfc54",
+      "file": "docs/spec/components/controls.json",
+      "component": {
+        "name": "controlsCaption",
+        "family": "controls",
+        "summary": "one line of muted help text that wraps anywhere",
+        "element": null,
+        "role": "paragraph",
+        "params": [
+          {
+            "name": "text",
+            "kind": "text"
+          },
+          {
+            "name": "help",
+            "kind": "flag"
+          },
+          {
+            "name": "regular",
+            "kind": "flag"
+          }
+        ],
+        "parts": {
+          "kind": "text",
+          "text": "text"
+        },
+        "look": {
+          "scale": "text-caption-at-base",
+          "wrap": "anywhere",
+          "color": "muted"
+        },
+        "states": [],
+        "modifiers": [
+          {
+            "modifier": "help",
+            "look": {
+              "size": "set-text-help"
+            }
+          },
+          {
+            "modifier": "regular",
+            "look": {
+              "weight": "weight-regular"
+            }
+          }
+        ],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "set-caption",
+            "kit": "formCaption"
+          }
+        }
+      }
+    },
+    {
+      "commit": "98289a9738",
+      "file": "docs/spec/components/settings.json",
+      "component": {
+        "name": "settingsStatusList",
+        "family": "settings",
+        "summary": "the box of the rows of a Status (.integ-list): its rows one under the other, the rule line between two, in the rule border and the set-status-r corner that clips them",
+        "element": null,
+        "role": "list",
+        "params": [
+          {
+            "name": "label",
+            "kind": "text"
+          },
+          {
+            "name": "children",
+            "kind": "children"
+          }
+        ],
+        "parts": {
+          "kind": "row",
+          "children": "children",
+          "label": "label"
+        },
+        "look": {
+          "direction": "column",
+          "width": "fill",
+          "border": {
+            "sides": [
+              "top",
+              "right",
+              "bottom",
+              "left"
+            ],
+            "color": "rule"
+          },
+          "radius": "set-status-r",
+          "clip": true,
+          "between": "rule"
+        },
+        "states": [],
+        "behaviors": [],
+        "targets": {
+          "page": {
+            "class": "set-status"
+          }
+        }
+      }
+    }
+  ]
+}
