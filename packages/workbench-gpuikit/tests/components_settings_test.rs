@@ -3127,12 +3127,7 @@ fn tab_page(binder: &Rc<Binder>) -> AnyElement {
         Vec::<AnyElement>::new(),
         true,
     );
-    let foot = foot(
-        &pane,
-        "icons/chevron.svg",
-        "저장됨",
-        Some(toast(binder, &pane, "바꿈", div())),
-    );
+    let foot = foot(&pane, "저장됨", Some(toast(binder, &pane, "바꿈", div())));
     div()
         .size_full()
         .debug_selector(|| "tab".into())
