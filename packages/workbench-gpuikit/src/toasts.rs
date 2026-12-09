@@ -8,15 +8,9 @@ use std::collections::BTreeSet;
 use serde_json::{Value, json};
 
 use crate::{
-    notices::{NoticePlace, Timer, counted_title},
+    notices::{NoticePlace, TEXT_MAX, TITLE_MAX, Timer, counted_title},
     shell::Model,
 };
-
-/// TITLE_MAX is the most characters of the title of a notice.
-const TITLE_MAX: usize = 120;
-
-/// TEXT_MAX is the most characters of the text of a notice.
-const TEXT_MAX: usize = 1024;
 
 /// TOAST_MS is the time in milliseconds that a `success` or `info` toast shows ([places](../../../docs/spec/notifications.md#places)).
 pub const TOAST_MS: i64 = 4000;

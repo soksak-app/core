@@ -61,11 +61,11 @@ fn merge_stored(same: &mut Notice, entry: Notice) {
 /// KINDS are the kinds of a notice.
 pub const KINDS: [&str; 5] = ["success", "info", "warning", "error", "progress"];
 
-/// TITLE_MAX is the most characters of the title of a notice.
-const TITLE_MAX: usize = 120;
+/// TITLE_MAX is the most characters of the title of a notice ([notices](../../../docs/spec/notifications.md#notices)).
+pub const TITLE_MAX: usize = 120;
 
-/// TEXT_MAX is the most characters of the text of a notice.
-const TEXT_MAX: usize = 1024;
+/// TEXT_MAX is the most characters of the text of a notice ([notices](../../../docs/spec/notifications.md#notices)).
+pub const TEXT_MAX: usize = 1024;
 
 /// LABEL_MAX is the most characters of the label of an action.
 const LABEL_MAX: usize = 24;

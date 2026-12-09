@@ -6,8 +6,9 @@ use serde_json::Value;
 
 use crate::shell::Model;
 
-/// LIMIT is the most characters of the text of a tab error.
-pub const LIMIT: usize = 1024;
+/// LIMIT is the most characters of the text of a tab error: the error shows as the text of a notice, so its limit is the text limit
+/// of a notice.
+pub const LIMIT: usize = crate::notices::TEXT_MAX;
 
 /// TabError is the error of a tab: the text that the tab shows, and the full cause of a refused save whose cause the text cuts,
 /// which the log line of the error carries after the text.
