@@ -4083,7 +4083,7 @@ function rustMark(component) {
       "                .into_any_element()",
       "        };"]),
       "        match self.named {",
-      "            Some((binder, name)) => Bound::new(binder, name, mark)",
+      "            Some((binder, name)) => Bound::new(binder, name, div().flex_none().child(mark))",
       ...(item === undefined ? [] : [`                .item(self.${item}.clone())`]),
       `                .role(${JSON.stringify(boundRole(component.role))})`,
       "                .into_any_element(),",
