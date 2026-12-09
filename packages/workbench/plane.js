@@ -3530,6 +3530,25 @@ export function groupOwner(id) {
   return boxDataIn(grid.toJSON().root, id)?.owner ?? null;
 }
 
+/* The listeners of the host event group-choice by surface: the view of an owner tab subscribes to it through runtime.native.on
+   (docs/spec/groups.md#owned-groups). */
+const groupChoiceListeners = new Map();
+
+/**
+ * Subscribes listener to the event group-choice {group, choice} of the view of the tab surface, which a press of a segment of the header of
+ * a group that the tab owns sends; returns the function that ends the subscription.
+ */
+export function onGroupChoice(surface, listener) {
+  // default: a surface without a listener holds none yet.
+  const listeners = groupChoiceListeners.get(surface) ?? new Set();
+  listeners.add(listener);
+  groupChoiceListeners.set(surface, listeners);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0 && groupChoiceListeners.get(surface) === listeners) groupChoiceListeners.delete(surface);
+  };
+}
+
 /* The badges of the card heads by card: {text, tone, group, owner}. The window holds them and stores none (docs/spec/groups.md#owned-groups). */
 const badges = new Map();
 
