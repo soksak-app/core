@@ -2865,6 +2865,7 @@ impl RenderOnce for ControlsSegmented {
                 .set_position(index + 1, count)
                 .accessibility_label(option.text.clone())
                 .track_focus(&handles[index])
+                .cursor_pointer()
                 .flex()
                 .items_center()
                 .gap(d.length("set-seg-b-gap"))

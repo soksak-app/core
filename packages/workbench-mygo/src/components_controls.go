@@ -149,7 +149,7 @@ func (s *Shell) controlsSegmented(c *ui.Context, name, choice, label, item strin
 	group := ui.RadioGroup(s.binder.Name(c, name, item), func() {
 		for _, option := range options {
 			on := !failed && now != nil && option.Value == *now
-			button := s.binder.Press(c, choice, command, item+":"+option.Value, press(option.Value)).Role(ui.RoleRadio).Checked(on).Label(option.Text)
+			button := s.binder.Press(c, choice, command, item+":"+option.Value, press(option.Value)).Role(ui.RoleRadio).Checked(on).Label(option.Text).Cursor(ui.CursorPointer)
 			if off {
 				button.Disabled(true).DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-input-disabled-opacity", "")))
 			}

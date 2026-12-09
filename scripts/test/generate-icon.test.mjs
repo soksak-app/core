@@ -99,7 +99,7 @@ test("a button of an icon in mygo presses its command with params and draws the 
     "// sampleAct draws a sample icon switch: the declared icon icon at the named stroke act in the color fg2, and label is its name and its",
     "// tooltip. It presses the command command with params under the element name name.",
     "func (s *Shell) sampleAct(c *ui.Context, name, command, label, icon string, params any, pressed bool) {",
-    '\tbutton := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Checked(pressed)',
+    '\tbutton := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer).Checked(pressed)',
     "\ts.partFocus(button, button.FocusVisible(), s.radiusSmall())",
     "\tbutton.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.radiusSmall())",
     "\tcolor := s.palette.Fg2",

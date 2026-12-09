@@ -1333,7 +1333,9 @@ function pageIconRules(component) {
     const out = [...(state.look.color === undefined ? [] : [`color:${pageColor(component, state.look.color)}`]),
       ...(state.look.background === undefined ? [] : [`background:${pageColor(component, state.look.background)}`])];
     if (out.length === 0) continue;
-    rules.push(`${selector}${Object.hasOwn(FLAG_STATES, state.state) ? FLAG_STATES[state.state].selector : `:${state.state}`}{${out.join(";")}}`);
+    // A disabled button draws no hover, as the design draws a hover by :hover:not(:disabled) (F1987-6.17).
+    const enabled = state.state === "hover" && flagOf(component, "disabled") !== undefined ? ":not(:disabled)" : "";
+    rules.push(`${selector}${Object.hasOwn(FLAG_STATES, state.state) ? FLAG_STATES[state.state].selector : `:${state.state}${enabled}`}{${out.join(";")}}`);
   }
   if (component.behaviors.includes("press")) rules.push(pageFocus(`${selector}:focus-visible`));
   return rules.join("\n");
@@ -1743,7 +1745,7 @@ function goRadios(component) {
     `\tgroup := ui.RadioGroup(s.binder.Name(c, ${component.element}, item), func() {`,
     `\t\tfor _, option := range ${options} {`,
     `\t\t\ton := !failed && ${now} != nil && option.Value == *${now}`,
-    `\t\t\tbutton := s.binder.Press(c, ${item.element}, command, item+":"+option.Value, press(option.Value)).Role(ui.RoleRadio).Checked(on).Label(option.Text)`,
+    `\t\t\tbutton := s.binder.Press(c, ${item.element}, command, item+":"+option.Value, press(option.Value)).Role(ui.RoleRadio).Checked(on).Label(option.Text).Cursor(ui.CursorPointer)`,
   ];
   if (dim.opacity !== undefined) {
     lines.push("\t\t\tif off {", `\t\t\t\tbutton.Disabled(true).DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(dim.opacity)}, "")))`, "\t\t\t}");
@@ -2049,7 +2051,8 @@ function goIconMethod(component) {
   const lines = [
     ...commentLines("//", `${component.name} draws ${component.summary}: the declared icon ${component.parts.icon} at the named stroke ${icon.stroke} in the color ${colorWords(color)}, and ${text.name} is its name and its tooltip. It presses the command command with params under the element name ${element.name}.`),
     `func (s *Shell) ${component.name}(c *ui.Context, ${[`${strings.join(", ")} string`, "params any", ...(flags.length > 0 ? [`${flags.join(", ")} bool`] : [])].join(", ")}) {`,
-    `\tbutton := s.binder.Press(c, ${element.name}, command, "", params).Role(ui.RoleButton).Label(${text.name}).Tooltip(${text.name})${marked}`,
+    // A press part shows the pointer, as the page draws cursor:pointer (F1987-6.17).
+    `\tbutton := s.binder.Press(c, ${element.name}, command, "", params).Role(ui.RoleButton).Label(${text.name}).Tooltip(${text.name}).Cursor(ui.CursorPointer)${marked}`,
     `\ts.partFocus(button, button.FocusVisible(), ${radiusValue})`,
     `\tbutton${icon.width === undefined ? "" : `.Size(${length(icon.width)}, ${length(icon.height)})`}.Shrink(0).Center()${radius === undefined ? "" : `.Radius(${radiusValue})`}`,
     `\tcolor := ${goColor(component, color ?? "fg")}`,
@@ -2472,6 +2475,8 @@ function rustRadios(component) {
     : [`.pt(${top})`, `.pr(${right})`, `.pb(${bottom})`, `.pl(${left})`];
   const radioCalls = [
     ".checked(on)", ".disabled(off)", ".set_position(index + 1, count)", ".accessibility_label(option.text.clone())", ".track_focus(&handles[index])",
+    // The Radio of gpui-base sets no cursor, so each radio shows the pointer, as the page draws cursor:pointer (F1987-6.17).
+    ".cursor_pointer()",
     ".flex()", ".items_center()", ...(itemLook.gap === undefined ? [] : [`.gap(${length(itemLook.gap)})`]), ...itemPadding,
     ...(itemLook.radius === undefined ? [] : [`.rounded(${length(itemLook.radius)})`]),
     ...(itemLook.font === undefined ? [] : [`.stack_font(&FontStack::declared(d.token(${JSON.stringify(itemLook.font)})))`]),
@@ -2731,15 +2736,19 @@ function rustIconComponent(component) {
   ];
   if (hover === undefined) lines.push(`        let color = ${base};`);
   else {
-    lines.push("        let (hover, on_hover) = crate::components::hovered(",
+    // A disabled button draws no hover, as the design draws a hover by :hover:not(:disabled) (F1987-6.17).
+    const off = flagOf(component, "disabled");
+    lines.push(`        let (${off === undefined ? "hover" : "hovered"}, on_hover) = crate::components::hovered(`,
       `            ElementId::Name(format!("{}/hover", self.${element.name}).into()),`, "            window,", "            cx,", "        );");
+    if (off !== undefined) lines.push(`        let hover = hovered && !self.${off.name};`);
     lines.push(...(hover.look.color === undefined ? [`        let color = ${base};`]
       : ["        let color = if hover {", `            ${rustColor(component, hover.look.color)}`, "        } else {", `            ${base}`, "        };"]));
     if (hover.look.background !== undefined) lines.push(...rustLetLines("background", rustColor(component, hover.look.background)));
   }
   lines.push(`        let size = ${length(icon.size)};`,
     `        let icon = crate::components::Icon::new(self.${component.parts.icon}, size, color).drawn(${JSON.stringify(icon.stroke)});`,
-    "        let button = div()", "            .id(id)", "            .track_focus(&focus)", "            .flex()", "            .flex_none()",
+    // A press part shows the pointer, as the page draws cursor:pointer (F1987-6.17).
+    "        let button = div()", "            .id(id)", "            .track_focus(&focus)", "            .cursor_pointer()", "            .flex()", "            .flex_none()",
     "            .items_center()", "            .justify_center()",
     ...(icon.width === undefined ? [] : [`            .w(${length(icon.width)})`, `            .h(${length(icon.height)})`]),
     ...(radius === undefined ? [] : [`            .rounded(${THEME_RADII.includes(radius) ? "self.look.radius_small()" : `self.look.step(${JSON.stringify(radius)})`})`]),

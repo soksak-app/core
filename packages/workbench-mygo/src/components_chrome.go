@@ -202,7 +202,7 @@ func (s *Shell) drawChromeActs(c *ui.Context, browsing bool) {
 // chromeAct draws an icon button of the title bar, the settings button: the declared icon icon at the named stroke act in the color fg2,
 // and label is its name and its tooltip. It presses the command command with params under the element name name.
 func (s *Shell) chromeAct(c *ui.Context, name, command, label, icon string, params any) {
-	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label)
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer)
 	s.partFocus(button, button.FocusVisible(), s.radiusSmall())
 	button.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.radiusSmall())
 	color := s.palette.Fg2
@@ -225,7 +225,7 @@ func (s *Shell) chromeAct(c *ui.Context, name, command, label, icon string, para
 // chromeSwitch draws a side switch of the title bar, pressed while its window sidebar shows: the declared icon icon at the named stroke act
 // in the color fg2, and label is its name and its tooltip. It presses the command command with params under the element name name.
 func (s *Shell) chromeSwitch(c *ui.Context, name, command, label, icon string, params any, pressed bool) {
-	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Checked(pressed)
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer).Checked(pressed)
 	s.partFocus(button, button.FocusVisible(), s.radiusSmall())
 	button.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.radiusSmall())
 	color := s.palette.Fg2
