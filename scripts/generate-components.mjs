@@ -3682,15 +3682,16 @@ function goText(component, look, weight = undefined, size = undefined, font = un
 const goWidth = (look, key, frame) => (key === "width" && look[key] === "fill" ? ".FillWidth()" : `.${key[0].toUpperCase()}${key.slice(1)}(${goLength(look[key], frame)})`);
 
 function goStructure(look, frame = false, depth = "depth") {
+  const box = isBox(look);
   let chain = "";
   const length = (step) => (step === "u-0" ? "0" : goLength(step, frame));
   const sides = look.padding === undefined ? [] : paddingSides(look.padding).map(length);
   // An indent grows the left side by its step for each level of the depth: mygo has no writing direction, so the start side is the left.
   // gofmt writes a sum among the arguments of a call without spaces.
   if (look.indent !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}float32(${depth})*${goLength(look.indent, frame)}`;
-  if (look.padding !== undefined && !isBox(look)) chain += `.Padding(${sides.join(", ")})`;
+  if (look.padding !== undefined && !box) chain += `.Padding(${sides.join(", ")})`;
   // The widths of a box are those of the box, which the method draws around the text.
-  if (!isBox(look)) for (const key of WIDTH_KEYS) if (look[key] !== undefined) chain += goWidth(look, key, frame);
+  if (!box) for (const key of WIDTH_KEYS) if (look[key] !== undefined) chain += goWidth(look, key, frame);
   return chain;
 }
 
@@ -4158,7 +4159,8 @@ function goRow(component) {
   // A row that grows takes the room that its siblings leave, down to no width (flex:1 1 0 of the page).
   if (look.grow === true) chain += ".Grow(1).Shrink(1).MinWidth(0)";
   if (look.padX !== undefined) chain += `.Padding(0, ${length(look.padX)}, 0, ${length(look.padX)})`;
-  chain += goStructure(look, look.frame === true, depth);
+  // A row draws its own padding and widths: its border is a line of the row, not the box of a text (F1987-8.21).
+  chain += goStructure({ ...look, border: undefined }, look.frame === true, depth);
   // A row of the height of its padding has the height that its method gives a layout (F1987-6.46).
   const padded = paddedHeight(look);
   if (padded !== undefined) chain += `.Height(s.${component.name}Height())`;

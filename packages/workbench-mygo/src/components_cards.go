@@ -187,13 +187,6 @@ func (s *Shell) iconMark(c *ui.Context, icon *ui.SVG, color ui.Color) {
 	ui.Icon(c, icon).Size(s.metrics.cardIcon, s.metrics.cardIcon).TextColor(color)
 }
 
-// pairRow draws the frame of the group split buttons, which the element tree names by the names of its two buttons (label).
-func (s *Shell) pairRow(c *ui.Context, label string, buttons func()) {
-	m := s.metrics
-	ui.Row(c).Role(ui.RoleGroup).Label(label).Gap(m.cardActsGap).Padding(m.groupFramePad).
-		Radius(m.groupFrameRadius).Border(s.palette.BorderWidth, s.palette.Edge).Shrink(0).Children(buttons)
-}
-
 // tabHolder draws the box that holds a tab, which is the element of the tab in the tree and takes no shrink.
 func tabHolder(c *ui.Context, id string) ui.Element {
 	return ui.Box(c.Key("tab-" + id)).Shrink(0)
@@ -524,3 +517,13 @@ func (s *Shell) cardButton(c *ui.Context, name, command, label, item, title, acc
 }
 
 // generated:end cardButton
+
+// generated:begin cardToolPair by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// cardToolPair draws the rounded frame around the two group split buttons inside the tool row of a card or group head: a row of no element
+// name, and children draws its items.
+func (s *Shell) cardToolPair(c *ui.Context, label string, children func()) {
+	ui.Row(c).Shrink(0).Padding(s.metrics.cardGroupFramePad, s.metrics.cardGroupFramePad, s.metrics.cardGroupFramePad, s.metrics.cardGroupFramePad).AlignItems(ui.Center).Gap(s.metrics.cardActsGap).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.cardGroupFrameRadius).Role(ui.RoleGroup).Label(label).Children(children)
+}
+
+// generated:end cardToolPair

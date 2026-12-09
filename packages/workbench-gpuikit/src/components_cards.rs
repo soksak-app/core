@@ -511,6 +511,12 @@ fn paired(tools: &[HeadTool]) -> Option<usize> {
         .position(|pair| pair[0].status == "group-x" && pair[1].status == "group-y")
 }
 
+/// pair_label is the accessible name of the frame of the group split tools: the names of its two tools in `cardTools`.
+fn pair_label() -> String {
+    let d = declarations();
+    format!("{}, {}", d.card_tool("group-x"), d.card_tool("group-y"))
+}
+
 /// tools_width returns the width in points of the tool row of tools: the buttons `card-acts-gap` apart inside the padding
 /// `card-acts-pad` and the border of the theme width, with the frame of the group split tools; 0 without a tool.
 fn tools_width(look: &Look, tools: &[HeadTool]) -> f64 {
@@ -574,7 +580,9 @@ fn tool_parts(
             while let Some((index, tool)) = tools.next() {
                 match tools.next_if(|_| Some(index) == pair) {
                     Some((_, next)) => row.push(
-                        pair_frame(&look, [tool_button(tool, true), tool_button(next, true)])
+                        // The frame is cardToolPair of the spec, a group named by the names of its two tools.
+                        CardToolPair::new(pair_label(), head_dot_look(look))
+                            .children([tool_button(tool, true), tool_button(next, true)])
                             .into_any_element(),
                     ),
                     None => row.push(tool_button(tool, true).into_any_element()),
@@ -725,24 +733,6 @@ fn tool_row(look: &Look, tools: impl IntoIterator<Item = impl IntoElement>) -> i
         .gap(d.length("card-acts-gap"))
         .p(d.length("card-acts-pad"))
         .rounded(radius_xs(look))
-        .border(look.palette.bw)
-        .border_color(look.palette.edge)
-        .children(tools)
-}
-
-/// pair_frame draws the frame that holds the two group split tools of a card head, the `.chrome__pair` of the page workbench: the
-/// tools `card-acts-gap` apart inside the padding `card-group-frame-pad` and the border of the theme width in edge, with the radius
-/// `card-group-frame-radius` ([headers](../../../docs/spec/groups.md#headers)).
-fn pair_frame(look: &Look, tools: [HeadButton; 2]) -> impl IntoElement {
-    let d = declarations();
-    div()
-        .flex()
-        .flex_none()
-        .flex_row()
-        .items_center()
-        .gap(d.length("card-acts-gap"))
-        .p(d.length("card-group-frame-pad"))
-        .rounded(d.length("card-group-frame-radius"))
         .border(look.palette.bw)
         .border_color(look.palette.edge)
         .children(tools)
@@ -2275,3 +2265,67 @@ pub fn sided(
                 .child(footer),
         )
 }
+
+// generated:begin cardToolPair by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardToolPair is the rounded frame around the two group split buttons inside the tool row of a card or group head: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct CardToolPair {
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl CardToolPair {
+    /// new returns the rounded frame around the two group split buttons inside the tool row of a card or group head.
+    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for CardToolPair {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for CardToolPair {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        crate::components::accessible(
+            div().id(ElementId::Name(self.label.clone())),
+            "group",
+            self.label.clone(),
+        )
+        .flex()
+        .items_center()
+        .flex_none()
+        .gap(d.length("card-acts-gap"))
+        .pt(declarations().length("card-group-frame-pad"))
+        .pr(declarations().length("card-group-frame-pad"))
+        .pb(declarations().length("card-group-frame-pad"))
+        .pl(declarations().length("card-group-frame-pad"))
+        .border_t(p.bw)
+        .border_r(p.bw)
+        .border_b(p.bw)
+        .border_l(p.bw)
+        .border_color(p.edge)
+        .rounded(d.length("card-group-frame-radius"))
+        .children(self.children)
+    }
+}
+
+// generated:end cardToolPair

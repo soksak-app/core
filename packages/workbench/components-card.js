@@ -313,3 +313,13 @@ export function cardButtonElement(doc, { name, label, title = null, accessible =
   return el;
 }
 // generated:end cardButton
+
+// generated:begin cardToolPair by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the rounded frame around the two group split buttons inside the tool row of a card or group head and returns root. */
+export function cardToolPairElement(root, { label } = {}) {
+  root.className = "chrome__pair";
+  root.setAttribute("role", "group");
+  root.setAttribute("aria-label", label);
+  return root;
+}
+// generated:end cardToolPair

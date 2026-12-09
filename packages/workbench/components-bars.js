@@ -143,10 +143,4 @@ export function setCardToolIcon(button, markup) {
   button.innerHTML = markup;
 }
 
-/** Creates the frame that holds the pair of group split buttons of a tool row in the document doc. */
-export function cardFramePairElement(doc) {
-  const frame = doc.createElement("span");
-  frame.className = "chrome__pair";
-  return frame;
-}
 

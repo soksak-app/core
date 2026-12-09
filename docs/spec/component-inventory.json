@@ -2504,7 +2504,7 @@
       "name": "cardToolPair",
       "family": "card",
       "summary": "the rounded frame around the two group split buttons inside the tool row",
-      "spec": null,
+      "spec": "cardToolPair",
       "design": [],
       "page": [
         {
@@ -2512,24 +2512,20 @@
           "symbol": ".chrome__pair"
         },
         {
-          "file": "packages/workbench/components-bars.js",
-          "symbol": "cardFramePairElement"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardToolPairElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "pairRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawPair"
+          "symbol": "cardToolPair"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "pair_frame"
+          "symbol": "CardToolPair"
         }
       ]
     },

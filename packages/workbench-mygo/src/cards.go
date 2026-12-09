@@ -881,7 +881,10 @@ func (s *Shell) drawToolRow(c *ui.Context, id string, tools []headTool) {
 	for k := 0; k < len(tools); k++ {
 		if tools[k].Do == "gx" && k+1 < len(tools) && tools[k+1].Do == "gy" {
 			pair := tools[k : k+2]
-			s.drawPair(c, func() {
+			// One frame, cardToolPair of the spec, encloses the two group split buttons (docs/spec/groups.md#headers); the element tree
+			// names it by the names of its two buttons.
+			names := s.options.Declared.CardTools
+			s.cardToolPair(c, names["group-x"]+", "+names["group-y"], func() {
 				for _, tool := range pair {
 					draw(tool)
 				}
@@ -893,20 +896,12 @@ func (s *Shell) drawToolRow(c *ui.Context, id string, tools []headTool) {
 	}
 }
 
-// drawPair draws the rounded frame that encloses the two group split buttons, with the padding card-group-frame-pad between the frame
-// and the buttons (docs/spec/groups.md#headers).
-// The frame is a group of the element tree named by the names of its two buttons.
-func (s *Shell) drawPair(c *ui.Context, buttons func()) {
-	names := s.options.Declared.CardTools
-	s.pairRow(c, names["group-x"]+", "+names["group-y"], buttons)
-}
-
 // pairWidth is what the frame of the group split buttons adds to the width of the tool row tools: its border and its padding on each
 // side, or nothing for a row without the pair.
 func (s *Shell) pairWidth(tools []headTool) float32 {
 	for k := 0; k+1 < len(tools); k++ {
 		if tools[k].Do == "gx" && tools[k+1].Do == "gy" {
-			return 2 * (s.metrics.groupFramePad + s.palette.BorderWidth)
+			return 2 * (s.metrics.cardGroupFramePad + s.palette.BorderWidth)
 		}
 	}
 	return 0

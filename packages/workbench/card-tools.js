@@ -1,6 +1,7 @@
 // Manages the display and the command bindings of the card header tools.
 import { bind } from "./commands.js";
-import { cardFramePairElement, cardToolbarElement, cardToolElement, setCardToolIcon } from "./components-bars.js";
+import { cardToolbarElement, cardToolElement, setCardToolIcon } from "./components-bars.js";
+import { cardToolPairElement } from "./components-card.js";
 import { iconMarkup } from "./icons.js";
 import declaration from "./workbench.json" with { type: "json" };
 
@@ -52,7 +53,8 @@ export function framePair(toolbar) {
   const gx = toolbar.querySelector(":scope > .chrome__act[data-do=gx]");
   const gy = toolbar.querySelector(":scope > .chrome__act[data-do=gy]");
   if (!gx || !gy) return;
-  const frame = cardFramePairElement(toolbar.ownerDocument);
+  // The frame is cardToolPair of the spec, a group named by the names of its two buttons, as in every host.
+  const frame = cardToolPairElement(toolbar.ownerDocument.createElement("span"), { label: `${names["group-x"]}, ${names["group-y"]}` });
   gx.before(frame);
   frame.append(gx, gy);
 }

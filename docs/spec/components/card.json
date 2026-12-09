@@ -161,6 +161,56 @@
           "class": "ui-button"
         }
       }
+    },
+    {
+      "name": "cardToolPair",
+      "family": "card",
+      "summary": "the rounded frame around the two group split buttons inside the tool row of a card or group head",
+      "element": null,
+      "role": "group",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "align": "center",
+        "gap": "card-acts-gap",
+        "padding": [
+          "card-group-frame-pad",
+          "card-group-frame-pad",
+          "card-group-frame-pad",
+          "card-group-frame-pad"
+        ],
+        "radius": "card-group-frame-radius",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "chrome__pair"
+        }
+      }
     }
   ]
 }

@@ -163,9 +163,9 @@ type metrics struct {
 	// previewHeadAtBase is the head text size of the preview cards at the base text size, the card tab size of the declaration (card-tab-at-base).
 	previewHeadAtBase float32
 	// The card head (.chrome of packages/workbench/app.css).
-	cardTabAtBase                                                                                                                                                                                                                                                                                                                            float32
-	cardTabFont                                                                                                                                                                                                                                                                                                                              string
-	cardHeadGap, cardHeadPad, cardTabsGap, cardButton, cardIcon, cardActsGap, cardActsPad, cardActHalfOpacity, tabGap, tabPadY, tabPadX, tabXPad, tabXOpacity, groupFramePad, groupFrameRadius, disabledOpacity, buttonDisabledOpacity, radiusMiddleRatio, textSmallAtBase, textBase, chipSelMix, renameSelectionMix, insetMix, tabXHoverMix float32
+	cardTabAtBase                                                                                                                                                                                                                                                                                                                                    float32
+	cardTabFont                                                                                                                                                                                                                                                                                                                                      string
+	cardHeadGap, cardHeadPad, cardTabsGap, cardButton, cardIcon, cardActsGap, cardActsPad, cardActHalfOpacity, tabGap, tabPadY, tabPadX, tabXPad, tabXOpacity, cardGroupFramePad, cardGroupFrameRadius, disabledOpacity, buttonDisabledOpacity, radiusMiddleRatio, textSmallAtBase, textBase, chipSelMix, renameSelectionMix, insetMix, tabXHoverMix float32
 	// The toasts of the notice path (#toasts, .toast and .toast__more of packages/workbench/app.css): the top right position, the card width,
 	// the paddings, the gap, the height of the line form, the stack offset of the deck form, the bar and the counter padding.
 	toastBottom, toastLineBottom, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX float32
@@ -418,8 +418,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("tab-pad-x", &m.tabPadX)
 	read("tab-x-pad", &m.tabXPad)
 	read("tab-x-opacity", &m.tabXOpacity)
-	read("card-group-frame-pad", &m.groupFramePad)
-	read("card-group-frame-radius", &m.groupFrameRadius)
+	read("card-group-frame-pad", &m.cardGroupFramePad)
+	read("card-group-frame-radius", &m.cardGroupFrameRadius)
 	read("toast-bottom", &m.toastBottom)
 	read("toast-line-bottom", &m.toastLineBottom)
 	read("toast-right", &m.toastRight)
