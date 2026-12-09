@@ -112,17 +112,37 @@ export function sectionDrawn(surfaceId) {
  * questions about modified surfaces read them (docs/spec/plugins.md#tab-reports).
  */
 export function heldSections() {
-  return [];
+  sweep();
+  const held = new Map();
+  for (const record of drawn.values()) {
+    if (record.set === null || held.get(record.sidebar)?.hidden === false) continue;
+    held.set(record.sidebar, { id: record.sidebar, hidden: record.context.hidden === true, layout: record.layout,
+      sections: record.entries.map(({ surface, section }) => ({ surface: surface.surfaceId, plugin: section.plugin, section: section.id, name: section.name })) });
+  }
+  return [...held.values()];
 }
 
 /** The element of a drawn, shown sidebar that a question about the section surface stands at: its tab in a tabs set, else the section. */
 export function sectionAnchor(surfaceId) {
+  for (const record of drawn.values()) {
+    if (record.context.hidden === true || !record.container.isConnected) continue;
+    const entry = record.entries.find((candidate) => candidate.surface.surfaceId === surfaceId);
+    if (entry) return entry.tab ?? entry.element;
+  }
   return null;
 }
 
 /** Resolves when a shown sidebar draws the section surface: at once when one draws it, else at the draw that shows it. */
 export function whenSectionShown(surfaceId) {
-  return Promise.resolve();
+  return new Promise((resolve) => {
+    const check = () => {
+      if (sectionAnchor(surfaceId) === null) return;
+      listeners.delete(check);
+      resolve();
+    };
+    listeners.add(check);
+    check();
+  });
 }
 
 /** Mounts the hidden sections among ids, which a drawn placement holds (docs/spec/plugins.md#memory-saver). The other ids are tabs. */
