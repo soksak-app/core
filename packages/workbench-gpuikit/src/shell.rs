@@ -430,6 +430,10 @@ pub struct Model {
     /// settled is the tab whose question of a removal the last pick answered with Close without saving, which the removal takes before
     /// its next question ([modified tabs](crate::modified_tabs)).
     pub(crate) settled: Option<String>,
+    /// settle_toggle is the window sidebar side whose switch the question of a section asks the shell to turn on, and settle_toggled
+    /// the section surface whose question turned a switch on already, so it waits for the frame that draws the sidebar.
+    pub settle_toggle: Option<String>,
+    pub settle_toggled: Option<String>,
     /// responder is the first responder of the window that the last event `window-responder` gave, `{owner, surface, document}`,
     /// or None before the first one ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
     pub responder: Option<Value>,
@@ -638,6 +642,8 @@ impl Model {
             closed_tabs: HashSet::new(),
             modified: HashSet::new(),
             settled: None,
+            settle_toggle: None,
+            settle_toggled: None,
             responder: None,
             view_focus: HashMap::new(),
             tab_errors: HashMap::new(),
@@ -6730,7 +6736,7 @@ impl Shell {
         cx: &mut Context<Self>,
     ) {
         self.end_settling(false, cx);
-        match self.model.unsettled(&scope) {
+        match self.model.unsettled(&scope, self.plane) {
             Ok(queue) => {
                 self.settling = Some(Settling {
                     queue: queue.into(),
@@ -6757,7 +6763,7 @@ impl Shell {
             };
             match settling.queue.pop_front() {
                 None => break None,
-                Some(at) if self.model.still_unsettled(&at) => break Some(at),
+                Some(at) if self.model.still_unsettled(&at, self.plane) => break Some(at),
                 Some(_) => {}
             }
         };

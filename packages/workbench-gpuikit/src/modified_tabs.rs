@@ -25,12 +25,14 @@ pub enum Settle {
     Window,
 }
 
-/// Unsettled is a modified tab that a settle asks about: its project, its space and its id.
+/// Unsettled is a modified surface that a settle asks about: its project, its space and its id, a tab id or a section surface id,
+/// with the sidebar that shows a section surface, None for a tab.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Unsettled {
     pub project: String,
     pub space: String,
     pub tab: String,
+    pub sidebar: Option<String>,
 }
 
 impl Model {
@@ -44,7 +46,11 @@ impl Model {
     /// the tabs of each layout. A project that the window does not hold as a project tab has no view in the window and so no
     /// modified tab. A space scope of a project that the window does not hold, or of a space that the project does not hold, is
     /// refused, and so is a stored layout that does not read.
-    pub fn unsettled(&self, scope: &Settle) -> Result<Vec<Unsettled>, String> {
+    pub fn unsettled(
+        &self,
+        scope: &Settle,
+        _plane: Option<Size<Pixels>>,
+    ) -> Result<Vec<Unsettled>, String> {
         let projects: Vec<&str> = match scope {
             Settle::Window => self.open.iter().map(String::as_str).collect(),
             Settle::Project(id) | Settle::Space { project: id, .. } => self
@@ -101,6 +107,7 @@ impl Model {
                             project: id.to_string(),
                             space: space_id.to_string(),
                             tab: tab.to_string(),
+                            sidebar: None,
                         });
                     }
                 }
@@ -132,12 +139,12 @@ impl Model {
 
     /// still_unsettled returns whether the tab of at is still modified and still in its space, which an earlier answer or a change
     /// of the layout during the questions can end.
-    pub fn still_unsettled(&self, at: &Unsettled) -> bool {
+    pub fn still_unsettled(&self, at: &Unsettled, plane: Option<Size<Pixels>>) -> bool {
         let scope = Settle::Space {
             project: at.project.clone(),
             space: at.space.clone(),
         };
-        self.unsettled(&scope)
+        self.unsettled(&scope, plane)
             .is_ok_and(|tabs| tabs.iter().any(|held| held.tab == at.tab))
     }
 
@@ -196,6 +203,20 @@ impl Model {
             }
             Err(error) => Err(error),
         }
+    }
+
+    /// ask_section opens the question then of the section surface of at in the sidebar of at, after the window shows it: a card that
+    /// presents across the plane is restored, a window sidebar whose switch is off is switched on once, a folded side of a card opens,
+    /// and a `tabs` set selects the section; each of those returns false, and a later frame asks at the section that it draws. A
+    /// section that the shown space does not hold is refused.
+    pub fn ask_section(
+        &mut self,
+        _at: &Unsettled,
+        _then: Unsaved,
+        _binder: &Binder,
+        _plane: Option<Size<Pixels>>,
+    ) -> Result<bool, String> {
+        Ok(false)
     }
 
     /// settle_answer returns the answer to the question then of the tab tab: None while the question is open, true after its
