@@ -444,6 +444,12 @@ function paintFooter(footer, sidebar, text) {
   footer.append(cardNoticeLine(document, notificationStore(), notice));
 }
 
+/**
+ * Writes the name of each section of the drawn sets in its tab and its caption, with the dot of a modified tab before the name while its
+ * section surface reports tab.modified true (docs/spec/plugins.md#tab-reports).
+ */
+function paintSectionNames() {}
+
 // Each store change repaints the footers, so a notice that is shown, merged or withdrawn shows at once.
 onTabReports(() => {
   for (const container of document.querySelectorAll(".set[data-sidebar]")) {

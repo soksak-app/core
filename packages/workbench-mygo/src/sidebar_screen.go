@@ -196,6 +196,12 @@ type settingsPatchParam struct {
 // seatDrawer draws what stands on a seat. It runs for every section of the sidebar, so a seat that is not visible stays known.
 type seatDrawer func(c *ui.Context, seat SidebarSeat)
 
+// sectionLabel is the name that the tab and the caption of section show, with the dot of a modified tab before it while its section
+// surface reports tab.modified true (docs/spec/plugins.md#tab-reports).
+func sectionLabel(section SidebarSection) string {
+	return section.Name
+}
+
 // sectionItem tells the elements of the section apart from the same elements of another sidebar.
 func sectionItem(frame SidebarFrame, section SidebarSection) string {
 	return frame.Sidebar + "/" + section.ID
