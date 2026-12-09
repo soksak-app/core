@@ -1641,3 +1641,23 @@ test("a row draws a branch line before its items, on every host", () => {
   assert.throws(() => readSpec({ components: [bareRow({ branch: { ...branch, x: "nowhere-x" } })] }, DECLARATION), /the look branch x nowhere-x is no chrome metric/);
   assert.throws(() => readSpec({ components: [bareRow({ branch: { ...branch, color: "nocolor" } })] }, DECLARATION), /nocolor/);
 });
+
+// A flag modifier of a row may fade it, strike its text through in a color and shorten its end padding, as a chip of a missing plugin
+// is faded and struck through and a removable chip ends closer to its remove button (.set-chip--missing, .set-chip--rm; F1987-25.24).
+test("a row modifier fades, strikes through and shortens the end padding, on every host", () => {
+  const chip = { ...bareRow({ border: { color: "rule", sides: ["top", "right", "bottom", "left"] }, padding: ["u-0", "u-4"] }),
+    params: [{ name: "children", kind: "children" }, { name: "missing", kind: "flag" }, { name: "removable", kind: "flag" }],
+    modifiers: [{ modifier: "missing", look: { dashed: true, opacity: "set-miss-opacity", strike: { alpha: "set-miss-line-mix", of: "fg" } } },
+      { modifier: "removable", look: { padEnd: "set-chip-rm-pad" } }] };
+  const [row] = readSpec({ components: [chip] }, DECLARATION);
+  const rules = writerOf("page", 1)(row);
+  assert.match(rules, /\{border-style:dashed;opacity:var\(--set-miss-opacity\);text-decoration:line-through;text-decoration-color:[^;}]*var\(--fg\)[^;}]*\}/);
+  assert.match(rules, /\{padding-right:var\(--set-chip-rm-pad\)\}/);
+  const go = writerOf("mygo")(row);
+  assert.match(go, /if missing \{\n\t\trow\.BorderStyle\(ui\.BorderDashed\)\.Opacity\(float32\(s\.options\.Declared\.ChromeNumber\("set-miss-opacity", ""\)\)\)\.Strikethrough\(\)\.DecorationColor\([^\n]*\)\n\t\}/);
+  assert.match(go, /if removable \{\n\t\trow\.PaddingEnd\(s\.metrics\.setChipRmPad\)\n\t\}/);
+  const rust = rustTokens(writerOf("gpuikit")(row));
+  assert.match(rust, /\.when\(self\.missing,\|row\|\{?row\.border_dashed\(\)\.opacity\(d\.number\("set-miss-opacity"\)\)\.line_through\(\)\.text_decoration_color\([^)]*\)+\}?\)/);
+  assert.match(rust, /\.when\(self\.removable,\|row\|row\.pr\(d\.length\("set-chip-rm-pad"\)\)\)/);
+  assert.throws(() => readSpec({ components: [{ ...chip, modifiers: [{ modifier: "missing", look: { opacity: "nowhere" } }] }] }, DECLARATION), /opacity nowhere/);
+});
