@@ -856,6 +856,7 @@ func (s *Shell) placeSurfaces() {
 		return
 	}
 	// The preparation of these lines takes the opened layout over, and the host cancels it when the preparation fails.
+	handed := s.surfaces.opened
 	s.surfaces.opened = 0
 	s.surfaces.placed, s.surfaces.titlebar = lines, s.surfaces.row
 	s.surfaces.running = true
@@ -881,6 +882,54 @@ func (s *Shell) placeSurfaces() {
 	}
 	settled := request["settled"]
 	requested := slices.Clone(s.surfaces.order)
+	prepare := func() { s.prepareSurfaces(request, settled, requested, record) }
+	// A placement with a view waits for the answer of the latest setTheme. After a refused theme it sends that theme again, and a
+	// refusal of the theme that it waits for refuses it with the name of the call; a placement without a view goes on
+	// (docs/spec/native-surfaces.md#view-surfaces).
+	if !s.placesView() || (s.theme.pending == 0 && s.theme.refused == nil) {
+		prepare()
+		return
+	}
+	if s.theme.pending == 0 {
+		s.sendTheme(s.theme.values)
+	}
+	s.calls.AfterOrder(surfaceOrder, func() {
+		if s.theme.refused == nil {
+			prepare()
+			return
+		}
+		if handed != 0 {
+			s.calls.CallInOrder(surfaceOrder, "cancelSurfaces", map[string]any{"ticket": handed}, func(_ any, err error) {
+				if err != nil {
+					s.fail(fmt.Errorf("cancelling the layout of the frame: %w", err))
+				}
+			})
+		}
+		s.placed(fmt.Errorf("setTheme: %w", s.theme.refused))
+		s.placeOpened()
+	})
+}
+
+// placesView tells whether the surfaces of the placement hold a view.
+func (s *Shell) placesView() bool {
+	for _, id := range s.surfaces.order {
+		held := s.surfaces.held[id]
+		if held == nil {
+			continue
+		}
+		var composition struct {
+			Kind string `json:"kind"`
+		}
+		if json.Unmarshal(held.composition, &composition) == nil && composition.Kind == "view" {
+			return true
+		}
+	}
+	return false
+}
+
+// prepareSurfaces sends the preparation of a placement, request, and then its presentation with settled; requested are the surfaces of
+// the request and record the record of the placement.
+func (s *Shell) prepareSurfaces(request map[string]any, settled any, requested []string, record *VerifyRecord) {
 	s.calls.CallInOrder(surfaceOrder, "syncSurfaces", request, func(value any, err error) {
 		if err != nil {
 			s.placed(err)

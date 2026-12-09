@@ -689,7 +689,10 @@ type Shell struct {
 	debugFixtureEntries []DebugEntry
 	debugFixtureActive  bool
 	menuLanguage        string
-	plugins             []LoadedPlugin
+	// theme is the theme of the views that the shell sent last, the setTheme calls that the host has not answered and the refusal
+	// of the latest answered one (docs/spec/native-surfaces.md#view-surfaces).
+	theme   viewTheme
+	plugins []LoadedPlugin
 	// refused holds the ids of the installed plugins whose manifest the window refused.
 	refused map[string]bool
 	// requirers holds the category that each enabled plugin requires and no loaded plugin serves, by plugin id; such a plugin is not loaded
