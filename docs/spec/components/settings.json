@@ -2019,7 +2019,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-browse-column"
+          "class": "set-browse-column",
+          "tag": "div"
         }
       }
     }

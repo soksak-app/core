@@ -633,7 +633,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "card__line-hold"
+          "class": "card__line-hold",
+          "tag": "div"
         }
       }
     }
