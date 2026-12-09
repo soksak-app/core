@@ -5,6 +5,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use gpui_kit::{Pixels, px};
 use serde_json::{Map, Value, json};
 
 use crate::{
@@ -12,7 +13,7 @@ use crate::{
     layout::{spaces::space_tabs, state::read_state},
     plugins::{LoadedPlugin, TabOverlay},
     shell::{Model, Project},
-    sidebar_sections::DrawnSidebar,
+    sidebar_sections::{DrawnSection, DrawnSidebar},
     surfaces::{Placement, Shape},
 };
 
@@ -398,19 +399,22 @@ pub fn mounts_pending(model: &Model, held: &Held) -> bool {
 
 /// build returns the placement of the lines of placement in the window that model shows, with what held states that the host holds,
 /// or None when the request would repeat the last request with the same start values, which is not sent. Each slot is the surface of
-/// a tab of the shown space or of the tab overlay that such a tab shows in its seat: a view tab whose origin is refused stays out of
+/// a tab of the shown space, of the tab overlay that such a tab shows in its seat, or of a section of sidebars, the drawn sidebars of
+/// the shown space, whose section surface takes the start values of a section view
+/// ([section seats](../../../docs/spec/native-surfaces.md#section-seats)); each other section surface of sidebars follows as
+/// invisible with a seat of no area, so every section surface has a seat in each placement. A view tab whose origin is refused stays out of
 /// the request, with its refusal when held holds no refusal of the same text for it, and so does its overlay; each other surface
 /// that the host holds and that `kept` keeps stays in the request as invisible, so the host keeps its view, and each hidden tab that
 /// the window mounts (hidden_mounts) and that the request does not hold yet follows as invisible with a seat of no area.
 /// The service of each loaded plugin with `service` follows them with a seat of no area that is never visible, and a service that
 /// the host holds with other start values, such as the start values of another project, is a reload of the placement. A
-/// slot of no tab of the shown space, a plugin without a view composition and a `viewProcess` that is not `plugin` or `view` fail
+/// slot of no surface of the shown space, a plugin without a view composition and a `viewProcess` that is not `plugin` or `view` fail
 /// the placement.
 pub fn build(
     model: &Model,
     placement: &Placement,
     held: &Held,
-    _sidebars: &[DrawnSidebar],
+    sidebars: &[DrawnSidebar],
 ) -> Result<Option<Built>, String> {
     let mut table: Vec<Value> = Vec::new();
     let mut surfaces = Vec::new();
@@ -426,10 +430,43 @@ pub fn build(
         let project = model
             .opened()
             .ok_or_else(|| format!("surface {id} is drawn while the window shows no project"))?;
+        if let Some(section) = SectionSeat::of(model, sidebars, &id)? {
+            let applied = slot.applied();
+            let mut entry = section.entry(
+                [
+                    applied.origin.x,
+                    applied.origin.y,
+                    applied.size.width,
+                    applied.size.height,
+                ],
+                slot.visible(),
+            );
+            let bounds = slot.bounds;
+            next.frames.insert(
+                id.clone(),
+                json!({
+                    "x": f64::from(f32::from(bounds.origin.x)),
+                    "y": f64::from(f32::from(bounds.origin.y)),
+                    "w": f64::from(f32::from(bounds.size.width)),
+                    "h": f64::from(f32::from(bounds.size.height)),
+                }),
+            );
+            let start = section.start(project, &process)?;
+            sent |= seat(
+                &mut table,
+                &mut next,
+                &mut declares,
+                &mut surfaces,
+                held,
+                (&mut entry, start),
+                &section,
+            );
+            continue;
+        }
         let tab_id = overlay_of(&id).map_or(id.as_str(), |(tab, _)| tab);
         let (card, tab) = shown_tab(project, tab_id)?.ok_or_else(|| {
             format!(
-                "surface {id} is no tab of the shown space of {}",
+                "surface {id} is no surface of the shown space of {}",
                 project.id
             )
         })?;
@@ -516,6 +553,29 @@ pub fn build(
         }
         next.declared.insert(id.to_string());
         surfaces.push(entry);
+    }
+    // Each section surface of a drawn sidebar that the frame does not show keeps a hidden seat of no area, so the host keeps its view
+    // hidden and a show places it again without a new view ([sections](../../../docs/spec/plugins.md#sections)).
+    if let Some(project) = model.opened() {
+        for sidebar in sidebars {
+            for drawn in &sidebar.sections {
+                if next.declared.contains(&drawn.surface_id) {
+                    continue;
+                }
+                let section = SectionSeat::new(model, sidebar, drawn)?;
+                let mut entry = section.entry([px(0.); 4], false);
+                let start = section.start(project, &process)?;
+                sent |= seat(
+                    &mut table,
+                    &mut next,
+                    &mut declares,
+                    &mut surfaces,
+                    held,
+                    (&mut entry, start),
+                    &section,
+                );
+            }
+        }
     }
     for (project, tab) in hidden_mounts(model) {
         // default: hidden_mounts takes only a tab with a text id.
@@ -656,4 +716,118 @@ fn wire_start(table: &mut Vec<Value>, start: &Value) -> Value {
     };
     wire["declarations"] = json!(index);
     wire
+}
+
+/// SectionSeat is a section surface of a drawn sidebar with the loaded plugin that declares its section.
+struct SectionSeat<'a> {
+    id: &'a str,
+    plugin: &'a LoadedPlugin,
+    sidebar: &'a DrawnSidebar,
+    section: &'a DrawnSection,
+}
+
+impl<'a> SectionSeat<'a> {
+    /// new returns the seat of the section section of sidebar, whose plugin the window loads.
+    fn new(
+        model: &'a Model,
+        sidebar: &'a DrawnSidebar,
+        section: &'a DrawnSection,
+    ) -> Result<Self, String> {
+        let plugin = model
+            .plugins
+            .iter()
+            .find(|plugin| plugin.id == section.plugin)
+            .ok_or_else(|| {
+                format!(
+                    "surface {}: plugin {} is not loaded",
+                    section.surface_id, section.plugin
+                )
+            })?;
+        Ok(Self {
+            id: &section.surface_id,
+            plugin,
+            sidebar,
+            section,
+        })
+    }
+
+    /// of returns the seat of the section surface id of sidebars, or None when no drawn sidebar holds a section of that surface.
+    fn of(
+        model: &'a Model,
+        sidebars: &'a [DrawnSidebar],
+        id: &str,
+    ) -> Result<Option<Self>, String> {
+        for sidebar in sidebars {
+            if let Some(section) = sidebar.sections.iter().find(|drawn| drawn.surface_id == id) {
+                return Self::new(model, sidebar, section).map(Some);
+            }
+        }
+        Ok(None)
+    }
+
+    /// entry returns the entry of the seat at the frame [x, y, w, h] in window points, visible or not. A section view is not dimmed,
+    /// as the body of a section is not the body of a card.
+    fn entry(&self, [x, y, w, h]: [Pixels; 4], visible: bool) -> Value {
+        let number = |value: Pixels| f64::from(f32::from(value));
+        json!({
+            "id": self.id,
+            "x": number(x), "y": number(y), "w": number(w), "h": number(h),
+            "visible": visible,
+            "dim": false,
+            "plugin": self.plugin.id,
+            "composition": self.section.section.composition,
+            "programs": self.plugin.programs,
+        })
+    }
+
+    /// start returns the start values of the section view in project: no params, the origin `{directory: null}`, and the section
+    /// `{id, sidebar, card}`, whose card is null for a window sidebar ([sections](../../../docs/spec/plugins.md#sections)).
+    fn start(&self, project: &Project, process: &str) -> Result<Value, String> {
+        let card = if self.sidebar.window {
+            Value::Null
+        } else {
+            json!(self.sidebar.card)
+        };
+        Ok(json!({
+            "params": null,
+            "origin": {"directory": null},
+            "project": {"id": project.id, "root": project.root},
+            "declarations": declarations_of(self.plugin)?,
+            "diagnostics": null,
+            "section": {"id": self.section.section.id, "sidebar": self.sidebar.sidebar, "card": card},
+            "dialog": null,
+            "process": process,
+        }))
+    }
+}
+
+/// seat adds the entry of the section seat section with its start values to the request, sending the start values when held holds
+/// other ones and the declaration of its composition when held holds none, and returns whether it sent start values.
+fn seat(
+    table: &mut Vec<Value>,
+    next: &mut Held,
+    declares: &mut Vec<Value>,
+    surfaces: &mut Vec<Value>,
+    held: &Held,
+    (entry, start): (&mut Value, Value),
+    section: &SectionSeat,
+) -> bool {
+    let id = section.id.to_string();
+    next.surfaces.push(entry.clone());
+    let mut sent = false;
+    if held.resend || held.starts.get(&id) != Some(&start) {
+        entry["start"] = wire_start(table, &start);
+        sent = true;
+    }
+    next.starts.insert(id.clone(), start);
+    if !held.declared.contains(&id) {
+        declares.push(json!({
+            "surface": id,
+            "plugin": section.plugin.id,
+            "composition": section.section.section.composition,
+        }));
+    }
+    next.declared.insert(id);
+    surfaces.push(entry.clone());
+    sent
 }

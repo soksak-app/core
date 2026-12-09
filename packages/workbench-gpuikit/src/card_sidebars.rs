@@ -45,7 +45,7 @@ impl Model {
     }
 
     /// sidebar_sets returns the sets of the applied settings by id.
-    fn sidebar_sets(&self) -> Sets {
+    pub(crate) fn sidebar_sets(&self) -> Sets {
         self.applied("sets")
             .0
             .as_array()
@@ -78,7 +78,7 @@ impl Model {
 
     /// card_sides_at returns the presentation of the sides that the content card id of tree shows in a card of the size size, width
     /// by height in points, as [Model::card_sides] reports it.
-    fn card_sides_at(
+    pub(crate) fn card_sides_at(
         &self,
         tree: &GroupTree,
         id: &str,

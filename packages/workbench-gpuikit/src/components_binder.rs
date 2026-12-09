@@ -138,6 +138,7 @@ pub struct Bound {
     child: Option<AnyElement>,
     parts: Vec<Bound>,
     report: Option<(SharedString, serde_json::Value)>,
+    measure: Option<SharedString>,
     facts: Facts,
     style: StyleRefinement,
 }
@@ -162,6 +163,7 @@ impl Bound {
             child: Some(child.into_any_element()),
             parts: Vec::new(),
             report: None,
+            measure: None,
             facts: Facts::default(),
             style,
         }
@@ -180,6 +182,7 @@ impl Bound {
             child: None,
             parts: Vec::new(),
             report: None,
+            measure: None,
             facts: Facts::default(),
             style: StyleRefinement::default(),
         }
@@ -263,6 +266,13 @@ impl Bound {
         self
     }
 
+    /// measure reports for the object key the rectangle that the element draws in, `{x, y, w, h}` in points of the window, which the
+    /// binder keeps with the tree of the frame ([Binder::reported]); an element out of the layout reports none.
+    pub fn measure(mut self, key: impl Into<SharedString>) -> Self {
+        self.measure = Some(key.into());
+        self
+    }
+
     /// drawn sets the font and the corner radii of the facts to those that GPUI draws the element with in window: the font of its
     /// style over the font that it inherits, as the element itself computes it, and the corner radii of its style in points.
     fn drawn(&mut self, window: &Window) {
@@ -303,6 +313,15 @@ impl Bound {
             self.facts.clone(),
         );
         if let Some((key, value)) = self.report.take() {
+            self.binder.report(self.name.clone(), key, value);
+        }
+        if let (Some(key), Some(bounds)) = (self.measure.take(), bounds) {
+            let value = serde_json::json!({
+                "x": f32::from(bounds.origin.x),
+                "y": f32::from(bounds.origin.y),
+                "w": f32::from(bounds.size.width),
+                "h": f32::from(bounds.size.height),
+            });
             self.binder.report(self.name.clone(), key, value);
         }
         for part in &mut self.parts {

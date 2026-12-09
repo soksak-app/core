@@ -3558,7 +3558,13 @@ impl Shell {
             }
         };
         self.services_failed = false;
-        let built = match placement::build(&self.model, &lines, &self.held, &[]) {
+        // The placement holds a seat for each section surface of the sidebars that the plane draws
+        // ([section seats](../../../docs/spec/native-surfaces.md#section-seats)).
+        let built = self
+            .model
+            .drawn_sidebars(self.plane)
+            .and_then(|sidebars| placement::build(&self.model, &lines, &self.held, &sidebars));
+        let built = match built {
             Ok(built) => built,
             Err(error) => {
                 self.services_failed = unframed;
@@ -6461,6 +6467,7 @@ impl Shell {
                 Ok(Value::Null)
             }
             Checked::Sidebar => self.model.sidebar_command(command, params, self.plane),
+            Checked::Section => self.model.section_command(command, params, self.plane),
             Checked::Rename => self.model.rename_command(command, params, self.plane),
             Checked::AccountField => self.model.account_field(command, params),
             Checked::Notice => self
@@ -7461,6 +7468,7 @@ fn read_status(
     match name {
         "core.grid" => Some(cards::grid(model, binder, plane)),
         "core.rail" => Some(cards::rail(model, binder, plane)),
+        "core.sidebars" => Some(model.sidebars_status(binder, plane)),
         "core.diagnostics" => Some(Ok(json!(model.debug_on()))),
         "core.surfaces" => Some(Ok(view_exposure::surfaces_status(model, held))),
         "core.picker" => Some(model.picker_status()),

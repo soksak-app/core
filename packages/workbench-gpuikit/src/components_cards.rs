@@ -1741,7 +1741,7 @@ pub struct GripDrag {
 
 /// SideColumn is one side of a content card as it draws: the card and the side, whether it is folded and whether for lack of space,
 /// its extent in the card, the text of its status line, the press that folds or opens it, the handler that sizes it and the minimum
-/// and maximum size of a side.
+/// and maximum size of a side, and the set of the sections that it shows.
 #[derive(IntoElement)]
 pub struct SideColumn {
     binder: Rc<Binder>,
@@ -1755,6 +1755,7 @@ pub struct SideColumn {
     toggle: Press,
     size: Amount,
     limits: (f64, f64),
+    set: Option<AnyElement>,
 }
 
 impl SideColumn {
@@ -1783,7 +1784,15 @@ impl SideColumn {
             toggle,
             size,
             limits,
+            set: None,
         }
+    }
+
+    /// set gives the set of the sections that the side shows, which an open side draws in its set area and a folded side keeps
+    /// without a place ([sections](../../../docs/spec/plugins.md#sections)).
+    pub fn set(mut self, set: Option<AnyElement>) -> Self {
+        self.set = set;
+        self
     }
 
     /// across returns whether the side lies across the card, top or bottom, whose extent is a height.
@@ -1904,7 +1913,7 @@ impl SideColumn {
 }
 
 impl RenderOnce for SideColumn {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(mut self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
         let p = self.look.palette;
         let divider = d.length("divider");
@@ -1914,6 +1923,12 @@ impl RenderOnce for SideColumn {
         let number = |pixels: Pixels| f64::from(f32::from(pixels));
         // The set area of an open side stops before the band of the grip, because a section view is a native view above the window
         // and would cover it ([example model](../../../docs/spec/example-model.md#example-model)).
+        let content = self.set.take();
+        let (content, hidden) = if self.folded {
+            (None, content)
+        } else {
+            (content, None)
+        };
         let set = (!self.folded).then(|| {
             div()
                 .flex_grow(1.)
@@ -1925,6 +1940,7 @@ impl RenderOnce for SideColumn {
                     "left" => set.mr(divider),
                     _ => set.ml(divider),
                 })
+                .children(content)
                 .into_any_element()
         });
         let status = (!self.folded).then(|| self.status_line().into_any_element());
@@ -1966,6 +1982,7 @@ impl RenderOnce for SideColumn {
             })
             .children(set)
             .children(status)
+            .children(hidden)
             .child(grip)
     }
 }

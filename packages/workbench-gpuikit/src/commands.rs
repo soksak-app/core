@@ -14,6 +14,7 @@ use crate::{
     modals::MODAL_COMMANDS,
     notices::NOTICE_COMMANDS,
     rename::RENAME_COMMANDS,
+    sidebar_sections::SECTION_COMMANDS,
     text_size::TEXT_COMMANDS,
 };
 
@@ -195,6 +196,8 @@ pub enum Checked {
     Badge,
     /// A command of [SIDEBAR_COMMANDS].
     Sidebar,
+    /// A command of [SECTION_COMMANDS].
+    Section,
     /// A command of [RENAME_COMMANDS].
     Rename,
     /// A command of [FIELD_COMMANDS].
@@ -204,7 +207,7 @@ pub enum Checked {
 }
 
 /// TABLES are the tables of the modules whose function runs each command of its table, with the runner of their commands.
-const TABLES: [(&[&str], Runner); 12] = [
+const TABLES: [(&[&str], Runner); 13] = [
     (&CARD_COMMANDS, Runner::Checked(Checked::Card)),
     (&LAYOUT_COMMANDS, Runner::Checked(Checked::Layout)),
     (&MOVE_COMMANDS, Runner::Checked(Checked::Move)),
@@ -212,6 +215,7 @@ const TABLES: [(&[&str], Runner); 12] = [
     (&MODAL_COMMANDS, Runner::Checked(Checked::Modal)),
     (&BADGE_COMMANDS, Runner::Checked(Checked::Badge)),
     (&SIDEBAR_COMMANDS, Runner::Checked(Checked::Sidebar)),
+    (&SECTION_COMMANDS, Runner::Checked(Checked::Section)),
     (&RENAME_COMMANDS, Runner::Checked(Checked::Rename)),
     (&FIELD_COMMANDS, Runner::Checked(Checked::AccountField)),
     (&NOTICE_COMMANDS, Runner::Checked(Checked::Notice)),

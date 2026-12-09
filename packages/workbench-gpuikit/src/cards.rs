@@ -3,7 +3,7 @@
 //! the layout model gives them. Each card shows its head with its tabs and its tools ([card tools](../../../docs/spec/example-model.md#card-tools)),
 //! its body and its status line.
 
-use gpui_kit::{Bounds, IntoElement, Pixels, Point, SharedString, Size, px};
+use gpui_kit::{AnyElement, Bounds, IntoElement, Pixels, Point, SharedString, Size, px};
 use serde_json::{Value, json};
 
 use crate::{
@@ -23,8 +23,8 @@ use crate::{
         Axis as PlaneAxis, Boundary, divider, drop_preview, focus_mark, plane_element, rule,
     },
     components_sidebar::{
-        SidebarLook, card_surface, head_badge, head_fold_absent, head_number, head_spacer,
-        head_title, set_header,
+        SetCalls, SidebarLook, card_surface, head_badge, head_fold_absent, head_number,
+        head_spacer, head_title, set_header, sidebar_set,
     },
     components_spaces::{SpaceRow, space_row_height},
     components_tabs::{BarTab, TabClose, TabKind},
@@ -40,6 +40,7 @@ use crate::{
     notices::{Line, Notice},
     program_state::ProgramState,
     shell::{Draw, Model, Project},
+    sidebar_sections::DrawnSidebar,
     tab_overlays::TabOverlayState,
 };
 
@@ -173,6 +174,12 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
             );
         }
         Some(Ok(tree)) => {
+            let sidebars = match draw.model.drawn_sidebars(Some(plane)) {
+                Ok(sidebars) => sidebars,
+                // silent: the status core.sidebars reads the same sidebars and fails with this error, so the sidebars draw no sections
+                // and the error stays observable there.
+                Err(_) => Vec::new(),
+            };
             let grid = tree.grid();
             let fullscreen = draw.model.fullscreen.as_deref();
             let at = |x: f64, y: f64, w: f64, h: f64| Bounds {
@@ -251,8 +258,16 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                     Err(_) => DrawnSides::default(),
                 };
                 parts.push(
-                    card(draw, &id, &data, rect, (seam, whole), (tools, mark), sides)
-                        .into_any_element(),
+                    card(
+                        draw,
+                        &id,
+                        &data,
+                        rect,
+                        (seam, whole),
+                        (tools, mark),
+                        (sides, &sidebars),
+                    )
+                    .into_any_element(),
                 );
             }
             // A fullscreen card hides the window sidebars with the other cards.
@@ -260,7 +275,9 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                 for id in tree.cards().into_iter().filter(|id| is_place(id)) {
                     if let Some(rect) = tree.rect(&id) {
                         let rect = at(rect.x, rect.y, rect.w, rect.h);
-                        parts.push(window_sidebar(draw, &id, rect, seam).into_any_element());
+                        parts.push(
+                            window_sidebar(draw, &id, rect, seam, &sidebars).into_any_element(),
+                        );
                     }
                 }
             }
@@ -346,11 +363,32 @@ fn plane_divider(
 /// word of the set, and the fold control, which runs `core.settings.change {key: side, value: false, scope}` with the scope of the
 /// applied value of the side and stands out of the layout, as while the pointer is not on the sidebar
 /// ([sidebar head and edge](../../../docs/spec/external-sidebars.md#sidebar-head-and-edge)). A head that the settings do not give
-/// shows its error.
-fn window_sidebar(draw: &Draw, side: &str, rect: Bounds<Pixels>, seam: bool) -> impl IntoElement {
+/// shows its error. Below the head the set of the sidebar among sidebars shows its sections ([sections](../../../docs/spec/plugins.md#sections)).
+fn window_sidebar(
+    draw: &Draw,
+    side: &str,
+    rect: Bounds<Pixels>,
+    seam: bool,
+    sidebars: &[DrawnSidebar],
+) -> impl IntoElement {
     let p = draw.palette();
     let look = SidebarLook::declared(&draw.frame);
     let frame = Frame::content(&p, seam, false);
+    let border = f32::from(frame.border);
+    let set = sidebars
+        .iter()
+        .find(|sidebar| sidebar.window && sidebar.sidebar == side)
+        .and_then(|sidebar| {
+            section_set(
+                draw,
+                &look,
+                sidebar,
+                (
+                    f32::from(rect.size.width) - 2. * border,
+                    f32::from(rect.size.height) - 2. * border - look.head_h,
+                ),
+            )
+        });
     let scope = draw.model.applied(side).1;
     let fold = head_fold_absent(
         draw.binder,
@@ -384,9 +422,39 @@ fn window_sidebar(draw: &Draw, side: &str, rect: Bounds<Pixels>, seam: bool) -> 
         f32::from(frame.border),
         f32::from(frame.radius),
         &look,
-        [head],
+        [head].into_iter().chain(set),
     )
     .into_any_element()
+}
+
+/// section_set draws the set of the sections of sidebar in a set area of (width, room) with the native views of its section
+/// surfaces and the presses that select its tabs ([sections](../../../docs/spec/plugins.md#sections)).
+fn section_set(
+    draw: &Draw,
+    look: &SidebarLook,
+    sidebar: &DrawnSidebar,
+    area: (f32, f32),
+) -> Option<AnyElement> {
+    let seat = |surface: &str| {
+        NativeView::new(draw.surfaces.clone(), surface.to_string()).into_any_element()
+    };
+    let select = |section: &str| {
+        draw.press(
+            "core.sidebar.section.select",
+            json!({"sidebar": sidebar.sidebar, "section": section}),
+        )
+    };
+    sidebar_set(
+        draw.binder,
+        look,
+        sidebar,
+        area,
+        draw.palette().rail.into(),
+        SetCalls {
+            seat: &seat,
+            select: &select,
+        },
+    )
 }
 
 /// focus_mark_rect returns the rectangle of the focus mark of the content card at rect whose frame has the border width border: the
@@ -1263,7 +1331,7 @@ fn card(
     rect: Bounds<Pixels>,
     (seam, fullscreen): (bool, bool),
     (tools, mark): (Vec<HeadTool>, Option<Bounds<Pixels>>),
-    sides: DrawnSides,
+    (sides, sidebars): (DrawnSides, &[DrawnSidebar]),
 ) -> impl IntoElement {
     let d = declarations();
     let p = draw.palette();
@@ -1396,10 +1464,37 @@ fn card(
             (SharedString::from(format!("{id}:{}", drawn.side)), tool)
         })
         .collect();
+    // The set area of a side is its column without its border, the band of its grip and its status line; a top or bottom side lies
+    // between the left and the right side ([example model](../../../docs/spec/example-model.md#example-model)).
+    let sidebar_look = SidebarLook::declared(&draw.frame);
+    let (bw, divider, foot) = (
+        f32::from(p.bw),
+        f32::from(d.length("divider")),
+        f32::from(d.length("foot-h")),
+    );
+    let body_h =
+        f32::from(rect.size.height) - 2. * f32::from(border) - f32::from(d.length("head-h"));
+    let across = f32::from(inner)
+        - sides
+            .sides
+            .iter()
+            .filter(|drawn| matches!(drawn.side, "left" | "right"))
+            .map(|drawn| drawn.extent as f32)
+            .sum::<f32>();
     let columns: Vec<SideColumn> = sides
         .sides
         .iter()
         .map(|drawn| {
+            let extent = drawn.extent as f32;
+            let area = match drawn.side {
+                "top" | "bottom" => (across, extent - bw - divider - foot),
+                _ => (extent - bw - divider, body_h - foot),
+            };
+            let key = format!("{id}:{}", drawn.side);
+            let set = sidebars
+                .iter()
+                .find(|sidebar| !sidebar.window && sidebar.sidebar == key)
+                .and_then(|sidebar| section_set(draw, &sidebar_look, sidebar, area));
             SideColumn::new(
                 draw.binder,
                 draw.look,
@@ -1413,6 +1508,7 @@ fn card(
                 ),
                 sides.limits,
             )
+            .set(set)
         })
         .collect();
     // The body of the card draws at the effective factor of the card; the slot of the card keeps its rectangle.
