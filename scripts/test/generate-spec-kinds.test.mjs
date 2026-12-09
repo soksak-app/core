@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { SPEC_DRAWN_FAMILIES, SPEC_KIND_FILES, goSpecArg, repositorySpec, rustSpecArg, specColorTokens, specDrawerFindings, specKindFiles } from "../generate-components.mjs";
+import { SPEC_DRAWN_FAMILIES, SPEC_KIND_FILES, goSpecArg, specKindName, repositorySpec, rustSpecArg, specColorTokens, specDrawerFindings, specKindFiles } from "../generate-components.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const files = specKindFiles(repositorySpec());
@@ -20,9 +20,11 @@ test("the spec kind files are the files that the generator writes", () => {
 
 test("every generated component of mygo and gpuikit has one drawer of its name", () => {
   for (const component of repositorySpec().filter(SPEC_DRAWN_FAMILIES)) {
-    assert.equal(go.split(`kinds[${JSON.stringify(component.name)}] = `).length, 2, `mygo ${component.name}`);
-    assert.equal(rust.split(`kinds.insert(${JSON.stringify(component.name)}.into(), `).length, 2, `gpuikit ${component.name}`);
-    assert.equal(page.split(`  ${JSON.stringify(component.name)}: (doc, n, children, ctx) => `).length, 2, `page ${component.name}`);
+    // A generic component draws its kind (docs/spec/spec-renderer.md#generic-kinds).
+    const kind = JSON.stringify(specKindName(component));
+    assert.equal(go.split(`kinds[${kind}] = `).length, 2, `mygo ${kind}`);
+    assert.equal(rust.split(`kinds.insert(${kind}.into(), `).length, 2, `gpuikit ${kind}`);
+    assert.equal(page.split(`  ${kind}: (doc, n, children, ctx) => `).length, 2, `page ${kind}`);
   }
 });
 

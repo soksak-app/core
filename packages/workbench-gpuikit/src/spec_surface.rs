@@ -546,6 +546,33 @@ impl SpecSurface {
                 None => Vec::new(),
             };
         }
+        if node.kind == "Each" {
+            // Each draws its item once per element of its array, with the element as the row item:
+            // (docs/spec/spec-renderer.md#generic-kinds).
+            let items_at = format!("{at}/props/items");
+            let items = node
+                .props
+                .get("items")
+                .map_or(Value::Null, |items| self.value(items, row, &items_at, path));
+            let (Value::Array(elements), Some(template)) = (items, &node.item) else {
+                return Vec::new();
+            };
+            let item_at = format!("{at}/item");
+            return elements
+                .iter()
+                .enumerate()
+                .flat_map(|(i, element)| {
+                    self.resolve(
+                        template,
+                        element,
+                        item,
+                        &format!("{path}/{i}"),
+                        &item_at,
+                        nodes,
+                    )
+                })
+                .collect();
+        }
         *nodes += 1;
         let mut drawn = SpecDrawn {
             kind: node.kind.clone(),

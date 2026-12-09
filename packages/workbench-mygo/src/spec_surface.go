@@ -423,6 +423,18 @@ func (s *SpecSurface) resolve(node specNode, row any, item, path, at string, nod
 		}
 		return nil
 	}
+	if node.Kind == "Each" {
+		// Each draws its item once per element of its array, with the element as the row item: (docs/spec/spec-renderer.md#generic-kinds).
+		elements, _ := s.value(node.Props["items"], row, at+"/props/items", path).([]any)
+		if node.Item == nil {
+			return nil
+		}
+		var drawn []SpecDrawn
+		for i, element := range elements {
+			drawn = append(drawn, s.resolve(*node.Item, element, item, path+"/"+strconv.Itoa(i), at+"/item", nodes)...)
+		}
+		return drawn
+	}
 	*nodes++
 	drawn := SpecDrawn{Kind: node.Kind, Path: path, Props: map[string]any{}, Expose: node.Expose, Item: item, Inert: s.state.Inert}
 	for name, value := range node.Props {

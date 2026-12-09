@@ -75,6 +75,8 @@ export const FAMILIES = Object.freeze({
   debug: workbench("components-debug.js", "app.css", "components_debug.go", "components_debug.rs"),
   // The clubhouse plugin draws the room in its views, so the room has no file of mygo or gpuikit; the kit copies its page files.
   room: workbench("components-room.js", "room.css", null, null),
+  // The generic kinds of a spec surface (docs/spec/spec-renderer.md#generic-kinds): each component names the kind it draws.
+  generic: workbench("components-generic.js", "app.css", "components_generic.go", "components_generic.rs"),
 });
 export const DECLARATION = "packages/workbench/workbench.json";
 
@@ -310,7 +312,7 @@ const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "he
 const ROW_ROLES = Object.freeze(["group", "listbox", "listitem", "status"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
-  "targets", "title", "bars"]);
+  "targets", "title", "bars", "kind"]);
 /** The fields of a look that a state of a flag and a modifier draw over the look. */
 const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
 /** The fields of a state of the item of radios: over the text look, its background and an inset ring of the width bw. */
@@ -369,12 +371,20 @@ export function readSpec(spec, declaration) {
   };
   const seen = new Set();
   const kits = new Set();
+  const kinds = new Set();
   return readBars(spec.components.map((component) => {
     const { name } = component;
     if (typeof name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(name)) throw new Error(`${SPEC}: a component has the name ${name}`);
     if (seen.has(name)) refuse(name, "is declared twice");
     seen.add(name);
     onlyKeys(name, "the component", component, COMPONENT_KEYS);
+    // A generic component draws the spec kind of its kind, a name that starts with a capital, once (docs/spec/spec-renderer.md#generic-kinds).
+    if ((component.kind !== undefined) !== (component.family === "generic")) refuse(name, "names a kind exactly when its family is generic");
+    if (component.kind !== undefined) {
+      if (typeof component.kind !== "string" || !/^[A-Z][A-Za-z]*$/.test(component.kind)) refuse(name, `has the kind ${component.kind}`);
+      if (kinds.has(component.kind)) refuse(name, `draws the kind ${component.kind}, which another component draws`);
+      kinds.add(component.kind);
+    }
     if (!Object.hasOwn(FAMILIES, component.family ?? "")) refuse(name, `has the family ${component.family}, which is no family of FAMILIES in scripts/generate-components.mjs`);
     if (!ROLES.includes(component.role)) refuse(name, `has the role ${component.role}`);
     const params = new Map();
@@ -386,7 +396,10 @@ export function readSpec(spec, declaration) {
         // A number of a field, its rows or its maximum length, may be absent, which the page reads as null (F1987-6.39).
         : param.kind === "number" ? ["name", "kind", "default", "optional"] : param.kind === "options" ? ["name", "kind", "default"]
         : ["name", "kind", "optional", "default", ...(param.kind === "flag" ? ["state"] : []), ...(param.kind === "text" ? ["into"] : [])];
-      onlyKeys(name, `the parameter ${param.name}`, param, paramKeys);
+      // A param of a generic kind may read the prop of another name, as the prop size of a Text, whose param would take the name of a
+      // variable that a writer declares (docs/spec/spec-renderer.md#generic-kinds).
+      onlyKeys(name, `the parameter ${param.name}`, param, component.family === "generic" ? [...paramKeys, "prop"] : paramKeys);
+      if (param.prop !== undefined && !/^[a-z][A-Za-z]*$/.test(param.prop)) refuse(name, `the parameter ${param.name} reads the prop ${param.prop}`);
       if (param.state !== undefined && !(Object.hasOwn(FLAG_STATES, param.state) && (component.states ?? []).some((state) => state.state === param.state))) {
         refuse(name, `the flag parameter ${param.name} names the state ${param.state}, which no flag sets`);
       }
@@ -7054,7 +7067,7 @@ const specColorDefault = (component, name) => {
 export function specProps(component) {
   const free = ["element", "flag", "item", "children", "tone", "choice"];
   return component.params
-    .map((param) => ({ name: param.name, kind: param.kind, required: param.default === undefined && param.optional !== true && !free.includes(param.kind) && param.name !== "item" }))
+    .map((param) => ({ name: param.prop ?? param.name, kind: param.kind, required: param.default === undefined && param.optional !== true && !free.includes(param.kind) && param.name !== "item" }))
     .filter((prop) => prop.required || prop.kind === "color");
 }
 
@@ -7064,8 +7077,11 @@ const specTextDefault = (component, name) => {
   return typeof value === "string" && value !== "" ? JSON.stringify(value) : undefined;
 };
 
+/** The prop of a spec node that the param name of component reads: its prop, else its name. */
+const specPropName = (component, name) => specParam(component, name)?.prop ?? name;
+
 export function goSpecArg(component, name, type) {
-  const prop = JSON.stringify(name);
+  const prop = JSON.stringify(specPropName(component, name));
   const event = JSON.stringify(specEvent(component));
   if (name === "c" && type === "*ui.Context") return "c";
   if (type === "string") {
@@ -7122,7 +7138,7 @@ const rustCamel = (name) => name.replace(/_([a-z])/g, (_, ch) => ch.toUpperCase(
 
 /** The Rust argument of the new function of component for its parameter name of type type, read from the drawn node n. */
 export function rustSpecArg(component, name, type) {
-  const prop = JSON.stringify(rustCamel(name));
+  const prop = JSON.stringify(specPropName(component, rustCamel(name)));
   if (name === "binder" && type === "&Rc<Binder>") return "&binder";
   if (name === "look" && type === "FrameLook") return "look";
   if (type === "impl Into<SharedString>") {
@@ -7210,6 +7226,9 @@ function pagePieces(list) {
   return pieces;
 }
 
+/** The spec kind that component draws: the kind of a generic component, else its name. */
+export const specKindName = (component) => component.kind ?? component.name;
+
 /** The name of the page factory of component: its kit factory, else <name>Element. */
 const pageFactoryName = (component) => component.targets.page.kit ?? `${component.name}Element`;
 
@@ -7218,7 +7237,7 @@ const pageFactoryName = (component) => component.targets.page.kit ?? `${componen
  * spec-surface.js; ctx is the context of the renderer, which reports and runs the select of the node.
  */
 export function pageSpecArg(component, name) {
-  const prop = JSON.stringify(name);
+  const prop = JSON.stringify(specPropName(component, name));
   if (name === "doc") return "doc";
   if (name === "root") return "specRoot(doc, n)";
   if (name === "report") return "ctx.report";
@@ -7294,7 +7313,7 @@ function pageSpecKinds(components) {
     " * element that the generated factory of the page creates.",
     " */",
     "export const generatedSpecKinds = () => ({");
-  for (const [component, call] of calls) lines.push(`  ${JSON.stringify(component.name)}: (doc, n, children, ctx) => ${call},`);
+  for (const [component, call] of calls) lines.push(`  ${JSON.stringify(specKindName(component))}: (doc, n, children, ctx) => ${call},`);
   lines.push("});", "");
   return lines.join("\n");
 }
@@ -7323,7 +7342,7 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     "// generatedSpecKinds is the drawer of each generated component by its name: the kinds that a spec surface draws (docs/spec/spec-renderer.md).",
     "func generatedSpecKinds() map[string]SpecDrawer {", "\tkinds := map[string]SpecDrawer{}"];
   for (const component of drawn) {
-    goLines.push(`\tkinds[${JSON.stringify(component.name)}] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {`, `\t\t${goSpecCall(component)}`, "\t}");
+    goLines.push(`\tkinds[${JSON.stringify(specKindName(component))}] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {`, `\t\t${goSpecCall(component)}`, "\t}");
   }
   goLines.push("\treturn kinds", "}", "",
     "// generatedSpecProps is the props of each generated component that a spec node of its kind must hold or that name a theme token: a",
@@ -7333,7 +7352,7 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     const props = specProps(component);
     if (props.length === 0) continue;
     const each = props.map((prop) => `{Name: ${JSON.stringify(prop.name)}, Kind: ${JSON.stringify(prop.kind)}${prop.required ? ", Required: true" : ""}}`);
-    goLines.push(`\tprops[${JSON.stringify(component.name)}] = []SpecProp{${each.join(", ")}}`);
+    goLines.push(`\tprops[${JSON.stringify(specKindName(component))}] = []SpecProp{${each.join(", ")}}`);
   }
   goLines.push("\treturn props", "}", "",
     "// specPaletteColors is the color of each theme token that a color prop may name, in the palette p (docs/spec/settings.md#theme-tokens).",
@@ -7357,7 +7376,7 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
       : `let (${captured.join(", ")}) = (${captured.map((name) => `${name}.clone()`).join(", ")}); `;
     const children = /\(children\)/.test(call) ? "children" : "_children";
     const node = /\bn\b/.test(call) ? "n" : "_n";
-    rustLines.push(`    kinds.insert(${JSON.stringify(component.name)}.into(), { ${clones}Rc::new(move |${node}: &SpecDrawn, ${children}: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| ${call}) as SpecDrawer });`);
+    rustLines.push(`    kinds.insert(${JSON.stringify(specKindName(component))}.into(), { ${clones}Rc::new(move |${node}: &SpecDrawn, ${children}: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| ${call}) as SpecDrawer });`);
   }
   rustLines.push("    kinds", "}", "",
     "/// generated_spec_props is the props of each generated component that a spec node of its kind must hold or that name a theme token:",
@@ -7369,7 +7388,7 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     const props = specProps(component);
     if (props.length === 0) continue;
     const each = props.map((prop) => `SpecProp { name: ${JSON.stringify(prop.name)}, kind: ${JSON.stringify(prop.kind)}, required: ${prop.required} }`);
-    rustLines.push(`    props.insert(${JSON.stringify(component.name)}, vec![${each.join(", ")}]);`);
+    rustLines.push(`    props.insert(${JSON.stringify(specKindName(component))}, vec![${each.join(", ")}]);`);
   }
   rustLines.push("    props", "}", "",
     "/// SPEC_TOKENS are the theme tokens that a color prop may name (docs/spec/settings.md#theme-tokens); spec_token gives each its color.",

@@ -27,6 +27,10 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("debugNote".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugNote::new(spec_text(n, "text"), look).named(&binder, n.expose.clone()).into_any_element()) as SpecDrawer });
     kinds.insert("debugPath".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugPath::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("debugTitle".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugTitle::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
+    kinds.insert("Text".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_generic::GenericText::new(spec_text(n, "text"), spec_flag(n, "mono"), spec_text_or(n, "size", "default"), spec_text_or(n, "tone", "default"), spec_text_or(n, "weight", "default"), look).named(&binder, n.expose.clone()).into_any_element()) as SpecDrawer });
+    kinds.insert("Row".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_generic::GenericRow::new(look).children(children).into_any_element()) as SpecDrawer });
+    kinds.insert("Column".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_generic::GenericColumn::new(look).children(children).into_any_element()) as SpecDrawer });
+    kinds.insert("Button".into(), { let (binder, press) = (binder.clone(), press.clone()); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_generic::GenericButton::new(&binder, n.expose.clone(), spec_text(n, "label"), spec_flag(n, "disabled"), spec_text_or(n, "tone", "default"), look).on_press(spec_press(&press, n, "press")).into_any_element()) as SpecDrawer });
     kinds.insert("homeList".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeList::new(&binder, n.expose.clone(), spec_text(n, "label"), look).children(children).into_any_element()) as SpecDrawer });
     kinds.insert("homeGroupTitle".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeGroupTitle::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("homeEntry".into(), { Rc::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_home::HomeEntry::new(look).children(children).into_any_element()) as SpecDrawer });
@@ -119,6 +123,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("debugNote", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("debugPath", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("debugTitle", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("Button", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("homeList", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("homeGroupTitle", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("homeEntryHint", vec![SpecProp { name: "text", kind: "text", required: true }]);

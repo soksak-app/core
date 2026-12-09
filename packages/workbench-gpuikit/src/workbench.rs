@@ -21,6 +21,7 @@ pub mod components_chrome;
 pub mod components_controls;
 pub mod components_debug;
 pub mod components_errors;
+pub mod components_generic;
 pub mod components_home;
 pub mod components_notice;
 pub mod components_picker;

@@ -1,0 +1,71 @@
+{
+  "family": "generic",
+  "components": [
+    {
+      "name": "genericText", "kind": "Text", "family": "generic",
+      "summary": "one text run of a spec surface: its size, tone, weight and font from its props, ellipsis at its end",
+      "element": "name", "role": null,
+      "params": [
+        { "name": "name", "kind": "element", "optional": true },
+        { "name": "text", "kind": "text", "default": "" },
+        { "name": "textSize", "prop": "size", "kind": "choice", "values": ["default", "caption"], "default": "default" },
+        { "name": "tone", "kind": "choice", "values": ["default", "muted", "warn", "accent"], "default": "default" },
+        { "name": "textWeight", "prop": "weight", "kind": "choice", "values": ["default", "strong"], "default": "default" },
+        { "name": "mono", "kind": "flag" }
+      ],
+      "parts": { "kind": "text", "text": "text" },
+      "look": { "font": "ui-font", "size": "size-small", "wrap": "ellipsis", "color": "fg" },
+      "states": [],
+      "modifiers": [
+        { "modifier": "textSize", "value": "caption", "look": { "size": "size-caption" } },
+        { "modifier": "textWeight", "value": "strong", "look": { "weight": "weight-strong" } },
+        { "modifier": "mono", "look": { "font": "ui-mono-font" } },
+        { "modifier": "tone", "value": "muted", "look": { "color": "fg3" } },
+        { "modifier": "tone", "value": "warn", "look": { "color": "warn" } },
+        { "modifier": "tone", "value": "accent", "look": { "color": "rail" } }
+      ],
+      "behaviors": [],
+      "targets": { "page": { "class": "spec-text" } }
+    },
+    {
+      "name": "genericRow", "kind": "Row", "family": "generic",
+      "summary": "a horizontal stack of a spec surface: its children centered across it with a small gap",
+      "element": null, "role": null,
+      "params": [{ "name": "children", "kind": "children" }],
+      "parts": { "kind": "row", "children": "children" },
+      "look": { "gap": "u-3", "align": "center" },
+      "states": [], "behaviors": [],
+      "targets": { "page": { "class": "spec-row" } }
+    },
+    {
+      "name": "genericColumn", "kind": "Column", "family": "generic",
+      "summary": "a vertical stack of a spec surface",
+      "element": null, "role": null,
+      "params": [{ "name": "children", "kind": "children" }],
+      "parts": { "kind": "row", "children": "children" },
+      "look": { "direction": "column", "gap": "u-3" },
+      "states": [], "behaviors": [],
+      "targets": { "page": { "class": "spec-column" } }
+    },
+    {
+      "name": "genericButton", "kind": "Button", "family": "generic",
+      "summary": "a push button of a spec surface: its label in an edged box, filled with the accent for the tone accent",
+      "element": "name", "role": "button",
+      "params": [
+        { "name": "name", "kind": "element" },
+        { "name": "label", "kind": "text" },
+        { "name": "tone", "kind": "choice", "values": ["default", "accent"], "default": "default" },
+        { "name": "disabled", "kind": "flag" }
+      ],
+      "parts": { "kind": "button", "text": "label", "children": [{ "kind": "text", "text": "label", "look": { "scale": "text-control-at-base", "line": "line-height", "wrap": "none" } }] },
+      "look": { "padding": ["field-pad-y", "u-6"], "radius": "r-2", "color": "fg", "background": "bg", "border": "edge", "edge": true },
+      "states": [
+        { "state": "hover", "look": { "border": "rail" } },
+        { "state": "disabled", "look": { "opacity": "alpha-4", "cursor": "not-allowed" } }
+      ],
+      "modifiers": [{ "modifier": "tone", "value": "accent", "look": { "background": "rail", "border": "rail", "color": "acc-fg" } }],
+      "behaviors": ["press"],
+      "targets": { "page": { "class": "spec-button" } }
+    }
+  ]
+}

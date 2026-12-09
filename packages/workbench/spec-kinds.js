@@ -5,6 +5,7 @@ import { statusBarElement, statusButtonElement, statusDotElement, statusSpacerEl
 import { cardButtonElement, cardHeadDotElement, cardStatusTextElement } from "./components-card.js";
 import { debugCaptionElement, debugNoteElement, debugPathElement, debugTitleElement } from "./components-debug.js";
 import { controlsSectionDescriptionElement, controlsSectionTitleElement, formLink, formOverlayToggle, formSegmented, formSelect, formValue } from "./components-form.js";
+import { genericButtonElement, genericColumnElement, genericRowElement, genericTextElement } from "./components-generic.js";
 import { homeCloneProgressElement, homeEntryElement, homeEntryHintElement, homeEntryValueElement, homeFootCapElement, homeFootElement, homeFootKeyElement, homeFootLabelElement, homeGroupTitleElement, homeListElement, homeNoResultsElement, homeRowActionsElement, homeRowMetaElement, homeRowMetaLineElement, homeRowMissingElement, homeRowPathElement, homeRowPinElement, homeRowRemoveElement } from "./components-home.js";
 import { noticeEmptyTextElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeProgressBarElement, noticeQuietLabelElement, noticeSourceElement, noticeTimeElement, noticeUnreadDotElement, toastActionElement, toastActionRowElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastTextElement, toastTitleElement } from "./components-notice.js";
 import { chromeActElement, chromeBarAddElement, chromeBellCountElement, chromeBellElement, chromeBrandElement, chromeSettingsChipCloseElement, chromeSettingsChipElement, chromeSettingsChipOpenElement, chromeSwitchElement, chromeToolSeparatorElement, chromeToolsElement, pickerGroupElement, pickerItemElement } from "./components-shell.js";
@@ -33,6 +34,10 @@ export const generatedSpecKinds = () => ({
   "debugNote": (doc, n, children, ctx) => debugNoteElement(doc, { name: specOwn(n), text: specText(n, "text") }),
   "debugPath": (doc, n, children, ctx) => debugPathElement(doc, { text: specText(n, "text") }),
   "debugTitle": (doc, n, children, ctx) => debugTitleElement(doc, { text: specText(n, "text") }),
+  "Text": (doc, n, children, ctx) => genericTextElement(doc, { name: specOwn(n), text: specText(n, "text"), textSize: specTextOr(n, "size", "default"), tone: specTextOr(n, "tone", "default"), textWeight: specTextOr(n, "weight", "default"), mono: specFlag(n, "mono") }),
+  "Row": (doc, n, children, ctx) => specParent(genericRowElement(specRoot(doc, n)), children),
+  "Column": (doc, n, children, ctx) => specParent(genericColumnElement(specRoot(doc, n)), children),
+  "Button": (doc, n, children, ctx) => genericButtonElement(doc, { name: n.expose, label: specText(n, "label"), tone: specTextOr(n, "tone", "default"), disabled: specFlag(n, "disabled") }),
   "homeList": (doc, n, children, ctx) => specParent(homeListElement(specRoot(doc, n), { name: n.expose, label: specText(n, "label") }), children),
   "homeGroupTitle": (doc, n, children, ctx) => homeGroupTitleElement(doc, { text: specText(n, "text") }),
   "homeEntry": (doc, n, children, ctx) => specParent(homeEntryElement(specRoot(doc, n)), children),

@@ -348,6 +348,12 @@ export class SpecSurface {
       if (node.default !== undefined) return this.resolve(node.default, row, item, `${path}/default`, `${at}/default`, count);
       return [];
     }
+    if (node.kind === "Each") {
+      // Each draws its item once per element of its array, with the element as the row item: (docs/spec/spec-renderer.md#generic-kinds).
+      const items = this.value(isObject(node.props) ? node.props.items : undefined, row, `${at}/props/items`, path);
+      if (!Array.isArray(items) || !isObject(node.item)) return [];
+      return items.flatMap((element, i) => this.resolve(node.item, element, item, `${path}/${i}`, `${at}/item`, count));
+    }
     count.nodes++;
     const drawn = { kind: node.kind, path, props: {}, expose: node.expose ?? "", item, events: {}, children: [], empty: false,
       inert: this.state.inert, draft: "", commit: null };
@@ -711,3 +717,41 @@ export const specOption = (n, element) => (item, value) => {
   if (n.expose !== "") item.dataset.expose = specName(n, element);
   item.dataset.key = String(value);
 };
+
+/** The label of the time ms since a start: 5s, 1m 5s, 1h 2m (docs/spec/spec-renderer.md#generic-kinds). */
+export function specElapsed(ms) {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  if (seconds < 60) return `${seconds}s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+  return `${Math.floor(seconds / 3600)}h ${Math.floor(seconds / 60) % 60}m`;
+}
+
+/**
+ * The text of the ElapsedText node n at the frame clock now, its prefix and the label of the time since its start, and next, the clock
+ * of the next change of the label, at which the host draws its next frame; null for a node of no start, which draws only its prefix.
+ */
+export function specElapsedLabel(n, now) {
+  const prefix = specText(n, "prefix");
+  const start = n.props.start;
+  if (typeof start !== "number" || !Number.isFinite(start)) return { text: prefix, next: null };
+  const seconds = Math.max(0, Math.floor((now - start) / 1000));
+  const step = seconds < 3600 ? 1000 : 60000;
+  return { text: `${prefix}${specElapsed(now - start)}`, next: start + (Math.floor((seconds * 1000) / step) + 1) * step };
+}
+
+/** The rest of the word before caret in draft while that word starts with @, else null: the prefix that the suggestion list filters by. */
+export function specSuggestWord(draft, caret) {
+  const before = draft.slice(0, caret);
+  const word = before.slice(before.search(/\S*$/));
+  return word.startsWith("@") ? word.slice(1) : null;
+}
+
+/**
+ * The side of the suggestion list of a text area: above the caret {top, bottom} when the list of the height list fits between the caret
+ * and the start edge of the window, else below when the window of the height window has more room below than above, else above. The
+ * margin to the window is 0.
+ */
+export function specSuggestSide(caret, list, window) {
+  if (list <= caret.top) return "above";
+  return window - caret.bottom > caret.top ? "below" : "above";
+}
