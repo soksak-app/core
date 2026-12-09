@@ -579,7 +579,7 @@ const FEATURE_LINKS = [
     id: "F1988",
     implementation: [
       { file: "scripts/generate-components.mjs", symbol: "function goMethod(component) {" },
-      { file: "packages/workbench-mygo/src/components_bars.go", symbol: "func (s *Shell) statusButton(c *ui.Context, name, command, label string, color ui.Color) {" },
+      { file: "packages/workbench-mygo/src/components_bars.go", symbol: "func (s *Shell) statusButton(c *ui.Context, name, command, label string, params any, color ui.Color) {" },
     ],
     tests: [
       { file: "scripts/test/generate-components.test.mjs", id: "the generated blocks of every workbench are what the components spec gives" },
@@ -698,7 +698,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test/generate-icon.test.mjs", id: "a button of an icon in mygo presses its command with params and draws the declared icon at its stroke at the frame factor" },
       { file: "scripts/test/generate-icon.test.mjs", id: "every press part of mygo takes the params of its command" },
       { file: "scripts/test/generate-icon.test.mjs", id: "a button of an icon in gpuikit draws the declared icon at its stroke in a div of its chrome lengths" },
-      { file: "scripts/test/generate-icon.test.mjs", id: "the switch of the title bar is the button of an icon chromeAct of the spec" },
+      { file: "scripts/test/generate-icon.test.mjs", id: "the switches and the settings button of the title bar are the buttons of an icon chromeSwitch and chromeAct of the spec" },
     ],
     expected: "Each icon of workbench.json holds its SVG elements, the box of their coordinates and its shape, stroke, fill or image, and the page, mygo and gpuikit read them.",
     levels: ["unit"],

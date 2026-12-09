@@ -302,7 +302,7 @@ test("the page marks the element by its flag and draws each state by that mark",
 
 test("mygo marks the pressed element by expanded and disabled and draws each state from its flag", () => {
   const expanded = go(read(flagged("expanded", { color: "fg", weight: "weight-strong" })));
-  assert.ok(expanded.includes("func (s *Shell) sampleButton(c *ui.Context, name, command, label string, expanded bool) {"), expanded);
+  assert.ok(expanded.includes("func (s *Shell) sampleButton(c *ui.Context, name, command, label string, params any, expanded bool) {"), expanded);
   assert.ok(expanded.includes('\tcolor, weight := s.palette.Muted, s.weight("weight-regular")\n\tif expanded {\n\t\tcolor, weight = s.palette.Fg, s.weight("weight-strong")\n\t}'), expanded);
   assert.match(expanded, /\.Role\(ui\.RoleButton\)\.Label\(label\)\.FontWeight\(weight\)\.Expanded\(expanded\)/);
   assert.match(go(read(flagged("disabled"))), /\.Role\(ui\.RoleButton\)\.Label\(label\)\.Disabled\(disabled\)/);
@@ -492,7 +492,7 @@ test("the page marks the element by the class of a flag modifier and the data of
 
 test("mygo takes a flag modifier and a choice and draws each modifier from the variables of the look", () => {
   const drawn = go(both());
-  assert.ok(drawn.includes("func (s *Shell) sampleButton(c *ui.Context, name, command, label string, sm bool, variant string) {"), drawn);
+  assert.ok(drawn.includes("func (s *Shell) sampleButton(c *ui.Context, name, command, label string, params any, sm bool, variant string) {"), drawn);
   assert.ok(drawn.includes('\tcolor, background, edge := s.palette.Muted, ui.Color{}, ui.Color{}\n\tif sm {\n\t\tcolor = s.palette.Fg\n\t}\n'
     + '\tif variant == "primary" {\n\t\tcolor, background, edge = s.palette.AccFg, s.palette.Rail, s.palette.Rail\n\t}\n'), drawn);
   assert.ok(drawn.includes("\tbutton.Background(background).Border(s.palette.BorderWidth, edge)\n"), drawn);

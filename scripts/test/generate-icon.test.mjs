@@ -139,7 +139,8 @@ test("a button of an icon in gpuikit draws the declared icon at its stroke in a 
     "            .h(self.look.length(\"act-h\"))",
     "            .rounded(self.look.radius_small())",
     "            .tipped(self.label.clone(), self.look.look())",
-    "            .child(crate::components::Icon::new(self.icon, self.look.length(\"act-icon\"), color).drawn(\"act\"));",
+    "        let icon = crate::components::Icon::new(self.icon, size, color).drawn(\"act\");",
+    "            .child(icon);",
     "            .checked(self.pressed)",
     "            .text(self.label)",
   ]) {
@@ -149,13 +150,20 @@ test("a button of an icon in gpuikit draws the declared icon at its stroke in a 
   assert.ok(component.includes("self.look.palette.fg2"), component);
 });
 
-// chromeAct is the switch of the title bar: the four side switches and the settings button draw it in the three hosts.
-test("the switch of the title bar is the button of an icon chromeAct of the spec", () => {
-  const menu = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/menu.json"), "utf8"));
-  const act = readSpec(menu, DECLARATION).find((component) => component.name === "chromeAct");
-  assert.ok(act !== undefined, "menu.json declares chromeAct");
-  assert.deepEqual(act.parts, { kind: "button", text: "label", icon: "icon" });
-  assert.deepEqual(act.look, { icon: { size: "act-icon", stroke: "act", width: "act-w", height: "act-h" }, radius: "r-xs", color: "fg2", frame: true });
-  assert.deepEqual(act.states.map((state) => [state.state, state.look]), [["pressed", {}], ["hover", { color: "fg", background: "inset" }]]);
-  assert.equal(act.targets.page.class, "act");
+// The title bar draws its icon buttons from the spec in the three hosts: chromeSwitch, the four side switches, pressed while their sidebar
+// shows (.tb-tg[aria-pressed] of the design), and chromeAct, the settings button, a plain button of the design (UI.button ghost sm icon)
+// that is no toggle.
+test("the switches and the settings button of the title bar are the buttons of an icon chromeSwitch and chromeAct of the spec", () => {
+  const menu = readSpec(JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/menu.json"), "utf8")), DECLARATION);
+  const look = { icon: { size: "act-icon", stroke: "act", width: "act-w", height: "act-h" }, radius: "r-xs", color: "fg2", frame: true };
+  const hover = ["hover", { color: "fg", background: "inset" }];
+  for (const [name, page, states, flags] of [["chromeSwitch", "tb-tg", [["pressed", {}], hover], ["pressed"]], ["chromeAct", "chrome-act", [hover], []]]) {
+    const component = menu.find((each) => each.name === name);
+    assert.ok(component !== undefined, `menu.json declares ${name}`);
+    assert.deepEqual(component.parts, { kind: "button", text: "label", icon: "icon" });
+    assert.deepEqual(component.look, look);
+    assert.deepEqual(component.states.map((state) => [state.state, state.look]), states);
+    assert.deepEqual(component.params.filter((param) => param.kind === "flag").map((param) => param.name), flags);
+    assert.equal(component.targets.page.class, page);
+  }
 });

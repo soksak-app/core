@@ -152,17 +152,28 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
   background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control);width:var(--bar-tab-root-w);height:var(--bar-tab-root-h)}
 .bar-tab__root::selection{background:color-mix(in srgb,var(--focus) var(--rename-selection-mix),var(--bg));color:var(--fg)}
 
-/* Icon switches. */
+/* The icon buttons of the title bar: chromeAct, the settings button, and chromeSwitch, a side switch, of docs/spec/components/menu.json, the
+   ghost button of the design (.c-btn.ghost.sm.icon), fg2 at rest and when pressed and fg over inset when hovered. */
+/* generated:begin chromeAct by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+button.chrome-act{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--act-w);height:var(--act-h);padding:0;border:0;border-radius:var(--r-xs);background:none;color:var(--fg2);cursor:pointer}
+button.chrome-act > svg{width:var(--act-icon);height:var(--act-icon)}
+button.chrome-act:hover{color:var(--fg);background:var(--inset)}
+button.chrome-act:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end chromeAct */
+/* generated:begin chromeSwitch by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+button.tb-tg{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--act-w);height:var(--act-h);padding:0;border:0;border-radius:var(--r-xs);background:none;color:var(--fg2);cursor:pointer}
+button.tb-tg > svg{width:var(--act-icon);height:var(--act-icon)}
+button.tb-tg:hover{color:var(--fg);background:var(--inset)}
+button.tb-tg:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end chromeSwitch */
+/* The other icon buttons of the class act: the close button of the debug panel and the pin and the remove button of a home row are muted
+   and fg over inset when hovered; the bell is the ghost button of the design, fg2 at rest and while the notice center is open. */
 .act{display:inline-flex;align-items:center;justify-content:center;width:var(--act-w);height:var(--act-h);
   flex:0 0 auto;padding:0;border:0;border-radius:var(--r-xs);background:transparent;
   color:var(--muted);cursor:pointer}
-.act--text{width:auto;padding:0 var(--u-4);font-size:var(--text-control)}
 .act:hover{color:var(--fg);background:var(--inset)}
-.act[data-on=true]{color:var(--focus)}
-/* The side switches of the title bar are the design .tb-tg of .c-btn.ghost: fg2 at rest and when on, and fg when hovered (docs/design/settings-projects-plugins.html). */
-.act.tb-tg{color:var(--fg2)}
-.act.tb-tg[data-on=true]{color:var(--fg2)}
-.act.tb-tg:hover{color:var(--fg)}
+.act.notice-bell{color:var(--fg2)}
+.act.notice-bell:hover{color:var(--fg)}
 /* The gear of the settings tab chip is drawn as the gear of the title bar. */
 .act svg,.settings-chip__open svg{width:var(--act-icon);height:var(--act-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-act);
   stroke-linecap:round;stroke-linejoin:round}
@@ -421,7 +432,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .chrome__act .half{fill:currentColor;stroke:none;opacity:var(--card-act-half-opacity)}
 .chrome__act:hover:not(:disabled){background:var(--inset);color:var(--fg)}
 .chrome__act:disabled{opacity:var(--disabled-opacity);cursor:not-allowed}
-/* A pressed toggle (full screen) is drawn in the focus color, like the toggle in the window head (.act[data-on=true]). */
+/* A pressed toggle (full screen) of a card head is drawn in the focus color. */
 .chrome__act[aria-pressed=true],.chrome__act[aria-pressed=true]:hover{color:var(--focus)}
 /* `[hidden]` does not override display:grid, so it is stated explicitly here. */
 .chrome__act[hidden]{display:none}

@@ -205,8 +205,8 @@ test("the mygo writer draws statusText and statusButton with the builder chains 
 	}
 	ui.Text(at, text).SingleLine().Font(${mono}).FontSize(s.metrics.statusbarText).FixedLineHeight(${line}).TextColor(color)
 }`,
-    statusButton: `func (s *Shell) statusButton(c *ui.Context, name, command, label string, color ui.Color) {
-	button := s.binder.Press(c, name, command, "", nil).Role(ui.RoleButton).Label(label).FontSize(s.metrics.statusbarText)
+    statusButton: `func (s *Shell) statusButton(c *ui.Context, name, command, label string, params any, color ui.Color) {
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).FontSize(s.metrics.statusbarText)
 	s.partFocus(button, button.FocusVisible(), 0)
 	hovered := button.Hovered()
 	if hovered {

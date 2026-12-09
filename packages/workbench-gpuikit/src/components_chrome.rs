@@ -13,7 +13,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FontStack, FrameLook, Icon, Logo, StackFont, hovered, mix, transparent},
+    components::{FontStack, FrameLook, Icon, Logo, StackFont, Tipped, hovered, mix, transparent},
     components_binder::Bound,
     components_tabs::TabKind,
     declarations::declarations,
@@ -165,71 +165,6 @@ impl RenderOnce for Act {
             None => (act, SharedString::default()),
         };
         bound(self.binder, self.name, act, text, self.press)
-    }
-}
-
-/// TextAct is a switch of the title bar that shows a text in the size of a control, act-h high.
-#[derive(IntoElement)]
-pub struct TextAct {
-    binder: Rc<Binder>,
-    name: SharedString,
-    title: SharedString,
-    look: FrameLook,
-    press: Option<Press>,
-}
-
-impl TextAct {
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        title: impl Into<SharedString>,
-        look: FrameLook,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            title: title.into(),
-            look,
-            press: None,
-        }
-    }
-
-    pub fn on_press(mut self, press: Press) -> Self {
-        self.press = Some(press);
-        self
-    }
-}
-
-impl RenderOnce for TextAct {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let look = self.look;
-        let (hover, on_hover) = hovered(
-            ElementId::Name(format!("{}/hover", self.name).into()),
-            window,
-            cx,
-        );
-        let act = div()
-            .id(ElementId::Name(self.name.clone()))
-            .flex()
-            .items_center()
-            .flex_none()
-            .h(look.length("act-h"))
-            .px(look.length("u-4"))
-            .rounded(look.radius_small())
-            .whitespace_nowrap()
-            .text_size(look.text("text-control-at-base"))
-            .text_color(act_color(&look, hover))
-            .when(hover, |act| {
-                act.bg(mix(
-                    look.palette.fg,
-                    declarations().share("inset-mix"),
-                    transparent(),
-                ))
-            })
-            .on_hover(on_hover)
-            .on_click(pressed(self.press.clone()))
-            .child(self.title.clone());
-        bound(self.binder, self.name, act, self.title, self.press)
     }
 }
 
@@ -796,6 +731,196 @@ impl RenderOnce for WindowRoot {
             .children(self.children)
     }
 }
+
+// generated:begin chromeAct by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeAct is an icon button of the title bar, the settings button: the declared icon icon at the named stroke act in the color fg2,
+/// which the hover draws in fg and the background in inset. It is the element of its name with the role button, and label is its name and
+/// its tooltip.
+#[derive(IntoElement)]
+pub struct ChromeAct {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl ChromeAct {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            icon: icon.into(),
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for ChromeAct {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(self.name.clone());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/hover", self.name).into()),
+            window,
+            cx,
+        );
+        let color = if hover {
+            self.look.palette.fg
+        } else {
+            self.look.palette.fg2
+        };
+        let background = crate::components::mix(
+            self.look.palette.fg,
+            declarations().share("inset-mix"),
+            crate::components::transparent(),
+        );
+        let size = self.look.length("act-icon");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
+        let button = div()
+            .id(id)
+            .track_focus(&focus)
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.length("act-w"))
+            .h(self.look.length("act-h"))
+            .rounded(self.look.radius_small())
+            .tipped(self.label.clone(), self.look.look())
+            .when(hover, |button| button.bg(background))
+            .on_hover(on_hover)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end chromeAct
+
+// generated:begin chromeSwitch by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeSwitch is a side switch of the title bar, pressed while its window sidebar shows: the declared icon icon at the named stroke act
+/// in the color fg2, which the hover draws in fg and the background in inset. It is the element of its name with the role button, and label
+/// is its name and its tooltip.
+#[derive(IntoElement)]
+pub struct ChromeSwitch {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    pressed: bool,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl ChromeSwitch {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        pressed: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            icon: icon.into(),
+            pressed,
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for ChromeSwitch {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(self.name.clone());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/hover", self.name).into()),
+            window,
+            cx,
+        );
+        let color = if hover {
+            self.look.palette.fg
+        } else {
+            self.look.palette.fg2
+        };
+        let background = crate::components::mix(
+            self.look.palette.fg,
+            declarations().share("inset-mix"),
+            crate::components::transparent(),
+        );
+        let size = self.look.length("act-icon");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
+        let button = div()
+            .id(id)
+            .track_focus(&focus)
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.length("act-w"))
+            .h(self.look.length("act-h"))
+            .rounded(self.look.radius_small())
+            .tipped(self.label.clone(), self.look.look())
+            .when(hover, |button| button.bg(background))
+            .on_hover(on_hover)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .checked(self.pressed)
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end chromeSwitch
 
 // generated:begin chromeTools by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 

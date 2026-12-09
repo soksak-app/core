@@ -103,20 +103,6 @@ func (s *Shell) drawBarAdd(c *ui.Context, button ui.Element, project bool) {
 	}
 }
 
-// chromeTextAct draws a switch of the chrome bar that shows a text, the .act--text of packages/workbench/app.css.
-func (s *Shell) chromeTextAct(c *ui.Context, name, command, title string) {
-	m := s.metrics
-	button := s.binder.Press(c, name, command, "", nil)
-	button.Height(s.frameLength(m.actH)).Shrink(0).PaddingX(s.frameLength(m.chromeGap)).AlignItems(ui.Center).Radius(s.radiusSmall()).Label(title)
-	color := s.actColor(false, button.Hovered())
-	if button.Hovered() {
-		button.Background(faded(s.palette.Fg, m.insetMix))
-	}
-	button.Children(func() {
-		ui.Text(c, title).SingleLine().FontSize(s.frameFont(s.textControl())).TextColor(color)
-	})
-}
-
 // drawAct draws an icon switch, the .act of packages/workbench/app.css, with its lengths at scale.
 func (s *Shell) drawAct(c *ui.Context, button ui.Element, title, icon string, on bool, scale float32, badges ...func()) {
 	m := s.metrics
@@ -200,21 +186,62 @@ func (s *Shell) drawChromeActs(c *ui.Context, browsing bool) {
 		// its side and writes the negated value to the scope that the applied value comes from.
 		for _, side := range layout.WindowSides {
 			on, _ := s.settings.Value(side).(bool) // silent: the settings store checks the type of the value.
-			s.chromeAct(c, "core.chrome."+side, "core.settings.change", sideNames[side]+" 사이드바 보이기", "panel-"+side, on,
-				settingChange{Key: side, Value: !on, Scope: s.settings.Source(side)})
+			s.chromeSwitch(c, "core.chrome."+side, "core.settings.change", sideNames[side]+" 사이드바 보이기", "panel-"+side,
+				settingChange{Key: side, Value: !on, Scope: s.settings.Source(side)}, on)
 		}
 		// The separator is the design .tb-sep: 1 point wide, u-8 high, line2, with u-2 on both sides.
 		ui.Box(c).Size(s.frameLength(1), s.frameLength(s.step("u-8"))).Margin(0, s.frameLength(s.step("u-2")), 0, s.frameLength(s.step("u-2"))).Shrink(0).Background(s.palette.Line2)
 	}
-	s.chromeAct(c, "core.chrome.settings", "core.settings.open", "설정", "settings", false, nil)
+	s.chromeAct(c, "core.chrome.settings", "core.settings.open", "설정", "settings", nil)
 	// The bell is the last element of the title bar, after the tools of the screen (docs/spec/notifications.md#bell).
 	s.drawBell(c)
 }
 
-// chromeAct draws an icon switch of the chrome bar, the .act of packages/workbench/app.css.
-func (s *Shell) chromeAct(c *ui.Context, name, command, title, icon string, on bool, params any) {
-	s.drawAct(c, s.binder.Press(c, name, command, "", params), title, icon, on, float32(s.text.Frame()))
+// generated:begin chromeAct by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// chromeAct draws an icon button of the title bar, the settings button: the declared icon icon at the named stroke act in the color fg2,
+// and label is its name and its tooltip. It presses the command command with params under the element name name.
+func (s *Shell) chromeAct(c *ui.Context, name, command, label, icon string, params any) {
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label)
+	s.partFocus(button, button.FocusVisible(), s.radiusSmall())
+	button.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.radiusSmall())
+	color := s.palette.Fg2
+	// The hover draws the icon in the token fg and the background in inset (docs/design/settings-projects-plugins.html,
+	// .c-btn.ghost:hover:not(:disabled)).
+	if button.Hovered() {
+		color = s.palette.Fg
+		button.Background(faded(s.palette.Fg, s.metrics.insetMix))
+	}
+	button.Children(func() {
+		size := s.frameLength(s.metrics.actIcon)
+		ui.Icon(c, s.declaredIcon(icon, "act")).Size(size, size).TextColor(color)
+	})
 }
+
+// generated:end chromeAct
+
+// generated:begin chromeSwitch by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// chromeSwitch draws a side switch of the title bar, pressed while its window sidebar shows: the declared icon icon at the named stroke act
+// in the color fg2, and label is its name and its tooltip. It presses the command command with params under the element name name.
+func (s *Shell) chromeSwitch(c *ui.Context, name, command, label, icon string, params any, pressed bool) {
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Checked(pressed)
+	s.partFocus(button, button.FocusVisible(), s.radiusSmall())
+	button.Size(s.frameLength(s.metrics.actW), s.frameLength(s.metrics.actH)).Shrink(0).Center().Radius(s.radiusSmall())
+	color := s.palette.Fg2
+	// The hover draws the icon in the token fg and the background in inset (docs/design/settings-projects-plugins.html,
+	// .c-btn.ghost:hover:not(:disabled)).
+	if button.Hovered() {
+		color = s.palette.Fg
+		button.Background(faded(s.palette.Fg, s.metrics.insetMix))
+	}
+	button.Children(func() {
+		size := s.frameLength(s.metrics.actIcon)
+		ui.Icon(c, s.declaredIcon(icon, "act")).Size(size, size).TextColor(color)
+	})
+}
+
+// generated:end chromeSwitch
 
 // drawWindowRoot draws the root of the window: the column that holds the chrome, the cards and the status bar, with the background
 // and text colour of the palette, and the watched element of the binder.
