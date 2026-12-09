@@ -83,6 +83,14 @@ fn model() -> Model {
 /// open opens a window of 1200 by 800 that shows model, records each host call, allows each removal that it asks and draws its
 /// frames.
 fn open(app: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext, Record) {
+    open_with(app, model())
+}
+
+/// open_with opens the window of [open] that shows model.
+fn open_with(
+    app: &mut TestAppContext,
+    model: Model,
+) -> (Entity<Shell>, &mut VisualTestContext, Record) {
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
     let record: Record = Arc::default();
@@ -100,7 +108,6 @@ fn open(app: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext, Rec
             _ => Ok(Value::Null),
         }
     });
-    let model = model();
     let (shell, cx) =
         app.add_window_view(move |window, cx| Shell::new(binder, model, calls, window, cx));
     cx.simulate_resize(size(px(1200.), px(800.)));
@@ -281,4 +288,70 @@ fn a_card_close_asks_about_the_sections_of_its_folded_side() {
     run(&shell, cx, "core.picker.pick", json!({"index": 0}));
     assert!(!question(&shell, cx).0);
     assert_eq!(cards(&shell, cx), [json!("side")]);
+}
+
+/// A section of a window sidebar whose switch is off is asked about after the window turns the switch on, as its tool does, and
+/// stores the setting once ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+#[test]
+fn a_removal_turns_on_a_hidden_window_sidebar_to_ask_about_its_section() {
+    let mut app = TestAppContext::single();
+    let mut hidden = model();
+    hidden.common.insert(
+        "links".into(),
+        json!([{"place": "left", "plugin": null, "set": "fixture-list"}]),
+    );
+    hidden.common.insert("left".into(), json!(false));
+    let (shell, cx, record) = open_with(&mut app, hidden);
+    let window_left = |shell: &Entity<Shell>, cx: &mut VisualTestContext| {
+        read(shell, cx, "core.sidebars")
+            .as_array()
+            .expect("core.sidebars is a list")
+            .iter()
+            .any(|sidebar| sidebar["sidebar"] == "left")
+    };
+    assert!(!window_left(&shell, cx), "the left window sidebar is off");
+    report_modified(&shell, cx, &format!("s1/left/{MARKS}"), "fixture-parts");
+    run(&shell, cx, "core.home.remove", json!({"project": "p"}));
+    assert_eq!(question(&shell, cx), asked("표시"));
+    assert!(
+        window_left(&shell, cx),
+        "the question turned the left window sidebar on"
+    );
+    let switched: Vec<Value> = called(&record, "workspace")
+        .into_iter()
+        .filter(|request| request["kind"] == "settings")
+        .collect();
+    assert_eq!(
+        switched,
+        [json!({"kind": "settings", "patch": {"left": true}})]
+    );
+    run(&shell, cx, "core.picker.pick", json!({"index": 0}));
+    assert_eq!(called(&record, "projectRemoveAsk"), [json!("p")]);
+}
+
+/// A card that presents across the plane hides the side of another card, so the question about a section of that side restores the
+/// arrangement first ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+#[test]
+fn a_removal_restores_a_fullscreen_card_that_hides_the_side_of_a_section() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, record) = open(&mut app);
+    run(
+        &shell,
+        cx,
+        "core.card.sidebar.set",
+        json!({"card": "side", "side": "left", "set": "fixture-list"}),
+    );
+    report_modified(
+        &shell,
+        cx,
+        &format!("s1/side:left/{MARKS}"),
+        "fixture-parts",
+    );
+    run(&shell, cx, "core.card.fullscreen", json!({"card": "main"}));
+    assert_eq!(read(&shell, cx, "core.grid")["fullscreen"], json!("main"));
+    run(&shell, cx, "core.home.remove", json!({"project": "p"}));
+    assert_eq!(question(&shell, cx), asked("표시"));
+    assert_eq!(read(&shell, cx, "core.grid")["fullscreen"], Value::Null);
+    run(&shell, cx, "core.picker.pick", json!({"index": 0}));
+    assert_eq!(called(&record, "projectRemoveAsk"), [json!("p")]);
 }
