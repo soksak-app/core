@@ -20,8 +20,8 @@ use soksak_workbench_gpuikit::{
 /// Record holds the host calls of the window, each with its argument.
 type Record = Arc<Mutex<Vec<(String, Value)>>>;
 
-/// MARKS and NOTES are the sections of the sets `fixture-list` and `fixture-tabs`: a fill section with a caption and a section of 80
-/// points without one.
+/// MARKS and NOTES are the sections of the sets `fixture-list` and `fixture-tabs`, and of `fixture-turned` in the other order: a
+/// fill section with a caption and a section of 80 points without one.
 const MARKS: &str = "fixture-parts.marks";
 const NOTES: &str = "fixture-parts.notes";
 
@@ -53,6 +53,7 @@ fn model() -> Model {
         json!([
             {"id": "fixture-list", "title": "Fixture list", "sections": [MARKS, NOTES], "layout": "list"},
             {"id": "fixture-tabs", "title": "Fixture tabs", "sections": [MARKS, NOTES], "layout": "tabs"},
+            {"id": "fixture-turned", "title": "Fixture turned", "sections": [NOTES, MARKS], "layout": "list"},
         ]),
     );
     model.common.insert("links".into(), json!([]));
@@ -352,6 +353,34 @@ fn a_removal_restores_a_fullscreen_card_that_hides_the_side_of_a_section() {
     run(&shell, cx, "core.home.remove", json!({"project": "p"}));
     assert_eq!(question(&shell, cx), asked("표시"));
     assert_eq!(read(&shell, cx, "core.grid")["fullscreen"], Value::Null);
+    run(&shell, cx, "core.picker.pick", json!({"index": 0}));
+    assert_eq!(called(&record, "projectRemoveAsk"), [json!("p")]);
+}
+
+/// The sections of one sidebar are asked about in the order of its set, whatever their ids
+/// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+#[test]
+fn a_removal_asks_about_the_sections_of_a_sidebar_in_the_order_of_its_set() {
+    let mut app = TestAppContext::single();
+    let (shell, cx, record) = open(&mut app);
+    run(
+        &shell,
+        cx,
+        "core.card.sidebar.set",
+        json!({"card": "main", "side": "left", "set": "fixture-turned"}),
+    );
+    for section in [MARKS, NOTES] {
+        report_modified(
+            &shell,
+            cx,
+            &format!("s1/main:left/{section}"),
+            "fixture-parts",
+        );
+    }
+    run(&shell, cx, "core.home.remove", json!({"project": "p"}));
+    assert_eq!(question(&shell, cx), asked("메모"));
+    run(&shell, cx, "core.picker.pick", json!({"index": 0}));
+    assert_eq!(question(&shell, cx), asked("표시"));
     run(&shell, cx, "core.picker.pick", json!({"index": 0}));
     assert_eq!(called(&record, "projectRemoveAsk"), [json!("p")]);
 }
