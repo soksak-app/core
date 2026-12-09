@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import * as generator from "../generate-components.mjs";
 import { readSpec } from "../generate-components.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
@@ -19,13 +20,13 @@ const parts = (change = {}) => ({
   chevron: { icon: "settings-down", stroke: "select", size: "set-menu-icon", color: "muted" },
   list: {
     look: { padding: ["u-2"], border: "edge", radius: "set-pop-r", background: "card", maxHeight: "set-pop-max-h",
-      shadow: { y: "set-pop-shadow-y", blur: "set-pop-shadow-blur", color: { alpha: "alpha-1", of: "fg" } }, gap: "set-pop-gap", edge: "set-pop-edge" },
+      shadow: "set-pop-shadow", gap: "set-pop-gap", edge: "set-pop-edge" },
   },
   item: {
     element: "option",
     look: { height: "field-h", padding: ["u-0", "set-input-pad", "u-0", "set-opt-pad-start"], gap: "set-btn-gap", radius: "set-r-chip", color: "fg" },
     check: { icon: "settings-check", stroke: "select", size: "set-menu-icon", color: "rail" },
-    hint: { mono: true, size: "set-text-xs", color: "muted", gap: "set-opt-hint-gap" },
+    hint: { font: "ui-mono-font", size: "set-text-xs", color: "muted", gap: "set-opt-hint-gap" },
     states: [{ state: "highlighted", look: { background: "acc-soft" } }],
   },
   ...change,
@@ -44,7 +45,7 @@ const select = (change = {}, look = {}) => ({
   look: { height: "field-h", padding: ["u-0", "u-4", "u-0", "set-input-pad"], gap: "u-4", radius: "set-r", border: "edge", background: "bg",
     color: "fg", font: "ui-font", size: "set-text", ...look },
   states: [
-    { state: "hover", look: { border: { mix: "mix-3", of: "fg", with: "edge" } } },
+    { state: "hover", look: { border: { mix: "set-hover-edge-mix", of: "fg", with: "edge" } } },
     { state: "expanded", look: { border: "rail", ring: { color: "acc-soft", width: "set-focus-ring" } } },
     { state: "disabled", look: { opacity: "set-input-disabled-opacity", cursor: "not-allowed" } },
   ],
@@ -70,6 +71,20 @@ test("the reader takes a select of a box, a chevron, a list and an option of chr
   assert.equal(taken(select({ params })), 1);
   // A select of no disabled state and no hover is a select too.
   assert.equal(taken(select({ params: select().params.slice(0, 5), states: [select().states[1]] })), 1);
+});
+
+// A mix of a chrome share is drawn on every host as a mix at the share of the metric, as the hovered box of a select takes fg at
+// set-hover-edge-mix in the edge (F1987-6.20).
+test("a mix of a chrome share is drawn as the share of the metric on every host", () => {
+  const family = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/controls.json"), "utf8"));
+  const value = family.components.find((each) => each.name === "controlsValue");
+  const component = { ...value, look: { ...value.look, color: { mix: "set-hover-edge-mix", of: "fg", with: "edge" } } };
+  assert.equal(taken(component), 1);
+  const [read] = readSpec({ components: [component] }, DECLARATION);
+  const write = (target, at = 0) => generator.TARGETS.filter((each) => each.target === target)[at].write(read);
+  assert.ok(write("page", 1).includes("color:color-mix(in srgb, var(--fg) var(--set-hover-edge-mix), var(--edge))"), write("page", 1));
+  assert.ok(write("mygo").includes('mixed(s.palette.Fg, s.palette.Edge, s.chromePercent("set-hover-edge-mix"))'), write("mygo"));
+  assert.ok(write("gpuikit").includes('crate::components::mix(self.look.palette.fg, declarations().share("set-hover-edge-mix"), self.look.palette.edge)'), write("gpuikit"));
 });
 
 test("the reader refuses a select whose parts, looks or states are not those of a select", () => {
@@ -98,7 +113,9 @@ test("the reader refuses a select whose parts, looks or states are not those of 
     [list({ width: "w-control" }), /the list look has the unknown field width/],
     [list({ maxHeight: "260px" }), /the list look maxHeight 260px is no step u- of the scale and no chrome metric/],
     [list({ edge: undefined }), /the list look needs padding, border, radius, background, maxHeight, shadow, gap and edge/],
-    [list({ shadow: { y: "set-pop-shadow-y", blur: "set-pop-shadow-blur" } }), /the list look shadow needs y, blur and color/],
+    [list({ shadow: { y: "set-pop-shadow-y", blur: "set-pop-shadow-blur", color: "fg" } }), /the list look shadow is no name of a declared shadow/],
+    [list({ shadow: "set-pop-gap" }), /the list look shadow set-pop-gap names no declared shadow of the chrome metrics set-pop-gap-y, set-pop-gap-blur and set-pop-gap-opacity/],
+    [state(0, { border: { mix: "set-pop-gap", of: "fg", with: "edge" } }), /the state hover border color mix set-pop-gap is no step mix- of the scale and no chrome share/],
     [list({ background: "nocolor" }), /the list look background color nocolor is no color parameter and no theme token/],
     [item({ look: { ...parts().item.look, weight: "weight-strong" } }), /the item look has the unknown field weight/],
     [item({ check: undefined }), /its select item has no check/],
