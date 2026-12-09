@@ -11,10 +11,9 @@ fn cases() -> Value {
         env!("CARGO_MANIFEST_DIR"),
         "/../../../docs/spec/cases/top-layer.json"
     );
-    let file: Value = serde_json::from_str(
-        &std::fs::read_to_string(path).expect("top-layer.json is readable"),
-    )
-    .expect("top-layer.json is JSON");
+    let file: Value =
+        serde_json::from_str(&std::fs::read_to_string(path).expect("top-layer.json is readable"))
+            .expect("top-layer.json is JSON");
     for list in ["checks", "hits", "lifecycles"] {
         assert!(
             !file[list].as_array().expect("a list of cases").is_empty(),
@@ -63,11 +62,23 @@ fn the_top_layer_refuses_numbers_that_are_not_finite() {
     };
     for (item, want) in [
         (
-            item(Rect { x: f64::NAN, ..square }, 0.0),
+            item(
+                Rect {
+                    x: f64::NAN,
+                    ..square
+                },
+                0.0,
+            ),
             r#"top layer item "a" geometry must contain finite numbers"#,
         ),
         (
-            item(Rect { w: f64::INFINITY, ..square }, 0.0),
+            item(
+                Rect {
+                    w: f64::INFINITY,
+                    ..square
+                },
+                0.0,
+            ),
             r#"top layer item "a" geometry must contain finite numbers"#,
         ),
         (
@@ -93,7 +104,9 @@ fn the_top_layer_hits() {
         let want = case["top"].as_bool().expect("top");
         let got = hit(&items(&case["items"]), x, y);
         if got != want {
-            failures.push(format!("{name}: ({x}, {y}) goes to the top layer: {got}, want {want}"));
+            failures.push(format!(
+                "{name}: ({x}, {y}) goes to the top layer: {got}, want {want}"
+            ));
         }
     }
     assert!(failures.is_empty(), "{failures:#?}");
@@ -107,7 +120,12 @@ fn the_top_layer_lifecycles() {
     for case in cases()["lifecycles"].as_array().expect("lifecycles") {
         let name = case["name"].as_str().expect("a name");
         let mut state = State::default();
-        for (i, request) in case["requests"].as_array().expect("requests").iter().enumerate() {
+        for (i, request) in case["requests"]
+            .as_array()
+            .expect("requests")
+            .iter()
+            .enumerate()
+        {
             let request = items(request);
             let count = request.len();
             let creates = state.apply(request);
@@ -115,7 +133,8 @@ fn the_top_layer_lifecycles() {
                 case["creates"][i].as_bool().expect("creates"),
                 case["exists"][i].as_bool().expect("exists"),
             );
-            if creates != want_creates || state.exists != want_exists || state.items.len() != count {
+            if creates != want_creates || state.exists != want_exists || state.items.len() != count
+            {
                 failures.push(format!(
                     "{name}: request {i} creates {creates}, exists {}, holds {} items; want {want_creates}, {want_exists}, {count}",
                     state.exists,

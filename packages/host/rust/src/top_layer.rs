@@ -1,4 +1,124 @@
 //! The top layer of a window above its surface hosts ([top layer](../../../../docs/spec/native-surfaces.md#top-layer)).
+//!
+//! The check of the items of a layout request, the hit test of a point against them and the state of the top layer of a
+//! window are one implementation here and one in the Go language host library, which `docs/spec/cases/top-layer.json` holds
+//! equal.
+
+use std::collections::HashSet;
+
+use serde::Deserialize;
+
+use crate::surfaces::Rect;
+
+/// An item of the member `topLayer` of a layout request: the bounds of one drawn object of the top layer, in the coordinates
+/// of the surface rectangles, with the corner radius of the object in points.
+#[derive(Clone, Debug, Deserialize)]
+pub struct TopLayerItem {
+    pub id: String,
+    pub rect: Rect,
+    pub radius: f64,
+}
+
+/// check refuses the items of a layout request before its transaction begins: an id that is empty or repeated, a rectangle
+/// that is not finite or is empty, and a radius that is negative or not finite, with the texts of the Go host.
+pub fn check(items: &[TopLayerItem]) -> Result<(), String> {
+    let mut seen = HashSet::new();
+    for item in items {
+        let id = &item.id;
+        if id.is_empty() || !seen.insert(id.as_str()) {
+            return Err(format!("top layer item \"{id}\" is empty or repeated"));
+        }
+        let r = item.rect;
+        if [r.x, r.y, r.w, r.h].iter().any(|value| !value.is_finite()) {
+            return Err(format!(
+                "top layer item \"{id}\" geometry must contain finite numbers"
+            ));
+        }
+        if r.w <= 0.0 || r.h <= 0.0 {
+            return Err(format!("top layer item \"{id}\" rectangle is empty"));
+        }
+        if !item.radius.is_finite() || item.radius < 0.0 {
+            return Err(format!(
+                "top layer item \"{id}\" radius {} is not a finite number from 0",
+                go_number(item.radius)
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// go_number writes a number as the verb `%v` of Go writes a float64, so a refusal reads the same in both hosts: `+Inf`,
+/// `-Inf` and `NaN`, the shortest digits without an exponent from 1e-4 up to below 1e6, and an exponent with a sign and at least
+/// two digits outside that range.
+fn go_number(value: f64) -> String {
+    if value.is_nan() {
+        return "NaN".into();
+    }
+    if value.is_infinite() {
+        return if value > 0.0 { "+Inf" } else { "-Inf" }.into();
+    }
+    let scientific = format!("{value:e}");
+    let (mantissa, exponent) = scientific
+        .split_once('e')
+        .expect("an exponent form holds an e");
+    let exponent: i32 = exponent.parse().expect("the exponent is a number");
+    if value == 0.0 || (-4..6).contains(&exponent) {
+        return format!("{value}");
+    }
+    let sign = if exponent < 0 { '-' } else { '+' };
+    format!("{mantissa}e{sign}{:02}", exponent.abs())
+}
+
+/// hit tells whether the point (x, y) of the window goes to the top layer: whether it lies inside one of the items.
+pub fn hit(items: &[TopLayerItem], x: f64, y: f64) -> bool {
+    items.iter().any(|item| holds(item, x, y))
+}
+
+/// holds tells whether the point lies inside the item: in its rectangle, with the left and top edges inside and the right
+/// and bottom edges outside, and, in a corner square whose side is the radius limited to half the shorter side, within the
+/// radius of the centre of that corner.
+fn holds(item: &TopLayerItem, x: f64, y: f64) -> bool {
+    let r = item.rect;
+    if x < r.x || y < r.y || x >= r.x + r.w || y >= r.y + r.h {
+        return false;
+    }
+    let radius = item.radius.min(r.w.min(r.h) / 2.0);
+    let cx = if x < r.x + radius {
+        r.x + radius
+    } else if x >= r.x + r.w - radius {
+        r.x + r.w - radius
+    } else {
+        return true;
+    };
+    let cy = if y < r.y + radius {
+        r.y + radius
+    } else if y >= r.y + r.h - radius {
+        r.y + r.h - radius
+    } else {
+        return true;
+    };
+    let (dx, dy) = (x - cx, y - cy);
+    dx * dx + dy * dy <= radius * radius
+}
+
+/// The top layer of a window: whether it exists and the items of the last applied request, which the facts of the window
+/// and the hit test read.
+#[derive(Debug, Default)]
+pub struct State {
+    pub exists: bool,
+    pub items: Vec<TopLayerItem>,
+}
+
+impl State {
+    /// apply takes the items of a checked request and tells whether the request creates the top layer: the first request
+    /// that holds an item creates it, and the window keeps it, empty when a request holds none, until it closes.
+    pub fn apply(&mut self, items: Vec<TopLayerItem>) -> bool {
+        let creates = !self.exists && !items.is_empty();
+        self.exists |= creates;
+        self.items = items;
+        creates
+    }
+}
 
 #[cfg(test)]
 #[path = "top_layer_test.rs"]
