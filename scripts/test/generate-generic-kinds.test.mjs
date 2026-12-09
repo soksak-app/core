@@ -245,3 +245,24 @@ test("the page, mygo and gpuikit drawers of the Badge fill each tone at its set-
     assert.match(text, /set-badge-mix/, host);
   }
 });
+
+test("the Badge and the Chip set their text to the core font sizes, 11px and 11.5px, on every host", () => {
+  const declaration = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
+  assert.equal(declaration.chrome["set-text-xs"], "11px");
+  assert.equal(declaration.chrome["set-text-help"], "11.5px");
+  const generic = repositorySpec().filter((component) => component.family === "generic");
+  assert.equal(generic.find((component) => component.kind === "Badge").look.size, "set-text-xs");
+  assert.equal(generic.find((component) => component.kind === "Chip").look.size, "set-text-help");
+  const page = readFileSync(join(REPOSITORY, "packages/workbench/app.css"), "utf8");
+  const mygo = readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/components_generic.go"), "utf8");
+  const shell = readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/shell.go"), "utf8");
+  const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components_generic.rs"), "utf8");
+  assert.match(page, /\.spec-badge\{[^}]*font-size:var\(--set-text-xs\)/);
+  assert.match(page, /\.spec-chip\{[^}]*font-size:var\(--set-text-help\)/);
+  assert.match(mygo, /FontSize\(s\.metrics\.setTextXs\)/);
+  assert.match(mygo, /FontSize\(s\.metrics\.setTextHelp\)/);
+  assert.match(shell, /read\("set-text-xs", &m\.setTextXs\)/);
+  assert.match(shell, /read\("set-text-help", &m\.setTextHelp\)/);
+  assert.match(rust, /text_size\(declarations\(\)\.length\("set-text-xs"\)\)/);
+  assert.match(rust, /text_size\(declarations\(\)\.length\("set-text-help"\)\)/);
+});
