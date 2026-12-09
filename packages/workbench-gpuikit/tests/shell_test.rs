@@ -4265,7 +4265,17 @@ fn a_status_request_is_refused_as_the_page_refuses_it() {
         refused("status.get", json!({"name": "core.grid", "surface": 1})),
         Err((INVALID_PARAMS, "surface must be a string".into()))
     );
-    assert!(received.borrow().is_empty(), "a refused watch");
+    // The watch of core.tab.memory is served, so the window sends its current value once through changed, as status.watch
+    // does in docs/spec/exposure.md.
+    assert_eq!(
+        received
+            .borrow()
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .collect::<Vec<_>>(),
+        ["core.tab.memory"],
+        "the served watch sends its current value once"
+    );
 }
 
 /// deliver gives the shell request, the value of the event `exposure-request` of the host, and runs the work that it starts.
