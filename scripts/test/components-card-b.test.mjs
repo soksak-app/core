@@ -212,3 +212,49 @@ test("a border has no element, no role and no parameter, and the look of its edg
   refused({ look: { ...stage.look, radius: "r-2" } }, /the look radius of a border is r or r-rail/);
   refused({ look: { ...stage.look, seam: "round" } }, /the seam look of a border is square/);
 });
+
+test("the name of a group card is the generated groupName handle in the three workbenches, with its press, double press and drag", async () => {
+  const { component, hosts } = await generatedPart("groupName");
+  // The name of a group card is a button that fills the room of its header outside its controls, at the small text size in fg2 inside the
+  // padding of a tab, cut with an ellipsis, with the grab cursor; beside the icon of an activity it drops its start padding. A press clears
+  // the focus, a double press renames the group card and a drag moves it (docs/spec/groups.md#headers, #moving-and-dropping).
+  assert.equal(component.parts.kind, "handle");
+  assert.equal(component.role, "button");
+  assert.deepEqual(component.behaviors, ["press", "doublePress", "drag"]);
+  assert.deepEqual(component.look, { scale: "text-small-at-base", color: "fg2", pad: "tab-pad-x" });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  const css = read("packages/workbench/app.css");
+  assert.ok(css.includes(".group__name--lead{padding-left:0}"));
+  assert.doesNotMatch(css, /\.group__head \.activity \+ \.group__name/);
+  assert.equal(css.split(".group__name{").length, 2, "one rule draws the name");
+  assert.match(read("packages/workbench/components-cards.js"), /groupNameElement\(document, \{ name: "core\.group\.name", text: "" \}\)/);
+  const plane = read("packages/workbench/plane.js");
+  // The name carries the drag: a press on the header outside the name starts none.
+  assert.match(plane, /e\.target\.closest\?\.\("\.group > \.group__head > \.group__name"\)/);
+  assert.match(plane, /groupNameDraw\(/);
+  assert.match(read("packages/workbench/group-cards.js"), /groupNameDraw\(name, \{ text: node\.name \}\)/);
+  const mygo = read("packages/workbench-mygo/src/group_cards.go");
+  assert.match(mygo, /s\.groupName\(c, "core\.group\.name", "core\.card\.focus", id, focusParam\{\}, name, activity != "",/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /func groupNameLabel|func \(s \*Shell\) groupNameText/);
+  // gpuikit carries the drag command core.card.move {card} on the name, which the release completes with the target.
+  const cards = read("packages/workbench-gpuikit/src/cards.rs");
+  assert.match(cards, /Command::new\("core\.card\.move", json!\(\{ "card": id \}\)\)/);
+  assert.match(cards, /Command::new\("core\.rename\.begin", json!\(\{"kind": "group", "id": id\}\)\)/);
+  const parts = read("packages/workbench-gpuikit/src/components_cards.rs");
+  assert.match(parts, /GroupName::new\(/);
+  assert.match(parts, /\.on_drag\(HeaderDrag \{ command \}/);
+  assert.match(read("packages/workbench-gpuikit/src/plane_drag.rs"), /pub struct HeaderDrag \{\n    pub command: Command,\n\}/);
+});
+
+test("a handle needs the role button, its text and lead, the gestures press, double press and drag and its look", async () => {
+  const { readSpec } = await import("../generate-components.mjs");
+  const declaration = JSON.parse(read("packages/workbench/workbench.json"));
+  const name = card.components.find((item) => item.name === "groupName");
+  const refused = (change, pattern) => assert.throws(() => readSpec({ components: [{ ...name, ...change }] }, declaration), pattern);
+  refused({ role: "link" }, /a handle has the role button/);
+  refused({ behaviors: ["press", "doublePress"] }, /a handle has the gestures press, doublePress and drag/);
+  refused({ parts: { kind: "handle", text: "lead", lead: "lead" } }, /the text of a handle is a text parameter/);
+  refused({ parts: { kind: "handle", text: "text", lead: "text" } }, /the lead of a handle is a flag parameter/);
+  refused({ look: { scale: "text-small-at-base", color: "fg2" } }, /the look of a handle needs scale, color, pad/);
+  refused({ look: { ...name.look, pad: "u-4" } }, /the look pad u-4 is no chrome metric/);
+});
