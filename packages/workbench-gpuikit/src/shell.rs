@@ -2576,7 +2576,7 @@ fn top_parts(
     spec: Vec<(SpecLayer, Drawn)>,
     window: &mut Window,
     cx: &mut App,
-) -> Vec<impl IntoElement> {
+) -> Vec<impl IntoElement + use<>> {
     let model = draw.model;
     let (width, height) = (viewport.width, viewport.height);
     let top = chrome_height(&draw.frame);
@@ -2618,7 +2618,7 @@ fn picker_part(
     draw: &Draw,
     anchor: Option<Bounds<Pixels>>,
     top: Option<&Rc<SurfaceSlots>>,
-) -> Option<impl IntoElement> {
+) -> Option<impl IntoElement + use<>> {
     let model = draw.model;
     match (model.screen(), model.opened()) {
         (Screen::Work, Some(_)) => {
@@ -4307,7 +4307,11 @@ impl Shell {
 
     /// draw_top draws the parts of the top layer of the window for the view of its top layer, in the size of the last frame of
     /// the window; the root of the layer begins the items of each frame of the layer and draws the window again when they change.
-    pub fn draw_top(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    pub fn draw_top(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
         let Some(binder) = self.layer.clone() else {
             return nothing().into_any_element();
         };
