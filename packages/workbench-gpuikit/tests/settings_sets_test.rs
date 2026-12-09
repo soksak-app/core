@@ -18,6 +18,7 @@ use soksak_workbench_gpuikit::{
     binder::{Binder, Element},
     commands::ModelCommand,
     host_calls::Calls,
+    plugin_state::Release,
     registry,
     shell::{Confirm, Model, Project, Shell},
 };
@@ -62,6 +63,14 @@ fn model() -> Model {
         }
     });
     let mut model = Model::declared("main", &environment, &[manifest()]).expect("the model");
+    // The window holds the release of each plugin that it loaded, the version that installed.json of the host lists.
+    model.releases.insert(
+        "acme".into(),
+        Release {
+            package: "acme".into(),
+            version: "1.0.0".into(),
+        },
+    );
     let state = json!({"root": {"card": "a", "data": {"activeId": "a1",
         "tabs": [{"id": "a1", "plugin": "acme", "title": "a1", "role": null, "origin": {"directory": null}}],
         "sidebars": {"right": {"set": "set-2"}}}}});
@@ -288,6 +297,8 @@ fn open(
                 );
             }
             "sidecarsOutdated" => return Ok(json!([])),
+            // A shown plugin page syncs the surfaces of its plugin, as the host answers it.
+            "syncSurfaces" => return Ok(json!({"ticket": 1, "placements": []})),
             _ if roles::is_read(name, &argument) => return Ok(roles::status()),
             _ => {}
         }
@@ -340,20 +351,24 @@ fn click(binder: &Rc<Binder>, cx: &mut VisualTestContext, name: &str, index: usi
 fn perform(shell: &Entity<Shell>, cx: &mut VisualTestContext, command: &str, params: Value) {
     // A refused command shows as an error toast, so a test does not go on from a refusal it cannot see: the toasts after the command
     // are those before it.
-    let toasts = |cx: &mut VisualTestContext| {
+    let read = |cx: &mut VisualTestContext, name: &str| {
         let changed: registry::Changed = Rc::new(|_, _| {});
         cx.update(|_, cx| {
             shell.update(cx, |shell, _| {
-                shell.status("status.get", &json!({"name": "core.toasts"}), &changed)
+                shell.status("status.get", &json!({"name": name}), &changed)
             })
         })
-        .unwrap_or_else(|refusal| panic!("the status core.toasts: {refusal:?}"))
+        .unwrap_or_else(|refusal| panic!("the status {name}: {refusal:?}"))
     };
-    let before = toasts(cx);
+    let before = read(cx, "core.toasts");
     cx.update(|_, cx| shell.update(cx, |shell, cx| shell.perform(command, &params, cx)));
     redraw(cx);
-    let after = toasts(cx);
-    assert_eq!(after, before, "{command} {params} was refused: {after}");
+    let after = read(cx, "core.toasts");
+    // The notices hold the text of the refusal that the toast titles.
+    if after != before {
+        let notices = read(cx, "core.notices");
+        panic!("{command} {params} was refused: {after}; the notices are {notices}");
+    }
 }
 
 /// The page Sidebar sets draws a row for each set; New set stores a new set and opens its editor with the name field, a removal is

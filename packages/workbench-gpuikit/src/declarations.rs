@@ -667,6 +667,13 @@ impl Declarations {
         }
     }
 
+    /// chrome_number returns the chrome token name as a plain number or a length in px without its unit, or None for a name that
+    /// the declarations hold no such token for, so a reader that falls back on a miss does not panic.
+    pub fn chrome_number(&self, name: &str) -> Option<f32> {
+        let text = self.chrome.get(name)?.as_str()?;
+        text.strip_suffix("px").unwrap_or(text).parse().ok()
+    }
+
     /// number returns the chrome token name as a number: a length in points without its unit `px`, or a plain number such as an
     /// opacity or a weight.
     pub fn number(&self, name: &str) -> f32 {

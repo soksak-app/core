@@ -411,6 +411,27 @@ thread_local! {
     static SCALE_STEPS: RefCell<Option<((u32, u32), HashMap<String, f32>)>> = const { RefCell::new(None) };
 }
 
+thread_local! {
+    /// DRAW_ERRORS holds the errors of the drawing that the shell has not recorded yet, and REPORTED the errors already queued once,
+    /// so a miss that every frame repeats is recorded once.
+    static DRAW_ERRORS: RefCell<(Vec<String>, HashSet<String>)> = RefCell::new((Vec::new(), HashSet::new()));
+}
+
+/// draw_error queues the error text of a drawing that falls back instead of stopping the frame, once per text.
+pub(crate) fn draw_error(text: String) {
+    DRAW_ERRORS.with(|errors| {
+        let (queued, reported) = &mut *errors.borrow_mut();
+        if reported.insert(text.clone()) {
+            queued.push(text);
+        }
+    });
+}
+
+/// take_draw_errors returns the queued errors of the drawing and empties the queue.
+pub fn take_draw_errors() -> Vec<String> {
+    DRAW_ERRORS.with(|errors| std::mem::take(&mut errors.borrow_mut().0))
+}
+
 /// scale_step returns the step name of the scale at the text size size and the radius radius. A generated component names only a step
 /// that the build declares, so an unknown name is a defect of the build.
 pub(crate) fn scale_step(size: f32, radius: f32, name: &str) -> f32 {
@@ -468,9 +489,38 @@ impl FrameLook {
         )
     }
 
-    /// opacity returns the alpha step name of the scale as an opacity, such as `alpha-5`, the opacity of a disabled control.
+    /// opacity returns the opacity name: an alpha step of the scale, such as `alpha-5`, or a chrome opacity token, such as
+    /// `set-disabled-opacity` of a disabled control ([controls](../../../docs/spec/settings.md#controls)). A name that is
+    /// neither draws opaque and queues its error once, which the shell records, so a missing token never stops the frame.
     pub fn opacity(&self, name: &str) -> f32 {
-        scale_step(self.size, f32::from(self.palette.r), name)
+        // An alpha step reads the cached steps of the scale without the panic of scale_step on a miss.
+        let step = name
+            .starts_with("alpha-")
+            .then(|| {
+                let key = (self.size.to_bits(), f32::from(self.palette.r).to_bits());
+                SCALE_STEPS.with(|cache| {
+                    let mut cache = cache.borrow_mut();
+                    if cache.as_ref().map(|(at, _)| *at) != Some(key) {
+                        *cache = Some((
+                            key,
+                            declarations().scale_steps(self.size, f32::from(self.palette.r)),
+                        ));
+                    }
+                    cache
+                        .as_ref()
+                        .and_then(|(_, steps)| steps.get(name).copied())
+                })
+            })
+            .flatten();
+        match step.or_else(|| declarations().chrome_number(name)) {
+            Some(opacity) => opacity,
+            None => {
+                draw_error(format!(
+                    "the opacity {name} is no alpha step of the scale and no chrome number"
+                ));
+                1.
+            }
+        }
     }
 
     /// ratio returns the named ratio name of the scale, such as `ratio-activity-icon`, without the frame factor: the length that it

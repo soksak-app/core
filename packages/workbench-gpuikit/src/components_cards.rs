@@ -1763,7 +1763,8 @@ impl RenderOnce for CardTab {
                     .text_color(color)
                     .child(self.title.clone()),
             )
-            .children(closing)
+            // The close control stands tab-gap after the title, as the gap of .tab on the page, which width counts.
+            .children(closing.map(|close| div().flex_none().ml(d.length("tab-gap")).child(close)))
             .when(ring, |tab| {
                 tab.child(
                     div()
