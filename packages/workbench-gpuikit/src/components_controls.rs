@@ -2371,7 +2371,7 @@ impl RenderOnce for ControlsSegmented {
 // generated:begin controlsSelect by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 use crate::components::StackFont as _;
-use gpui_kit::ElementExt as _;
+use gpui_kit::base::ElementExt as _;
 /// ControlsSelect draws the select of a choice: the chosen choice and a chevron in one box of the field height, and the list of the choices
 /// under it: the box of the role combobox under the element name name that shows the chosen choice of options and its chevron, and the list
 /// of an option per choice under the element name option, the one of now checked; item tells the selects of one name apart, and on_choose
