@@ -266,12 +266,15 @@ func (s *Shell) genericSelect(c *ui.Context, name, option, current, label, item 
 
 // genericTextArea draws a text field of several lines of a spec surface, at least its rows high, which commits its draft, a text input of
 // draft in the color fg. It is the element name; the caller keeps draft and reads the field that it returns.
-func (s *Shell) genericTextArea(c *ui.Context, name string, draft *string, hint string, disabled bool, rows int) ui.Element {
+func (s *Shell) genericTextArea(c *ui.Context, name string, draft *string, hint string, disabled bool, rows, maxRows int) ui.Element {
 	base := ui.TextInputBase
-	if rows >= 2 {
+	if rows >= 1 {
 		base = ui.TextAreaBase
 	}
 	field := s.binder.Bound(base(c, draft), name)
+	if rows >= 1 {
+		field.Lines(rows, max(rows, maxRows))
+	}
 	edge, opacity := s.palette.Edge, float32(1)
 	ring := s.palette.AccSoft
 	if field.Focused() {
@@ -286,3 +289,16 @@ func (s *Shell) genericTextArea(c *ui.Context, name string, draft *string, hint 
 }
 
 // generated:end genericTextArea
+
+// generated:begin genericAvatar by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+// genericAvatar draws a round badge of a spec surface with its initials centered, showing text in the color fg. It is no element.
+func (s *Shell) genericAvatar(c *ui.Context, text string) {
+	height := s.metrics.setBadgeH
+	pad := [4]float32{0, s.metrics.setBadgePad, 0, s.metrics.setBadgePad}
+	ui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setRPill).Background(s.palette.Bg4).Height(height).MinWidth(s.metrics.setBadgeH).Center().Children(func() {
+		ui.Text(c, text).SingleLine().FontSize(s.textCaption()).FixedLineHeight(height).TextColor(s.palette.Fg)
+	})
+}
+
+// generated:end genericAvatar

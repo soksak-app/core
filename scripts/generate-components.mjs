@@ -542,8 +542,11 @@ export function readSpec(spec, declaration) {
       // text) (F1987-6.39).
       if (secret !== undefined && params.get(secret)?.kind !== "flag") refuse(name, `its field secret ${secret} is no flag parameter`);
       if (lines !== undefined) {
-        onlyKeys(name, "the field lines", lines, ["rows", "padding"]);
-        if (params.get(lines.rows)?.kind !== "number" || params.get(lines.rows).optional !== true) refuse(name, `its field rows ${lines.rows} is no optional number parameter`);
+        // A field of several lines is at least one row high and grows with its content up to maxRows, an optional number.
+        onlyKeys(name, "the field lines", lines, ["rows", "maxRows", "padding"]);
+        for (const key of ["rows", ...(lines.maxRows === undefined ? [] : ["maxRows"])]) {
+          if (params.get(lines[key])?.kind !== "number" || params.get(lines[key]).optional !== true) refuse(name, `its field ${key} ${lines[key]} is no optional number parameter`);
+        }
         if (!(steps.has(lines.padding) && /^u-\d+$/.test(lines.padding))) refuse(name, `its field lines padding ${lines.padding} is no step u- of the scale`);
         if (type !== "text") refuse(name, "a field of several lines is of the type text");
       }
@@ -722,7 +725,7 @@ export function readSpec(spec, declaration) {
     for (const param of paramsOf(component, "number")) {
       // A countdown reads its time left by a number (F1987-6.34).
       const counted = kind === "countdown" && component.parts.time === param.name;
-      const field = kind === "field" && (component.parts.lines?.rows === param.name || component.parts.maxLength === param.name);
+      const field = kind === "field" && (component.parts.lines?.rows === param.name || component.parts.lines?.maxRows === param.name || component.parts.maxLength === param.name);
       if (!counted && !field && (kind !== "range" || !["value", "min", "max", "step"].some((key) => component.parts[key] === param.name))) {
         refuse(name, `the number parameter ${param.name} is read by no range and no field`);
       }
@@ -3202,6 +3205,7 @@ function pageFieldFactory(component) {
   const exposed = kit !== undefined ? "for the view component kit, which binds it" : element.optional ? `exposed when ${element.name} is a string` : `exposed as the element ${element.name}`;
   const { secret, lines: several, maxLength, label } = component.parts;
   const rows = several?.rows;
+  const most = several?.maxRows;
   const type = secret === undefined ? JSON.stringify(component.parts.type) : `${secret} ? "password" : ${JSON.stringify(component.parts.type)}`;
   // The kit factory takes no element name, which the kit binds with the command (S1).
   const options = pageOptions(component).filter((param) => kit === undefined || param.name !== element.name);
@@ -3213,10 +3217,12 @@ function pageFieldFactory(component) {
   ];
   if (rows === undefined) lines.push(`  el.type = ${type};`);
   else {
-    // A field of several lines shows at least two rows and is never secret; it stays as high as its content (fitLines) (F1987-6.39).
+    // A field of lines shows at least one row and is never secret; it stays as high as its content (fitLines) up to its maxRows, past
+    // which it scrolls (F1987-6.39).
     lines.push(`  if (${rows} !== null) {`, ...(secret === undefined ? [] : [`    if (${secret}) throw new Error(${JSON.stringify(`${component.name}: a secret field is one line`)});`]),
-      `    if (!Number.isInteger(${rows}) || ${rows} < 2) throw new Error(\`${component.name}: a field of several lines shows at least 2 rows, not \${String(${rows})}\`);`,
-      `    el.rows = ${rows};`, "    fitLines(doc, el);", `  } else el.type = ${type};`);
+      `    if (!Number.isInteger(${rows}) || ${rows} < 1) throw new Error(\`${component.name}: a field of lines shows at least 1 row, not \${String(${rows})}\`);`,
+      `    el.rows = ${rows};`, ...(most === undefined ? [] : [`    if (${most} !== null) el.style.setProperty("--rows-most", String(Math.max(${most}, ${rows})));`]),
+      "    fitLines(doc, el);", `  } else el.type = ${type};`);
   }
   lines.push(...pageMarks(component));
   if (kit === undefined) lines.push(element.optional ? `  if (${element.name} !== null) el.dataset.expose = ${element.name};` : `  el.dataset.expose = ${element.name};`);
@@ -3360,6 +3366,9 @@ function pageFieldRules(component) {
   if (several !== undefined) {
     rules.push(`textarea.${component.targets.page.class}{display:block;height:auto;padding-top:var(--${several.padding});padding-bottom:var(--${several.padding});`
       + "line-height:var(--line-height);white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;resize:vertical}");
+    if (several.maxRows !== undefined) {
+      rules.push(`textarea.${component.targets.page.class}[style*="--rows-most"]{max-height:calc(var(--rows-most) * 1lh + var(--${several.padding}) * 2 + var(--bw) * 2)}`);
+    }
   }
   const overs = overLooks(component);
   const hover = component.states.find((state) => state.state === "hover");
@@ -3823,9 +3832,10 @@ function goField(component) {
   const lines = [
     ...commentLines("//", `${component.name} draws ${component.summary}, a text input of ${value} in the color ${colorWords(look.color)}. It is the element ${element.name}; the caller keeps ${value} and reads the field that it returns.`),
     `func (s *Shell) ${component.name}(c *ui.Context, ${params.join(", ")}) ui.Element {`,
-    // A field of several lines is a text area of at least two rows.
+    // A field of lines is a text area of at least one row, as high as its text up to maxRows.
     ...(several === undefined ? [`\tfield := s.binder.Bound(ui.TextInputBase(c, ${value}), ${element.name})`]
-      : ["\tbase := ui.TextInputBase", `\tif ${several.rows} >= 2 {`, "\t\tbase = ui.TextAreaBase", "\t}", `\tfield := s.binder.Bound(base(c, ${value}), ${element.name})`]),
+      : ["\tbase := ui.TextInputBase", `\tif ${several.rows} >= 1 {`, "\t\tbase = ui.TextAreaBase", "\t}", `\tfield := s.binder.Bound(base(c, ${value}), ${element.name})`,
+        `\tif ${several.rows} >= 1 {`, `\t\tfield.Lines(${several.rows}, max(${several.rows}, ${several.maxRows ?? several.rows}))`, "\t}"]),
     ...(secret === undefined ? [] : [`\tif ${secret} {`, "\t\tfield.Password()", "\t}"]),
     ...(maxLength === undefined ? [] : [`\tif ${maxLength} > 0 {`, `\t\tfield.MaxLength(${maxLength})`, "\t}"]),
     ...(label === undefined ? [] : [`\tif ${label} != "" {`, `\t\tfield.Label(${label})`, "\t}"]),
@@ -7150,7 +7160,11 @@ export const SPEC_KIND_FILES = Object.freeze({
   mygo: "packages/workbench-mygo/src/spec_kinds.go",
   gpuikit: "packages/workbench-gpuikit/src/spec_kinds.rs",
   page: "packages/workbench/spec-kinds.js",
+  kit: "packages/plugin-api/ui-kinds.js",
 });
+
+// The generic kinds that the renderer resolves and that draw no element of their own: Each draws its item once per element of its array.
+export const RESOLVED_KINDS = Object.freeze(["Each"]);
 
 const SPEC_KIND_HEADER = "Code generated by scripts/generate-components.mjs from docs/spec/components; DO NOT EDIT.";
 
@@ -7222,8 +7236,8 @@ export function goSpecArg(component, name, type) {
   const prop = JSON.stringify(specPropName(component, name));
   const event = JSON.stringify(specEvent(component));
   if (name === "c" && type === "*ui.Context") return "c";
-  // The value of a field of a spec node is the draft of its text widget, which the renderer keeps (docs/spec/spec-renderer.md#local-input).
-  if (type === "*string" && component.parts.kind === "field" && name === component.parts.value) return "&n.Draft";
+  // The value of a field of a spec node is the draft of its text widget, which the surface keeps (docs/spec/spec-renderer.md#local-input).
+  if (type === "*string" && component.parts.kind === "field" && name === component.parts.value) return "s.specDraft(n)";
   // A number of a field, its rows, is a whole number, 0 while the prop is missing.
   if (type === "int" && specParam(component, name)?.kind === "number") return `specCount(n, ${prop})`;
   if (type === "string") {
@@ -7273,7 +7287,9 @@ function goSpecCall(component) {
     for (const name of [...waiting, piece.slice(0, space)]) args.push(goSpecArg(component, name, type));
     waiting = [];
   }
-  return `${signature[1] === undefined ? "" : "s."}${component.name}(${args.join(", ")})`;
+  const call = `${signature[1] === undefined ? "" : "s."}${component.name}(${args.join(", ")})`;
+  // A field commits its draft by the keys and the blur of its text widget through the surface (docs/spec/spec-renderer.md#generic-kinds).
+  return component.parts.kind === "field" ? `s.specField(n, ${call})` : call;
 }
 
 const rustCamel = (name) => name.replace(/_([a-z])/g, (_, ch) => ch.toUpperCase());
@@ -7294,7 +7310,7 @@ export function rustSpecArg(component, name, type) {
   if (type === "bool") return `spec_flag(n, ${prop})`;
   // The input state of a field of a spec node, which the window keeps under the drawn path of the node.
   if (type === "&gpui_kit::Entity<gpui_kit::base::input::InputState>" || type === "&Entity<InputState>") {
-    return `&spec_input(n, ${JSON.stringify(specPropName(component, component.parts.placeholder ?? "hint"))}, window, cx)`;
+    return `&spec_input(&press, n, ${JSON.stringify(specPropName(component, component.parts.placeholder ?? "hint"))}, window, cx)`;
   }
   if (type === "Option<u32>" && specParam(component, rustCamel(name))?.kind === "number") return `spec_count(n, ${prop})`;
   if (type === "Vec<Choice>") return `spec_choices(n, ${prop})`;
@@ -7484,6 +7500,29 @@ export function specColorTokens(declaration) {
     .filter((token) => colored.has(token) || (chrome[`${token}-on-light`] !== undefined && chrome[`${token}-on-dark`] !== undefined));
 }
 
+/**
+ * The text of ui-kinds.js of the plugin kit: a builder of each generic kind (docs/spec/spec-renderer.md#generic-kinds). A kind of children
+ * takes them as a container of ui-builder.js does, List is the builder of ui-builder.js, Each takes its items and its item, and any other
+ * kind takes its props.
+ */
+function kitSpecKinds(components) {
+  const generic = components.filter((component) => component.family === "generic");
+  const lines = [`// ${SPEC_KIND_HEADER}`, "", 'import { List, kind, node } from "./ui-builder.js";', "",
+    "const isPlain = (value) => value !== null && typeof value === \"object\" && !Array.isArray(value) && value.kind === undefined;", "",
+    "/** A kind of children: an optional first argument holds its props, as {props, ...members}. */",
+    "const container = (name) => (first, ...rest) => (isPlain(first) ? node(name, first, rest) : node(name, {}, [first, ...rest]));", "",
+    "export { List };", ""];
+  for (const component of generic) {
+    if (component.kind === "List") continue;
+    const children = component.params.some((param) => param.kind === "children");
+    lines.push(`/** ${component.summary.replace(/^./, (ch) => ch.toUpperCase())}. */`,
+      `export const ${component.kind} = ${children ? "container" : "kind"}(${JSON.stringify(component.kind)});`, "");
+  }
+  lines.push("/** Draws item once per element of items, an array value, with the element as the row item:. */",
+    "export const Each = ({ items, item }) => node(\"Each\", { props: { items }, item });", "");
+  return lines.join("\n");
+}
+
 /** The two files of the drawers of the spec kinds for components: path → text. */
 export function specKindFiles(components, declaration = JSON.parse(readFileSync(join(ROOT, DECLARATION), "utf8"))) {
   const tokens = specColorTokens(declaration);
@@ -7550,7 +7589,8 @@ export function specKindFiles(components, declaration = JSON.parse(readFileSync(
     "#[rustfmt::skip]",
     "pub fn spec_token(look: &FrameLook, name: &str) -> Option<Rgba> {", "    let p = &look.palette;", "    Some(match name {",
     ...tokens.map((token) => `        ${JSON.stringify(token)} => p.${rustField(token)},`), "        _ => return None,", "    })", "}", "");
-  return { [SPEC_KIND_FILES.mygo]: goLines.join("\n"), [SPEC_KIND_FILES.gpuikit]: rustLines.join("\n"), [SPEC_KIND_FILES.page]: pageSpecKinds(drawn) };
+  return { [SPEC_KIND_FILES.mygo]: goLines.join("\n"), [SPEC_KIND_FILES.gpuikit]: rustLines.join("\n"), [SPEC_KIND_FILES.page]: pageSpecKinds(drawn),
+    [SPEC_KIND_FILES.kit]: kitSpecKinds(components) };
 }
 
 /** The sources of the workbenches that may hold a SpecDrawer: the renderer and the generated kinds. */

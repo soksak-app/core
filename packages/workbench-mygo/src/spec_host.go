@@ -40,6 +40,9 @@ type specHost struct {
 	dispatcher *SpecDispatcher
 	// drawn tells that a frame drew a surface since the last Presented.
 	drawn map[string]bool
+	// focused holds the text widgets of a commit that held the focus at the last frame, by element name and row item, whose loss of the
+	// focus commits on blur.
+	focused map[string]bool
 }
 
 // specCalls are the view calls of the protocol that a service makes.
@@ -326,9 +329,94 @@ func (s *Shell) specCommit(name, item, trigger string, composing bool) bool {
 		return false
 	}
 	if call, ok := surface.Commit(name, item, trigger, composing); ok {
-		s.runSpecEvent(id, surface, call)
+		s.runSpecCommit(id, surface, name, item, call)
 	}
 	return true
+}
+
+// specDraft is the draft of the text widget of n that its surface keeps, which the text input binds; a node of no surface binds its own.
+func (s *Shell) specDraft(n SpecDrawn) *string {
+	if _, surface := s.specElementOf(n.Expose); surface != nil {
+		return surface.DraftOf(n.Expose, n.Item)
+	}
+	return &n.Draft
+}
+
+// specField makes field, the text input of n, commit through its surface: an Enter of no modifier commits the draft (Shift+Enter breaks
+// the line; the keys of a composition stay with the input method), the loss of the focus commits on blur, and a commit that ran clears
+// the draft (docs/spec/spec-renderer.md#generic-kinds).
+func (s *Shell) specField(n SpecDrawn, field ui.Element) {
+	expose, item := n.Expose, n.Item
+	field.OnTextKey(func(k ui.TextKey) bool {
+		if k.Key != ui.KeyEnter {
+			return false
+		}
+		key := "Enter"
+		if k.Mods&ui.Shift != 0 {
+			key = "Shift+Enter"
+		} else if k.Mods != 0 {
+			key = "Mod+Enter"
+		}
+		return s.specCommitKey(expose, item, key)
+	})
+	if s.spec == nil {
+		return
+	}
+	if s.spec.focused == nil {
+		s.spec.focused = map[string]bool{}
+	}
+	key := draftKey(expose, item)
+	focused := field.Focused()
+	if s.spec.focused[key] && !focused {
+		s.specCommit(expose, item, "blur", false)
+	}
+	if focused {
+		s.spec.focused[key] = true
+	} else {
+		delete(s.spec.focused, key)
+	}
+}
+
+// specCommitKey commits the draft of the text widget name in the row item on the key key and tells whether it ran a commit, which then
+// takes the key; the draft clears once the command succeeded.
+func (s *Shell) specCommitKey(name, item, key string) bool {
+	id, surface := s.specElementOf(name)
+	if surface == nil {
+		return false
+	}
+	call, ok := surface.CommitKey(name, item, key, false, false)
+	if !ok {
+		return false
+	}
+	s.runSpecCommit(id, surface, name, item, call)
+	return true
+}
+
+// runSpecCommit runs the commit call of the text widget name in the row item and clears its draft on the frame after the command succeeded.
+func (s *Shell) runSpecCommit(id string, surface *SpecSurface, name, item string, call SpecCall) {
+	params, err := json.Marshal(call.Params)
+	if err != nil {
+		s.binder.fail(call.Command, err)
+		return
+	}
+	marks, _ := json.Marshal(map[string]any{"surface": id, "revision": call.Revision}) // silent: a text and a number always encode.
+	s.registry.RunUI(call.Command, params, surface.plugin, surfaceCaller(id), marks, func(_ any, err error) {
+		if err != nil {
+			s.binder.fail(call.Command, err)
+			return
+		}
+		cleared := func() {
+			surface.Committed(name, item)
+			if s.options.Invalidate != nil {
+				s.options.Invalidate()
+			}
+		}
+		if s.options.Post == nil {
+			cleared()
+			return
+		}
+		s.options.Post(cleared)
+	})
 }
 
 // runSpecEvent runs call of the spec surface id on the service of its plugin: its caller is the surface and its request carries
