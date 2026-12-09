@@ -4,8 +4,8 @@ import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js";
 import { CATEGORY_LABELS, settingDefinitions } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
-import { accountsList, badge, button as componentButton, caption, chipRow, entryName, letterMark, pluginList, section, settingsSectionNoteElement, toggle } from "./settings-components.js";
-import { plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugMeta, plugWarn, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
+import { accountsList, badge, button as componentButton, caption, chipRow, entryName, letterMark, pluginList, section, settingsPluginMetaElement, settingsSectionNoteElement, toggle } from "./settings-components.js";
+import { plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugWarn, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
 import { iconButton, row } from "./settings-controls.js";
 import { pluginSideSection } from "./settings-sides.js";
@@ -157,7 +157,7 @@ function heldAction(id, commands) {
 /** PluginHead: the name, the badges and the meta line of a plugin row, and the message of its running operation (docs/spec/settings.md#plugins). */
 export function pluginHead(input) {
   const row = readRow(input);
-  const children = [plugLab([plugName(row.name), ...badgesOf(row)]), plugMeta(metaOf(row))];
+  const children = [plugLab([plugName(row.name), ...badgesOf(row)]), settingsPluginMetaElement(document, { text: metaOf(row) })];
   const operation = pluginOperation(row.id);
   if (operation) children.push(caption(operation));
   return plugHead(children);
@@ -229,7 +229,7 @@ function appRows(release, update) {
   if (app.operation?.state === "failed") showTabError(appUpdateError(app.operation).key, appUpdateError(app.operation).text);
   else hideTabError(APP_UPDATE_PLACE);
   // The core row is a plugin row with the same parts: the lead, the name with its badge, the meta line and the actions (docs/spec/settings.md#plugins).
-  const head = [plugLab([plugName("core"), badge({ text: `업데이트 ${app.available.version}`, tone: "acc" })]), plugMeta(`core · v${app.version}`)];
+  const head = [plugLab([plugName("core"), badge({ text: `업데이트 ${app.available.version}`, tone: "acc" })]), settingsPluginMetaElement(document, { text: `core · v${app.version}` })];
   if (busyUpdate) head.push(caption(`${app.available.version} 업데이트 진행 중`));
   const actions = [];
   if (app.available.release !== null) {
@@ -249,7 +249,7 @@ function outdatedRows(replace) {
     // default: docs/spec/settings.md#plugins, a running side that the service did not report shows the label previous version.
     // The sidecar row is a plugin row: its name is the sidecar id, since the outdated status names no package (docs/spec/settings.md#plugins).
     const running = item.running ? `v${item.running}` : "이전 버전";
-    const head = [plugLab([plugName(item.sidecar), badge({ text: `업데이트 ${declared ? item.installed : "선언 없음"}`, tone: "acc" })]), plugMeta(`사이드카 · ${item.sidecar} · ${running}`)];
+    const head = [plugLab([plugName(item.sidecar), badge({ text: `업데이트 ${declared ? item.installed : "선언 없음"}`, tone: "acc" })]), settingsPluginMetaElement(document, { text: `사이드카 · ${item.sidecar} · ${running}` })];
     const action = componentButton({ label: `세션 ${item.sessions}개를 끝내고 ${declared ? "적용" : "종료"}`,
       expose: "core.settings-tab.plugins.replace", command: replace, params: { sidecar: item.sidecar }, key: item.sidecar, disabled: busy(), variant: "secondary", size: "sm",
     });

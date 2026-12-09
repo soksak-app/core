@@ -667,16 +667,9 @@
 }
 
 /* The meta line of a plugin (.pl-meta): 11px mono in fg3, one line. */
-.set-plugin-meta {
-  margin-top: var(--set-plugin-meta-gap);
-  margin-bottom: 0;
-  overflow: hidden;
-  color: var(--muted);
-  font-family: var(--ui-mono-font);
-  font-size: var(--set-text-xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-plugin-meta{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:var(--set-plugin-meta-gap) 0 0 0;margin:0;color:var(--muted)}
+/* generated:end settingsPluginMeta */
 
 /* The dependencies of the row requires (.pl-v): each name with its badge, in fg2. */
 .set-needs {

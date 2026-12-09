@@ -8480,7 +8480,7 @@
       "name": "settingsPluginMeta",
       "family": "settings",
       "summary": "the one-line meta text of a plugin (category · package · version)",
-      "spec": null,
+      "spec": "settingsPluginMeta",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -8494,24 +8494,20 @@
           "symbol": ".set-plugin-meta"
         },
         {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugMeta"
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPluginMetaElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawPluginLead"
-        },
-        {
-          "file": "packages/workbench-mygo/src/settings_plugin_pages.go",
-          "symbol": "pluginMeta"
+          "symbol": "settingsPluginMeta"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "plugin_row_lines"
+          "symbol": "SettingsPluginMeta"
         }
       ]
     },

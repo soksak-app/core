@@ -89,9 +89,8 @@ type settingsPane struct {
 	// subPad is the start padding of the sub row of a dependent item, the design's .c-row.sub, and subBranchX, subBranchW and subBranchR the
 	// start, the width and the corner radius of its branch line (docs/spec/settings.md#dependency-and-validation-rules).
 	subPad, subBranchX, subBranchW, subBranchR float32
-	// pluginRowPadY, pluginRowPadX and pluginRowGap are the padding and the column gap of a row of Installed, and pluginMetaGap the space
-	// above its meta line (.set-plugin-row, .set-plugin-meta).
-	pluginRowPadY, pluginRowPadX, pluginRowGap, pluginMetaGap float32
+	// pluginRowPadY, pluginRowPadX and pluginRowGap are the padding and the column gap of a row of Installed (.set-plugin-row).
+	pluginRowPadY, pluginRowPadX, pluginRowGap float32
 	// pluginLeadGap is the gap of the mark and the head of a row of Installed, and pluginLabGap and pluginLabMinH the gap and the least
 	// height of its name line (.set-plugin-row__lead, .set-plugin-row__lab).
 	pluginLeadGap, pluginLabGap, pluginLabMinH float32
@@ -158,7 +157,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 		chipCountSize: metric("set-cat-count-size"), chipOnBorderMix: share("set-cat-on-border-mix"),
 		rowPadY: metric("set-row-pad-y"), rowPadX: metric("set-row-pad-x"),
 		subPad: metric("set-row-sub-pad"), subBranchX: metric("set-row-sub-branch-x"), subBranchW: metric("set-row-sub-branch-w"), subBranchR: metric("set-row-sub-branch-r"),
-		pluginRowPadY: metric("set-plugin-row-pad-y"), pluginRowPadX: metric("set-plugin-row-pad-x"), pluginRowGap: metric("set-plugin-row-gap"), pluginMetaGap: metric("set-plugin-meta-gap"), pluginLeadGap: metric("set-plugin-lead-gap"), pluginLabGap: metric("set-plugin-lab-gap"), pluginLabMinH: metric("set-plugin-lab-min-h"), orderRowH: metric("set-order-row-h"),
+		pluginRowPadY: metric("set-plugin-row-pad-y"), pluginRowPadX: metric("set-plugin-row-pad-x"), pluginRowGap: metric("set-plugin-row-gap"), pluginLeadGap: metric("set-plugin-lead-gap"), pluginLabGap: metric("set-plugin-lab-gap"), pluginLabMinH: metric("set-plugin-lab-min-h"), orderRowH: metric("set-order-row-h"),
 		orderPadStart: metric("set-order-pad-start"), orderPadEnd: metric("set-order-pad-end"), orderN: metric("set-order-n"),
 		sideN: metric("set-side-n"), sideNameW: metric("set-side-name-w"), sideRowMinH: metric("set-side-row-min-h"), sidePadY: metric("set-side-pad-y"),
 		sidePadEnd: metric("set-side-pad-end"), sidePadStart: metric("set-side-pad-start"),

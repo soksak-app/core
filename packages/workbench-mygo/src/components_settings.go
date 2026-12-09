@@ -184,9 +184,9 @@ func (s *Shell) drawPluginLead(c *ui.Context, row settingsRow, pane settingsPane
 					s.drawControl(c, badge, pane)
 				}
 			})
+			// The meta line is the paragraph settingsPluginMeta of the spec (docs/spec/settings.md#plugins).
 			if row.description != "" {
-				ui.Text(c, row.description).SingleLine().Ellipsis("…").MinWidth(0).Margin(pane.pluginMetaGap, 0, 0, 0).
-					Font(s.settingsMono()).FontSize(s.settingsText("set-text-xs")).TextColor(s.palette.Fg3)
+				s.settingsPluginMeta(c, row.description)
 			}
 			if row.operation != "" {
 				ui.Text(c, row.operation).Wrap().FontSize(pane.helpSize).TextColor(s.palette.Fg3)
@@ -648,6 +648,16 @@ func (s *Shell) settingsSectionNote(c *ui.Context, text string) {
 }
 
 // generated:end settingsSectionNote
+
+// generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPluginMeta draws the meta line of a plugin row, its category, its package or key and its version in the mono font on one line
+// that the row cuts with an ellipsis, showing text in the color muted. It is no element.
+func (s *Shell) settingsPluginMeta(c *ui.Context, text string) {
+	ui.Text(c, text).Padding(s.metrics.setPluginMetaGap, 0, 0, 0).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+}
+
+// generated:end settingsPluginMeta
 
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 

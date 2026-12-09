@@ -910,7 +910,6 @@
     "packages/workbench/components-plugins.js plugHead element",
     "packages/workbench/components-plugins.js plugLab element",
     "packages/workbench/components-plugins.js plugLead element",
-    "packages/workbench/components-plugins.js plugMeta element",
     "packages/workbench/components-plugins.js plugName element",
     "packages/workbench/components-plugins.js plugNeed element",
     "packages/workbench/components-plugins.js plugNeeds element",

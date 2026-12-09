@@ -964,6 +964,49 @@ impl RenderOnce for SettingsSectionNote {
 
 // generated:end settingsSectionNote
 
+// generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginMeta is the meta line of a plugin row, its category, its package or key and its version in the mono font on one line that
+/// the row cuts with an ellipsis, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct SettingsPluginMeta {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsPluginMeta {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsPluginMeta {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(declarations().length("set-text-xs"))
+            .text_color(self.look.palette.muted)
+            .pt(declarations().length("set-plugin-meta-gap"))
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsPluginMeta {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsPluginMeta
+
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsMenuLabel is the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인), showing text in the color muted. It is no
@@ -3026,14 +3069,7 @@ fn plugin_row_lines(
             )
         })
         .when_some(meta, |head, meta| {
-            head.child(special_text(
-                div()
-                    .mt(d.length("set-plugin-meta-gap"))
-                    .stack_font(&mono_font()),
-                meta,
-                d.length("set-text-xs"),
-                p.fg3,
-            ))
+            head.child(SettingsPluginMeta::new(meta, look.unframed()))
         })
         .when_some(operation, |head, operation| {
             head.child(controls::Caption::new(operation, *look))

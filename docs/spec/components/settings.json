@@ -185,6 +185,42 @@
           "class": "set-group__note"
         }
       }
+    },
+    {
+      "name": "settingsPluginMeta",
+      "family": "settings",
+      "summary": "the meta line of a plugin row, its category, its package or key and its version in the mono font on one line that the row cuts with an ellipsis",
+      "element": null,
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-mono-font",
+        "size": "set-text-xs",
+        "wrap": "ellipsis",
+        "color": "muted",
+        "padding": [
+          "set-plugin-meta-gap",
+          "u-0",
+          "u-0",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-meta"
+        }
+      }
     }
   ]
 }

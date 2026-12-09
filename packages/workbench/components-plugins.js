@@ -40,11 +40,6 @@ export function plugLab(children) {
   return lab;
 }
 
-/** The meta line of a plugin row: its category, its package or key and its version, in one line (docs/spec/settings.md#plugins). */
-export function plugMeta(text) {
-  return element("p", "set-plugin-meta", text);
-}
-
 /** The head of a plugin row: the name line, the meta line and the message of its operation (docs/spec/settings.md#plugins). */
 export function plugHead(children) {
   const head = element("div", "set-plugin-row__head");

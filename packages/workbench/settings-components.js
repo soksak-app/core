@@ -878,6 +878,16 @@ export function settingsSectionNoteElement(doc, { text } = {}) {
 }
 // generated:end settingsSectionNote
 
+// generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the meta line of a plugin row, its category, its package or key and its version in the mono font on one line that the row cuts with an ellipsis in the document doc, showing text. */
+export function settingsPluginMetaElement(doc, { text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-plugin-meta";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsPluginMeta
+
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인) in the document doc, showing text. */
 export function settingsMenuLabelElement(doc, { text } = {}) {
