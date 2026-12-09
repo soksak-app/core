@@ -1506,6 +1506,8 @@ export function readSpec(spec, declaration) {
           if (nested.gap !== undefined && !(steps.has(nested.gap) && nested.gap.startsWith("u-"))) refuse(name, `${where} look gap ${nested.gap} is no step u- of the scale`);
           if (nested.align !== undefined && !["start", "center", "end"].includes(nested.align)) refuse(name, `${where} look align ${nested.align} is not start, center or end`);
           for (const key of ["wrap", "grow", "fixed"]) if (nested[key] !== undefined && nested[key] !== true) refuse(name, `${where} look ${key} is not true`);
+          // A nested row shrinks below its content in width, height or both, as a row of a component does (F1987-27).
+          if (nested.shrink !== undefined && !["width", "height", "both"].includes(nested.shrink)) refuse(name, `${where} look shrink ${nested.shrink} is not width, height or both`);
           childName(where, child);
           // gpuikit binds a named part through the binder of its row, which a row of no element name does not keep.
           if (child.name !== undefined && component.element === null) refuse(name, `${where} name needs a row of an element name`);
@@ -2862,7 +2864,9 @@ const eachChild = (list) => (list ?? []).flatMap((child) => [child, ...(child.ki
 const partChildren = (component) => eachChild(childrenOf(component) ?? rowChildren(component));
 
 // The look of a nested row: the fields that every host draws alike (F1987-18.00); its roles and their names.
-export const NESTED_ROW_LOOK_KEYS = Object.freeze(["direction", "gap", "align", "wrap", "grow", "fixed"]);
+/** The calls of the shrink of a nested row in a host, of its width and its height calls (F1987-27). */
+const nestedShrink = (look, [width, height]) => (look.shrink === undefined ? [] : look.shrink === "width" ? [width] : look.shrink === "height" ? [height] : [width, height]);
+export const NESTED_ROW_LOOK_KEYS = Object.freeze(["direction", "gap", "align", "wrap", "grow", "fixed", "shrink"]);
 const NESTED_ROW_ROLES = Object.freeze(["group", "list", "listitem", "status"]);
 
 // The look of a button of children: the row of its children, its radius and the color that a child without one takes.
@@ -6387,7 +6391,7 @@ function pageChildRules(component, list, selector, row) {
     // A nested row lays its list as the row of a component does, in a div of the class <class>__<key>.
     if (child.kind === "row") {
       const look = child.look ?? {};
-      const out = ["display:flex", ...(look.direction === "column" ? ["flex-direction:column"] : []),
+      const out = ["display:flex", ...(look.direction === "column" ? ["flex-direction:column"] : []), ...nestedShrink(look, ["min-width:0", "min-height:0"]),
         ...(look.align === undefined ? [] : [`align-items:${{ start: "flex-start", center: "center", end: "flex-end" }[look.align]}`]),
         ...(look.gap === undefined ? [] : [`gap:${pageLength(look.gap)}`]), ...(look.fixed === true ? ["flex:0 0 auto"] : []),
         ...(look.grow === true ? ["flex:1 1 0", "min-width:0", "min-height:0"] : []), ...(look.wrap === true ? ["flex-wrap:wrap"] : [])];
@@ -7484,7 +7488,7 @@ function goChildLines(component, child, indent, context) {
   if (child.kind === "row") {
     const look = child.look ?? {};
     const role = child.role === undefined ? "" : `.Role(ui.Role${{ group: "Group", list: "List", listitem: "ListItem", status: "Status" }[child.role]}).Label(${child.label ?? JSON.stringify(child.name)})`;
-    const head = `${indent}ui.${look.direction === "column" ? "Column" : "Row"}(${goChildAt(child, item)})${look.fixed === true ? ".Shrink(0)" : ""}`
+    const head = `${indent}ui.${look.direction === "column" ? "Column" : "Row"}(${goChildAt(child, item)})${nestedShrink(look, [".MinWidth(0)", ".MinHeight(0)"]).join("")}${look.fixed === true ? ".Shrink(0)" : ""}`
       + `${look.grow === true ? ".Grow(1).Basis(0).MinWidth(0).MinHeight(0)" : ""}${look.align === undefined ? "" : `.AlignItems(ui.${{ start: "Start", center: "Center", end: "End" }[look.align]})`}`
       + `${look.wrap === true ? ".Wrap().AlignContent(ui.Stretch)" : ""}${look.gap === undefined ? "" : `.Gap(${length(look.gap)})`}${role}.Children(func() {`;
     return [head, ...child.children.flatMap((each) => goChildLines(component, each, `${indent}\t`, context)), `${indent}})`];
@@ -9869,7 +9873,7 @@ function rustRowChild(component, child, indent, rowLength, tail = [], ids = []) 
   }
   if (child.kind === "row") {
     const look = child.look ?? {};
-    const calls = [".flex()", ...(look.direction === "column" ? [".flex_col()"] : []), ...(look.fixed === true ? [".flex_none()"] : []),
+    const calls = [".flex()", ...nestedShrink(look, [".min_w_0()", ".min_h_0()"]), ...(look.direction === "column" ? [".flex_col()"] : []), ...(look.fixed === true ? [".flex_none()"] : []),
       ...(look.grow === true ? [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".min_h_0()"] : []),
       ...(look.align === undefined ? [] : [`.items_${look.align}()`]), ...(look.wrap === true ? [".flex_wrap()"] : []),
       ...(look.gap === undefined ? [] : [`.gap(${rowLength(look.gap)})`])];
