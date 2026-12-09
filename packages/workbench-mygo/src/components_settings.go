@@ -1093,17 +1093,41 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 				s.drawSideList(c, rows, inner)
 				return
 			}
+			rule := func() {
+				ui.Box(c).FillWidth().Height(s.palette.BorderWidth).Shrink(0).Background(s.palette.Rule)
+			}
 			draw := func() {
-				for index, row := range rows {
+				for index := 0; index < len(rows); {
 					if index > 0 {
-						ui.Box(c).FillWidth().Height(s.palette.BorderWidth).Shrink(0).Background(s.palette.Rule)
+						rule()
+					}
+					row := rows[index]
+					// The account rows of a plugin stand in the column settingsAccountList of the spec, with a rule line between two of them
+					// (docs/spec/settings.md#plugin-page).
+					if row.account {
+						end := index
+						for end < len(rows) && rows[end].account {
+							end++
+						}
+						run := rows[index:end]
+						s.settingsAccountList(c, func() {
+							for at, account := range run {
+								if at > 0 {
+									rule()
+								}
+								s.drawBoxRow(c, account, pane, inner)
+							}
+						})
+						index = end
+						continue
 					}
 					if row.plugin != "" {
 						// A row of Installed holds its own padding, so the element core.settings-tab.plugin-row is the whole row (.set-plugin-row).
 						s.drawSettingsRow(c, row, inner)
-						continue
+					} else {
+						s.drawBoxRow(c, row, pane, inner)
 					}
-					s.drawBoxRow(c, row, pane, inner)
+					index++
 				}
 			}
 			// The rows of plugins stand in the column settingsPluginList of the spec, as the list of Installed of the page

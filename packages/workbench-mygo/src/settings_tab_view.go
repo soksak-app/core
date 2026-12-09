@@ -226,6 +226,9 @@ type settingsRow struct {
 	// removal says that the controls of the row are the removal control of a plugin page, drawn as the line settingsPluginRemoval of the
 	// spec (docs/spec/settings.md#plugin-page).
 	removal bool
+	// account says that the row is an account row of a plugin, an account or the row New account, which stand in the column
+	// settingsAccountList of the spec (docs/spec/settings.md#plugin-page).
+	account bool
 	// setNew says that the row is the line of the button New set under the set cards, settingsSetNew of the spec
 	// (docs/spec/settings.md#sidebar-sets).
 	setNew bool
@@ -1192,6 +1195,11 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 		s.errors.ClearRecord(where)
 	}
 	rows = append(rows, settingsRow{name: "새 계정", controls: []*SettingsControl{field, kind, add}, help: line, helpKey: "account-id:" + plugin.ID})
+	// The rows of the accounts and the row New account are the account rows of the plugin, which stand in the column
+	// settingsAccountList of the spec (docs/spec/settings.md#plugin-page).
+	for at := range rows {
+		rows[at].account = true
+	}
 	return rows
 }
 
