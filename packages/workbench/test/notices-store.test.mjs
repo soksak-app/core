@@ -277,3 +277,29 @@ test("a source retry is the first action of its error toast, and an error withou
   const core = store.show({ kind: "error", title: "config unreadable", origin: "config-2" });
   assert.equal(store.toastActions(core).some((action) => action.label === "다시 시도"), false, "core adds no retry");
 });
+
+test("a deadline of a toast that is not a notice runs on the clock of the notices, and a hold stands it like a notice", () => {
+  let at = 0;
+  const timers = [];
+  const view = {
+    setTimeout: (fn, ms) => { timers.push({ fn, ms, live: true }); return timers.length - 1; },
+    clearTimeout: (handle) => { if (timers[handle]) timers[handle].live = false; },
+  };
+  const store = createNotices({ settings: () => false, view, log: () => {}, now: () => at });
+  let ended = 0;
+  const drop = store.deadline("settings-undo-1", 5000, () => { ended += 1; });
+  assert.deepEqual(timers.map((timer) => timer.ms), [5000], "the deadline starts with its span");
+  at = 2000;
+  store.hold("settings-undo-1", true);
+  assert.equal(timers[0].live, false, "a hold stops the running timer");
+  store.hold("settings-undo-1", false);
+  assert.deepEqual(timers.map((timer) => timer.ms), [5000, 3000], "the release runs the time left");
+  assert.equal(store.toasts().length, 0, "the deadline is no toast of core.toasts");
+  timers[1].fn();
+  assert.equal(ended, 1, "the end of the span runs its end");
+  store.deadline("settings-undo-2", 5000, () => { ended += 1; });
+  const second = store.deadline("settings-undo-3", 5000, () => { ended += 1; });
+  second();
+  assert.equal(timers[3].live, false, "dropping the deadline stops its timer");
+  drop();
+});
