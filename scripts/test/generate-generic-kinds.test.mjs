@@ -188,3 +188,15 @@ test("each row of a suggestion list is the element <expose>.suggest of the item 
   const surfaces = { page: "packages/workbench/spec-surface.js", mygo: "packages/workbench-mygo/src/spec_surface.go", gpuikit: "packages/workbench-gpuikit/src/spec_surface.rs" };
   for (const [host, path] of Object.entries(surfaces)) assert.match(readFileSync(join(REPOSITORY, path), "utf8"), /\.suggest`|"\.suggest"|\{\}\.suggest|specSuggestName\(node\.Expose\)/, host);
 });
+
+test("the suggestion list stands at the caret of its field on the page and in gpuikit", () => {
+  const js = readFileSync(join(REPOSITORY, "packages/workbench/spec-surface.js"), "utf8");
+  const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/spec_surface.rs"), "utf8");
+  const body = (text, start) => text.slice(text.indexOf(start), text.indexOf("\n}", text.indexOf(start)));
+  // The page measures the caret in a mirror of the field, the field box with the text before the caret and a marker after it.
+  assert.match(js, /export function specCaretRect\(el, caret\)/);
+  assert.match(body(js, "export function specSuggest("), /const caret = specCaretRect\(el, specCaret\(el\)\);/);
+  assert.match(body(js, "export function specSuggest("), /shown\.style\.left = `\$\{caret\.left\}px`;/);
+  // gpuikit reads the caret bounds of the last prepaint of the input of the field.
+  assert.match(body(rust, "pub fn spec_suggest_field("), /prepaint_caret_geometry\(\)/);
+});
