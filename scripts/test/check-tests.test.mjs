@@ -303,7 +303,7 @@ test("feature-link audit self-check detects an omitted error and response", { ti
   // Import the real audit module from an isolated copy. Its unchanged dependency
   // remains at its owning path; no implementation is extracted or re-created.
   symlinkSync(fileURLToPath(new URL("../../node_modules", import.meta.url)), join(root, "node_modules"));
-  for (const dependency of ["check-boundaries.mjs", "checklist.mjs", "workbench-implementations.mjs", "workbench-exemptions.mjs"]) {
+  for (const dependency of ["check-boundaries.mjs", "checklist.mjs", "program.mjs", "workbench-implementations.mjs", "workbench-exemptions.mjs"]) {
     symlinkSync(fileURLToPath(new URL(`../${dependency}`, import.meta.url)), join(directory, dependency));
   }
   const original = readFileSync(new URL("../check-tests.mjs", import.meta.url), "utf8");
