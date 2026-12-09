@@ -118,7 +118,7 @@ const ELIDES = Object.freeze(["ellipsis", "elide-start"]);
 // shorthand) and its radius (a chrome metric), the three together.
 const BOX_KEYS = Object.freeze(["fill", "radius"]);
 // The text sizes of a step of the size setting: the custom property --text-<scale> of the page.
-const SCALES = Object.freeze(["caption", "small"]);
+const SCALES = Object.freeze(["caption", "small", "text-caption-at-base", "text-small-at-base"]);
 // The tags of the page element of a text; a text without a tag is a span.
 // An anchor a is the tag of a link, whose address is a text parameter into href.
 const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time", "a"]);
@@ -407,7 +407,7 @@ export function readSpec(spec, declaration) {
       if (value.color !== undefined) color(where, value.color);
       if (value.underline !== undefined && typeof value.underline !== "boolean") refuse(name, `${where} underline is not a boolean`);
       if (value.weight !== undefined && !(Number.isInteger(value.weight) && value.weight >= 1 && value.weight <= 1000)
-        && !(steps.has(value.weight) && value.weight.startsWith("weight-"))) {
+        && !(steps.has(value.weight) && value.weight.startsWith("weight-")) && !Object.hasOwn(chrome, value.weight)) {
         refuse(name, `${where} weight ${value.weight} is no font weight`);
       }
       if (value.scale !== undefined && !SCALES.includes(value.scale)) refuse(name, `${where} scale ${value.scale} is not caption or small`);
