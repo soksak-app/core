@@ -6,8 +6,7 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    Bounds, Context, IntoElement, ParentElement, Render, Styled, TestAppContext, Window, div,
-    point, px, size,
+    Context, IntoElement, ParentElement, Render, Styled, TestAppContext, Window, div, px,
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Press},
