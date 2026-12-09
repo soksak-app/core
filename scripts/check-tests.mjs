@@ -755,6 +755,71 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.13",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustRange(component) {" },
+      { file: "packages/workbench-mygo/src/shell.go", symbol: "read(\"set-range-h\", &m.setRangeH)" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-range.test.mjs", id: "the reader takes a range of number parameters with a label, the role slider and the look of a range" },
+      { file: "scripts/test/generate-range.test.mjs", id: "each host draws the chrome metrics of a range: the page by var, mygo from the metrics of its shell, gpuikit by length" },
+    ],
+    expected: "Each length of the look of a range is a step of its kind or a declared chrome metric, which the page reads by var(), mygo from the metrics of its shell and gpuikit by length of the frame look.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.14",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustFieldComponent(component) {" },
+      { file: "packages/workbench-gpuikit/src/components.rs", symbol: "pub fn input_dim(color: Rgba) -> Rgba {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-structure.test.mjs", id: "each host draws the opacity of a state of a field at an alpha step" },
+    ],
+    expected: "A disabled field shows its text, its background and its border at the opacity of its state in each host; gpuikit draws its frame colors at the half of its input and the frame at the opacity over the half, and the reader refuses a disabled field of no opacity or one above .5.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.15",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function pageRules(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustTextComponent(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-structure.test.mjs", id: "a disabled button draws no hover in each host" },
+    ],
+    expected: "A disabled button part draws no hover in each host, as the design draws its hover by :hover:not(:disabled).",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.16",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function goTextMethod(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustTextComponent(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-structure.test.mjs", id: "a press part shows the pointer in each host, under the cursor of its state" },
+    ],
+    expected: "A press part shows the pointer in each host, as the page and the design draw cursor:pointer, under the cursor of its state.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.17",
+    implementation: [
+      { file: "scripts/generate-components.mjs", symbol: "function pageIconRules(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function goRadios(component) {" },
+      { file: "scripts/generate-components.mjs", symbol: "function rustRadios(component) {" },
+    ],
+    tests: [
+      { file: "scripts/test/generate-icon.test.mjs", id: "a button of an icon shows the pointer in each host and draws no hover while it is disabled" },
+      { file: "packages/plugin-api/test/ui-radios.test.mjs", id: "each radio shows the pointer in each host" },
+    ],
+    expected: "A button of an icon and each radio show the pointer in each host, and a button of an icon of a disabled state draws no hover.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-1-1",
     implementation: [
       { file: "packages/workbench/scale.js", symbol: "export function scaleOf({ size, radius }, scale = SCALE) {" },
