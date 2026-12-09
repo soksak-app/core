@@ -10,6 +10,7 @@ use crate::{
     components::{FrameLook, Palette, Tipped},
     components_binder::Bound,
     components_cards::CardHeadDot,
+    components_controls::MapPress,
     declarations::declarations,
     settings_controls::{Command, Control},
 };
@@ -2634,10 +2635,17 @@ pub fn pane(
 ) -> impl IntoElement {
     scroll.show(&key.into());
     // The pane is SettingsBody of the spec, which scrolls the page at the handle of the tab and draws the bar of gpui_base over it.
+    // SettingsBody is not Styled, so the binder element is a div that takes the room of the pane and holds SettingsBody.
     Bound::new(
         binder.clone(),
         "core.settings-tab.pane",
-        SettingsBody::new(&scroll.handle, pane.parts).children(page),
+        div()
+            .relative()
+            .flex_grow(1.)
+            .flex_basis(px(0.))
+            .min_w_0()
+            .min_h_0()
+            .child(SettingsBody::new(&scroll.handle, pane.parts).children(page)),
     )
     // The status core.settings-tab reports the scroll position of the shown content in points from the top, negative while the
     // content is pulled past its start ([status](../../../docs/spec/settings.md#status)).

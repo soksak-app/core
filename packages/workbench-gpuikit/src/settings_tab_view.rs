@@ -42,7 +42,7 @@ use crate::{
     settings_search::SearchResults,
     settings_tab_state::BROWSE_PAGE,
     shell::{Confirm, Draw, InstalledPlugin, Model},
-    shortcuts::{key_text, shortcut_row},
+    shortcuts::{key_text, shortcut_hint, shortcut_row},
 };
 
 /// settings_tab draws the settings tab with the page of the model in its pane.
@@ -90,7 +90,19 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         .and_then(|plugin| model.catalog_page(plugin).ok().flatten())
     {
         let column = catalog_column(draw, &look, page);
-        return tab(&look, menu(draw.binder, &look, find, groups), column).into_any_element();
+        return tab(
+            &look,
+            menu(
+                draw.binder,
+                &look,
+                draw.look,
+                &|command| draw.press(&command.name, command.params.clone()),
+                find,
+                groups,
+            ),
+            column,
+        )
+        .into_any_element();
     }
     let shown = shown_page(model);
     let count = shown.sections.len();
@@ -2927,7 +2939,6 @@ fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl I
     let head = PageHead::plugin(
         BackLink {
             label: label.into(),
-            icon: "icons/settings-left.svg".into(),
             press: draw.press("core.settings-tab.back", json!({})),
         },
         page.title.clone(),
@@ -3004,6 +3015,7 @@ fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl I
         look,
         "",
         "",
+        "",
         rows,
         [SettingsSectionNote::new(page.note.clone(), look.parts)],
         true,
@@ -3016,7 +3028,7 @@ fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl I
             look,
             &draw.fields.settings_scroll,
             format!("plugin/{}/preview", page.id),
-            page_column(vec![body.into_any_element()]),
+            vec![page_column(vec![body.into_any_element()])],
         ),
         foot(look, "바꾼 값은 바로 저장된다", None::<Caption>),
     )

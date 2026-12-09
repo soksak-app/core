@@ -11912,7 +11912,8 @@ function rustSpecBuilder(component, method, name, type) {
   if (method === "part") return null;
   if (method === "named") return { call: ".named(&binder, n.expose.clone())" };
   if (method === "on_press") return { call: `.on_press(spec_press(&press, n, ${JSON.stringify(specEvent(component))}))` };
-  if (method === "on_choose") return { call: ".on_choose(spec_choose(&press, n))" };
+  // spec_choose returns the change handler of a value; on_choose takes the press of a value, which choosing gives.
+  if (method === "on_choose") return { call: ".on_choose(crate::components_controls::choosing(spec_choose(&press, n)))" };
   // A command is data that a host model gives (F2083); a spec node runs its press through on_press.
   if (method === "command") return null;
   // The focus handle of a part is the keyboard focus of a host list; a spec node shows its highlight by its flag.
