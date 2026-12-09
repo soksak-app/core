@@ -36,21 +36,21 @@ mod regions {
     use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
     use crate::platform::{DocumentOptions, Handle, Insets};
 
-    fn hwnd(handle: Handle) -> HWND {
+    pub(super) fn hwnd(handle: Handle) -> HWND {
         HWND(handle as *mut _)
     }
 
-    fn class_of(window: HWND) -> String {
+    pub(super) fn class_of(window: HWND) -> String {
         let mut name = [0u16; 256];
         let length = unsafe { GetClassNameW(window, &mut name) } as usize;
         String::from_utf16_lossy(&name[..length])
     }
 
     /// The states that a region reported, in their order.
-    type States = Rc<RefCell<Vec<String>>>;
+    pub(super) type States = Rc<RefCell<Vec<String>>>;
 
     /// A document region of surface whose store is a folder of the test, with the states that it reports.
-    fn region(surface: &TestSurface, name: &str) -> (Handle, States) {
+    pub(super) fn region(surface: &TestSurface, name: &str) -> (Handle, States) {
         let directory =
             std::env::temp_dir().join(format!("soksak-document-{name}-{}", std::process::id()));
         let directory = directory.to_string_lossy().into_owned();
@@ -73,7 +73,7 @@ mod regions {
     }
 
     /// The frame of window in pixels of the client area of parent.
-    fn frame_in(window: HWND, parent: HWND) -> RECT {
+    pub(super) fn frame_in(window: HWND, parent: HWND) -> RECT {
         let mut frame = RECT::default();
         unsafe { GetWindowRect(window, &mut frame) }.expect("the region has no frame");
         let mut corners = [
@@ -425,5 +425,129 @@ mod state {
         for refused in [0.0, -1.0, f64::NAN, f64::INFINITY] {
             assert_eq!(zoom_factor(refused), None, "the factor {refused} was taken");
         }
+    }
+}
+
+mod background {
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        GW_CHILD, GetWindow, IsWindow, IsWindowVisible, SW_SHOWNOACTIVATE, ShowWindow,
+    };
+
+    use super::super::background::{
+        Still, blur_box_width, blur_deviation, blur_pixels, blur_window, show_still,
+        still_of_png,
+    };
+    use super::super::{close_document, place_document, set_document_background};
+    use super::regions::{class_of, frame_in, hwnd, region};
+    use crate::platform::Insets;
+    use crate::platform::windows::surface::tests::TestSurface;
+    use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
+
+    /// The blur of a region has the box of Linux: W3C Filter Effects for 3 CSS pixels times the zoom times the DPI scale.
+    // contract: platform.windows.document.background-is-a-blurred-still
+    #[test]
+    fn the_blur_of_a_region_has_the_box_of_linux() {
+        for (zoom, dpi, deviation, boxed) in [
+            (None, 96, 3.0, 6),
+            (Some(1.0), 96, 3.0, 6),
+            (Some(1.5), 96, 4.5, 8),
+            (Some(1.5), 144, 6.75, 13),
+            (Some(0.25), 96, 0.75, 1),
+        ] {
+            assert_eq!(blur_deviation(zoom, dpi), deviation, "zoom {zoom:?} at {dpi} DPI");
+            assert_eq!(blur_box_width(deviation), boxed, "deviation {deviation}");
+        }
+        assert_eq!(blur_box_width(0.2), 0);
+    }
+
+    /// A blur spreads a point symmetrically within three boxes and keeps a flat image.
+    #[test]
+    fn a_blur_spreads_a_point_and_keeps_a_flat_image() {
+        const SIDE: usize = 9;
+        let mut flat = [200u8, 100, 50, 255].repeat(SIDE * SIDE);
+        blur_pixels(&mut flat, SIDE, SIDE, 1.5);
+        assert_eq!(flat, [200u8, 100, 50, 255].repeat(SIDE * SIDE), "a flat image changed");
+        let mut point = [0u8, 0, 0, 255].repeat(SIDE * SIDE);
+        let center = (4 * SIDE + 4) * 4;
+        point[center..center + 3].copy_from_slice(&[255, 255, 255]);
+        // deviation 1.5 gives a box of 3 pixels, so the point reaches 3 pixels each way.
+        blur_pixels(&mut point, SIDE, SIDE, 1.5);
+        let at = |x: usize, y: usize| point[(y * SIDE + x) * 4];
+        assert!(at(4, 4) > 0 && at(4, 4) < 255, "the center is {}", at(4, 4));
+        assert!(at(4, 3) > 0);
+        assert_eq!([at(3, 4), at(5, 4), at(4, 5)], [at(4, 3); 3]);
+        assert!(at(4, 1) > 0, "the point does not reach 3 pixels");
+        assert_eq!((at(0, 0), at(4, 0)), (0, 0), "the point reaches 4 pixels");
+        assert!(point.chunks(4).all(|pixel| pixel[3] == 255), "an alpha changed");
+    }
+
+    /// A still decodes a PNG of WebView2 into premultiplied BGRA rows, top row first.
+    #[test]
+    fn a_still_is_the_premultiplied_bgra_of_its_png() {
+        let mut encoded = Vec::new();
+        {
+            let mut encoder = png::Encoder::new(&mut encoded, 2, 1);
+            encoder.set_color(png::ColorType::Rgba);
+            encoder.set_depth(png::BitDepth::Eight);
+            let mut writer = encoder.write_header().expect("the header");
+            writer
+                .write_image_data(&[10, 20, 30, 255, 200, 100, 0, 128])
+                .expect("the pixels");
+        }
+        let still = still_of_png(&encoded).expect("the still");
+        assert_eq!((still.width, still.height), (2, 1));
+        assert_eq!(still.pixels, vec![30, 20, 10, 255, 0, 50, 100, 128]);
+        assert!(still_of_png(b"no png").is_err(), "a text decoded as a still");
+    }
+
+    /// The background shows its still in an opaque child window of the class soksak-document-blur above every other child of the
+    /// region, covering it, and disabling destroys that window; a region without its controller shows nothing until its still
+    /// arrives.
+    #[test]
+    fn the_background_of_a_region_is_a_window_above_its_web_view() {
+        let _desktop = hold_desktop();
+        let window = TestWindow::new();
+        let _shown = unsafe { ShowWindow(window.0, SW_SHOWNOACTIVATE) };
+        let surface = TestSurface::new(&window);
+        crate::platform::windows::surface::place_surface(surface.0, 0.0, 0.0, 200.0, 100.0)
+            .expect("the host was not placed");
+        crate::platform::windows::surface::set_surface_hidden_handle(surface.0, false)
+            .expect("the host was not shown");
+        let (document, _) = region(&surface, "background");
+        let view = hwnd(document);
+        let insets = Insets {
+            left: 10.0,
+            top: 10.0,
+            right: 10.0,
+            bottom: 10.0,
+        };
+        place_document(document, insets, true).expect("the region was not placed");
+        set_document_background(document, true).expect("the background was not enabled");
+        assert_eq!(blur_window(view), None, "a region without a still shows a blur window");
+        let red = Still {
+            width: 2,
+            height: 2,
+            pixels: [0u8, 0, 255, 255].repeat(4),
+        };
+        show_still(document, red).expect("the still was not shown");
+        let blur = blur_window(view).expect("the still has no window");
+        assert_eq!(class_of(blur), "soksak-document-blur");
+        assert!(unsafe { IsWindowVisible(blur) }.as_bool(), "the blur window is hidden");
+        assert_eq!(
+            unsafe { GetWindow(view, GW_CHILD) }.ok(),
+            Some(blur),
+            "the blur window is not the top child of the region"
+        );
+        assert_eq!(frame_in(blur, view), frame_in(view, view));
+        set_document_background(document, false).expect("the background was not disabled");
+        assert!(!unsafe { IsWindow(Some(blur)) }.as_bool(), "disabling kept the blur window");
+        let black = Still {
+            width: 1,
+            height: 1,
+            pixels: vec![0, 0, 0, 255],
+        };
+        show_still(document, black).expect("the still was refused");
+        assert_eq!(blur_window(view), None, "a still after the disabling was shown");
+        close_document(document).expect("the region was not closed");
     }
 }
