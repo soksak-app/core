@@ -20134,7 +20134,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/settings_store.go", symbol: "func (s *SettingsStore) Check(" },
       { file: "packages/workbench-mygo/src/events.go", symbol: "func (e *Events) Trace(" },
       { file: "packages/workbench-mygo/src/settings_tab_view.go", symbol: "func (s *Shell) switchTrace(" },
-      { file: "packages/workbench-mygo/src/modified_tabs.go", symbol: "func (s *Shell) saveTab(" },
+      { file: "packages/workbench-mygo/src/modified_tabs.go", symbol: "func (s *Shell) saveSurface(" },
       { file: "e2e/input-probe.mjs", symbol: "export async function pressInKeyWindow(s, point) {" },
       { file: "packages/workbench-mygo/src/transcript.go", symbol: "func (t *Transcript) Record(name string, argument, value any, failure error) {" },
       { file: "packages/workbench-mygo/src/transcript.go", symbol: "func (s *Shell) registerTranscript() {" },

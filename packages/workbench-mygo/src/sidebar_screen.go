@@ -91,6 +91,9 @@ type SidebarSeat struct {
 	Visible bool
 	// Box is the body of the section, from the top left of the sidebar. A seat that is not visible has an empty box.
 	Box layout.Rect
+	// Element is the drawn body of a visible section, at which a question about its surface stands, and empty for a seat that is not
+	// visible.
+	Element ui.Element
 }
 
 // SidebarSeats returns the seat of each section of the frame, in the order of the set.
@@ -318,7 +321,7 @@ func drawSectionHeader(c *ui.Context, binder *Binder, frame SidebarFrame, sectio
 func drawSeat(c *ui.Context, frame SidebarFrame, section SidebarSection, box layout.Rect, seat seatDrawer) {
 	place := seatOf(frame, section)
 	place.Box = box
-	seatBox(c, place, box, func() { seat(c, place) })
+	seatBox(c, place, box, seat)
 }
 
 func drawVerticalList(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, width, room float32, seat seatDrawer) {

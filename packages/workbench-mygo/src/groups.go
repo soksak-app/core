@@ -512,14 +512,16 @@ func summaryStatuses(result any) (map[string]map[string]any, error) {
 }
 
 // closeGroupAsked closes the group card id with every card inside it, after each modified tab of them is saved or discarded
-// in turn (docs/spec/groups.md#card-commands-on-a-group-card). It tells whether the group closed now.
+// in turn and then each modified section surface of their card sidebars (docs/spec/groups.md#card-commands-on-a-group-card). It tells
+// whether the group closed now.
 func (s *Shell) closeGroupAsked(id string) (bool, error) {
 	type asked struct {
 		card string
 		tab  layout.Tab
 	}
+	inside := s.planes.ContentInside(id)
 	var modified []asked
-	for _, card := range s.planes.ContentInside(id) {
+	for _, card := range inside {
 		data, err := s.cardData(card)
 		if err != nil {
 			return false, err
@@ -530,17 +532,34 @@ func (s *Shell) closeGroupAsked(id string) (bool, error) {
 			}
 		}
 	}
-	if len(modified) == 0 {
+	// closeSettled asks about the modified section surfaces of the card sidebars inside the group one at a time, settled holding those
+	// already saved or discarded, and closes the group after the last one. It tells whether the group closed now.
+	settled := map[string]bool{}
+	var closeSettled func() (bool, error)
+	closeSettled = func() (bool, error) {
+		asks, err := s.askCardSections(inside, settled, func() {
+			if s.isGroup(id) {
+				_, err := closeSettled()
+				s.showFailure(err)
+			}
+		})
+		if asks || err != nil {
+			return false, err
+		}
 		return true, s.closeCard(id)
+	}
+	if len(modified) == 0 {
+		return closeSettled()
 	}
 	var next func(index int)
 	next = func(index int) {
 		if index == len(modified) {
-			s.showFailure(s.closeCard(id))
+			_, err := closeSettled()
+			s.showFailure(err)
 			return
 		}
-		s.askModified(modified[index].card, modified[index].tab, closeAnswers, func(settled bool) {
-			if settled && s.isGroup(id) {
+		s.askModified(modified[index].card, modified[index].tab, closeAnswers, func(answered bool) {
+			if answered && s.isGroup(id) {
 				next(index + 1)
 			}
 		})
