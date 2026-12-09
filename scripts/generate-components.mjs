@@ -1924,6 +1924,7 @@ export function readSpec(spec, declaration) {
       // radius and the color that a child without one takes.
       const value = component.look;
       for (const key of Object.keys(value)) if (!CHILDREN_LOOK_KEYS.includes(key)) refuse(name, `the look of a button of children has the field ${key}`);
+      if (value.opacity !== undefined && !/^\d*\.?\d+$/.test(chrome[value.opacity] ?? "")) refuse(name, `the look opacity ${value.opacity} is no chrome ratio`);
       structure("the look", value);
       if (value.gap !== undefined && !(steps.has(value.gap) && value.gap.startsWith("u-"))) refuse(name, `the look gap ${value.gap} is no step u- of the scale`);
       if (value.frame !== undefined && value.frame !== true) refuse(name, "the look frame is not true");
@@ -2720,7 +2721,7 @@ const childrenOf = (component) => (component.parts.kind === "button" ? component
 // The look of a button of children: the row of its children, its radius and the color that a child without one takes.
 // after is the space below the button in its column, a chrome metric, as the back link of a plugin page keeps set-back-space under it.
 // A button of children of fixed keeps its size in a column that is too short, as an item of the menu does (F1987-7.38).
-const CHILDREN_LOOK_KEYS = Object.freeze(["padding", "gap", "indent", "frame", "color", "background", "border", "radius", "height", "edge", "after", "fixed", ...WIDTH_KEYS]);
+const CHILDREN_LOOK_KEYS = Object.freeze(["padding", "gap", "indent", "frame", "color", "background", "border", "radius", "height", "edge", "after", "fixed", "opacity", ...WIDTH_KEYS]);
 
 /** The parameters of a component of one kind. */
 const paramsOf = (component, kind) => component.params.filter((param) => param.kind === kind);
@@ -5609,6 +5610,8 @@ function pageStructure(look) {
   if (look.alignSelf !== undefined) out.push(`align-self:${SELF_ALIGNS[look.alignSelf].page}`);
   if (look.shrink === "width" || look.shrink === "both") out.push("min-width:0");
   if (look.shrink === "height" || look.shrink === "both") out.push("min-height:0");
+  // The opacity of a button of children is a chrome ratio of its look, the opacity of its box (F1987-20.00).
+  if (look.opacity !== undefined) out.push(`opacity:var(--${look.opacity})`);
   return out;
 }
 
@@ -6417,6 +6420,8 @@ function goStructure(look, frame = false, depth = "depth", box = false) {
   // A part that shrinks has the least size zero in that axis; a ui node keeps the least size of its content otherwise, as flex items do.
   if (look.shrink === "width" || look.shrink === "both") chain += ".MinWidth(0)";
   if (look.shrink === "height" || look.shrink === "both") chain += ".MinHeight(0)";
+  // The opacity of a button of children is a chrome ratio of its look, as the page and gpuikit draw it (F1987-20.00).
+  if (look.opacity !== undefined) chain += `.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.opacity)}, "")))`;
   return chain;
 }
 
@@ -7969,6 +7974,8 @@ function rustStructure(look, metric = (name) => `declarations().length(${JSON.st
   // A part that shrinks has the least size zero in that axis, as min-width:0 and min-height:0 give on the page.
   if (look.shrink === "width" || look.shrink === "both") calls.push(".min_w_0()");
   if (look.shrink === "height" || look.shrink === "both") calls.push(".min_h_0()");
+  // The opacity of a button of children is a chrome ratio of its look (F1987-20.00).
+  if (look.opacity !== undefined) calls.push(`.opacity(declarations().number(${JSON.stringify(look.opacity)}))`);
   return calls;
 }
 
