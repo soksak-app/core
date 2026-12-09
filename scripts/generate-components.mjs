@@ -2138,6 +2138,10 @@ function pageSuggest(component) {
     "    }",
     "    el.after(list);",
     "    highlight(0);",
+    "    // Where the window has no room above the field and more below it, the list flips below the field.",
+    "    const box = list.getBoundingClientRect();",
+    "    const near = el.getBoundingClientRect();",
+    `    if (box.top < 0 && doc.defaultView.innerHeight - near.bottom > near.top) list.classList.add(${JSON.stringify(`${cls}-sug--below`)});`,
     "  };",
     '  el.addEventListener("focus", show);',
     '  el.addEventListener("blur", close);',
@@ -2295,7 +2299,8 @@ function pageFieldRules(component) {
   for (const each of overs) rules.push(`${selector}${each.page}{${[pageOver(component, each.look), ...fonts(each.look)].filter((part) => part !== "").join(";")}}`);
   // The row of a bare field draws its focus by focus-within, so the field draws none, not even the outline of the input.
   rules.push(bare ? `${selector}:focus{outline:none}` : pageFocus(`${selector}:focus`));
-  // The suggestion list lies above the field at its start, over what is above it, in the holder of the field (F1987-6.92).
+  // The suggestion list lies above the field at its start edge, over what is above it, in the holder of the field, and below it where it
+  // flips (F1987-6.92).
   const suggest = component.parts.suggest;
   if (suggest !== undefined) {
     const cls = component.targets.page.class;
@@ -2304,6 +2309,7 @@ function pageFieldRules(component) {
     rules.push(`:where(:has(> .${cls})){position:relative}`,
       `.${cls}-sug{position:absolute;left:0;bottom:calc(100% + var(--${list.gap}));z-index:1;box-sizing:border-box;max-height:var(--${list.maxHeight});overflow-y:auto;${pageStructure({ padding: list.padding }).join(";")};`
         + `background:${pageColor(component, list.background)};border:var(--bw) solid ${pageColor(component, list.border)};border-radius:var(--${list.radius})}`,
+      `.${cls}-sug--below{top:calc(100% + var(--${list.gap}));bottom:auto}`,
       `.${cls}-opt{display:flex;align-items:center;box-sizing:border-box;height:var(--${item.height});${pageStructure({ padding: item.padding }).join(";")};`
         + `${item.radius === undefined ? "" : `border-radius:var(--${item.radius});`}color:${pageColor(component, item.color)};white-space:nowrap;cursor:pointer}`,
       `.${cls}-opt--hi{background:${pageColor(component, lit.background)}}`);
@@ -2765,7 +2771,8 @@ function goField(component) {
 }
 
 /**
- * The suggestion list of a field in mygo (F1987-6.92): a PopoverBase attached by its bottom start to the top start of the field, open while
+ * The suggestion list of a field in mygo (F1987-6.92): a PopoverBase attached by its bottom start to the top start of the field, which
+ * goes below it where the window, with no edge margin, has no room above and more below, open while
  * the field holds the focus and the choices are not empty. Down and Up move the highlight round at the ends, Enter and a press choose, and
  * Escape or a press outside hides the list until the choices change; a choice runs choose with its value.
  */
@@ -2803,7 +2810,7 @@ function goSuggest(component) {
     "\t\t}",
     "\t}",
     "\tui.PopoverBase(c, field, &open, func(panel ui.Element) {",
-    `\t\tpanel.AttachTo(field, ui.AnchorTopStart, ui.AnchorBottomStart).Margin(0, 0, ${goLength(list.gap)}, 0).Padding(${sides(list.padding)}).Background(${goColor(component, list.background)}).Border(s.palette.BorderWidth, ${goColor(component, list.border)}).Radius(${goLength(list.radius)})`,
+    `\t\tpanel.AttachTo(field, ui.AnchorTopStart, ui.AnchorBottomStart).AttachEdgeMargin(0).Margin(0, 0, ${goLength(list.gap)}, 0).Padding(${sides(list.padding)}).Background(${goColor(component, list.background)}).Border(s.palette.BorderWidth, ${goColor(component, list.border)}).Radius(${goLength(list.radius)})`,
     "\t\t// The choices past the most height of the list scroll.",
     `\t\tui.Scroll(c).FillWidth().MaxHeight(${goLength(list.maxHeight)} - ${top === "u-0" ? "0" : goLength(top)} - ${bottom === "u-0" ? "0" : goLength(bottom)} - 2*s.palette.BorderWidth).Children(func() {`,
     `\t\t\tfor index, choice := range ${options} {`,
@@ -3864,8 +3871,9 @@ function rustFieldComponent(component) {
 }
 
 /**
- * The suggestion list of a field in gpuikit (F1987-6.92): a relative wrap of the field and, while the field holds the focus and the choices
- * are not empty, an absolute list over the top of the wrap at its start. The wrap takes Down, Up, Enter and Escape before the text area
+ * The suggestion list of a field in gpuikit (F1987-6.92): a relative wrap of the field that notes the bounds of the field as it prepaints
+ * and, while the field holds the focus and the choices are not empty, a list in a Positioner on the top of those bounds at their start
+ * edge, which goes below them where the window has no room above and more below. The wrap takes Down, Up, Enter and Escape before the text area
  * while the list shows: Down and Up move the highlight round, Enter and a press choose, and Escape hides the list until the choices change.
  */
 function rustSuggest(component) {
@@ -3885,9 +3893,15 @@ function rustSuggest(component) {
     "        let suggest = window.use_keyed_state(",
     '            gpui_kit::ElementId::Name(format!("{id}/suggest").into()),',
     "            cx,",
-    "            |_, _| (0usize, None::<Vec<SharedString>>),",
+    "            |_, _| {",
+    "                (",
+    "                    0usize,",
+    "                    None::<Vec<SharedString>>,",
+    "                    None::<gpui_kit::Bounds<gpui_kit::Pixels>>,",
+    "                )",
+    "            },",
     "        );",
-    "        let (at, hidden) = suggest.read(cx).clone();",
+    "        let (at, hidden, bounds) = suggest.read(cx).clone();",
     "        let count = key.len();",
     "        let at = if at < count { at } else { 0 };",
     "        let shown = focus.is_focused(window) && count > 0 && hidden.as_ref() != Some(&key);",
@@ -3920,7 +3934,8 @@ function rustSuggest(component) {
     "                }",
     "            }",
     "        });",
-    "        let list = shown.then(|| {",
+    "        // The list shows from the frame that has the bounds of the field.",
+    "        let list = bounds.filter(|_| shown).map(|bounds| {",
     `            let rows = self.${options}.iter().enumerate().map(|(index, option)| {`,
     "                let row = div()",
     "                    .id(gpui_kit::ElementId::Name(",
@@ -3950,12 +3965,8 @@ function rustSuggest(component) {
     "                    .text(option.text.clone())",
     "                    .on_press(Rc::new(move |window, cx| pick(index, window, cx)))",
     "            });",
-    "            div()",
+    "            let pop = div()",
     '                .id(gpui_kit::ElementId::Name(format!("{id}/list").into()))',
-    "                .absolute()",
-    "                .left_0()",
-    "                .bottom(gpui_kit::relative(1.))",
-    `                .mb(${step(list.gap)})`,
     `                .max_h(${step(list.maxHeight)})`,
     "                .overflow_y_scroll()",
     ...pads(list.padding, "                "),
@@ -3963,8 +3974,17 @@ function rustSuggest(component) {
     `                .border_color(${paint(list.border)})`,
     `                .rounded(${step(list.radius)})`,
     `                .bg(${paint(list.background)})`,
-    "                .occlude()",
-    "                .children(rows)",
+    "                .children(rows);",
+    "            // Above the field at its start edge, and below it where the window has no room above and more below.",
+    "            gpui_kit::deferred(",
+    "                gpui_kit::base::Positioner::side(bounds)",
+    "                    .placement(gpui_kit::base::Placement::Top)",
+    "                    .align(gpui_kit::base::Align::Start)",
+    `                    .offset(${step(list.gap)})`,
+    "                    .margin(gpui_kit::px(0.))",
+    "                    .occlude()",
+    "                    .child(pop),",
+    "            )",
     "        });",
     "        div()",
     "            .relative()",
@@ -3983,6 +4003,14 @@ function rustSuggest(component) {
     "            })",
     "            .child(field)",
     "            .children(list)",
+    "            .on_prepaint(move |next, _, cx| {",
+    "                if suggest.read(cx).2 != Some(next) {",
+    "                    suggest.update(cx, |state, cx| {",
+    "                        state.2 = Some(next);",
+    "                        cx.notify();",
+    "                    });",
+    "                }",
+    "            })",
   ];
 }
 
