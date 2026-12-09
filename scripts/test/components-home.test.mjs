@@ -145,3 +145,81 @@ test("the page calls the generated homeRowMissingElement and keeps no hand-writt
   assert.match(home, /homeRowMissingElement\(document, \{ text: "폴더를 열 수 없음" \}\)/);
   assert.match(home, /homeRowMissingElement\(document, \{ text: "레이아웃을 열 수 없음" \}\)/);
 });
+
+// The group title and the two lines that stand in for the rows (F1987-6.60): each was drawn by hand in each host, and each host drew
+// its own line box and its own mono font; the spec gives them the chrome metrics of the hand-written page and one line box.
+const LINES = [
+  { name: "homeGroupTitle", cls: "home-group__title", go: "func (s *Shell) drawHomeGroup(", rust: "fn home_group(", named: false,
+    css: { "font-size": "var(--set-text-xs)", "line-height": "var(--line-height)", "font-weight": "var(--home-group-weight)", color: "var(--muted)",
+      padding: "var(--home-group-pad-top) var(--home-group-pad-x) var(--home-group-pad-bottom)" } },
+  { name: "homeNoResults", cls: "home-no-results", go: 'ui.Text(s.binder.Name(c, "core.home.no-results"', rust: "fn home_no_results(", named: true,
+    css: { "font-size": "var(--set-text)", "line-height": "var(--line-height)", color: "var(--fg2)", padding: "var(--home-empty-pad-y) var(--home-empty-pad-x)" } },
+  { name: "homeCloneProgress", cls: "home-clone-progress", go: "func (s *Shell) drawHomeCloneProgress(", rust: "fn home_clone_progress(", named: true,
+    css: { "font-family": "var(--ui-mono-font)", "font-size": "var(--set-text)", "line-height": "var(--line-height)", color: "var(--fg2)",
+      padding: "var(--home-empty-pad-y) var(--home-empty-pad-x)", "white-space": "nowrap", "text-overflow": "ellipsis", overflow: "hidden" } },
+];
+
+test("the group title, the no-results line and the clone progress line are components of the family home", () => {
+  const home = repositorySpec().filter((component) => component.family === "home").map((component) => component.name);
+  for (const { name } of LINES) assert.ok(home.includes(name), `the family home declares ${home.join(", ")}`);
+});
+
+test("the page draws the group title and the lines that stand in for the rows as divs of their classes at their chrome metrics", () => {
+  const css = read(CSS);
+  for (const { name, cls, named, css: want } of LINES) {
+    const factory = pageFactory(name);
+    const doc = fakeDocument();
+    assert.equal(String(factory(doc, { text: "고정" })), `<div class="${cls}">고정</div>`);
+    if (named) assert.equal(String(factory(doc, { name: "core.sample", text: "x" })), `<div class="${cls}" data-expose="core.sample">x</div>`);
+    const rule = declarationsOf(css, `.${cls}`);
+    for (const [property, value] of Object.entries(want)) assert.equal(rule.get(property), value, `.${cls} ${property}`);
+  }
+  const page = read("packages/workbench/home.js");
+  assert.match(page, /parts\.homeGroupTitleElement\(document, \{ text \}\)/);
+  assert.match(page, /parts\.homeNoResultsElement\(document, \{ name: 'core\.home\.no-results', text: `“\$\{query\}”와 맞는 프로젝트가 없다\.` \}\)/);
+  assert.match(page, /parts\.homeCloneProgressElement\(document, \{ name: 'core\.home\.clone-progress', text: cloning\.line \}\)/);
+  const parts = read(PAGE);
+  for (const hand of ["export function homeGroupTitle(", "export function homeNoResults(", "export function homeCloneProgress("]) {
+    assert.equal(parts.includes(hand), false, `the page keeps ${hand}`);
+  }
+});
+
+test("mygo draws the group title and the lines that stand in for the rows from the spec, at the line box of their chrome size", () => {
+  const go = read(MYGO);
+  for (const { name, go: hand } of LINES) {
+    const block = blockOf(MYGO, name);
+    assert.notEqual(block, "", `${MYGO} has no generated block ${name}`);
+    assert.equal(go.includes(hand), false, `mygo keeps ${hand}`);
+  }
+  assert.match(blockOf(MYGO, "homeGroupTitle"), /ui\.Text\(c, text\)\.Padding\(s\.metrics\.homeGroupPadTop, s\.metrics\.homeGroupPadX, s\.metrics\.homeGroupPadBottom, s\.metrics\.homeGroupPadX\)\.FontSize\(s\.metrics\.setTextXs\)\.FixedLineHeight\(lineBox\(s\.metrics\.setTextXs, s\.metrics\.lineHeight\)\)\.FontWeight\(int\(s\.options\.Declared\.ChromeNumber\("home-group-weight", ""\)\)\)\.TextColor\(s\.palette\.Muted\)/);
+  assert.match(blockOf(MYGO, "homeNoResults"), /\.FontSize\(s\.metrics\.setText\)\.FixedLineHeight\(lineBox\(s\.metrics\.setText, s\.metrics\.lineHeight\)\)\.TextColor\(s\.palette\.Fg2\)/);
+  assert.match(blockOf(MYGO, "homeCloneProgress"), /\.SingleLine\(\)\.Ellipsis\("…"\)\.MinWidth\(0\)\.Shrink\(1\)\.Font\(s\.options\.Declared\.ChromeValue\("ui-mono-font"\)\)/);
+  const page = read("packages/workbench-mygo/src/home_page.go");
+  assert.match(page, /s\.homeGroupTitle\(c, "고정"\)/);
+  assert.match(page, /s\.homeCloneProgress\(c, "core\.home\.clone-progress", line\)/);
+  assert.match(go, /s\.homeNoResults\(c, "core\.home\.no-results", fmt\.Sprintf\("“%s”와 맞는 프로젝트가 없다\.", query\)\)/);
+});
+
+test("gpuikit draws the group title and the lines that stand in for the rows from the spec, at their declared lengths", () => {
+  const rust = read(GPUIKIT);
+  for (const { name, rust: hand } of LINES) {
+    assert.notEqual(blockOf(GPUIKIT, name), "", `${GPUIKIT} has no generated block ${name}`);
+    assert.equal(rust.includes(hand), false, `gpuikit keeps ${hand}`);
+  }
+  const title = rustTokens(blockOf(GPUIKIT, "homeGroupTitle"));
+  assert.ok(title.includes(rustTokens(`.text_size(declarations().length("set-text-xs"))
+    .line_height(self.look.line(declarations().length("set-text-xs")))
+    .font_weight(FontWeight(declarations().number("home-group-weight")))
+    .text_color(self.look.palette.muted)
+    .pt(declarations().length("home-group-pad-top"))`)), title);
+  const progress = rustTokens(blockOf(GPUIKIT, "homeCloneProgress"));
+  assert.ok(progress.includes(rustTokens(`.stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+    .min_w_0()
+    .overflow_hidden()
+    .whitespace_nowrap()
+    .text_ellipsis()`)), progress);
+  const page = rustTokens(read("packages/workbench-gpuikit/src/home_page.rs"));
+  assert.ok(page.includes(rustTokens(`HomeGroupTitle::new(title, look.frame)`)));
+  assert.ok(page.includes(rustTokens(`.named(binder, "core.home.no-results")`)));
+  assert.ok(page.includes(rustTokens(`HomeCloneProgress::new(line.to_string(), look.frame) .named(binder, "core.home.clone-progress")`)));
+});
