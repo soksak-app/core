@@ -287,6 +287,42 @@ const followPlugins = `{"plugins": [
 		"surface": {"composition": {"kind": "view", "page": "ui/index.html"}, "params": {"type": "object", "properties": {"tab": {"type": "string"}}}}}}
 ]}`
 
+// The kind of a surface comes from what the window holds, not from the form of its id: the view of a tab whose id holds a "/" replaces
+// the params of its tab as any tab does (docs/spec/plugins.md#pluginjson).
+// contract: tab-params.replaces-the-params-of-the-tab
+func TestATabWhoseIdHoldsASlashReplacesItsParams(t *testing.T) {
+	var mu sync.Mutex
+	var replies []map[string]any
+	calls := map[string]workbench.HostCall{"viewReply": func(_ context.Context, argument json.RawMessage) (any, error) {
+		var reply map[string]any
+		if err := json.Unmarshal(argument, &reply); err != nil {
+			return nil, err
+		}
+		mu.Lock()
+		replies = append(replies, reply)
+		mu.Unlock()
+		return nil, nil
+	}}
+	stored := &storedHost{installed: followPlugins, extra: calls,
+		projects: []map[string]any{gridProject(oneCard(tab("tab/follow", "follow")))}}
+	f := newTabShell(t, stored)
+	f.open(t)
+	f.shell.Event("view-call", []any{map[string]any{"surface": "tab/follow", "plugin": "follow", "generation": 1, "id": 5, "command": "tab.params",
+		"params": map[string]any{"params": map[string]any{"tab": "tab-bbbbb1"}}}})
+	f.settle()
+	mu.Lock()
+	defer mu.Unlock()
+	if len(replies) == 0 {
+		t.Fatal("the view call tab.params has no reply")
+	}
+	if reply := replies[len(replies)-1]; reply["error"] != nil {
+		t.Fatalf("tab.params of the tab tab/follow failed: %v", reply["error"])
+	}
+	if layout := f.storedLayout(); !strings.Contains(mustJSON(t, layout), `"params":{"tab":"tab-bbbbb1"}`) {
+		t.Fatalf("the stored layout holds %s, want the replaced params", mustJSON(t, layout))
+	}
+}
+
 // The view call tab.params replaces the params of the tab of the view: core.grid and the stored layout hold them, core.layout.open matches
 // them, and the refusals are those of the open of a tab (docs/spec/plugins.md#pluginjson).
 // contract: tab-params.replaces-the-params-of-the-tab

@@ -710,3 +710,48 @@ fn the_body_of_each_shown_section_records_the_slot_of_its_section_surface() {
     let ids: Vec<String> = slots(&shell, cx).into_iter().map(|(id, _)| id).collect();
     assert_eq!(ids, ["tab-aaaaa1"], "a folded side seats no section");
 }
+
+/// A section has no tab whose params its view could replace: the view call `tab.params` of a section surface that the window places
+/// is refused, which the window knows from the surface that it holds and not from the form of its id
+/// ([tab parameters](../../../docs/spec/plugins.md#pluginjson)).
+// contract: tab-params.replaces-the-params-of-the-tab
+#[test]
+fn a_section_is_refused_the_params_of_a_tab() {
+    let mut app = TestAppContext::single();
+    app.update(gpui_kit::init);
+    let replies: Arc<std::sync::Mutex<Vec<Value>>> = Arc::default();
+    let calls: Calls = Arc::new({
+        let replies = replies.clone();
+        move |name, argument| match name {
+            "appearance" => Ok(json!({"mode": "dark"})),
+            "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+            "viewReply" => {
+                replies.lock().expect("the replies").push(argument.clone());
+                Ok(Value::Null)
+            }
+            _ => Ok(Value::Null),
+        }
+    });
+    let binder = Rc::new(Binder::default());
+    let model = model();
+    let (shell, cx) =
+        app.add_window_view(move |window, cx| Shell::new(binder, model, calls, window, cx));
+    cx.simulate_resize(size(px(1200.), px(800.)));
+    redraw(cx);
+    set_left(&shell, cx, "fixture-list");
+    let surface = "s1/main:left/fixture-parts.marks";
+    let payload = json!({"surface": surface, "plugin": "fixture-parts", "generation": 1, "id": 5, "command": "tab.params", "params": {"params": null}});
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_call(&payload, cx)));
+    redraw(cx);
+    let reply = replies
+        .lock()
+        .expect("the replies")
+        .last()
+        .cloned()
+        .expect("the reply of tab.params");
+    assert_eq!(
+        reply["error"]["message"],
+        json!("view call tab.params is served to a tab only"),
+        "{reply}"
+    );
+}

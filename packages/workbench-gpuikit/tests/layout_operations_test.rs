@@ -1541,8 +1541,9 @@ fn a_file_open_needs_a_shown_project() {
 
 /// The view call `tab.params` of the view of a tab replaces the params of its tab: core.grid and the stored layout hold them,
 /// core.layout.open with them selects the tab, and null removes them; params that do not match `surface.params`, a member that it
-/// does not name, a value other than `{params}`, a section surface and a tab outside the layout of the window are refused with the
-/// texts of [tab parameters](../../../docs/spec/plugins.md#pluginjson). The page and mygo run the same case.
+/// does not name, a value other than `{params}` and a tab outside the layout of the window are refused with the texts of
+/// [tab parameters](../../../docs/spec/plugins.md#pluginjson), and a tab whose id holds a `/` is a tab all the same; card_sidebars_test
+/// refuses a section. The page and mygo run the same case.
 // contract: tab-params.replaces-the-params-of-the-tab
 #[test]
 fn the_view_of_a_tab_replaces_the_params_of_its_tab() {
@@ -1568,6 +1569,7 @@ fn the_view_of_a_tab_replaces_the_params_of_its_tab() {
             vec![
                 tab_with("tab-aaaaa1", "notes", json!({"path": "a.md"})),
                 tab_with("tab-aaaaa2", "plain", Value::Null),
+                tab_with("tab/aaaa3", "notes", json!({"path": "c.md"})),
             ],
         ),
         "main",
@@ -1627,8 +1629,15 @@ fn the_view_of_a_tab_replaces_the_params_of_its_tab() {
     );
     assert_eq!(
         tabs(&layout(&shell, cx), "main").len(),
-        2,
+        3,
         "the open of the replaced params added a tab"
+    );
+    // The kind of a surface comes from what the window holds, not from the form of its id: a tab whose id holds a `/` is a tab.
+    let reply = call(cx, "tab/aaaa3", json!({"params": {"path": "d.md"}}));
+    assert!(reply.get("error").is_none(), "{reply}");
+    assert_eq!(
+        params_of(&layout(&shell, cx), "main", "tab/aaaa3"),
+        json!({"path": "d.md"})
     );
     refused(
         cx,
@@ -1653,12 +1662,6 @@ fn the_view_of_a_tab_replaces_the_params_of_its_tab() {
         "tab-aaaaa2",
         json!({"params": {"path": "x"}}),
         "plugin plain declares no tab params",
-    );
-    refused(
-        cx,
-        "s1/main:left/fixture-parts.marks",
-        json!({"params": null}),
-        "view call tab.params is served to a tab only",
     );
     refused(
         cx,
