@@ -27,7 +27,7 @@ export const generatedSpecKinds = () => ({
   "cardToolRow": (doc, n, children, ctx) => specParent(cardToolRowElement(specRoot(doc, n)), children),
   "cardToolPair": (doc, n, children, ctx) => specParent(cardToolPairElement(specRoot(doc, n), { label: specText(n, "label") }), children),
   "cardOverlayRow": (doc, n, children, ctx) => specParent(cardOverlayRowElement(specRoot(doc, n)), children),
-  "cardTabClose": (doc, n, children, ctx) => cardTabCloseElement(doc, { name: n.expose, label: specTextOr(n, "label", "✕"), title: specTextOr(n, "title", "닫기") }),
+  "cardTabClose": (doc, n, children, ctx) => cardTabCloseElement(doc, { name: n.expose, label: specTextOr(n, "label", "✕"), title: specTextOr(n, "title", "닫기"), accessible: specTextOr(n, "accessible", "닫기") }),
   "controlsLink": (doc, n, children, ctx) => formLink(doc, { text: specText(n, "text"), url: specText(n, "url") }),
   "controlsValue": (doc, n, children, ctx) => formValue(doc, { text: specText(n, "text"), mono: specFlag(n, "mono") }),
   "controlsSegmented": (doc, n, children, ctx) => specRadios(ctx, n, "choice", formSegmented(doc, { label: specNow(n, "label"), options: specChoices(n, "options"), now: specChosen(n, "now"), disabled: specFlag(n, "disabled"), report: ctx.report })),

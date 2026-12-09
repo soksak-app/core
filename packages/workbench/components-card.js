@@ -432,12 +432,13 @@ export function cardToolRowElement(root) {
 
 // generated:begin cardTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Creates the ✕ close mark of a card tab: a button of the small text in the color of the tab, faint at rest and opaque under the pointer in the document doc, showing label, exposed as the element name. */
-export function cardTabCloseElement(doc, { name, label = "✕", title = "닫기" } = {}) {
+export function cardTabCloseElement(doc, { name, label = "✕", title = "닫기", accessible = "닫기" } = {}) {
   const el = doc.createElement("button");
   el.className = "tab__x";
   el.type = "button";
   el.dataset.expose = name;
   el.title = title;
+  el.setAttribute("aria-label", accessible);
   const labelEl = doc.createElement("span");
   labelEl.className = "tab__x__label";
   labelEl.textContent = label;

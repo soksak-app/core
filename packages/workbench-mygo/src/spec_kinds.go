@@ -26,7 +26,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.cardOverlayRow(c, children)
 	}
 	kinds["cardTabClose"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.cardTabClose(c, n.Expose, specCommand(n, "press"), specTextOr(n, "label", "✕"), n.Item, specTextOr(n, "title", "닫기"), specParams(n, "press"), specColor(s, n, "color"))
+		s.cardTabClose(c, n.Expose, specCommand(n, "press"), specTextOr(n, "label", "✕"), n.Item, specTextOr(n, "title", "닫기"), specTextOr(n, "accessible", "닫기"), specParams(n, "press"), specColor(s, n, "color"))
 	}
 	kinds["controlsLink"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsLink(c, n.Expose, specText(n, "text"), specText(n, "url"))

@@ -1687,8 +1687,17 @@ impl RenderOnce for CardTab {
         let line = px((f32::from(size) * d.number("line-height") + 1e-3).floor());
         // The close mark is the generated CardTabClose of the spec; the tab presses it with its own Press (on_press).
         let closing = self.close.clone().map(|close| {
-            CardTabClose::new(&self.binder, "core.card.tab-close", TAB_CLOSE_MARK, self.key.clone(), TAB_CLOSE_TIP, color, self.look.clone())
-                .on_press(close)
+            CardTabClose::new(
+                &self.binder,
+                "core.card.tab-close",
+                TAB_CLOSE_MARK,
+                self.key.clone(),
+                TAB_CLOSE_TIP,
+                TAB_CLOSE_TIP,
+                color,
+                self.look.clone(),
+            )
+            .on_press(close)
         });
         let press = self.press.clone();
         let ring = self.on && self.focused;
@@ -1917,7 +1926,12 @@ impl CardButton {
             .focus_visible(move |style| style.shadow(ring))
             .when_some(
                 self.press.clone().filter(|_| !self.disabled),
-                |button, press| button.on_click(move |_, window, cx| press(window, cx)),
+                |button, press| {
+                    button.on_click(move |_, window, cx| {
+                        cx.stop_propagation();
+                        press(window, cx)
+                    })
+                },
             )
             .child(
                 div()
@@ -3004,6 +3018,7 @@ pub struct CardTabClose {
     label: SharedString,
     item: SharedString,
     title: SharedString,
+    accessible: SharedString,
     color: Rgba,
     look: FrameLook,
     press: Option<Press>,
@@ -3011,12 +3026,14 @@ pub struct CardTabClose {
 }
 
 impl CardTabClose {
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
         label: impl Into<SharedString>,
         item: impl Into<SharedString>,
         title: impl Into<SharedString>,
+        accessible: impl Into<SharedString>,
         color: Rgba,
         look: FrameLook,
     ) -> Self {
@@ -3026,6 +3043,7 @@ impl CardTabClose {
             label: label.into(),
             item: item.into(),
             title: title.into(),
+            accessible: accessible.into(),
             color,
             look: look.unframed(),
             press: None,
@@ -3068,8 +3086,17 @@ impl CardTabClose {
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
         let p = self.look.palette;
-        let hover_background = crate::components::mix(p.no, declarations().share("tab-x-hover-mix"), crate::components::transparent());
-        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+        let hover_background = crate::components::mix(
+            p.no,
+            declarations().share("tab-x-hover-mix"),
+            crate::components::transparent(),
+        );
+        let spoken = if self.accessible.is_empty() {
+            self.label.clone()
+        } else {
+            self.accessible.clone()
+        };
+        let button = crate::components::accessible(div().id(id), "button", spoken)
             .track_focus(&focus)
             .cursor_pointer()
             .tipped(self.title.clone(), self.look.look())
@@ -3080,17 +3107,27 @@ impl CardTabClose {
             .pl(declarations().length("tab-x-pad"))
             .opacity(declarations().number("tab-x-opacity"))
             .rounded(self.look.step("r-2"))
-            .hover(move |style| style.bg(hover_background).opacity(declarations().number("opaque")))
+            .hover(move |style| {
+                style
+                    .bg(hover_background)
+                    .opacity(declarations().number("opaque"))
+            })
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(
                 div()
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(self.look.text("text-small-at-base"))
-                    .line_height(self.look.text("text-small-at-base") * declarations().number("line-height-tight"))
+                    .line_height(
+                        self.look.text("text-small-at-base")
+                            * declarations().number("line-height-tight"),
+                    )
                     .child(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)

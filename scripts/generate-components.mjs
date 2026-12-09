@@ -9439,9 +9439,9 @@ function rustIconComponent(component) {
     ...(hover?.look.background === undefined ? [] : ["            .when(hover, |button| button.bg(background))"]),
     ...(hover === undefined ? [] : ["            .on_hover(on_hover)"]),
     "            .focus_visible(move |style| style.shadow(ring))",
-    ...(off === undefined ? ["            .when_some(self.press.clone(), |button, press| {", "                button.on_click(move |_, window, cx| press(window, cx))", "            })"]
+    ...(off === undefined ? ["            .when_some(self.press.clone(), |button, press| {", "                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })", "            })"]
       : ["            .when_some(", `                self.press.clone().filter(|_| !self.${off.name}),`,
-        "                |button, press| button.on_click(move |_, window, cx| press(window, cx)),", "            )"]),
+        "                |button, press| button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) }),", "            )"]),
     ...(badge !== undefined ? ["            .child(icon)", `            .when_some(self.${badge}, |button, ${badge}| {`,
       ...(component.look.badge === undefined ? [`                button.child(div().absolute().top_0().right_0().child(${badge}))`]
         : [`                let offset = ${length(component.look.badge.offset)};`, `                button.child(div().absolute().top(offset).right(offset).child(${badge}))`]), "            });"]
@@ -10469,9 +10469,9 @@ function rustTextComponent(component) {
   if (press && disabled) {
     // The formatter puts the two arguments on their own lines, as the call is wider than a chain item may be.
     lines.push("            .when_some(", `                self.press.clone().filter(|_| !self.${flagName("disabled")}),`,
-      "                |button, press| button.on_click(move |_, window, cx| press(window, cx)),", "            )");
+      "                |button, press| button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) }),", "            )");
   } else if (press) {
-    lines.push("            .when_some(self.press.clone(), |button, press| {", "                button.on_click(move |_, window, cx| press(window, cx))", "            })");
+    lines.push("            .when_some(self.press.clone(), |button, press| {", "                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })", "            })");
   }
   if (childrenOf(component) !== undefined) {
     // Each child is a div of its own look that takes the text color of the button when it names none, and a child at the end takes the

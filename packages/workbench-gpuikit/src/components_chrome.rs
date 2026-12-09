@@ -487,7 +487,7 @@ impl RenderOnce for ChromeBrand {
             .tipped(self.label.clone(), self.look.look())
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })
             })
             .children(icon);
         let bound = Bound::new(self.binder, self.name, button)
@@ -601,7 +601,7 @@ impl RenderOnce for ChromeAct {
             .on_hover(on_hover)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })
             })
             .child(icon);
         let bound = Bound::new(self.binder, self.name, button)
@@ -719,7 +719,7 @@ impl RenderOnce for ChromeSwitch {
             .on_hover(on_hover)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })
             })
             .child(icon);
         let bound = Bound::new(self.binder, self.name, button)
@@ -891,7 +891,7 @@ impl RenderOnce for ChromeBell {
             .on_hover(on_hover)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })
             })
             .child(icon)
             .when_some(self.count, |button, count| {
@@ -1115,7 +1115,7 @@ impl ChromeSettingsChipOpen {
             })
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })
             })
             .child(
                 crate::components::Icon::new(
@@ -1250,7 +1250,7 @@ impl RenderOnce for ChromeSettingsChipClose {
             .on_hover(on_hover)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })
             })
             .child(icon);
         let bound = Bound::new(self.binder, self.name, button)
@@ -1363,7 +1363,7 @@ impl ChromeBarAdd {
             })
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })
             })
             .child(self.text.clone());
         let bound = Bound::new(self.binder, self.name, button)
@@ -1751,7 +1751,7 @@ impl PickerItem {
             .when(self.highlighted, |button| button.bg(self.look.palette.bg4))
             .when(self.active, |button| button.bg(self.look.palette.acc_soft))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })
             })
             .child(
                 Bound::new(

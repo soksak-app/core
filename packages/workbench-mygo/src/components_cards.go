@@ -647,9 +647,13 @@ func (s *Shell) cardToolRow(c *ui.Context, children func()) {
 
 // cardTabClose draws the ✕ close mark of a card tab: a button of the small text in the color of the tab, faint at rest and opaque under the
 // pointer, showing label in the color color. It presses the command command with params under the element name name.
-func (s *Shell) cardTabClose(c *ui.Context, name, command, label, item, title string, params any, color ui.Color) ui.Element {
+func (s *Shell) cardTabClose(c *ui.Context, name, command, label, item, title, accessible string, params any, color ui.Color) ui.Element {
 	background := ui.Color{}
-	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Tooltip(title).Cursor(ui.CursorPointer).AlignItems(ui.Center).Padding(0, s.metrics.tabXPad, 0, s.metrics.tabXPad).Opacity(float32(s.options.Declared.ChromeNumber("tab-x-opacity", ""))).Radius(s.step("r-2"))
+	spoken := label
+	if accessible != "" {
+		spoken = accessible
+	}
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(spoken).Tooltip(title).Cursor(ui.CursorPointer).AlignItems(ui.Center).Padding(0, s.metrics.tabXPad, 0, s.metrics.tabXPad).Opacity(float32(s.options.Declared.ChromeNumber("tab-x-opacity", ""))).Radius(s.step("r-2"))
 	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
 	// The hover draws the background in no at tab-x-hover-mix (packages/workbench/app.css .tab__x:hover).
 	hovered := button.Hovered()

@@ -544,6 +544,14 @@
           ]
         },
         {
+          "name": "accessible",
+          "kind": "text",
+          "default": "닫기",
+          "into": [
+            "label"
+          ]
+        },
+        {
           "name": "color",
           "kind": "color"
         }
