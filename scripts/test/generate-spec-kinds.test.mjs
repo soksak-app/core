@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { SPEC_KIND_FILES, goSpecArg, repositorySpec, rustSpecArg, specDrawerFindings, specKindFiles } from "../generate-components.mjs";
+import { SPEC_KIND_FILES, goSpecArg, repositorySpec, rustSpecArg, specColorTokens, specDrawerFindings, specKindFiles } from "../generate-components.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const files = specKindFiles(repositorySpec());
@@ -88,4 +88,34 @@ test("the picker and the select read the depth, the highlight, the icon and the 
   assert.match(rust, /PickerGroup::new\(spec_depth\(n, "depth"\), look\)\.children\(children\)/);
   assert.match(rust, /PickerItem::new\([^;]*spec_optional_text\(n, "icon"\)[^;]*spec_depth\(n, "depth"\), look\)\.on_press\(spec_press\(&press, n, "press"\)\)\.into_any_element\(\)/);
   assert.match(rust, /ControlsSelect::new\(&binder, n\.expose\.clone\(\), spec_name\(n, "option"\), spec_name\(n, "current"\), spec_select_options\(n, "options"\), look\)/);
+});
+
+test("the color tokens are the theme tokens that a theme mode colors or that the chrome colors on light and on dark", () => {
+  const declaration = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
+  const tokens = specColorTokens(declaration);
+  assert.ok(tokens.includes("acc-soft") && tokens.includes("acc-fg") && tokens.includes("bg"));
+  for (const shape of ["r", "bw", "half-gap", "font", "size"]) assert.ok(!tokens.includes(shape), shape);
+  const planted = {
+    themeTokens: ["--bg", "--glow", "--ink", "--r"],
+    themes: [{ name: "t", shape: {}, dark: { bg: "#000", glow: "#111" }, light: { bg: "#fff", glow: "#eee" } }],
+    chrome: { "ink-on-light": "#111", "ink-on-dark": "#fff" },
+  };
+  assert.deepEqual(specColorTokens(planted), ["bg", "glow", "ink"]);
+});
+
+test("the token tables of both hosts are generated from the color tokens, and no hand list of tokens is left", () => {
+  const declaration = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
+  const tokens = specColorTokens(declaration);
+  assert.match(go, /\nfunc specPaletteColors\(p Palette\) map\[string\]ui\.Color \{\n/);
+  assert.match(rust, new RegExp(`\\npub const SPEC_TOKENS: \\[&str; ${tokens.length}\\] = \\[`));
+  assert.match(rust, /\npub fn spec_token\(look: &FrameLook, name: &str\) -> Option<Rgba> \{\n/);
+  for (const token of tokens) {
+    const upper = token.replace(/(^|-)([a-z0-9])/g, (_, __, ch) => ch.toUpperCase());
+    assert.ok(go.includes(`${JSON.stringify(token)}: p.${upper},`), `mygo ${token}`);
+    assert.ok(rust.includes(`${JSON.stringify(token)} => p.${token.replace(/-/g, "_")},`), `gpuikit ${token}`);
+  }
+  const goHand = readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/spec_surface.go"), "utf8");
+  const rustHand = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/spec_surface.rs"), "utf8");
+  assert.doesNotMatch(goHand, /func specPaletteColors/);
+  assert.doesNotMatch(rustHand, /SPEC_TOKENS: \[|fn spec_token\b/);
 });
