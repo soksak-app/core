@@ -86,7 +86,7 @@ test("a row of a chrome metric height draws that height in each host (F1987-6.50
   const [component] = readOne(sampleCaption({ height: "foot-h", padding: undefined }));
   assert.match(writerOf("page", 1)(component), /\.sample-caption\{[^}]*height:var\(--foot-h\)/);
   assert.match(writerOf("mygo")(component), /\.Height\(s\.metrics\.footH\)/);
-  assert.match(writerOf("gpuikit")(component), /\.h\(d\.length\("foot-h"\)\)/);
+  assert.match(writerOf("gpuikit")(component), /\.h\(self\.look\.length\("foot-h"\)\)/);
   // A row of the frame reads the metric at the frame factor.
   const [framed] = readOne(sampleCaption({ height: "foot-h", padding: undefined, frame: true }));
   assert.match(writerOf("mygo")(framed), /\.Height\(s\.frameLength\(s\.metrics\.footH\)\)/);

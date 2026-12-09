@@ -385,13 +385,15 @@ impl RenderOnce for DebugTitle {
 /// of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct DebugActions {
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl DebugActions {
     /// new returns the row of the actions of the list of the diagnostic files, which starts a new line when its buttons do not fit.
-    pub fn new(_look: FrameLook) -> Self {
+    pub fn new(look: FrameLook) -> Self {
         Self {
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -412,12 +414,11 @@ impl ParentElement for DebugActions {
 
 impl RenderOnce for DebugActions {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         div()
             .flex()
             .flex_wrap()
-            .gap(d.length("set-actions-gap"))
-            .mb(declarations().length("set-actions-margin"))
+            .gap(self.look.length("set-actions-gap"))
+            .mb(self.look.length("set-actions-margin"))
             .children(self.children)
     }
 }
@@ -560,11 +561,10 @@ impl ParentElement for DebugFileActions {
 
 impl RenderOnce for DebugFileActions {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let cols = [
-            gpui_kit::GridTrack::length(d.length("dbg-act-w")),
-            gpui_kit::GridTrack::length(d.length("dbg-act-w")),
-            gpui_kit::GridTrack::length(d.length("dbg-act-w")),
+            gpui_kit::GridTrack::length(self.look.length("dbg-act-w")),
+            gpui_kit::GridTrack::length(self.look.length("dbg-act-w")),
+            gpui_kit::GridTrack::length(self.look.length("dbg-act-w")),
         ];
         div()
             .grid()
@@ -599,6 +599,7 @@ pub struct DebugFileRow {
     name: SharedString,
     item: SharedString,
     label: SharedString,
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
@@ -609,13 +610,14 @@ impl DebugFileRow {
         name: impl Into<SharedString>,
         item: impl Into<SharedString>,
         label: impl Into<SharedString>,
-        _look: FrameLook,
+        look: FrameLook,
     ) -> Self {
         Self {
             binder: binder.clone(),
             name: name.into(),
             item: item.into(),
             label: label.into(),
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -636,7 +638,6 @@ impl ParentElement for DebugFileRow {
 
 impl RenderOnce for DebugFileRow {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let zero = gpui_kit::TrackSize::Length(gpui_kit::px(0.).into());
         let cols = [
             gpui_kit::GridTrack::minmax(zero, gpui_kit::TrackSize::Fr(1.)),
@@ -647,8 +648,8 @@ impl RenderOnce for DebugFileRow {
         let row = crate::components::accessible(div().id(id), "row", self.label.clone())
             .grid()
             .items_center()
-            .min_h(d.length("dbg-row-h"))
-            .gap(d.length("dbg-row-gap"))
+            .min_h(self.look.length("dbg-row-h"))
+            .gap(self.look.length("dbg-row-gap"))
             .w_full()
             .grid_template_cols(cols)
             .children(self.children);
@@ -670,6 +671,7 @@ pub struct DebugScrim {
     binder: Rc<Binder>,
     name: SharedString,
     label: SharedString,
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
@@ -679,12 +681,13 @@ impl DebugScrim {
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
         label: impl Into<SharedString>,
-        _look: FrameLook,
+        look: FrameLook,
     ) -> Self {
         Self {
             binder: binder.clone(),
             name: name.into(),
             label: label.into(),
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -712,7 +715,7 @@ impl RenderOnce for DebugScrim {
             .size_full()
             .flex_col()
             .items_center()
-            .pt(declarations().length("set-card-top"))
+            .pt(self.look.length("set-card-top"))
             .bg(gpui_kit::black().opacity(d.number("scrim-alpha")))
             .children(self.children);
         Bound::new(self.binder, self.name, row)
@@ -789,8 +792,8 @@ impl RenderOnce for DebugCard {
             .line_height(gpui_kit::relative(d.number("line-height")))
             .shadow(vec![gpui_kit::BoxShadow {
                 color: gpui_kit::black().opacity(d.number("set-card-shadow-opacity")),
-                offset: gpui_kit::point(gpui_kit::px(0.), d.length("set-card-shadow-y")),
-                blur_radius: d.length("set-card-shadow-blur"),
+                offset: gpui_kit::point(gpui_kit::px(0.), self.look.length("set-card-shadow-y")),
+                blur_radius: self.look.length("set-card-shadow-blur"),
                 spread_radius: gpui_kit::px(0.),
                 inset: false,
             }])
@@ -838,16 +841,15 @@ impl ParentElement for DebugHead {
 
 impl RenderOnce for DebugHead {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let p = self.look.palette;
         div()
             .flex()
             .items_center()
             .flex_none()
-            .h(d.length("set-card-head-h"))
-            .gap(d.length("set-card-head-gap"))
-            .pr(declarations().length("set-card-head-pad-end"))
-            .pl(declarations().length("set-card-head-pad-start"))
+            .h(self.look.length("set-card-head-h"))
+            .gap(self.look.length("set-card-head-gap"))
+            .pr(self.look.length("set-card-head-pad-end"))
+            .pl(self.look.length("set-card-head-pad-start"))
             .w_full()
             .border_b(p.bw)
             .border_color(p.edge)
@@ -892,13 +894,12 @@ impl ParentElement for DebugBar {
 
 impl RenderOnce for DebugBar {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let p = self.look.palette;
         div()
             .flex()
             .items_center()
-            .min_h(d.length("dbg-row-h"))
-            .gap(d.length("dbg-bar-gap"))
+            .min_h(self.look.length("dbg-row-h"))
+            .gap(self.look.length("dbg-bar-gap"))
             .pt(self.look.step("u-2"))
             .pb(self.look.step("u-8"))
             .w_full()

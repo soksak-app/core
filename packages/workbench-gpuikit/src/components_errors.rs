@@ -66,11 +66,11 @@ impl ToastBox {
             .items_start()
             .relative()
             .overflow_hidden()
-            .gap(d.length("toast-gap"))
-            .pt(declarations().length("toast-pad-top"))
-            .pr(declarations().length("toast-pad-right"))
-            .pb(declarations().length("toast-pad-bottom"))
-            .pl(declarations().length("toast-pad-x"))
+            .gap(self.look.length("toast-gap"))
+            .pt(self.look.length("toast-pad-top"))
+            .pr(self.look.length("toast-pad-right"))
+            .pb(self.look.length("toast-pad-bottom"))
+            .pl(self.look.length("toast-pad-x"))
             .bg(p.card)
             .border_t(p.bw)
             .border_r(p.bw)
@@ -80,8 +80,8 @@ impl ToastBox {
             .rounded(self.look.step("r-1"))
             .shadow(vec![gpui_kit::BoxShadow {
                 color: gpui_kit::black().opacity(d.number("toast-shadow-opacity")),
-                offset: gpui_kit::point(gpui_kit::px(0.), d.length("toast-shadow-y")),
-                blur_radius: d.length("toast-shadow-blur"),
+                offset: gpui_kit::point(gpui_kit::px(0.), self.look.length("toast-shadow-y")),
+                blur_radius: self.look.length("toast-shadow-blur"),
                 spread_radius: gpui_kit::px(0.),
                 inset: false,
             }])
@@ -156,21 +156,21 @@ impl ToastLine {
             .items_center()
             .relative()
             .overflow_hidden()
-            .h(d.length("toast-line-h"))
-            .gap(d.length("toast-gap"))
-            .pr(declarations().length("toast-pad-right"))
-            .pl(declarations().length("toast-pad-x"))
+            .h(self.look.length("toast-line-h"))
+            .gap(self.look.length("toast-gap"))
+            .pr(self.look.length("toast-pad-right"))
+            .pl(self.look.length("toast-pad-x"))
             .bg(p.fg)
             .border_t(p.bw)
             .border_r(p.bw)
             .border_b(p.bw)
             .border_l(p.bw)
             .border_color(p.fg)
-            .rounded(d.length("toast-line-h"))
+            .rounded(self.look.length("toast-line-h"))
             .shadow(vec![gpui_kit::BoxShadow {
                 color: gpui_kit::black().opacity(d.number("toast-shadow-opacity")),
-                offset: gpui_kit::point(gpui_kit::px(0.), d.length("toast-shadow-y")),
-                blur_radius: d.length("toast-shadow-blur"),
+                offset: gpui_kit::point(gpui_kit::px(0.), self.look.length("toast-shadow-y")),
+                blur_radius: self.look.length("toast-shadow-blur"),
                 spread_radius: gpui_kit::px(0.),
                 inset: false,
             }])
@@ -194,7 +194,7 @@ impl ToastLine {
 impl RenderOnce for ToastLine {
     fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let top = self.top.take();
-        let radius = declarations().length("toast-line-h");
+        let radius = self.look.length("toast-line-h");
         crate::top_layer::TopShape::of(top, radius, self.object(window, cx))
     }
 }
@@ -252,13 +252,15 @@ impl RenderOnce for ToastBody {
 /// ToastActionRow is the row of the actions of a toast, below its text: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct ToastActionRow {
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl ToastActionRow {
     /// new returns the row of the actions of a toast, below its text.
-    pub fn new(_look: FrameLook) -> Self {
+    pub fn new(look: FrameLook) -> Self {
         Self {
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -279,11 +281,10 @@ impl ParentElement for ToastActionRow {
 
 impl RenderOnce for ToastActionRow {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         div()
             .flex()
-            .gap(d.length("toast-gap"))
-            .pt(declarations().length("toast-gap"))
+            .gap(self.look.length("toast-gap"))
+            .pt(self.look.length("toast-gap"))
             .children(self.children)
     }
 }
@@ -459,13 +460,15 @@ impl RenderOnce for ToastStack {
 /// children are its items.
 #[derive(IntoElement)]
 pub struct ToastHead {
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl ToastHead {
     /// new returns the head of a toast: the mark of its kind and its title, at the first line of the title.
-    pub fn new(_look: FrameLook) -> Self {
+    pub fn new(look: FrameLook) -> Self {
         Self {
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -486,11 +489,10 @@ impl ParentElement for ToastHead {
 
 impl RenderOnce for ToastHead {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         div()
             .flex()
             .items_start()
-            .gap(d.length("toast-gap"))
+            .gap(self.look.length("toast-gap"))
             .children(self.children)
     }
 }
@@ -1104,7 +1106,7 @@ impl ToastMore {
 impl RenderOnce for ToastMore {
     fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let top = self.top.take();
-        let radius = declarations().length("toast-line-h");
+        let radius = self.look.length("toast-line-h");
         crate::top_layer::TopShape::of(top, radius, self.object(window, cx))
     }
 }

@@ -94,7 +94,7 @@ test("gpuikit writes the list box with the role listbox and its label as the acc
   // The element records the label as its text, the accessible name that the page and mygo give it (F1987-6.45).
   assert.ok(drawn.includes('Bound::new(self.binder, self.name, row)\n            .role("listbox")\n            .text(self.label)'), drawn);
   assert.ok(drawn.includes(".overflow_hidden()"), drawn);
-  assert.ok(drawn.includes('.rounded(d.length("home-list-r"))'), drawn);
+  assert.ok(drawn.includes('.rounded(self.look.length("home-list-r"))'), drawn);
   assert.ok(writerOf("gpuikit")(read(column())).includes(".items_end()"));
   const components = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components.rs"), "utf8");
   assert.ok(components.includes('"listbox" => Role::ListBox,'), "the accessible role of a listbox is ListBox");

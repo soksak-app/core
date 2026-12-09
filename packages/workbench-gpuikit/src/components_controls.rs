@@ -3038,7 +3038,6 @@ impl ParentElement for ControlsBox {
 
 impl RenderOnce for ControlsBox {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let p = self.look.palette;
         let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
         crate::components::accessible(div().id(id), "group", self.label.clone())
@@ -3050,7 +3049,7 @@ impl RenderOnce for ControlsBox {
             .border_b(p.bw)
             .border_l(p.bw)
             .border_color(p.rule)
-            .rounded(d.length("set-box-r"))
+            .rounded(self.look.length("set-box-r"))
             .children(self.children)
     }
 }
@@ -3103,23 +3102,22 @@ impl ParentElement for ToastUndo {
 
 impl RenderOnce for ToastUndo {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let p = self.look.palette;
         let id = ElementId::Name(self.name.clone());
         let row = crate::components::accessible(div().id(id), "status", self.text.clone())
             .flex()
             .items_center()
-            .h(d.length("set-toast-h"))
+            .h(self.look.length("set-toast-h"))
             .gap(self.look.step("u-4"))
             .pr(self.look.step("u-2"))
-            .pl(declarations().length("set-toast-pad-l"))
+            .pl(self.look.length("set-toast-pad-l"))
             .bg(p.bg4)
             .border_t(p.bw)
             .border_r(p.bw)
             .border_b(p.bw)
             .border_l(p.bw)
             .border_color(p.edge)
-            .rounded(d.length("set-r"))
+            .rounded(self.look.length("set-r"))
             .children(self.children);
         Bound::new(self.binder, self.name, row)
             .role("status")
@@ -3474,7 +3472,6 @@ impl RenderOnce for ControlsNumber {
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);
         let within = focus.contains_focused(window, cx) && !focus.is_focused(window);
-        let d = declarations();
         let p = self.look.palette;
         let row = crate::components::accessible(div().id(id), "group", self.label.clone())
             .aria_disabled(self.disabled)
@@ -3483,14 +3480,14 @@ impl RenderOnce for ControlsNumber {
             .flex_none()
             .relative()
             .overflow_hidden()
-            .h(d.length("field-h"))
+            .h(self.look.length("field-h"))
             .bg(p.bg)
             .border_t(p.bw)
             .border_r(p.bw)
             .border_b(p.bw)
             .border_l(p.bw)
             .border_color(p.edge)
-            .rounded(d.length("set-r"))
+            .rounded(self.look.length("set-r"))
             .when(self.disabled, |row| {
                 row.opacity(self.look.opacity("alpha-5"))
             })
@@ -3498,7 +3495,7 @@ impl RenderOnce for ControlsNumber {
                 row.border_color(p.rail)
                     .shadow(crate::components::edge_ring(
                         p.acc_soft,
-                        d.length("set-focus-ring"),
+                        self.look.length("set-focus-ring"),
                     ))
             })
             .children(self.children);
@@ -3934,7 +3931,6 @@ impl RenderOnce for ControlsSliderValueBox {
             cx,
         );
         let hover = hovered && !self.disabled;
-        let d = declarations();
         let p = self.look.palette;
         let row = crate::components::accessible(div().id(id), "group", self.label.clone())
             .aria_disabled(self.disabled)
@@ -3942,7 +3938,7 @@ impl RenderOnce for ControlsSliderValueBox {
             .flex()
             .items_center()
             .flex_none()
-            .h(d.length("field-h"))
+            .h(self.look.length("field-h"))
             .gap(self.look.step("u-1"))
             .pr(self.look.step("u-4"))
             .w(self.look.step("w-number-box"))
@@ -3952,7 +3948,7 @@ impl RenderOnce for ControlsSliderValueBox {
             .border_b(p.bw)
             .border_l(p.bw)
             .border_color(p.edge)
-            .rounded(d.length("set-r"))
+            .rounded(self.look.length("set-r"))
             .when(self.disabled, |row| {
                 row.opacity(self.look.opacity("alpha-5"))
             })
@@ -3968,7 +3964,7 @@ impl RenderOnce for ControlsSliderValueBox {
                 row.border_color(p.rail)
                     .shadow(crate::components::edge_ring(
                         p.acc_soft,
-                        d.length("set-focus-ring"),
+                        self.look.length("set-focus-ring"),
                     ))
             })
             .children(self.children);
@@ -4185,13 +4181,12 @@ impl RenderOnce for ControlsSearchBox {
             cx,
         );
         let hover = hovered;
-        let d = declarations();
         let p = self.look.palette;
         let row = crate::components::accessible(div().id(id), "group", self.label.clone())
             .track_focus(&focus)
             .flex()
             .items_center()
-            .h(d.length("field-h"))
+            .h(self.look.length("field-h"))
             .gap(self.look.step("u-3"))
             .pr(self.look.step("u-3"))
             .pl(self.look.step("u-4"))
@@ -4202,7 +4197,7 @@ impl RenderOnce for ControlsSearchBox {
             .border_b(p.bw)
             .border_l(p.bw)
             .border_color(p.edge)
-            .rounded(d.length("set-r"))
+            .rounded(self.look.length("set-r"))
             .on_hover(on_hover)
             .when(hover, |row| {
                 row.border_color(crate::components::mix(
@@ -4215,7 +4210,7 @@ impl RenderOnce for ControlsSearchBox {
                 row.border_color(p.rail)
                     .shadow(crate::components::edge_ring(
                         p.acc_soft,
-                        d.length("set-focus-ring"),
+                        self.look.length("set-focus-ring"),
                     ))
             })
             .children(self.children);
@@ -4366,13 +4361,12 @@ impl ParentElement for ControlsSearchKey {
 
 impl RenderOnce for ControlsSearchKey {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let p = self.look.palette;
         div()
             .flex()
             .items_center()
             .flex_none()
-            .h(d.length("set-kbd-h"))
+            .h(self.look.length("set-kbd-h"))
             .pr(self.look.step("u-2"))
             .pl(self.look.step("u-2"))
             .border_t(p.bw)
@@ -4380,7 +4374,7 @@ impl RenderOnce for ControlsSearchKey {
             .border_b(p.bw)
             .border_l(p.bw)
             .border_color(p.edge)
-            .rounded(d.length("set-r-in"))
+            .rounded(self.look.length("set-r-in"))
             .children(self.children)
     }
 }

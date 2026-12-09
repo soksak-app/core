@@ -64,7 +64,6 @@ impl ParentElement for StatusBar {
 
 impl RenderOnce for StatusBar {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let p = self.look.palette;
         let id = ElementId::Name(self.name.clone());
         let row = crate::components::accessible(div().id(id), "group", self.name.clone())
@@ -73,8 +72,8 @@ impl RenderOnce for StatusBar {
             .flex_none()
             .w(self.size.0)
             .h(self.size.1)
-            .px(d.length("statusbar-pad"))
-            .gap(d.length("statusbar-gap"))
+            .px(self.look.length("statusbar-pad"))
+            .gap(self.look.length("statusbar-gap"))
             .bg(p.bg2)
             .border_t(self.top_line)
             .border_color(p.line)

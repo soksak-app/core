@@ -143,14 +143,13 @@ impl ParentElement for WorkPlaceholder {
 
 impl RenderOnce for WorkPlaceholder {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let p = self.look.palette;
         div()
             .flex()
             .flex_col()
             .items_center()
             .justify_center()
-            .gap(d.length("placeholder-gap"))
+            .gap(self.look.length("placeholder-gap"))
             .text_color(p.muted)
             .children(self.children)
     }
@@ -225,7 +224,6 @@ impl ParentElement for WorkEmptyState {
 
 impl RenderOnce for WorkEmptyState {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let p = self.look.palette;
         div()
             .flex()
@@ -234,7 +232,7 @@ impl RenderOnce for WorkEmptyState {
             .relative()
             .overflow_hidden()
             .flex_wrap()
-            .gap(d.length("placeholder-gap"))
+            .gap(self.look.length("placeholder-gap"))
             .text_color(p.muted)
             .children(self.children)
     }

@@ -9510,7 +9510,7 @@ function rustPlacedTop(component, part) {
   if (!out.includes(render)) fail("render");
   // The radius of the box as the row and the button read it: a step of the frame look, a chrome metric of the declarations, or none.
   const radius = look.radius === undefined ? "Pixels::ZERO"
-    : rustLength(look.radius, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `declarations().length(${JSON.stringify(name)})`));
+    : rustLength(look.radius, (name) => `self.look.length(${JSON.stringify(name)})`);
   out = out.replace(render, `impl ${type} {\n    fn object(self, `);
   return [
     out,
@@ -9844,7 +9844,9 @@ function rustRow(component) {
     ...(hasSize ? ["size"] : []), ...lengths, ...flags, ...depths, ...choices.map((name) => `${name}: ${name}.into()`), ...scrolls.map((name) => `${name}: ${name}.clone()`), rustLookValue(look),
     "children: Vec::new()", ...labelled(["key: None"])];
   // A row of the frame reads a chrome metric from the frame look, which gives it at the frame factor, as it gives a step of the scale.
-  const rowLength = (value) => rustLength(value, (name) => (look.frame === true ? `self.look.length(${JSON.stringify(name)})` : `d.length(${JSON.stringify(name)})`));
+  // A row reads each chrome length through its look, so a look that a modifier scales, as a toast behind the front one of the deck, scales
+  // the row; a look at the frame factor 1 reads the declared length.
+  const rowLength = (value) => rustLength(value, (name) => `self.look.length(${JSON.stringify(name)})`);
   // The id of a named row: its element name, and its item after a slash when it has one.
   const rowId = item === undefined ? `ElementId::Name(self.${element}.clone())` : `ElementId::Name(format!("{}/{}", self.${element}, self.${rustSnake(item)}).into())`;
   // A row of focusWithin keeps a focus handle of the window under its element name, which holds the focus of its items.
@@ -9919,7 +9921,7 @@ function rustRow(component) {
       ...(place.outside ? [`.${other}(gpui_kit::relative(1.))`, `.p${other[0]}(${inset})`] : [`.${place.edge}(${inset})`]), `.justify_${place.along}()`);
   }
   // gpui has no sticky position: the pane of a sticky row holds it above its scrolling body, so the row writes no call (F1987-7.16).
-  calls.push(...rustStructure(look, undefined, depths[0]), ...rustSelf(look));
+  calls.push(...rustStructure(look, (name) => `self.look.length(${JSON.stringify(name)})`, depths[0]), ...rustSelf(look));
   const tracks = grid ? rustGridTracks(look, rowLength) : [];
   if (grid) calls.push(".grid_template_cols(cols)", ...(look.rows === undefined ? [] : [".grid_template_rows(rows)"]));
   // A row of the height of its padding has the height that its function gives a layout (F1987-6.46).
@@ -9957,8 +9959,8 @@ function rustRow(component) {
       `    blur_radius: ${rowLength(look.shadow.blur)},`, "    spread_radius: gpui_kit::px(0.),", "    inset: false,", "}])");
   } else if (look.shadow !== undefined) {
     calls.push(".shadow(vec![gpui_kit::BoxShadow {", `    color: gpui_kit::black().opacity(d.number(${JSON.stringify(`${look.shadow}-opacity`)})),`,
-      `    offset: gpui_kit::point(gpui_kit::px(0.), d.length(${JSON.stringify(`${look.shadow}-y`)})),`,
-      `    blur_radius: d.length(${JSON.stringify(`${look.shadow}-blur`)}),`, "    spread_radius: gpui_kit::px(0.),", "    inset: false,", "}])");
+      `    offset: gpui_kit::point(gpui_kit::px(0.), self.look.length(${JSON.stringify(`${look.shadow}-y`)})),`,
+      `    blur_radius: self.look.length(${JSON.stringify(`${look.shadow}-blur`)}),`, "    spread_radius: gpui_kit::px(0.),", "    inset: false,", "}])");
   }
   // The colors of a modifier draw over the background and the border of the look, so they follow them; the formatter keeps the arguments
   // of when on its line while they fit in 60 columns, and else gives the closure a block (F1987-6.98).
@@ -10013,7 +10015,7 @@ function rustRow(component) {
   if (look.focusWithin === "field") {
     calls.push(".when(within, |row| {", `    row.border_color(${rustColor(component, FOCUS.edge, "p")})`,
       // The formatter breaks the arguments of the ring, as the call is wider than a line of the closure.
-      "        .shadow(crate::components::edge_ring(", `            ${rustColor(component, FOCUS.ring, "p")},`, `            d.length(${JSON.stringify(FOCUS.width)}),`, "        ))", "})");
+      "        .shadow(crate::components::edge_ring(", `            ${rustColor(component, FOCUS.ring, "p")},`, `            self.look.length(${JSON.stringify(FOCUS.width)}),`, "        ))", "})");
   } else if (focused) calls.push(".when(within, |row| {", "    row.shadow(crate::components::part_focus(&self.look))", "})");
   // A row of reveal is at no opacity until a flag of it or the hover of its group shows it (F1987-6.67).
   if (look.reveal !== undefined) {

@@ -1077,14 +1077,13 @@ impl ParentElement for SidebarStatus {
 
 impl RenderOnce for SidebarStatus {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let p = self.look.palette;
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let row = crate::components::accessible(div().id(id), "status", self.label.clone())
             .flex()
             .items_center()
             .flex_none()
-            .h(d.length("foot-h"))
+            .h(self.look.length("foot-h"))
             .px(self.look.step("u-4"))
             .gap(self.look.step("u-3"))
             .w_full()

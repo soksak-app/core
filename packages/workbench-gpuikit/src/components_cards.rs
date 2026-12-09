@@ -2359,24 +2359,23 @@ impl ParentElement for CardToolPair {
 
 impl RenderOnce for CardToolPair {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let p = self.look.palette;
         let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
         crate::components::accessible(div().id(id), "group", self.label.clone())
             .flex()
             .items_center()
             .flex_none()
-            .gap(d.length("card-acts-gap"))
-            .pt(declarations().length("card-group-frame-pad"))
-            .pr(declarations().length("card-group-frame-pad"))
-            .pb(declarations().length("card-group-frame-pad"))
-            .pl(declarations().length("card-group-frame-pad"))
+            .gap(self.look.length("card-acts-gap"))
+            .pt(self.look.length("card-group-frame-pad"))
+            .pr(self.look.length("card-group-frame-pad"))
+            .pb(self.look.length("card-group-frame-pad"))
+            .pl(self.look.length("card-group-frame-pad"))
             .border_t(p.bw)
             .border_r(p.bw)
             .border_b(p.bw)
             .border_l(p.bw)
             .border_color(p.edge)
-            .rounded(d.length("card-group-frame-radius"))
+            .rounded(self.look.length("card-group-frame-radius"))
             .children(self.children)
     }
 }
@@ -2389,13 +2388,15 @@ impl RenderOnce for CardToolPair {
 /// and takes the free room of the head before it: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct CardOverlayRow {
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl CardOverlayRow {
     /// new returns the row of the toggles of the tab overlays in a card head, between the tab strip and the tools, which keeps its width and takes the free room of the head before it.
-    pub fn new(_look: FrameLook) -> Self {
+    pub fn new(look: FrameLook) -> Self {
         Self {
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -2416,13 +2417,12 @@ impl ParentElement for CardOverlayRow {
 
 impl RenderOnce for CardOverlayRow {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         div()
             .flex()
             .items_center()
             .flex_none()
             .ml_auto()
-            .gap(d.length("card-acts-gap"))
+            .gap(self.look.length("card-acts-gap"))
             .children(self.children)
     }
 }
@@ -2992,18 +2992,17 @@ impl ParentElement for CardToolRow {
 
 impl RenderOnce for CardToolRow {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
         let p = self.look.palette;
         div()
             .flex()
             .items_center()
             .flex_none()
             .ml_auto()
-            .gap(d.length("card-acts-gap"))
-            .pt(declarations().length("card-acts-pad"))
-            .pr(declarations().length("card-acts-pad"))
-            .pb(declarations().length("card-acts-pad"))
-            .pl(declarations().length("card-acts-pad"))
+            .gap(self.look.length("card-acts-gap"))
+            .pt(self.look.length("card-acts-pad"))
+            .pr(self.look.length("card-acts-pad"))
+            .pb(self.look.length("card-acts-pad"))
+            .pl(self.look.length("card-acts-pad"))
             .border_t(p.bw)
             .border_r(p.bw)
             .border_b(p.bw)
