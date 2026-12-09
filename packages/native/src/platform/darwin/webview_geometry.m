@@ -707,6 +707,13 @@ bool sp_window_native_view_forward_drops(void *view, void *target) {
     return true;
 }
 
+bool sp_window_dialog_background(void *window, bool enabled) {
+    NSCAssert(NSThread.isMainThread, @"native view requires the UI thread");
+    (void)window;
+    (void)enabled;
+    return false;
+}
+
 bool sp_window_file_drop(void *mainHandle, sp_file_drop_event event, sp_file_drop_release release, void *context) {
     NSCAssert(NSThread.isMainThread, @"file drop requires the UI thread");
     NSView *parent = ((WKWebView *)mainHandle).superview;

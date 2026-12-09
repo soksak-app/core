@@ -323,6 +323,61 @@ static void checkFileDrop(void) {
     closeWindow(window);
 }
 
+// The direct subviews of the composition that blur what lies behind them.
+static NSArray<NSView *> *blurViews(NSView *composition) {
+    return [composition.subviews filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(id view, NSDictionary *bindings) {
+        return ((NSView *)view).layer.backgroundFilters.count > 0;
+    }]];
+}
+
+// The drawing of GPUI is blurred behind a dialog. The composition lies inside the view of GPUI, so a filter of that view would blur
+// the composition too: a blur view at the bottom of the composition blurs the drawing behind it with a background filter, and the
+// container of the surface hosts above it stays sharp (docs/spec/hosts.md#gpuikit-decisions).
+// contract: gpuikit.platform.darwin-dialog-blurs-the-gpui-drawing
+static void checkDialogBackground(void) {
+    SPDropGpuiView *gpui = [[[SPDropGpuiView alloc] initWithFrame:NSMakeRect(0, 0, 400, 300)] autorelease];
+    NSWindow *window = makeWindow(gpui);
+    NSView *composition = (NSView *)sp_composition_view_open(window, NULL);
+    NSView *container = composition ? containerOf(composition) : nil;
+    check(container != nil, @"dialog background: the composition holds the container of the surface hosts");
+    if (!container) {
+        closeWindow(window);
+        return;
+    }
+    check(sp_window_dialog_background(window, true), @"dialog background: the window blurs the drawing of GPUI");
+    NSView *blur = composition.subviews.firstObject;
+    NSArray *filters = blur.layer.backgroundFilters;
+    id filter = filters.count == 1 ? filters[0] : nil;
+    check(blur != container && filter && [[filter valueForKey:@"name"] isEqual:@"CIGaussianBlur"]
+            && [[filter valueForKey:@"inputRadius"] doubleValue] == 3,
+        [NSString stringWithFormat:@"dialog background: the bottom view of the composition blurs what lies behind it by 3 points (%@ %@)",
+            blur, filters]);
+    check(NSEqualRects(blur.frame, composition.bounds) && [blur hitTest:NSMakePoint(100, 100)] == nil,
+        [NSString stringWithFormat:@"dialog background: the blur view has the bounds of the composition and takes no pointer (%@)",
+            NSStringFromRect(blur.frame)]);
+    check([composition.subviews indexOfObject:container] > [composition.subviews indexOfObject:blur]
+            && composition.subviews.lastObject.registeredDraggedTypes.count > 0,
+        @"dialog background: the container lies above the blur view and the drop forward view stays at the top");
+    check(gpui.layer.filters.count == 0 && gpui.contentFilters.count == 0 && composition.layer.filters.count == 0
+            && composition.contentFilters.count == 0 && container.layer.filters.count == 0 && container.contentFilters.count == 0,
+        @"dialog background: neither the view of GPUI nor the composition nor the container has a filter");
+    check(sp_window_dialog_background(window, true) && blurViews(composition).count == 1,
+        @"dialog background: a second enable keeps one blur view");
+    check(sp_window_dialog_background(window, false) && blurViews(composition).count == 0,
+        @"dialog background: the end of the dialog state removes the blur view");
+    closeWindow(window);
+
+    // A window with a main web view blurs its page itself.
+    SPGpuiView *pagedContent = [[[SPGpuiView alloc] initWithFrame:NSMakeRect(0, 0, 400, 300)] autorelease];
+    NSWindow *paged = makeWindow(pagedContent);
+    WKWebView *main = [[[WKWebView alloc] initWithFrame:pagedContent.bounds] autorelease];
+    [pagedContent addSubview:main];
+    NSView *pageComposition = (NSView *)sp_window_set_main_webview(paged, main);
+    check(pageComposition != nil && !sp_window_dialog_background(paged, true) && blurViews(pageComposition).count == 0,
+        @"dialog background: a window with a main web view gets no blur view");
+    closeWindow(paged);
+}
+
 // A framework that puts the native view below its own view, as mygo does, keeps the hit of the view that holds the surface hosts in
 // a hole of its view: only the open marks the native view as lying above the view of the framework.
 static void checkNativeViewBelowFramework(void) {
@@ -348,6 +403,7 @@ int main(void) { @autoreleasepool {
     checkRefusals();
     checkComposition();
     checkFileDrop();
+    checkDialogBackground();
     checkNativeViewBelowFramework();
     return failures == 0 ? 0 : 1;
 } }

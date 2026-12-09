@@ -47,6 +47,12 @@ bool sp_window_native_view_lies_above(void *view);
 // that registered its types, so without it a web view of a surface host would take the drag. A second call keeps one forward view
 // and registers the current types of target. Returns false and changes nothing for any other view. Call it on the main thread.
 bool sp_window_native_view_forward_drops(void *view, void *target);
+// Blurs the drawing of the framework below the native view of window while its dialog state is open (enabled), and removes the
+// blur when it ends: a blur view at the bottom of a composition that lies above the view of the framework blurs what lies behind it
+// with a background filter CIGaussianBlur of 3 points, so the composition above it stays sharp (docs/spec/hosts.md#gpuikit-decisions).
+// Returns false and changes nothing for a window whose native view is no such composition, as one with a main web view, whose page
+// blurs itself. Call it on the main thread.
+bool sp_window_dialog_background(void *window, bool enabled);
 // Receives files dropped on the window. event receives {"urls":[file URL...],"x":..,"y":..} (page coordinates).
 // When release is not NULL, it is called once on the main thread when the drop view no longer uses context (when the next
 // registration replaces the receiver, or when the view is released together with the window). When the function returns false, release is not called and context belongs to the caller.
