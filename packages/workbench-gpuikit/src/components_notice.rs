@@ -21,6 +21,8 @@ use crate::{
     components::{FontStack, FrameLook, Icon, Look, StackFont, mix, transparent},
     components_binder::Bound,
     declarations::declarations,
+    surfaces::SurfaceSlots,
+    top_layer::TopShape,
 };
 
 /// edges returns the declared box name, the padding shorthand of CSS, as its four edges.
@@ -64,7 +66,8 @@ pub fn notice_icon(name: &str, size: Pixels, color: Rgba) -> Icon {
 /// notice_panel draws the panel of the center below the title bar of height top, named `core.notices.panel` with the role `group`,
 /// `notice-center-w` wide on the card fill with the radius `notice-radius`: a drawer at the right edge of the full body height with
 /// the shadow `notice-drawer-shadow-*`, or a popover at the inset `toast-right` of at most `notice-center-max-h` with the shadow
-/// `notice-shadow-*`.
+/// `notice-shadow-*`. The panel is the object `notices` of the top layer of the window of the slots layer, its box with the radius
+/// `notice-radius` ([top layer](crate::top_layer)).
 pub fn notice_panel(
     binder: &Rc<Binder>,
     look: &Look,
@@ -72,6 +75,7 @@ pub fn notice_panel(
     top: Pixels,
     body: Pixels,
     content: impl IntoElement,
+    layer: Option<&Rc<SurfaceSlots>>,
 ) -> impl IntoElement {
     let declared = declarations();
     let panel = div()
@@ -104,7 +108,12 @@ pub fn notice_panel(
                 place.right(declared.length("toast-right"))
             }
         })
-        .child(Bound::new(binder.clone(), "core.notices.panel", panel).role("group"))
+        .child(TopShape::new(
+            layer,
+            "notices",
+            declared.length("notice-radius"),
+            Bound::new(binder.clone(), "core.notices.panel", panel).role("group"),
+        ))
 }
 
 /// NoticeLine is a line of the center: the border of its panel, or the line under the filter row, above an entry or above the foot.

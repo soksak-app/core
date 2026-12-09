@@ -22,6 +22,8 @@ use crate::{
     components_controls::{FieldState, Text as Field},
     components_notice::notice_progress,
     declarations::declarations,
+    surfaces::SurfaceSlots,
+    top_layer::TopShape,
 };
 
 /// DebugStyle holds the measures, the text sizes and the colors of the debug view, each read from the declaration of the workbench by
@@ -144,6 +146,8 @@ impl DebugStyle {
 /// head and the pane. gpui_base::Dialog keeps the focus inside the view, and Escape runs close as the close control does
 /// ([debug view](../../../docs/spec/debug.md)). The view has no confirm action, so Enter, which the primitive binds to its confirm
 /// and which closes it by default, closes nothing; the view keeps the key as the modal layer, so no row of the window under it runs.
+/// The scrim, of no radius, and the card, of the corner of the card, are the objects `debug.scrim` and `debug.card` of the top layer
+/// of the window of the slots layer ([top layer](crate::top_layer)).
 #[allow(clippy::too_many_arguments)]
 pub fn debug_view(
     window: &mut Window,
@@ -154,6 +158,7 @@ pub fn debug_view(
     close: Press,
     head: impl IntoElement,
     pane: impl IntoElement,
+    layer: Option<&Rc<SurfaceSlots>>,
 ) -> impl IntoElement {
     let focus = window
         .use_keyed_state("debug-focus", cx, |_, cx| cx.focus_handle())
@@ -206,8 +211,8 @@ pub fn debug_view(
         .justify_start()
         .items_center()
         .pt(style.top)
-        .backdrop(scrim)
-        .popup(card)
+        .backdrop(TopShape::new(layer, "debug.scrim", Pixels::ZERO, scrim))
+        .popup(TopShape::new(layer, "debug.card", style.radius, card))
 }
 
 /// debug_head draws the head of the card: set-card-head-h high with the edge line under it, padded by set-card-head-pad-start and

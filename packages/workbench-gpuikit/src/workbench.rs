@@ -101,6 +101,7 @@ pub mod tab_sessions;
 pub mod tab_state;
 pub mod text_size;
 pub mod toasts;
+pub mod top_layer;
 pub mod url_open;
 pub mod verify;
 pub mod view_calls;

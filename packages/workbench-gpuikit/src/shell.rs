@@ -93,6 +93,7 @@ use crate::{
     surfaces::SurfaceSlots,
     tab_sessions::{self, TabSessions},
     tab_state, text_size,
+    top_layer::Part,
     view_calls::{self, Call, Incoming, Native, Registration, Route},
     view_commands, view_exposure, view_host_calls,
     view_regions::{self, ViewRegions},
@@ -2540,6 +2541,67 @@ pub struct Fields {
     pub debug_filter: Vec<FieldState>,
 }
 
+/// top_parts returns the parts of the top layer of the window of draw in a window of viewport, each recording its bounds into
+/// surfaces as an item of the top layer, with the focus handles of the shown toasts in toast_focus: the selection layer under anchor
+/// on the work screen unless a dialog surface covers the workbench (covered), the error toasts above a dialog surface, the notice
+/// center and the debug panel, back to front ([top layer](crate::top_layer)). The top layer keeps the stacking order of the window, so
+/// a covered selection layer stays in the base layer ([picker_part]).
+#[allow(clippy::too_many_arguments)]
+fn top_parts(
+    draw: &Draw,
+    surfaces: &Rc<SurfaceSlots>,
+    toast_focus: &HashMap<String, FocusHandle>,
+    covered: bool,
+    anchor: Option<Bounds<Pixels>>,
+    viewport: Size<Pixels>,
+    window: &mut Window,
+    cx: &mut App,
+) -> Vec<gpui_kit::AnyElement> {
+    let model = draw.model;
+    let (width, height) = (viewport.width, viewport.height);
+    let top = chrome_height(&draw.frame);
+    let bar = chrome::status_bar_height(draw);
+    let mut parts = Vec::new();
+    if Part::Picker.lies_in_the_layer(covered)
+        && let Some(layer) = picker_part(draw, anchor, height, Some(surfaces))
+    {
+        parts.push(layer);
+    }
+    if !model.toasts().is_empty() {
+        parts.push(
+            Above::new(
+                draw.binder.clone(),
+                screens::error_toasts(draw, toast_focus, width, height - bar, height),
+            )
+            .into_any_element(),
+        );
+    }
+    if model.notices.open {
+        parts.push(screens::notice_center(draw, top, height - top).into_any_element());
+    }
+    if model.debug.open {
+        parts.push(screens::debug(draw, window, cx).into_any_element());
+    }
+    parts
+}
+
+/// picker_part returns the open selection layer of the work screen of draw under anchor in a window of height, or None; its panel
+/// is an object of the top layer of the slots top, or of none in the base layer.
+fn picker_part(
+    draw: &Draw,
+    anchor: Option<Bounds<Pixels>>,
+    height: Pixels,
+    top: Option<&Rc<SurfaceSlots>>,
+) -> Option<gpui_kit::AnyElement> {
+    let model = draw.model;
+    match (model.screen(), model.opened()) {
+        (Screen::Work, Some(_)) => {
+            card_commands::layer(draw, anchor, height, top).map(IntoElement::into_any_element)
+        }
+        _ => None,
+    }
+}
+
 /// Draw is what the pages of a frame draw with: the binder of the window, the model, the look that the applied settings give, the
 /// looks of the frame and chrome and of the content at the applied theme, and the shell whose commands the elements run.
 pub struct Draw<'a> {
@@ -2817,6 +2879,9 @@ pub struct Shell {
     /// surfaces holds the slots that the native view elements of the window record in each frame and the lines of its last placement
     /// ([native views](../../../docs/spec/hosts.md#native-views)).
     surfaces: Rc<SurfaceSlots>,
+    /// layer is the binder of the top layer of the window once the host opened it, whose view draws the parts of the top layer
+    /// from then on ([top layer](crate::top_layer)).
+    layer: Option<Rc<Binder>>,
     /// held is what the host holds from the placements of the window that it took ([native views](../../../docs/spec/hosts.md#native-views)).
     held: Held,
     /// placing is whether a placement or a `setTheme` call runs; the lines that frames leave meanwhile wait for its answer.
@@ -3016,6 +3081,7 @@ impl Shell {
             caller: json!({"kind": "core"}),
             verifying: Verifying::new(surfaces.clone()),
             surfaces,
+            layer: None,
             held: Held::default(),
             placing: false,
             background_told: false,
@@ -4154,6 +4220,66 @@ impl Shell {
     /// surfaces returns the slots that the native view elements of the window record.
     pub fn surfaces(&self) -> &Rc<SurfaceSlots> {
         &self.surfaces
+    }
+
+    /// attach_layer leaves the parts of the top layer to the view of the top layer of the window, which the host opened: the
+    /// view draws them with a binder of its own, whose elements follow those of the window in its tree, and its frames record the
+    /// items of the top layer ([top layer](crate::top_layer)).
+    pub fn attach_layer(&mut self, cx: &mut Context<Self>) {
+        let layer = Rc::new(Binder::default());
+        self.binder.set_layer(layer.clone());
+        self.surfaces.set_layered(true);
+        self.layer = Some(layer);
+        cx.notify();
+    }
+
+    /// draw_top draws the parts of the top layer of the window for the view of its top layer, in the size of the last frame of
+    /// the window; the root of the layer begins the items of each frame of the layer and draws the window again when they change.
+    pub fn draw_top(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::AnyElement {
+        let Some(binder) = self.layer.clone() else {
+            return div().into_any_element();
+        };
+        let shell = cx.entity().entity_id();
+        let root = Root::new(binder.clone()).layer(
+            self.surfaces.clone(),
+            Rc::new(move |cx: &mut App| cx.notify(shell)),
+        );
+        let model = &self.model;
+        let Some(applied) = model.look().expect("the applied look") else {
+            return root.into_any_element();
+        };
+        let frame = applied.frame().expect("the applied theme");
+        let look = applied.content().expect("the applied theme");
+        let draw = Draw {
+            binder: &binder,
+            surfaces: &self.surfaces,
+            model,
+            applied: &applied,
+            fields: &self.fields,
+            frame,
+            look,
+            shell: cx.entity().downgrade(),
+            line_focus: &self.line_focus,
+        };
+        let (_, viewport) = self.surfaces.drawn_size();
+        let anchor = model.picker_anchor(&self.binder, self.plane);
+        let covered = model.keyboard_modal().is_some();
+        let parts = top_parts(
+            &draw,
+            &self.surfaces,
+            &self.toast_focus,
+            covered,
+            anchor,
+            viewport,
+            window,
+            cx,
+        );
+        root.part(div().size_full().children(parts))
+            .into_any_element()
     }
 
     /// model returns what the window shows.
@@ -11271,11 +11397,7 @@ impl Render for Shell {
                     )),
                     false => root,
                 };
-                let anchor = model.picker_anchor(&self.binder, self.plane);
-                match card_commands::layer(&draw, anchor, height) {
-                    Some(layer) => root.part(layer),
-                    None => root,
-                }
+                root
             }
             _ => root.part(home_page::home(&page, width, content)),
         };
@@ -11285,24 +11407,59 @@ impl Render for Shell {
         // ([exposure](../../../docs/spec/exposure.md)).
         let covered = model.keyboard_modal().is_some();
         self.binder.cover(covered);
+        if let Some(layer) = &self.layer {
+            layer.cover(covered);
+        }
+        // The selection layer belongs to its card: under a dialog surface it stays in the base layer, under the cover and the view of
+        // the dialog, as the top layer keeps the stacking order of the window ([top layer](crate::top_layer)).
+        let root = match Part::Picker.lies_in_the_layer(covered) {
+            true => root,
+            false => {
+                let anchor = model.picker_anchor(&self.binder, self.plane);
+                match picker_part(&draw, anchor, height, None) {
+                    Some(picker) => root.part(picker),
+                    None => root,
+                }
+            }
+        };
         let root = match covered {
             true => root.part(div().absolute().top_0().left_0().size_full().occlude()),
             false => root,
         };
-        let root = match model.toasts().is_empty() {
-            true => root,
-            false => root.part(Above::new(
-                self.binder.clone(),
-                screens::error_toasts(&draw, &self.toast_focus, width, height - bar, height),
-            )),
-        };
-        let root = match model.notices.open {
-            true => root.part(screens::notice_center(&draw, top, height - top)),
-            false => root,
-        };
-        let root = match model.debug.open {
-            true => root.part(screens::debug(&draw, window, cx)),
-            false => root,
+        // The parts of the top layer lie above the cover in the stacking order of the window; once the host opened the top layer of
+        // the window, its view draws them ([top layer](crate::top_layer)).
+        let root = match self.surfaces.layered() {
+            // The selection layer in the window of the top layer takes only the presses of its panel, the input shape of the layer:
+            // GPUI runs its press-outside handler only for the presses of that window, so a press anywhere in this window closes it,
+            // as a press outside the panel does in one window ([top layer](crate::top_layer)).
+            true => match Part::Picker.lies_in_the_layer(covered) && model.picker.is_some() {
+                true => {
+                    let close = draw.press("core.picker.close", json!({}));
+                    root.part(
+                        div()
+                            .id("core.picker.outside")
+                            .absolute()
+                            .size_0()
+                            .on_mouse_down_out(move |_, window, cx| close(window, cx)),
+                    )
+                }
+                false => root,
+            },
+            false => {
+                let anchor = model.picker_anchor(&self.binder, self.plane);
+                top_parts(
+                    &draw,
+                    &self.surfaces,
+                    &self.toast_focus,
+                    covered,
+                    anchor,
+                    viewport,
+                    window,
+                    cx,
+                )
+                .into_iter()
+                .fold(root, |root, part| root.part(part))
+            }
         };
         Root::new(self.binder.clone())
             .surfaces(self.surfaces.clone())

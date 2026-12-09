@@ -79,6 +79,7 @@ fn lines() -> Placement {
             scale: 2.,
         }],
         shapes: vec![],
+        top_layer: vec![],
         row: px(38.),
         viewport: size(px(1200.), px(800.)),
         opened: Some(3),

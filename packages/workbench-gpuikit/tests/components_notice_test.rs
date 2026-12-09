@@ -94,6 +94,7 @@ impl Render for Notices {
                         self.press("entry"),
                         notice_column([NoticeEntryTitle::new("The build ended.", frame(&look))]),
                     ))]),
+                None,
             ))
             .child(notice_card_line(
                 binder,

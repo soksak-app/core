@@ -239,6 +239,7 @@ fn the_view_draws_its_card_over_the_scrim_and_escape_closes_it_and_enter_does_no
                 close.clone(),
                 head,
                 pane,
+                None,
             )
             .into_any_element()
         },
