@@ -328,6 +328,7 @@ export interface SokControlsButtonElement extends HTMLElement {
   size: "md" | "sm";
   iconOnly: boolean;
   disabled: boolean;
+  selected: boolean;
   addEventListener<K extends keyof SokControlsButtonEventMap>(type: K, listener: (this: SokControlsButtonElement, event: SokControlsButtonEventMap[K]) => unknown, options?: boolean | AddEventListenerOptions): void;
   addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
 }

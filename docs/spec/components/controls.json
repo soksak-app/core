@@ -1322,6 +1322,10 @@
         {
           "name": "disabled",
           "kind": "flag"
+        },
+        {
+          "name": "selected",
+          "kind": "flag"
         }
       ],
       "parts": {
@@ -1448,6 +1452,16 @@
           },
           "design": "packages/workbench/settings.css .set-btn--icon",
           "textAs": "label"
+        },
+        {
+          "modifier": "selected",
+          "look": {
+            "background": {
+              "alpha": "alpha-2",
+              "of": "fg"
+            }
+          },
+          "design": "packages/workbench/app.css:47 --chip-sel, a chosen button of the chip fill"
         }
       ],
       "targets": {

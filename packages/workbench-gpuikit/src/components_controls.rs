@@ -3926,6 +3926,7 @@ pub struct ControlsButton {
     icon: Option<SharedString>,
     icon_only: bool,
     disabled: bool,
+    selected: bool,
     variant: SharedString,
     size: SharedString,
     look: FrameLook,
@@ -3941,6 +3942,7 @@ impl ControlsButton {
         icon: Option<SharedString>,
         icon_only: bool,
         disabled: bool,
+        selected: bool,
         variant: impl Into<SharedString>,
         size: impl Into<SharedString>,
         look: FrameLook,
@@ -3953,6 +3955,7 @@ impl ControlsButton {
             icon,
             icon_only,
             disabled,
+            selected,
             variant: variant.into(),
             size: size.into(),
             look: look.unframed(),
@@ -4065,6 +4068,9 @@ impl RenderOnce for ControlsButton {
                     .pb(gpui_kit::px(0.))
                     .pl(gpui_kit::px(0.))
                     .aspect_square()
+            })
+            .when(self.selected, |button| {
+                button.bg(self.look.alpha(self.look.palette.fg, "alpha-2"))
             })
             .when(self.disabled, |button| {
                 button
