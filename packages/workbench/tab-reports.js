@@ -398,14 +398,16 @@ const WRITING_PATHS = ["add space", "saved layout", "recreate", "library replace
 export function missingOriginRecords(state, path) {
   if (path === null) return [];
   if (!WRITING_PATHS.includes(path)) throw new TypeError(`unknown layout writing path: ${String(path)}`);
-  const records = [];
-  for (const card of stateCards(state)) {
-    // default: a card without tabs has no view tab to record.
-    for (const tab of card.data?.tabs ?? []) {
-      if (storedOriginMember(tab.id) === null) records.push(`${path} stores tab ${tab.id} of plugin ${tab.plugin} without an origin member`);
-    }
-  }
-  return records;
+  // default: a card without tabs has no view tab to record.
+  return missingTabOriginRecords(stateCards(state).flatMap((card) => card.data?.tabs ?? []), path);
+}
+
+/** The records of the tabs, such as the tabs of the layers without a home of a layout, that a write of path stores without an origin member. */
+export function missingTabOriginRecords(tabs, path) {
+  if (path === null) return [];
+  if (!WRITING_PATHS.includes(path)) throw new TypeError(`unknown layout writing path: ${String(path)}`);
+  return tabs.filter((tab) => storedOriginMember(tab.id) === null)
+    .map((tab) => `${path} stores tab ${tab.id} of plugin ${tab.plugin} without an origin member`);
 }
 
 /**
@@ -415,43 +417,41 @@ export function missingOriginRecords(state, path) {
 export function storedLayoutState(state) {
   return mapStateCards(state, (card) => {
     if (!Array.isArray(card.data?.tabs)) return card;
-    const tabs = card.data.tabs.map((tab) => {
-      // The member of the layout is replaced by the origin that the tab holds, so a stored value is never read twice.
-      const { origin: _stored, ...rest } = tab;
-      const member = storedOriginMember(tab.id);
-      // A tab without a role stores null as its member role (docs/spec/agent-roles.md#tab-role-state); a stored record is kept.
-const withRole = { ...rest, role: rest.role ?? null }; // default: a tab record read without its member role holds null.
-      return member === null ? withRole : { ...withRole, origin: member.origin };
-    });
-    return { ...card, data: { ...card.data, tabs } };
+    return { ...card, data: { ...card.data, tabs: card.data.tabs.map(storedTab) } };
   });
 }
 
+/** The stored form of a tab record: it carries its origin member and its member role (docs/spec/projects.md#tab-origin). */
+export function storedTab(tab) {
+  // The member of the layout is replaced by the origin that the tab holds, so a stored value is never read twice.
+  const { origin: _stored, ...rest } = tab;
+  const member = storedOriginMember(tab.id);
+  // A tab without a role stores null as its member role (docs/spec/agent-roles.md#tab-role-state); a stored record is kept.
+  const withRole = { ...rest, role: rest.role ?? null }; // default: a tab record read without its member role holds null.
+  return member === null ? withRole : { ...withRole, origin: member.origin };
+}
+
 /**
- * Drops the origin of each tab that the previous stored layout of a space held and its next stored layout does not hold. Only the stored
- * layout of the tab's own space ends its origin, so a tab of another space keeps it (docs/spec/projects.md#tab-origin). A closed tab keeps
- * no origin, and an id is not reused, so dropping its record loses no value. `operation` names the operation that stored the next layout,
- * which the refusal of a missing origin names.
+ * Drops the origin of each tab that the previous stored layout of a space held and its next stored layout does not hold, each given as the
+ * tabs of the layout (layoutTabs of layout-tree.js). Only the stored layout of the tab's own space ends its origin, so a tab of another space
+ * keeps it (docs/spec/projects.md#tab-origin). A closed tab keeps no origin, and an id is not reused, so dropping its record loses no value.
+ * `operation` names the operation that stored the next layout, which the refusal of a missing origin names.
  */
-export function forgetTabsLeft(previousCards, nextCards, operation) {
+export function forgetTabsLeft(previousTabs, nextTabs, operation) {
   if (typeof operation !== "string" || operation === "") throw new TypeError("forgetTabsLeft requires the operation that stores the layout");
-  // default: a card without tabs keeps no tab.
-  const kept = new Set(nextCards.flatMap((card) => (card.data?.tabs ?? []).map((tab) => tab.id)));
+  const kept = new Set(nextTabs.map((tab) => tab.id));
   // A tab that the next stored layout holds has not left, so an earlier departure of it is cancelled.
   for (const tabId of kept) leftWhileMounted.delete(tabId);
-  for (const card of previousCards) {
-    // default: a card without tabs holds no tab that could leave.
-    for (const tab of card.data?.tabs ?? []) {
-      if (kept.has(tab.id)) continue;
-      // The record names the tabs that the stored layout held, so a drop by a layout of another state is visible in it.
-      const held = `${operation}, whose stored layout held ${kept.size === 0 ? "no tab" : `the tabs ${[...kept].join(", ")}`}`;
-      // A surface that is still mounted keeps the origin it started with until it is disposed (docs/spec/projects.md#tab-origin).
-      if (mountedTab(tab.id)) {
-        leftWhileMounted.set(tab.id, held);
-        continue;
-      }
-      dropOrigin(tab.id, held);
+  for (const tab of previousTabs) {
+    if (kept.has(tab.id)) continue;
+    // The record names the tabs that the stored layout held, so a drop by a layout of another state is visible in it.
+    const held = `${operation}, whose stored layout held ${kept.size === 0 ? "no tab" : `the tabs ${[...kept].join(", ")}`}`;
+    // A surface that is still mounted keeps the origin it started with until it is disposed (docs/spec/projects.md#tab-origin).
+    if (mountedTab(tab.id)) {
+      leftWhileMounted.set(tab.id, held);
+      continue;
     }
+    dropOrigin(tab.id, held);
   }
 }
 

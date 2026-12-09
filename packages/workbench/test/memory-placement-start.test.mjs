@@ -17,7 +17,7 @@ test("a placement keeps the start values of its commit when a tab leaves its lay
     start: (candidates) => candidates.map((entry) => ({ ...entry, start: { origin: tabOrigin(entry.id) } })),
   });
   // The tab closes during the wait, and the stored layout without it ends its origin.
-  forgetTabsLeft([{ data: { tabs: [{ id: "tab-left" }] } }], [], "drawn layout of space spc-a, project prj-a");
+  forgetTabsLeft([{ id: "tab-left" }], [], "drawn layout of space spc-a, project prj-a");
   resolveReady();
   const { surfaces } = await placing;
   assert.deepEqual(surfaces.map(({ start }) => start), [{ origin: { directory: null } }]);

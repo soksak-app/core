@@ -71,7 +71,7 @@ import { onTabReports, reportTabState, reportTitle, setMountedTab, settleLeftTab
 
 /* One plane. This document does not know how the plane renders and only receives the render completion. */
 import {
-  activeTab, currentGrid, groupRenames, hiddenLayer, seatedId, shownLayerIds, unseatedOverlays, nameOfWindow, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, setGap, settle,
+  activeTab, currentGrid, groupRenames, hiddenLayer, looseLayerTabs, seatedId, shownLayerIds, unseatedOverlays, nameOfWindow, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, setGap, settle,
   setSurfacesHidden, settleModifiedTabsToClose, tabsOf, useGroupRename,
 } from "./plane.js";
 import { observePlaneGrid } from "./device-grid.js";
@@ -234,7 +234,8 @@ function dormant(shown, holders = null) {
       surface,
       ...(surface.composition?.kind === "view" ? {
         // A cold retained view starts outside the current plane. Preserve its stored card factor for its first text-size read.
-        retainedTextSize: () => value("textSize") * (card.data?.textSize ?? 1),
+        // default: a layer without a home has no card, whose factor it could take.
+        retainedTextSize: () => value("textSize") * (card?.data?.textSize ?? 1),
       } : {}),
     });
   };
@@ -257,6 +258,11 @@ function dormant(shown, holders = null) {
     held.push({ tab: t, card, holder: "the current plane" });
     add(t, card, "the current plane");
   }
+  // The layers without a home of the current plane, which no card holds (docs/spec/plugins.md#layers).
+  for (const t of looseLayerTabs()) {
+    held.push({ tab: t, card: null, holder: "the layers of the current plane" });
+    add(t, null, "the layers of the current plane");
+  }
   // Tabs of the other spaces. For the active space, the plane above is correct, not the stored layout.
   const here = projects.active();
   const current = (p, space) => !projects.inHome() && p === here && space.id === here.activeSpaceId;
@@ -271,7 +277,8 @@ function dormant(shown, holders = null) {
     seen.add(surface.surfaceId);
     holders?.set(surface.surfaceId, `the overlays of tab ${tab} of ${holder}`);
     out.push({ id: surface.surfaceId, plugin: surface.pluginId, layer: 0, declared: NOWHERE, applied: NOWHERE, visible: false, dim: false, surface,
-      retainedTextSize: () => value("textSize") * (card.data?.textSize ?? 1) });
+      // default: a layer without a home has no card, whose factor it could take.
+      retainedTextSize: () => value("textSize") * (card?.data?.textSize ?? 1) });
   }
   return out;
 }
@@ -383,6 +390,7 @@ onCommit((record) => {
     for (const card of currentGrid()?.cards ?? []) {
       for (const tab of tabsOf(card)) if (!registry.hasPlugin(tab.plugin)) ids.add(tab.id);
     }
+    for (const tab of looseLayerTabs()) if (!registry.hasPlugin(tab.plugin)) ids.add(tab.id);
     // The surfaces that the place leaves out are released only after it succeeds; a failed place keeps them mounted.
     // A refused view keeps its tab in the layout, which shows its text (docs/spec/projects.md#tab-origin), as a placeholder does.
     const refusedViews = new Set(all.filter((entry) => entry.refused).map((entry) => entry.surface.surfaceId));

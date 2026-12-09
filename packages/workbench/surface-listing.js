@@ -65,6 +65,9 @@ export function storedSpaceTabs(projects, skip) {
         // default: a stored card without data holds no tabs (stateCards of layout-tree.js names data optional).
         for (const tab of card.data?.tabs ?? []) out.push({ tab, card, holder: `the stored layout of space ${space.id}, project ${project.id}` });
       }
+      // The layers without a home of the space have no card (docs/spec/plugins.md#layers).
+      // default: a layout without layers without a home stores no member layers.
+      for (const tab of space.layout.layers ?? []) out.push({ tab, card: null, holder: `the stored layout of space ${space.id}, project ${project.id}` });
     }
   }
   return out;

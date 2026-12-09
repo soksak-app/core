@@ -26,7 +26,7 @@ import { cardNumber, memberId, readGroupTree, targetIds } from "./group-tree.js"
 import { drawGroupCards, groupCloseMenu, layoutHeld } from "./group-cards.js";
 import { checkTabParams, storedParamsProblem } from "./tab-params.js";
 import { checkOpenPath, chooseOpener } from "./file-open.js";
-import { layoutTree, sameJson, stateCards } from "./layout-tree.js";
+import { layoutTabs, layoutTree, sameJson, stateCards } from "./layout-tree.js";
 import { buildTree, planArrangement, readGroupName, readingOrder, treeCards, treeGroups } from "./layout-plan.js";
 import { recordClosedTabs, tabClosed } from "./closed-tabs.js";
 import { clearSlotSurface, publish, setSlotSurface, standIn } from "./compositor.js";
@@ -51,7 +51,7 @@ import { trace } from "./performance.js";
 import { onPluginOperations, pluginOperations } from "./installed-plugins.js";
 import { setSurfaceStatus, setTabError, surfaceErrorText } from "./surface-status.js";
 import { imageDetachHold } from "./image-detach-waits.js";
-import { clearVisibleNotices, missingOriginRecords, onTabReports, recordOrigin, refusalText, reportError, setVisibleTab, storedLayoutState, tabButtonData, tabError, tabFooter,
+import { clearVisibleNotices, missingOriginRecords, missingTabOriginRecords, onTabReports, recordOrigin, refusalText, reportError, setVisibleTab, storedLayoutState, storedTab, tabButtonData, tabError, tabFooter,
   tabLabel, tabModified, tabOrigin, reportFocusedCard, setTargetOfTab, notificationStore } from "./tab-reports.js";
 import { cardNoticeLine } from "./notice-view.js";
 import { errorToasts, hideError, showError } from "./shown-errors.js";
@@ -2262,8 +2262,8 @@ onTabReports(redrawTabReports);
 // The title of a system notification is the tab name, and a pressed notification selects that tab through a declared command.
 configureSystemNotifications({
   tabName: (id) => {
-    const card = grid?.card(cardOfTab(id)?.id);
-    const t = card ? tabsOf(card).find((item) => item.id === id) : null;
+    // default: a tab that is no tab of the shown space is named by its id.
+    const t = layerOf(id)?.tab ?? (grid?.cards.find((c) => tabsOf(c).some((item) => item.id === id)) ? tabsOf(cardOfTab(id)).find((item) => item.id === id) : null);
     return t ? tabName(t) : id;
   },
   select: (id) => run("core.tab.select", { tab: id }),
@@ -2303,12 +2303,15 @@ export const capture = (path = null) => {
   const displayed = grid.toJSON();
   // A write names its writing path, and each view tab that it stores without an origin member is recorded (docs/spec/projects.md#tab-origin).
   for (const text of missingOriginRecords(displayed, path)) report(text);
+  for (const text of missingTabOriginRecords(looseLayers, path)) report(text);
   const { leader, lastCard } = tree.stored();
   return {
     // Each content-card tab stores its origin with the layout (docs/spec/projects.md#tab-origin).
     state: storedLayoutState(displayed), leader, lastCard, focusedId,
     windowSidebars: structuredClone(windowSidebars),
     named, sidebars: sidebarChoices(),
+    // The layers without a home of the space, stored only while it holds one (docs/spec/projects.md#owned-members).
+    ...(looseLayers.length ? { layers: looseLayers.map((tab) => storedTab(structuredClone(tab))) } : {}),
   };
 };
 
@@ -2316,8 +2319,9 @@ export const capture = (path = null) => {
  * The stored tree of the drawn layout, whose cards hold their tabs and whose boxes are the group cards, and null before the plane is
  * built: the layout of the shown space whose activities core.activity reports (docs/spec/activity.md).
  */
-// The tab of a layer counts in its home card, as the stored layout holds it (docs/spec/plugins.md#layers).
-export const activityLayout = () => (grid ? { state: grid.toJSON() } : null);
+// The tab of a layer counts in its home card, and a layer without a home in the space, as the stored layout holds them
+// (docs/spec/plugins.md#layers).
+export const activityLayout = () => (grid ? { state: grid.toJSON(), ...(looseLayers.length ? { layers: looseLayers } : {}) } : null);
 
 /** Applies one stored set of state to the plane. */
 export function adopt(kept, space) {
@@ -2327,6 +2331,8 @@ export function adopt(kept, space) {
   heldSpace = space;
   bindPlane();
   kept = layersOnAdopt(kept, space);
+  // default: a stored layout without layers without a home stores no member layers.
+  looseLayers = structuredClone(kept.layers ?? []);
   if (!grid) return build(kept);
   const restored = restoreWindowState(kept);
   logRefusals(recordStoredOrigins(kept));
@@ -2374,6 +2380,8 @@ export function clear() {
   view = null;
   grid = null;
   tree = null;
+  // The layers without a home belong to the space that the window no longer shows.
+  looseLayers = [];
   keyboardOwed();
   railPath.setAttribute("d", "");
   document.getElementById("focusMark").hidden = true;
@@ -2733,14 +2741,16 @@ export function closeCard(id) {
   paneCard(id);
   layoutChangeable(id);
   if (!tree.canClose(id)) throw new Error(`card ${id} cannot close`);
-  const unsaved = tabsOf(grid.card(id)).find((t) => tabModified(t.id));
+  // The close asks only about the tabs that the card draws, which close; its layers stay without a home (docs/spec/plugins.md#layers).
+  const unsaved = drawnTabsOf(grid.card(id)).find((t) => tabModified(t.id));
   if (unsaved) {
     // Asks about the modified tab first; once it is closed, closing the card asks about the next one or closes it.
     askBeforeClose(id, unsaved, () => closeCard(id));
     return { closed: false };
   }
   restoreFullscreen();
-  recordClosedTabs(tabsOf(grid.card(id)).map((t) => t.id));
+  recordClosedTabs(drawnTabsOf(grid.card(id)).map((t) => t.id));
+  keepLayersOf([id]);
   tree.close(id);
   // A focused card that left the plane clears the ring: the workbench chooses no other card for it
   // (docs/spec/exposure.md#the-keyboard-follows-the-focus-ring).
@@ -2823,6 +2833,10 @@ async function settleTabs(words) {
       if (tabModified(t.id) && !(await askModified(card.id, t, words))) return false;
     }
   }
+  // A layer without a home has no card, so its question opens at the plane (docs/spec/plugins.md#layers).
+  for (const t of looseLayers) {
+    if (tabModified(t.id) && !(await askModified(null, t, words))) return false;
+  }
   return true;
 }
 
@@ -2834,8 +2848,9 @@ function askModified(cardId, t, words) {
     { key: "discard", name: words.discard, mark: "", svg: "" },
     { key: "keep", name: words.keep, mark: "", svg: "" },
   ];
-  // default: a header too narrow for its tabs shows no button for the tab, so the question opens at the card.
-  const anchor = cardElement(cardId)?.querySelector(`[data-tab-id="${t.id}"]`) ?? cardElement(cardId);
+  // default: a header too narrow for its tabs shows no button for the tab, so the question opens at the card, and a layer without a home
+  // has no card, so its question opens at the plane.
+  const anchor = cardId === null ? plane : cardElement(cardId)?.querySelector(`[data-tab-id="${t.id}"]`) ?? cardElement(cardId);
   return new Promise((resolve) => {
     openLayer(anchor, `${tabName(t)} 탭에 저장하지 않은 변경이 있습니다`, items, async (key) => {
       if (key === "keep") return resolve(false);
@@ -2881,6 +2896,10 @@ export function openFile(path, cardId) {
 export function selectTab(tabId) {
   // The select of the tab of a layer returns it to its home card at its place (docs/spec/plugins.md#layers).
   const layer = layerOf(tabId);
+  if (layer?.home === null) {
+    showLooseLayer(layer);
+    return;
+  }
   if (layer !== null) {
     moveLayerInLayout(layer, layer.home);
     return;
@@ -2890,6 +2909,15 @@ export function selectTab(tabId) {
   card.data.activeId = tabId;
   focusOn(card.id);
   settle();
+}
+
+/**
+ * The select of the tab of a layer without a home: no card holds the tab to select it in, so the layer is shown and stands above the other
+ * layers, and it stays a layer (docs/spec/plugins.md#layers).
+ */
+function showLooseLayer(layer) {
+  layer.tab.layer.shown = true;
+  if (!raiseLayer(layer.tab.id)) settle();
 }
 
 export async function closeTabById(tabId) {
@@ -2930,10 +2958,12 @@ function inactiveSpaceOf(found) {
 export function surfaceSpace(surface) {
   const holds = (cards) => cards.some((card) => tabsOf(card).some((tab) => tab.id === surface));
   if (grid && heldSpace !== null && (holds(contentCards()) || layerOf(surface) !== null)) return heldSpace;
+  // The tabs of a stored layout are those of its cards and of its layers without a home (docs/spec/plugins.md#layers).
+  const storedHolds = (layout) => layoutTabs(layout).some((tab) => tab.id === surface);
   // default: a window that shows no space has no project of a shown space.
   const shown = allProjects().find((entry) => entry.spaces.some((space) => space.id === heldSpace));
   for (const project of new Set([...(shown ? [shown] : []), ...localProjects()])) {
-    const space = project.spaces.find((entry) => entry.id !== heldSpace && holds(stateCards(entry.layout.state)));
+    const space = project.spaces.find((entry) => entry.id !== heldSpace && storedHolds(entry.layout));
     if (space) return space.id;
   }
   return null;
@@ -2956,7 +2986,17 @@ function layoutCard(id) {
 /** The identifiers of the tabs of the cards of the shown plane. */
 export function shownTabIds() {
   // default: a window without a plane shows no tab.
-  return new Set((grid?.cards ?? []).flatMap((card) => tabsOf(card).map((t) => t.id)));
+  return new Set([...(grid?.cards ?? []).flatMap((card) => tabsOf(card).map((t) => t.id)), ...looseLayers.map((t) => t.id)]);
+}
+
+/**
+ * The tab record id of the shown space, of a card or of a layer without a home, or null: a tab of another space and a tab that this window
+ * closed are no tab of it.
+ */
+function spaceTab(id) {
+  // default: a window without a plane shows no tab, and a tab of no card and no layer is no tab of the shown space.
+  const card = grid?.cards.find((entry) => tabsOf(entry).some((t) => t.id === id));
+  return card ? tabsOf(card).find((t) => t.id === id) : looseLayers.find((t) => t.id === id) ?? null;
 }
 
 /** The tab named by id, or by current the active tab of the focused card, with its card; null for a tab that this window closed. */
@@ -2970,8 +3010,8 @@ function layoutTab(id) {
   const card = grid?.cards.find((entry) => tabsOf(entry).some((t) => t.id === id));
   if (card) return { card, tab: tabsOf(card).find((t) => t.id === id) };
   if (tabClosed(id)) return null;
-  // default: a stored card without data has no tabs.
-  const space = inactiveSpaceOf((cards) => cards.some((entry) => (entry.data?.tabs ?? []).some((t) => t.id === id)));
+  // The tabs of a stored layout are those of its cards and of its layers without a home.
+  const space = inactiveSpaceOf((cards, layout) => layoutTabs(layout).some((t) => t.id === id));
   if (space !== null) throw new Error(`tab ${id} is in space ${space}, which is not active`);
   throw new Error(`tab ${id} is not in the layout of window ${nameOfWindow()}`);
 }
@@ -2983,14 +3023,19 @@ function layoutTab(id) {
  * workbench order, adds a content card inside it and splits its rectangle (docs/spec/groups.md#card-commands-on-a-group-card); the
  * neighbour toward side is a content card of the level of card. Returns {card, tab}, the card that holds the tab; a refusal changes nothing.
  */
-export function openInLayout({ card: cardId, plugin: kind, params, path, side, neighbour = false, presentation = "tab" }, caller = null, adding = () => {}) {
+export function openInLayout(request, caller = null, adding = () => {}) {
+  if (request.presentation === "layer") return openLooseLayer(request, adding);
+  // A layer without a home has no card, so the schema does not require card, and every other presentation does (docs/spec/cli.md#acting-on-a-layout).
+  if (request.card === undefined) throw new Error("command core.layout.open: parameter card is required");
+  if (request.frame !== undefined || request.shown !== undefined) throw new Error("invalid params for core.layout.open");
+  const { card: cardId, plugin: kind, params, path, side, neighbour = false, presentation = "tab" } = request;
   if (kind !== undefined && path !== undefined) throw new Error("core.layout.open takes plugin or path, not both");
   if (kind === undefined && path === undefined) throw new Error("core.layout.open needs plugin or path");
   if (path !== undefined && params !== undefined) throw new Error("core.layout.open takes params only with plugin");
   if (side !== undefined && !SPLIT_SIDES.includes(side)) throw new Error(`unknown side ${side}; use left, right, top or bottom`);
   if (typeof neighbour !== "boolean") throw new Error("neighbour must be a boolean");
   if (neighbour && side === undefined) throw new Error("neighbour needs a side");
-  if (presentation !== "tab" && presentation !== "modal") throw new Error(`unknown presentation ${presentation}; use tab or modal`);
+  if (presentation !== "tab" && presentation !== "modal") throw new Error(`unknown presentation ${presentation}; use tab, modal or layer`);
   if (presentation === "modal" && path !== undefined) throw new Error("core.layout.open takes path only for a tab");
   const id = treeCard(cardId);
   if (isPlace(id)) throw new Error(`card ${id} is not in the layout of window ${nameOfWindow()}`);
@@ -3169,7 +3214,7 @@ export const openOverlaysOf = (tabId) => [...(overlaysOpen.get(tabId) ?? [])];
 
 /** The overlays that matched the tab tabId and that it stores, which stay overlays of it (docs/spec/plugins.md#tab-overlays). */
 // default: a tab that no overlay matched stores none.
-export const storedOverlaysOf = (tabId) => layoutTab(tabId)?.tab.overlays ?? [];
+export const storedOverlaysOf = (tabId) => spaceTab(tabId)?.overlays ?? [];
 
 /**
  * Stores in each tab of the grid the overlays that its reader offers and the tab does not store yet, after the program state of a tab
@@ -3193,7 +3238,7 @@ function storeOfferedOverlays() {
 }
 
 /** The stored shown overlay of the tab tabId, or null when it stores none (docs/spec/plugins.md#tab-overlays). */
-export const storedOverlayOf = (tabId) => layoutTab(tabId)?.tab.overlay ?? null; // default: a tab that stores no overlay shows itself.
+export const storedOverlayOf = (tabId) => spaceTab(tabId)?.overlay ?? null; // default: a tab that stores no overlay shows itself.
 
 /** Keeps the overlay name open on the tab tabId, so its surface stays a candidate of each placement while the tab exists. */
 function openOverlay(tabId, name) {
@@ -3271,9 +3316,9 @@ export function showTabOverlay(tabId, name, shown) {
  */
 onTabParams((tabId, params) => replaceTabParams(tabId, params));
 export function replaceTabParams(tabId, params) {
-  const named = layoutTab(tabId);
-  if (named === null) throw new Error(`tab ${tabId} is not in the layout of window ${nameOfWindow()}`);
-  const { tab } = named;
+  // The tab of a layer without a home is a tab of the space too (docs/spec/plugins.md#layers).
+  const tab = looseLayers.find((t) => t.id === tabId) ?? layoutTab(tabId)?.tab;
+  if (!tab) throw new Error(`tab ${tabId} is not in the layout of window ${nameOfWindow()}`);
   const wanted = checkTabParams(tab.plugin, plugin(tab.plugin).params, params);
   // default: a tab stored without params has the params null.
   if (sameJson(tab.params ?? null, wanted)) return;
@@ -3284,6 +3329,11 @@ export function replaceTabParams(tabId, params) {
 
 /** core.layout.select: makes the tab active and its card focused; a tab that is already so is left as it is. Returns {card, tab}. */
 export function selectInLayout({ tab: tabId }) {
+  const loose = layerOf(tabId);
+  if (loose?.home === null) {
+    showLooseLayer(loose);
+    return { card: null, tab: tabId };
+  }
   const named = layoutTab(tabId);
   if (named === null) throw new Error(`tab ${tabId} is not in the layout of window ${nameOfWindow()}`);
   const { card, tab } = named;
@@ -3299,6 +3349,7 @@ export function selectInLayout({ tab: tabId }) {
  * and answers closed false at once; a tab that this window closed answers closed true.
  */
 export async function closeInLayout({ tab: tabId }) {
+  if (layerOf(tabId)?.home === null) return offLayer({ tab: tabId });
   const named = layoutTab(tabId);
   if (named === null) return { closed: true };
   const { card, tab } = named;
@@ -3613,6 +3664,8 @@ const ZONES = ["centre", "left", "right", "top", "bottom", "strip"];
  * by one id or a list of ids. It is the same as the result of releasing a drag.
  */
 export function moveTab(tabId, cardId, zone, index) {
+  const loose = layerOf(tabId);
+  if (loose?.home === null) return moveLooseTab(loose, cardId, zone, index);
   const from = cardOfTab(tabId);
   const ids = targetIds(cardId);
   if (!ids.length) throw new Error(`tab ${tabId} moves to no card`);
@@ -3634,6 +3687,27 @@ export function moveTab(tabId, cardId, zone, index) {
   restoreFullscreen();
   dropTab(from.id, tabId, hit);
   return movedTab(tabId);
+}
+
+/**
+ * core.tab.move of the tab of a layer without a home: every move ends the layer by the rules of the move (docs/spec/plugins.md#layers). The
+ * centre and the strip of a card take the tab into it, at index for the strip, and an edge of a card splits it toward that side into a new
+ * card that holds the tab.
+ */
+function moveLooseTab(layer, cardId, zone, index) {
+  if (!ZONES.includes(zone)) throw new Error(`unknown zone ${zone}`);
+  if (index !== undefined && zone !== "strip") throw new Error("index is given with zone strip only");
+  if (zone === "strip") {
+    const card = layoutCard(cardId);
+    if (index === undefined) throw new Error("index is required with zone strip");
+    const count = tabsOf(card).length;
+    if (index < 0 || index > count) throw new Error(`index ${index} is outside the tabs of card ${card.id}, 0 to ${count}`);
+    moveLayerInLayout(layer, card.id);
+    removeTab(card, layer.tab.id);
+    card.data.tabs.splice(index, 0, layer.tab);
+    settle();
+  } else moveLayerInLayout(layer, cardId, zone === "centre" ? undefined : zone);
+  return movedTab(layer.tab.id);
 }
 
 /**
@@ -3803,11 +3877,33 @@ function raiseLayer(id) {
 function spaceLayers() {
   // default: a window without a plane has no layer.
   if (!grid || !tree) return [];
-  return tree.order().filter(({ node }) => !node).flatMap(({ id }) => {
+  const homed = tree.order().filter(({ node }) => !node).flatMap(({ id }) => {
     const card = grid.card(id);
     if (!card?.data || isPlace(card.id)) return [];
     return tabsOf(card).filter(isLayerTab).map((tab) => ({ tab, frame: tab.layer.frame, shown: tab.layer.shown, home: card.id }));
   });
+  return [...homed, ...looseLayers.map((tab) => ({ tab, frame: tab.layer.frame, shown: tab.layer.shown, home: null }))];
+}
+
+/* The tab records of the layers without a home of the shown space in their order, each with the mark layer {frame, shown}: the list of the
+   space that holds the tabs that no card holds (docs/spec/plugins.md#layers). No card holds a tab of the list. */
+let looseLayers = [];
+
+/** The tab records of the layers without a home of the shown space in their order. */
+export const looseLayerTabs = () => looseLayers;
+
+/**
+ * Takes the layer tabs of the content cards ids out of their cards into the end of the list of the layers without a home, in the order of
+ * the cards and of their tabs, before the cards close: each stays a layer at its frame, shown or closed (docs/spec/plugins.md#layers).
+ */
+function keepLayersOf(ids) {
+  for (const id of ids) {
+    const card = grid.card(id);
+    // default: a place card holds no tab.
+    const layers = (card?.data ? tabsOf(card) : []).filter(isLayerTab);
+    for (const tab of layers) removeTab(card, tab.id);
+    looseLayers.push(...layers);
+  }
 }
 
 /* The spaces whose stored layout this page adopted: a window that opens a project shows its stored layers closed, and a space that the
@@ -3821,9 +3917,14 @@ const adoptedSpaces = new Set();
 function layersOnAdopt(kept, space) {
   const first = !adoptedSpaces.has(space);
   adoptedSpaces.add(space);
-  const marked = stateCards(kept.state).some((card) => (card.data?.tabs ?? []).some(isLayerTab));
+  const marked = layoutTabs(kept).some(isLayerTab);
   if (!marked) return kept;
   const next = structuredClone(kept);
+  // A layer without a home has no card to join, so it keeps its mark also while its plugin is not loaded or does not declare the
+  // presentation layer, and it stays closed then (docs/spec/projects.md#owned-members).
+  for (const tab of next.layers ?? []) {
+    if (first || !hasPlugin(tab.plugin) || !plugin(tab.plugin).presentations.includes("layer")) tab.layer.shown = false;
+  }
   for (const card of stateCards(next.state)) {
     for (const tab of card.data?.tabs ?? []) {
       if (!isLayerTab(tab)) continue;
@@ -3871,13 +3972,14 @@ export function placeLayer({ tab: id, home, frame, shown }) {
   if (named !== null && !plugin(named.tab.plugin).presentations.includes("layer")) {
     throw new Error(`plugin ${named.tab.plugin} does not declare the presentation layer`);
   }
-  const from = layer === null ? named.card : grid.card(layer.home);
+  // default: a layer without a home is in no card.
+  const from = layer === null ? named.card : (layer.home === null ? null : grid.card(layer.home));
   const target = home === undefined ? from : layerHome(home, from);
   if (layer !== null) {
-    // A layer that moves to another home leaves its former home as the move of a layer does, which keeps that card.
+    // A layer that moves to another home leaves its former home as the move of a layer does, which keeps that card, or leaves the list of
+    // the layers without a home.
     if (target !== from) {
-      removeTab(from, id);
-      settleActiveTab(from);
+      leaveLayerPlace(layer);
       target.data.tabs.push(layer.tab);
     }
     if (checked !== null) layer.tab.layer.frame = checked;
@@ -3902,12 +4004,26 @@ export function placeLayer({ tab: id, home, frame, shown }) {
   return { tab: id, frame: { ...tab.layer.frame } };
 }
 
-/** The content card home of the shown space that a place names for a layer whose tab is in from; another card is refused. */
+/**
+ * Takes the tab of layer out of its place, its home card, which selects the tab that a close would select and stays, or the list of the
+ * layers without a home.
+ */
+function leaveLayerPlace(layer) {
+  if (layer.home === null) {
+    looseLayers = looseLayers.filter((tab) => tab.id !== layer.tab.id);
+    return;
+  }
+  const home = grid.card(layer.home);
+  removeTab(home, layer.tab.id);
+  settleActiveTab(home);
+}
+
+/** The content card home of the shown space that a place names for a layer whose tab is in from, or in no card; another card is refused. */
 function layerHome(home, from) {
   const id = treeCard(home);
   if (isPlace(id)) throw new Error(`card ${id} is not in the layout of window ${nameOfWindow()}`);
   if (tree.isGroup(id)) throw new Error(`card ${id} is a group card, not the home of a layer`);
-  if (id === from.id) return from;
+  if (id === from?.id) return from;
   layoutChangeable(id);
   return grid.card(id);
 }
@@ -3923,12 +4039,11 @@ function moveLayerInLayout(layer, cardId, side) {
   if (isPlace(id)) throw new Error(`card ${id} is not in the layout of window ${nameOfWindow()}`);
   layoutChangeable(id);
   const tabId = layer.tab.id;
-  const home = grid.card(layer.home);
   // A return into the home card keeps the place of the tab, which the card selects again.
   if (side === undefined && id === layer.home) {
     if (view.fullscreenCard !== id) restoreFullscreen();
     delete layer.tab.layer;
-    home.data.activeId = tabId;
+    grid.card(layer.home).data.activeId = tabId;
     focusOn(id);
     settle();
     return { card: id, tab: tabId };
@@ -3946,10 +4061,10 @@ function moveLayerInLayout(layer, cardId, side) {
       return false;
     }
   };
-  // The tab leaves its home card without its mark once the move is known to fit, so a refusal keeps the layer.
+  // The tab leaves its home card, or the list of the layers without a home, without its mark once the move is known to fit, so a refusal
+  // keeps the layer.
   const leaveHome = () => {
-    removeTab(home, tabId);
-    settleActiveTab(home);
+    leaveLayerPlace(layer);
     delete layer.tab.layer;
   };
   let card = id;
@@ -3971,6 +4086,45 @@ function moveLayerInLayout(layer, cardId, side) {
   focusOn(card);
   settle();
   return { card, tab: tabId };
+}
+
+/**
+ * core.layout.open with the presentation layer (docs/spec/plugins.md#layers): opens a tab of plugin with params as a layer without a home of
+ * the shown space at the end of its list, at frame or at LAYER_FRAME, shown unless shown is false, or takes the layer without a home that
+ * holds a tab of plugin with the same params, so a second application answers the same tab. Answers {card: null, tab}.
+ */
+function openLooseLayer({ card, plugin: kind, params, path, side, neighbour, frame, shown }, adding) {
+  // A layer without a home has no card, so a place of a card is refused by the params of the command.
+  if ([card, path, side, neighbour].some((value) => value !== undefined)) throw new Error("invalid params for core.layout.open");
+  if (shown !== undefined && typeof shown !== "boolean") throw new Error("invalid params for core.layout.open");
+  if (kind === undefined) throw new Error("core.layout.open needs plugin or path");
+  knownPlugin(kind);
+  if (!plugin(kind).presentations.includes("layer")) throw new Error(`plugin ${kind} does not declare the presentation layer`);
+  const checked = frame === undefined ? null : layerFrame(frame);
+  const wanted = checkTabParams(kind, plugin(kind).params, params);
+  if (!grid) throw new Error(`window ${nameOfWindow()} shows no space`);
+  // default: a tab stored without params has the params null.
+  const found = looseLayers.find((tab) => tab.plugin === kind && sameJson(tab.params ?? null, wanted));
+  if (found) {
+    if (checked !== null) found.layer.frame = checked;
+    // default: an open without shown shows the layer.
+    found.layer.shown = shown ?? true;
+    settle();
+    return { card: null, tab: found.id };
+  }
+  // adding refuses an added tab before the layout changes, such as a tab for a session that another tab shows.
+  adding();
+  // The new tab takes its origin from the active tab of the focused card, as a new tab of that card does (docs/spec/projects.md#tab-origin).
+  // default: a window without a focused card or without an active tab there has no source tab.
+  const source = focusedId === null ? null : activeTab(grid.card(focusedId))?.id ?? null;
+  const tab = newTab(kind, wanted, source, "new tab");
+  // default: an open without shown shows the layer.
+  tab.layer = { frame: checked ?? { ...LAYER_FRAME }, shown: shown ?? true };
+  looseLayers.push(tab);
+  // A layer that opens stands above the layers placed before it.
+  layerOrder.set(tab.id, { turn: ++layerTurns, raise: 0 });
+  settle();
+  return { card: null, tab: tab.id };
 }
 
 /* The drag of the chip of the head of a layer, {tab, moved, card} with the card of its drop target or null, or null without one. */
@@ -4039,10 +4193,9 @@ export function showLayer({ tab: id }, shown) {
 export function offLayer({ tab: id }) {
   const layer = namedLayer(id);
   if (tabModified(id)) throw new Error(`tab ${id} holds changes that are not saved`);
-  // The tab leaves its home card, which stays as it is, also without a tab, as it stood while the layer floated.
-  const home = grid.card(layer.home);
-  removeTab(home, id);
-  settleActiveTab(home);
+  // The tab leaves its home card, which stays as it is, also without a tab, as it stood while the layer floated, or the list of the layers
+  // without a home.
+  leaveLayerPlace(layer);
   recordClosedTabs([id]);
   settle();
   return { closed: true };
@@ -4136,13 +4289,15 @@ function closeGroup(id) {
   layoutChangeable(id);
   if (!tree.canClose(id)) throw new Error(`card ${id} cannot close`);
   const inside = tree.contents(tree.node(id));
-  const unsaved = inside.flatMap((card) => tabsOf(grid.card(card)).filter((t) => tabModified(t.id)).map((t) => ({ card, t })))[0];
+  // The close asks only about the tabs that the cards draw, which close; their layers stay without a home (docs/spec/plugins.md#layers).
+  const unsaved = inside.flatMap((card) => drawnTabsOf(grid.card(card)).filter((t) => tabModified(t.id)).map((t) => ({ card, t })))[0];
   if (unsaved) {
     askBeforeClose(unsaved.card, unsaved.t, () => closeCard(id));
     return { closed: false };
   }
   restoreFullscreen();
-  recordClosedTabs(inside.flatMap((card) => tabsOf(grid.card(card)).map((t) => t.id)));
+  recordClosedTabs(inside.flatMap((card) => drawnTabsOf(grid.card(card)).map((t) => t.id)));
+  keepLayersOf(inside);
   tree.close(id);
   // A focused card that left the plane clears the ring: the workbench chooses no other card for it
   // (docs/spec/exposure.md#the-keyboard-follows-the-focus-ring).

@@ -4909,7 +4909,7 @@
       },
       {
         "name": "core.layout.open",
-        "description": "Opens a tab of plugin with params, or of the plugin that opens the extension of path with params {path} in the normal form of the path, in card, or with side in the neighbour of card toward side: selects the first tab of the plugin whose params equal the given ones as JSON values, else adds the tab to card or splits card toward side into a new card with the tab. card is a card identifier or current, the focused card. The result names the card and the tab, selected and its card focused; the same operation applied again answers the same. With neighbour true and side, a new tab joins the neighbour of card toward side when there is one, and card splits only when there is none. presentation modal opens the surface of plugin as a modal over the window instead, which plugin must declare in surface.presentations, and answers {card: null, tab} with the surface id of the modal; card, side and neighbour then name the place where the modal becomes a tab.",
+        "description": "Opens a tab of plugin with params, or of the plugin that opens the extension of path with params {path} in the normal form of the path, in card, or with side in the neighbour of card toward side: selects the first tab of the plugin whose params equal the given ones as JSON values, else adds the tab to card or splits card toward side into a new card with the tab. card is a card identifier or current, the focused card. The result names the card and the tab, selected and its card focused; the same operation applied again answers the same. With neighbour true and side, a new tab joins the neighbour of card toward side when there is one, and card splits only when there is none. presentation modal opens the surface of plugin as a modal over the window instead, which plugin must declare in surface.presentations, and answers {card: null, tab} with the surface id of the modal; card, side and neighbour then name the place where the modal becomes a tab. presentation layer opens the tab of plugin with params as a layer without a home of the shown space at frame, shown unless shown is false, takes no card, side, neighbour or path, and answers {card: null, tab}; an open of a plugin whose layer without a home holds the same params takes that layer (docs/spec/plugins.md#layers).",
         "params": {
           "type": "object",
           "properties": {
@@ -4939,11 +4939,37 @@
             "presentation": {
               "enum": [
                 "tab",
-                "modal"
+                "modal",
+                "layer"
               ]
+            },
+            "frame": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "width": {
+                  "type": "number"
+                },
+                "height": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "width",
+                "height"
+              ]
+            },
+            "shown": {
+              "type": "boolean"
             }
-          },
-          "required": ["card"]
+          }
         },
         "result": {
           "type": "object",

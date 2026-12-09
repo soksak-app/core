@@ -12269,7 +12269,7 @@ const FEATURE_LINKS = [
   {
     id: "F239-296-1",
     implementation: [
-      { file: "packages/workbench/tab-reports.js", symbol: "export function forgetTabsLeft(previousCards, nextCards, operation)" },
+      { file: "packages/workbench/tab-reports.js", symbol: "export function forgetTabsLeft(previousTabs, nextTabs, operation)" },
     ],
     tests: [
       { file: "packages/workbench/test/surface-view.test.mjs", id: "a view whose origin is missing names the tab, its plugin, space, project, creation path, session history, the drop and the tabs of the stored layout" },
@@ -12280,7 +12280,7 @@ const FEATURE_LINKS = [
   {
     id: "F239-296",
     implementation: [
-      { file: "packages/workbench/tab-reports.js", symbol: "export function forgetTabsLeft(previousCards, nextCards, operation)" },
+      { file: "packages/workbench/tab-reports.js", symbol: "export function forgetTabsLeft(previousTabs, nextTabs, operation)" },
       { file: "packages/workbench/tab-reports.js", symbol: "export function settleLeftTabs()" },
     ],
     tests: [

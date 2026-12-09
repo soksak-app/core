@@ -50,7 +50,12 @@ export function tabName(tab, reported, modified) {
 export function tabDescription(card, tabId, reported) {
   const tab = tabsOf(card).find((t) => t.id === tabId);
   if (!tab) throw new Error(`tab ${tabId} is not in card ${card.id}`);
-  return { tab: tab.id, plugin: tab.plugin, title: tabName(tab, reported, false), active: card.data.activeId === tab.id,
-    // default: a tab stored without params has the params null.
-    params: tab.params ?? null };
+  return recordDescription(tab, card.data.activeId === tab.id, reported);
 }
+
+/** The description of the tab of a layer without a home, which no card selects (docs/spec/plugins.md#layers). */
+export const looseTabDescription = (tab, reported) => recordDescription(tab, false, reported);
+
+// default: a tab stored without params has the params null.
+const recordDescription = (tab, active, reported) => ({ tab: tab.id, plugin: tab.plugin, title: tabName(tab, reported, false), active,
+  params: tab.params ?? null });
