@@ -682,6 +682,14 @@ impl SpecSurface {
         }
     }
 
+    /// caret returns the caret, in code points, of the text widget expose in the row item that its host reported, none while it has
+    /// no focus.
+    pub fn caret(&self, expose: &str, item: &str) -> Option<usize> {
+        self.carets
+            .get(&(expose.to_string(), item.to_string()))
+            .copied()
+    }
+
     /// set_caret records the caret, in code points, of the text widget expose in the row item that holds the focus, at which its
     /// suggestion list shows; none hides it.
     pub fn set_caret(&mut self, expose: &str, item: &str, caret: Option<usize>) {

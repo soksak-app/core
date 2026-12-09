@@ -11341,16 +11341,24 @@ impl Shell {
             return;
         };
         // A text widget reports its text and its keys as events of its own; a commit by Enter clears the draft once it ran.
-        let (call, clear) = match self.spec.input(&id, expose, item, event, chosen.as_deref()) {
-            Some(SpecInput::Commit(call, clear)) => (Some(call), clear),
-            Some(SpecInput::Drafted | SpecInput::Kept) => (None, false),
-            None => (
-                self.spec
-                    .surface_mut(&id)
-                    .and_then(|surface| surface.press(expose, item, event)),
-                false,
-            ),
-        };
+        // A row of the suggestion list runs its suggest command, whose answer becomes the draft and the caret.
+        let (call, clear, suggest) =
+            match self.spec.input(&id, expose, item, event, chosen.as_deref()) {
+                Some(SpecInput::Commit(call, clear)) => (Some(call), clear, false),
+                Some(SpecInput::Suggest(call)) => (Some(call), false, true),
+                Some(SpecInput::Drafted | SpecInput::Kept) => {
+                    // The caret, the mark or the keys of the suggestion list change what the tree draws.
+                    cx.notify();
+                    (None, false, false)
+                }
+                None => (
+                    self.spec
+                        .surface_mut(&id)
+                        .and_then(|surface| surface.press(expose, item, event)),
+                    false,
+                    false,
+                ),
+            };
         let Some(call) = call else {
             self.model.events.extend(self.spec.take_events());
             return;
@@ -11387,7 +11395,7 @@ impl Shell {
                     micros,
                     error.as_deref(),
                 ));
-                spec_answered(shell, answer, &id, &expose, &item, clear, cx)
+                spec_answered(shell, answer, &id, &expose, &item, (clear, suggest), cx)
             },
             cx,
         );
@@ -11395,19 +11403,24 @@ impl Shell {
 }
 
 /// spec_answered takes the answer of the service to the press of the element expose in the row item of the spec surface id: a refusal
-/// is the error of the surface, and a commit by Enter that ran clears the draft when clear holds.
+/// is the error of the surface, a commit by Enter that ran clears the draft when clear holds, and the answer {text, caret} of a suggest
+/// command becomes the draft and the caret when suggest holds.
 fn spec_answered(
     shell: &mut Shell,
     answer: Result<Value, Refusal>,
     id: &str,
     expose: &str,
     item: &str,
-    clear: bool,
+    (clear, suggest): (bool, bool),
     cx: &mut Context<Shell>,
 ) {
     match answer {
         Err(refusal) => {
             shell.model.fail(&format!("ui {id}"), refusal.message);
+            cx.notify();
+        }
+        Ok(answer) if suggest => {
+            shell.spec.suggested(id, expose, item, &answer);
             cx.notify();
         }
         Ok(_) if clear => {

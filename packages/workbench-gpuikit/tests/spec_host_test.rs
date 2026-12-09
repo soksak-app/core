@@ -545,7 +545,10 @@ fn the_text_widget_reports_drive_its_suggestion_list() {
         call.params.insert("caret".into(), json!(caret));
         SpecInput::Suggest(call)
     };
-    assert_eq!(input(&mut host, "draft", Some("hi @al")), Some(SpecInput::Drafted));
+    assert_eq!(
+        input(&mut host, "draft", Some("hi @al")),
+        Some(SpecInput::Drafted)
+    );
     assert_eq!(input(&mut host, "caret", Some("6")), Some(SpecInput::Kept));
     let shown = |host: &mut SpecHost| {
         host.surface_mut("tab-one")
@@ -563,23 +566,45 @@ fn the_text_widget_reports_drive_its_suggestion_list() {
         "Enter of an open list runs the suggest command, not the commit"
     );
     assert_eq!(
-        host.suggested("tab-one", "boxprobe.note", "", &json!({"text": "hi @Alice ", "caret": 10})),
+        host.suggested(
+            "tab-one",
+            "boxprobe.note",
+            "",
+            &json!({"text": "hi @Alice ", "caret": 10})
+        ),
         Some(10)
     );
     assert_eq!(
-        host.surface_of_id("tab-one").unwrap().draft("boxprobe.note", ""),
+        host.surface_of_id("tab-one")
+            .unwrap()
+            .draft("boxprobe.note", ""),
         "hi @Alice "
     );
-    assert_eq!(input(&mut host, "draft", Some("hi @b")), Some(SpecInput::Drafted));
+    assert_eq!(
+        input(&mut host, "draft", Some("hi @b")),
+        Some(SpecInput::Drafted)
+    );
     assert_eq!(input(&mut host, "caret", Some("5")), Some(SpecInput::Kept));
-    assert_eq!(input(&mut host, "pick", Some("c")), Some(mention("Bob", "hi @b", 5)));
-    assert_eq!(input(&mut host, "draft", Some("x @a")), Some(SpecInput::Drafted));
+    assert_eq!(
+        input(&mut host, "pick", Some("c")),
+        Some(mention("Bob", "hi @b", 5))
+    );
+    assert_eq!(
+        input(&mut host, "draft", Some("x @a")),
+        Some(SpecInput::Drafted)
+    );
     assert_eq!(input(&mut host, "caret", Some("4")), Some(SpecInput::Kept));
-    assert_eq!(input(&mut host, "Tab", None), Some(mention("Alice", "x @a", 4)));
+    assert_eq!(
+        input(&mut host, "Tab", None),
+        Some(mention("Alice", "x @a", 4))
+    );
     assert_eq!(input(&mut host, "caret", Some("4")), Some(SpecInput::Kept));
     assert_eq!(input(&mut host, "blur", None), Some(SpecInput::Kept));
     assert!(
-        host.surface_mut("tab-one").unwrap().caret("boxprobe.note", "").is_none(),
+        host.surface_mut("tab-one")
+            .unwrap()
+            .caret("boxprobe.note", "")
+            .is_none(),
         "a blur hides the list"
     );
     match input(&mut host, "Enter", None) {
