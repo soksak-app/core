@@ -155,7 +155,7 @@ test("the reader takes an svg child in its box and named children, and refuses a
 
 test("the page draws the svg child in its box and marks each named child", () => {
   const factory = writerOf("page")(readOk(item()));
-  assert.ok(factory.includes("export function sampleItemElement(doc, { name, key, label, icon, bounds = \"0 0 16 16\", mark } = {}) {"), factory);
+  assert.ok(factory.includes("export function sampleItemElement(doc, { name, key = \"\", label, icon, bounds = \"0 0 16 16\", mark } = {}) {"), factory);
   for (const line of [
     '  const iconEl = doc.createElementNS("http://www.w3.org/2000/svg", "svg");',
     '  iconEl.setAttribute("viewBox", bounds);',

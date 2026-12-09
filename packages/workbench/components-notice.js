@@ -457,11 +457,12 @@ export function toastActionElement(doc, { name, text, item = "" } = {}) {
 
 // generated:begin toastClose by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 /** Creates the close control of a toast, which runs core.notices.close in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
-export function toastCloseElement(doc, { name, text, icon = "settings-close", item } = {}) {
+export function toastCloseElement(doc, { name, text, icon = "settings-close", item = "" } = {}) {
   const el = doc.createElement("button");
   el.className = "toast__close";
   el.type = "button";
   el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
   el.title = text;
   el.setAttribute("aria-label", text);
   el.innerHTML = designIcon(icon, "design");
@@ -471,11 +472,12 @@ export function toastCloseElement(doc, { name, text, icon = "settings-close", it
 
 // generated:begin toastLineClose by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 /** Creates the close control of a toast in the line form, in the inverted foregrounds of the line, which runs core.notices.close in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
-export function toastLineCloseElement(doc, { name, text, icon = "settings-close", item } = {}) {
+export function toastLineCloseElement(doc, { name, text, icon = "settings-close", item = "" } = {}) {
   const el = doc.createElement("button");
   el.className = "toast-line__close";
   el.type = "button";
   el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
   el.title = text;
   el.setAttribute("aria-label", text);
   el.innerHTML = designIcon(icon, "design");

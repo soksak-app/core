@@ -6193,7 +6193,7 @@ function pageFieldFactory(component) {
   const placeholder = component.params.find((param) => param.name === component.parts.placeholder);
   // The value of a field is empty while it is absent, as an input shows no text of an absent value.
   const arg = (param) => (param.default !== undefined ? `${param.name} = ${JSON.stringify(param.default)}` : param.optional ? `${param.name} = null`
-    : param.kind === "flag" ? `${param.name} = false` : param.name === value ? `${param.name} = ""` : param.name);
+    : param.kind === "flag" || param.kind === "item" ? `${param.name} = ${param.kind === "flag" ? "false" : '""'}` : param.name === value ? `${param.name} = ""` : param.name);
   const kit = component.targets.page.kit;
   const exposed = kit !== undefined ? "for the view component kit, which binds it" : element.optional ? `exposed when ${element.name} is a string` : `exposed as the element ${element.name}`;
   const { secret, lines: several, maxLength, label } = component.parts;
@@ -6272,7 +6272,9 @@ function pageRangeFactory(component) {
 function pageIconFactory(component) {
   const element = component.params.find((param) => param.name === component.element);
   const text = component.params.find((param) => param.name === component.parts.text);
-  const arg = (param) => (param.default !== undefined ? `${param.name} = ${JSON.stringify(param.default)}` : param.kind === "flag" ? `${param.name} = false` : param.name);
+  // The item of a button is its key, empty when the caller names none.
+  const arg = (param) => (param.default !== undefined ? `${param.name} = ${JSON.stringify(param.default)}` : param.kind === "flag" ? `${param.name} = false`
+    : param.kind === "item" ? `${param.name} = ""` : param.name);
   const options = [...pageOptions(component).map(arg), ...(component.parts.badge === undefined ? [] : [`${component.parts.badge} = null`])];
   return [
     `/** Creates ${component.summary} in the document doc, drawing the declared icon ${component.parts.icon} with ${text.name} as its name and tooltip, exposed as the element ${element.name}. */`,
@@ -6282,6 +6284,8 @@ function pageIconFactory(component) {
     '  el.type = "button";',
     ...flagStates(component).map((state) => `  ${flagState(component, state.state).mark(flagOf(component, state.state).name)}`),
     `  el.dataset.expose = ${element.name};`,
+    // The item keys the button as mygo and gpuikit key it, only while it is not empty (F2117).
+    ...paramsOf(component, "item").map((param) => `  if (${param.name} !== "") el.dataset.key = ${param.name};`),
     `  el.title = ${text.name};`,
     `  el.setAttribute("aria-label", ${text.name});`,
     // An icon of a scale is an image of its own colors in its declared box, which iconMarkup draws without a paint (F1987-6.24).

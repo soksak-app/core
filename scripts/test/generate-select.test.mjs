@@ -232,7 +232,7 @@ test("gpuikit writes a select on the Select of gpui-base with the look, the keys
     ".when(index == at, |row| row.bg(p.acc_soft))",
     'Icon::new("settings-check", d.length("set-menu-icon"), p.rail).drawn("design")',
     'Icon::new("settings-down", d.length("set-menu-icon"), p.muted).drawn("design")',
-    'stack_font(&FontStack::declared(d.token("ui-mono-font")))',
+    'stack_font(&crate::components::FontStack::declared(d.token("ui-mono-font")))',
     '.pl(d.length("set-opt-hint-gap"))',
     '.text_size(d.length("set-text-xs"))',
     '.role("combobox")',

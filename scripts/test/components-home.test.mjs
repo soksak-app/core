@@ -230,7 +230,7 @@ test("gpuikit draws the group title and the lines that stand in for the rows fro
     .text_color(self.look.palette.muted)
     .pt(declarations().length("home-group-pad-top"))`)), title);
   const progress = rustTokens(blockOf(GPUIKIT, "homeCloneProgress"));
-  assert.ok(progress.includes(rustTokens(`.stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+  assert.ok(progress.includes(rustTokens(`.stack_font(&crate::components::FontStack::declared(declarations().token("ui-mono-font")))
     .min_w_0()
     .overflow_hidden()
     .whitespace_nowrap()
