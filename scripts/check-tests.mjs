@@ -417,6 +417,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F2074",
+    implementation: [
+      { file: "packages/workbench-gpuikit/src/sidebar_missing.rs", symbol: "pub fn missing_lines(sidebar: &DrawnSidebar, rows: &[Value]) -> Vec<MissingLine> {" },
+      { file: "packages/workbench-gpuikit/src/sidebar_missing.rs", symbol: "    pub fn reconcile_missing(&mut self, plane: Option<Size<Pixels>>) -> Result<(), String> {" },
+    ],
+    tests: [
+      { file: "packages/workbench-gpuikit/tests/sidebar_missing_test.rs", id: "each_missing_plugin_of_a_card_sidebar_gives_one_warning_that_its_status_line_shows" },
+      { file: "packages/workbench-gpuikit/tests/sidebar_missing_test.rs", id: "a_refused_plugin_is_an_error_until_its_state_changes_and_a_warning_follows_its_sidebar" },
+    ],
+    expected: "gpuikit gives each missing plugin of a drawn sidebar one warning notice with the sidebar as its source, shows a refused or requires plugin as an error at its sidebar place, changes nothing on a redraw, and withdraws both when the plugin state changes or the sidebar stops drawing the sections.",
+    levels: ["unit"],
+  },
+  {
     id: "F2069",
     implementation: [
       { file: "packages/workbench-gpuikit/src/notices.rs", symbol: "    pub fn give_sidebar_notice(&mut self, notice: SideNotice) -> Result<String, String> {" },
