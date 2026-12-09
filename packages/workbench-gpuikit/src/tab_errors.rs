@@ -58,12 +58,22 @@ pub fn save_failed(command: &str, cause: &str) -> TabError {
 }
 
 impl Model {
-    /// set_tab_error makes error the error of the tab tab, and None removes it.
+    /// set_tab_error makes error the error of the tab tab, and None removes it. An error that appears or changes writes the record
+    /// `tab error <tab>` with its text, and the full cause of a cut save text after it; a set with the error that the tab holds
+    /// writes none, so a redraw of the errors of the tabs writes no record ([notices](../../../docs/spec/notifications.md#notices)).
     pub fn set_tab_error(&mut self, tab: &str, error: Option<TabError>) {
-        match error {
-            Some(error) => self.tab_errors.insert(tab.to_string(), error),
-            None => self.tab_errors.remove(tab),
+        let Some(error) = error else {
+            self.tab_errors.remove(tab);
+            return;
         };
+        if self.tab_errors.get(tab) != Some(&error) {
+            let detail = error
+                .cause
+                .as_ref()
+                .map_or_else(String::new, |cause| format!("; full cause: {cause}"));
+            self.record_error(&format!("tab error {tab}"), &format!("{}{detail}", error.text));
+        }
+        self.tab_errors.insert(tab.to_string(), error);
     }
 
     /// tab_error returns the error of the tab tab, the input of the card notice of the card that holds the tab, or None.
