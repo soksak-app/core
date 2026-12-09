@@ -286,7 +286,7 @@ mod state {
         assert_eq!(first["navigations"], json!(0));
         assert_eq!(first["loading"], json!(false));
         assert_eq!(first["error"], json!(null));
-        assert_eq!(first["scroll"], json!({"x": 0, "y": 0}));
+        assert_eq!(first["scroll"], json!({"x": 0.0, "y": 0.0}));
         assert_eq!(first["link"], json!(""));
 
         assert!(state.started(7));
@@ -640,5 +640,290 @@ mod background {
             "a hidden region shows its web view"
         );
         close_document(document).expect("the region was not closed");
+    }
+}
+
+mod channel {
+    use serde_json::json;
+
+    use super::super::DocumentState;
+    use super::super::channel::{
+        BINDING, Call, Channel, Effect, SCRIPT, WORLD, WorldContext, evaluated_text, evaluation,
+        plugin_document, post_script, world_calls,
+    };
+
+    /// The world of a session is made before its documents load: the binding exists only in the world, the script runs in it, and the
+    /// frames of other processes wait until their own session made it.
+    // contract: platform.windows.document.script-runs-in-its-world
+    #[test]
+    fn the_script_of_a_region_runs_in_its_world() {
+        let calls = world_calls(false);
+        let methods: Vec<_> = calls.iter().map(|(method, _)| *method).collect();
+        assert_eq!(
+            methods,
+            [
+                "Runtime.enable",
+                "Runtime.addBinding",
+                "Page.addScriptToEvaluateOnNewDocument",
+                "Target.setAutoAttach"
+            ]
+        );
+        let parameters = |index: usize| -> serde_json::Value {
+            serde_json::from_str(&calls[index].1).expect("parameters are JSON")
+        };
+        assert_eq!(
+            parameters(1),
+            json!({"name": BINDING, "executionContextName": WORLD})
+        );
+        assert_eq!(parameters(2), json!({"source": SCRIPT, "worldName": WORLD}));
+        assert_eq!(parameters(3)["waitForDebuggerOnStart"], json!(true));
+        assert_eq!(parameters(3)["flatten"], json!(true));
+        assert_eq!(
+            parameters(3)["filter"],
+            json!([{"type": "iframe", "exclude": false}])
+        );
+        let frame = world_calls(true);
+        assert_eq!(
+            frame.last().map(|(method, _)| *method),
+            Some("Runtime.runIfWaitingForDebugger"),
+            "a frame session did not run after its world"
+        );
+        assert!(SCRIPT.contains("globalThis.soksakDocument"));
+        assert!(
+            !SCRIPT.contains("chrome.webview"),
+            "the script posts in the world of the page"
+        );
+    }
+
+    /// The host runs its calls in the context of the world in the main frame, which the runtime events name and end.
+    // contract: platform.windows.document.script-runs-in-its-world
+    #[test]
+    fn the_calls_of_the_host_run_in_the_world_of_the_main_frame() {
+        let mut world = WorldContext::default();
+        world
+            .frame_tree(r#"{"frameTree":{"frame":{"id":"MAIN"}}}"#)
+            .expect("the frame tree");
+        let created = |id: i64, name: &str, frame: &str| {
+            json!({"context": {"id": id, "name": name, "auxData": {"frameId": frame, "isDefault": name.is_empty()}}})
+                .to_string()
+        };
+        let event = |world: &mut WorldContext, name: &str, parameters: &str| {
+            world.event(name, parameters).expect("an event")
+        };
+        event(
+            &mut world,
+            "Runtime.executionContextCreated",
+            &created(1, "", "MAIN"),
+        );
+        assert_eq!(world.context(), None, "the page world was taken");
+        event(
+            &mut world,
+            "Runtime.executionContextCreated",
+            &created(2, WORLD, "CHILD"),
+        );
+        assert_eq!(world.context(), None, "a child frame was taken");
+        event(
+            &mut world,
+            "Runtime.executionContextCreated",
+            &created(3, WORLD, "MAIN"),
+        );
+        assert_eq!(world.context(), Some(3));
+        event(
+            &mut world,
+            "Runtime.executionContextDestroyed",
+            r#"{"executionContextId":2}"#,
+        );
+        assert_eq!(world.context(), Some(3));
+        event(
+            &mut world,
+            "Runtime.executionContextDestroyed",
+            r#"{"executionContextId":3}"#,
+        );
+        assert_eq!(world.context(), None);
+        event(
+            &mut world,
+            "Runtime.executionContextCreated",
+            &created(4, WORLD, "MAIN"),
+        );
+        event(&mut world, "Runtime.executionContextsCleared", "{}");
+        assert_eq!(world.context(), None);
+
+        let parameters: serde_json::Value =
+            serde_json::from_str(&evaluation(Call::Snapshot(5), 4)).expect("parameters");
+        assert_eq!(
+            parameters,
+            json!({"expression": "soksakSnapshot(5)", "contextId": 4, "returnByValue": true})
+        );
+        assert_eq!(
+            Call::Stream("elements", true).expression(),
+            r#"soksakStream("elements", true)"#
+        );
+        assert_eq!(
+            evaluated_text(r#"{"result":{"type":"string","value":"{\"a\":1}"}}"#),
+            Ok(r#"{"a":1}"#.to_string())
+        );
+        assert_eq!(
+            evaluated_text(
+                r#"{"result":{},"exceptionDetails":{"text":"Uncaught","exception":{"description":"Error: x"}}}"#
+            ),
+            Err("Error: x".to_string())
+        );
+        assert!(evaluated_text(r#"{"result":{"type":"undefined"}}"#).is_err());
+    }
+
+    /// The script reports the scroll position, the link under the pointer, the form flag of each frame and the click of the region.
+    // contract: platform.windows.document.script-runs-in-its-world
+    #[test]
+    fn the_script_reports_scroll_link_form_and_click() {
+        let mut channel = Channel::default();
+        assert_eq!(
+            channel.received(r#"{"kind":"scroll","x":0,"y":120.5}"#),
+            Ok(vec![Effect::Scroll(0.0, 120.5)])
+        );
+        assert_eq!(
+            channel.received(r#"{"kind":"page","link":"https://example.com/a"}"#),
+            Ok(vec![Effect::Link("https://example.com/a".into())])
+        );
+        assert_eq!(
+            channel.received(r#"{"kind":"click"}"#),
+            Ok(vec![Effect::Event(r#"{"type":"click"}"#.into())])
+        );
+        assert!(!channel.edited());
+        channel
+            .received(r#"{"kind":"form","frame":"a","edited":true}"#)
+            .expect("a form flag");
+        channel
+            .received(r#"{"kind":"form","frame":"b","edited":true}"#)
+            .expect("a form flag");
+        channel
+            .received(r#"{"kind":"form","frame":"a","edited":false}"#)
+            .expect("a form flag");
+        assert!(channel.edited(), "the flag of frame b was cleared");
+        channel.committed();
+        assert!(!channel.edited(), "a new document kept a form flag");
+        assert!(channel.received(r#"{"kind":"form","frame":"a"}"#).is_err());
+        assert!(channel.received(r#"{"kind":"other"}"#).is_err());
+        assert!(channel.received("not json").is_err());
+
+        let mut state = DocumentState::new();
+        assert!(state.scrolled(0.0, 120.5));
+        assert!(!state.scrolled(0.0, 120.5), "an equal position reported");
+        assert!(state.pointed("https://example.com/a"));
+        assert!(!state.pointed("https://example.com/a"));
+        let json = state.json();
+        assert_eq!(json["scroll"], json!({"x": 0.0, "y": 120.5}));
+        assert_eq!(json["link"], json!("https://example.com/a"));
+    }
+
+    /// A plugin document posts its plain JSON messages and the reasons of the others; the host posts only to a plugin document of the
+    /// plugin of its region.
+    // contract: platform.windows.document.script-runs-in-its-world
+    #[test]
+    fn the_messages_of_a_plugin_document_pass_through_the_world() {
+        let mut channel = Channel::default();
+        assert_eq!(
+            channel.received(r#"{"kind":"message","message":"{\"b\":1,\"a\":[true]}"}"#),
+            Ok(vec![Effect::Message(
+                r#"{"message":{"b":1,"a":[true]}}"#.into()
+            )])
+        );
+        assert_eq!(
+            channel.received(
+                r#"{"kind":"message","error":"the message holds a cycle, which is not JSON"}"#
+            ),
+            Ok(vec![Effect::Message(
+                r#"{"error":"the message holds a cycle, which is not JSON"}"#.into()
+            )])
+        );
+        assert!(plugin_document("soksak://notes/index.html", "notes"));
+        assert!(plugin_document("SOKSAK://notes", "notes"));
+        assert!(!plugin_document("soksak://other/index.html", "notes"));
+        assert!(!plugin_document("https://notes/index.html", "notes"));
+        assert!(!plugin_document("soksak://notes/", ""));
+        assert_eq!(
+            post_script(r#"{"a":"</script>"}"#),
+            Ok(
+                r#"window.postMessage(JSON.parse("{\"a\":\"</script>\"}"), location.origin);"#
+                    .into()
+            )
+        );
+        assert!(post_script("{").is_err());
+    }
+
+    /// The streams follow the page channel of Linux: the switch, one snapshot per acknowledgement, and the reset of a new document.
+    // contract: platform.windows.document.streams-follow-the-page-channel
+    #[test]
+    fn the_streams_follow_the_page_channel_of_linux() {
+        let mut channel = Channel::default();
+        assert_eq!(channel.switch("other", true), None);
+        assert_eq!(
+            channel.switch("elements", true),
+            Some(Vec::new()),
+            "a switch before the script was ready called it"
+        );
+        assert_eq!(
+            channel.received(r#"{"kind":"page","ready":true}"#),
+            Ok(vec![
+                Effect::Evaluate(Call::Stream("elements", true)),
+                Effect::Evaluate(Call::Stream("requests", false)),
+            ])
+        );
+        assert_eq!(
+            channel.received(r#"{"kind":"page","changed":true}"#),
+            Ok(vec![Effect::Evaluate(Call::Snapshot(1))])
+        );
+        assert_eq!(
+            channel.received(r#"{"kind":"page","changed":true}"#),
+            Ok(Vec::new()),
+            "a second snapshot ran while one is taken"
+        );
+        assert_eq!(
+            channel.snapshot_taken(1, Ok(r#"{"type":"snapshot","seq":1}"#.into())),
+            Ok(vec![Effect::Stream(
+                "elements",
+                r#"{"type":"snapshot","seq":1}"#.into()
+            )])
+        );
+        assert!(channel.acknowledge(2).is_err(), "an unsent seq was taken");
+        assert!(channel.acknowledge(0).is_err());
+        assert_eq!(
+            channel.acknowledge(1),
+            Ok(vec![Effect::Evaluate(Call::Snapshot(2))]),
+            "the change during the snapshot took no snapshot after the acknowledgement"
+        );
+        assert_eq!(
+            channel.received(r#"{"kind":"page","requests":"{}"}"#),
+            Ok(Vec::new()),
+            "the request stream sent while off"
+        );
+        assert_eq!(
+            channel.switch("requests", true),
+            Some(vec![Effect::Evaluate(Call::Stream("requests", true))])
+        );
+        assert_eq!(channel.switch("requests", true), Some(Vec::new()));
+        assert_eq!(
+            channel.received(r#"{"kind":"page","requests":"{\"type\":\"entries\"}"}"#),
+            Ok(vec![Effect::Stream(
+                "requests",
+                r#"{"type":"entries"}"#.into()
+            )])
+        );
+        assert_eq!(
+            channel.committed(),
+            vec![
+                Effect::Stream("elements", r#"{"type":"reset"}"#.into()),
+                Effect::Stream("requests", r#"{"type":"reset"}"#.into()),
+            ]
+        );
+        assert_eq!(
+            channel.snapshot_taken(2, Ok("{}".into())),
+            Ok(Vec::new()),
+            "a snapshot of the replaced document was sent"
+        );
+        assert_eq!(channel.switch("elements", false), Some(Vec::new()));
+        assert!(
+            channel.snapshot_taken(3, Err("boom".into())).is_ok(),
+            "a dropped snapshot reported its failure"
+        );
     }
 }
