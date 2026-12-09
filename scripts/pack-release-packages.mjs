@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { create, extract, list } from 'tar';
 import { temporaryFolder } from './temporary-folder.mjs';
 import { nodeProgramCommand } from '@soksak/window-check/platform/platform.mjs';
+import { isProgram } from "./program.mjs";
 
 // The release files are read and written through the tar library, not the tar program: a shell can put another tar first in PATH,
 // such as GNU tar in Git Bash on Windows, which reads a path with a drive letter as a remote host (docs/spec/verification.md#release-files).
@@ -203,7 +204,7 @@ export function packReleasePackages({ root, destination, folders = RELEASE_PACKA
   return files;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isProgram(import.meta.url)) {
   const destination = process.argv[2];
   if (!destination || process.argv.length !== 3) {
     process.stderr.write('usage: node scripts/pack-release-packages.mjs <destination>\n');

@@ -276,3 +276,36 @@ func TestTheEndOfTheProcessOfASurfacePageEndsTheRequestsToThatSurface(t *testing
 	<-sibling
 	<-theirs
 }
+
+// contract: view.exposure.register-served
+// A status that a service registers on a spec surface is recorded with the service and announced with served, a registration with served
+// from another surface or of another kind is refused, and the close of the service removes it.
+func TestServedRegistrationIsRecordedWithTheService(t *testing.T) {
+	s := NewSurfaces(nil, nil)
+	s.host = &Host{relay: NewRelay[relayTarget]()}
+	announced := []any{}
+	s.events = func(name string, data any) { announced = append(announced, data) }
+	req := SurfaceRegistration{Surface: "service/main/probe", Kind: "status", Name: "probe.rows", Served: "tab-spec1"}
+	if err := s.recordRegistration(req); err != nil {
+		t.Fatalf("record: %v", err)
+	}
+	if len(s.registrations["service/main/probe"]) != 1 || s.registrations["service/main/probe"][0] != req || len(s.registrations["tab-spec1"]) != 0 {
+		t.Fatalf("recorded registrations %v, want one entry with served for the service", s.registrations)
+	}
+	if len(announced) != 1 || announced[0] != req {
+		t.Fatalf("announced %v, want the registration with served", announced)
+	}
+	for _, refused := range []SurfaceRegistration{
+		{Surface: "tab-view1", Kind: "status", Name: "probe.rows", Served: "tab-spec1"},
+		{Surface: "service/main/probe", Kind: "command", Name: "probe.rows", Served: "tab-spec1"},
+	} {
+		err := s.recordRegistration(refused)
+		if err == nil || err.Error() != "only a service registers a status on a served surface" {
+			t.Fatalf("%v: %v, want refused", refused, err)
+		}
+	}
+	s.surfacesClosed([]string{"service/main/probe"})
+	if len(s.registrations) != 0 {
+		t.Fatalf("registrations %v after the close of the service, want none", s.registrations)
+	}
+}

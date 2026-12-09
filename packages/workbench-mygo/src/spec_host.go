@@ -1,0 +1,358 @@
+package workbench
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/egoist/mygo/ui"
+	sok "github.com/soksak-app/core/packages/sok/go/src"
+)
+
+// The host of the spec surfaces of a window (docs/spec/plugin-ui.md#messages, docs/spec/spec-renderer.md): the table of the mounted
+// spec surfaces, the view calls ui.* of the services, one Frame of each surface before the frame draws and Presented after it, the
+// dispatcher of the generated kinds, and the presses and commits of their elements, which run on the service of the plugin.
+
+// specUIDeclaration is an entry of ui.surfaces of plugin.json: the path of its surface spec in the plugin release.
+type specUIDeclaration struct {
+	Spec string `json:"spec"`
+	// State is the state of the surface: MaxBytes, the cap of bytes of its state, 0 for the cap stateBytes.
+	State struct {
+		MaxBytes int `json:"maxBytes"`
+	} `json:"state"`
+}
+
+// specMountedSurface tells whether the window holds id as a mounted spec surface.
+func (s *Shell) specMountedSurface(id string) bool {
+	return s.spec != nil && s.spec.surfaces[id] != nil
+}
+
+// specHost is what the window holds of its spec surfaces.
+type specHost struct {
+	surfaces map[string]*SpecSurface
+	// names holds the key of ui.surfaces of each mounted surface, and subscribed the plugins whose service sent ui.on.
+	names      map[string]string
+	subscribed map[string]bool
+	elements   SpecElements
+	dispatcher *SpecDispatcher
+	// drawn tells that a frame drew a surface since the last Presented.
+	drawn map[string]bool
+}
+
+// specCalls are the view calls of the protocol that a service makes.
+var specCalls = map[string]bool{"ui.on": true, "ui.state": true, "ui.patch": true, "ui.rows.reply": true}
+
+func (s *Shell) specs() *specHost {
+	if s.spec == nil {
+		s.spec = &specHost{surfaces: map[string]*SpecSurface{}, names: map[string]string{}, subscribed: map[string]bool{}, drawn: map[string]bool{}}
+		s.spec.dispatcher = NewSpecDispatcher("mygo", s.options.Report, generatedSpecKinds())
+	}
+	return s.spec
+}
+
+// specUIOf returns the key of ui.surfaces that the spec composition of held names, and false for any other surface.
+func specUIOf(held *heldSurface) (string, bool) {
+	var composition struct {
+		Kind string `json:"kind"`
+		UI   string `json:"ui"`
+	}
+	if held.service || held.section != nil || held.dialog != nil || held.overlay != nil || json.Unmarshal(held.composition, &composition) != nil ||
+		composition.Kind != "spec" {
+		return "", false
+	}
+	return composition.UI, true
+}
+
+// mountSpec mounts the spec surface held from the surface spec of its plugin, registers its elements and sends ui.mounted to a
+// subscribed service. A spec that cannot be read is the error of the surface.
+func (s *Shell) mountSpec(held *heldSurface) {
+	name, ok := specUIOf(held)
+	id := held.tab.ID
+	if !ok || s.specs().surfaces[id] != nil {
+		return
+	}
+	unit := s.units[held.tab.Plugin]
+	if unit == nil {
+		return
+	}
+	declaration, declared := unit.UI[name]
+	if !declared {
+		s.fail(fmt.Errorf("ui %s: plugin %s declares no ui surface %s", id, unit.ID, name))
+		return
+	}
+	// The spec path is inside the plugin release, as a view page is (docs/spec/plugin-ui.md#declaration).
+	if declaration.Spec == "" || filepath.IsAbs(declaration.Spec) || slices.Contains(strings.Split(declaration.Spec, "/"), "..") {
+		s.fail(fmt.Errorf("ui %s: spec %q of %s must be a path inside the plugin release", id, declaration.Spec, unit.ID))
+		return
+	}
+	spec, err := os.ReadFile(filepath.Join(unit.Folder, filepath.FromSlash(declaration.Spec)))
+	if err != nil {
+		s.fail(fmt.Errorf("ui %s: spec %s of %s: %w", id, declaration.Spec, unit.ID, err))
+		return
+	}
+	surface, err := NewSpecSurface(unit.ID, id, spec, sok.DefaultUICaps)
+	if err != nil {
+		s.fail(err)
+		return
+	}
+	surface.SetEvents(s.events)
+	surface.SetMaxBytes(declaration.State.MaxBytes)
+	host := s.specs()
+	host.surfaces[id] = surface
+	host.names[id] = name
+	host.elements.Register(id, surface.Elements())
+	if host.subscribed[unit.ID] {
+		s.sendMounted(unit.ID, id)
+	}
+}
+
+// unmountSpec forgets the spec surface id and sends ui.unmounted to a subscribed service.
+func (s *Shell) unmountSpec(id string) {
+	if s.spec == nil {
+		return
+	}
+	surface := s.spec.surfaces[id]
+	if surface == nil {
+		return
+	}
+	delete(s.spec.surfaces, id)
+	delete(s.spec.names, id)
+	delete(s.spec.drawn, id)
+	s.spec.elements.Unregister(id)
+	if s.spec.subscribed[surface.plugin] {
+		s.pushService(surface.plugin, "ui.unmounted", map[string]any{"surface": id})
+	}
+}
+
+// sendMounted sends ui.mounted of the spec surface id to the service of plugin.
+func (s *Shell) sendMounted(plugin, id string) {
+	held, surface := s.surfaces.held[id], s.spec.surfaces[id]
+	if held == nil || surface == nil {
+		return
+	}
+	start := map[string]any{"params": tabMember(held.tab, "params", "null"), "origin": tabMember(held.tab, "origin", `{"directory":null}`),
+		"project": held.project, "section": nil, "dialog": nil}
+	s.pushService(plugin, "ui.mounted", map[string]any{"surface": id, "ui": s.spec.names[id], "start": start, "revision": surface.Revision()})
+}
+
+// pushService pushes the view event name of the ui.on subscription to the service of plugin.
+func (s *Shell) pushService(plugin, name string, data any) {
+	service := s.serviceID(plugin)
+	if view := s.surfaces.views[service]; view != nil {
+		s.pushView(service, view, name, data)
+	}
+}
+
+// specMounted returns the mounted spec surface id of plugin, or the refusal of the protocol.
+func (s *Shell) specMounted(plugin, id string) (*SpecSurface, error) {
+	if s.spec != nil {
+		if surface := s.spec.surfaces[id]; surface != nil && surface.plugin == plugin {
+			return surface, nil
+		}
+	}
+	return nil, fmt.Errorf("ui %s: not a mounted spec surface of %s", id, plugin)
+}
+
+// runSpecCall serves a view call ui.* and tells whether call is one. Only a service is served them; a message waits for the next frame
+// of its surface, which answers it.
+func (s *Shell) runSpecCall(call viewCallEvent, service bool, answer viewAnswer) (bool, error) {
+	if !specCalls[call.Command] {
+		return false, nil
+	}
+	if !service {
+		return true, fmt.Errorf("view call %s is served only to a service", call.Command)
+	}
+	host := s.specs()
+	if call.Command == "ui.on" {
+		host.subscribed[call.Plugin] = true
+		answer(nil, nil)
+		ids := make([]string, 0, len(host.surfaces))
+		for id, surface := range host.surfaces {
+			if surface.plugin == call.Plugin {
+				ids = append(ids, id)
+			}
+		}
+		slices.Sort(ids)
+		for _, id := range ids {
+			s.sendMounted(call.Plugin, id)
+		}
+		return true, nil
+	}
+	var named struct {
+		Surface string `json:"surface"`
+	}
+	if json.Unmarshal(call.Params, &named) != nil || named.Surface == "" {
+		return true, fmt.Errorf("view call %s params must name a surface", call.Command)
+	}
+	surface, err := s.specMounted(call.Plugin, named.Surface)
+	if err != nil {
+		return true, err
+	}
+	surface.Offer(call.Command, call.Params, func(reply SpecReply, err error) {
+		if err != nil {
+			answer(nil, err)
+			return
+		}
+		answer(map[string]any{"outcome": reply.Outcome, "current": reply.Current}, nil)
+	})
+	s.options.Invalidate()
+	return true, nil
+}
+
+// specFrame records the presented frame of each surface that the last frame drew, then applies the messages of each surface for the
+// frame that starts: it asks its service for the rows of each window.
+func (s *Shell) specFrame() {
+	if s.spec == nil {
+		return
+	}
+	for id := range s.spec.drawn {
+		if surface := s.spec.surfaces[id]; surface != nil {
+			surface.Presented()
+		}
+	}
+	clear(s.spec.drawn)
+	for _, surface := range s.spec.surfaces {
+		frame := surface.Frame()
+		for _, rows := range frame.Rows {
+			s.pushService(surface.plugin, "ui.rows", rows)
+		}
+	}
+}
+
+// drawSpec draws the tree of the spec surface id, and tells whether id is one.
+func (s *Shell) drawSpec(c *ui.Context, id string) bool {
+	if s.spec == nil {
+		return false
+	}
+	surface := s.spec.surfaces[id]
+	if surface == nil {
+		return false
+	}
+	s.spec.drawn[id] = true
+	s.spec.dispatcher.Draw(s, c, id, surface.Tree())
+	return true
+}
+
+// specElementOf returns the mounted spec surface whose tree declares the element name, or nil.
+func (s *Shell) specElementOf(name string) (string, *SpecSurface) {
+	if s.spec == nil {
+		return "", nil
+	}
+	for id, names := range s.spec.elements.Groups() {
+		if slices.Contains(names, name) {
+			return id, s.spec.surfaces[id]
+		}
+	}
+	return "", nil
+}
+
+// specPress runs the event of the element name in the row item of a spec surface, and tells whether name is an element of one. The
+// surface gives the command, its params and the drawn revision, and runs nothing while it is inert; params, the params that the drawn
+// part gives at the press (the value of a select), replace those of the slot.
+func (s *Shell) specPress(name, item string, params any) bool {
+	id, surface := s.specElementOf(name)
+	if surface == nil {
+		return false
+	}
+	call, ok := surface.Press(name, item, "press")
+	if !ok {
+		call, ok = surface.Press(name, item, "select")
+	}
+	if !ok {
+		return true
+	}
+	if given, isMap := params.(map[string]any); isMap {
+		call.Params = given
+	}
+	s.runSpecEvent(id, surface, call)
+	return true
+}
+
+// specCommit commits the draft of the text widget name in the row item on trigger, enter or blur, and tells whether name is an element
+// of a spec surface.
+func (s *Shell) specCommit(name, item, trigger string, composing bool) bool {
+	id, surface := s.specElementOf(name)
+	if surface == nil {
+		return false
+	}
+	if call, ok := surface.Commit(name, item, trigger, composing); ok {
+		s.runSpecEvent(id, surface, call)
+	}
+	return true
+}
+
+// runSpecEvent runs call of the spec surface id on the service of its plugin: its caller is the surface and its request carries
+// ui {surface, revision}, the drawn revision (docs/spec/plugin-ui.md#events-of-the-tree).
+func (s *Shell) runSpecEvent(id string, surface *SpecSurface, call SpecCall) {
+	params, err := json.Marshal(call.Params)
+	if err != nil {
+		s.binder.fail(call.Command, err)
+		return
+	}
+	marks, _ := json.Marshal(map[string]any{"surface": id, "revision": call.Revision}) // silent: a text and a number always encode.
+	s.registry.RunUI(call.Command, params, surface.plugin, surfaceCaller(id), marks, func(_ any, err error) {
+		if err != nil {
+			s.binder.fail(call.Command, err)
+		}
+	})
+}
+
+// specServiceEnded makes the spec surfaces of plugin inert when its service ended, and shows the error of the protocol.
+func (s *Shell) specServiceEnded(plugin string) {
+	if s.spec == nil {
+		return
+	}
+	delete(s.spec.subscribed, plugin)
+	shown := false
+	for _, surface := range s.spec.surfaces {
+		if surface.plugin != plugin {
+			continue
+		}
+		place, text := surface.ServiceEnded()
+		if !shown {
+			shown = true
+			s.errors.Show(place, text, "")
+		}
+	}
+}
+
+// RunUI runs the command name of a spec surface on the service of owner, which registered it: from is the caller, the spec surface,
+// and marks the ui {surface, revision} that the request carries (docs/spec/plugin-ui.md#events-of-the-tree).
+func (r *Registry) RunUI(name string, params json.RawMessage, owner string, from, marks json.RawMessage, answer func(result any, err error)) {
+	service := r.serviceOf(r.ownersOf("command", name), owner)
+	if service == "" {
+		answer(nil, Refuse(Unregistered, "the service of %s has not registered command %s", owner, name))
+		return
+	}
+	request, err := commandRequest(name, params, service, nil, from)
+	if err != nil {
+		answer(nil, err)
+		return
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(request, &fields); err != nil {
+		answer(nil, err)
+		return
+	}
+	fields["ui"] = marks
+	request, err = json.Marshal(fields)
+	if err != nil {
+		answer(nil, err)
+		return
+	}
+	r.Reply("command.run", request, nil, answer)
+}
+
+// specRoute is what the binder asks of the spec surfaces of its window: whether a name is an element of one, and the run of its press.
+type specRoute interface {
+	specDeclares(name string) bool
+	specPress(name, item string, params any) bool
+}
+
+// specDeclares reports whether a mounted spec surface declares the element name.
+func (s *Shell) specDeclares(name string) bool {
+	return s.spec != nil && s.spec.elements.Declares(name)
+}

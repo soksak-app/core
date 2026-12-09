@@ -42,16 +42,9 @@
   gap: var(--set-menu-gap);
 }
 
-.set-menu__label {
-  margin: 0;
-  padding-top: var(--u-6);
-  padding-right: var(--set-menu-item-pad-start);
-  padding-bottom: var(--u-2);
-  padding-left: var(--set-menu-item-pad-start);
-  color: var(--muted);
-  font-size: var(--text-small);
-  font-weight: 600;
-}
+/* generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-menu__label{font-size:var(--text-small);font-weight:var(--weight-strong);padding:var(--u-6) var(--set-menu-item-pad-start) var(--u-2) var(--set-menu-item-pad-start);margin:0;color:var(--muted)}
+/* generated:end settingsMenuLabel */
 
 .set-menu svg {
   flex: none;
@@ -150,13 +143,9 @@
 .set-head__title{font-size:var(--set-head-title);font-weight:var(--set-head-title-weight);margin:0;color:var(--fg)}
 /* generated:end settingsPageTitle */
 
-.set-head__desc {
-  margin: 0;
-  margin-top: var(--set-head-desc-gap);
-  color: var(--fg2);
-  font-size: var(--set-text-sm);
-  overflow-wrap: anywhere;
-}
+/* generated:begin settingsPageDescription by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-head__desc{font-size:var(--set-text-sm);overflow-wrap:anywhere;white-space:pre-line;padding:var(--set-head-desc-gap) 0 0 0;margin:0;color:var(--fg2)}
+/* generated:end settingsPageDescription */
 
 .set-caption {
   margin: 0;
@@ -189,35 +178,19 @@
 }
 
 /* A title stays on one line and ends in an ellipsis when it is wider than its section (docs/spec/settings.md#text-layout). */
-.set-group__name {
-  margin-top: 0;
-  margin-right: 0;
-  margin-bottom: var(--set-grp-t-gap);
-  margin-left: var(--set-grp-indent);
-  font-size: var(--set-text-sm);
-  font-weight: 650;
-  color: var(--fg);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* generated:begin controlsSectionTitle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-group__name{font-size:var(--set-text-sm);font-weight:var(--set-grp-t-weight);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 0 var(--set-grp-t-gap) var(--set-grp-indent);margin:0;color:var(--fg)}
+/* generated:end controlsSectionTitle */
 
-.set-group__desc {
-  max-width: var(--set-grp-d-w);
-  margin-top: 0;
-  margin-right: 0;
-  margin-bottom: var(--set-grp-d-gap);
-  margin-left: var(--set-grp-indent);
-  font-size: var(--set-text-help);
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
+/* generated:begin controlsSectionDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-group__desc{font-size:var(--set-text-help);overflow-wrap:anywhere;padding:0 0 var(--set-grp-d-gap) var(--set-grp-indent);max-width:var(--w-reading);margin:0;color:var(--muted)}
+/* generated:end controlsSectionDescription */
 
 /* The fold of a Section: the whole head row is one button of the field height in the title heading, with the chevron, the title and the end
    slot of a count or a summary. The chevron turns down while the box is open, and a folded section hides its box only and shows its
    summary in the end slot (docs/spec/settings.md#controls). */
 .set-group__name--fold {
-  margin-left: 0;
+  padding-left: 0;
 }
 
 .set-fold {
@@ -720,10 +693,9 @@
   column-gap: var(--u-2);
 }
 
-/* The line under the box of a section (.c-grp-d with margin-top 10px). */
-.set-group__desc--after {
-  margin-top: var(--set-desc-after-gap);
-}
+/* generated:begin settingsSectionNote by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-group__note{font-size:var(--set-text-help);overflow-wrap:anywhere;padding:var(--set-desc-after-gap) 0 var(--set-grp-d-gap) var(--set-grp-indent);max-width:var(--w-reading);margin:0;color:var(--muted)}
+/* generated:end settingsSectionNote */
 
 .set-removal {
   display: flex;

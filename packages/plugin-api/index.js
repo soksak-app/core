@@ -13,6 +13,7 @@ import { isAbsolutePath } from "./absolute-path.js";
 import { createBinder, roleOf } from "./binder.js";
 import pluginCategoryCases from "./contract/plugin-categories.json" with { type: "json" };
 import { causeCids, isCommandCaller } from "./calls.js";
+import { scalarLength } from "./tab-notice.js";
 import { TONES } from "./ui-shapes.js";
 
 export { INTERACTIVE, commandOf, createBinder, valueOf } from "./binder.js";
@@ -30,7 +31,7 @@ export { createLinkBridge } from "./links.js";
 export { drawList } from "./list.js";
 export { createOperationCids } from "./operation.js";
 export { causeCids, commandCaller, createCalls, ENDED_CALLS_KEPT, isCommandCaller, PEER_LOST_REASONS } from "./calls.js";
-export { checkNotice, checkNoticeDone, checkNoticeProgress, NOTICE_KINDS } from "./tab-notice.js";
+export { checkNotice, checkNoticeDone, checkNoticeProgress, NOTICE_KINDS, NOTICE_LABEL_LIMIT, NOTICE_TEXT_LIMIT, NOTICE_TITLE_LIMIT, scalarLength } from "./tab-notice.js";
 
 export const ENVIRONMENT = "environment.json";
 export const MANIFEST = "plugin.json";
@@ -452,6 +453,9 @@ const SETTING_LABEL_MAX = 40;
 const SETTING_DESCRIPTION_MAX = 200;
 const ADDRESS_MAX = 2048;
 
+/** The longest title of an entry of the surface menu, in characters (docs/spec/plugins.md#pluginjson). */
+const MENU_TITLE_MAX = 40;
+
 /**
  * The plugin categories of core (docs/spec/plugins.md#plugin-categories), read from the published copy of the case file
  * docs/spec/cases/plugin-categories.json in contract/, which is the one authored list that plugin-api, sok in Go and sok in Rust read.
@@ -463,7 +467,7 @@ const PLUGIN_CATEGORY_FUNCTIONS = Object.freeze([...pluginCategoryCases.function
 
 /** Address setting value: an empty string or an http or https address of at most 2048 characters. */
 export function isSettingAddress(value) {
-  return value === "" || (typeof value === "string" && value.length <= ADDRESS_MAX && /^https?:\/\/[^/]/i.test(value));
+  return value === "" || (typeof value === "string" && scalarLength(value) <= ADDRESS_MAX && /^https?:\/\/[^/]/i.test(value));
 }
 
 /**
@@ -471,7 +475,7 @@ export function isSettingAddress(value) {
  * with ~/, of at most 2048 characters (docs/spec/settings.md#controls).
  */
 export function isSettingFolder(value) {
-  return typeof value === "string" && value.length >= 1 && value.length <= ADDRESS_MAX && (isAbsolutePath(value) || value.startsWith("~/"));
+  return typeof value === "string" && scalarLength(value) >= 1 && scalarLength(value) <= ADDRESS_MAX && (isAbsolutePath(value) || value.startsWith("~/"));
 }
 
 const SETTING_COMPONENTS = Object.freeze(["Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Search", "Badge", "Chip",
@@ -557,11 +561,11 @@ function checkSettingItem(where, item, core, declared) {
   if (core === undefined && SETTING_CORE_STATUS.has(item.component)) {
     throw new Error(`${where}: component ${item.component} reads a core status and is not allowed on a plugin page`);
   }
-  if (typeof item.label !== "string" || item.label.length < 1 || item.label.length > SETTING_LABEL_MAX) {
+  if (typeof item.label !== "string" || scalarLength(item.label) < 1 || scalarLength(item.label) > SETTING_LABEL_MAX) {
     throw new Error(`${where}: label must be 1 to ${SETTING_LABEL_MAX} characters`);
   }
   if (item.description !== undefined &&
-      (typeof item.description !== "string" || item.description.length < 1 || item.description.length > SETTING_DESCRIPTION_MAX)) {
+      (typeof item.description !== "string" || scalarLength(item.description) < 1 || scalarLength(item.description) > SETTING_DESCRIPTION_MAX)) {
     throw new Error(`${where}: description must be 1 to ${SETTING_DESCRIPTION_MAX} characters`);
   }
   // A validate member is an object with a non-empty pattern and a non-empty message (docs/spec/settings.md#controls).
@@ -640,7 +644,7 @@ function checkSettingItem(where, item, core, declared) {
     if (item.warnIf !== undefined || item.warn !== undefined) {
       if (item.warnIf === undefined || item.warn === undefined) throw new Error(`${where}: warnIf and warn go together`);
       if (!names.includes(item.warnIf)) throw new Error(`${where}: warnIf must be one of values`);
-      if (!isText(item.warn) || item.warn.length > SETTING_DESCRIPTION_MAX) throw new Error(`${where}: warn must be 1 to ${SETTING_DESCRIPTION_MAX} characters`);
+      if (!isText(item.warn) || scalarLength(item.warn) > SETTING_DESCRIPTION_MAX) throw new Error(`${where}: warn must be 1 to ${SETTING_DESCRIPTION_MAX} characters`);
     }
   }
   if (item.component === "Order" && item.key !== undefined && !themed && !isSideOrder(item.default)) {
@@ -753,7 +757,7 @@ function checkSettingItem(where, item, core, declared) {
     if (!themed && !isSettingAddress(item.default)) throw new Error(`${where}: address default must be empty or an http or https address`);
   } else if (item.component === "Text") {
     if (!Number.isInteger(item.maxLength) || item.maxLength < 1 ||
-        (!themed && (typeof item.default !== "string" || item.default.length === 0 || item.default.length > item.maxLength))) {
+        (!themed && (typeof item.default !== "string" || item.default.length === 0 || scalarLength(item.default) > item.maxLength))) {
       throw new Error(`${where}: string default and maxLength are invalid`);
     }
   }
@@ -764,14 +768,14 @@ function checkSettingPage(where, page, core, declared, corePages) {
   if (!isObject(page)) throw new Error(`${where}: plugin.json settings: a page must be an object`);
   // A core page names its head title; a plugin page draws the name of its plugin as its title, so it takes no title (docs/spec/settings.md#declarations).
   only(pageWhere, page, corePages ? ["id", "label", "title", "description", "icon", "scope", "sections"] : ["id", "label", "description", "icon", "scope", "sections"]);
-  if (corePages && (typeof page.title !== "string" || page.title.length < 1 || page.title.length > SETTING_LABEL_MAX)) {
+  if (corePages && (typeof page.title !== "string" || scalarLength(page.title) < 1 || scalarLength(page.title) > SETTING_LABEL_MAX)) {
     throw new Error(`${pageWhere}: title must be 1 to ${SETTING_LABEL_MAX} characters`);
   }
   if (typeof page.id !== "string" || !SETTING_ID.test(page.id)) throw new Error(`${pageWhere}: id must be a lowercase name`);
-  if (typeof page.label !== "string" || page.label.length < 1 || page.label.length > SETTING_LABEL_MAX) {
+  if (typeof page.label !== "string" || scalarLength(page.label) < 1 || scalarLength(page.label) > SETTING_LABEL_MAX) {
     throw new Error(`${pageWhere}: label must be 1 to ${SETTING_LABEL_MAX} characters`);
   }
-  if (typeof page.description !== "string" || page.description.length < 1 || page.description.length > SETTING_DESCRIPTION_MAX) {
+  if (typeof page.description !== "string" || scalarLength(page.description) < 1 || scalarLength(page.description) > SETTING_DESCRIPTION_MAX) {
     throw new Error(`${pageWhere}: description must be 1 to ${SETTING_DESCRIPTION_MAX} characters`);
   }
   if (page.scope !== undefined && page.scope !== "global") throw new Error(`${pageWhere}: scope must be "global"`);
@@ -781,6 +785,14 @@ function checkSettingPage(where, page, core, declared, corePages) {
     if (!isObject(section)) throw new Error(`${pageWhere}: a section must be an object`);
     only(sectionWhere, section, ["id", "label", "description", "items", "rules"]);
     if (typeof section.id !== "string" || !SETTING_ID.test(section.id)) throw new Error(`${sectionWhere}: id must be a lowercase name`);
+    if (typeof section.label !== "string" || scalarLength(section.label) < 1 || scalarLength(section.label) > SETTING_LABEL_MAX) {
+      throw new Error(`${sectionWhere}: label must be 1 to ${SETTING_LABEL_MAX} characters`);
+    }
+    // default: the description of a section is optional (docs/spec/settings.md#declarations).
+    if (section.description !== undefined &&
+        (typeof section.description !== "string" || scalarLength(section.description) < 1 || scalarLength(section.description) > SETTING_DESCRIPTION_MAX)) {
+      throw new Error(`${sectionWhere}: description must be 1 to ${SETTING_DESCRIPTION_MAX} characters`);
+    }
     if (!Array.isArray(section.items)) throw new Error(`${sectionWhere}: items must be an array`);
     section.items.forEach((item, index) => checkSettingItem(`${sectionWhere}, item ${index}`, item, core, declared));
     checkSectionRules(sectionWhere, section);
@@ -891,7 +903,7 @@ function checkSettingValue(where, declaration, value) {
     throw new Error(`${where}: integer value is outside its declared range`);
   }
   if (declaration.type === "string" &&
-      (typeof value !== "string" || value.length === 0 || value.length > declaration.maxLength)) {
+      (typeof value !== "string" || value.length === 0 || scalarLength(value) > declaration.maxLength)) {
     throw new Error(`${where}: string value must be non-empty and at most ${declaration.maxLength} characters`);
   }
   if (declaration.type === "order" && !isSideOrder(value)) throw new Error(`${where}: order value must hold the four sides, each once`);
@@ -936,6 +948,67 @@ export function settingDeclarations(manifest) {
 /** The page of a view is a path inside the plugin release: relative, no empty, `.` or `..` segment, no `.binary` segment, ending in `.html`. */
 const isViewPage = (page) => isText(page) && page.endsWith(".html") &&
   page.split("/").every((segment) => segment !== "" && segment !== "." && segment !== ".." && segment !== ".binary");
+
+// UI_VOCABULARY and UI_CAPS of the plugin UI protocol (docs/spec/plugin-ui.json).
+const UI_VOCABULARY_MAJOR = 1;
+const UI_VOCABULARY_MINOR = 0;
+const UI_STATE_BYTES = 4194304;
+const UI_SURFACE_NAME = /^[a-z][a-z0-9-]{0,63}$/;
+const isSpecFile = (path) => isText(path) && path.endsWith(".json") &&
+  path.split("/").every((segment) => segment !== "" && segment !== "." && segment !== ".." && segment !== ".binary");
+
+// checkUi checks the ui of plugin.json: {vocabulary, surfaces, components?} (docs/spec/plugin-ui.md#declaration).
+function checkUi(where, ui) {
+  if (!isObject(ui) || !Object.hasOwn(ui, "vocabulary") || !Object.hasOwn(ui, "surfaces") ||
+      Object.keys(ui).some((key) => key !== "vocabulary" && key !== "surfaces" && key !== "components")) {
+    throw new Error(`${where}: ui must be {vocabulary, surfaces, components?}`);
+  }
+  const version = typeof ui.vocabulary === "string" ? /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/.exec(ui.vocabulary) : null;
+  if (version === null) throw new Error(`${where}: ui vocabulary must be <major>.<minor>`);
+  if (Number(version[1]) !== UI_VOCABULARY_MAJOR || Number(version[2]) > UI_VOCABULARY_MINOR) {
+    throw new Error(`${where}: ui vocabulary ${ui.vocabulary} is not supported by core ${UI_VOCABULARY_MAJOR}.${UI_VOCABULARY_MINOR}`);
+  }
+  if (ui.components !== undefined && !isSpecFile(ui.components)) {
+    throw new Error(`${where}: ui components must be a path inside the plugin release that ends in .json`);
+  }
+  if (!isObject(ui.surfaces) || Object.keys(ui.surfaces).length === 0) throw new Error(`${where}: ui surfaces must be a non-empty object`);
+  // The names are read in sorted order, as the Go and Rust readers read them, so each reader names the same entry.
+  for (const name of Object.keys(ui.surfaces).sort()) {
+    if (!UI_SURFACE_NAME.test(name)) throw new Error(`${where}: ui surface name ${name} must match ^[a-z][a-z0-9-]{0,63}$`);
+    const surface = ui.surfaces[name];
+    if (!isObject(surface) || !Object.hasOwn(surface, "spec") || Object.keys(surface).some((key) => key !== "spec" && key !== "state")) {
+      throw new Error(`${where}: ui surface ${name} must be {spec, state?}`);
+    }
+    if (!isSpecFile(surface.spec)) throw new Error(`${where}: ui surface ${name} spec must be a path inside the plugin release that ends in .json`);
+    if (surface.state === undefined) continue;
+    if (!isObject(surface.state) || Object.keys(surface.state).some((key) => key !== "maxBytes")) {
+      throw new Error(`${where}: ui surface ${name} state must be {maxBytes?}`);
+    }
+    const { maxBytes } = surface.state;
+    if (maxBytes !== undefined && (!Number.isInteger(maxBytes) || maxBytes < 1 || maxBytes > UI_STATE_BYTES)) {
+      throw new Error(`${where}: ui surface ${name} state maxBytes must be a positive integer up to ${UI_STATE_BYTES}`);
+    }
+  }
+}
+
+// The compositions of the plugin that name a spec surface: the surface, the sections and the tab overlays.
+function specCompositions(manifest) {
+  const compositions = [manifest.surface?.composition, ...(Array.isArray(manifest.sections) ? manifest.sections.map((section) => section?.composition) : []),
+    ...(Array.isArray(manifest.tabOverlays) ? manifest.tabOverlays.map((overlay) => overlay?.composition) : [])];
+  return compositions.filter((composition) => isObject(composition) && composition.kind === "spec");
+}
+
+// checkUiNames runs the cross checks of ui: a spec composition requires ui and a service, and every spec surface is named.
+function checkUiNames(where, manifest) {
+  const specs = specCompositions(manifest);
+  if (specs.length > 0 && manifest.ui === undefined) throw new Error(`${where}: a spec composition requires ui`);
+  if (specs.length > 0 && manifest.service === undefined) throw new Error(`${where}: a spec composition requires a service`);
+  if (manifest.ui === undefined) return;
+  const named = new Set(specs.map((composition) => composition.ui));
+  for (const name of Object.keys(manifest.ui.surfaces).sort()) {
+    if (!named.has(name)) throw new Error(`${where}: ui surface ${name} is named by no composition`);
+  }
+}
 
 // checkService checks the service of plugin.json: {page}, whose page is a path inside the plugin release that ends in .html
 // (docs/spec/plugins.md#services).
@@ -982,8 +1055,18 @@ function checkStateDeclaration(where, label, member, declaration) {
 const checkUnload = (where, label, unload) => checkStateDeclaration(where, label, "unload", unload);
 
 /** Validates the surface composition declaration. This declaration is the host's list of region permissions. */
-function checkComposition(where, composition, sidecars) {
+function checkComposition(where, composition, sidecars, uiSurfaces) {
   if (!isObject(composition)) throw new Error(`${where}: composition must be an object`);
+  if (composition.kind === "spec") {
+    if (!Object.hasOwn(composition, "ui") || Object.keys(composition).length !== 2) {
+      throw new Error(`${where} composition: spec composition must be {kind, ui}`);
+    }
+    // Without ui the cross check of validateManifest refuses the plugin with "a spec composition requires ui".
+    if (uiSurfaces !== undefined && (typeof composition.ui !== "string" || !Object.hasOwn(uiSurfaces, composition.ui))) {
+      throw new Error(`${where} composition: ui ${composition.ui} is not a surface of ui.surfaces`);
+    }
+    return;
+  }
   if (composition.kind === "dom") {
     throw new Error(`${where} composition: kind dom is removed; the composition takes kind view`);
   }
@@ -1004,7 +1087,7 @@ function checkComposition(where, composition, sidecars) {
     return;
   }
   if (composition.kind === "hybrid") throw new Error(`${where} composition: kind hybrid is removed; the composition takes kind view`);
-  throw new Error(`${where} composition: composition kind must be view`);
+  throw new Error(`${where} composition: composition kind must be view or spec`);
 }
 
 /** Validates the regions and overlays of a view composition; the names of both are unique. */
@@ -1083,6 +1166,7 @@ function checkPrograms(where, programs) {
       throw new Error(`${at} program plugin path must be a relative path of / separated segments that are not empty, . or .., without a backslash`);
     }
     if (entry.args === undefined) continue;
+    // counts items: the argument slots of a program.
     if (!Array.isArray(entry.args) || entry.args.length > PROGRAM_SLOTS_MAX) {
       throw new Error(`${at} args must be an array of at most ${PROGRAM_SLOTS_MAX} slots`);
     }
@@ -1303,7 +1387,8 @@ const TAB_OVERLAY_APP_MAX = 64;
  * state {format, maxBytes} of positive integers (docs/spec/plugins.md#overlay-state), and a view composition of the form of
  * surface.composition (docs/spec/plugins.md#tab-overlays).
  */
-function checkTabOverlays(where, overlays, sidecars) {
+function checkTabOverlays(where, overlays, sidecars, uiSurfaces) {
+  // counts items: the tab overlays of a plugin.
   if (!Array.isArray(overlays) || overlays.length === 0 || overlays.length > TAB_OVERLAYS_MAX) {
     throw new Error(`${where}: tabOverlays must be a list of 1 to ${TAB_OVERLAYS_MAX} overlays`);
   }
@@ -1339,7 +1424,7 @@ function checkTabOverlays(where, overlays, sidecars) {
     // default: state is optional; an overlay without it keeps no overlay state (docs/spec/plugins.md#overlay-state).
     if (overlay.state !== undefined) checkStateDeclaration(where, `tab overlay ${overlay.id}`, "state", overlay.state);
     if (overlay.composition === undefined) throw new Error(`${at} requires a composition`);
-    checkComposition(`${where} tab overlay ${overlay.id}`, overlay.composition, sidecars);
+    checkComposition(`${where} tab overlay ${overlay.id}`, overlay.composition, sidecars, uiSurfaces);
   }
 }
 
@@ -1358,17 +1443,20 @@ export function validateManifest(manifest, options = {}) {
   // The tab actions are removed: a plugin draws its view of a tab as a tab overlay over that tab (docs/spec/plugins.md#tab-overlays).
   if (manifest.tabActions !== undefined) throw new Error(`plugin ${manifest.id}: tabActions is removed; a plugin declares tabOverlays`);
   only("plugin.json", manifest, ["id", "name", "description", "maker", "mark", "icon", "surface", "sections", "service", "preview", "dependencies", "background", "programs",
-    "exposes", "settings", "data", "sidebars", "dialogs", "extends", "contributes", "events", "sessions", "accounts", "categories", "requires", "grants", "tabOverlays"]);
+    "exposes", "settings", "data", "sidebars", "dialogs", "extends", "contributes", "events", "sessions", "accounts", "categories", "requires", "grants", "tabOverlays", "ui"]);
   validateEventsPath("plugin.json", manifest.events);
   const { id } = manifest;
   if (typeof id !== "string" || !ID.test(id)) throw new Error(`plugin.json: invalid id ${id}`);
   // The core root is the reserved host `core` (docs/spec/plugin-processes.md rule 4), so no plugin may take that id.
   if (id === "core") throw new Error("plugin.json: plugin id core is reserved for the core root");
   const where = `plugin ${id}`;
+  // The spec surfaces of the plugin (docs/spec/plugin-ui.md#declaration), read before the compositions that name them.
+  if (manifest.ui !== undefined) checkUi(where, manifest.ui);
+  const uiSurfaces = isObject(manifest.ui) ? manifest.ui.surfaces : undefined;
   if (!isText(manifest.name)) throw new Error(`${where}: name is required`);
   // The plugin list of the settings tab shows the description and searches it.
-  if (typeof manifest.description !== "string" || manifest.description.length < 1 ||
-      manifest.description.length > PLUGIN_DESCRIPTION_MAX) {
+  if (typeof manifest.description !== "string" || scalarLength(manifest.description) < 1 ||
+      scalarLength(manifest.description) > PLUGIN_DESCRIPTION_MAX) {
     throw new Error(`${where}: description must be 1 to ${PLUGIN_DESCRIPTION_MAX} characters`);
   }
   // maker is required: the registry index copies it (docs/spec/plugins.md#pluginjson).
@@ -1453,6 +1541,7 @@ export function validateManifest(manifest, options = {}) {
     if (surface.presentations !== undefined) checkPresentations(where, surface.presentations);
     // The context menu of the surface (docs/spec/plugins.md#pluginjson).
     if (surface.menu !== undefined) {
+      // counts items: the entries of the surface menu.
       if (!Array.isArray(surface.menu) || surface.menu.length === 0 || surface.menu.length > 16) {
         throw new Error(`${where}: surface menu must be an array of 1 to 16 items`);
       }
@@ -1466,8 +1555,8 @@ export function validateManifest(manifest, options = {}) {
         }
         if (seen.has(item.command)) throw new Error(`${where}: surface menu command ${item.command} is repeated`);
         seen.add(item.command);
-        if (typeof item.title !== "string" || item.title.length < 1 || item.title.length > 40) {
-          throw new Error(`${where}: surface menu title of ${item.command} must be 1 to 40 characters`);
+        if (typeof item.title !== "string" || scalarLength(item.title) < 1 || scalarLength(item.title) > MENU_TITLE_MAX) {
+          throw new Error(`${where}: surface menu title of ${item.command} must be 1 to ${MENU_TITLE_MAX} characters`);
         }
       }
     }
@@ -1513,7 +1602,7 @@ export function validateManifest(manifest, options = {}) {
     // The surface module is removed: a surface is a view, and its page is declared in the composition (docs/spec/plugins.md#view-surfaces).
     if (surface.module !== undefined) throw new Error(`${where}: surface module is removed; a surface is a view (docs/spec/plugins.md#view-surfaces)`);
     if (surface.composition === undefined) throw new Error(`${where}: surface requires a composition`);
-    checkComposition(`${where} surface`, surface.composition, manifestSidecars(manifest));
+    checkComposition(`${where} surface`, surface.composition, manifestSidecars(manifest), uiSurfaces);
     // surface.unload is absent (the tabs are never unloaded, undeclared) or {format, maxBytes} (docs/spec/plugins.md#memory-saver).
     if (manifest.background !== undefined) {
       if (surface.unload !== undefined) throw new Error(`${where}: surface unload is forbidden beside background`);
@@ -1540,7 +1629,7 @@ export function validateManifest(manifest, options = {}) {
       seen.add(section.id);
       if (!isText(section.name)) throw new Error(`${where}: section ${section.id} requires a name`);
       if (section.composition === undefined) throw new Error(`${where}: section ${section.id} requires composition`);
-      checkComposition(`${where} section ${section.id}`, section.composition, manifestSidecars(manifest));
+      checkComposition(`${where} section ${section.id}`, section.composition, manifestSidecars(manifest), uiSurfaces);
       if (section.height === undefined) throw new Error(`${where}: section ${section.id} requires height`);
       if (section.height !== "fill" && !(Number.isInteger(section.height) && section.height > 0)) {
         throw new Error(`${where}: section ${section.id} height must be "fill" or a positive integer`);
@@ -1554,6 +1643,7 @@ export function validateManifest(manifest, options = {}) {
     }
   }
   if (manifest.service !== undefined) checkService(where, manifest.service);
+  checkUiNames(where, manifest);
   if (manifest.preview !== undefined) {
     if (manifest.surface === undefined) throw new Error(`${where}: preview requires a surface`);
     if (!isObject(manifest.preview)) throw new Error(`${where}: preview must be an object`);
@@ -1562,7 +1652,7 @@ export function validateManifest(manifest, options = {}) {
       throw new Error(`${where}: preview.ink must be a theme token name`);
     }
   }
-  if (manifest.tabOverlays !== undefined) checkTabOverlays(where, manifest.tabOverlays, manifestSidecars(manifest));
+  if (manifest.tabOverlays !== undefined) checkTabOverlays(where, manifest.tabOverlays, manifestSidecars(manifest), uiSurfaces);
   if (manifest.exposes !== undefined) {
     // The exposes of a plugin declare its statuses, commands and elements (docs/spec/exposure.md).
     if (!hasView) throw new Error(`${where}: exposes require a surface, sections, a service or tab overlays`);
@@ -1852,8 +1942,8 @@ export function checkReferences(environment, manifests) {
 /** Values that cannot be used as a set id. */
 const RESERVED_SET_IDS = ["off", "inherit"];
 
-/** The maximum length of a set title. */
-const SET_TITLE_MAX = 40;
+/** The most characters of the title of a sidebar set (docs/spec/settings.md#stored-sets-and-links). */
+export const SET_TITLE_LIMIT = 40;
 
 /** The sides of a window; each holds at most one fixed window sidebar, whose card id is the side (docs/spec/external-sidebars.md). */
 export const WINDOW_SIDES = Object.freeze(["left", "right", "top", "bottom"]);
@@ -1945,8 +2035,8 @@ export function validateSidebars(sidebars, where, loaded = null) {
       throw new Error(`${where}: every set requires id, title, and sections`);
     }
     only(`${where} set ${set.id}`, set, ["id", "title", "sections", "layout"]);
-    if (set.title.length < 1 || set.title.length > SET_TITLE_MAX) {
-      throw new Error(`${where}: set ${set.id} title must be 1 to ${SET_TITLE_MAX} characters`);
+    if (scalarLength(set.title) < 1 || scalarLength(set.title) > SET_TITLE_LIMIT) {
+      throw new Error(`${where}: set ${set.id} title must be 1 to ${SET_TITLE_LIMIT} characters`);
     }
     if (set.sections.some((id) => !isText(id))) throw new Error(`${where}: set ${set.id} sections must be section ids`);
     const listed = new Set();
@@ -2049,10 +2139,13 @@ const SCHEMA_TYPES = {
   null: (v) => v === null,
 };
 
-/** Validates one schema. The allowed keywords are type, properties, required, items, enum and secret (docs/spec/exposure.md#entry-fields). */
+/**
+ * Validates one schema. The allowed keywords are type, properties, required, items, enum, minimum, maximum and secret
+ * (docs/spec/exposure.md#entry-fields).
+ */
 function checkSchema(where, schema) {
   if (!isObject(schema)) throw new Error(`${where}: schema must be an object`);
-  only(where, schema, ["type", "properties", "required", "items", "enum", "secret"]);
+  only(where, schema, ["type", "properties", "required", "items", "enum", "minimum", "maximum", "secret"]);
   if (schema.secret !== undefined && typeof schema.secret !== "boolean") throw new Error(`${where}: secret must be a boolean`);
   if (schema.type !== undefined) {
     const types = [].concat(schema.type);
@@ -2072,6 +2165,12 @@ function checkSchema(where, schema) {
   if (schema.items !== undefined) checkSchema(`${where}[]`, schema.items);
   if (schema.enum !== undefined && (!Array.isArray(schema.enum) || schema.enum.length === 0)) {
     throw new Error(`${where}: enum must be a non-empty array`);
+  }
+  for (const bound of ["minimum", "maximum"]) {
+    if (schema[bound] !== undefined && !SCHEMA_TYPES.number(schema[bound])) throw new Error(`${where}: ${bound} must be a number`);
+  }
+  if (schema.minimum !== undefined && schema.maximum !== undefined && schema.minimum > schema.maximum) {
+    throw new Error(`${where}: minimum must not be greater than maximum`);
   }
 }
 
@@ -2104,6 +2203,9 @@ export function checkTabParams(plugin, declaration, params) {
 export function matchesSchema(schema, value) {
   if (schema.enum !== undefined && !schema.enum.some((item) => sameJson(item, value))) return false;
   if (schema.type !== undefined && ![].concat(schema.type).some((type) => SCHEMA_TYPES[type](value))) return false;
+  // The range limits a number only; a value of another kind is not limited by it.
+  if (typeof value === "number" && ((schema.minimum !== undefined && value < schema.minimum)
+    || (schema.maximum !== undefined && value > schema.maximum))) return false;
   if (schema.required !== undefined && isObject(value) && schema.required.some((key) => !Object.hasOwn(value, key))) return false;
   if (schema.properties !== undefined && isObject(value)) {
     for (const [key, sub] of Object.entries(schema.properties)) {
@@ -2135,7 +2237,7 @@ function parameterRefusal(name, schema, params) {
  *
  *     owner   first part of the name: core, host or a plugin id
  *   status  {name, description, schema, summary?, activity?}
- *     commands {name, description, params, result}. params is a schema of type object. A command has no time limit: its
+ *     commands {name, description, params, result, inert?}. params is a schema of type object; inert is true or absent, and only core declares it. A command has no time limit: its
  *                     reply or the end of its peer ends it, so a declaration with timeout is refused.
  *   element {name, description, many?}
  *
@@ -2163,7 +2265,9 @@ export function validateExposes(owner, exposes) {
       // A command ends by its reply or by the end of its peer (docs/spec/exposure.md, command timeout), so the former member is
       // refused by its own name.
       if (key === "commands" && Object.hasOwn(entry, "timeout")) throw new Error(`${at}: timeout is not a member of a command declaration`);
-      only(at, entry, ["name", "description", ...fields[key], ...(key === "element" ? ["many"] : []), ...(key === "status" ? ["summary", "activity"] : [])]);
+      // Only a core command declares inert, because a plugin command acts on its own surfaces (docs/spec/exposure.md#entry-fields).
+      only(at, entry, ["name", "description", ...fields[key], ...(key === "element" ? ["many"] : []), ...(key === "status" ? ["summary", "activity"] : []),
+        ...(key === "commands" && owner === "core" ? ["inert"] : [])]);
       if (!isText(entry.description)) throw new Error(`${at}: description is required`);
       for (const field of fields[key]) {
         if (entry[field] === undefined) throw new Error(`${at}: ${field} is required`);
@@ -2175,6 +2279,8 @@ export function validateExposes(owner, exposes) {
       if (entry.summary !== undefined && typeof entry.summary !== "boolean") throw new Error(`${at}: summary must be a boolean`);
       // A status with activity true reports the activity of its surface as its value (docs/spec/activity.md#declaration).
       if (entry.activity !== undefined && entry.activity !== true) throw new Error(`${at}: activity must be true`);
+      // A command with inert true is refused while the window shows a dialog or a modal (docs/spec/plugins.md#dialogs).
+      if (entry.inert !== undefined && entry.inert !== true) throw new Error(`${at}: inert must be true`);
     }
   }
   return exposes;
@@ -2472,8 +2578,29 @@ export function actOn(element, { action, value, event }) {
  * A status watch is an event subscription: status.watch sends the current value through changed(name, value, version) of the
  * request, and each later different value is sent with the next version until status.unwatch. A repeated status.watch sends the
  * current value again with its version, so a new subscriber of the same watch receives it (docs/spec/exposure.md#relay).
+ *
+ * dialogRefusal returns the refusal of a run of a command whose declaration carries inert while the window shows a dialog or a modal,
+ * or null; the registry refuses such a run with it after the checks of the request and before the handler (docs/spec/plugins.md#dialogs).
  */
-export function exposureEntries(declared, { place = () => null, inert = () => false } = {}) {
+/** The most characters of the text of an element item of a window snapshot, Unicode scalar values (docs/spec/exposure.md#window-snapshot). */
+export const ELEMENT_TEXT_LIMIT = 120;
+
+/**
+ * The text of an element item of a window snapshot: text with each run of white space joined into one space and cut to its first
+ * ELEMENT_TEXT_LIMIT characters; the string iterator steps over code points, so a cut never splits a character.
+ */
+export function itemText(text) {
+  let cut = "";
+  let taken = 0;
+  for (const character of text.replace(/\s+/g, " ")) {
+    if (taken === ELEMENT_TEXT_LIMIT) break;
+    cut += character;
+    taken += 1;
+  }
+  return cut;
+}
+
+export function exposureEntries(declared, { place = () => null, inert = () => false, dialogRefusal = () => null } = {}) {
   // The owner of the document may know a place of an element that the document does not lay out; it answers null for any other element.
   const rectOf = (element) => {
     const placed = place(element);
@@ -2497,18 +2624,6 @@ export function exposureEntries(declared, { place = () => null, inert = () => fa
     return found.declaration;
   };
 
-  /** The first count Unicode scalar values of text: the string iterator steps over code points, so a surrogate pair stays whole. */
-  const firstScalars = (text, count) => {
-    let cut = "";
-    let taken = 0;
-    for (const character of text) {
-      if (taken === count) break;
-      cut += character;
-      taken += 1;
-    }
-    return cut;
-  };
-
   /**
    * One element of an element entry in a window snapshot: its role and rectangle as element.rect gives them, its text with runs of white
    * space joined into one space and cut to its first 120 Unicode scalar values, so a cut never splits a character, and the command and
@@ -2530,7 +2645,7 @@ export function exposureEntries(declared, { place = () => null, inert = () => fa
       }
     }
     return {
-      index, role, text: firstScalars(element.textContent.replace(/\s+/g, " "), 120), rect: { x, y, width, height },
+      index, role, text: itemText(element.textContent), rect: { x, y, width, height },
       disabled: element.matches(":disabled"),
       fontSize: parseFloat(style.fontSize), fontWeight: Number(style.fontWeight),
       radius: ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"].map((corner) => parseFloat(style[corner])),
@@ -2789,6 +2904,9 @@ export function exposureEntries(declared, { place = () => null, inert = () => fa
         // Core sets the caller of every run from the channel of the request, and a run without one is refused before its handler
         // (docs/spec/exposure.md#the-caller-of-a-command).
         if (!isCommandCaller(params.caller)) throw new ExposureError(EXPOSURE_ERRORS.invalidParams, `command.run for ${name} requires a caller`);
+        // A command whose effect lands on the workbench behind an open dialog is refused before its handler (docs/spec/plugins.md#dialogs).
+        const refusal = found.declaration.inert === true ? dialogRefusal() : null;
+        if (refusal !== null) throw new ExposureError(EXPOSURE_ERRORS.failed, refusal);
         const result = await run(input, { cids, ...(params.surface === undefined ? {} : { surface: params.surface }), caller: params.caller });
         // A command that declares no result (result type null) answers null when it returns nothing. Any other command
         // returns a JSON value, so undefined is refused.

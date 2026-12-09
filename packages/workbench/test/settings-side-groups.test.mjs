@@ -93,3 +93,15 @@ test("the workspace sidebar group draws its side list in its card, four rows wit
   }
   assert.equal(workspace.querySelector(":scope > .set-box + .set-keys")?.children.length, 4, "the four shortcuts stand under the box");
 });
+
+test("a set option of a side select shows the set title as its text and its layout and section count as its hint", async () => {
+  await openSettingsTab(ctx);
+  await ctx.run("core.settings-tab.nav", { page: "workspace" });
+  const box = groupNamed("사이드바").querySelector('.set-side-row [data-expose="core.settings-tab.link"]');
+  box.click();
+  const option = [...box.parentElement.querySelectorAll(".set-opt")].find((item) => item.querySelector(".set-opt__hint"));
+  assert.ok(option, "a set option carries a hint");
+  assert.equal(option.querySelector(".set-opt__hint").textContent, "목록 · 0");
+  assert.equal(option.textContent, "탐색기목록 · 0", "the text is the title alone, the hint stands apart");
+  box.click();
+});

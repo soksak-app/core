@@ -238,9 +238,13 @@ type Down = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;
 /// Release is the handler that the release of the left button runs.
 type Release = Rc<dyn Fn(&mut Window, &mut App)>;
 
+/// Up is the handler of the release of any button in a window: it gets the place of the release in the window and whether the
+/// button is the primary one.
+type Up = Rc<dyn Fn(Point<Pixels>, bool, &mut Window, &mut App)>;
+
 /// WindowRoot is the root of a window: the column of the size size that holds the bar, the cards and the status bar, in the bg and
-/// fg colors of the theme, which clips what leaves it, runs the handler of on_down when the pointer goes down in it and the handler
-/// of on_left_release when the left button rises in it.
+/// fg colors of the theme, which clips what leaves it, runs the handler of on_down when the pointer goes down in it, the handler of
+/// on_up when a button rises in it and the handler of on_left_release when the left button rises in it.
 #[derive(IntoElement)]
 pub struct WindowRoot {
     size: (Pixels, Pixels),
@@ -249,6 +253,7 @@ pub struct WindowRoot {
     children: Vec<AnyElement>,
     down: Option<Down>,
     release: Option<Release>,
+    up: Option<Up>,
     keys: Option<(FocusHandle, Key)>,
 }
 
@@ -267,6 +272,7 @@ impl WindowRoot {
             children: Vec::new(),
             down: None,
             release: None,
+            up: None,
             keys: None,
         }
     }
@@ -288,6 +294,16 @@ impl WindowRoot {
         down: impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static,
     ) -> Self {
         self.down = Some(Rc::new(down));
+        self
+    }
+
+    /// on_up runs up with the place in the window where a button rises and whether it is the primary button, before the elements
+    /// under the pointer handle the release.
+    pub fn on_up(
+        mut self,
+        up: impl Fn(Point<Pixels>, bool, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.up = Some(Rc::new(up));
         self
     }
 
@@ -352,6 +368,16 @@ impl RenderOnce for WindowRoot {
                     if event.button == MouseButton::Left {
                         release(window, cx)
                     }
+                })
+            })
+            .when_some(self.up, |root, up| {
+                root.capture_any_mouse_up(move |event, window, cx| {
+                    up(
+                        event.position,
+                        event.button == MouseButton::Left,
+                        window,
+                        cx,
+                    )
                 })
             })
             .when_some(self.keys, |root, (focus, key)| {
@@ -1066,8 +1092,8 @@ impl RenderOnce for ChromeSettingsChipClose {
             .flex_none()
             .items_center()
             .justify_center()
-            .w(self.look.step("size-control") + self.look.step("u-2") * 2.)
-            .h(self.look.step("size-control") + self.look.step("u-2") * 2.)
+            .w((self.look.step("size-control") + self.look.step("u-2") * 2.).round())
+            .h((self.look.step("size-control") + self.look.step("u-2") * 2.).round())
             .rounded(self.look.length("set-r-in"))
             .tipped(self.label.clone(), self.look.look())
             .when(hover, |button| button.bg(background))
@@ -1186,6 +1212,50 @@ impl RenderOnce for ChromeBarAdd {
 
 // generated:end chromeBarAdd
 
+// generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// PickerHead is the question line at the top of a picker layer, in the caption size spaced by the tracking of a section, showing text in
+/// the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct PickerHead {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl PickerHead {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look,
+        }
+    }
+}
+
+impl PickerHead {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .text_size(self.look.text("text-caption-at-base"))
+            .letter_spacing(
+                self.look.text("text-caption-at-base")
+                    * declarations().unit("section-tracking", "em"),
+            )
+            .text_color(self.look.palette.muted)
+            .pt(self.look.step("u-2"))
+            .pr(self.look.step("u-4"))
+            .pb(self.look.step("u-3"))
+            .pl(self.look.step("u-4"))
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for PickerHead {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end pickerHead
 // generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// PickerGroup is the heading of a group of the picker, the map of its plane and its name at the depth of the group: a row of no element
@@ -1260,6 +1330,7 @@ pub struct PickerItem {
 }
 
 impl PickerItem {
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,

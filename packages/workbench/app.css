@@ -19,10 +19,7 @@
   --text-control:calc(var(--size) * var(--text-control-at-base) / var(--text-base));
   --text-small:calc(var(--size) * var(--text-small-at-base) / var(--text-base));
   --text-caption:calc(var(--size) * var(--text-caption-at-base) / var(--text-base));
-  --order-badge-font-size:calc(var(--size) * var(--order-badge-at-base) / var(--text-base));
   --sidebar-head-font-size:calc(var(--size) * var(--sidebar-head-at-base) / var(--text-base));
-  --sidebar-head-desc-font-size:calc(var(--size) * var(--sidebar-head-desc-at-base) / var(--text-base));
-  --sidebar-section-font-size:calc(var(--size) * var(--sidebar-section-at-base) / var(--text-base));
   --bar-tab-font-size:calc(var(--size) * var(--bar-tab-at-base) / var(--text-base));
   --card-tab-font-size:calc(var(--size) * var(--card-tab-at-base) / var(--text-base));
   --letter-spacing:0;
@@ -134,7 +131,7 @@ button.settings-chip__open[data-active]{color:var(--fg)}
 button.settings-chip__open:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end chromeSettingsChipOpen */
 /* generated:begin chromeSettingsChipClose by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
-button.settings-chip__close{display:inline-flex;align-items:center;justify-content:center;flex:none;width:calc(var(--size-control) + var(--u-2) + var(--u-2));height:calc(var(--size-control) + var(--u-2) + var(--u-2));padding:0;border:0;border-radius:var(--set-r-in);background:none;color:var(--fg3);cursor:pointer}
+button.settings-chip__close{display:inline-flex;align-items:center;justify-content:center;flex:none;width:round(nearest, calc(var(--size-control) + var(--u-2) + var(--u-2)), 1px);height:round(nearest, calc(var(--size-control) + var(--u-2) + var(--u-2)), 1px);padding:0;border:0;border-radius:var(--set-r-in);background:none;color:var(--fg3);cursor:pointer}
 button.settings-chip__close > svg{width:var(--set-menu-icon);height:var(--set-menu-icon)}
 button.settings-chip__close:hover{color:var(--fg);background:var(--line2)}
 button.settings-chip__close:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
@@ -307,7 +304,10 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* A group card that holds the focused card mixes the focus color into the color of its frame by the share --group-focus, which the
    plane sets to group-focus-fade to the power of the levels up to it (docs/spec/groups.md#focus). Only the color of the frame line
    changes, so the mark adds no line, also at the seam. */
-:root[data-focus-ind=border] .group[data-focus]::after{border-color:color-mix(in srgb,var(--focus) var(--group-focus),var(--edge))}
+:root[data-focus-ind=border] .group[data-focus]:not([data-owned=true])::after{border-color:color-mix(in srgb,var(--focus) var(--group-focus),var(--edge))}
+/* The frame of an owned group is rail at every level, frame of groupLook, and the mark of the focus does not color it
+   (docs/spec/groups.md#drawing). */
+.group[data-owned=true]::after{border-color:var(--rail)}
 /* The rename field of a group takes the place of the name: its text starts where the text of the name started in the size of the name,
    and it grows over the place of the name (docs/spec/groups.md#headers). */
 .group__rename{flex:1 1 0px;min-width:0;font-size:var(--text-small);margin-left:calc(var(--tab-pad-x) - var(--bw) - var(--bar-tab-root-pad))}
@@ -365,7 +365,10 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    column and draws its own line over them, so the edge of the plane is one line on each side. */
 :root[data-seam=line] .group{border-radius:0}
 :root[data-seam=line] .group::after{border-width:0}
-:root[data-seam=line][data-focus-ind=border] .group[data-focus]{
+/* An owned group colors the line around it in rail at the seam, as a mark does, and the mark of the focus does not color it
+   (docs/spec/groups.md#drawing). */
+:root[data-seam=line] .group[data-owned=true]{outline:var(--bw) solid var(--rail)}
+:root[data-seam=line][data-focus-ind=border] .group[data-focus]:not([data-owned=true]){
   outline-width:var(--bw);outline-style:solid;outline-color:color-mix(in srgb,var(--focus) var(--group-focus),var(--edge))}
 :root[data-seam=line] .stage{margin-top:calc(0px - var(--bw))}
 :root[data-seam=line] .project-column + .work > .stage{margin-left:calc(0px - var(--bw))}
@@ -541,7 +544,9 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .status{display:flex;align-items:center;padding:0 var(--u-4);font-size:var(--text-caption);
   border-top:var(--bw) solid var(--edge);color:var(--muted);
   overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.status__text{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* generated:begin cardStatusText by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.status__text{font-size:var(--text-caption);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* generated:end cardStatusText */
 /* The state of the surface and the error of the tab shrink with the row and cut their text with an ellipsis, so an error stays on the
    one line of the row; the whole text is the tooltip of the element. An ellipsis needs a block container, so the spinner is an inline block. */
 .surface-status{display:block;flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -601,11 +606,13 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
   background:var(--card);border-radius:var(--r-sm);
   border:var(--bw) solid var(--edge);box-shadow:0 calc(var(--u-6) * var(--frame-text)) calc(var(--u-16) * var(--frame-text)) rgb(0 0 0 / var(--picker-shadow-alpha))}
 .picker[hidden]{display:none}
-.picker__head{padding:calc(var(--u-2) * var(--frame-text)) calc(var(--u-4) * var(--frame-text)) calc(var(--u-3) * var(--frame-text));font-size:calc(var(--text-caption) * var(--frame-text));color:var(--muted);letter-spacing:var(--section-tracking)}
 /* The group list (space app) has many items, so its height limit is raised. A group title is a plane map and a name, indented by the tree depth. */
 .picker--grouped{max-width:calc(var(--w-picker-grouped) * var(--frame-text));max-height:min(calc(var(--picker-grouped-max-h) * var(--frame-text)),calc(var(--viewport-h) - calc(var(--u-12) * var(--frame-text))))}
 .picker--grouped .picker__group svg{width:calc(var(--u-12) * var(--frame-text))}
 /* A title and an item at the same depth have the same x for the icon cell and the same x for the name. The cell width, inner padding, gap and indentation are each one step of the scale at the frame factor (docs/spec/text-size.md#rendering). */
+/* generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.picker__head{font-size:calc(var(--text-caption) * var(--frame-text));letter-spacing:var(--section-tracking);padding:calc(var(--u-2) * var(--frame-text)) calc(var(--u-4) * var(--frame-text)) calc(var(--u-3) * var(--frame-text));color:var(--muted)}
+/* generated:end pickerHead */
 /* generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .picker__group{display:flex;align-items:center;gap:calc(var(--u-4) * var(--frame-text));padding:calc(var(--u-3) * var(--frame-text)) calc(var(--u-4) * var(--frame-text)) calc(var(--u-2) * var(--frame-text)) calc(var(--u-4) * var(--frame-text));padding-inline-start:calc((var(--u-4) + var(--depth) * var(--u-6)) * var(--frame-text));width:var(--fill);font-size:calc(var(--size-small) * var(--frame-text));color:var(--muted)}
 /* generated:end pickerGroup */
@@ -636,10 +643,7 @@ button.picker__item[data-active]{background:var(--acc-soft)}
   width:var(--set-card-w);max-height:var(--set-card-max-h);display:flex;flex-direction:column;
   border:var(--bw) solid var(--edge);border-radius:var(--r-sm);background:var(--card);
   box-shadow:0 var(--set-card-shadow-y) var(--set-card-shadow-blur) rgb(0 0 0 / var(--set-card-shadow-alpha))}
-/* generated:begin debugHead by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
-.set-card__head{display:flex;align-items:center;gap:var(--set-card-head-gap);flex:0 0 auto;height:var(--set-card-head-h);padding:0 var(--set-card-head-pad-end) 0 var(--set-card-head-pad-start);width:var(--fill);border-bottom:var(--bw) solid var(--edge);cursor:grab}
-.set-card__head:active{cursor:grabbing}
-/* generated:end debugHead */
+.set-card__head .act{margin-left:auto}
 .set-card__body{display:flex;min-height:0}
 
 .set-scope-tabs{display:flex;gap:var(--u-8);margin-bottom:var(--u-8);border-bottom:var(--bw) solid var(--edge)}
@@ -658,20 +662,12 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .dbg-card{width:var(--dbg-card-w)}
 /* The caption of the debug view, its own class: settings.css defines .set-caption for the settings tab after this file. */
 /* The actions of the debug view, their own class: settings.css sets the gap of .set-actions for the agent page. */
-/* generated:begin debugActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
-.dbg-card__actions{display:flex;flex-wrap:wrap;gap:var(--set-actions-gap);padding:0 0 var(--set-actions-margin) 0}
-/* generated:end debugActions */
 /* generated:begin debugCaption by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-card__caption{font-size:var(--size-small);line-height:var(--line-small);padding:0 0 var(--u-6) 0;color:var(--muted)}
 /* generated:end debugCaption */
 /* The pane has no padding above, so the sticky bar of a shown file stays at its top edge. */
 .dbg-card__pane{flex:1 1 auto;min-height:0;padding:0 var(--dbg-pane-pad-x) var(--dbg-pane-pad-bottom);overflow:auto}
 .dbg-card__pane > :first-child{margin-top:var(--dbg-pane-pad-top)}
-.dbg-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:var(--dbg-row-gap);min-height:var(--dbg-row-h)}
-/* generated:begin debugFileActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
-.dbg-row__acts{display:grid;grid-template-columns:var(--w-action) var(--w-action) var(--w-action);gap:var(--u-4);flex:0 0 auto}
-/* generated:end debugFileActions */
-.dbg-row__acts .ui-button{width:var(--fill)}
 /* The bar of a shown file stays at the top of the scrolling pane, so the list button is in view at the end of a long text. */
 /* generated:begin debugBar by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-card__bar{display:flex;align-items:center;gap:var(--dbg-bar-gap);position:sticky;top:0;z-index:1;min-height:var(--dbg-row-h);padding:var(--u-2) 0 var(--u-8) 0;width:var(--fill);background:var(--card)}
@@ -690,9 +686,6 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .dbg-card__filters{display:flex;flex-wrap:wrap;align-items:center;gap:var(--u-4);padding:0 0 var(--u-6) 0;width:var(--fill)}
 .dbg-card__filters > *{flex:1 1 var(--w-sort);min-width:0}
 /* generated:end debugFilterRow */
-/* generated:begin debugRows by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
-.dbg-card__rows{display:flex;flex-direction:column;width:var(--fill);font-family:var(--font-mono);font-size:var(--text-small);line-height:var(--line-height);color:var(--fg)}
-/* generated:end debugRows */
 .dbg-card__line{white-space:pre-wrap;overflow-wrap:anywhere}
 .dbg-card__line[data-context]{color:var(--muted)}
 /* generated:begin debugTimelineRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
@@ -701,9 +694,6 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .dbg-card__pick .ui-button{flex:none}
 .dbg-card__pick .dbg-card__line{flex:1 1 auto;min-width:0}
 .dbg-card__pick[data-selected="true"] .dbg-card__line{font-weight:600}
-/* generated:begin debugSaveRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
-.dbg-card__save{display:flex;align-items:center;gap:var(--u-4);width:var(--fill)}
-/* generated:end debugSaveRow */
 /* generated:begin debugNote by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-note{font-size:var(--size-small);flex:none;white-space:nowrap;color:var(--muted)}
 /* generated:end debugNote */
@@ -713,6 +703,27 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 /* generated:begin debugTitle by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-title{font-size:var(--text-control);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
 /* generated:end debugTitle */
+/* generated:begin debugActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__actions{display:flex;flex-wrap:wrap;gap:var(--set-actions-gap);margin:0 0 var(--set-actions-margin) 0}
+/* generated:end debugActions */
+/* generated:begin debugSaveRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__save{display:flex;align-items:center;gap:var(--u-4);width:var(--fill)}
+/* generated:end debugSaveRow */
+/* generated:begin debugRows by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-card__rows{display:flex;flex-direction:column;width:var(--fill);font-family:var(--font-mono);font-size:var(--text-small);line-height:var(--line-height);color:var(--fg)}
+/* generated:end debugRows */
+/* generated:begin debugFileActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-row__acts{display:grid;grid-template-columns:var(--dbg-act-w) var(--dbg-act-w) var(--dbg-act-w);gap:var(--u-4);flex:0 0 auto}
+/* generated:end debugFileActions */
+/* generated:begin debugFileSpace by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-row__space{flex:1 1 auto}
+/* generated:end debugFileSpace */
+/* generated:begin debugFileRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.dbg-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:var(--dbg-row-gap);min-height:var(--dbg-row-h);width:var(--fill)}
+/* generated:end debugFileRow */
+/* generated:begin debugHead by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+.set-card__head{display:flex;align-items:center;gap:var(--set-card-head-gap);flex:0 0 auto;height:var(--set-card-head-h);padding:0 var(--set-card-head-pad-end) 0 var(--set-card-head-pad-start);width:var(--fill);border-bottom:var(--bw) solid var(--edge)}
+/* generated:end debugHead */
 
 .text-field{width:var(--fill);min-width:0;height:var(--field-h);padding:var(--field-pad-y) var(--u-4);
   border:var(--bw) solid var(--edge);border-radius:var(--r-2);
@@ -724,58 +735,99 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 /* On/off value. */
 
 
-.ui-button{justify-self:start;padding:var(--field-pad-y) var(--u-6);border:var(--bw) solid var(--edge);border-radius:var(--r-2);
-  background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control);cursor:pointer}
-.ui-button:hover{border-color:var(--rail)}
-.ui-button:focus-visible{outline:var(--bw) solid var(--focus)}
+/* generated:begin cardButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+button.ui-button{display:flex;align-items:center;padding:var(--field-pad-y) var(--u-6);border:var(--bw) solid var(--edge);background:var(--bg);border-radius:var(--r-2);box-sizing:border-box;justify-content:center;color:var(--fg);cursor:pointer}
+.ui-button__label{font-size:var(--text-control);line-height:var(--line-height);flex:none;white-space:nowrap}
+button.ui-button.ui-button--fill{width:var(--fill)}
+button.ui-button:hover:not(:disabled){border-color:var(--rail)}
+button.ui-button:disabled{opacity:var(--alpha-4);cursor:not-allowed}
+button.ui-button:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end cardButton */
 
 /* The error color is used only on a data-error element that the error display path (shown-errors.js) attaches (AGENTS.md), and by the notice
    elements of the notification path: the bell, the toasts, the status line and the center (docs/spec/notifications.md#decisions). */
 [data-error] { color: var(--no); }
-/* Toasts lie at the bottom of the window above the status bar, whose height is fixed, above the content, and keep the form of the setting
-   toastStyle. The markup lists the newest first, and the stack grows upward, so the newest is the lowest (docs/spec/notifications.md#toasts). */
-#toasts { position: fixed; bottom: calc(var(--statusbar-h) + var(--toast-bottom)); right: var(--toast-right); z-index: 190; display: flex; flex-direction: column-reverse; align-items: flex-end;
-  gap: var(--toast-gap); width: var(--toast-width); max-width: calc(var(--fill) - var(--toast-right) - var(--toast-right)); pointer-events: none; }
-/* The line lies at the center right above the status bar, and the open list of its other toasts wraps above it. */
-#toasts[data-style="line"] { bottom: calc(var(--statusbar-h) + var(--toast-line-bottom)); left: var(--center); right: auto; transform: translateX(calc(0% - var(--center))); flex-direction: row; flex-wrap: wrap-reverse; align-items: center; width: max-content; }
-/* The front toast of the deck is the newest and the lowest, and each toast behind it rises by toast-deck-lift under it. */
-#toasts[data-style="deck"] .toast:first-child { z-index: 1; }
-#toasts[data-style="deck"] .toast:not(:first-child) { margin-bottom: var(--toast-deck-lift); transform: scale(var(--toast-deck-scale)); }
-#toasts[data-style="deck"]:hover .toast:not(:first-child) { transform: none; margin-bottom: var(--toast-gap); }
-#toasts[data-style="card"] .toast__more, #toasts[data-style="deck"] .toast__more { display: none; }
-[data-native-modal="dialog"] > #toasts { position: absolute; }
-.toast { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--toast-gap); align-items: start; box-sizing: border-box;
-  align-self: stretch; padding: var(--toast-pad-top) var(--toast-pad-right) var(--toast-pad-bottom) var(--toast-pad-x); overflow: hidden; pointer-events: auto;
-  background: var(--card); color: var(--fg); border: var(--bw) solid var(--edge); border-radius: var(--r-sm); box-shadow: var(--toast-shadow); }
-/* The list of the other toasts of the line form: a column above the line (docs/spec/notifications.md#toasts). */
-#toasts .toast__list { flex-basis: var(--fill); display: flex; flex-direction: column; align-items: flex-end; gap: var(--toast-gap); }
-#toasts .toast__list[hidden] { display: none; }
-#toasts[data-style="line"] .toast { width: max-content; max-width: var(--toast-width); height: var(--toast-line-h); padding-block: 0; align-items: center; border-radius: var(--toast-line-h); }
-.toast[hidden] { display: none; }
-.toast__mark { display: inline-grid; place-items: center; width: var(--notice-glyph); height: var(--notice-glyph); color: var(--focus); }
-.toast__mark svg, .notice-center__mark svg, .notice-line__dot svg, .toast__close svg, .notice-center__close svg { display: block; width: inherit; height: inherit; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke-icon); stroke-linecap: round; stroke-linejoin: round; }
-.toast[data-kind="success"] .toast__mark { color: var(--ok); }
-.toast[data-kind="warning"] .toast__mark { color: var(--warn); }
-.toast[data-kind="error"] .toast__mark { color: var(--no); }
-.toast[data-kind="progress"] .toast__mark svg, .notice-center__entry[data-kind="progress"] .notice-center__mark svg { animation: surface-status-spin var(--spinner-turn) linear infinite; }
+/* The stack of the toasts above the status bar in the form of the setting toastStyle: toastStack of docs/spec/components/toast.json
+   (docs/spec/notifications.md#toasts). */
+/* generated:begin toastStack by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+.toasts{position:fixed;bottom:calc(var(--statusbar-h) + var(--toast-bottom) - var(--toast-shadow-blur));right:calc(var(--toast-right) - var(--toast-shadow-blur));z-index:190;box-sizing:border-box;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:var(--toast-gap);width:calc(var(--toast-width) + 2 * var(--toast-shadow-blur));max-width:calc(var(--fill) - 2 * var(--toast-right) + 2 * var(--toast-shadow-blur));max-height:calc(100vh * var(--toast-stack-share) + 2 * var(--toast-shadow-blur));padding:var(--toast-shadow-blur);overflow-y:auto;pointer-events:none}
+.toasts[data-form="line"]{bottom:calc(var(--statusbar-h) + var(--toast-line-bottom) - var(--toast-shadow-blur));right:auto;left:var(--center);transform:translateX(calc(0% - var(--center)));align-items:center}
+.toasts > *{flex:none;pointer-events:auto}
+.toasts > .toast{align-self:stretch}
+.toasts[data-form="deck"] > :first-child{z-index:1}
+.toasts[data-form="deck"] > :not(:first-child){margin-bottom:var(--toast-deck-lift);transform:scale(var(--toast-deck-scale))}
+.toasts[data-form="deck"]:is(:hover,:focus-within,[data-spread]) > :not(:first-child){margin-bottom:var(--toast-gap);transform:none}
+[data-native-modal="dialog"] > .toasts{position:absolute}
+/* generated:end toastStack */
+/* The box, the line, the body and the action row of a toast: docs/spec/components/toast.json. */
+/* generated:begin toastBox by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+.toast{display:flex;align-items:flex-start;gap:var(--toast-gap);position:relative;overflow:hidden;padding:var(--toast-pad-top) var(--toast-pad-right) var(--toast-pad-bottom) var(--toast-pad-x);border:var(--bw) solid var(--edge);border-radius:var(--r-1);background:var(--card);box-shadow:0 var(--toast-shadow-y) var(--toast-shadow-blur) rgb(0 0 0 / var(--toast-shadow-opacity));color:var(--fg)}
+/* generated:end toastBox */
+/* generated:begin toastLine by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+.toast-line{display:flex;align-items:center;gap:var(--toast-gap);position:relative;overflow:hidden;height:var(--toast-line-h);padding:0 var(--toast-pad-right) 0 var(--toast-pad-x);border:var(--bw) solid var(--fg);border-radius:var(--toast-line-h);background:var(--fg);box-shadow:0 var(--toast-shadow-y) var(--toast-shadow-blur) rgb(0 0 0 / var(--toast-shadow-opacity));color:var(--bg)}
+/* generated:end toastLine */
+/* generated:begin toastBody by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+.toast__body{display:flex;flex-direction:column;flex:1 1 0;min-width:0}
+/* generated:end toastBody */
+/* generated:begin toastActionRow by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+.toast__actions{display:flex;gap:var(--toast-gap);padding:var(--toast-gap) 0 0 0}
+/* generated:end toastActionRow */
+.notice-center__mark svg, .notice-line__dot svg, .notice-center__close svg { display: block; width: inherit; height: inherit; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke-icon); stroke-linecap: round; stroke-linejoin: round; }
+.notice-center__entry[data-kind="progress"] .notice-center__mark svg { animation: surface-status-spin var(--spinner-turn) linear infinite; }
 /* The root attribute holds the effective reduced motion: the override of the application, else the platform value (host.js watchReduceMotion). */
-@media (prefers-reduced-motion: reduce) { :root:not([data-reduce-motion]) .toast[data-kind="progress"] .toast__mark svg, :root:not([data-reduce-motion]) .notice-center__entry[data-kind="progress"] .notice-center__mark svg { animation: none; } }
-:root[data-reduce-motion="true"] .toast[data-kind="progress"] .toast__mark svg, :root[data-reduce-motion="true"] .notice-center__entry[data-kind="progress"] .notice-center__mark svg { animation: none; }
-.toast__title { font-weight: 600; font-size: var(--text-small); }
-.toast__text { color: var(--muted); font-size: var(--text-small); overflow-wrap: anywhere; }
-.toast__actions { display: flex; gap: var(--toast-gap); margin-top: var(--toast-gap); }
-.toast__actions[hidden], .toast__text[hidden] { display: none; }
-.toast__action { border: 0; background: none; padding: 0; color: var(--focus); font: inherit; font-size: var(--text-small); font-weight: 600; cursor: pointer; }
-.toast__close { border: 0; background: none; color: var(--muted); padding: 0; width: var(--notice-glyph); height: var(--notice-glyph); cursor: pointer; }
-.toast__more { border: 0; background: var(--card); color: var(--muted); border-radius: var(--toast-line-h); padding: 0 var(--toast-more-pad-x); font-size: var(--text-caption); cursor: pointer; }
-.toast__more[hidden] { display: none; }
-.toast__bar { position: absolute; left: 0; bottom: 0; align-self: stretch; height: var(--toast-bar); background: currentColor; opacity: var(--toast-bar-opacity); transform-origin: left;
-  animation: toast-bar linear forwards; animation-duration: inherit; }
-.toast__bar[hidden] { display: none; }
-.toast:hover .toast__bar, .toast:focus-within .toast__bar { animation-play-state: paused; }
-@keyframes toast-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-@media (prefers-reduced-motion: reduce) { :root:not([data-reduce-motion]) .toast__bar { animation: none; } }
-:root[data-reduce-motion="true"] .toast__bar { animation: none; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-reduce-motion]) .notice-center__entry[data-kind="progress"] .notice-center__mark svg { animation: none; } }
+:root[data-reduce-motion="true"] .notice-center__entry[data-kind="progress"] .notice-center__mark svg { animation: none; }
+/* generated:begin toastHead by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+.toast__head{display:flex;align-items:flex-start;gap:var(--toast-gap)}
+/* generated:end toastHead */
+/* The mark, the title, the text, the action and the close control of a toast: docs/spec/components/toast.json. */
+/* generated:begin toastMark by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+.toast__mark{display:inline-grid;place-items:center;flex:none;width:var(--notice-glyph);height:var(--notice-glyph);color:var(--focus)}
+.toast__mark > svg{width:var(--notice-glyph);height:var(--notice-glyph)}
+.toast__mark[data-kind="success"]{color:var(--ok)}
+.toast__mark[data-kind="warning"]{color:var(--warn)}
+.toast__mark[data-kind="error"]{color:var(--no)}
+.toast__mark[data-turning] > svg{animation:surface-status-spin var(--spinner-turn) linear infinite}
+@media (prefers-reduced-motion: reduce){:root:not([data-reduce-motion]) .toast__mark[data-turning] > svg{animation:none}}
+:root[data-reduce-motion="true"] .toast__mark[data-turning] > svg{animation:none}
+/* generated:end toastMark */
+/* generated:begin toastTitle by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+.toast__title{font-size:var(--text-small);font-weight:var(--weight-strong);overflow-wrap:anywhere}
+/* generated:end toastTitle */
+/* generated:begin toastText by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+.toast__text{font-size:var(--text-small);overflow-wrap:anywhere;color:var(--fg2)}
+/* generated:end toastText */
+/* generated:begin toastAction by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+button.toast__action{font-size:var(--text-small);font-weight:var(--weight-strong);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--focus);cursor:pointer}
+button.toast__action:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end toastAction */
+/* generated:begin toastClose by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+button.toast__close{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--notice-icon-box);height:var(--notice-icon-box);padding:0;border:0;border-radius:var(--notice-radius-sm);background:none;color:var(--fg2);cursor:pointer}
+button.toast__close > svg{width:var(--notice-glyph);height:var(--notice-glyph)}
+button.toast__close:hover{color:var(--fg);background:var(--inset)}
+button.toast__close:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end toastClose */
+/* The close control of the line form of a toast in the inverted foregrounds: toastLineClose of docs/spec/components/toast.json (docs/spec/host-parity.md#components-from-one-spec). */
+/* generated:begin toastLineClose by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+button.toast-line__close{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--notice-icon-box);height:var(--notice-icon-box);padding:0;border:0;border-radius:var(--notice-radius-sm);background:none;color:var(--fg2-inv);cursor:pointer}
+button.toast-line__close > svg{width:var(--notice-glyph);height:var(--notice-glyph)}
+button.toast-line__close:hover{color:var(--bg);background:color-mix(in srgb, var(--bg) var(--inset-mix), transparent)}
+button.toast-line__close:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end toastLineClose */
+/* The count of the toasts that the stack does not show: toastMore of docs/spec/components/toast.json (docs/spec/notifications.md#toasts). */
+/* generated:begin toastMore by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+button.toast__more{font-size:var(--text-caption);flex:none;white-space:nowrap;padding:0 var(--toast-more-pad-x);border-radius:var(--toast-line-h);background:var(--card);border:0;color:var(--muted);cursor:pointer}
+button.toast__more[data-tone="error"]{background:var(--no);color:var(--bg)}
+button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end toastMore */
+/* The bar of the remaining time of a toast: toastBar of docs/spec/components/toast.json (docs/spec/notifications.md#toasts). */
+/* generated:begin toastBar by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block */
+.toast__bar{position:absolute;left:0;right:0;bottom:0;height:var(--toast-bar);background:currentColor;opacity:var(--toast-bar-opacity);transform-origin:left;animation:toastBar-countdown linear forwards}
+.toast__bar[data-held],:hover > .toast__bar,:focus-within > .toast__bar{animation-play-state:paused}
+@keyframes toastBar-countdown{from{transform:scaleX(var(--countdown-left))}to{transform:scaleX(0)}}
+@media (prefers-reduced-motion: reduce){:root:not([data-reduce-motion]) .toast__bar{display:none}}
+:root[data-reduce-motion="true"] .toast__bar{display:none}
+/* generated:end toastBar */
 /* The bell of the title bar: the unread count in the accent, or in the error color while an unread problem is shown. */
 /* The notice center: the popover under the bell, or the drawer at the right of the window below the title bar. */
 .notice-center { position: fixed; top: var(--chrome-row); right: var(--toast-right); z-index: 191; box-sizing: border-box; width: var(--notice-center-w);
@@ -891,25 +943,38 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .card:hover > .sidebar-head > .sidebar-head__fold,.card:focus-within > .sidebar-head > .sidebar-head__fold{display:grid}
 /* The head row of a window sidebar: the position of its side, the name and the layout badge of its set, and the × at the right. */
 .sidebar-head{display:flex;align-items:center;gap:var(--sidebar-head-gap);height:var(--head-h);padding:0 var(--card-head-pad);font-family:var(--sidebar-head-font-stack);font-size:var(--sidebar-head-font-size);font-weight:var(--sidebar-head-weight);color:var(--fg2);white-space:nowrap;overflow:hidden}
-.sidebar-head__order{display:inline-grid;place-items:center;box-sizing:border-box;min-width:var(--order-badge-min);height:var(--order-badge-min);padding:0 var(--order-badge-pad);border-radius:var(--order-badge-radius);background:var(--acc-soft);color:var(--fg);font-family:var(--order-badge-font-stack);font-size:var(--order-badge-font-size);font-weight:var(--order-badge-weight);flex:none}
+/* generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.sidebar-head__order{font-family:var(--font-mono);font-size:var(--size-caption);font-weight:var(--weight-strong);flex:none;white-space:nowrap;padding:0 var(--u-2);min-width:var(--order-badge-min);display:inline-block;height:var(--order-badge-min);line-height:var(--order-badge-min);text-align:center;border-radius:var(--r-3);background:var(--acc-soft);color:var(--fg)}
+/* generated:end sidebarHeadOrder */
 .sidebar-head__spacer{flex:1 1 auto}
-.sidebar-head__layout{font-size:var(--sidebar-head-desc-font-size);color:var(--fg3)}
+/* generated:begin sidebarHeadTitle by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.sidebar-head__name{font-family:var(--font-mono);font-size:var(--size-small);font-weight:var(--weight-strong);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg2)}
+/* generated:end sidebarHeadTitle */
+/* generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.sidebar-head__layout{font-family:var(--font-mono);font-size:var(--size-control);font-weight:var(--weight-strong);flex:none;white-space:nowrap;color:var(--fg3)}
+/* generated:end sidebarHeadLayout */
+/* generated:begin sidebarNoSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.sidebar-none{font-family:var(--font-mono);font-size:var(--size-small);padding:var(--u-3) var(--u-4);color:var(--fg3)}
+/* generated:end sidebarNoSet */
+/* generated:begin sidebarSectionHeader by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+:root{--sidebar-section-header-height:calc(var(--line-loose-caption) + var(--u-3) + var(--u-1))}
+.set__head{display:flex;align-items:center;gap:var(--u-3);flex:0 0 auto;height:var(--sidebar-section-header-height);box-sizing:border-box;padding:var(--u-3) var(--u-4) var(--u-1) var(--u-4);width:var(--fill)}
+/* generated:end sidebarSectionHeader */
+/* generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.set__name{font-family:var(--font-mono);font-size:var(--size-caption);font-weight:var(--weight-strong);line-height:var(--line-loose-caption);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg3)}
+/* generated:end sidebarSectionName */
 .sidebar-head > .sidebar-head__fold{margin-left:0}
 .sidebar-head__fold svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}
-.card-sidebar__status{display:flex;align-items:center;gap:var(--sidebar-status-gap);height:var(--foot-h);flex:0 0 var(--foot-h);box-sizing:border-box;
-  padding:0 var(--u-4);border-top:var(--bw) solid var(--edge);font-size:var(--text-caption);color:var(--muted);
-  white-space:nowrap;overflow:hidden}
+/* generated:begin sidebarStatus by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.card-sidebar__status{display:flex;align-items:center;gap:var(--u-3);flex:0 0 auto;height:var(--foot-h);padding:0 var(--u-4);width:var(--fill);border-top:var(--bw) solid var(--edge);color:var(--muted)}
+/* generated:end sidebarStatus */
 /* The head has the height of the card head, so the bottom line of the first sidebar head and the bottom line of the neighboring card head lie in one line. */
-.set__head,.set__tab{display:flex;align-items:center;gap:var(--section-head-gap);height:var(--head-h);flex:0 0 var(--head-h);box-sizing:border-box;padding:0 var(--section-head-pad);
+.set__tab{display:flex;align-items:center;gap:var(--section-head-gap);height:var(--head-h);flex:0 0 var(--head-h);box-sizing:border-box;padding:0 var(--section-head-pad);
   border:0;background:color-mix(in srgb,var(--fg) var(--section-head-mix),var(--card));color:var(--fg);
   font:var(--section-head-weight) var(--section-head-text)/var(--line-height) var(--ui-font);letter-spacing:0;text-align:left;cursor:pointer}
 /* The head line is an inner shadow, so the content box of the head is the same in every state and the name does not move. The bottom line is always present,
 */
-/* The caption of a section in a list set is the design text line .sb-sec: mono, 10.5 px at the base size, weight 600, fg3, margin 6px 0 2px
-   around one line at the body line height 1.5, with no band and no rule. */
-.set__head{width:var(--fill);height:auto;flex:0 0 auto;padding:var(--sidebar-section-mt) var(--section-head-pad) var(--sidebar-section-mb);background:none;box-shadow:none;cursor:default;font-family:var(--sidebar-section-font-stack);font-size:var(--sidebar-section-font-size);font-weight:var(--sidebar-section-weight);line-height:var(--sidebar-section-line);color:var(--fg3)}
 .set__tab:hover{background:color-mix(in srgb,var(--fg) var(--section-head-hover-mix),var(--card))}
-.set__name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* The tab strip of a tab layout is a row of chips that wraps; each chip keeps the design metrics of the sidebar tabs (docs/design/settings-projects-plugins.html,
    .sb-tabs and .sb-tab). */
 .set__tabs{display:flex;flex-wrap:wrap;gap:var(--u-2);margin-bottom:var(--sidebar-tabs-mb)}
@@ -926,7 +991,7 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .set__section:not([data-height=fill]) > .set__body{flex:0 1 var(--section-height);height:var(--section-height)}
 /* Fill sections share the height that the other sections leave, and keep their caption, when they declare one, and the minimum section height. */
 .set__section[data-height=fill]:not([hidden]){flex:1 1 0;min-height:var(--section-min-h);display:flex;flex-direction:column}
-.set__section[data-height=fill][data-caption]:not([hidden]){min-height:calc(var(--sidebar-section-mt) + var(--sidebar-section-font-size) * var(--sidebar-section-line) + var(--sidebar-section-mb) + var(--section-min-h))}
+.set__section[data-height=fill][data-caption]:not([hidden]){min-height:calc(var(--sidebar-section-header-height) + var(--section-min-h))}
 .set__section[data-height=fill] > .set__body{flex:1 1 auto}
 /* A horizontal list divides the section width within the same height and scrolls each body. */
 .set[data-orientation=horizontal][data-layout=list]{flex-direction:row;min-width:0}
@@ -935,6 +1000,30 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 
 /* A section whose plugin is not loaded keeps its tab in a tab layout, dimmed and struck through (docs/spec/plugins.md#missing-plugins). */
 .set__tab--missing { opacity: var(--sidebar-tab-miss-opacity); text-decoration: line-through; }
-/* The line form shows its one toast in inverted colors, and its count of the other notices in the error tone (docs/spec/notifications.md#toasts). */
-#toasts[data-style="line"] .toast { background: var(--fg); color: var(--bg); border-color: var(--fg); }
-#toasts .toast__more[data-tone="error"] { background: var(--no); color: var(--bg); }
+
+/* generated:begin genericText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-text{font-family:var(--ui-font);font-size:var(--size-small);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+.spec-text[data-textSize="caption"]{font-size:var(--size-caption)}
+.spec-text[data-textWeight="strong"]{font-weight:var(--weight-strong)}
+.spec-text--mono{font-family:var(--ui-mono-font)}
+.spec-text[data-tone="muted"]{color:var(--fg3)}
+.spec-text[data-tone="warn"]{color:var(--warn)}
+.spec-text[data-tone="accent"]{color:var(--rail)}
+/* generated:end genericText */
+
+/* generated:begin genericRow by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-row{display:flex;align-items:center;gap:var(--u-3)}
+/* generated:end genericRow */
+
+/* generated:begin genericColumn by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+.spec-column{display:flex;flex-direction:column;gap:var(--u-3)}
+/* generated:end genericColumn */
+
+/* generated:begin genericButton by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
+button.spec-button{display:flex;align-items:center;padding:var(--field-pad-y) var(--u-6);border:var(--bw) solid var(--edge);background:var(--bg);border-radius:var(--r-2);color:var(--fg);cursor:pointer}
+.spec-button__label{font-size:var(--text-control);line-height:var(--line-height);flex:none;white-space:nowrap}
+button.spec-button[data-tone="accent"]{color:var(--acc-fg);background:var(--rail);border-color:var(--rail)}
+button.spec-button:hover:not(:disabled){border-color:var(--rail)}
+button.spec-button:disabled{opacity:var(--alpha-4);cursor:not-allowed}
+button.spec-button:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end genericButton */

@@ -12,15 +12,17 @@ use gpui_kit::{
     KeyBinding, KeyBindingContextPredicate, ParentElement, RenderOnce, SharedString,
     StatefulInteractiveElement, Styled, Window,
     base::{
-        Button, TestTextExt,
+        Button,
         input::{Input, InputState},
     },
-    div, px, rgb,
+    div,
+    prelude::FluentBuilder,
+    px, rgb,
 };
 
 use crate::{
     binder::{Binder, Press, Text},
-    components::{FontStack, Icon, Look, StackFont},
+    components::{FontStack, FrameLook, Icon, Look, StackFont, Tipped},
     components_binder::Bound,
     components_controls::{editor_style, field_events, field_frame, set_text},
     components_sidebar::faded,
@@ -58,16 +60,12 @@ pub struct HomeLook {
     /// acts_gap and acts_h are the gap and the height of the action buttons.
     pub acts_gap: f32,
     pub acts_h: f32,
-    /// The list: its radius, the padding and weight of a group title and its text size.
-    pub list_r: f32,
-    pub group_pad_top: f32,
-    pub group_pad_x: f32,
-    pub group_pad_bottom: f32,
-    pub group_weight: f32,
+    /// The small text sizes of the rows and of the key hints.
     pub text_xs: f32,
     pub text_help: f32,
-    /// caption is the text size of the line of a row whose folder the host cannot read.
-    pub caption: f32,
+    /// frame is the look of the generated components of the home (HomeRowMissing): the palette and the text size of look at the
+    /// frame factor 1, so their text sizes are the sizes of this look.
+    pub frame: FrameLook,
     /// A row: its minimum height, its padding (`home-row-pad-y`, `u-4` at the end, `u-6` at the start), its gap, the size and
     /// gap of its name, the gap of its buttons, the size of a button and of its icon, the share of the error color of a confirm row
     /// and the text size of a control.
@@ -78,13 +76,10 @@ pub struct HomeLook {
     pub row_gap: f32,
     pub name_text: f32,
     pub name_gap: f32,
-    pub ra_gap: f32,
     pub act_w: f32,
     pub act_h: f32,
-    pub act_icon: f32,
     pub confirm_mix: f32,
     pub control_text: f32,
-    pub radius: f32,
     pub border_width: f32,
     /// The mark of a project (`mark`, `mark-r`, `mark-saturation`, `mark-lightness`, `mark-fg`) and its text size.
     pub mark: f32,
@@ -93,17 +88,6 @@ pub struct HomeLook {
     pub mark_lightness: f32,
     pub mark_fg: Hsla,
     pub mark_text: f32,
-    /// The lines that stand in for rows: their padding and gap (`home-empty-*`).
-    pub empty_pad_y: f32,
-    pub empty_pad_x: f32,
-    pub empty_gap: f32,
-    /// The key hint line: the gap of its pairs, its padding, and the radius, padding and gap of a key (`home-foot-*`, `home-kbd-*`).
-    pub foot_gap: f32,
-    pub foot_pad_y: f32,
-    pub foot_pad_x: f32,
-    pub kbd_r: f32,
-    pub kbd_pad_x: f32,
-    pub kbd_gap: f32,
     /// The font of a path and of a key.
     pub mono: FontStack,
     /// The colors of the theme: the background of the home, the card, the rule, the edge, the text, the second and third text, the
@@ -152,14 +136,13 @@ impl HomeLook {
             kbd_text: length("set-text-kbd"),
             acts_gap: length("home-acts-gap"),
             acts_h: length("home-acts-h"),
-            list_r: length("home-list-r"),
-            group_pad_top: length("home-group-pad-top"),
-            group_pad_x: length("home-group-pad-x"),
-            group_pad_bottom: length("home-group-pad-bottom"),
-            group_weight: declared.number("home-group-weight"),
             text_xs: length("set-text-xs"),
             text_help: length("set-text-help"),
-            caption: f32::from(look.text("text-caption-at-base")),
+            frame: FrameLook {
+                palette: look.palette,
+                size: look.size,
+                frame: 1.0,
+            },
             row_min_h: length("home-row-min-h"),
             row_pad_y: length("home-row-pad-y"),
             row_pad_end: length("u-4"),
@@ -167,13 +150,10 @@ impl HomeLook {
             row_gap: length("u-6"),
             name_text: length("home-name-text"),
             name_gap: length("home-name-gap"),
-            ra_gap: length("home-ra-gap"),
             act_w: length("act-w"),
             act_h: length("button-sm-h"),
-            act_icon: length("act-icon"),
             confirm_mix: declared.share("home-confirm-mix"),
             control_text: f32::from(look.text("text-control-at-base")),
-            radius: f32::from(look.radius_small()),
             border_width: f32::from(palette.bw),
             mark: length("mark"),
             mark_r: length("mark-r"),
@@ -181,15 +161,6 @@ impl HomeLook {
             mark_lightness: declared.share("mark-lightness"),
             mark_fg: gpui_kit::rgba(declared.rgba("mark-fg")).into(),
             mark_text: length("set-text-sm"),
-            empty_pad_y: length("home-empty-pad-y"),
-            empty_pad_x: length("home-empty-pad-x"),
-            empty_gap: length("home-empty-gap"),
-            foot_gap: length("home-foot-gap"),
-            foot_pad_y: length("home-foot-pad-y"),
-            foot_pad_x: length("home-foot-pad-x"),
-            kbd_r: length("home-kbd-r"),
-            kbd_pad_x: length("home-kbd-pad-x"),
-            kbd_gap: length("home-kbd-gap"),
             mono: FontStack::declared(declared.font_stack("mono-system")),
             bg1: palette.bg1.into(),
             card: palette.card.into(),
@@ -455,135 +426,368 @@ pub fn home_actions(
         .children(buttons)
 }
 
-/// home_list draws the project list, the design `.ln-list`: a card of the column width with the rule line and the list radius, which
-/// holds the group titles, the rows and the lines that stand in for them.
-pub fn home_list(
-    look: &HomeLook,
-    rows: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_col()
-        .w_full()
-        .overflow_hidden()
-        .rounded(px(look.list_r))
-        .border(px(look.border_width))
-        .border_color(look.rule)
-        .bg(look.card)
-        .children(rows)
+// generated:begin homeList by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeList is the project list of the home, a list box whose options are the project rows, with the group titles and the lines that stand
+/// in for the rows: a row in card, recorded as the element of its name with the role listbox and the label label. Its children are its
+/// items.
+#[derive(IntoElement)]
+pub struct HomeList {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
 }
 
-/// home_group draws the title of a group of rows.
-pub fn home_group(title: impl Into<SharedString>, look: &HomeLook) -> impl IntoElement {
-    div()
-        .pt(px(look.group_pad_top))
-        .pb(px(look.group_pad_bottom))
-        .px(px(look.group_pad_x))
-        .text_size(px(look.text_xs))
-        .line_height(px(look.text_xs * look.line_height))
-        .font_weight(FontWeight(look.group_weight))
-        .text_color(look.muted)
-        .child(title.into())
+impl HomeList {
+    /// new returns the project list of the home, a list box whose options are the project rows, with the group titles and the lines that stand in for the rows of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
 }
 
-/// home_no_results draws the line of a query that matches no project (element `core.home.no-results`).
-pub fn home_no_results(binder: &Rc<Binder>, query: &str, look: &HomeLook) -> impl IntoElement {
-    let text = format!("“{query}”와 맞는 프로젝트가 없다.");
-    Bound::new(
-        binder.clone(),
-        "core.home.no-results",
+impl ParentElement for HomeList {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeList {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let id = ElementId::Name(self.name.clone());
+        let row = crate::components::accessible(div().id(id), "listbox", self.label.clone())
+            .flex()
+            .flex_col()
+            .relative()
+            .overflow_hidden()
+            .bg(p.card)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.rule)
+            .rounded(d.length("home-list-r"))
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .role("listbox")
+            .text(self.label)
+    }
+}
+
+// generated:end homeList
+
+// generated:begin homeGroupTitle by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeGroupTitle is the title of a group of rows in the project list, Pinned or Recent, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct HomeGroupTitle {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl HomeGroupTitle {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl HomeGroupTitle {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
+            .text_size(declarations().length("set-text-xs"))
+            .line_height(self.look.line(declarations().length("set-text-xs")))
+            .font_weight(FontWeight(declarations().number("home-group-weight")))
+            .text_color(self.look.palette.muted)
+            .pt(declarations().length("home-group-pad-top"))
+            .pr(declarations().length("home-group-pad-x"))
+            .pb(declarations().length("home-group-pad-bottom"))
+            .pl(declarations().length("home-group-pad-x"))
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for HomeGroupTitle {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end homeGroupTitle
+
+// generated:begin homeNoResults by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeNoResults is the line that stands in for the rows of a query that matches no project, which wraps, showing text in the color fg2. A
+/// named item is the element of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct HomeNoResults {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl HomeNoResults {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl HomeNoResults {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .text_size(declarations().length("set-text"))
+            .line_height(self.look.line(declarations().length("set-text")))
+            .text_color(self.look.palette.fg2)
+            .pt(declarations().length("home-empty-pad-y"))
+            .pr(declarations().length("home-empty-pad-x"))
+            .pb(declarations().length("home-empty-pad-y"))
+            .pl(declarations().length("home-empty-pad-x"))
             .w_full()
-            .py(px(look.empty_pad_y))
-            .px(px(look.empty_pad_x))
-            .text_size(px(look.text))
-            .line_height(px(look.text * look.line_height))
-            .text_color(look.fg2)
-            .child(SharedString::from(text.clone())),
-    )
-    .text(text)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
 }
 
-/// empty_row is the frame of a line that stands in for the rows: its padding and gap, the small radius and the edge line.
-fn empty_row() -> gpui_kit::Div {
-    div().flex().flex_row().w_full().items_center()
+impl RenderOnce for HomeNoResults {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
 }
 
-/// home_path draws the row that opens a typed path as a project: the hint, the path in the mono font and the open button, the
-/// primary Button control that records the element `core.home.path`
-/// ([project home](../../../docs/spec/projects.md#project-home)).
-pub fn home_path(path: &str, look: &HomeLook, button: impl IntoElement) -> impl IntoElement {
-    empty_row()
-        .gap(px(look.empty_gap))
-        .py(px(look.empty_pad_y))
-        .px(px(look.empty_pad_x))
-        .rounded(px(look.radius))
-        .border(px(look.border_width))
-        .border_color(look.edge)
-        .child(home_hint("이 경로를 프로젝트로 연다:", look))
-        .child(home_mono(path, look))
-        .child(button)
+// generated:end homeNoResults
+
+// generated:begin homeEntry by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeEntry is the row that stands in for the rows of a typed path or git address that matches no project: a hint, the path or the address
+/// and the button that opens or clones it: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct HomeEntry {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
 }
 
-/// home_git_row draws a git address that matches no project in the mono font, with the clone button, the primary Button control that
-/// records the element `core.home.clone` ([project folder](../../../docs/spec/projects.md#project-folder)).
-pub fn home_git_row(address: &str, look: &HomeLook, button: impl IntoElement) -> impl IntoElement {
-    empty_row()
-        .gap(px(look.empty_gap))
-        .py(px(look.empty_pad_y))
-        .px(px(look.empty_pad_x))
-        .rounded(px(look.radius))
-        .border(px(look.border_width))
-        .border_color(look.edge)
-        .child(home_mono(address, look))
-        .child(button)
+impl HomeEntry {
+    /// new returns the row that stands in for the rows of a typed path or git address that matches no project: a hint, the path or the address and the button that opens or clones it.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
 }
 
-/// home_clone_progress draws the last output line of git while a clone of the home runs, in the mono font on one line that the room
-/// cuts, with the padding of a line that stands in for the rows (element `core.home.clone-progress`,
-/// [project folder](../../../docs/spec/projects.md#project-folder)).
-pub fn home_clone_progress(binder: &Rc<Binder>, line: &str, look: &HomeLook) -> impl IntoElement {
-    let line = SharedString::from(line.to_string());
-    Bound::new(
-        binder.clone(),
-        "core.home.clone-progress",
+impl ParentElement for HomeEntry {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeEntry {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
         div()
+            .flex()
+            .items_center()
+            .gap(d.length("home-empty-gap"))
+            .pt(declarations().length("home-empty-pad-y"))
+            .pr(declarations().length("home-empty-pad-x"))
+            .pb(declarations().length("home-empty-pad-y"))
+            .pl(declarations().length("home-empty-pad-x"))
             .w_full()
-            .py(px(look.empty_pad_y))
-            .px(px(look.empty_pad_x))
-            .truncate()
-            .stack_font(&look.mono)
-            .text_size(px(look.text))
-            .line_height(px(look.text * look.line_height))
-            .text_color(look.fg2)
-            .child(line.clone()),
-    )
-    .text(line.clone())
-    .test_text(line)
+            .children(self.children)
+    }
 }
 
-/// home_hint draws the hint text of a line that stands in for the rows, in the second text color (`.ln-empty`).
-fn home_hint(text: &'static str, look: &HomeLook) -> impl IntoElement {
-    div()
-        .flex_shrink_0()
-        .text_size(px(look.text))
-        .line_height(px(look.text * look.line_height))
-        .text_color(look.fg2)
-        .child(text)
+// generated:end homeEntry
+
+// generated:begin homeEntryHint by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeEntryHint is the hint of the row of a typed path, on one line, showing text in the color fg2. It is no element.
+#[derive(IntoElement)]
+pub struct HomeEntryHint {
+    text: SharedString,
+    look: FrameLook,
 }
 
-/// home_mono draws a path or an address in the mono font on one line that the room cuts.
-fn home_mono(text: &str, look: &HomeLook) -> impl IntoElement {
-    div()
-        .flex_grow_1()
-        .min_w_0()
-        .truncate()
-        .stack_font(&look.mono)
-        .text_size(px(look.text))
-        .line_height(px(look.text * look.line_height))
-        .text_color(look.fg2)
-        .child(SharedString::from(text.to_string()))
+impl HomeEntryHint {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
 }
+
+impl HomeEntryHint {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("set-text"))
+            .line_height(self.look.line(declarations().length("set-text")))
+            .text_color(self.look.palette.fg2)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for HomeEntryHint {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end homeEntryHint
+
+// generated:begin homeEntryValue by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeEntryValue is the typed path or git address of the row that stands in for the rows, in the mono font, which wraps anywhere so the
+/// whole value stays readable, showing text in the color fg2. It is no element.
+#[derive(IntoElement)]
+pub struct HomeEntryValue {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl HomeEntryValue {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl HomeEntryValue {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .min_w_0()
+            .text_size(declarations().length("set-text"))
+            .line_height(self.look.line(declarations().length("set-text")))
+            .text_color(self.look.palette.fg2)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for HomeEntryValue {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end homeEntryValue
+
+// generated:begin homeCloneProgress by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeCloneProgress is the last output line of git while a clone of the home runs, in the mono font on one line that its row cuts with an
+/// ellipsis, showing text in the color fg2. A named item is the element of its name, whose text the commands read; an item without a name
+/// is no element.
+#[derive(IntoElement)]
+pub struct HomeCloneProgress {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl HomeCloneProgress {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl HomeCloneProgress {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(declarations().length("set-text"))
+            .line_height(self.look.line(declarations().length("set-text")))
+            .text_color(self.look.palette.fg2)
+            .pt(declarations().length("home-empty-pad-y"))
+            .pr(declarations().length("home-empty-pad-x"))
+            .pb(declarations().length("home-empty-pad-y"))
+            .pl(declarations().length("home-empty-pad-x"))
+            .w_full()
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+impl RenderOnce for HomeCloneProgress {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end homeCloneProgress
 
 /// is_git_address tells whether a query is a git address: it starts with `https://`, `http://`, `ssh://` or `git@`, or it ends with
 /// `.git` ([project folder](../../../docs/spec/projects.md#project-folder)).
@@ -635,17 +839,17 @@ pub fn home_row(
     look: &HomeLook,
     press: &HomeRowPress,
     badge: Option<impl IntoElement>,
-    icons: (impl IntoElement, impl IntoElement),
 ) -> impl IntoElement {
     let HomeRowState {
         selected,
         separated,
     } = state;
-    let group = SharedString::from(format!("home-row-{}", project.id));
     let bg4 = look.bg4;
+    // Every row is the group home-row, whose hover shows its buttons (homeRowActions); the hover of a group is that of the row that
+    // holds the element.
     let mut line = div()
-        .id(ElementId::Name(group.clone()))
-        .group(group.clone())
+        .id(ElementId::Name(format!("home-row-{}", project.id).into()))
+        .group("home-row")
         .flex()
         .flex_row()
         .items_center()
@@ -692,40 +896,40 @@ pub fn home_row(
     .text(project.title.clone())
     .disabled(false)
     .on_press(press.open.clone());
-    let meta = div()
-        .flex()
-        .flex_col()
-        .items_end()
-        .flex_shrink_0()
-        .child(home_meta(format!("스페이스 {}", project.spaces), look))
-        .children((!project.day.is_empty()).then(|| home_meta(project.day.to_string(), look)));
-    let (pin_title, pin_name) = if project.pinned {
-        ("고정 풀기", "home-unpin")
+    let meta = HomeRowMeta::new(look.frame)
+        .child(HomeRowMetaLine::new(
+            format!("스페이스 {}", project.spaces),
+            look.frame,
+        ))
+        .children(
+            (!project.day.is_empty())
+                .then(|| HomeRowMetaLine::new(project.day.to_string(), look.frame)),
+        );
+    // The name and the tooltip of a row button are the project and the action (homeRowPin, homeRowRemove).
+    let (pin_action, pin_icon) = if project.pinned {
+        ("고정 풀기", "pinOn")
     } else {
-        ("위에 고정", "home-pin")
+        ("위에 고정", "pin")
     };
-    let pin = home_row_button(
+    let pin = HomeRowPin::new(
         binder,
         "core.home.pin",
-        format!("{pin_name}-{}", project.id),
-        pin_title,
-        look,
-        &press.pin,
-        icons.0,
-        selected || project.pinned,
-        &group,
-    );
-    let remove = home_row_button(
+        format!("{} {pin_action}", project.title),
+        pin_icon,
+        project.id.clone(),
+        project.pinned,
+        look.frame,
+    )
+    .on_press(press.pin.clone());
+    let remove = HomeRowRemove::new(
         binder,
         "core.home.remove-ask",
-        format!("home-remove-{}", project.id),
-        "목록에서 빼기",
-        look,
-        &press.remove,
-        icons.1,
-        selected,
-        &group,
-    );
+        format!("{} 목록에서 빼기", project.title),
+        "row-close",
+        project.id.clone(),
+        look.frame,
+    )
+    .on_press(press.remove.clone());
     line.child(mark(&project.id, &project.title, look))
         .child(
             div()
@@ -734,92 +938,477 @@ pub fn home_row(
                 .flex_grow_1()
                 .min_w_0()
                 .child(name)
-                .child(
-                    div()
-                        .min_w_0()
-                        .truncate()
-                        .stack_font(&look.mono)
-                        .text_size(px(look.text_xs))
-                        .line_height(px(look.text_xs * look.line_height))
-                        .text_color(look.fg3)
-                        .child(project.root.clone()),
-                )
+                .child(HomeRowPath::new(
+                    binder,
+                    "core.home.row-path",
+                    project.root.clone(),
+                    look.frame,
+                ))
                 .children(
                     project
                         .missing
-                        .then(|| home_missing("폴더를 열 수 없음", look)),
+                        .then(|| HomeRowMissing::new("폴더를 열 수 없음", look.frame)),
                 )
                 .children(
                     project
                         .broken
-                        .then(|| home_missing("레이아웃을 열 수 없음", look)),
+                        .then(|| HomeRowMissing::new("레이아웃을 열 수 없음", look.frame)),
                 ),
         )
         .child(meta)
         .child(
-            div()
-                .flex()
-                .flex_row()
-                .flex_shrink_0()
-                .gap(px(look.ra_gap))
+            HomeRowActions::new(selected, project.pinned, look.frame)
                 .child(pin)
                 .child(remove),
         )
 }
 
-/// home_missing draws the line text under the path of a row whose folder the host cannot read or whose stored layout fails
-/// (`.home-row__missing`).
-fn home_missing(text: &'static str, look: &HomeLook) -> impl IntoElement {
-    div()
-        .text_size(px(look.caption))
-        .line_height(px(look.caption * look.line_height))
-        .text_color(look.muted)
-        .child(text)
+// generated:begin homeRowMissing by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowMissing is the note under the path of a project row whose folder cannot be read or whose stored layout fails, which wraps,
+/// showing text in the color muted. A named item is the element of its name, whose text the commands read; an item without a name is no
+/// element.
+#[derive(IntoElement)]
+pub struct HomeRowMissing {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
 }
 
-/// home_meta draws a line of the meta of a row, right-aligned on one line (`.ln-meta`).
-fn home_meta(text: String, look: &HomeLook) -> impl IntoElement {
-    div()
-        .whitespace_nowrap()
-        .text_size(px(look.text_help))
-        .line_height(px(look.text_help * look.line_height))
-        .text_color(look.muted)
-        .child(SharedString::from(text))
-}
-
-/// home_row_button draws a pin or remove button of a row: a button of the action size with the small radius that centres its icon.
-/// It shows while shown holds or the pointer is on the row of group.
-#[allow(clippy::too_many_arguments)]
-fn home_row_button(
-    binder: &Rc<Binder>,
-    name: &'static str,
-    id: String,
-    title: &'static str,
-    look: &HomeLook,
-    press: &Press,
-    icon: impl IntoElement,
-    shown: bool,
-    group: &SharedString,
-) -> impl IntoElement {
-    let run = press.clone();
-    let mut button = Button::new(ElementId::Name(id.into()))
-        .accessibility_label(title)
-        .w(px(look.act_w))
-        .h(px(look.act_h))
-        .rounded(px(look.radius))
-        .on_click(move |_, window, cx| run(window, cx))
-        .child(div().size(px(look.act_icon)).flex_shrink_0().child(icon));
-    if !shown {
-        button = button
-            .opacity(0.)
-            .group_hover(group.clone(), |style| style.opacity(1.));
+impl HomeRowMissing {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look: look.unframed(),
+        }
     }
-    Bound::new(binder.clone(), name, button)
-        .role("button")
-        .text("")
-        .disabled(false)
-        .on_press(press.clone())
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
 }
+
+impl HomeRowMissing {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .text_size(self.look.step("size-caption"))
+            .line_height(self.look.step("line-caption"))
+            .text_color(self.look.palette.muted)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+impl RenderOnce for HomeRowMissing {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end homeRowMissing
+
+// generated:begin homeRowPath by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowPath is the path of a project row in the mono font on one line that its row cuts with an ellipsis, whose whole text is its
+/// tooltip, showing text in the color fg3. It is the element of its name.
+#[derive(IntoElement)]
+pub struct HomeRowPath {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl HomeRowPath {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl HomeRowPath {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .id(ElementId::Name(self.name.clone()))
+            .tipped(self.text.clone(), self.look.look())
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(declarations().length("set-text-xs"))
+            .line_height(self.look.line(declarations().length("set-text-xs")))
+            .text_color(self.look.palette.fg3)
+            .child(self.text.clone());
+        Bound::new(self.binder, self.name, text).text(self.text)
+    }
+}
+
+impl RenderOnce for HomeRowPath {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end homeRowPath
+
+// generated:begin homeRowMeta by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowMeta is the meta of a project row, a column of its lines that stand at its end and neither grow nor shrink: a row of no element
+/// name. Its children are its items.
+#[derive(IntoElement)]
+pub struct HomeRowMeta {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl HomeRowMeta {
+    /// new returns the meta of a project row, a column of its lines that stand at its end and neither grow nor shrink.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomeRowMeta {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeRowMeta {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .items_end()
+            .flex_none()
+            .children(self.children)
+    }
+}
+
+// generated:end homeRowMeta
+
+// generated:begin homeRowMetaLine by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowMetaLine is a line of the meta of a project row, the space count or the day of the last opening, on one line, showing text in the
+/// color fg3. It is no element.
+#[derive(IntoElement)]
+pub struct HomeRowMetaLine {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl HomeRowMetaLine {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl HomeRowMetaLine {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("set-text-help"))
+            .line_height(self.look.line(declarations().length("set-text-help")))
+            .text_color(self.look.palette.fg3)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for HomeRowMetaLine {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end homeRowMetaLine
+
+// generated:begin homeRowActions by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowActions is the pin and remove buttons of a project row, kept in their place and shown while the row is selected, pinned or under
+/// the pointer: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct HomeRowActions {
+    selected: bool,
+    pinned: bool,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl HomeRowActions {
+    /// new returns the pin and remove buttons of a project row, kept in their place and shown while the row is selected, pinned or under the pointer.
+    pub fn new(selected: bool, pinned: bool, look: FrameLook) -> Self {
+        Self {
+            selected,
+            pinned,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomeRowActions {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeRowActions {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .flex_none()
+            .gap(d.length("home-ra-gap"))
+            .when(!(self.selected || self.pinned), |row| {
+                row.opacity(0.)
+                    .group_hover("home-row", |style| style.opacity(1.))
+            })
+            .children(self.children)
+    }
+}
+
+// generated:end homeRowActions
+
+// generated:begin homeRowPin by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowPin is the pin button of a project row, pressed while the project is pinned: the declared icon icon at the named stroke home in
+/// the color fg2, which the hover draws in fg and the background in inset. It is the element of its name with the role button, and label is
+/// its name and its tooltip.
+#[derive(IntoElement)]
+pub struct HomeRowPin {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    item: SharedString,
+    pressed: bool,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl HomeRowPin {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        pressed: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            icon: icon.into(),
+            item: item.into(),
+            pressed,
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for HomeRowPin {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/{}/hover", self.name, self.item).into()),
+            window,
+            cx,
+        );
+        let color = if hover {
+            self.look.palette.fg
+        } else if self.pressed {
+            self.look.palette.warn
+        } else {
+            self.look.palette.fg2
+        };
+        let background = crate::components::mix(
+            self.look.palette.fg,
+            declarations().share("inset-mix"),
+            crate::components::transparent(),
+        );
+        let size = self.look.length("act-icon");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("home");
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .aria_toggled(crate::components::toggled(self.pressed))
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.length("act-w"))
+            .h(self.look.length("button-sm-h"))
+            .rounded(self.look.step("r-2"))
+            .tipped(self.label.clone(), self.look.look())
+            .when(hover, |button| button.bg(background))
+            .on_hover(on_hover)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .checked(self.pressed)
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end homeRowPin
+
+// generated:begin homeRowRemove by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowRemove is the remove button of a project row, which asks before the project leaves the list: the declared icon icon at the named
+/// stroke home in the color fg2, which the hover draws in fg and the background in inset. It is the element of its name with the role
+/// button, and label is its name and its tooltip.
+#[derive(IntoElement)]
+pub struct HomeRowRemove {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+}
+
+impl HomeRowRemove {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            icon: icon.into(),
+            item: item.into(),
+            look,
+            press: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+}
+
+impl RenderOnce for HomeRowRemove {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/{}/hover", self.name, self.item).into()),
+            window,
+            cx,
+        );
+        let color = if hover {
+            self.look.palette.fg
+        } else {
+            self.look.palette.fg2
+        };
+        let background = crate::components::mix(
+            self.look.palette.fg,
+            declarations().share("inset-mix"),
+            crate::components::transparent(),
+        );
+        let size = self.look.length("act-icon");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("home");
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.length("act-w"))
+            .h(self.look.length("button-sm-h"))
+            .rounded(self.look.step("r-2"))
+            .tipped(self.label.clone(), self.look.look())
+            .when(hover, |button| button.bg(background))
+            .on_hover(on_hover)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end homeRowRemove
 
 /// home_confirm_row draws the confirm state of the removal of a row: the question on the error color at the confirm share and the
 /// cancel and remove buttons, the Button controls that record the elements `core.home.confirm`.
@@ -910,50 +1499,189 @@ pub fn mark_color(id: &str, saturation: f32, lightness: f32) -> u32 {
 /// of the id with the multiplier 31 modulo 360.
 pub fn mark_hue(id: &str) -> u32 {
     id.chars().fold(0, |hue, c| {
+        // platform unit: the hue of the design (`pIcon`) folds the first UTF-16 code unit of each code point, as JavaScript reads a string.
         let unit = c.encode_utf16(&mut [0; 2])[0];
         (hue * 31 + u32::from(unit)) % 360
     })
 }
 
-/// home_keys draws the key hint line, the design `.ln-foot`: each key in a chip with its label after it, the pairs `home-foot-gap`
-/// apart. A pair whose key is empty is left out, because the home binds no key for it.
-pub fn home_keys(look: &HomeLook, pairs: &[(&str, &str)]) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(px(look.foot_gap))
-        .py(px(look.foot_pad_y))
-        .px(px(look.foot_pad_x))
-        .children(
-            pairs
-                .iter()
-                .filter(|(key, _)| !key.is_empty())
-                .map(|(key, label)| {
-                    div()
-                        .flex()
-                        .flex_row()
-                        .items_center()
-                        .gap(px(look.kbd_gap))
-                        .child(
-                            div()
-                                .px(px(look.kbd_pad_x))
-                                .rounded(px(look.kbd_r))
-                                .border(px(look.border_width))
-                                .border_color(look.edge)
-                                .stack_font(&look.mono)
-                                .text_size(px(look.kbd_text))
-                                .line_height(px(look.kbd_text * look.line_height))
-                                .text_color(look.fg2)
-                                .child(SharedString::from(key.to_string())),
-                        )
-                        .child(
-                            div()
-                                .text_size(px(look.text_xs))
-                                .line_height(px(look.text_xs * look.line_height))
-                                .text_color(look.muted)
-                                .child(SharedString::from(label.to_string())),
-                        )
-                }),
-        )
+// generated:begin homeFoot by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeFoot is the key hints of the home footer, each a key cap and its label, which start a new line when they do not fit: a row of no
+/// element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct HomeFoot {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
 }
+
+impl HomeFoot {
+    /// new returns the key hints of the home footer, each a key cap and its label, which start a new line when they do not fit.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomeFoot {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeFoot {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(d.length("home-foot-gap"))
+            .pt(declarations().length("home-foot-pad-y"))
+            .pr(declarations().length("home-foot-pad-x"))
+            .pb(declarations().length("home-foot-pad-y"))
+            .pl(declarations().length("home-foot-pad-x"))
+            .children(self.children)
+    }
+}
+
+// generated:end homeFoot
+
+// generated:begin homeFootKey by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeFootKey is a key hint of the home footer, its key cap and then its label: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct HomeFootKey {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl HomeFootKey {
+    /// new returns a key hint of the home footer, its key cap and then its label.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomeFootKey {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeFootKey {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        div()
+            .flex()
+            .items_center()
+            .gap(d.length("home-kbd-gap"))
+            .children(self.children)
+    }
+}
+
+// generated:end homeFootKey
+
+// generated:begin homeFootCap by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeFootCap is the key cap of a key hint of the home footer, in the mono font in a box of the edge line, showing text in the color fg2.
+/// It is no element.
+#[derive(IntoElement)]
+pub struct HomeFootCap {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl HomeFootCap {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl HomeFootCap {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("set-text-kbd"))
+            .line_height(self.look.line(declarations().length("set-text-kbd")))
+            .text_color(self.look.palette.fg2)
+            .pr(declarations().length("home-kbd-pad-x"))
+            .pl(declarations().length("home-kbd-pad-x"))
+            .rounded(declarations().length("home-kbd-r"))
+            .border(self.look.palette.bw)
+            .border_color(self.look.palette.edge)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for HomeFootCap {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end homeFootCap
+
+// generated:begin homeFootLabel by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeFootLabel is the label of a key hint of the home footer, on one line, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct HomeFootLabel {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl HomeFootLabel {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl HomeFootLabel {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("set-text-xs"))
+            .line_height(self.look.line(declarations().length("set-text-xs")))
+            .text_color(self.look.palette.muted)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for HomeFootLabel {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end homeFootLabel

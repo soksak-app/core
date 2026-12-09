@@ -347,7 +347,7 @@ pub fn view_log_command(
             if request.as_object().is_none_or(|object| object.len() != 1) {
                 return Err("runtime.log clock request accepts only action".into());
             }
-            serde_json::to_value(clock_reading()?).map_err(|error| error.to_string())
+            crate::json_write::json_value(clock_reading()?).map_err(|error| error.to_string())
         }
         Some("batch") => {
             if request.as_object().is_none_or(|object| object.len() != 2) {

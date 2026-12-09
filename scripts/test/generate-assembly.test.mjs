@@ -132,7 +132,7 @@ test("a field of the kit takes a secret, lines, a maximum length and a label in 
   for (const line of ['export function sampleKit(doc, { now = "", secret = false, rows = null, placeholder = null, maxLength = null, label = null } = {}) {',
     '  const el = doc.createElement(rows === null ? "input" : "textarea");', "    el.rows = rows;", "    fitLines(doc, el);",
     '  } else el.type = secret ? "password" : "text";', "  el.spellcheck = false;", '  el.autocomplete = "off";',
-    "  if (maxLength !== null) el.maxLength = maxLength;", '  if (label !== null) el.setAttribute("aria-label", label);']) {
+    "  if (maxLength !== null) cutAtLength(el, maxLength);", '  if (label !== null) el.setAttribute("aria-label", label);']) {
     assert.ok(page.split("\n").includes(line), `${line}\n${page}`);
   }
   assert.ok(!page.includes("dataset.expose"), page);

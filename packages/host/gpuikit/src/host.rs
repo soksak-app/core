@@ -164,6 +164,9 @@ pub fn run(frontend: Arc<dyn Assets>, workbench: Box<dyn Workbench>) {
         // The primitives of gpui-base take their theme, their global state and their key bindings here, the copy key of a text
         // selection among them (docs/spec/hosts.md#gpuikit-component-set).
         gpui_kit::init(cx);
+        // The reduced motion of the platform, which App::reduce_motion holds for the workbench without a page
+        // ([diagnostic builds](../../../../docs/spec/endpoint.md#diagnostic-builds)).
+        gpui_kit::base::apply_system_reduce_motion(cx);
         workbench::set(workbench);
         service::start(cx);
         report_setup(soksak_host::startup::exit_on_failure(

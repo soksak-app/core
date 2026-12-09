@@ -36,6 +36,64 @@ func serviceRefusal(command string) error {
 	return nil
 }
 
+// specTabMembers are the members beside surface of the tab calls that a service makes for a spec surface of its plugin
+// (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+var specTabMembers = map[string][]string{"tab.state.read": nil, "tab.state.write": {"state"}, "tab.params": {"params"}}
+
+// isSpecSurface tells whether the window holds surface as the tab of a spec surface of plugin.
+func (s *Shell) isSpecSurface(plugin, surface string) bool {
+	held := s.surfaces.held[surface]
+	if held == nil || held.service || held.section != nil || held.dialog != nil || held.overlay != nil || held.tab.Plugin != plugin {
+		return false
+	}
+	var composition struct {
+		Kind string `json:"kind"`
+	}
+	return json.Unmarshal(held.composition, &composition) == nil && composition.Kind == "spec"
+}
+
+// specTabCall returns the call of a service that names a spec surface of its plugin, tab.state.read {surface},
+// tab.state.write {surface, state} or tab.params {surface, params}, as the call of that surface with the params of a tab view, and
+// nil for any other call. A spec surface has no view of its own to call them (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+func (s *Shell) specTabCall(call viewCallEvent) (*viewCallEvent, error) {
+	members, known := specTabMembers[call.Command]
+	var fields map[string]json.RawMessage
+	if !known || json.Unmarshal(call.Params, &fields) != nil || fields == nil {
+		return nil, nil
+	}
+	raw, named := fields["surface"]
+	if !named {
+		return nil, nil
+	}
+	var surface string
+	shaped := json.Unmarshal(raw, &surface) == nil && surface != "" && len(fields) == len(members)+1
+	for _, member := range members {
+		_, has := fields[member]
+		shaped = shaped && has
+	}
+	if !shaped {
+		return nil, fmt.Errorf("view call %s takes only %s", call.Command, strings.Join(append([]string{"surface"}, members...), " and "))
+	}
+	if !s.isSpecSurface(call.Plugin, surface) {
+		return nil, fmt.Errorf("ui %s: not a mounted spec surface of %s", surface, call.Plugin)
+	}
+	target := call
+	target.Surface = surface
+	switch call.Command {
+	case "tab.state.read":
+		target.Params = json.RawMessage("null")
+	case "tab.state.write":
+		target.Params = fields["state"]
+	case "tab.params":
+		params, err := json.Marshal(map[string]json.RawMessage{"params": fields["params"]})
+		if err != nil {
+			return nil, err
+		}
+		target.Params = params
+	}
+	return &target, nil
+}
+
 // isService tells whether the window holds surface as a service.
 func (s *Shell) isService(surface string) bool {
 	held := s.surfaces.held[surface]

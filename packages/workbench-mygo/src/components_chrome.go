@@ -299,7 +299,7 @@ func (s *Shell) chromeSettingsChip(c *ui.Context, children func(), active bool) 
 
 // chromeSettingsChipOpen draws the open button of the settings tab chip, the gear and its label, in fg while the tab is in front, showing
 // label in the color fg2. It presses the command command with params under the element name name.
-func (s *Shell) chromeSettingsChipOpen(c *ui.Context, name, command, label, icon string, params any, active bool) {
+func (s *Shell) chromeSettingsChipOpen(c *ui.Context, name, command, label, icon string, params any, active bool) ui.Element {
 	color, edge := s.palette.Fg2, ui.Color{}
 	if active {
 		color = s.palette.Fg
@@ -312,6 +312,7 @@ func (s *Shell) chromeSettingsChipOpen(c *ui.Context, name, command, label, icon
 		ui.Icon(c, s.declaredIcon(icon, "act")).Size(s.frameLength(s.metrics.actIcon), s.frameLength(s.metrics.actIcon)).TextColor(color)
 		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.frameLength(s.step("size-control"))).TextColor(color)
 	})
+	return button
 }
 
 // generated:end chromeSettingsChipOpen
@@ -322,7 +323,7 @@ func (s *Shell) chromeSettingsChipOpen(c *ui.Context, name, command, label, icon
 func (s *Shell) chromeSettingsChipClose(c *ui.Context, name, command, label, icon string, params any) {
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Tooltip(label).Cursor(ui.CursorPointer)
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.metrics.setRIn))
-	button.Size(s.frameLength(s.step("size-control")+2*s.step("u-2")), s.frameLength(s.step("size-control")+2*s.step("u-2"))).Shrink(0).Center().Radius(s.frameLength(s.metrics.setRIn))
+	button.Size(s.frameLength(whole(s.step("size-control")+2*s.step("u-2"))), s.frameLength(whole(s.step("size-control")+2*s.step("u-2")))).Shrink(0).Center().Radius(s.frameLength(s.metrics.setRIn))
 	color := s.palette.Fg3
 	// The hover draws the icon in the token fg and the background in line2 (docs/design/settings-projects-plugins.html, .tchip-x:hover).
 	if button.Hovered() {
@@ -340,7 +341,7 @@ func (s *Shell) chromeSettingsChipClose(c *ui.Context, name, command, label, ico
 
 // chromeBarAdd draws the add button + at the end of a tab strip or of the column of the projects, showing text in the color muted. It
 // presses the command command with params under the element name name.
-func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params any, place string) {
+func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params any, place string) ui.Element {
 	background := ui.Color{}
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.frameLength(s.step("size-title"))).AlignItems(ui.Center).Justify(ui.Center).Radius(s.frameLength(s.metrics.barTabRadius))
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.metrics.barTabRadius))
@@ -362,10 +363,20 @@ func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params a
 	button.Children(func() {
 		ui.Text(c, text).Padding(0, s.frameLength(s.step("u-4")), 0, s.frameLength(s.step("u-4"))).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.frameLength(s.step("size-title"))).TextColor(s.palette.Muted)
 	})
+	return button
 }
 
 // generated:end chromeBarAdd
 
+// generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// pickerHead draws the question line at the top of a picker layer, in the caption size spaced by the tracking of a section, showing text in
+// the color muted. It is no element.
+func (s *Shell) pickerHead(c *ui.Context, text string) {
+	ui.Text(c, text).Padding(s.frameLength(s.step("u-2")), s.frameLength(s.step("u-4")), s.frameLength(s.step("u-3")), s.frameLength(s.step("u-4"))).FontSize(s.frameLength(s.textCaption())).LetterSpacing(s.frameLength(s.textCaption()) * float32(s.options.Declared.ChromeNumber("section-tracking", "em"))).TextColor(s.palette.Muted)
+}
+
+// generated:end pickerHead
 // generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 // pickerGroup draws the heading of a group of the picker, the map of its plane and its name at the depth of the group: a row of no element

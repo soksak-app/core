@@ -180,6 +180,22 @@ func TestTheResponsivenessOfAViewFollowsItsNotices(t *testing.T) {
 	}
 }
 
+// Each row of core.plugin.views is exactly {plugin, surface, responsive}
+// (docs/spec/plugin-processes.md, messages and events).
+// contract: exposure.status.plugin-views-rows
+func TestEachRowOfThePluginViewsIsItsPluginSurfaceAndResponsiveness(t *testing.T) {
+	r := newViewRelay(t)
+	surface := r.surface()
+	r.call(surface, "runtime.command.register", map[string]any{"name": "textprobe.input"})
+	r.emit("view-responsiveness", map[string]any{"surface": surface, "generation": 1, "responsive": false})
+	r.f.pending.drain(t)
+	got := status[[]map[string]any](t, r.f, "core.plugin.views")
+	want := map[string]any{"plugin": "textprobe", "surface": surface, "responsive": false}
+	if len(got) != 1 || !reflect.DeepEqual(got[0], want) {
+		t.Fatalf("the views are %v", got)
+	}
+}
+
 // A notice of another generation than the running view writes that it was left.
 func TestANoticeOfAnotherGenerationIsRecorded(t *testing.T) {
 	stored := &surfaceHost{}

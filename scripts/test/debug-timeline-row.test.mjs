@@ -24,8 +24,8 @@ test("the spec names the timeline row a row aligned at its start", () => {
 
 test("the generator refuses a row align that is neither center nor start", () => {
   const row = structuredClone(spec().find((each) => each.name === "debugTimelineRow"));
-  row.look.align = "end";
-  assert.throws(() => readSpec({ components: [row] }, DECLARATION), /align end is not center or start/);
+  row.look.align = "middle";
+  assert.throws(() => readSpec({ components: [row] }, DECLARATION), /align middle is not center, start or end/);
 });
 
 test("the page draws the timeline row from the spec", () => {

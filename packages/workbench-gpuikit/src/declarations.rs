@@ -105,8 +105,8 @@ pub struct Declarations {
     global: HashSet<String>,
     settings_pages: Vec<Value>,
     settings_menu: Vec<Value>,
-    /// category_labels holds the label of each plugin category by its name (`categoryLabels`).
-    category_labels: HashMap<String, String>,
+    /// category_labels holds the label of each plugin category by its name (`categoryLabels`), in the order of the declaration.
+    category_labels: Vec<(String, String)>,
     /// surface_document holds, by kind, the entries of `exposure.json` that a surface document registers, in the order of the file.
     surface_document: Map<String, Value>,
     /// entries holds, by kind, every entry of `exposure.json` in the order of the file.
@@ -490,6 +490,15 @@ impl Declarations {
         command_params_refusal(name, schema, params)
     }
 
+    /// is_inert returns whether the declaration of the command name carries `inert`: its effect lands on the workbench behind an open
+    /// dialog, so the window refuses its run while it shows a dialog or a modal
+    /// ([dialogs](../../../docs/spec/plugins.md#dialogs)).
+    pub fn is_inert(&self, name: &str) -> bool {
+        self.entries("commands")
+            .iter()
+            .any(|entry| entry["name"] == name && entry["inert"] == true)
+    }
+
     pub fn is_element(&self, name: &str) -> bool {
         self.elements.contains(name)
     }
@@ -515,6 +524,12 @@ impl Declarations {
     /// is_many returns whether the element name is declared `many`: a name that several elements of a window carry at once.
     pub fn is_many(&self, name: &str) -> bool {
         self.many.contains(name)
+    }
+
+    /// defaults returns the declared defaults of the core settings (`settings.defaults` and the shape of the default theme) in the
+    /// order of the declaration.
+    pub fn defaults(&self) -> &Map<String, Value> {
+        &self.defaults
     }
 
     /// default returns the declared default of the setting key (`settings.defaults`).
@@ -621,7 +636,16 @@ impl Declarations {
     /// category_label returns the label of the plugin category name, or the name for a category without a label
     /// ([installed](../../../docs/spec/settings.md#installed)).
     pub fn category_label<'a>(&'a self, name: &'a str) -> &'a str {
-        self.category_labels.get(name).map_or(name, String::as_str)
+        self.category_labels
+            .iter()
+            .find(|(known, _)| known == name)
+            .map_or(name, |(_, label)| label.as_str())
+    }
+
+    /// category_names returns the names of the plugin categories of `categoryLabels` in the order of the declaration, the order of the
+    /// chips of Browse ([browse](../../../docs/spec/settings.md#browse)).
+    pub fn category_names(&self) -> impl Iterator<Item = String> + '_ {
+        self.category_labels.iter().map(|(name, _)| name.clone())
     }
 
     /// settings_menu returns the declared groups of the menu of the settings tab (`settingsMenu`).
@@ -676,9 +700,9 @@ impl Declarations {
     }
 
     /// steps_of_scale returns the steps of scale at the text size and the radius in points, by the names of scaleOf of
-    /// packages/workbench/scale.js: u-k, r-k, size-<text>, line-<text>, mix-k, alpha-k, weight-<name>, ratio-<name>, w-<role> and
-    /// bp-<role> ([the scale](../../../docs/spec/host-parity.md#the-scale)). A width or a breakpoint that is no multiple of the role
-    /// step is refused, by the first in the order of the names, with the message of scaleOf.
+    /// packages/workbench/scale.js: u-k, r-k, size-<text>, line-<text>, line-loose-<text>, mix-k, alpha-k, weight-<name>,
+    /// ratio-<name>, w-<role> and bp-<role> ([the scale](../../../docs/spec/host-parity.md#the-scale)). A width or a breakpoint
+    /// that is no multiple of the role step is refused, by the first in the order of the names, with the message of scaleOf.
     pub fn steps_of_scale(
         scale: &Map<String, Value>,
         size: f32,
@@ -710,6 +734,8 @@ impl Declarations {
         };
         let unit = number(&scale["unit"], "unit");
         let line = number(&scale["line"], "line");
+        // The loose line is not rounded, so it follows the text size exactly.
+        let loose = number(&scale["loose"], "loose");
         let text = &scale["text"];
         let (ratio, half) = (
             number(&text["ratio"], "text ratio"),
@@ -731,6 +757,10 @@ impl Declarations {
             steps.insert(
                 format!("line-{name}"),
                 round_to(text_size * line, unit, f64::ceil) as f32,
+            );
+            steps.insert(
+                format!("line-loose-{name}"),
+                (text_size * loose).round() as f32,
             );
         }
         for (at, value) in numbers("mix").into_iter().enumerate() {
@@ -956,6 +986,11 @@ impl Declarations {
     /// icon_names returns the names of the declared icons in the order of the declaration.
     pub fn icon_names(&self) -> impl Iterator<Item = &str> {
         self.icons.keys().map(String::as_str)
+    }
+
+    /// themes returns the theme catalog of `workbench.json` in its order, which `core.themes` reports.
+    pub fn themes(&self) -> &[Value] {
+        &self.themes
     }
 
     /// theme returns the declared theme name.

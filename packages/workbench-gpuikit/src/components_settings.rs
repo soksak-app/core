@@ -53,12 +53,6 @@ pub struct SettingsPane {
     pub box_r: Pixels,
     /// The space under a section (set-grp-gap).
     pub section_gap: Pixels,
-    /// The width within which the description of a section wraps (set-grp-d-w).
-    pub section_desc_w: Pixels,
-    /// The gaps under the title and the description of a section and their start indent (set-grp-t-gap, set-grp-d-gap, set-grp-indent).
-    pub section_title_gap: Pixels,
-    pub section_desc_gap: Pixels,
-    pub section_indent: Pixels,
     /// The line width of the theme shape (bw).
     pub border: Pixels,
     /// The line height of the text, a share of its size (line-height).
@@ -159,10 +153,6 @@ impl SettingsPane {
             caption_gap: declared.length("set-caption-gap"),
             box_r: declared.length("set-box-r"),
             section_gap: declared.length("set-grp-gap"),
-            section_desc_w: declared.length("set-grp-d-w"),
-            section_title_gap: declared.length("set-grp-t-gap"),
-            section_desc_gap: declared.length("set-grp-d-gap"),
-            section_indent: declared.length("set-grp-indent"),
             border: px(f32::from(palette.bw)),
             line_height: declared.number("line-height"),
             text: declared.length("set-text"),
@@ -415,8 +405,8 @@ pub fn scope_mark(binder: &Rc<Binder>, look: &Look, mark: ScopeMark) -> AnyEleme
     }
 }
 
-/// section draws a section of a page as the group of the design (.c-grp, .c-grp-t, .c-grp-d): the title at set-text-sm and weight 650
-/// in the text color, the description in the muted color that wraps within set-grp-d-w, and the rows in one box on the card color with
+/// section draws a section of a page as the group of the design (.c-grp, .c-grp-t, .c-grp-d): the title, the heading
+/// core.settings-tab.section-title of ControlsSectionTitle, the description, the paragraph of ControlsSectionDescription, and the rows in one box on the card color with
 /// the rule line around it and one rule line between two rows (.c-card, .c-row); the parts that the design draws under the box follow it
 /// ([controls](../../../docs/spec/settings.md#controls)). A section without rows draws no box, as the section of the look preview,
 /// whose preview is its own box ([look](../../../docs/spec/settings.md#look)). A section stands set-grp-gap above the next one; the last one has no space under
@@ -426,6 +416,7 @@ pub fn scope_mark(binder: &Rc<Binder>, look: &Look, mark: ScopeMark) -> AnyEleme
 /// row in a corner of set-row-sub-branch-r, set-row-sub-branch-w wide
 /// ([dependency and validation rules](../../../docs/spec/settings.md#dependency-and-validation-rules)).
 pub fn section(
+    binder: &Rc<Binder>,
     pane: &SettingsPane,
     title: &str,
     description: &str,
@@ -464,6 +455,56 @@ pub fn section(
                 .child(row)
         })
         .collect();
+    let boxed = (!rows.is_empty()).then(|| {
+        div()
+            .flex()
+            .flex_col()
+            .w_full()
+            .border(pane.border)
+            .border_color(pane.rule)
+            .rounded(pane.box_r)
+            .bg(pane.card)
+            .overflow_hidden()
+            .children(rows)
+            .into_any_element()
+    });
+    group(pane, title, description, boxed, after, last)
+}
+
+/// list_section draws a section whose box holds list, such as the side list of a sidebar group, with no padding of a row around it:
+/// the box, the title, the description and the parts under the box are those of [section]
+/// ([order rows](../../../docs/spec/settings.md#order-rows)).
+pub fn list_section(
+    pane: &SettingsPane,
+    title: &str,
+    description: &str,
+    list: impl IntoElement,
+    after: impl IntoIterator<Item = impl IntoElement>,
+    last: bool,
+) -> impl IntoElement {
+    let boxed = div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .border(pane.border)
+        .border_color(pane.rule)
+        .rounded(pane.box_r)
+        .bg(pane.card)
+        .overflow_hidden()
+        .child(list)
+        .into_any_element();
+    group(pane, title, description, Some(boxed), after, last)
+}
+
+/// group draws the title and the description of a section, its box when it has one, and the parts under the box.
+fn group(
+    pane: &SettingsPane,
+    title: &str,
+    description: &str,
+    boxed: Option<AnyElement>,
+    after: impl IntoIterator<Item = impl IntoElement>,
+    last: bool,
+) -> gpui_kit::Div {
     div()
         .flex()
         .flex_col()
@@ -472,42 +513,17 @@ pub fn section(
         .when(!last, |column| column.mb(pane.section_gap))
         .when(!title.is_empty(), |column| {
             column.child(
-                div()
-                    .mb(pane.section_title_gap)
-                    .ml(pane.section_indent)
-                    .text_size(pane.text_sm)
-                    .font_weight(FontWeight(650.))
-                    .text_color(pane.fg)
-                    .child(shown(title))
-                    .test_text(shown(title)),
+                controls::ControlsSectionTitle::new(shown(title), pane.parts)
+                    .named(binder, "core.settings-tab.section-title"),
             )
         })
         .when(!description.is_empty(), |column| {
-            column.child(
-                div()
-                    .max_w(pane.section_desc_w)
-                    .mb(pane.section_desc_gap)
-                    .ml(pane.section_indent)
-                    .text_size(pane.text_help)
-                    .text_color(pane.muted)
-                    .child(shown(description))
-                    .test_text(shown(description)),
-            )
+            column.child(controls::ControlsSectionDescription::new(
+                shown(description),
+                pane.parts,
+            ))
         })
-        .when(!rows.is_empty(), |column| {
-            column.child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .w_full()
-                    .border(pane.border)
-                    .border_color(pane.rule)
-                    .rounded(pane.box_r)
-                    .bg(pane.card)
-                    .overflow_hidden()
-                    .children(rows),
-            )
-        })
+        .children(boxed)
         .children(after)
 }
 
@@ -654,7 +670,7 @@ pub struct MenuGroup {
 
 /// menu draws the menu at the start of the tab, the .set-menu of the design: a column of set-menu-w on the card color (.c-nav) with the
 /// rule line at its end, its
-/// search field on top, and each group with its label, bold at the small text size in the muted color, and its items
+/// search field on top, and each group with its label, settingsMenuLabel of the spec, and its items
 /// ([menu](../../../docs/spec/settings.md#menu)).
 pub fn menu(
     binder: &Rc<Binder>,
@@ -676,17 +692,7 @@ pub fn menu(
         .bg(pane.card)
         .child(search);
     for group in groups {
-        column = column.child(
-            div()
-                .pt(pane.space3)
-                .pb(pane.space1)
-                .px(pane.menu_item_pad_start)
-                .font_weight(FontWeight::BOLD)
-                .text_size(pane.text_small)
-                .text_color(pane.muted)
-                .child(group.label.clone())
-                .test_text(group.label),
-        );
+        column = column.child(SettingsMenuLabel::new(group.label, pane.parts));
         for item in group.items {
             column = column.child(menu_item(binder, pane, item));
         }
@@ -706,7 +712,7 @@ pub struct BackLink {
 /// ([page head](../../../docs/spec/settings.md#page-head)).
 pub struct PageHead {
     title: SharedString,
-    description: Vec<SharedString>,
+    description: Option<SharedString>,
     back: Option<BackLink>,
     badge: Option<AnyElement>,
     scope: Option<AnyElement>,
@@ -716,14 +722,9 @@ pub struct PageHead {
 impl PageHead {
     /// page returns the head of a core page with its title and its description, empty when the page has none.
     pub fn page(title: impl Into<SharedString>, description: impl Into<SharedString>) -> Self {
-        let description: SharedString = description.into();
         Self {
             title: title.into(),
-            description: if description.is_empty() {
-                Vec::new()
-            } else {
-                vec![description]
-            },
+            description: Some(description.into()).filter(|text: &SharedString| !text.is_empty()),
             back: None,
             badge: None,
             scope: None,
@@ -731,12 +732,16 @@ impl PageHead {
         }
     }
 
-    /// plugin returns the head of a plugin page: its back link, the name of the plugin and its description lines, each the element
-    /// core.settings-tab.plugins.about.
-    pub fn plugin(back: BackLink, name: impl Into<SharedString>, about: Vec<SharedString>) -> Self {
+    /// plugin returns the head of a plugin page: its back link, the name of the plugin and its description, one paragraph, the element
+    /// core.settings-tab.plugins.about, whose line breaks stay inside it; empty when the plugin has none.
+    pub fn plugin(
+        back: BackLink,
+        name: impl Into<SharedString>,
+        about: impl Into<SharedString>,
+    ) -> Self {
         Self {
             title: name.into(),
-            description: about,
+            description: Some(about.into()).filter(|text: &SharedString| !text.is_empty()),
             back: Some(back),
             badge: None,
             scope: None,
@@ -856,33 +861,168 @@ impl RenderOnce for SettingsPageTitle {
 
 // generated:end settingsPageTitle
 
+// generated:begin settingsPageDescription by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPageDescription is the description of the head of a settings page, one paragraph whose line breaks stay inside it, showing text
+/// in the color fg2. A named item is the element of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct SettingsPageDescription {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsPageDescription {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: crate::components::kept_lines(text.into()),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl SettingsPageDescription {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .min_w_0()
+            .text_size(declarations().length("set-text-sm"))
+            .text_color(self.look.palette.fg2)
+            .pt(declarations().length("set-head-desc-gap"))
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => {
+                let text = crate::components::accessible(
+                    text.id(ElementId::Name(name.clone())),
+                    "paragraph",
+                    self.text.clone(),
+                );
+                Bound::new(binder, name, text)
+                    .role("paragraph")
+                    .text(self.text)
+                    .into_any_element()
+            }
+            None => text.into_any_element(),
+        }
+    }
+}
+
+impl RenderOnce for SettingsPageDescription {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsPageDescription
+
+// generated:begin settingsSectionNote by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSectionNote is the note line under the box of a section, one paragraph that stands set-desc-after-gap below the box and wraps
+/// within the reading width, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct SettingsSectionNote {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsSectionNote {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsSectionNote {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .text_size(declarations().length("set-text-help"))
+            .text_color(self.look.palette.muted)
+            .pt(declarations().length("set-desc-after-gap"))
+            .pb(declarations().length("set-grp-d-gap"))
+            .pl(declarations().length("set-grp-indent"))
+            .max_w(self.look.step("w-reading"))
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsSectionNote {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsSectionNote
+
+// generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsMenuLabel is the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인), showing text in the color muted. It is no
+/// element.
+#[derive(IntoElement)]
+pub struct SettingsMenuLabel {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsMenuLabel {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsMenuLabel {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .text_size(self.look.text("text-small-at-base"))
+            .font_weight(self.look.weight("weight-strong"))
+            .text_color(self.look.palette.muted)
+            .pt(self.look.step("u-6"))
+            .pr(declarations().length("set-menu-item-pad-start"))
+            .pb(self.look.step("u-2"))
+            .pl(declarations().length("set-menu-item-pad-start"))
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsMenuLabel {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsMenuLabel
+
 /// page_head draws the head of a page, the .set-head of the design: the title block and the side, set-head-side-gap apart, the side
 /// beside the title with its top at the top of the title and below it when the width is short; the head is padded by u-8 above,
 /// set-pad-x at each side and set-head-pad-b below, and ends with the rule line. The title is set-head-title at weight 650 in the text
-/// color and each description line set-text-sm in fg2, the first set-head-desc-gap under the title. The side stacks the badge, the
+/// color and the description one paragraph at set-text-sm in fg2, set-head-desc-gap under the title. The side stacks the badge, the
 /// scope control and the folder caption, the element core.settings-tab.folder in the UI mono font at set-text-xs in the muted color
 /// ([page head](../../../docs/spec/settings.md#page-head)).
 pub fn page_head(binder: &Rc<Binder>, pane: &SettingsPane, head: PageHead) -> impl IntoElement {
     let plugin = head.back.is_some();
-    let lines = head
-        .description
-        .into_iter()
-        .enumerate()
-        .map(|(index, line)| {
-            let text = div()
-                .when(index == 0, |text| text.mt(pane.head_desc_gap))
-                .text_size(pane.text_sm)
-                .text_color(pane.fg2)
-                .child(line.clone())
-                .test_text(line.clone());
-            if plugin {
-                Bound::new(binder.clone(), "core.settings-tab.plugins.about", text)
-                    .text(line)
-                    .into_any_element()
-            } else {
-                text.into_any_element()
-            }
-        });
+    // The description is one paragraph, settingsPageDescription of the spec; on a plugin page it is core.settings-tab.plugins.about.
+    let description = head.description.map(|description| {
+        let text = SettingsPageDescription::new(description, pane.parts);
+        if plugin {
+            text.named(binder, "core.settings-tab.plugins.about")
+        } else {
+            text
+        }
+    });
     let title = div()
         .flex()
         .flex_col()
@@ -896,7 +1036,7 @@ pub fn page_head(binder: &Rc<Binder>, pane: &SettingsPane, head: PageHead) -> im
             head.title,
             pane.parts,
         ))
-        .children(lines);
+        .children(description);
     let side = div()
         .flex()
         .flex_col()
@@ -1003,6 +1143,12 @@ pub fn pane(
             .min_h(px(0.))
             .child(content)
             .child(Scrollbar::vertical(&scroll.handle)),
+    )
+    // The status core.settings-tab reports the scroll position of the shown content in points from the top, negative while the
+    // content is pulled past its start ([status](../../../docs/spec/settings.md#status)).
+    .report(
+        "scroll",
+        serde_json::json!(0. - f32::from(scroll.handle.offset().y)),
     )
 }
 
@@ -1143,8 +1289,13 @@ pub struct KeyPair {
 
 /// key_line draws a line of keys that wraps, set-keys-gap-x and set-keys-gap-y apart and u-4 under the box above it: each key is in
 /// a key box with the edge line and the set-r-in corner, at set-text-kbd in fg2, padded by u-2 at each side, and its label follows
-/// it at set-text-help in fg3. It is the shortcut line of the workspace sidebar group ([order rows](../../../docs/spec/settings.md#order-rows)).
-pub fn key_line(pane: &SettingsPane, keys: Vec<KeyPair>) -> impl IntoElement {
+/// it at set-text-help in fg3. The parts of after, such as the project badge and the reset button of a list, follow the keys in the same
+/// line. It is the shortcut line of the workspace sidebar group ([order rows](../../../docs/spec/settings.md#order-rows)).
+pub fn key_line(
+    pane: &SettingsPane,
+    keys: Vec<KeyPair>,
+    after: Vec<AnyElement>,
+) -> impl IntoElement {
     div()
         .flex()
         .flex_row()
@@ -1182,6 +1333,7 @@ pub fn key_line(pane: &SettingsPane, keys: Vec<KeyPair>) -> impl IntoElement {
                         .test_text(label),
                 )
         }))
+        .children(after)
 }
 
 /// PreviewTone is the look of a span of a sample line of the look preview: the body text, the bold text in the text color, or the
@@ -1716,8 +1868,14 @@ pub struct StatusLine {
 /// by set-status-pad-y above and below and set-input-pad at its sides, whose columns, set-slider-gap apart, are the state badge
 /// core.settings-tab.badge in set-status-badge-w, the label at set-text in weight 550 over the path in the UI mono font at set-text-xs
 /// in the muted color, each on one line that ends with an ellipsis, and the small action Button core.settings-tab.button. A Status
-/// without rows draws no box ([controls](../../../docs/spec/settings.md#controls)).
-pub fn status(binder: &Rc<Binder>, look: &Look, lines: Vec<StatusLine>) -> impl IntoElement {
+/// without rows draws no box. The box is a list of the accessibility tree named by label, the label of the item, as in every host
+/// ([controls](../../../docs/spec/settings.md#controls)).
+pub fn status(
+    binder: &Rc<Binder>,
+    look: &Look,
+    label: impl Into<SharedString>,
+    lines: Vec<StatusLine>,
+) -> impl IntoElement {
     let d = chrome();
     let p = look.palette;
     let empty = lines.is_empty();
@@ -1775,7 +1933,7 @@ pub fn status(binder: &Rc<Binder>, look: &Look, lines: Vec<StatusLine>) -> impl 
     });
     div().w_full().when(!empty, |list| {
         list.child(
-            div()
+            crate::components::accessible(div().id("status-list"), "list", label)
                 .flex()
                 .flex_col()
                 .w_full()
@@ -1906,6 +2064,14 @@ pub fn setup_status_rows(
             )
             .into_any_element(),
         );
+        // The error of a failed part and the line of an absent part stand under its row, the inline form of the error display
+        // ([agents](../../../docs/spec/settings.md#agents)).
+        let line = match (&row.error, row.absent) {
+            (Some(error), _) => Some(error.clone()),
+            (None, true) => Some(format!("{} 없음", row.name)),
+            (None, false) => None,
+        };
+        rows.extend(line.map(|line| field_error(binder, look, line).into_any_element()));
     }
     rows
 }
@@ -2026,6 +2192,25 @@ impl SetCard {
         self.editor = Some(editor.into_any_element());
         self
     }
+}
+
+/// value_chips draws the read-only chips of a row, the elements core.settings-tab.value-chip, each with its key and its text, in a line
+/// that wraps with the gap space-1, as the chips of a set card stand: the group Sections of a plugin page
+/// ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+pub fn value_chips(
+    binder: &Rc<Binder>,
+    look: Look,
+    chips: impl IntoIterator<Item = (String, String)>,
+) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .gap(look.unframed().step("u-2"))
+        .children(chips.into_iter().map(|(key, text)| {
+            controls::Chip::new(binder, "core.settings-tab.value-chip", text, look).key(key)
+        }))
 }
 
 /// set_card draws the row of a set, the design's .set-set: the element core.settings-tab.set-card with the role group, padded by
@@ -3113,6 +3298,63 @@ pub fn browse_card(
         )
 }
 
+/// find_card draws the card of a search result that names the catalog plugins that are not installed, the design's .set-browse-card
+/// in the measures of browse_card: the line `찾아보기에 <count>개 더 있다` at set-text in weight 700 over the caption of names, and
+/// the secondary sm button core.settings-tab.browse-find 찾아보기에서 보기, which runs browse
+/// ([search](../../../docs/spec/settings.md#search)).
+pub fn find_card(
+    binder: &Rc<Binder>,
+    look: &Look,
+    count: usize,
+    names: impl Into<SharedString>,
+    browse: Press,
+) -> impl IntoElement {
+    let d = chrome();
+    let p = look.palette;
+    let title = format!("찾아보기에 {count}개 더 있다");
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .justify_between()
+        .w_full()
+        .gap(d.length("set-browse-card-gap"))
+        .mt(d.length("set-browse-card-mt"))
+        .py(d.length("set-browse-card-pad-y"))
+        .px(d.length("set-browse-card-pad-x"))
+        .border(p.bw)
+        .border_dashed()
+        .border_color(p.line2)
+        .rounded(d.length("set-browse-card-r"))
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_grow(1.)
+                .flex_basis(px(0.))
+                .min_w(px(0.))
+                .child(
+                    div()
+                        .text_size(d.length("set-text"))
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(p.fg)
+                        .child(title.clone())
+                        .test_text(title),
+                )
+                .child(controls::Caption::new(names, *look)),
+        )
+        .child(
+            controls::Button::new(
+                binder,
+                "core.settings-tab.browse-find",
+                "찾아보기에서 보기",
+                *look,
+            )
+            .small()
+            .on_press(browse),
+        )
+}
+
 /// BrowseCategory is one chip of the categories of Browse: its value, `all` or a category name, its text and the count of the catalog
 /// plugins of its category that the other filters keep.
 pub struct BrowseCategory {
@@ -3965,6 +4207,66 @@ pub fn page_column(sections: impl IntoIterator<Item = impl IntoElement>) -> impl
     div().flex().flex_col().w_full().children(sections)
 }
 
+/// closed_hint draws the hint of the closed settings tab at the bottom right of the work screen, the design `.closed-hint`: the text
+/// `설정이 닫혀 있다` in `fg2` at `set-text-sm` and the primary small Button 설정 열기 with the settings icon, the element
+/// `core.settings-tab.reopen`, whose press is open, in a box `u-8` from the right and `u-8` above bottom, the top of the status
+/// bar, with the paddings `u-4` above and below, `u-8` before the text and `u-6` after the button, the border `line2`, the radius
+/// `r-1`, the surface `bg2` and the shadow `u-4` down, `u-12` blurred at `closed-hint-shadow-alpha` ([opening and
+/// closing](../../../docs/spec/settings.md#opening-and-closing)).
+pub fn closed_hint(
+    binder: &Rc<Binder>,
+    look: &Look,
+    bottom: Pixels,
+    open: Press,
+) -> impl IntoElement {
+    let d = chrome();
+    let p = &look.palette;
+    let step = |name: &str| look.unframed().step(name);
+    let edge = step("u-8");
+    let pad_y = step("u-4");
+    div()
+        .absolute()
+        .right(edge)
+        .bottom(bottom + edge)
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(step("u-4"))
+        .pt(pad_y)
+        .pb(pad_y)
+        .pl(step("u-8"))
+        .pr(step("u-6"))
+        .border(p.bw)
+        .border_color(p.line2)
+        .rounded(step("r-1"))
+        .bg(p.bg2)
+        .shadow(vec![gpui_kit::BoxShadow {
+            color: mix(
+                gpui_kit::rgba(0x000000ff),
+                d.number("closed-hint-shadow-alpha"),
+                transparent(),
+            )
+            .into(),
+            offset: gpui_kit::point(px(0.), step("u-4")),
+            blur_radius: step("u-12"),
+            spread_radius: px(0.),
+            inset: false,
+        }])
+        .child(
+            div()
+                .whitespace_nowrap()
+                .text_size(d.length("set-text-sm"))
+                .text_color(p.fg2)
+                .child("설정이 닫혀 있다"),
+        )
+        .child(
+            controls::Button::new(binder, "core.settings-tab.reopen", "설정 열기", *look)
+                .variant(controls::Variant::Primary)
+                .small()
+                .icon("settings")
+                .on_press(open),
+        )
+}
 // generated:begin settingsMenuDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsMenuDot is the ok dot at the end of a menu item of an enabled plugin, recorded as the element of its name with the role img and

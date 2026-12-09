@@ -136,11 +136,20 @@ export function layerSeat() {
   return element("div", "layer-seat slot");
 }
 
-/** The question of a picker, shown above its groups; a layer with no question has no head. */
-export function pickerHead(ask, doc) {
-  return element("div", "picker__head", ask, doc);
+/** The question of a picker, the generated pickerHead, shown above its groups; a layer with no question has no head. */
+export function pickerHead(ask, doc = document) {
+  return pickerHeadElement(doc, { text: ask });
 }
 
+// generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the question line at the top of a picker layer, in the caption size spaced by the tracking of a section in the document doc, showing text. */
+export function pickerHeadElement(doc, { text } = {}) {
+  const el = doc.createElement("div");
+  el.className = "picker__head";
+  el.textContent = text;
+  return el;
+}
+// generated:end pickerHead
 // generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Sets the class of root to the heading of a group of the picker, the map of its plane and its name at the depth of the group and returns root. */
 export function pickerGroupElement(root, { depth = 0 } = {}) {

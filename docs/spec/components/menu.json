@@ -632,6 +632,43 @@
       }
     },
     {
+      "name": "pickerHead",
+      "family": "menu",
+      "summary": "the question line at the top of a picker layer, in the caption size spaced by the tracking of a section",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-caption-at-base",
+        "color": "muted",
+        "tracking": "section-tracking",
+        "padding": [
+          "u-2",
+          "u-4",
+          "u-3"
+        ],
+        "frame": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "picker__head",
+          "tag": "div",
+          "frame": "carried"
+        }
+      }
+    },
+    {
       "name": "pickerGroup",
       "family": "menu",
       "summary": "the heading of a group of the picker, the map of its plane and its name at the depth of the group",

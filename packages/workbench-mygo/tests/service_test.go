@@ -55,6 +55,25 @@ type serviceWindow struct {
 
 func newServiceWindow(t *testing.T, stored *surfaceHost) *serviceWindow {
 	t.Helper()
+	return newServiceWindowOf(t, stored, serviceDocument(t))
+}
+
+// specServiceDocument is serviceDocument in which the tab surface of boxprobe is a spec surface with a tab state.
+func specServiceDocument(t *testing.T) string {
+	t.Helper()
+	document := serviceDocument(t)
+	from := `"element": [{"name": "boxprobe.frame", "description": "the frame"}]}, "surface": {"composition": {"kind": "view", "page": "ui/index.html"}}`
+	to := `"element": [{"name": "boxprobe.frame", "description": "the frame"}]}, "surface": {"unload": {"format": 1, "maxBytes": 1024}, "composition": {"kind": "spec", "ui": "main"}}`
+	changed := strings.Replace(document, from, to, 1)
+	if changed == document {
+		t.Fatalf("the service document holds no %s", from)
+	}
+	return changed
+}
+
+// newServiceWindowOf is a window over document whose host records each viewReload with the calls of the placements.
+func newServiceWindowOf(t *testing.T, stored *surfaceHost, document string) *serviceWindow {
+	t.Helper()
 	w := &serviceWindow{}
 	stored.extra = map[string]workbench.HostCall{"viewReload": func(_ context.Context, argument json.RawMessage) (any, error) {
 		var request struct {
@@ -69,7 +88,7 @@ func newServiceWindow(t *testing.T, stored *surfaceHost) *serviceWindow {
 		stored.called("viewReload " + request.Surface)
 		return nil, nil
 	}}
-	w.viewRelay = newViewRelayWith(t, stored, serviceDocument(t))
+	w.viewRelay = newViewRelayWith(t, stored, document)
 	return w
 }
 
@@ -245,6 +264,37 @@ func TestTheServiceRefusesTheCallsThatPresent(t *testing.T) {
 	if entries := w.f.shell.Registry().EntriesOf(boxService); !reflect.DeepEqual(entries, []string{"command boxprobe.open", "status boxprobe.page"}) {
 		t.Fatalf("the service holds the registrations %v", entries)
 	}
+}
+
+// contract: service.serves-its-spec-surfaces
+func TestTheServiceServesTheSpecSurfacesOfItsPlugin(t *testing.T) {
+	w := newServiceWindowOf(t, &surfaceHost{}, specServiceDocument(t))
+	tab := pluginTab(t, w.f, "boxprobe")
+	w.mustCall(boxService, "boxprobe", "tab.state.write", map[string]any{"surface": tab, "state": map[string]any{"open": 2}})
+	if reply := w.callOf(boxService, "boxprobe", "tab.state.read", map[string]any{"surface": tab}); !reflect.DeepEqual(reply["result"], map[string]any{"open": 2.0}) {
+		t.Fatalf("the service read the tab state of the spec surface as %v", reply)
+	}
+	w.mustCall(boxService, "boxprobe", "runtime.native.call", map[string]any{"name": "registered",
+		"payload": map[string]any{"kind": "status", "name": "boxprobe.page", "surface": tab}})
+	if entries := w.f.shell.Registry().EntriesOf(tab); !slices.Contains(entries, "status boxprobe.page") {
+		t.Fatalf("the spec surface holds the registrations %v", entries)
+	}
+	if entries := w.f.shell.Registry().EntriesOf(boxService); slices.Contains(entries, "status boxprobe.page") {
+		t.Fatalf("the service holds the status of its spec surface: %v", entries)
+	}
+	refused := func(command string, params any, want string) {
+		t.Helper()
+		reply := w.callOf(boxService, "boxprobe", command, params)
+		if failure, _ := reply["error"].(map[string]any); failure == nil || failure["message"] != want {
+			t.Errorf("view call %s %v of the service replied %v, want the error %q", command, params, reply, want)
+		}
+	}
+	refused("tab.state.read", map[string]any{"surface": "tab-none"}, "ui tab-none: not a mounted spec surface of boxprobe")
+	refused("tab.params", map[string]any{"surface": "tab-none", "params": nil}, "ui tab-none: not a mounted spec surface of boxprobe")
+	refused("tab.state.write", map[string]any{"surface": tab}, "view call tab.state.write takes only surface and state")
+	refused("tab.state.read", nil, "view call tab.state.read is not served to a service")
+	refused("runtime.native.call", map[string]any{"name": "registered", "payload": map[string]any{"kind": "status", "name": "boxprobe.page", "surface": "tab-none"}},
+		"view call registered status boxprobe.page surface tab-none is not a spec surface of boxprobe")
 }
 
 // contract: service.reload

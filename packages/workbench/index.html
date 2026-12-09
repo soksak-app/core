@@ -56,7 +56,7 @@ import {
 
 /* Simulates and reports the surfaces. The plane only records values on the slot elements, and measuring and reporting
    are done here. */
-import { cancelPrepared, latest, onCommit, onRun, placeCompositorRecord, presentationRequested, publish, publishAhead } from "./compositor.js";
+import { cancelPrepared, latest, onCommit, placeCompositorRecord, presentationRequested, publish, publishAhead } from "./compositor.js";
 import { authorizeSurface, disposeSurfacesExcept, mountedSurface, onMountedChange, onSurfaceMounted, placeSurfaces, surfaceForTab, surfacePlacementsForHost, waitSurfaceCompositionAnswered } from "./surface-modules.js";
 import { prepareRetainedSurface, releaseRetainedSurfaceSlots } from "./retained-surface-mounts.js";
 import { memoryPlacement } from "./memory-placement.js";
@@ -71,7 +71,7 @@ import { onTabReports, reportTabState, reportTitle, setMountedTab, settleLeftTab
 
 /* One plane. This document does not know how the plane renders and only receives the render completion. */
 import {
-  activeTab, currentGrid, groupRenames, hiddenLayer, looseLayerTabs, seatedId, shownLayerIds, unseatedOverlays, nameOfWindow, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, setGap, settle,
+  activeTab, currentGrid, groupRenames, placeholderOf, hiddenLayer, looseLayerTabs, seatedId, shownLayerIds, unseatedOverlays, nameOfWindow, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, setGap, settle,
   setSurfacesHidden, settleModifiedTabsToClose, tabsOf, useGroupRename,
 } from "./plane.js";
 import { observePlaneGrid } from "./device-grid.js";
@@ -84,7 +84,7 @@ import shortcutFile from "./shortcuts.json" with { type: "json" };
 import { shortcutConditions, shortcutContext } from "./shortcut-conditions.js";
 import { shortcutDispatcher } from "./shortcut-dispatch.js";
 /* Wiring of the error display and the layout queue. This document passes the document, the host, the plane and the compositor. */
-import { createPageLayout, planeDrawn, reportUncaught, verificationRows } from "./page-layout.js";
+import { createPageLayout, planeDrawn, reportUncaught, verificationRecorder, verificationRows } from "./page-layout.js";
 
 /* Application interface. When it is absent, an implementation that does nothing is used. */
 import { chrome, log, onDocumentState, recordPageReload, onImageDetachEnded, onMemoryPressure, onMenuCommand, reloadView, retainSidecarSessions, surfaces as host, watchReduceMotion } from "./host.js";
@@ -173,14 +173,11 @@ install();
  *
  * The verification runs on every render. Recording every time would repeat the same line, and the time of a change could not be known.
  *
- * Equality is judged only within one run. One application drives the boundary several times,
- * and judging over its whole life would leave the result nowhere from the second run on.
+ * Equality is judged over the life of the workbench: a run, a resize or a change of the space keeps the last line, so a
+ * verification after it with the same line writes nothing (docs/spec/surface-composition.md#failure-behavior).
  */
-let lastSaid = "";
-
-onRun((going) => {
-  if (going) lastSaid = "";
-});
+// The application writes to its own log. Without a host it goes to the console only.
+const verifyLine = verificationRecorder({ log, report: host.report });
 
 function check() {
   // Without a plane nothing is verified. The rows still replace the earlier rows, so a failure that was ended is not kept.
@@ -194,18 +191,7 @@ function check() {
     failure: pageLayout.failure(),
   });
   setVerify(rows);
-  if (!drawn) return;
-  const measured = rows.filter((r) => !r.skipped);
-  const failed = measured.filter((r) => !r.ok);
-  const line = failed.length === 0
-    ? `verify: ${measured.length} pass`
-    : `verify: ${failed.length} fail — ` +
-      failed.map((r) => `${r.name} (${r.note})`).join(" · ");
-  if (line === lastSaid) return;
-  lastSaid = line;
-  // The application writes to its own log. Without a host it goes to the console only. A pass is an observation and a failure is an error.
-  if (failed.length === 0) log(line);
-  else host.report(line);
+  if (drawn) verifyLine.write(rows);
 }
 
 /* Places where no surface stands. A sleeping surface has no size. */
@@ -223,8 +209,9 @@ function dormant(shown, holders = null) {
   const seen = new Set(shown.map((s) => s.id));
   const out = [];
   const add = (tab, card, holder) => {
-    // A tab of a plugin that is not loaded has no surface, only a placeholder (docs/spec/plugins.md).
-    if (seen.has(tab.id) || !registry.hasPlugin(tab.plugin)) return;
+    // A tab of a plugin that is not loaded, or whose stored params do not match its plugin, has no surface, only a placeholder, hidden
+    // too (docs/spec/plugins.md#plugins-that-are-not-loaded).
+    if (seen.has(tab.id) || placeholderOf(tab) !== null) return;
     seen.add(tab.id);
     holders?.set(tab.id, holder);
     const surface = surfaceForTab(tab);
@@ -388,9 +375,9 @@ onCommit((record) => {
     // it is retained so that it is not released as a closed tab.
     // A tab of a plugin that is not loaded is not a surface, but its placeholder must stay alive (docs/spec/plugins.md).
     for (const card of currentGrid()?.cards ?? []) {
-      for (const tab of tabsOf(card)) if (!registry.hasPlugin(tab.plugin)) ids.add(tab.id);
+      for (const tab of tabsOf(card)) if (placeholderOf(tab) !== null) ids.add(tab.id);
     }
-    for (const tab of looseLayerTabs()) if (!registry.hasPlugin(tab.plugin)) ids.add(tab.id);
+    for (const tab of looseLayerTabs()) if (placeholderOf(tab) !== null) ids.add(tab.id);
     // The surfaces that the place leaves out are released only after it succeeds; a failed place keeps them mounted.
     // A refused view keeps its tab in the layout, which shows its text (docs/spec/projects.md#tab-origin), as a placeholder does.
     const refusedViews = new Set(all.filter((entry) => entry.refused).map((entry) => entry.surface.surfaceId));

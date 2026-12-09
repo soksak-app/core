@@ -1,0 +1,191 @@
+// The host of the spec surfaces of the page (docs/spec/plugin-ui.md#messages, docs/spec/spec-renderer.md), the structure of spec_host.go
+// of mygo: the table of the mounted spec surfaces, the view calls ui.* of the services, one frame of each surface before the page draws
+// and the record of its presentation at the frame after, the dispatcher of the generated kinds, and the presses and commits of their
+// elements, which run on the service of the plugin.
+import { SpecDispatcher, SpecSurface, specLoadOf } from "./spec-surface.js";
+import { generatedSpecKinds } from "./spec-kinds.js";
+
+/** The view calls of the protocol that a service makes. */
+export const SPEC_CALLS = new Set(["ui.on", "ui.state", "ui.patch", "ui.rows.reply"]);
+
+/**
+ * Creates the host of the spec surfaces of a window. requestFrame(run) runs run before the next frame of the page; emit(level, event,
+ * fields) records an event; report(text) shows an error of drawing; showError(place, text) shows the error display; runUI(command,
+ * params, owner, caller, marks) runs a command of the plugin owner on its service with the caller surface and the marks ui.
+ */
+export function createSpecHost({ requestFrame, emit, report, showError, runUI }) {
+  const surfaces = new Map();
+  // The push of the ui.on subscription of the service of each plugin.
+  const subscribed = new Map();
+  // The surfaces that a frame drew since the last record of presentation.
+  const drawn = new Set();
+  let asked = false;
+  const dispatcher = new SpecDispatcher("page", report, generatedSpecKinds());
+
+  const schedule = () => {
+    if (asked) return;
+    asked = true;
+    requestFrame(frame);
+  };
+
+  const mountedData = (entry) => ({ surface: entry.id, ui: entry.ui, start: entry.start, revision: entry.surface.revision });
+
+  /** The context of the renderer for the nodes of the entry: its reports, presses, selects, drafts and commits. */
+  const contextOf = (entry) => ({
+    report,
+    press: (node) => runEvent(entry, entry.surface.pressDrawn(node, "press")),
+    select: (node, value) => {
+      const call = entry.surface.pressDrawn(node, "select");
+      if (call !== null) runEvent(entry, { ...call, params: { ...call.params, value } });
+    },
+    draft: (node, value) => entry.surface.setDraft(node.expose, node.item, value),
+    commit: (node, trigger, composing) => runEvent(entry, entry.surface.commit(node.expose, node.item, trigger, composing)),
+  });
+
+  /** Runs call of the entry on the service of its plugin, with the surface as caller and ui {surface, revision}. */
+  function runEvent(entry, call) {
+    if (call === null) return;
+    Promise.resolve(runUI(call.command, call.params, entry.plugin, entry.id, { surface: entry.id, revision: call.revision }))
+      .catch((error) => report(`${call.command}: ${error?.message ?? error}`));
+  }
+
+  /** Draws the tree of entry into its root again; the focused element of a name and a key keeps the focus. */
+  function draw(entry) {
+    const doc = entry.root.ownerDocument;
+    const focused = doc.activeElement;
+    const kept = entry.root.contains(focused) ? { expose: focused.dataset.expose, key: focused.dataset.key } : null;
+    entry.root.replaceChildren(...dispatcher.draw(doc, entry.id, entry.surface.tree(), contextOf(entry)));
+    if (kept?.expose !== undefined) {
+      const again = [...entry.root.querySelectorAll("[data-expose]")].find((el) => el.dataset.expose === kept.expose && el.dataset.key === kept.key);
+      again?.focus();
+    }
+    for (const problem of entry.surface.problems()) report(problem);
+    drawn.add(entry.id);
+  }
+
+  /** Records the presented frame of each surface that the last frame drew, then applies the messages of each surface and draws it. */
+  function frame() {
+    asked = false;
+    for (const id of drawn) surfaces.get(id)?.surface.presented();
+    drawn.clear();
+    for (const entry of surfaces.values()) {
+      const before = entry.surface.builds;
+      const result = entry.surface.frame();
+      for (const rows of result.rows) subscribed.get(entry.plugin)?.("ui.rows", rows);
+      entry.surface.tree();
+      if (result.applied || entry.surface.builds !== before || entry.redraw) {
+        entry.redraw = false;
+        draw(entry);
+      }
+    }
+    // The frame after a draw records its presentation.
+    if (drawn.size > 0) schedule();
+  }
+
+  return {
+    /** Whether the surface id is a mounted spec surface. */
+    mounted: (id) => surfaces.has(id),
+
+    /**
+     * Mounts the spec surface {surfaceId, pluginId, ui, spec, start, maxBytes} into slot and sends ui.mounted to a subscribed service. A
+     * spec that the renderer refuses throws its error and mounts nothing.
+     */
+    mount(slot, { surfaceId, pluginId, ui, spec, start = null, maxBytes }) {
+      if (surfaces.has(surfaceId)) return surfaces.get(surfaceId).root;
+      const surface = new SpecSurface(pluginId, surfaceId, spec, { maxBytes, events: { emit } });
+      const root = slot.ownerDocument.createElement("div");
+      root.className = "spec-surface";
+      root.dataset.surface = surfaceId;
+      slot.append(root);
+      const entry = { id: surfaceId, plugin: pluginId, ui, start, surface, root, redraw: false };
+      surfaces.set(surfaceId, entry);
+      subscribed.get(pluginId)?.("ui.mounted", mountedData(entry));
+      return root;
+    },
+
+    /** Forgets the spec surface id, removes its tree and sends ui.unmounted to a subscribed service. */
+    unmount(id) {
+      const entry = surfaces.get(id);
+      if (entry === undefined) return;
+      surfaces.delete(id);
+      drawn.delete(id);
+      entry.root.remove();
+      subscribed.get(entry.plugin)?.("ui.unmounted", { surface: id });
+    },
+
+    /**
+     * Serves the view call command of the plugin's view, a service when service, and returns undefined for a call that is not one of the
+     * protocol. ui.on subscribes push(event, data) and answers null; a message waits for the next frame of its surface, which answers it.
+     */
+    call(command, params, plugin, service, push) {
+      if (!SPEC_CALLS.has(command)) return undefined;
+      if (!service) return Promise.reject(new Error(`view call ${command} is served only to a service`));
+      if (command === "ui.on") {
+        subscribed.set(plugin, push);
+        for (const id of [...surfaces.keys()].sort()) {
+          const entry = surfaces.get(id);
+          if (entry.plugin === plugin) push("ui.mounted", mountedData(entry));
+        }
+        return null;
+      }
+      if (params === null || typeof params !== "object" || typeof params.surface !== "string" || params.surface === "") {
+        return Promise.reject(new Error(`view call ${command} params must name a surface`));
+      }
+      const entry = surfaces.get(params.surface);
+      if (entry === undefined || entry.plugin !== plugin) return Promise.reject(new Error(`ui ${params.surface}: not a mounted spec surface of ${plugin}`));
+      return new Promise((resolve, reject) => {
+        entry.surface.offer(command, params, (reply, error) => (error ? reject(error) : resolve(reply)));
+        schedule();
+      });
+    },
+
+    /** Makes the spec surfaces of plugin inert when its service ended, and shows the error of the protocol once. */
+    serviceEnded(plugin) {
+      subscribed.delete(plugin);
+      let shown = false;
+      for (const entry of surfaces.values()) {
+        if (entry.plugin !== plugin || entry.surface.inert) continue;
+        const { place, text } = entry.surface.serviceEnded();
+        entry.redraw = true;
+        if (!shown) {
+          shown = true;
+          showError(place, text);
+        }
+      }
+      if (shown) schedule();
+    },
+
+    /** Whether a mounted spec surface declares the element name. */
+    declares: (name) => [...surfaces.values()].some((entry) => entry.surface.elements().includes(name)),
+
+    /** The element names of each mounted spec surface: one group per surface. */
+    groups: () => Object.fromEntries([...surfaces.values()].map((entry) => [entry.id, entry.surface.elements()])),
+
+    /** Runs the event of the element name in the row item, with params given by the drawn part, and tells whether name is one. */
+    press(name, item, params) {
+      const entry = [...surfaces.values()].find((each) => each.surface.elements().includes(name));
+      if (entry === undefined) return false;
+      const call = entry.surface.press(name, item, "press") ?? entry.surface.press(name, item, "select");
+      if (call !== null) runEvent(entry, params && typeof params === "object" ? { ...call, params } : call);
+      return true;
+    },
+
+    /** Sets the draft of the text widget name in the row item, as core.ui.field.set does. */
+    setDraft(name, item, value) {
+      const entry = [...surfaces.values()].find((each) => each.surface.elements().includes(name));
+      entry?.surface.setDraft(name, item, value);
+      if (entry !== undefined) schedule();
+    },
+
+    /** Commits the draft of the text widget name in the row item on trigger, and tells whether name is an element of a spec surface. */
+    commit(name, item, trigger, composing) {
+      const entry = [...surfaces.values()].find((each) => each.surface.elements().includes(name));
+      if (entry === undefined) return false;
+      runEvent(entry, entry.surface.commit(name, item, trigger, composing));
+      return true;
+    },
+
+    /** The load of the plugins of the mounted spec surfaces, the entries of core.ui.load. */
+    load: () => specLoadOf([...surfaces.values()].map((entry) => entry.surface)),
+  };
+}

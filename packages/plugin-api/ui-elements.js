@@ -266,6 +266,33 @@ ELEMENTS.set("sok-controls-select", (Base) => class extends Base {
 });
 // generated:end controlsSelect
 
+// generated:begin controlsSectionTitle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-section-title>: the title of a Section of the component set above its box, a heading of level 3 on one line that ends in an ellipsis; a named title is the element of its name. */
+ELEMENTS.set("sok-controls-section-title", (Base) => class extends Base {
+  static observedAttributes = ["name", "text"];
+  static required = [];
+  get name() { return this.getAttribute("name"); }
+  set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  draw(doc) {
+    return shapes.controlsSectionTitleElement(doc, { name: this.name, text: this.text });
+  }
+});
+// generated:end controlsSectionTitle
+
+// generated:begin controlsSectionDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-section-description>: the description of a Section of the component set under its title, one paragraph that wraps within the reading width. */
+ELEMENTS.set("sok-controls-section-description", (Base) => class extends Base {
+  static observedAttributes = ["text"];
+  static required = [];
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  draw(doc) {
+    return shapes.controlsSectionDescriptionElement(doc, { text: this.text });
+  }
+});
+// generated:end controlsSectionDescription
 // generated:begin controlsTextInput by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** <sok-controls-text-input>: the field of a text in one line or several lines. */
 ELEMENTS.set("sok-controls-text-input", (Base) => class extends Base {

@@ -112,7 +112,7 @@ type metrics struct {
 	space1, space2, space3, space4,
 	fieldPadY,
 	lineHeight, lineHeightTight, projectColumnW, projectColumnGap, projectColumnPad, projectTabH, projectTabPad, projectTabXInset, projectTabAddH,
-	statusbarText, barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, statusbarPad, statusbarGap, barGap, barXPad, barXOpacity, textControlAtBase, textCaptionAtBase, orderBadgeAtBase, sidebarHeadAtBase, sidebarHeadDescAtBase, sidebarSectionAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
+	statusbarText, barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, statusbarPad, statusbarGap, barGap, barXPad, barXOpacity, textControlAtBase, textCaptionAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
 	projectChipH, projectChipPad               float32
 	spaceStripPad, spaceStripPadY, spaceTabPad float32
 	// sidebarEdgeW is the strip width of a hidden side's edge; sidebarEdgeInset is its gap from the window side; sidebarEdgeOffset is the
@@ -134,8 +134,14 @@ type metrics struct {
 	homeSearchH, homeSearchPadStart, homeSearchPadEnd, homeSearchR, homeSearchText, homeSearchIconX, homeSearchIconY   float32
 	homeSearchKeyTop, homeSearchKeyEnd                                                                                 float32
 	homeBrandGap, homeBrandBelow, homeBrandMark, homeNameGap, homeRaGap, homeNameText, setText, setTextHelp, setTextXs float32
-	homeGroupPadTop, homeGroupPadX, homeGroupPadBottom, homeGroupWeight                                                float32
-	homeEmptyPadY, homeEmptyPadX, homeEmptyGap, homeActsGap, homeActsH                                                 float32
+	setTextKbd                                                                                                         float32
+	// The gap of the actions of the debug list and the space below them (.dbg-card__actions), and the width of an action column of
+	// a debug file row (.dbg-row__acts), the gap and the least height of a debug file row (.dbg-row).
+	setActionsGap, setActionsMargin, dbgActW, dbgRowGap, dbgRowH float32
+	// The height, the gap and the side padding of the head of the debug card (.set-card__head).
+	setCardHeadH, setCardHeadGap, setCardHeadPadEnd, setCardHeadPadStart float32
+	homeGroupPadTop, homeGroupPadX, homeGroupPadBottom, homeGroupWeight  float32
+	homeEmptyPadY, homeEmptyPadX, homeEmptyGap, homeActsGap, homeActsH   float32
 	// The launcher footer: the gap between its key pairs, its padding, and the radius, padding and gap of each key chip (.ln-foot, kbd).
 	homeFootGap, homeFootPadY, homeFootPadX, homeKbdR, homeKbdPadX, homeKbdGap float32
 
@@ -168,19 +174,19 @@ type metrics struct {
 	// The toasts of the notice path (#toasts, .toast and .toast__more of packages/workbench/app.css): the top right position, the card width,
 	// the paddings, the gap, the height of the line form, the stack offset of the deck form, the bar and the counter padding.
 	toastBottom, toastLineBottom, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX float32
+	// The declared shadow of a toast (toast-shadow-y and toast-shadow-blur; toast-shadow-opacity is a chrome number).
+	toastShadowY, toastShadowBlur float32
 	// noticeCenterW, noticeCenterMaxH, noticeGlyph and noticeDotSize are the sizes of the notice center (notice-center-w and the others of workbench.json).
-	noticeCenterW, noticeCenterMaxH, noticeGlyph, noticeBadgeMin, noticeBadgeRadius, noticeBadgeOffset float32
-	// The least height and the gap of the bar of the debug view, which the generated debugBar reads (dbg-row-h and dbg-bar-gap).
-	dbgRowH, dbgBarGap float32
-	// The head of the debug card and the actions of its list, which the generated debugHead and debugActions read (set-card-head-h,
-	// set-card-head-gap, set-card-head-pad-start, set-card-head-pad-end, set-actions-gap and set-actions-margin).
-	setCardHeadH, setCardHeadGap, setCardHeadPadStart, setCardHeadPadEnd, setActionsGap, setActionsMargin float32
+	noticeCenterW, noticeCenterMaxH, noticeGlyph, noticeBadgeMin, noticeBadgeRadius, orderBadgeMin, noticeBadgeOffset float32
+	// The gap of the bar of the debug view, which the generated debugBar reads (dbg-bar-gap).
+	dbgBarGap float32
 	// The notice panel shadows: the popover (notice-shadow-y, notice-shadow-blur, notice-shadow-alpha) and the drawer (notice-drawer-shadow-*).
 	noticeShadowY, noticeShadowBlur, noticeShadowAlpha                                        float32
 	noticeDrawerShadowX, noticeDrawerShadowY, noticeDrawerShadowBlur, noticeDrawerShadowAlpha float32
-	// noticeRadius, noticeIconBox, noticeSegH, noticeDotTop and noticeDotLeft are the panel radius, the box of an icon button, the height of
-	// the filter segment and the place of the unread dot (notice-radius, notice-icon-box, notice-seg-h, notice-dot-top and notice-dot-left).
-	noticeRadius, noticeIconBox, noticeSegH, noticeDotTop, noticeDotLeft float32
+	// noticeRadius, noticeRadiusSm, noticeIconBox, noticeSegH, noticeDotTop and noticeDotLeft are the panel radius, the radius of an icon
+	// button, the box of an icon button, the height of the filter segment and the place of the unread dot (notice-radius, notice-radius-sm,
+	// notice-icon-box, notice-seg-h, notice-dot-top and notice-dot-left).
+	noticeRadius, noticeRadiusSm, noticeIconBox, noticeSegH, noticeDotTop, noticeDotLeft float32
 	// The paddings of the sections of the center, top, right, bottom and left (notice-head-pad, notice-bar-pad, notice-group-pad,
 	// notice-item-pad, notice-foot-pad, notice-empty-pad and notice-filter-pad).
 	noticeHeadPad, noticeBarPad, noticeGroupPad, noticeItemPad, noticeFootPad, noticeEmptyPad, noticeFilterPad [4]float32
@@ -189,6 +195,15 @@ type metrics struct {
 	noticeTitleSize, noticeSrcSize, noticeRadiusXs float32
 	// setHeadTitle is the size of the title of a settings page head (set-head-title).
 	setHeadTitle float32
+	// setMenuItemPadStart is the start padding of an item and a group label of the settings menu (set-menu-item-pad-start).
+	setMenuItemPadStart float32
+	// setHeadDescGap is the space between the title and the description of a settings page head (set-head-desc-gap).
+	setHeadDescGap float32
+	// The section of the settings: the space under its title and under its description, and their start indent (set-grp-t-gap,
+	// set-grp-d-gap and set-grp-indent).
+	setGrpTGap, setGrpDGap, setGrpIndent float32
+	// setDescAfterGap is the space between the box of a section and the note line under it (set-desc-after-gap).
+	setDescAfterGap float32
 	// noticeLineH, noticeLineGap and noticeToneMix are the status line of a card notice (notice-line-h, notice-line-gap and notice-tone-mix of workbench.json).
 	noticeLineH, noticeLineGap, noticeToneMix float32
 	// debugW is the width of the debug view, and debugH its largest share of the window height.
@@ -275,10 +290,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("bar-tab-x-opacity", &m.barXOpacity)
 	read("text-control-at-base", &m.textControlAtBase)
 	read("text-caption-at-base", &m.textCaptionAtBase)
-	read("order-badge-at-base", &m.orderBadgeAtBase)
-	read("sidebar-head-at-base", &m.sidebarHeadAtBase)
-	read("sidebar-head-desc-at-base", &m.sidebarHeadDescAtBase)
-	read("sidebar-section-at-base", &m.sidebarSectionAtBase)
 	read("dbg-card-w", &m.debugW)
 	share, ok := declared.HeightMetric("set-card-max-h")
 	if !ok {
@@ -325,6 +336,16 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-text", &m.setText)
 	read("set-text-help", &m.setTextHelp)
 	read("set-text-xs", &m.setTextXs)
+	read("set-text-kbd", &m.setTextKbd)
+	read("set-actions-gap", &m.setActionsGap)
+	read("set-actions-margin", &m.setActionsMargin)
+	read("dbg-act-w", &m.dbgActW)
+	read("dbg-row-gap", &m.dbgRowGap)
+	read("dbg-row-h", &m.dbgRowH)
+	read("set-card-head-h", &m.setCardHeadH)
+	read("set-card-head-gap", &m.setCardHeadGap)
+	read("set-card-head-pad-end", &m.setCardHeadPadEnd)
+	read("set-card-head-pad-start", &m.setCardHeadPadStart)
 	read("home-group-pad-top", &m.homeGroupPadTop)
 	read("home-group-pad-x", &m.homeGroupPadX)
 	read("home-group-pad-bottom", &m.homeGroupPadBottom)
@@ -428,21 +449,17 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("toast-deck-lift", &m.toastDeckLift)
 	read("toast-deck-scale", &m.toastDeckScale)
 	read("toast-bar", &m.toastBar)
+	read("toast-shadow-y", &m.toastShadowY)
+	read("toast-shadow-blur", &m.toastShadowBlur)
 	read("toast-more-pad-x", &m.toastMorePadX)
 	read("notice-center-w", &m.noticeCenterW)
 	read("notice-center-max-h", &m.noticeCenterMaxH)
 	read("notice-glyph", &m.noticeGlyph)
 	read("notice-badge-min", &m.noticeBadgeMin)
+	read("order-badge-min", &m.orderBadgeMin)
 	read("notice-badge-radius", &m.noticeBadgeRadius)
 	read("notice-badge-offset", &m.noticeBadgeOffset)
-	read("dbg-row-h", &m.dbgRowH)
 	read("dbg-bar-gap", &m.dbgBarGap)
-	read("set-card-head-h", &m.setCardHeadH)
-	read("set-card-head-gap", &m.setCardHeadGap)
-	read("set-card-head-pad-start", &m.setCardHeadPadStart)
-	read("set-card-head-pad-end", &m.setCardHeadPadEnd)
-	read("set-actions-gap", &m.setActionsGap)
-	read("set-actions-margin", &m.setActionsMargin)
 	read("notice-shadow-y", &m.noticeShadowY)
 	read("notice-shadow-blur", &m.noticeShadowBlur)
 	read("notice-shadow-alpha", &m.noticeShadowAlpha)
@@ -453,6 +470,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-line-h", &m.noticeLineH)
 	read("notice-line-gap", &m.noticeLineGap)
 	read("notice-radius", &m.noticeRadius)
+	read("notice-radius-sm", &m.noticeRadiusSm)
 	read("notice-icon-box", &m.noticeIconBox)
 	read("notice-seg-h", &m.noticeSegH)
 	read("notice-dot-top", &m.noticeDotTop)
@@ -468,6 +486,12 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-src-size", &m.noticeSrcSize)
 	read("notice-radius-xs", &m.noticeRadiusXs)
 	read("set-head-title", &m.setHeadTitle)
+	read("set-menu-item-pad-start", &m.setMenuItemPadStart)
+	read("set-head-desc-gap", &m.setHeadDescGap)
+	read("set-grp-t-gap", &m.setGrpTGap)
+	read("set-grp-d-gap", &m.setGrpDGap)
+	read("set-grp-indent", &m.setGrpIndent)
+	read("set-desc-after-gap", &m.setDescAfterGap)
 	read("disabled-opacity", &m.disabledOpacity)
 	read("button-disabled-opacity", &m.buttonDisabledOpacity)
 	read("r-sm-ratio", &m.radiusMiddleRatio)
@@ -592,6 +616,8 @@ type Shell struct {
 	background backgroundPrograms
 	// toastStackHovered states whether the pointer or the focus was on a toast of the last draw, which spreads the deck form.
 	toastStackHovered bool
+	// toastScroll keeps the offset of the toast stack that scrolls, which starts at the newest toast (toastStack).
+	toastScroll ui.ScrollState
 	// roles holds the last role status of each tab as the JSON value of the answer of the host, rolesReading the tabs whose first read
 	// waits for the host, and rolesMu guards both (roles_status.go).
 	rolesMu      sync.Mutex
@@ -626,6 +652,8 @@ type Shell struct {
 	metrics  metrics
 	palette  Palette
 	registry *Registry
+	// spec holds the mounted spec surfaces of the window (spec_host.go), nil until the first mounts.
+	spec *specHost
 	// owned holds the owned sessions of the window (owned_sessions.go).
 	owned *OwnedSessions
 	// cardFrames are the frames of the cards that the last layout change reported to the owned sessions.
@@ -900,6 +928,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	s.pointer = NewPointerSequence(options.Elements, func() { s.options.Invalidate() }, s.fail)
 	s.pointer.released = s.keyboardPressed
 	s.binder.Attach(s.pointer, s.exposedFocus)
+	s.binder.Route(s)
 	s.starter = environment.pluginStarter
 	s.pluginOperations = NewPluginOperations(s.calls, s.events.BeginOperation, func() []LoadedPlugin { return s.plugins }, func() map[string]bool { return s.refused }, func() map[string]string { return s.requirers }, s.settingsInputsChanged)
 	s.outdatedNotices = NewOutdatedNotices(s.errors)
@@ -963,13 +992,10 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	s.registry.Status("core.toasts", func() any {
 		return ToastState{Toasts: s.errors.ToastStatuses(), ListOpen: s.errors.toastListOpen}
 	})
-	s.sidebars, err = NewSidebars(SidebarsOptions{Declared: options.Declared, Registry: s.registry, Binder: s.binder,
-		Look:           func() (float32, float32) { return s.palette.BorderWidth, s.textCaption() },
-		OrderText:      s.textOrder,
-		HeadText:       func() (float32, float32) { return s.textSidebarHead(), s.textSidebarHeadDesc() },
-		SectionCapText: s.textSidebarSection,
-		Palette:        func() Palette { return s.palette },
-		Environment:    options.Environment, Installed: installed, Changed: s.settle, Seat: s.drawSectionSeat,
+	s.sidebars, err = NewSidebars(SidebarsOptions{Shell: s, Declared: options.Declared, Registry: s.registry, Binder: s.binder,
+		Look:        func() (float32, float32) { return s.palette.BorderWidth, s.textCaption() },
+		Palette:     func() Palette { return s.palette },
+		Environment: options.Environment, Installed: installed, Changed: s.settle, Seat: s.drawSectionSeat,
 		Progress: s.sectionProgress, Plugin: s.missingPluginLine, Notices: s.errors})
 	if err != nil {
 		return nil, err
@@ -1021,6 +1047,8 @@ func NewShell(options ShellOptions) (*Shell, error) {
 		}
 	}
 	if s.tabs != nil {
+		// The remaining time of a notice is measured on the clock of the timers that end it.
+		s.errors.UseTimerClock(s.tabs.ports.Now)
 		s.errors.StartToastExpiry(func(ms int64, expire func()) func() {
 			// timer port: the toast schedule of the shown errors, which states the reason of each toast timer at its call.
 			return s.tabs.after(ms, expire)
@@ -1399,8 +1427,13 @@ func (s *Shell) View(c *ui.Context) {
 	}()
 	// The step after the frame gives the statuses of the frame, and an answer that the frame releases (a placement commit) waits for it.
 	s.statusesAfterFrame()
+	// The spec surfaces apply the messages of their services once before the frame draws them (docs/spec/spec-renderer.md).
+	s.specFrame()
 	s.exposedFocus.Frame(c)
 	s.binder.Frame()
+	// The drawn places of the notices report their holds during the frame; a place that the frame does not draw releases its hold.
+	s.errors.BeginHolds()
+	defer s.errors.EndHolds()
 	s.sidebars.Begin()
 	clear(s.surfaces.drawn)
 	clear(s.picker.drawn)
@@ -1449,6 +1482,7 @@ func (s *Shell) View(c *ui.Context) {
 		s.drawClosedSettingsHint(c)
 		s.drawStatusBar(c, width)
 	})
+	s.withdrawPlaceholderErrors()
 	s.drawLayerSeats(c)
 	s.drawViewsBehindDialog(c)
 	s.drawDialogSurface(c, width, height)

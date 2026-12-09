@@ -35,7 +35,8 @@ test("the page draws the bar and the choice row from the spec", () => {
 
 test("mygo draws debugBar and debugChoiceRow", () => {
   const go = read("packages/workbench-mygo/src/components_debug.go");
-  assert.match(go, /func \(s \*Shell\) debugBar\(c \*ui\.Context, items func\(\)\) \{\n\tui\.Row\(c\)[^\n]*\.Sticky\(\)\.Top\(0\)\.MinHeight\(s\.metrics\.dbgRowH\)/);
+  const bar = /func \(s \*Shell\) debugBar\(c \*ui\.Context, items func\(\)\) \{\n\tui\.Row\(c\)([^\n]*)/.exec(go)?.[1] ?? "";
+  for (const call of [".Sticky().Top(0)", ".MinHeight(s.metrics.dbgRowH)"]) assert.ok(bar.includes(call), `${call} in ${bar}`);
   assert.match(go, /func \(s \*Shell\) debugChoiceRow\(c \*ui\.Context, items func\(\)\) \{/);
   assert.doesNotMatch(go, /func \(s \*Shell\) drawDebug(Bar|ChoiceRow)\(/);
   assert.match(read("packages/workbench-mygo/src/shell.go"), /read\("dbg-row-h", &m\.dbgRowH\)/);

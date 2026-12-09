@@ -50,7 +50,7 @@ test("each family of the inventory names the target files of the page, mygo and 
   const families = [...new Set(inventory.parts.map((part) => part.family))];
   for (const family of families) assert.ok(Object.hasOwn(generator.FAMILIES, family), `the family ${family} of the inventory has no files`);
   assert.deepEqual(Object.keys(generator.FAMILIES).sort(),
-    ["card", "controls", "debug", "home", "menu", "notice", "room", "settings", "sidebar", "status", "toast"]);
+    ["card", "controls", "debug", "generic", "home", "menu", "notice", "room", "settings", "sidebar", "status", "toast"]);
   for (const [family, files] of Object.entries(generator.FAMILIES)) {
     assert.deepEqual(Object.keys(files), ["page", "css", "mygo", "gpuikit"], family);
     for (const path of Object.values(files)) if (path !== null) assert.ok(existsSync(join(REPOSITORY, path)), `${family}: ${path} does not exist`);
@@ -205,7 +205,7 @@ test("the mygo writer draws statusText and statusButton with the builder chains 
 	}
 	ui.Text(at, text).SingleLine().Font(${mono}).FontSize(s.metrics.statusbarText).FixedLineHeight(${line}).TextColor(color)
 }`,
-    statusButton: `func (s *Shell) statusButton(c *ui.Context, name, command, label string, params any, color ui.Color) {
+    statusButton: `func (s *Shell) statusButton(c *ui.Context, name, command, label string, params any, color ui.Color) ui.Element {
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).FontSize(s.metrics.statusbarText)
 	s.partFocus(button, button.FocusVisible(), 0)
 	hovered := button.Hovered()
@@ -218,6 +218,7 @@ test("the mygo writer draws statusText and statusButton with the builder chains 
 			text = text.Underline()
 		}
 	})
+	return button
 }`,
   };
   for (const [name, text] of Object.entries(hand)) {

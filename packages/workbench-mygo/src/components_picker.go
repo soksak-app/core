@@ -35,7 +35,7 @@ func (s *Shell) drawPickerLayer(c *ui.Context, width, height float32, metrics pi
 			Shadow(0, metrics.shadowY, metrics.shadowBlur, 0, ui.RGBA(0, 0, 0, metrics.shadowAlpha)).Children(func() {
 			// A layer without a question, such as the menu of a tab without a title, draws no head, so it opens with no empty first row.
 			if layer.title != "" {
-				s.drawPickerHead(c, layer.title, metrics)
+				s.pickerHead(c, layer.title)
 			}
 			s.drawPickerList(c, metrics)
 		})
@@ -47,13 +47,6 @@ func (s *Shell) drawPickerLayer(c *ui.Context, width, height float32, metrics pi
 		}
 	})
 	return open
-}
-
-// drawPickerHead draws the question of the layer over its items, in the caption style with the section tracking.
-func (s *Shell) drawPickerHead(c *ui.Context, title string, metrics pickerMetrics) {
-	ui.Box(c).Padding(metrics.headTop, metrics.headX, metrics.headBottom, metrics.headX).Children(func() {
-		ui.Text(c, title).FontSize(metrics.caption).LetterSpacing(metrics.caption * s.sectionTracking()).TextColor(s.palette.Muted)
-	})
 }
 
 // drawPickerList draws the items of the layer in a scroll area, with the heading of each group before its first item.

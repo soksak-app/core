@@ -44,17 +44,17 @@ func (s *Shell) debugCaption(c *ui.Context, text string) {
 
 // generated:end debugCaption
 
-// drawDebugButton draws a button of the view, the .ui-button of packages/workbench/app.css.
-func (s *Shell) drawDebugButton(c *ui.Context, st DebugStyle, name, command, item, label string, params any) ui.Element {
-	button := s.binder.Press(c, name, command, item, params)
-	edge := st.Edge
-	if button.Hovered() {
-		edge = st.Rail
+// drawDebugButton draws a button of the view, the workbench button that the shell draws through st.Button; accessible names the button
+// in place of its label when it is not empty. A width that is not zero is the width of a cell that keeps its size in its row, which the
+// button fills.
+func (s *Shell) drawDebugButton(c *ui.Context, st DebugStyle, name, command, item, label, accessible string, params any, disabled bool, width float32) {
+	if width == 0 {
+		st.Button(c, name, command, label, item, "", accessible, params, disabled, false)
+		return
 	}
-	button.Padding(st.FieldPadY, st.Space3).Border(st.Border, edge).Radius(st.ButtonRadius).Background(st.Background).Center().Label(label).Children(func() {
-		ui.Text(c, label).FontSize(st.TextControl).TextColor(st.Fg)
+	ui.Box(c).Width(width).Shrink(0).Children(func() {
+		st.Button(c, name, command, label, item, "", accessible, params, disabled, true)
 	})
-	return button
 }
 
 // generated:begin debugBar by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
@@ -62,7 +62,7 @@ func (s *Shell) drawDebugButton(c *ui.Context, st DebugStyle, name, command, ite
 // debugBar draws the head of a shown file, a state file or the timeline, which stays at the top of the scrolling pane: a row of no element
 // name, and items draws its items.
 func (s *Shell) debugBar(c *ui.Context, items func()) {
-	ui.Row(c).Padding(s.step("u-2"), 0, s.step("u-8"), 0).FillWidth().Sticky().Top(0).MinHeight(s.metrics.dbgRowH).AlignItems(ui.Center).Gap(s.metrics.dbgBarGap).Background(s.palette.Card).Children(items)
+	ui.Row(c).MinHeight(s.metrics.dbgRowH).Padding(s.step("u-2"), 0, s.step("u-8"), 0).FillWidth().Sticky().Top(0).AlignItems(ui.Center).Gap(s.metrics.dbgBarGap).Background(s.palette.Card).Children(items)
 }
 
 // generated:end debugBar
@@ -100,6 +100,68 @@ func (s *Shell) debugTitle(c *ui.Context, text string) {
 }
 
 // generated:end debugTitle
+// generated:begin debugActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugActions draws the row of the actions of the list of the diagnostic files, which starts a new line when its buttons do not fit: a row
+// of no element name, and buttons draws its items.
+func (s *Shell) debugActions(c *ui.Context, buttons func()) {
+	ui.Row(c).Margin(0, 0, s.metrics.setActionsMargin, 0).Wrap().Gap(s.metrics.setActionsGap).Children(buttons)
+}
+
+// generated:end debugActions
+// generated:begin debugSaveRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugSaveRow draws the row of the save button of the selected timeline rows and its warning: a row of no element name, and items draws
+// its items.
+func (s *Shell) debugSaveRow(c *ui.Context, items func()) {
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.step("u-4")).Children(items)
+}
+
+// generated:end debugSaveRow
+// generated:begin debugRows by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugRows draws a group of lines of the view in the mono text: the differences of a state file, its tree or the rows of the timeline as
+// the element name labelled by label: a row, and lines draws its items.
+func (s *Shell) debugRows(c *ui.Context, name, label string, lines func()) {
+	ui.Column(s.binder.Name(c, name, "")).FillWidth().Role(ui.RoleGroup).Label(label).Children(lines)
+}
+
+// generated:end debugRows
+// generated:begin debugFileActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugFileActions draws the three action columns of a file row, each dbg-act-w wide, that stay in their place on a row without a state
+// file: a row of no element name, and actions draws its items.
+func (s *Shell) debugFileActions(c *ui.Context, actions func()) {
+	ui.Grid(c).ColumnTracks(ui.Fixed(s.metrics.dbgActW), ui.Fixed(s.metrics.dbgActW), ui.Fixed(s.metrics.dbgActW)).Shrink(0).Gap(s.step("u-4")).Children(actions)
+}
+
+// generated:end debugFileActions
+// generated:begin debugFileSpace by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugFileSpace draws the empty column of the state action of a file row without a state file.
+func debugFileSpace(c *ui.Context) {
+	ui.Row(c).Grow(1).Children(func() {})
+}
+
+// generated:end debugFileSpace
+// generated:begin debugFileRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugFileRow draws a file of the list of the view: its name, its size and time and its three actions, one cell each as the element name
+// labelled by label of the item item: a row, and cells draws its items.
+func (s *Shell) debugFileRow(c *ui.Context, name, item, label string, cells func()) {
+	ui.Grid(s.binder.Name(c, name, item)).ColumnTracks(ui.Fr(1), ui.FitContent(), ui.FitContent()).MinHeight(s.metrics.dbgRowH).FillWidth().AlignItems(ui.Center).Gap(s.metrics.dbgRowGap).Role(ui.RoleRow).Label(label).Children(cells)
+}
+
+// generated:end debugFileRow
+// generated:begin debugHead by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugHead draws the head row of the debug card: its title and its close control over the edge line: a row of no element name, and items
+// draws its items.
+func (s *Shell) debugHead(c *ui.Context, items func()) {
+	ui.Row(c).Height(s.metrics.setCardHeadH).Shrink(0).Padding(0, s.metrics.setCardHeadPadEnd, 0, s.metrics.setCardHeadPadStart).FillWidth().AlignItems(ui.Center).Gap(s.metrics.setCardHeadGap).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Edge).Children(items)
+}
+
+// generated:end debugHead
 
 // drawDebugProgress draws the progress of a save of the logs folder with its written and total megabytes.
 func (s *Shell) drawDebugProgress(c *ui.Context, st DebugStyle, operation *DebugOperation) {
@@ -109,21 +171,21 @@ func (s *Shell) drawDebugProgress(c *ui.Context, st DebugStyle, operation *Debug
 	})
 }
 
-// drawDebugFileRow draws a file of the list with its name, its size and modification time, and its three action columns, which stay in
-// place on a row without the state of a file, whose first column is empty.
+// drawDebugFileRow draws a file of the list, the generated debugFileRow keyed and labelled by its path, with its name, its size and
+// modification time, and its actions.
 func (s *Shell) drawDebugFileRow(c *ui.Context, st DebugStyle, file DebugEntry, hasState bool) {
-	params := map[string]any{"path": file.Path}
-	ui.Row(s.binder.Name(c, "core.debug.file", file.Path)).FillWidth().Gap(st.RowGap).MinHeight(st.RowH).AlignItems(ui.Center).Role(ui.RoleRow).Label(file.Path).Children(func() {
+	s.debugFileRow(c, "core.debug.file", file.Path, file.Path, func() {
 		s.debugPath(c, file.Path)
 		s.debugNote(c, "", sizeText(file.Size)+" · "+TimeText(file.Modified, c.Locale()))
+		params := map[string]any{"path": file.Path}
 		s.debugFileActions(c, func() {
 			if hasState {
-				s.drawDebugButton(c, st, "core.debug.state", "core.debug.state", file.Path, "상태", params).Width(st.ActW)
+				s.drawDebugButton(c, st, "core.debug.state", "core.debug.state", file.Path, "상태", "", params, false, st.ActW)
 			} else {
-				ui.Box(c)
+				debugFileSpace(c)
 			}
-			s.drawDebugButton(c, st, "core.debug.view", "core.debug.view", file.Path, "보기", params).Width(st.ActW)
-			s.drawDebugButton(c, st, "core.debug.save", "core.debug.save", file.Path, "저장", params).Width(st.ActW)
+			s.drawDebugButton(c, st, "core.debug.view", "core.debug.view", file.Path, "보기", "", params, false, st.ActW)
+			s.drawDebugButton(c, st, "core.debug.save", "core.debug.save", file.Path, "저장", "", params, false, st.ActW)
 		})
 	})
 }
@@ -158,56 +220,6 @@ func (s *Shell) debugTimelineRow(c *ui.Context, items func()) {
 
 // generated:end debugTimelineRow
 
-// generated:begin debugHead by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
-
-// debugHead draws the head of the debug card: the title and the close control on one line over the edge line, a handle that drags the card:
-// a row of no element name, and items draws its items.
-func (s *Shell) debugHead(c *ui.Context, items func()) {
-	ui.Row(c).Shrink(0).Padding(0, s.metrics.setCardHeadPadEnd, 0, s.metrics.setCardHeadPadStart).FillWidth().Height(s.metrics.setCardHeadH).AlignItems(ui.Center).Gap(s.metrics.setCardHeadGap).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Edge).Cursor(ui.CursorGrab).Children(items)
-}
-
-// generated:end debugHead
-
-// generated:begin debugActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
-
-// debugActions draws the actions of the list of the files, which break into lines at their own width: a row of no element name, and items
-// draws its items.
-func (s *Shell) debugActions(c *ui.Context, items func()) {
-	ui.Row(c).Padding(0, 0, s.metrics.setActionsMargin, 0).Wrap().Gap(s.metrics.setActionsGap).Children(items)
-}
-
-// generated:end debugActions
-
-// generated:begin debugFileActions by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
-
-// debugFileActions draws the three action columns of a file row, each w-action wide, so the view and save actions stay in place on a row
-// without a state file: a row of no element name, and items draws its items.
-func (s *Shell) debugFileActions(c *ui.Context, items func()) {
-	ui.Grid(c).ColumnTracks(ui.Fixed(s.step("w-action")), ui.Fixed(s.step("w-action")), ui.Fixed(s.step("w-action"))).Shrink(0).Gap(s.step("u-4")).Children(items)
-}
-
-// generated:end debugFileActions
-
-// generated:begin debugSaveRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
-
-// debugSaveRow draws the save row of the timeline: the save action of the selected rows and its warning: a row of no element name, and
-// items draws its items.
-func (s *Shell) debugSaveRow(c *ui.Context, items func()) {
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.step("u-4")).Children(items)
-}
-
-// generated:end debugSaveRow
-
-// generated:begin debugRows by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
-
-// debugRows draws a group of lines of the view: the differences or the tree of a state file, or the rows of the timeline, in the small mono
-// text as the element name, which is also its label: a row, and items draws its items.
-func (s *Shell) debugRows(c *ui.Context, name string, items func()) {
-	ui.Column(s.binder.Name(c, name, "")).FillWidth().Role(ui.RoleGroup).Label(name).Children(items)
-}
-
-// generated:end debugRows
-
 // drawDebugLineText draws one line of a state file or of a difference.
 func (s *Shell) drawDebugLineText(c *ui.Context, st DebugStyle, line string) {
 	st.mono(ui.Text(c, line).Label(line)).TextColor(st.Fg)
@@ -231,8 +243,8 @@ func (s *Shell) drawDebugTimelineRow(c *ui.Context, st DebugStyle, index int, ro
 			mark, label = "●", "행 선택 해제"
 		}
 		item := strconv.Itoa(index)
-		s.drawDebugButton(c, st, "core.debug.timeline.select", "core.debug.timeline.select", item, mark, map[string]any{"row": index, "selected": !row.Selected}).Label(label)
-		s.drawDebugButton(c, st, "core.debug.timeline.context", "core.debug.timeline.context", item, "주변", map[string]any{"row": index}).Label("행 주변 보기")
+		s.drawDebugButton(c, st, "core.debug.timeline.select", "core.debug.timeline.select", item, mark, label, map[string]any{"row": index, "selected": !row.Selected}, false, 0)
+		s.drawDebugButton(c, st, "core.debug.timeline.context", "core.debug.timeline.context", item, "주변", "행 주변 보기", map[string]any{"row": index}, false, 0)
 		s.drawDebugRowText(s.binder.Name(c, "core.debug.timeline.row", item), st, row)
 	})
 }
@@ -290,15 +302,16 @@ func (st DebugStyle) mono(text ui.Element) ui.Element {
 }
 
 // DebugStyle is the look of the card: the colors of the theme, the chrome metrics of workbench.json that .set-card and .dbg-card of
-// packages/workbench/app.css name, and the drawing of the close switch.
+// packages/workbench/app.css name, the drawing of the close switch and of a workbench button (the cardButton of the shell).
 type DebugStyle struct {
-	Card, Background, Edge, Rail, Fg, Muted, Scrim               ui.Color
-	Border, Radius, ButtonRadius, Top                            float32
-	HeadH, HeadGap, HeadPadStart, HeadPadEnd                     float32
-	ShadowY, ShadowBlur, ShadowAlpha                             float32
-	PanePadX, PaneTop, PaneBottom                                float32
-	RowGap, RowH, ActW, BarGap, CaptionGap                       float32
-	ActionsGap, ActionsMargin, FieldPadY, Space1, Space2, Space3 float32
-	LineHeight, TextControl, TextSmall                           float32
-	Close                                                        func(c *ui.Context, button ui.Element, title string)
+	Card, Background, Edge, Rail, Fg, Muted, Scrim ui.Color
+	Border, Radius, ButtonRadius, Top              float32
+	ShadowY, ShadowBlur, ShadowAlpha               float32
+	PanePadX, PaneTop, PaneBottom                  float32
+	RowGap, RowH, ActW, BarGap, CaptionGap         float32
+	FieldPadY, Space1, Space2, Space3              float32
+	LineHeight, TextControl, TextSmall             float32
+	Plain                                          PlainControls
+	Close                                          func(c *ui.Context, button ui.Element, title string)
+	Button                                         func(c *ui.Context, name, command, label, item, title, accessible string, params any, disabled, fill bool) ui.Element
 }

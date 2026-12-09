@@ -29,8 +29,7 @@ test("every workbench draws the title with the generated part and keeps no hand 
   const go = read("packages/workbench-mygo/src/components_debug.go") + read("packages/workbench-mygo/src/debug_screen.go");
   assert.doesNotMatch(go, /drawDebugTitle/);
   assert.match(go, /s\.debugTitle\(c, debugName\)/);
-  // The head is DebugHead of the spec since F1987-8.63, which the debug screen fills with the title.
-  const rust = read("packages/workbench-gpuikit/src/components_debug.rs") + read("packages/workbench-gpuikit/src/screens.rs");
+  const rust = read("packages/workbench-gpuikit/src/components_debug.rs");
   assert.match(rust, /DebugTitle::new\(/);
   assert.doesNotMatch(rust, /\.truncate\(\)\s*\.text_size\(style\.text_control\)/);
 });

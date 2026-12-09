@@ -3,7 +3,7 @@
 // into a declared command. Elements are bound through the shared binder, so every press runs a declared command (AGENTS.md).
 import { bind, mark } from "./commands.js";
 import { chromeBellCountElement, chromeBellElement } from "./components-shell.js";
-import { noticeButton, noticeCenter, noticeCenterActions, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterFilters, noticeCenterFoot, noticeCenterGroup, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterMeta, noticeCenterSide, noticeCenterSpacer, noticeDot, noticeEmptyTextElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeLine, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSourceElement, noticeTab, noticeText, noticeTimeElement, noticeTitle, noticeToast, noticeToastActions, noticeToastBar, noticeToastBody, noticeToastHead, noticeToastList, noticeToastMark, noticeToastText, noticeToastTitle, noticeToasts, noticeUnreadDotElement, runToastBar, setIcon } from "./components-notice.js";
+import { noticeButton, noticeCenter, noticeCenterActions, noticeCenterBody, noticeCenterEmpty, noticeCenterEmptyMark, noticeCenterEntry, noticeCenterFilters, noticeCenterFoot, noticeCenterGroup, noticeCenterGroups, noticeCenterHead, noticeCenterLabel, noticeCenterMark, noticeCenterMeta, noticeCenterSide, noticeCenterSpacer, noticeDot, noticeEmptyTextElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootTextElement, noticeGroupNameElement, noticeHeadingElement, noticeLine, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSourceElement, noticeTab, noticeText, noticeTimeElement, noticeTitle, noticeUnreadDotElement, setIcon, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastHeadElement, toastLineElement, toastCloseElement, toastLineCloseElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 
@@ -15,6 +15,10 @@ function glyphOf(kind) {
   const name = GLYPH[kind];
   if (name === undefined) throw new Error(`no icon for notice kind ${kind}`);
   return name;
+}
+/** The options of the mark of a toast of a kind: the icon of the kind in its tone, turning while the notice is in progress. */
+function markOf(kind) {
+  return { icon: glyphOf(kind), kind, turning: kind === "progress" };
 }
 const GROUP_LABEL = { progress: "진행 중", today: "오늘", yesterday: "어제" };
 const FILTER_LABEL = { all: "전체", problems: "오류·경고", progress: "진행 중" };
@@ -55,7 +59,8 @@ export function createBell(document, store) {
 /**
  * The status line of a card notice: the dot of its kind, the tab name when the notice comes from a tab that is not the active tab of its
  * card (tabName, else null), the title, the text, the first action in brackets and the close control, separated by middots
- * (docs/spec/notifications.md#card-status-line). The line is the element core.card.notice.
+ * (docs/spec/notifications.md#card-status-line). The line is the element core.card.notice. The pointer over it and the keyboard focus in it
+ * hold the timers of its notice; the painter calls line.release() before it removes the line.
  */
 export function cardNoticeLine(document, store, notice, tabName = null) {
   const line = noticeLine(document, notice);
@@ -72,12 +77,14 @@ export function cardNoticeLine(document, store, notice, tabName = null) {
     if (index > 0) line.append(noticeSeparator(document));
     line.append(part);
   });
+  line.release = holdWhile(line, store, notice.id);
   return line;
 }
 
 /** Draws the toasts, the center and the bell of the document. The page redraws them on each change of the notices. */
 export function mountNoticeView(document, store) {
-  const holder = noticeToasts(document);
+  // The holder is toastStack of the spec, which the form of the setting toastStyle places (docs/spec/notifications.md#toasts).
+  const holder = toastStackElement(document.createElement("div"));
   holder.id = "toasts";
   const toastNodes = new Map();
   // The counter of the toasts that do not show, made at the first draw, when the core commands are declared: a press opens the notice
@@ -89,22 +96,30 @@ export function mountNoticeView(document, store) {
   // A toast element keeps its identity across redraws, so the pointer and the focus on it are not lost.
   function toastNode(notice) {
     if (toastNodes.has(notice.id)) return toastNodes.get(notice.id);
-    const node = noticeToast(document);
+    // The box is toastBoxElement or toastLineElement of the spec by the form, which fill sets; the body is toastBody of the spec.
+    const node = toastBoxElement(document.createElement("div"));
     node.dataset.notice = notice.id;
-    const body = noticeToastBody(document);
-    const head = noticeToastHead(document);
-    const mark = noticeToastMark(document);
-    setIcon(mark, glyphOf(notice.kind));
-    head.append(mark, noticeToastTitle(document));
-    const message = noticeToastText(document);
-    const actions = noticeToastActions(document);
-    body.append(head, message, actions);
-    const close = noticeButton(document, "toast__close", "닫기", "core.notices.close", "core.notices.close", { id: notice.id });
-    close.setAttribute("aria-label", "닫기");
-    // The key of the close control is the notice id, which a modal answer names (obsoleteClose in host.js checks it).
-    close.dataset.key = notice.id;
-    setIcon(close, "close");
-    const bar = noticeToastBar(document);
+    const body = toastBodyElement(document.createElement("div"));
+    // The head is toastHead of the spec, the row of the mark and the title.
+    const head = toastHeadElement(document.createElement("div"));
+    // The mark, the title and the text are toastMark, toastTitle and toastText of the spec; fill draws their content (docs/spec/components/toast.json).
+    head.append(toastMarkElement(document, markOf(notice.kind)), toastTitleElement(document, { text: "" }));
+    const message = toastTextElement(document, { text: "" });
+    // The actions are toastActionRow of the spec, which the body holds while the toast shows an action.
+    const actions = toastActionRowElement(document.createElement("div"));
+    // The close control is toastClose of the spec in the card and the deck forms and toastLineClose, the close control in the inverted
+    // foregrounds of the line, in the line form; the binder binds each to core.notices.close of its notice.
+    const closeOf = (control) => {
+      bind(control, "core.notices.close", { id: notice.id });
+      // The key of the close control is the notice id, which a modal answer names (obsoleteClose in host.js checks it).
+      control.dataset.key = notice.id;
+      return control;
+    };
+    const close = closeOf(toastCloseElement(document, { name: "core.notices.close", text: "닫기" }));
+    const lineClose = closeOf(toastLineCloseElement(document, { name: "core.notices.close", text: "닫기" }));
+    // The bar is toastBar of the spec, which fill draws each time the timer of the toast starts.
+    const bar = toastBarElement(document, { left: null, time: 0 });
+    node.parts = { body, head, message, actions, close, lineClose };
     node.append(body, close, bar);
     node.release = holdWhile(node, store, notice.id);
     node.setAttribute("role", notice.kind === "error" ? "alert" : "status");
@@ -115,33 +130,49 @@ export function mountNoticeView(document, store) {
   // The remaining time that each toast node last ran its bar for; kept outside the DOM so that it is not drawn.
   const barRemaining = new WeakMap();
 
-  // Draws the content of a toast from the notice record, with the first action only in the line form.
-  function fill(node, notice, toast, style) {
+  // Draws the content of a toast from the notice record, with the first action only in the line form. The card and the deck forms draw
+  // the box of the body, the close control and the bar; the line form draws the line of the head, the first action, the close control and
+  // the bar, and no text (docs/spec/notifications.md#toasts).
+  function fill(node, notice, toast, style, counted = []) {
     node.dataset.kind = notice.kind;
-    node.querySelector(".toast__title").textContent = toast.title;
-    node.querySelector(".toast__text").textContent = notice.text;
-    node.querySelector(".toast__text").hidden = notice.text === "";
-    const actions = node.querySelector(".toast__actions");
+    const { body, head, message, actions, close, lineClose } = node.parts;
+    // A notice keeps its id when its kind changes, as a progress notice ends in a success, so a mark of another kind is drawn anew.
+    const drawn = head.querySelector(".toast__mark");
+    if (drawn.dataset.kind !== notice.kind) drawn.replaceWith(toastMarkElement(document, markOf(notice.kind)));
+    head.querySelector(".toast__title").textContent = toast.title;
+    message.textContent = notice.text;
     actions.replaceChildren();
     const actionsOfToast = store.toastActions(notice.id);
     const shown = style === "line" ? actionsOfToast.slice(0, 1) : actionsOfToast;
     for (const action of shown) {
       // default: an action without parameters runs its command with none.
-      const button = noticeButton(document, "toast__action", action.label, "core.notices.action", action.command, action.params ?? {});
+      // The action is toastAction of the spec, which the binder binds to the command of the action.
+      const button = toastActionElement(document, { name: "core.notices.action", text: action.label });
+      bind(button, action.command, action.params ?? {});
       button.dataset.id = notice.id;
       // Running an action closes its toast (docs/spec/notifications.md#toasts).
       button.addEventListener("click", () => store.close(notice.id));
       actions.append(button);
     }
-    actions.hidden = shown.length === 0;
     const bar = node.querySelector(".toast__bar");
-    bar.hidden = toast.remaining === null;
-    // The bar runs for the remaining time at its first draw and again when a restart raises the remaining time. A redraw with a lower remaining
-    // time writes nothing, so the drawn HTML carries no timer-driven width (docs/spec/notifications.md#toasts).
+    if (style === "line") {
+      toastLineElement(node);
+      // The count of the other toasts is a part of the line before its close control (docs/spec/notifications.md#toasts).
+      node.replaceChildren(head, ...actions.children, ...counted, lineClose, bar);
+    } else {
+      toastBoxElement(node);
+      body.replaceChildren(head, ...(notice.text === "" ? [] : [message]), ...(shown.length === 0 ? [] : [actions]));
+      node.replaceChildren(body, close, bar);
+    }
+    // The bar is toastBar of the spec: it runs from full for the remaining time at its first draw and again when a restart raises the
+    // remaining time, and a toast without a remaining time shows none. A redraw with a lower remaining time writes nothing, so the drawn HTML
+    // carries no timer-driven width (docs/spec/notifications.md#toasts).
     // default: a toast bar without a recorded remaining time has none.
     const drawnFor = barRemaining.get(node) ?? null;
-    if ((toast.remaining !== null && drawnFor === null) || (toast.remaining !== null && toast.remaining > drawnFor)) {
-      runToastBar(bar, toast.remaining);
+    const started = toast.remaining !== null && (drawnFor === null || toast.remaining > drawnFor);
+    if (started || (toast.remaining === null && drawnFor !== null)) {
+      const left = toast.remaining === null ? null : 1;
+      node.querySelector(".toast__bar").replaceWith(toastBarElement(document, { left, time: toast.remaining ?? 0 }));
     }
     barRemaining.set(node, toast.remaining);
   }
@@ -156,45 +187,49 @@ export function mountNoticeView(document, store) {
       node.remove();
       toastNodes.delete(id);
     }
-    holder.dataset.style = style;
-    const nodes = toasts.map((toast) => {
-      const notice = store.notice(toast.id);
-      const node = toastNode(notice);
-      fill(node, notice, toast, style);
-      return node;
-    });
-    // card shows three toasts and counts the rest; line shows one; deck shows the stack, which CSS spreads on hover.
-    const shown = style === "card" ? nodes.slice(0, TOAST_LIMIT) : style === "line" ? nodes.slice(0, 1) : nodes;
-    const rest = nodes.length - shown.length;
-    // The line form lists the other toasts as a column above the line while the list is open (docs/spec/notifications.md#toasts).
-    const listed = style === "line" && store.toastStatus().listOpen ? nodes.slice(1) : [];
-    for (const node of nodes) if (!shown.includes(node) && !listed.includes(node)) node.release();
-    const column = noticeToastList(document);
-    column.hidden = listed.length === 0;
-    column.replaceChildren(...listed);
+    toastStackElement(holder, { form: style });
+    // card shows three toasts and counts the rest; line shows one; deck shows the stack, which the rules spread on hover.
+    const shownCount = style === "card" ? Math.min(toasts.length, TOAST_LIMIT) : style === "line" ? Math.min(toasts.length, 1) : toasts.length;
+    const rest = toasts.length - shownCount;
     // default: the toast counter is created when the first toast needs it.
-    counter ??= noticeButton(document, "toast__more", "", "core.toasts.more", "core.toasts.list", { open: true });
+    // The count is toastMore of the spec, whose tone error draws the line form (docs/spec/notifications.md#toasts).
+    counter ??= toastMoreElement(document, { name: "core.toasts.more", text: "" });
     bind(counter, "core.toasts.list", { open: !store.toastStatus().listOpen });
     counter.hidden = rest === 0;
     counter.textContent = style === "line" ? String(rest) : `+${rest}개 더`;
     // The line form shows the count of the other notices in the error tone (docs/spec/notifications.md#toasts).
     if (style === "line") counter.dataset.tone = "error";
     else delete counter.dataset.tone;
-    holder.replaceChildren(...shown, counter, column);
+    const nodes = toasts.map((toast, index) => {
+      const notice = store.notice(toast.id);
+      const node = toastNode(notice);
+      // The listed toasts of the line form are drawn in the card form (docs/spec/notifications.md#toasts).
+      const form = style === "line" && index > 0 ? "card" : style;
+      fill(node, notice, toast, form, style === "line" && index === 0 && rest > 0 ? [counter] : []);
+      return node;
+    });
+    const shown = nodes.slice(0, shownCount);
+    // The line form shows the other toasts in the card form above the line while the list is open: items of the same stack, the newest
+    // lowest (docs/spec/notifications.md#toasts).
+    const listed = style === "line" && store.toastStatus().listOpen ? nodes.slice(1) : [];
+    for (const node of nodes) if (!shown.includes(node) && !listed.includes(node)) node.release();
+    // The stack is a reversed column: its first item is the lowest, and the count of the card form is the item above its toasts.
+    holder.replaceChildren(...shown, ...listed, ...(style === "line" ? [] : [counter]));
     holder.hidden = nodes.length === 0;
     if (holder.parentElement !== container) container.append(holder);
     if (holder.parentElement !== container) container.append(holder);
   }
 
   function drawCenter() {
-    const status = store.status();
-    // The entries with their group: status() reports the entries of core.notices without the group, which the groups need.
-    const entries = store.entries();
-    if (!status.open) {
+    // A closed center copies no list of the entries (docs/spec/notifications.md#notice-center).
+    if (!store.state.open) {
       center?.remove();
       center = null;
       return;
     }
+    const status = store.status();
+    // The entries with their group: status() reports the entries of core.notices without the group, which the groups need.
+    const entries = store.entries();
     if (!center) center = noticeCenter(document);
     center.dataset.style = status.style;
     center.dataset.expose = "core.notices.panel";
@@ -344,7 +379,7 @@ export function mountNoticeView(document, store) {
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     if (store.toastStatus().listOpen) store.setList(false);
-    else if (store.status().open) store.toggle();
+    else if (store.state.open) store.toggle();
   });
 
   return {

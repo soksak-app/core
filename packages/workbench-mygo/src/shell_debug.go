@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf16"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui"
 
@@ -1197,7 +1197,7 @@ func (s *Shell) debugStatusOf() debugStatus {
 	}
 	if d.viewing != nil {
 		status.Viewing = &debugViewingStatus{Path: d.viewing.Path, Size: d.viewing.Size, Truncated: d.viewing.Truncated, Kind: d.viewing.Kind,
-			Length: len(utf16.Encode([]rune(d.viewing.Text))), Loaded: true}
+			Length: utf8.RuneCountInString(d.viewing.Text), Loaded: true}
 	}
 	if t := d.timeline; t != nil {
 		status.Timeline = &debugTimelineStatus{Following: t.following, Appended: t.appended, Held: len(t.rows), Older: t.older, Omitted: t.omitted,
@@ -1217,14 +1217,13 @@ func (s *Shell) debugStyle() DebugStyle {
 	pane := s.readSettingsPane()
 	return DebugStyle{Scrim: s.dialogScrim(), Card: s.palette.Card, Background: s.palette.Bg, Edge: s.palette.Edge, Rail: s.palette.Rail, Fg: s.palette.Fg, Muted: s.palette.Muted,
 		Border: s.palette.BorderWidth, Radius: s.radiusMiddle(), ButtonRadius: s.radiusSmall(), Top: metric("set-card-top"),
-		HeadH: pane.headH, HeadGap: pane.headGap, HeadPadStart: pane.headPadStart, HeadPadEnd: pane.headPadEnd,
 		ShadowY: pane.shadowY, ShadowBlur: pane.shadowBlur, ShadowAlpha: pane.shadowAlpha,
 		PanePadX: metric("dbg-pane-pad-x"), PaneTop: metric("dbg-pane-pad-top"), PaneBottom: metric("dbg-pane-pad-bottom"),
 		RowGap: metric("dbg-row-gap"), RowH: metric("dbg-row-h"), ActW: metric("dbg-act-w"), BarGap: metric("dbg-bar-gap"), CaptionGap: pane.captionGap,
-		ActionsGap: metric("set-actions-gap"), ActionsMargin: metric("set-actions-margin"), FieldPadY: metric("field-pad-y"),
-		Space1: metric("u-2"), Space2: metric("u-4"), Space3: metric("u-6"),
-		LineHeight: pane.lineHeight, TextControl: s.textControl(), TextSmall: s.textSmall(),
-		Close: func(c *ui.Context, button ui.Element, title string) { s.drawAct(c, button, title, "close", false, 1) }}
+		FieldPadY: metric("field-pad-y"),
+		Space1:    metric("u-2"), Space2: metric("u-4"), Space3: metric("u-6"),
+		LineHeight: pane.lineHeight, TextControl: s.textControl(), TextSmall: s.textSmall(), Plain: s.plainControls(),
+		Close: func(c *ui.Context, button ui.Element, title string) { s.drawAct(c, button, title, "close", false, 1) }, Button: s.cardButton}
 }
 
 // debugScreen is what DrawDebugView draws.

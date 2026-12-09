@@ -14,7 +14,7 @@ use soksak_workbench_gpuikit::{
     components_binder::Root,
     components_chrome::WindowRoot,
     components_controls::{ControlsSelect, Number, Search, SelectOption, Text},
-    components_debug::{DebugHead, DebugStyle, DebugTitle, debug_pane, debug_view},
+    components_debug::{DebugStyle, debug_head, debug_pane, debug_view},
     declarations::declarations,
     platform::MAC_KEYS,
     shortcuts::keystroke,
@@ -87,9 +87,7 @@ fn draw(
         .into_any_element(),
         Control::Dialog => {
             let style = DebugStyle::declared("midnight", "dark", 13.).expect("the debug style");
-            let head = DebugHead::new(style.look.unframed())
-                .part(DebugTitle::new("debug", style.look.unframed()))
-                .part(div());
+            let head = debug_head(&style, "debug", div());
             let scroll = ScrollHandle::new();
             let pane = debug_pane(&style, &scroll, false, None::<Div>, div());
             debug_view(

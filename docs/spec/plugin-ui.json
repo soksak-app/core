@@ -1,0 +1,10 @@
+{
+  "description": "The one set of values of the plugin UI protocol (plugin-ui.md). The readers of @soksak/plugin-api, the Go sok and the Rust sok hold the same values and their tests compare them with this file. The caps are provisional until the step 0 measurement sets them (the largest real clubhouse conversation times two); a change is made here and in the three readers in the same commit.",
+  "vocabulary": "1.0",
+  "caps": {
+    "nodes": 5000,
+    "stateBytes": 4194304,
+    "patchOps": 4096,
+    "windowRows": 512
+  }
+}

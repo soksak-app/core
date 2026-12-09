@@ -292,6 +292,17 @@ func TestSettingsCloseTheDebugView(t *testing.T) {
 	}
 }
 
+// TestTheLengthOfAViewedTextCountsItsCharacters checks that the length of a shown text is its number of characters, Unicode scalar
+// values (docs/spec/debug.md#status): a character outside the basic plane, a space and a word of four letters are 6 characters.
+func TestTheLengthOfAViewedTextCountsItsCharacters(t *testing.T) {
+	f, stored := debugShell(t)
+	stored.debug.files["logs/wide.log"] = "\U0001F600 line"
+	f.do("core.debug.view", map[string]string{"path": "logs/wide.log"})
+	if status := f.status("core.debug"); !strings.Contains(status, `"kind":"text","length":6,"loaded":true`) {
+		t.Fatalf("the status is %s", status)
+	}
+}
+
 func TestViewShowsATextFileAndListReturns(t *testing.T) {
 	f, _ := debugShell(t)
 	f.do("core.debug.view", map[string]string{"path": "logs/app.log"})

@@ -60,11 +60,7 @@ pub fn resolve_grant_folder(
             "plugin {plugin} grant {key}: {text} is not an absolute path"
         ));
     };
-    if text.chars().count() > MAX_GRANT_VALUE_LENGTH {
-        return Err(format!(
-            "plugin {plugin} grant {key}: folder value is longer than {MAX_GRANT_VALUE_LENGTH} characters"
-        ));
-    }
+    check_grant_value_length(plugin, key, text)?;
     let path = clean(&path);
     let shown = path.display();
     let real = match dunce::canonicalize(&path) {
@@ -101,6 +97,17 @@ pub fn resolve_grant_folder(
         ));
     }
     Ok(real)
+}
+
+/// Refuses a folder value of a grant that is longer than `MAX_GRANT_VALUE_LENGTH` characters, Unicode scalar values
+/// ([requests](../../../../docs/spec/sidecars.md#requests)).
+pub fn check_grant_value_length(plugin: &str, key: &str, text: &str) -> Result<(), String> {
+    if text.chars().count() > MAX_GRANT_VALUE_LENGTH {
+        return Err(format!(
+            "plugin {plugin} grant {key}: folder value is longer than {MAX_GRANT_VALUE_LENGTH} characters"
+        ));
+    }
+    Ok(())
 }
 
 /// The JSON type name of a setting value, which a refusal shows in place of a value that is not a string.

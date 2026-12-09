@@ -1,11 +1,10 @@
 // Creating, editing, and deleting the sidebar set list (docs/spec/settings.md).
 //
 // Takes a list and returns a new list. The set() of the settings stores it. The received list is not changed.
-import { LINK_PLACES, WINDOW_SIDES } from "@soksak/plugin-api";
+import { LINK_PLACES, scalarLength, SET_TITLE_LIMIT, WINDOW_SIDES } from "@soksak/plugin-api";
 import { stateCards } from "./layout-tree.js";
 
 const LAYOUTS = ["list", "tabs"];
-const TITLE_MAX = 40;
 
 /**
  * The cards that chose the set, counted per space of each project in project and space order: [{project, projectTitle, space, spaceTitle, cards}].
@@ -55,8 +54,8 @@ export function updateSet(sets, id, change) {
   if (index < 0) throw new Error(`unknown set ${id}`);
   const next = structuredClone(sets[index]);
   if (change.title !== undefined) {
-    if (typeof change.title !== "string" || change.title.length < 1 || change.title.length > TITLE_MAX) {
-      throw new Error(`set title must be 1 to ${TITLE_MAX} characters`);
+    if (typeof change.title !== "string" || scalarLength(change.title) < 1 || scalarLength(change.title) > SET_TITLE_LIMIT) {
+      throw new Error(`set title must be 1 to ${SET_TITLE_LIMIT} characters`);
     }
     next.title = change.title;
   }

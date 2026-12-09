@@ -1,0 +1,13 @@
+{
+  "name": "@sok-check/sidecar-secretprobe",
+  "version": "0.0.40",
+  "private": true,
+  "description": "Window check fixture: a persistent sidecar service of owned sessions whose child process reports a digest of one variable of its environment, for the secret settings of a deferred session.",
+  "license": "MIT",
+  "repository": "https://github.com/soksak-app/core",
+  "os": ["darwin", "linux"],
+  "files": ["sidecar.json", "bin"],
+  "scripts": {
+    "build": "cargo build --release --locked && metadata=$(cargo metadata --format-version 1 --no-deps --locked) && target=$(node -p 'JSON.parse(process.argv[1]).target_directory' \"$metadata\") && mkdir -p bin && cp \"$target/release/sok-secretprobe\" bin/sok-secretprobe"
+  }
+}

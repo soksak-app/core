@@ -116,9 +116,9 @@ func (s *Shell) pageHeadTitle() string {
 	return page.Name
 }
 
-// settingsPageDescription is the description of the page head: on Browse the description of the design with the catalog count, and on
+// pageHeadDescription is the description of the page head: on Browse the description of the design with the catalog count, and on
 // another page its declared description, or empty for a page that the declaration does not name (docs/spec/settings.md#page-head).
-func (s *Shell) settingsPageDescription() string {
+func (s *Shell) pageHeadDescription() string {
 	head, ok, err := s.settings.Catalog.pageHead(s.settingsTab.page)
 	if err != nil {
 		s.errors.Show("settings description", err.Error(), "")

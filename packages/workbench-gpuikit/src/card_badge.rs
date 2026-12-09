@@ -9,6 +9,24 @@ use crate::{components_controls::Tone, layout::tree::is_place, shell::Model};
 /// BADGE_COMMANDS are the commands that [Model::badge_command] runs.
 pub const BADGE_COMMANDS: [&str; 1] = ["core.card.badge"];
 
+/// BADGE_TEXT_MAX is the most characters of the text of a card badge, Unicode scalar values
+/// ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+pub const BADGE_TEXT_MAX: usize = 12;
+
+/// badge_text returns the text of a card badge that text gives: a string with the white space at both ends removed, which holds 1 to
+/// BADGE_TEXT_MAX characters; another value is refused with `badge text must be 1 to 12 characters`
+/// ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+pub fn badge_text(text: &Value) -> Result<&str, String> {
+    // default: a text that is no string has no characters, which the count refuses.
+    let trimmed = text.as_str().unwrap_or_default().trim();
+    if !(1..=BADGE_TEXT_MAX).contains(&trimmed.chars().count()) {
+        return Err(format!(
+            "badge text must be 1 to {BADGE_TEXT_MAX} characters"
+        ));
+    }
+    Ok(trimmed)
+}
+
 /// CardBadge is a badge that the owner of a group put on a member card: its text and tone, and the group and the owner that hold it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CardBadge {
@@ -110,11 +128,7 @@ impl Model {
         if params["text"].is_null() {
             self.badges.remove(id);
         } else {
-            // default: a text that is no string is refused as a text outside 1 to 12 characters.
-            let text = params["text"].as_str().unwrap_or_default().trim();
-            if !(1..=12).contains(&text.chars().count()) {
-                return Err("badge text must be 1 to 12 characters".to_string());
-            }
+            let text = badge_text(&params["text"])?;
             let tone = match params.get("tone") {
                 None => "acc",
                 Some(tone) => tone

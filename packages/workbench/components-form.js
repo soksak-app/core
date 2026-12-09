@@ -65,9 +65,10 @@ export function formBox(doc, children) {
  * Section: the group of the settings design (.set-group): the title and the description outside the box, then the parts before the box,
  * the box of the rows (or no box when box is null), and the parts after it. fold makes the whole head row the toggle of the box:
  * {folded, chevron, end, summary, id}; the head is a button in the title heading with the chevron, the title and the end slot, and
- * folded hides the box only and shows the summary in the end slot. Returns {el, head}: head is the fold button, or null.
+ * folded hides the box only and shows the summary in the end slot. titleName names the title, controlsSectionTitle of the spec, as the
+ * element of that name. Returns {el, head}: head is the fold button, or null.
  */
-export function formSection(doc, { label = null, description = null, before = [], box = null, after = [], fold = null }) {
+export function formSection(doc, { label = null, titleName = null, description = null, before = [], box = null, after = [], fold = null }) {
   const el = part(doc, "section", "set-group");
   let head = null;
   if (fold !== null) {
@@ -89,8 +90,9 @@ export function formSection(doc, { label = null, description = null, before = []
     head.append(part(doc, "span", "set-fold__title", label), end);
     title.append(head);
     el.append(title);
-  } else if (label !== null && label !== "") el.append(part(doc, "h3", "set-group__name", label));
-  if (description !== null && description !== "") el.append(part(doc, "p", "set-group__desc", description));
+  } else if (label !== null && label !== "") el.append(controlsSectionTitleElement(doc, { name: titleName, text: label }));
+  // The description is one paragraph, controlsSectionDescription of the spec (docs/spec/settings.md#controls).
+  if (description !== null && description !== "") el.append(controlsSectionDescriptionElement(doc, { text: description }));
   el.append(...before);
   if (box !== null) {
     const holder = formBox(doc, box);
@@ -360,13 +362,36 @@ export function formField(doc, { now = "", secret = false, rows = null, placehol
   el.classList.toggle("set-input--invalid", invalid);
   el.spellcheck = false;
   el.autocomplete = "off";
-  if (maxLength !== null) el.maxLength = maxLength;
+  if (maxLength !== null) cutAtLength(el, maxLength);
   if (label !== null) el.setAttribute("aria-label", label);
   if (placeholder !== null) el.placeholder = placeholder;
   el.value = now;
   return el;
 }
 // generated:end controlsTextInput
+
+/**
+ * Holds the text of a field to maxLength characters, Unicode scalar values (docs/spec/text-limits.md#unit), where the maxlength
+ * attribute would count UTF-16 units: a longer text keeps its first maxLength characters and the caret at the same place or at the
+ * end of the cut. A text that an input method still composes is not cut, which would break a Hangul syllable in the middle; the cut
+ * runs when the composition ends.
+ */
+function cutAtLength(input, maxLength) {
+  let composing = false;
+  const cut = () => {
+    const characters = [...input.value];
+    // counts items: the characters spread from the text.
+    if (characters.length <= maxLength) return;
+    // default: a field without a caret, such as one that is not focused, keeps the caret at the end of the cut.
+    const caret = input.selectionStart ?? input.value.length;
+    input.value = characters.slice(0, maxLength).join("");
+    const end = Math.min(caret, input.value.length);
+    input.setSelectionRange(end, end);
+  };
+  input.addEventListener("compositionstart", () => { composing = true; });
+  input.addEventListener("compositionend", () => { composing = false; cut(); });
+  input.addEventListener("input", (event) => { if (!composing && !event.isComposing) cut(); });
+}
 
 /**
  * Keeps a field of several lines at least as high as its content, so the field never scrolls and draws one resize handle
@@ -535,3 +560,24 @@ export function formSelect(doc, { label, options, now, disabled = false, report,
   return { wrap, box, shown };
 }
 // generated:end controlsSelect
+
+// generated:begin controlsSectionTitle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the title of a Section of the component set above its box, a heading of level 3 on one line that ends in an ellipsis; a named title is the element of its name in the document doc, showing text, exposed when name is a string. */
+export function controlsSectionTitleElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("h3");
+  el.className = "set-group__name";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end controlsSectionTitle
+
+// generated:begin controlsSectionDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the description of a Section of the component set under its title, one paragraph that wraps within the reading width in the document doc, showing text. */
+export function controlsSectionDescriptionElement(doc, { text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-group__desc";
+  el.textContent = text;
+  return el;
+}
+// generated:end controlsSectionDescription
