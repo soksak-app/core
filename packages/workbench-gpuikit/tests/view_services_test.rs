@@ -8,9 +8,10 @@ use soksak_workbench_gpuikit::{
     view_calls::{Call, Route, route},
     view_services::{
         clipboard_persist, clipboard_persisted, clipboard_read, clipboard_read_answer,
-        Dialog, Follows, clipboard_text, command_run, contributions_of, dialog_close, error_line,
-        fail_contribution, failure_id, files_watch, link, program_run, screen_watched, session_of,
-        shortcut_rows, sidecar_route, sidecar_send,
+        Dialog, Follows, clipboard_text, command_run, composition_declaration, composition_place,
+        contributions_of, dialog_close, error_line, fail_contribution, failure_id, files_watch,
+        link, program_run, region_call, region_answer, screen_watched, session_of, shortcut_rows,
+        sidecar_route, sidecar_send,
     },
 };
 
@@ -549,4 +550,136 @@ fn a_follow_sends_only_a_changed_value() {
     assert_eq!(follows.levels_changes(&json!({"view": "info"})), vec![]);
     follows.view_ended("a1", 3);
     assert_eq!(follows.levels_changes(&json!({"view": "debug"})), vec![]);
+}
+
+#[test]
+fn the_composition_and_the_region_calls_are_routed() {
+    for (command, route_of) in [
+        ("composition.declaration", Route::CompositionDeclaration),
+        ("composition.place", Route::CompositionPlace),
+        ("composition.report", Route::CompositionReport),
+        ("document.attach", Route::DocumentAttach),
+        ("document.load", Route::DocumentLoad),
+        ("document.zoom", Route::DocumentZoom),
+        ("document.go", Route::DocumentGo),
+        ("document.capture", Route::DocumentCapture),
+        ("document.boxes", Route::DocumentBoxes),
+        ("document.post", Route::DocumentPost),
+        ("document.subscribe", Route::DocumentSubscribe),
+        ("document.unsubscribe", Route::DocumentUnsubscribe),
+        ("document.detach", Route::DocumentDetach),
+        ("image.attach", Route::ImageAttach),
+        ("image.focus", Route::ImageFocus),
+        ("image.caret", Route::ImageCaret),
+        ("image.text", Route::ImageText),
+        ("image.detach", Route::ImageDetach),
+    ] {
+        assert_eq!(route(command), route_of, "{command}");
+    }
+}
+
+/// A view reads the composition of its surface: that of its plugin, without regions and overlays for a service, and that of its
+/// declaration for a dialog; it places its regions and overlays with a revision that increases across the views of the window.
+#[test]
+fn a_view_reads_its_composition_and_places_it() {
+    let mut model = model();
+    assert_eq!(
+        composition_declaration(&model, &call("composition.declaration", Value::Null)),
+        Ok(json!({"kind": "view", "regions": [], "overlays": []}))
+    );
+    let mut service = call("composition.declaration", Value::Null);
+    service.surface = "service/main/notes".to_string();
+    assert_eq!(
+        composition_declaration(&model, &service),
+        Ok(json!({"kind": "view", "regions": [], "overlays": []}))
+    );
+    model
+        .open_dialog(&call("runtime.dialog.open", json!({"name": "pick"})))
+        .expect("the dialog");
+    let mut dialog = call("composition.declaration", Value::Null);
+    dialog.surface = "dialog/main/notes/pick".to_string();
+    assert_eq!(
+        composition_declaration(&model, &dialog),
+        Ok(json!({"kind": "view", "regions": [], "overlays": []}))
+    );
+    let regions = json!([{"name": "doc", "kind": "document"}]);
+    assert_eq!(
+        composition_place(&call("composition.place", json!({"regions": regions, "overlays": []})), 4),
+        Ok(json!({"surface": "a1", "revision": 4, "regions": regions, "overlays": []}))
+    );
+    assert_eq!(
+        composition_place(&call("composition.place", json!({"regions": []})), 4),
+        Err("view call composition.place requires the arrays regions and overlays".to_string())
+    );
+}
+
+/// A region call names a non-empty region and runs the host call of that region of the surface of the view with its fields, as the
+/// mygo workbench runs it.
+#[test]
+fn a_region_call_runs_the_host_call_of_its_region() {
+    let cases = [
+        ("document.attach", json!({"name": "doc"}), "documentAttach", json!({"surface": "a1", "document": "doc"})),
+        ("document.load", json!({"name": "doc", "url": "https://a"}), "documentLoad",
+            json!({"surface": "a1", "document": "doc", "url": "https://a"})),
+        ("document.zoom", json!({"name": "doc", "zoom": 1.5}), "documentZoom",
+            json!({"surface": "a1", "document": "doc", "zoom": 1.5})),
+        ("document.go", json!({"name": "doc", "action": "back"}), "documentGo",
+            json!({"surface": "a1", "document": "doc", "action": "back"})),
+        ("document.go", json!({"name": "doc", "action": "offset", "offset": -2}), "documentGo",
+            json!({"surface": "a1", "document": "doc", "action": "offset", "offset": -2})),
+        ("document.boxes", json!({"name": "doc", "selector": "a", "properties": ["x"]}), "documentBoxes",
+            json!({"surface": "a1", "document": "doc", "selector": "a", "properties": ["x"]})),
+        ("document.capture", json!({"name": "doc", "options": {}}), "documentCapture",
+            json!({"surface": "a1", "document": "doc", "options": {}})),
+        ("document.post", json!({"name": "doc", "message": {"a": 1}}), "documentPost",
+            json!({"surface": "a1", "document": "doc", "message": {"a": 1}})),
+        ("document.subscribe", json!({"name": "doc", "stream": "log"}), "documentSubscribe",
+            json!({"surface": "a1", "document": "doc", "stream": "log"})),
+        ("document.unsubscribe", json!({"name": "doc", "handle": 2}), "documentUnsubscribe",
+            json!({"surface": "a1", "document": "doc", "handle": 2})),
+        ("document.detach", json!({"name": "doc"}), "documentDetach", json!({"surface": "a1", "document": "doc"})),
+        ("image.attach", json!({"name": "img", "sidecar": "notes-sync"}), "imageAttach",
+            json!({"surface": "a1", "name": "img", "sidecar": "notes-sync"})),
+        ("image.focus", json!({"name": "img"}), "imageFocus", json!({"surface": "a1", "name": "img"})),
+        ("image.caret", json!({"name": "img", "x": 1, "y": 2, "width": 3, "height": 4}), "imageCaret",
+            json!({"surface": "a1", "name": "img", "x": 1.0, "y": 2.0, "width": 3.0, "height": 4.0})),
+        ("image.text", json!({"name": "img", "text": "hi"}), "imageText",
+            json!({"surface": "a1", "name": "img", "text": "hi"})),
+        ("image.detach", json!({"name": "img"}), "imageDetach", json!({"surface": "a1", "name": "img"})),
+    ];
+    for (command, params, host, argument) in cases {
+        assert_eq!(
+            region_call(&call(command, params)),
+            Ok((host, argument)),
+            "{command}"
+        );
+    }
+    assert_eq!(
+        region_call(&call("document.load", json!({"url": "https://a"}))),
+        Err("view call document.load requires a non-empty region name".to_string())
+    );
+    assert_eq!(
+        region_call(&call("image.focus", json!("img"))),
+        Err("view call image.focus requires an object".to_string())
+    );
+}
+
+/// An attach answers that it restored no history, a subscribe answers the handle of the host reply, and every other region call
+/// answers null.
+#[test]
+fn a_region_call_answers_from_its_host_reply() {
+    assert_eq!(
+        region_answer("document.attach", "doc", Value::Null),
+        Ok(json!({"history": false}))
+    );
+    assert_eq!(
+        region_answer("document.subscribe", "doc", json!({"handle": 5})),
+        Ok(json!(5))
+    );
+    assert_eq!(
+        region_answer("document.subscribe", "doc", json!({})),
+        Err("document.subscribe doc: the host reply has no handle".to_string())
+    );
+    assert_eq!(region_answer("document.go", "doc", json!(true)), Ok(json!(true)));
+    assert_eq!(region_answer("image.focus", "img", Value::Null), Ok(Value::Null));
 }
