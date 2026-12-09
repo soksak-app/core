@@ -147,7 +147,8 @@
               "set-seg-b-pad"
             ],
             "gap": "set-seg-b-gap",
-            "radius": "set-r-in"
+            "radius": "set-r-in",
+            "reset": "font"
           },
           "states": [
             {
@@ -260,7 +261,8 @@
         "color": "fg",
         "background": "bg",
         "border": "edge",
-        "edge": true
+        "edge": true,
+        "reset": "font"
       },
       "title": "{label} 보기",
       "states": [

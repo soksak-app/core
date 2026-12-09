@@ -190,6 +190,9 @@ const RULES = [
   { css: ".set-segmented__b", design: ".c-seg-b" },
   { css: ".set-segmented__b:hover:not(:disabled)", design: ".c-seg-b:hover:not(:disabled)" },
   { css: '.set-segmented__b[aria-checked="true"]', design: ".c-seg-b.on" },
+  // The applied mark is the generated part controlsAppliedMark, the warn badge of the project value (docs/spec/settings.md#scope-of-a-control).
+  { css: "button.set-applied", why: "the design draws the applied mark as .c-badge.t-warn; the generated controlsAppliedMark writes the warn tone at set-badge-mix over transparent and warn as its color" },
+  { css: "button.set-applied:focus-visible", design: ".vs-link:focus-visible", only: ["outline"] },
   // The badge is the generated part controlsBadge, whose rule of each tone resolves the --tone of the design.
   { css: ".set-badge", why: "the generated controlsBadge (docs/spec/components/controls.json) writes the tone of .c-badge and .t-{tone} of the design for each value: the tone at set-badge-mix over transparent and the tone as its color" },
   { css: '.set-badge[data-tone="ok"]', why: "the generated controlsBadge (docs/spec/components/controls.json) writes the tone of .c-badge and .t-{tone} of the design for each value: the tone at set-badge-mix over transparent and the tone as its color" },

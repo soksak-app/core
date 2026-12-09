@@ -2277,6 +2277,8 @@ export function readSpec(spec, declaration) {
       // radius and the color that a child without one takes.
       const value = component.look;
       for (const key of Object.keys(value)) if (!CHILDREN_LOOK_KEYS.includes(key)) refuse(name, `the look of a button of children has the field ${key}`);
+      // The reset of a button is the font of its place, which the button of the page takes before its own font (F1987-30.10).
+      if (value.reset !== undefined && value.reset !== "font") refuse(name, `the look reset ${value.reset} is not font`);
       if (value.opacity !== undefined && !/^\d*\.?\d+$/.test(chrome[value.opacity] ?? "")) refuse(name, `the look opacity ${value.opacity} is no chrome ratio`);
       structure("the look", value);
       if (value.gap !== undefined && !(steps.has(value.gap) && value.gap.startsWith("u-"))) refuse(name, `the look gap ${value.gap} is no step u- of the scale`);
@@ -2357,7 +2359,9 @@ export function readSpec(spec, declaration) {
     // An item may also be a pill of its own: its height, an edge of the width bw in the color border and its background, which the
     // states hover and checked recolor by border (F1987-17.01).
     if (kind === "radios") {
-      const { gap, radius, height, border, background, ...text } = component.parts.item.look ?? {};
+      // The reset of an item is the font of its place, which the button of the page takes before its own font (F1987-30.10).
+      const { gap, radius, height, border, background, reset, ...text } = component.parts.item.look ?? {};
+      if (reset !== undefined && reset !== "font") refuse(name, `the item look reset ${reset} is not font`);
       look("the item look", text);
       if (gap !== undefined) metric(name, "gap", gap, "the item look");
       if (radius !== undefined) metric(name, "radius", radius, "the item look");
@@ -3041,7 +3045,7 @@ const NESTED_ROW_ROLES = Object.freeze(["group", "list", "listitem", "status"]);
 // The look of a button of children: the row of its children, its radius and the color that a child without one takes.
 // after is the space below the button in its column, a chrome metric, as the back link of a plugin page keeps set-back-space under it.
 // A button of children of fixed keeps its size in a column that is too short, as an item of the menu does (F1987-7.38).
-const CHILDREN_LOOK_KEYS = Object.freeze(["padding", "fill", "gap", "indent", "frame", "color", "background", "border", "radius", "height", "edge", "after", "fixed", "opacity", ...WIDTH_KEYS]);
+const CHILDREN_LOOK_KEYS = Object.freeze(["reset", "padding", "fill", "gap", "indent", "frame", "color", "background", "border", "radius", "height", "edge", "after", "fixed", "opacity", ...WIDTH_KEYS]);
 
 /** The parameters of a component of one kind. */
 const paramsOf = (component, kind) => component.params.filter((param) => param.kind === kind);
@@ -3230,7 +3234,7 @@ function pageRadiosRules(component) {
     ...(look.background === undefined ? [] : [`background:${cssColor(look.background)}`])];
   const { item } = component.parts;
   const button = `.${itemClass(component)}`;
-  const text = ["display:inline-flex", "align-items:center", ...(item.look.gap === undefined ? [] : [`gap:${pageLength(item.look.gap)}`]),
+  const text = [...(item.look.reset === "font" ? ["font:inherit", "letter-spacing:inherit"] : []), "display:inline-flex", "align-items:center", ...(item.look.gap === undefined ? [] : [`gap:${pageLength(item.look.gap)}`]),
     ...(item.look.height === undefined ? [] : ["box-sizing:border-box", `height:${pageLength(item.look.height)}`]),
     ...longPadding(item.look.padding ?? ["u-0"]), item.look.border === undefined ? "border:0" : `border:var(--bw) solid ${cssColor(item.look.border)}`,
     ...(item.look.radius === undefined ? [] : [`border-radius:${pageLength(item.look.radius)}`]),
@@ -6882,7 +6886,7 @@ function pageTextRules(component) {
   const selector = component.parts.kind === "button" ? `button.${page.class}` : `.${page.class}`;
   // A button of children lays them in a row at its center, its gap apart.
   const children = childrenOf(component);
-  const row = children === undefined ? [] : ["display:flex", "align-items:center", ...(component.look.fixed === true ? ["flex:0 0 auto"] : []),
+  const row = children === undefined ? [] : [...(component.look.reset === "font" ? ["font:inherit", "letter-spacing:inherit"] : []), "display:flex", "align-items:center", ...(component.look.fixed === true ? ["flex:0 0 auto"] : []),
     ...(component.look.gap === undefined ? [] : [`gap:var(--${component.look.gap})`]),
     ...(component.look.after === undefined ? [] : [`margin:0 0 ${pageLength(component.look.after)}`])];
   const declarations = [...row, ...pageDeclarations(component, lookOf(component, "page")), ...pageBox(component, component.look)];

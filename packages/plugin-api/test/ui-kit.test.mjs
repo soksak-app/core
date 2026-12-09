@@ -461,7 +461,7 @@ test("the text layout rules hold in the stylesheet of the kit: labels keep one l
     assert.ok(blocks.length > 0, `the kit has no rule ${selector}`);
     return blocks.join("\n");
   };
-  for (const selector of [".set-btn__label", ".set-badge", ".set-chip__text", ".set-segmented__b", ".set-opt"]) assert.match(rule(selector), /white-space: nowrap;/);
+  for (const selector of [".set-btn__label", ".set-badge__text", ".set-chip__text", ".set-segmented__b", ".set-opt"]) assert.match(rule(selector), /white-space: nowrap;/);
   for (const selector of ["button.set-btn", ".set-badge", ".set-segmented", ".set-fold__end"]) assert.match(rule(selector), /flex: (none|0 0 auto);/);
   // A chip is a fixed row of the spec, which neither grows nor shrinks (controlsChip).
   assert.match(rule(".set-chip"), /flex: 0 0 auto;/);
