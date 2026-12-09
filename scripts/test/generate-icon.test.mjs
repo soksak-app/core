@@ -201,7 +201,8 @@ test("a button of an icon of a disabled state takes no press and no focus in eac
 test("the switches and the settings button of the title bar are the buttons of an icon chromeSwitch and chromeAct of the spec", () => {
   const menu = readSpec(JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/menu.json"), "utf8")), DECLARATION);
   const look = { icon: { size: "act-icon", stroke: "act", width: "act-w", height: "act-h" }, radius: "r-2", color: "fg2", frame: true };
-  const hover = ["hover", { color: "fg", background: "inset" }];
+  // The hover fills bg4 of .c-btn.ghost:hover (docs/spec/host-parity.md#structure-fields).
+  const hover = ["hover", { color: "fg", background: "bg4" }];
   for (const [name, page, states, flags] of [["chromeSwitch", "tb-tg", [["pressed", {}], hover], ["pressed"]], ["chromeAct", "chrome-act", [hover], []]]) {
     const component = menu.find((each) => each.name === name);
     assert.ok(component !== undefined, `menu.json declares ${name}`);
