@@ -7032,7 +7032,7 @@ const FEATURE_LINKS = [
   {
     id: "F1250-4-16",
     implementation: [
-      { file: "packages/workbench-mygo/src/settings_pages.go", symbol: "settingsPageTitle" },
+      { file: "packages/workbench-mygo/src/settings_pages.go", symbol: "pageHeadTitle" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/settings_plugin_list_titles_test.go", id: "TestTheHeadsOfThePluginListPagesShowTheirTitles" },
