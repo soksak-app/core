@@ -1283,8 +1283,17 @@ impl SpaceTabClose {
 // generated:end spaceTabClose
 // generated:begin cardTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
-/// TabMenu is the handler that a right click on a tab button runs with the point of the click in the window.
-pub type TabMenu = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;
+/// TabMenu is the handler that a right click on a tab button runs with the point of the click in the window. It is a type of the component
+/// set, so the component file exports no alias of a GPUI type (F1987-37.06).
+#[derive(Clone)]
+pub struct TabMenu(Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>);
+
+impl TabMenu {
+    /// new returns the handler that runs menu with the point of the click in the window.
+    pub fn new(menu: impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static) -> Self {
+        Self(Rc::new(menu))
+    }
+}
 
 /// CardTab is a tab of a card head: the whole tab is the button `core.card.tab`, which shows the tab, with its name in card-tab-at-base
 /// inside the padding tab-pad-y and tab-pad-x, cut at tab-max-w, and the close control CardTabClose after the name; it shows its whole name
@@ -1489,7 +1498,7 @@ impl RenderOnce for CardTab {
             .when_some(self.menu, |tab, menu| {
                 tab.on_mouse_down(MouseButton::Right, move |event, window, cx| {
                     cx.stop_propagation();
-                    menu(event.position, window, cx)
+                    (menu.0)(event.position, window, cx)
                 })
             })
             .when_some(self.activity, |tab, activity| {

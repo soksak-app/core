@@ -5627,8 +5627,16 @@ function rustTab(component) {
     ? `mix(${color(look.on.fill.of)}, d.number(${JSON.stringify(look.on.fill.alpha)}), transparent())` : color(look.on.fill);
   const q = JSON.stringify;
   return [
-    ...rustDoc("", "TabMenu is the handler that a right click on a tab button runs with the point of the click in the window."),
-    "pub type TabMenu = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;",
+    ...rustDoc("", "TabMenu is the handler that a right click on a tab button runs with the point of the click in the window. It is a type of the component set, so the component file exports no alias of a GPUI type (F1987-37.06)."),
+    "#[derive(Clone)]",
+    "pub struct TabMenu(Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>);",
+    "",
+    "impl TabMenu {",
+    "    /// new returns the handler that runs menu with the point of the click in the window.",
+    "    pub fn new(menu: impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static) -> Self {",
+    "        Self(Rc::new(menu))",
+    "    }",
+    "}",
     "",
     ...rustDoc("", `${type} is ${component.summary}: the whole tab is the button \`core.card.tab\`, which shows the tab, with its name in ${look.text} inside the padding ${look.padY} and ${look.padX}, cut at ${look.maxWidth}, and the close control ${closeType} after the name; it shows its whole name or its tip as its tooltip. The tab in front takes ${colorWords(look.on.fill)} as its fill and ${look.on.color} as its text; a tab behind has ${look.color}, and ${look.hover} while the pointer stands on it. The icon of its activity stands before the name. The active tab of the focused card draws its border, the border width of the theme in ${look.focus}, over the tab, so it takes no room from the name, and reports it in \`ring\`. A tab that its head does not show is recorded out of the layout with its close control, and the active tab of a head that shows one tab shrinks to the room of the head.`),
     "#[derive(IntoElement)]",
@@ -5819,7 +5827,7 @@ function rustTab(component) {
     "            .when_some(self.menu, |tab, menu| {",
     "                tab.on_mouse_down(MouseButton::Right, move |event, window, cx| {",
     "                    cx.stop_propagation();",
-    "                    menu(event.position, window, cx)",
+    "                    (menu.0)(event.position, window, cx)",
     "                })",
     "            })",
     "            .when_some(self.activity, |tab, activity| {",
