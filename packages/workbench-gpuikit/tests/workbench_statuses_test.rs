@@ -189,3 +189,57 @@ fn the_project_statuses_report_the_saved_projects_and_the_shown_project() {
         Ok(entry("q", false, true))
     );
 }
+
+/// settings_model returns the model of model with the common value left true, the override left false of the project q, and q shown
+/// when shown.
+fn settings_model(shown: bool) -> Model {
+    let mut model = model(shown.then_some("q"));
+    model.common.insert("left".into(), json!(true));
+    model.projects[1]
+        .settings
+        .insert("left".into(), json!(false));
+    model
+}
+
+/// `core.settings` reports the effective value of each setting, of the declaration and of each loaded plugin, the common value of
+/// each, the selected project, the keys that it overrides, and whether a change is still being saved
+/// ([scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
+#[test]
+fn the_settings_status_reports_the_values_the_common_values_and_the_overrides() {
+    let workbench: Value = serde_json::from_str(WORKBENCH).expect("workbench.json");
+    let declared = workbench["settings"]["defaults"]
+        .as_object()
+        .expect("the declared defaults");
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, settings_model(true));
+    let settings = status(&shell, cx, "core.settings").expect("the status core.settings");
+    assert_eq!(settings["project"], "q", "{settings}");
+    assert_eq!(settings["overridden"], json!(["left"]));
+    assert_eq!(settings["saving"], false);
+    assert_eq!(settings["values"]["left"], false);
+    assert_eq!(settings["common"]["left"], true);
+    assert_eq!(settings["values"]["theme"], declared["theme"]);
+    assert_eq!(settings["common"]["theme"], declared["theme"]);
+    assert_eq!(
+        settings["values"]["plain.card.order"],
+        workbench["settings"]["defaults"]["sidebarOrder"]
+    );
+    let mut keys: Vec<String> = declared.keys().cloned().collect();
+    keys.extend(["gap", "radius", "font", "size", "plain.win.order"].map(String::from));
+    for key in &keys {
+        assert!(
+            settings["values"].get(key).is_some(),
+            "values has no {key}: {settings}"
+        );
+        assert!(
+            settings["common"].get(key).is_some(),
+            "common has no {key}: {settings}"
+        );
+    }
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, settings_model(false));
+    let settings = status(&shell, cx, "core.settings").expect("the status core.settings");
+    assert_eq!(settings["project"], Value::Null, "{settings}");
+    assert_eq!(settings["overridden"], json!([]));
+    assert_eq!(settings["values"]["left"], true);
+}
