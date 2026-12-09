@@ -1357,3 +1357,18 @@ test("a grid takes tracks of chrome metrics, a repeated track of a least width a
   assert.throws(() => readSpec({ components: [bareRow({ rows: ["fr"] })] }, DECLARATION), /the look rows needs columns of one track/);
   assert.throws(() => readSpec({ components: [bareRow({ columns: ["fr", "auto"], rows: ["fr"] })] }, DECLARATION), /the look rows needs columns of one track/);
 });
+
+// gpuikit floats only the levels over the window (drop and above) by deferred; a level inside its parent stays in the parent, under its
+// clip, and its holder adds the siblings in the order of LAYER, as mygo orders siblings by ZIndex inside their parent (F1987-14.09).
+test("gpuikit floats only the window levels, and a level inside the parent keeps its clip and names its order", () => {
+  const [rail] = readSpec({ components: [bareRow({ place: { anchor: "fill" }, layer: "rail" })] }, DECLARATION);
+  const low = rustTokens(writerOf("gpuikit")(rail));
+  assert.doesNotMatch(low, /deferred/);
+  assert.match(low, /pubconstLAYER:u8=3;/);
+  assert.match(low, /div\(\)\.flex\(\)\.absolute\(\)\.inset_0\(\)\.children\(self\.children\)/);
+  const [drop] = readSpec({ components: [bareRow({ place: { anchor: "fill" }, layer: "drop" })] }, DECLARATION);
+  const high = rustTokens(writerOf("gpuikit")(drop));
+  assert.match(high, /gpui_kit::deferred\(layered\)\.with_priority\(40\)/);
+  assert.match(high, /pubconstLAYER:u8=40;/);
+  assert.match(writerOf("mygo")(rail), /\.ZIndex\(3\)/);
+});
