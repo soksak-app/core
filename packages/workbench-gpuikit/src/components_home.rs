@@ -12,7 +12,7 @@ use gpui_kit::{
     KeyBinding, KeyBindingContextPredicate, ParentElement, RenderOnce, SharedString,
     StatefulInteractiveElement, Styled, Window,
     base::{
-        Button,
+        Button, TestTextExt,
         input::{Input, InputState},
     },
     div, px, rgb,

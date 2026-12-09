@@ -20,7 +20,7 @@ use crate::{
     components::{FrameLook, Icon, Look, Palette, Tipped, hovered, mix, transparent},
     components_activity::{ActivityIcon, activity_mark},
     components_binder::Bound,
-    components_controls::{Badge, Choice, ControlsOverlayToggle, Segmented, Tone},
+    components_controls::{Badge, Choice, ControlsOverlayToggle, ControlsSegmented, Tone, choosing},
     components_rename::RenameField,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
@@ -1024,7 +1024,7 @@ pub struct GroupChoices {
     pub choose: Rc<dyn Fn(SharedString, &mut Window, &mut App)>,
 }
 
-/// choices_width returns the width of the Segmented of the choices offered as [Segmented] draws it in the text style of window: its border
+/// choices_width returns the width of the Segmented of the choices offered as [ControlsSegmented] draws it in the text style of window: its border
 /// and its padding `set-seg-pad`, each segment with its text at `set-text-sm`, semibold for the chosen one, and `set-seg-b-pad` on each
 /// side, and `set-seg-pad` between the segments.
 fn choices_width(look: &Look, offered: &GroupChoices, window: &Window) -> Pixels {
@@ -1262,17 +1262,17 @@ impl RenderOnce for GroupHead {
                     icon: None,
                 })
                 .collect();
-            Segmented::new(
+            ControlsSegmented::new(
                 &self.binder,
                 "core.group.choices",
                 "core.group.choice",
                 choices,
-                offered.choice,
-                look,
+                look.unframed(),
             )
-            .key(self.key.clone())
+            .item(self.key.clone())
+            .now(offered.choice)
             .label("배치")
-            .on_choose(offered.choose)
+            .on_choose(choosing(offered.choose))
         });
         let tools = tool_parts(&self.binder, &self.key, look, self.tools, tools_fit);
         let drag = self.drag.map(|begin| (begin, self.key.to_string()));

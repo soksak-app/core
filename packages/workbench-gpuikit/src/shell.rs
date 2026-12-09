@@ -4708,7 +4708,6 @@ impl Shell {
                         let placed = match &answered {
                             Some(Err(error)) if views => {
                                 refuse_placement(calls, format!("setTheme: {error}"), opened)
-                                    .map(|()| None)
                             }
                             _ => send_placement(calls, &declares, request, opened).map(Some),
                         };
@@ -7560,7 +7559,7 @@ impl Shell {
                 // default: a status that is not registered is the error of its read.
                 .unwrap_or_else(|| Err(format!("status {} is not registered", watch.name)))
                 .map(Some),
-                false => self
+                (false, _) => self
                     .status_target(watch, &visible)
                     .map(|target| match target {
                         Some(surface) => {
