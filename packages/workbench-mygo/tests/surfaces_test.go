@@ -171,7 +171,7 @@ func (h *surfaceHost) surfaceTable() map[string]workbench.HostCall {
 		}
 		h.requests = append(h.requests, request)
 		h.called("syncSurfaces")
-		return map[string]any{"ticket": len(h.requests), "placements": []any{}, "chrome": map[string]any{}}, nil
+		return map[string]any{"ticket": len(h.requests), "placements": seatPlacements(request, h.window.Scale), "chrome": map[string]any{}}, nil
 	}
 	table["programRun"] = func(_ context.Context, argument json.RawMessage) (any, error) {
 		var request map[string]any
@@ -2633,4 +2633,23 @@ func TestAPressOnAViewClosesTheOpenPicker(t *testing.T) {
 			t.Fatalf("a press on the view %s leaves the picker open", pressed)
 		}
 	}
+}
+
+// seatPlacements answers the surfaces of a sync request the way the host seats them: a visible surface stands on the device pixels of
+// the scale nearest its slot and names that scale (docs/spec/native-surfaces.md), and a hidden surface names no seat.
+func seatPlacements(request map[string]any, scale float64) []any {
+	placements := []any{}
+	surfaces, _ := request["surfaces"].([]any)
+	for _, item := range surfaces {
+		surface := item.(map[string]any)
+		x, y, w, h := surface["x"].(float64), surface["y"].(float64), surface["w"].(float64), surface["h"].(float64)
+		left, top := math.Round(x*scale)/scale, math.Round(y*scale)/scale
+		right, bottom := math.Round((x+w)*scale)/scale, math.Round((y+h)*scale)/scale
+		placement := map[string]any{"id": surface["id"], "visible": surface["visible"], "x": left, "y": top, "w": max(right-left, 0), "h": max(bottom-top, 0)}
+		if surface["visible"] == true {
+			placement["scale"] = scale
+		}
+		placements = append(placements, placement)
+	}
+	return placements
 }
