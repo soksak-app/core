@@ -6,6 +6,7 @@
 
 use jiff::{SignedDuration, Timestamp, ZonedDateTime, civil::Date};
 use serde_json::{Map, Value, json};
+use soksak_sok::json_write::Finite;
 
 use crate::{
     layout::card_data,
@@ -85,7 +86,7 @@ pub struct Notice {
     pub text: String,
     pub source: Value,
     pub actions: Vec<Value>,
-    pub progress: Option<f64>,
+    pub progress: Option<Finite>,
     pub at: String,
     pub count: u64,
     pub read: bool,
@@ -469,11 +470,12 @@ fn check_kind(kind: &str) -> Result<(), String> {
 }
 
 /// check_progress returns the progress value, a number from 0 to 1, and refuses another value.
-fn check_progress(value: &Value) -> Result<f64, String> {
-    value
+fn check_progress(value: &Value) -> Result<Finite, String> {
+    let progress = value
         .as_f64()
         .filter(|progress| (0. ..=1.).contains(progress))
-        .ok_or_else(|| format!("progress must be a number from 0 to 1 or null, not {value}"))
+        .ok_or_else(|| format!("progress must be a number from 0 to 1 or null, not {value}"))?;
+    Finite::at("progress", progress)
 }
 
 /// check_action_form refuses an action that is not `{label, command, params}` with a label of 1 to [LABEL_MAX] characters, a

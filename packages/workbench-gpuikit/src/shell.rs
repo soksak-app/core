@@ -7376,7 +7376,7 @@ fn read_status(
         "core.modals" => Some(Ok(model.modals_status())),
         "core.modal" => Some(Ok(model.modal_status())),
         "core.rename" => Some(Ok(model.rename_status())),
-        "core.drag" => Some(Ok(model.drag_status())),
+        "core.drag" => Some(model.drag_status()),
         // default: the state of the last drop is null before the first drop.
         "core.drop" => Some(Ok(model.last_drop.clone().unwrap_or(Value::Null))),
         "core.app" => Some(Ok(model.app.status())),

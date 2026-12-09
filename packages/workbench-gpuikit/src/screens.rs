@@ -375,7 +375,7 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
     if entry.kind == "progress"
         && let Some(progress) = entry.progress
     {
-        body.push(notice_progress(&draw.look, progress as f32).into_any_element());
+        body.push(notice_progress(&draw.look, progress.get() as f32).into_any_element());
     }
     let card = draw.model.notice_card(entry);
     let mut meta = vec![notice_chip(&draw.look, draw.model.notice_chip(entry)).into_any_element()];

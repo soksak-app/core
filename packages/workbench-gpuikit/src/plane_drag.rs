@@ -111,18 +111,25 @@ impl Model {
     }
 
     /// drag_status returns the value of `core.drag`: the drag of a group header with `tab` `""`, the group card, its target with the
-    /// zone of its side and its preview in plane points, or null without a drag.
-    pub fn drag_status(&self) -> Value {
+    /// zone of its side and its preview in plane points, or null without a drag, and the refusal of a preview JSON cannot carry
+    /// with its path.
+    pub fn drag_status(&self) -> Result<Value, String> {
         let Some(dragging) = self.dragging.as_ref() else {
-            return Value::Null;
+            return Ok(Value::Null);
         };
         let target = dragging
             .move_params()
             .map(|params| json!({"card": params["target"], "zone": params["side"]}));
-        let preview = dragging
-            .preview
-            .map(|rect| json!({"x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h}));
-        json!({"tab": "", "card": dragging.card, "moved": true, "target": target, "preview": preview})
+        let preview = match dragging.preview {
+            Some(rect) => {
+                let [x, y, w, h] = rect.finite("preview")?;
+                json!({"x": x, "y": y, "w": w, "h": h})
+            }
+            None => Value::Null,
+        };
+        Ok(
+            json!({"tab": "", "card": dragging.card, "moved": true, "target": target, "preview": preview}),
+        )
     }
 }
 
