@@ -2384,6 +2384,12 @@ pub struct Shell {
     tab_sessions: TabSessions,
     /// session_delay holds the delay before the next write of the tab sessions while a navigation commit waits for it.
     session_delay: Option<Task<()>>,
+    /// memory_timer holds the one timer of the memory saver, armed for the earliest delay deadline memory_armed, because elapsed time
+    /// has no event source; memory_deferred tells that a step of the memory saver waits for the end of the current update
+    /// ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+    memory_timer: Option<Task<()>>,
+    memory_armed: Option<std::time::Instant>,
+    memory_deferred: bool,
     /// view_requests holds each request of a command of a view that waits for the reply of the view, by the surface and the id of
     /// the request, with the generation of the view document and the function that takes the answer ([view
     /// commands](crate::view_commands)).
@@ -2481,6 +2487,9 @@ impl Shell {
             view_regions: ViewRegions::default(),
             tab_sessions: TabSessions::default(),
             session_delay: None,
+            memory_timer: None,
+            memory_armed: None,
+            memory_deferred: false,
             view_requests: HashMap::new(),
             view_request_id: 0,
             start: uuid::Uuid::new_v4().to_string(),
@@ -3432,6 +3441,8 @@ impl Shell {
     /// that changed, and shows each read of a watched status that failed. Every change of the model draws a frame, so the activities
     /// follow each change of a layout, a project or a value.
     fn publish(&mut self, cx: &mut Context<Self>) {
+        // Each frame can show or hide a tab, so the memory saver observes the tabs after it.
+        self.memory_later(cx);
         self.publish_activities(cx);
         self.model.forget_left_press();
         self.read_shown_accounts(cx);
@@ -3808,6 +3819,7 @@ impl Shell {
                         self.services_failed = true;
                         self.model.memory_place_failed(&error);
                         self.model.fail("surface placement", error);
+                        self.memory_later(cx);
                         cx.notify();
                         return;
                     }
@@ -3827,6 +3839,7 @@ impl Shell {
                 self.services_failed = unframed;
                 self.model.memory_place_failed(&error);
                 self.model.fail("surface placement", error);
+                self.memory_later(cx);
                 None
             }
         };
@@ -3943,6 +3956,8 @@ impl Shell {
                     if shell.run == (Run::Ending { placed: true }) {
                         shell.end_run(cx);
                     }
+                    // The placement may end an unload or a restore of the memory saver.
+                    shell.memory_later(cx);
                     shell.place(cx);
                     // A placement that the end of this one started is the last placement of each request that waits.
                     if !shell.placing {
@@ -6051,6 +6066,7 @@ impl Shell {
             if self.model.decide_unload(tab, trigger, Vec::new()) {
                 self.unload_begun(cx);
             }
+            self.memory_later(cx);
             cx.notify();
             return Ok(());
         }
@@ -6087,17 +6103,21 @@ impl Shell {
                     // after the write.
                     shell.capture_session(
                         tab.clone(),
-                        move |shell, captured, cx| match captured {
-                            Ok(()) => {
-                                if shell.model.decide_unload(&tab, trigger, reasons) {
-                                    shell.unload_begun(cx);
+                        move |shell, captured, cx| {
+                            match captured {
+                                Ok(()) => {
+                                    if shell.model.decide_unload(&tab, trigger, reasons) {
+                                        shell.unload_begun(cx);
+                                    }
                                 }
+                                Err(error) => shell.model.unload_unread(&tab, trigger, &error),
                             }
-                            Err(error) => shell.model.unload_unread(&tab, trigger, &error),
+                            shell.memory_later(cx);
                         },
                         cx,
                     );
                 }
+                shell.memory_later(cx);
                 cx.notify();
             },
             cx,
@@ -6202,8 +6222,82 @@ impl Shell {
     fn unload_begun(&mut self, cx: &mut Context<Self>) {
         match self.model.unload_waits(&self.held) {
             true => self.place(cx),
-            false => self.model.memory_placed(&self.held),
+            false => {
+                self.model.memory_placed(&self.held);
+                self.memory_later(cx);
+            }
         }
+    }
+
+    /// memory_pressure takes payload, the memory pressure report `{level, seq}` of the host, or that report in an array of one, which
+    /// the host sends as the event `memory-pressure`: a level other than normal unloads the hidden tabs one at a time, and a report of
+    /// another form shows its error at the place `memory-pressure` ([memory pressure](../../../docs/spec/hosts.md#memory-pressure)).
+    pub fn memory_pressure(&mut self, payload: &Value, cx: &mut Context<Self>) {
+        let report = match payload {
+            Value::Array(items) if items.len() == 1 => &items[0],
+            report => report,
+        };
+        if let Err(error) = self.model.memory_pressure(report) {
+            self.model.fail("memory-pressure", error);
+        }
+        self.memory_later(cx);
+        cx.notify();
+    }
+
+    /// memory_later runs a step of the memory saver after the current update, once however many changes ask for it in that update, so
+    /// a step that starts an unload never runs inside a placement or an answer.
+    fn memory_later(&mut self, cx: &mut Context<Self>) {
+        if self.memory_deferred {
+            return;
+        }
+        self.memory_deferred = true;
+        let shell = cx.weak_entity();
+        cx.defer(move |cx| {
+            shell
+                .update(cx, |shell, cx| {
+                    shell.memory_deferred = false;
+                    shell.memory_step(cx);
+                })
+                // default: an update fails only for a shell that ended, whose window closed, and a closed window unloads nothing.
+                .unwrap_or_default();
+        });
+    }
+
+    /// memory_step observes the tabs of the window at the time of its clock, starts the next attempt of a run of the pressure or of
+    /// a passed delay deadline while no such attempt runs, and arms the one timer for the earliest deadline. An attempt that the window
+    /// refuses at once ends and is written to the log ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+    fn memory_step(&mut self, cx: &mut Context<Self>) {
+        let now = cx.background_executor().now();
+        self.model.memory_observe(now);
+        if let Some((tab, trigger)) = self.model.memory_next(&self.held) {
+            if let Err(error) = self.unload_tab(&tab, trigger, cx) {
+                self.model.attempt_ended(&tab, trigger, false, true);
+                self.model
+                    .record_error("memory saver", &format!("tab {tab}: {error}"));
+                self.memory_later(cx);
+            }
+            cx.notify();
+        }
+        let deadline = self.model.memory_deadline(&self.held);
+        if deadline == self.memory_armed {
+            return;
+        }
+        self.memory_armed = deadline;
+        // timer clock tab hidden time: a tab that stays hidden for the delay of the memory saver is unloaded, so elapsed time is the
+        // input, and the unload records workbench.tab.unloaded.
+        self.memory_timer = deadline.map(|deadline| {
+            let wait = deadline.saturating_duration_since(now);
+            cx.spawn(async move |shell, cx| {
+                cx.background_executor().timer(wait).await;
+                shell
+                    .update(cx, |shell, cx| {
+                        shell.memory_armed = None;
+                        shell.memory_step(cx);
+                    })
+                    // default: an update fails only for a shell that ended, whose window closed before the deadline.
+                    .unwrap_or_default();
+            })
+        });
     }
 
     /// surface_plugin returns the plugin of the view surface that the last placement placed.

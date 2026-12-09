@@ -59,7 +59,6 @@ pub const EVENTS_LEFT: &[&str] = &[
     "exit-request",
     "exposure-registered",
     "log-policy",
-    "memory-pressure",
     "modal-content",
     "modal-position",
     "modal-rendered",
@@ -251,6 +250,12 @@ impl App {
             // ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), regions).
             _ if crate::view_regions::REGION_EVENTS.contains(&name) => {
                 shell.region_event(name, payload, cx);
+                Ok(())
+            }
+            // The memory saver consumes the reports of the memory pressure source of the host
+            // ([memory pressure](../../../docs/spec/hosts.md#memory-pressure)).
+            "memory-pressure" => {
+                shell.memory_pressure(payload, cx);
                 Ok(())
             }
             "plugins-changed" => {

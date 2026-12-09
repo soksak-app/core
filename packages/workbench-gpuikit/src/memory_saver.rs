@@ -7,11 +7,16 @@
 //! the unloaded tab places its surface again and reads the session file of the tab, and the restore ends when the host took that
 //! placement and that read ended, with whether the file gave a region a session history. At each decision the window
 //! asks each document region of the record of its views ([view regions](crate::view_regions)) with `documentQuery`, and the replies
-//! are the region reasons of the tab until the next decision.
+//! are the region reasons of the tab until the next decision. The triggers of the window are the delay deadline of each hidden tab,
+//! from the time it was hidden, and the memory pressure reports of the host: `Model::memory_next` gives the window the next attempt of
+//! either, one at a time, and `Model::memory_deadline` the earliest deadline, for which the window holds one timer.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    time::{Duration, Instant},
+};
 
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use crate::{events::Event, placement::Held, shell::Model, tab_overlays::cards_of};
 
@@ -37,11 +42,28 @@ pub const REGION_REASONS: [&str; 4] = ["media", "media-unknown", "capture", "for
 /// TRIGGERS are the triggers of an unload: the delay deadline, a memory pressure report and the command `core.tab.unload`.
 pub const TRIGGERS: [&str; 3] = ["delay", "pressure", "command"];
 
+/// LEVELS are the levels of a memory pressure report of the host ([memory pressure](../../../docs/spec/hosts.md#memory-pressure)).
+pub const LEVELS: [&str; 3] = ["normal", "warn", "critical"];
+
+/// DELAY is the default of the setting `memorySaverDelay`, 120 minutes, which a window without a value of the setting takes.
+pub const DELAY: Duration = Duration::from_secs(120 * 60);
+
+/// Relief is the run of the memory pressure in progress: seq, the number of the report that started its round, and the tabs whose
+/// attempt in this round did not unload them.
+#[derive(Clone, Debug, Default, PartialEq)]
+struct Relief {
+    seq: u64,
+    tried: BTreeSet<String>,
+}
+
 /// MemorySaver is the state of the memory saver of a window: the surfaces whose views report work in progress through
 /// `context.tab.keep("busy", true)`, the unloaded tabs with the trigger of each unload whose placement the host has not taken yet,
 /// the restoring tabs, seq, the number of the last memory pressure report, 0 before the first, the region reasons of each tab that
 /// the last decision on it found, the history of each restoring tab whose session file was read, and the restoring tabs whose
-/// placement the host took.
+/// placement the host took. The triggers keep the time of the last observation of the tabs, the time each hidden tab was hidden, the
+/// last time each tab was shown, the deadline that a protection or a failure at a deadline moved one delay later, the level of the
+/// last memory pressure report, None before the first, the tabs whose attempt of the delay or the pressure runs, the run of the
+/// pressure in progress, and the settings `memorySaver` and `memorySaverDelay` that the last observation read.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct MemorySaver {
     busy: BTreeSet<String>,
@@ -51,6 +73,14 @@ pub struct MemorySaver {
     regions: BTreeMap<String, Vec<&'static str>>,
     histories: BTreeMap<String, bool>,
     mounted: BTreeSet<String>,
+    now: Option<Instant>,
+    hidden: BTreeMap<String, Instant>,
+    shown_at: BTreeMap<String, Instant>,
+    deadlines: BTreeMap<String, Instant>,
+    level: Option<&'static str>,
+    attempts: BTreeSet<String>,
+    relief: Option<Relief>,
+    settings: Option<(bool, Duration)>,
 }
 
 /// region_reasons returns the region reasons of the replies of one decision: `media`, `capture` and `form` of each reply that holds
@@ -123,21 +153,14 @@ impl Model {
         let plugin = stored["plugin"]
             .as_str()
             .and_then(|plugin| self.plugins.iter().find(|loaded| loaded.id == plugin));
-        // The surface of a shown layer of the shown space is a shown tab, and of a hidden layer a hidden tab
-        // ([layers](../../../docs/spec/plugins.md#layers)).
-        let shown = !self.browsing
-            && (self
-                .opened()
-                .and_then(|project| project.active_space())
-                .is_some_and(|space| {
-                    cards_of(&space["layout"]["state"]["root"])
-                        .iter()
-                        .any(|card| card["data"]["activeId"] == tab)
-                })
-                || self
-                    .shown_layers()
-                    .iter()
-                    .any(|layer| layer.shown && layer.id() == tab));
+        let shown = self.tab_shown(tab);
+        // A tab is recent while it was shown less than the delay before the last observation; a window that observed nothing yet has
+        // no recent tab.
+        let recent = !shown
+            && match (self.memory.now, self.memory.shown_at.get(tab)) {
+                (Some(now), Some(at)) => now.saturating_duration_since(*at) < self.memory_delay(),
+                _ => false,
+            };
         let kept = self.tab_states.kept(tab)?;
         let off = self.applied("memorySaver").0 != Value::Bool(true);
         let background = plugin.is_some_and(|plugin| plugin.background);
@@ -148,6 +171,7 @@ impl Model {
         };
         let held_reasons = [
             ("shown", shown),
+            ("recent", recent),
             ("media", region("media")),
             ("media-unknown", region("media-unknown")),
             ("capture", region("capture")),
@@ -163,6 +187,262 @@ impl Model {
             .into_iter()
             .filter(|reason| held_reasons.iter().any(|(held, on)| held == reason && *on))
             .collect())
+    }
+
+    /// tab_shown returns whether the tab tab is shown: the shown tab of a card of the shown space, or the tab of a shown layer of the
+    /// shown space, whose hidden layer is a hidden tab ([layers](../../../docs/spec/plugins.md#layers)).
+    fn tab_shown(&self, tab: &str) -> bool {
+        !self.browsing
+            && (self
+                .opened()
+                .and_then(|project| project.active_space())
+                .is_some_and(|space| {
+                    cards_of(&space["layout"]["state"]["root"])
+                        .iter()
+                        .any(|card| card["data"]["activeId"] == tab)
+                })
+                || self
+                    .shown_layers()
+                    .iter()
+                    .any(|layer| layer.shown && layer.id() == tab))
+    }
+
+    /// memory_delay returns the setting `memorySaverDelay` in minutes as a duration, and [DELAY] for a window without its value.
+    fn memory_delay(&self) -> Duration {
+        self.applied("memorySaverDelay")
+            .0
+            .as_f64()
+            .filter(|minutes| *minutes > 0.)
+            .map_or(DELAY, |minutes| Duration::from_secs_f64(minutes * 60.))
+    }
+
+    /// memory_enabled returns whether the setting `memorySaver` is on.
+    fn memory_enabled(&self) -> bool {
+        self.applied("memorySaver").0 == Value::Bool(true)
+    }
+
+    /// memory_observe takes now, the monotonic time of an observation of the tabs of the window: a tab seen first while hidden, as a
+    /// tab mounted without being shown, takes now as its hidden time; a hidden tab that is shown loses its hidden time and its moved
+    /// deadline, a shown tab takes now as the last time it was shown, and a shown tab that is hidden takes now as its hidden time. A
+    /// tab that left every space of the window leaves the triggers. A change of the settings `memorySaver` or `memorySaverDelay`
+    /// during a memory pressure level other than normal starts a run of the pressure, as a report does; turning the setting on keeps
+    /// each hidden time ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+    pub(crate) fn memory_observe(&mut self, now: Instant) {
+        self.memory.now = Some(now);
+        let tabs: Vec<String> = self
+            .held_tabs()
+            .iter()
+            .filter_map(|tab| tab["id"].as_str().map(str::to_string))
+            .collect();
+        for tab in &tabs {
+            let shown = self.tab_shown(tab);
+            let memory = &mut self.memory;
+            let hidden = memory.hidden.contains_key(tab);
+            let known = hidden || memory.shown_at.contains_key(tab);
+            match (known, shown, hidden) {
+                (true, false, true) => {}
+                (_, false, _) => {
+                    memory.hidden.insert(tab.clone(), now);
+                }
+                (_, true, hidden) => {
+                    if hidden {
+                        memory.hidden.remove(tab);
+                        memory.deadlines.remove(tab);
+                        memory.regions.remove(tab);
+                    }
+                    memory.shown_at.insert(tab.clone(), now);
+                }
+            }
+        }
+        let held: BTreeSet<String> = tabs.into_iter().collect();
+        self.memory.hidden.retain(|tab, _| held.contains(tab));
+        self.memory.shown_at.retain(|tab, _| held.contains(tab));
+        self.memory.deadlines.retain(|tab, _| held.contains(tab));
+        self.memory.attempts.retain(|tab| held.contains(tab));
+        let settings = Some((self.memory_enabled(), self.memory_delay()));
+        if self.memory.settings.is_some() && self.memory.settings != settings {
+            self.start_relief();
+        }
+        self.memory.settings = settings;
+    }
+
+    /// memory_pressure takes report, a memory pressure report `{level, seq}` of the host: a level other than normal starts a run of
+    /// the pressure unless one runs, and a report of another form is refused with
+    /// `memory pressure report <report> is not {level, seq}` ([memory pressure](../../../docs/spec/hosts.md#memory-pressure)).
+    pub fn memory_pressure(&mut self, report: &Value) -> Result<(), String> {
+        let level = report["level"]
+            .as_str()
+            .and_then(|level| LEVELS.into_iter().find(|known| *known == level));
+        let (Some(level), Some(seq), Some(2)) = (
+            level,
+            report["seq"].as_u64(),
+            report.as_object().map(Map::len),
+        ) else {
+            return Err(format!(
+                "memory pressure report {report} is not {{level, seq}}"
+            ));
+        };
+        self.memory.level = Some(level);
+        self.memory.seq = seq;
+        self.start_relief();
+        Ok(())
+    }
+
+    /// start_relief starts a run of the pressure while the level of the last report is warn or critical, unless one runs.
+    fn start_relief(&mut self) {
+        let pressed = self.memory.level.is_some_and(|level| level != "normal");
+        if pressed && self.memory.relief.is_none() {
+            self.memory.relief = Some(Relief {
+                seq: self.memory.seq,
+                tried: BTreeSet::new(),
+            });
+        }
+    }
+
+    /// scheduled returns whether the delay may unload the tab tab, whose surface the placement held holds: a loaded hidden tab whose
+    /// attempt does not run and that no reason protects but `recent`, which its deadline passes, and the reasons of its regions, which
+    /// the decision reads.
+    fn scheduled(&self, tab: &str, held: &Held) -> bool {
+        self.memory.hidden.contains_key(tab)
+            && !self.memory.attempts.contains(tab)
+            && placed(held, tab)
+            && self
+                .unload_standing(tab, "delay", false)
+                .is_ok_and(|standing| standing.iter().all(|reason| *reason == "recent"))
+    }
+
+    /// tab_deadline returns the deadline of the hidden tab tab: its moved deadline, or one delay after it was hidden.
+    fn tab_deadline(&self, tab: &str) -> Option<Instant> {
+        self.memory.deadlines.get(tab).copied().or_else(|| {
+            self.memory
+                .hidden
+                .get(tab)
+                .map(|hidden| *hidden + self.memory_delay())
+        })
+    }
+
+    /// memory_deadline returns the earliest deadline of the tabs that the delay may unload, whose surfaces the placement held holds,
+    /// and None while the setting is off, an attempt of the delay or the pressure runs, or a run of the pressure goes on.
+    pub(crate) fn memory_deadline(&self, held: &Held) -> Option<Instant> {
+        if !self.memory_enabled()
+            || !self.memory.attempts.is_empty()
+            || self.memory.relief.is_some()
+        {
+            return None;
+        }
+        self.memory
+            .hidden
+            .keys()
+            .filter(|tab| self.scheduled(tab, held))
+            .filter_map(|tab| self.tab_deadline(tab))
+            .min()
+    }
+
+    /// memory_next returns the next attempt of the triggers, a tab and its trigger, while no attempt of the delay or the pressure
+    /// runs, and marks its attempt running until it ends. A run of the pressure goes first: it takes the loaded tabs whose surfaces
+    /// the placement held holds and that no reason protects but `recent` and the reasons of the regions, least recently shown first,
+    /// and a tab that was never shown before them; a run whose level became normal, whose setting is off or that finds no candidate
+    /// ends, the last with `workbench.tab.unload.skipped` and the reasons of the loaded tabs. Else the hidden tab whose deadline passed
+    /// first is the attempt of the delay ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+    pub(crate) fn memory_next(&mut self, held: &Held) -> Option<(String, &'static str)> {
+        if !self.memory.attempts.is_empty() {
+            return None;
+        }
+        let enabled = self.memory_enabled();
+        if let Some(relief) = self.memory.relief.clone() {
+            if !enabled || !self.memory.level.is_some_and(|level| level != "normal") {
+                self.memory.relief = None;
+            } else {
+                let mut candidates: Vec<String> = self
+                    .held_tabs()
+                    .iter()
+                    .filter_map(|tab| tab["id"].as_str().map(str::to_string))
+                    .filter(|tab| !relief.tried.contains(tab) && placed(held, tab))
+                    .filter(|tab| {
+                        self.unload_standing(tab, "pressure", false)
+                            .is_ok_and(|standing| standing.is_empty())
+                    })
+                    .collect();
+                // default: a tab that was never shown goes first.
+                candidates.sort_by_key(|tab| self.memory.shown_at.get(tab).copied());
+                match candidates.into_iter().next() {
+                    Some(tab) => {
+                        if let Some(relief) = self.memory.relief.as_mut() {
+                            relief.tried.insert(tab.clone());
+                        }
+                        self.memory.attempts.insert(tab.clone());
+                        return Some((tab, "pressure"));
+                    }
+                    None => {
+                        let reasons = self.loaded_reasons();
+                        self.events.push(Event::now(
+                            "info",
+                            "workbench.tab.unload.skipped",
+                            json!({"trigger": "pressure", "seq": relief.seq, "reasons": reasons}),
+                        ));
+                        self.memory.relief = None;
+                    }
+                }
+            }
+        }
+        let now = self.memory.now?;
+        if !enabled {
+            return None;
+        }
+        let due = self
+            .memory
+            .hidden
+            .keys()
+            .filter(|tab| self.scheduled(tab, held))
+            .filter_map(|tab| {
+                self.tab_deadline(tab)
+                    .map(|deadline| (deadline, tab.clone()))
+            })
+            .filter(|(deadline, _)| *deadline <= now)
+            .min()?;
+        self.memory.attempts.insert(due.1.clone());
+        Some((due.1, "delay"))
+    }
+
+    /// loaded_reasons returns the reasons that protect the loaded tabs of the window under pressure, without `recent`, in the order of
+    /// [REASONS].
+    fn loaded_reasons(&self) -> Vec<&'static str> {
+        let reasons: BTreeSet<&'static str> = self
+            .held_tabs()
+            .iter()
+            .filter_map(|tab| tab["id"].as_str())
+            .filter(|tab| self.tab_memory_state(tab) == "loaded")
+            // silent: a tab whose reasons do not read before the tab state store opens adds none.
+            .flat_map(|tab| self.memory_reasons(tab).unwrap_or_default())
+            .filter(|reason| *reason != "recent")
+            .collect();
+        REASONS
+            .into_iter()
+            .filter(|reason| reasons.contains(reason))
+            .collect()
+    }
+
+    /// attempt_ended ends the attempt of the tab tab with trigger: an unload ends the round of a run of the pressure, so the next round
+    /// takes every candidate again, and a delay deadline that a region protected or that failed moves one delay later.
+    pub(crate) fn attempt_ended(
+        &mut self,
+        tab: &str,
+        trigger: &str,
+        unloaded: bool,
+        postpone: bool,
+    ) {
+        self.memory.attempts.remove(tab);
+        if unloaded && let Some(relief) = self.memory.relief.as_mut() {
+            relief.seq = self.memory.seq;
+            relief.tried.clear();
+        }
+        if trigger == "delay"
+            && postpone
+            && let Some(now) = self.memory.now
+        {
+            let next = now + self.memory_delay();
+            self.memory.deadlines.insert(tab.to_string(), next);
+        }
     }
 
     /// tab_memory_state returns the state of the tab tab: `unloaded` from the mark of its unload, `restoring` from the placement that
@@ -233,23 +513,35 @@ impl Model {
         match self.unload_standing(tab, trigger, true) {
             Ok(standing) if standing.is_empty() => true,
             Ok(standing) => {
-                self.events.push(Event::now(
-                    "info",
-                    "workbench.tab.unload.skipped",
-                    json!({"trigger": trigger, "seq": self.memory.seq, "reasons": standing}),
-                ));
+                self.skipped(tab, trigger, standing);
                 false
             }
             Err(error) => {
+                self.attempt_ended(tab, trigger, false, false);
                 self.fail("memory saver", error);
                 false
             }
         }
     }
 
+    /// skipped ends the attempt of the tab tab with trigger that the reasons standing ended with `workbench.tab.unload.skipped`; a
+    /// reason of the regions at a delay deadline moves the deadline one delay later.
+    fn skipped(&mut self, tab: &str, trigger: &'static str, standing: Vec<&'static str>) {
+        let regions = standing
+            .iter()
+            .any(|reason| REGION_REASONS.contains(reason));
+        self.attempt_ended(tab, trigger, false, regions);
+        self.events.push(Event::now(
+            "info",
+            "workbench.tab.unload.skipped",
+            json!({"trigger": trigger, "seq": self.memory.seq, "reasons": standing}),
+        ));
+    }
+
     /// unload_unread ends the unload of the tab tab with trigger whose read of the sessions of its regions failed with error: the tab
     /// stays loaded, with `workbench.tab.unload.failed` through the error display.
     pub(crate) fn unload_unread(&mut self, tab: &str, trigger: &'static str, error: &str) {
+        self.attempt_ended(tab, trigger, false, true);
         let plugin = self.tab_plugin(tab);
         self.events.push(Event::now(
             "error",
@@ -295,14 +587,11 @@ impl Model {
                 true
             }
             Ok(standing) => {
-                self.events.push(Event::now(
-                    "info",
-                    "workbench.tab.unload.skipped",
-                    json!({"trigger": trigger, "seq": self.memory.seq, "reasons": standing}),
-                ));
+                self.skipped(tab, trigger, standing);
                 false
             }
             Err(error) => {
+                self.attempt_ended(tab, trigger, false, false);
                 self.fail("memory saver", error);
                 false
             }
@@ -334,11 +623,7 @@ impl Model {
         for (tab, trigger) in shown {
             self.memory.unloaded.remove(&tab);
             match trigger {
-                Some(trigger) => self.events.push(Event::now(
-                    "info",
-                    "workbench.tab.unload.skipped",
-                    json!({"trigger": trigger, "seq": self.memory.seq, "reasons": ["shown"]}),
-                )),
+                Some(trigger) => self.skipped(&tab, trigger, vec!["shown"]),
                 None => {
                     self.memory.restoring.insert(tab.clone());
                     restoring.push(tab);
@@ -406,6 +691,7 @@ impl Model {
             .filter_map(|(tab, trigger)| trigger.take().map(|trigger| (tab.clone(), trigger)))
             .collect();
         for (tab, trigger) in released {
+            self.attempt_ended(&tab, trigger, true, false);
             let plugin = self.tab_plugin(&tab);
             self.events.push(Event::now(
                 "info",
@@ -440,6 +726,7 @@ impl Model {
             .collect();
         for (tab, trigger) in failed {
             self.memory.unloaded.remove(&tab);
+            self.attempt_ended(&tab, trigger, false, true);
             let plugin = self.tab_plugin(&tab);
             self.events.push(Event::now(
                 "error",
