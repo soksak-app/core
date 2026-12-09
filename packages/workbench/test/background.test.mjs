@@ -3,7 +3,10 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
-const source = readFileSync(new URL("../background.js", import.meta.url), "utf8");
+import { backgroundBlurRule, backgroundScript } from "../chrome-metrics.js";
+
+// The script as the frontend stages it, which declares the chrome metric scrim-blur that the script reads.
+const source = backgroundScript(readFileSync(new URL("../background.js", import.meta.url), "utf8"));
 for (const early of [true, false]) {
   test(`background state delivered ${early ? "before" : "after"} script initialization applies and clears blur`, () => {
     const original = {};
@@ -14,7 +17,7 @@ for (const early of [true, false]) {
     if (!early) window.__soksakBackground = true;
     assert.equal(document.adoptedStyleSheets.length, 2);
     assert.equal(document.adoptedStyleSheets[0], original);
-    assert.match(document.adoptedStyleSheets[1].css, /filter: blur\(3px\)/);
+    assert.equal(document.adoptedStyleSheets[1].css, backgroundBlurRule);
     window.__soksakBackground = true;
     assert.equal(document.adoptedStyleSheets.length, 2, "repeated state must not duplicate the stylesheet");
     window.__soksakBackground = false;

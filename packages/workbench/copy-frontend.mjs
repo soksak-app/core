@@ -35,6 +35,7 @@ import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { STAGED, missingPageReferences } from "./staged.js";
+import { backgroundScript } from "./chrome-metrics.js";
 import { system } from "./platform/platform.mjs";
 import {
   CORE_ROOT_FILE, ENVIRONMENT, INSTALLED_PLUGINS, PAGE_IMPORTS, RUNTIME, VIEW_IMPORTS_FILE,
@@ -145,6 +146,8 @@ mkdirSync(target, { recursive: true });
 
 if (!noMainPage) {
   copyPackage(workbench, target);
+  // background.js runs in every web document and reads no module, so the staged copy declares the chrome metric it reads.
+  writeFileSync(join(target, "background.js"), backgroundScript(readFileSync(join(workbench, "background.js"), "utf8")));
   const pagePath = join(target, "index.html");
   const page = readFileSync(pagePath, "utf8");
   const declaredPageImports = pageImports(page);

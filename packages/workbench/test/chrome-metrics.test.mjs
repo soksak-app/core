@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 
-import { backgroundBlurRule, CHROME, ROW_WIDTH_RULES, focusMarkBox, installRowWidthRules } from "../chrome-metrics.js";
+import { backgroundBlurRule, backgroundScript, CHROME, ROW_WIDTH_RULES, focusMarkBox, installRowWidthRules } from "../chrome-metrics.js";
 
 const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
 const declared = () => JSON.parse(read("workbench.json")).chrome;
@@ -42,7 +42,13 @@ test("the focus mark surrounds the slot, outside it on every side by the chrome 
 });
 
 test("the background blur of each web document is the chrome metric scrim-blur", () => {
-  assert.ok(read("background.js").includes(backgroundBlurRule));
+  assert.ok(backgroundScript(read("background.js")).startsWith(`const SCRIM_BLUR = "${declared()["scrim-blur"]}";\n`));
+  assert.match(backgroundBlurRule, new RegExp(`^:root \\{ filter: blur\\(${declared()["scrim-blur"]}\\) !important \\}$`));
+});
+
+test("background.js holds no literal blur length, so its blur is the chrome metric scrim-blur and no other value", () => {
+  // The script reads no module, so a literal length in its blur rule would be a value of its own beside workbench.json.
+  assert.doesNotMatch(read("background.js"), /blur\([^)]*\d/);
 });
 
 test("the rules of a narrow row take their widths from the chrome metrics, and the page installs them after settings.css", () => {
