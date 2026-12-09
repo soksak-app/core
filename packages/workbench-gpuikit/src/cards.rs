@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{Bounds, IntoElement, ParentElement, Pixels, Point, SharedString, Size, Styled, px};
+use gpui_kit::{Bounds, IntoElement, Pixels, Point, SharedString, Size, px};
 use serde_json::{Value, json};
 
 use crate::{
@@ -13,11 +13,11 @@ use crate::{
     card_badge,
     card_sidebars::DrawnSides,
     components_cards::{
-        CardButton, CardHead, CardStatusText, CardTab, Frame, GroupChoices, GroupColors, GroupHead,
-        GroupPresses, HeadPresses, HeadTool, OverlayToggle, PlaneDivider, PlaneDropPreview,
-        PlaneFocusMark, PlaneRule, PlaneStage, SideColumn, TAB_LIST, card_body, card_frame,
-        card_place, card_status, card_status_row, dragged, group_card, group_focus_color,
-        head_dot_look, sided, stage,
+        CardButton, CardHead, CardLineHold, CardStatusText, CardTab, Frame, GroupChoices,
+        GroupColors, GroupHead, GroupPresses, HeadPresses, HeadTool, OverlayToggle, PlaneDivider,
+        PlaneDropPreview, PlaneFocusMark, PlaneRule, PlaneStage, SideColumn, TAB_LIST, card_body,
+        card_frame, card_place, card_status, card_status_row, dragged, group_card,
+        group_focus_color, head_dot_look, sided, stage,
     },
     components_chrome::ChromeBarAdd,
     components_notice::{
@@ -908,10 +908,9 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
         tail,
     );
     // The line holds its notice while the pointer is on it or the keyboard focus is in it, across the width of the status line.
-    draw.line_holder(&entry.id)
-        .w_full()
-        .flex_shrink_0()
-        .child(line)
+    CardLineHold::new(draw.frame)
+        .hold(draw.line_hold(&entry.id))
+        .part(line)
 }
 
 /// status_text returns the text that the status line of a card with data shows: the footer text that its active tab reported, empty
@@ -1733,11 +1732,9 @@ fn card(
                 // The line holds its notice while the pointer is on it or the keyboard focus is in it, as a card status line does.
                 (
                     SharedString::from(entry.title.clone()),
-                    draw.line_holder(&entry.id)
-                        .flex()
-                        .flex_grow_1()
-                        .min_w_0()
-                        .child(sidebar_notice_line(
+                    crate::components_sidebar::SidebarLineHold::new(draw.frame)
+                        .hold(draw.line_hold(&entry.id))
+                        .part(sidebar_notice_line(
                             draw.binder,
                             &notice,
                             key.clone(),
