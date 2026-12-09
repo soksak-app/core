@@ -93,6 +93,13 @@ pub fn missing_lines(sidebar: &DrawnSidebar, rows: &[Value]) -> Vec<MissingLine>
 }
 
 impl Model {
+    /// missing_tip returns the tooltip of the chip of a section of the plugin plugin that is not loaded, `<name>(<id>) 플러그인 필요`,
+    /// where the name is that of the plugin row of `core.plugins`, or the id when no row lists the plugin
+    /// ([missing plugins](../../../docs/spec/plugins.md#missing-plugins)).
+    pub fn missing_tip(&self, plugin: &str) -> String {
+        format!("{plugin}({plugin}) 플러그인 필요")
+    }
+
     /// reconcile_missing shows the warning of each missing plugin of each sidebar that the shown space draws on the plane of the size
     /// plane, updates a warning whose line changed, and withdraws each warning and error of a plugin that has no line now or of a
     /// sidebar that no longer draws its sections. A window sidebar that the frame hides keeps what it shows, as the page keeps the
