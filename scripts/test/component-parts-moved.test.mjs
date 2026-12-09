@@ -49,3 +49,30 @@ test("the head row of the debug card is written from the spec", () => {
 test("a button of the debug view is the workbench button of the spec, its width the column of its row", () => {
   fromSpec("debugButton", "cardButton");
 });
+
+test("the hint of a closed settings tab, its text and its place, is written from the spec", () => {
+  fromSpec("closedHint");
+});
+
+test("a tab of a set of the tab layout, selected or missing, is written from the spec", () => {
+  fromSpec("sidebarTab");
+});
+
+test("a line of the timeline, of a state tree or of a difference is written from the spec", () => {
+  fromSpec("debugLine");
+});
+
+test("the progress of a save of the logs folder, its row, its bar and its text, is written from the spec", () => {
+  fromSpec("debugProgress");
+});
+
+test("the scrolling pane of the debug card is written from the spec", () => {
+  fromSpec("debugPane");
+});
+
+test("the warning of a missing plugin of a sidebar is a notice, so no workbench draws a note of its own", () => {
+  const at = inventory.parts.findIndex((part) => part.name === "sidebarMissingNote");
+  assert.ok(at >= 0, "the inventory lists sidebarMissingNote");
+  for (const host of ["page", "mygo", "gpuikit"]) assert.equal(states[at].hosts[host], "none", `sidebarMissingNote in ${host}`);
+  assert.ok(states[at].fromSpec, "sidebarMissingNote is written from the spec");
+});

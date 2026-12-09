@@ -284,7 +284,9 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 	s.heads[id] = fit
 	kept = shownKept(fit, kept)
 	target := renameTarget{Kind: "group", ID: id}
-	s.groupHeader(c, id, width, height, pad, func() {
+	// The header is groupHead of the spec in the head color of its level and the line under it (docs/spec/groups.md#drawing).
+	look := s.palette.GroupLook(s.planes.Level(id)+1, s.metrics.groupFillFade, s.groupOwned(id))
+	s.groupHead(c, "core.group.header", id, height, look.Head, look.Line, func() {
 		absentSlots(c, func() {
 			if fit.Tools == "bar" {
 				s.binder.Absent(c, "core.card.tools", "core.card.tools", id, cardParam{Card: id})
@@ -320,7 +322,7 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 		s.drawGroupChoices(c, id)
 		if fit.Tools != "bar" {
 			s.drawKeptTools(c, id, kept)
-			s.headButton(c, "core.card.tools", "core.card.tools", id, cardParam{Card: id}, "카드 도구", s.headIcon("card-more"), true, false)
+			s.anchored("core.card.tools/"+id, s.cardHeadButton(c, "core.card.tools", "core.card.tools", "카드 도구", "", "card-more", id, cardParam{Card: id}, false, false))
 			return
 		}
 		s.cardToolRow(c, func() {

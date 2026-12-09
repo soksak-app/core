@@ -241,6 +241,83 @@ pub struct SpecInput {
     _keys: Subscription,
 }
 
+/// SpecSlider is the slider state of a range of a drawn node: the state of the range, and the value of the drag that has not ended.
+pub struct SpecSlider {
+    state: Entity<SliderState>,
+    dragged: Rc<Cell<Option<i64>>>,
+    _subscription: Subscription,
+}
+
+/// spec_slider is the slider state of the range of n, which the window keeps under the drawn path of n. It takes its bounds min and max,
+/// its step (1 when the node gives none) and its value from the number props of n. While no drag runs, it follows the value of the node; the
+/// release of a drag reports the released value through press as the event "press" with the value as text
+/// (docs/spec/components/controls.json, controlsSliderRange).
+pub fn spec_slider(
+    press: &SpecPress,
+    n: &SpecDrawn,
+    min: &str,
+    max: &str,
+    step: &str,
+    value: &str,
+    window: &mut Window,
+    cx: &mut App,
+) -> Entity<SliderState> {
+    let (min, max, value) = (spec_number(n, min), spec_number(n, max), spec_number(n, value));
+    // A step that the node gives no positive number for is 1, the step of the range without a step.
+    let step = match spec_number(n, step) {
+        step if step > 0.0 => step,
+        _ => 1.0,
+    };
+    let slider = window.use_keyed_state(
+        ElementId::Name(format!("spec-slider/{}", n.path).into()),
+        cx,
+        move |window, cx| {
+            let state = cx.new(|_| {
+                SliderState::new()
+                    .min(min)
+                    .max(max)
+                    .step(step)
+                    .default_value(value)
+            });
+            let dragged: Rc<Cell<Option<i64>>> = Rc::default();
+            let subscription = cx.subscribe_in(&state, window, {
+                let (press, expose, item, dragged) =
+                    (press.clone(), n.expose.clone(), n.item.clone(), dragged.clone());
+                move |_, _, event: &SliderEvent, window, cx| match event {
+                    SliderEvent::Change(moved) => dragged.set(Some(moved.end().round() as i64)),
+                    SliderEvent::Release(released) => {
+                        dragged.set(None);
+                        let text: SharedString = released.end().round().to_string().into();
+                        press(&expose, &item, "press", Some(text), window, cx);
+                    }
+                }
+            });
+            SpecSlider {
+                state,
+                dragged,
+                _subscription: subscription,
+            }
+        },
+    );
+    let (state, dragged) = {
+        let slider = slider.read(cx);
+        (slider.state.clone(), slider.dragged.get())
+    };
+    if dragged.is_none() && state.read(cx).value().end() != value {
+        state.update(cx, |state, cx| state.set_value(value, window, cx));
+    }
+    state
+}
+
+/// spec_number is the number prop of n as a float, 0 when the node gives none.
+pub fn spec_number(n: &SpecDrawn, prop: &str) -> f32 {
+    n.props
+        .get(prop)
+        .and_then(Value::as_f64)
+        // default: a node without the number prop gives 0, as the doc comment states.
+        .unwrap_or_default() as f32
+}
+
 /// spec_input is the input state of the text widget of n, which the window keeps under the drawn path of n: it shows the text prop
 /// placeholder while it is empty and grows from the rows of n to its maxRows (docs/spec/spec-renderer.md#generic-kinds). Through press
 /// it reports each change of its text as the event "draft" with the text, an Enter as "Enter", "Shift+Enter" or "Mod+Enter" (none

@@ -464,3 +464,145 @@ test("every host draws the buttons of a row from the spec, and homeRowAction, dr
   assert.ok(rustTokens(read(GPUIKIT)).includes(rustTokens("HomeRowPin::new(")), "gpuikit draws no HomeRowPin");
   assert.ok(rustTokens(read(GPUIKIT)).includes(rustTokens("HomeRowRemove::new(")), "gpuikit draws no HomeRowRemove");
 });
+
+// The row of the launcher buttons (F1987-34.00): homeActions is a row of the family home, home-acts-gap apart, which starts a new line
+// when its buttons do not fit, as the design .ln-acts (gap 6, flex-wrap). mygo and gpuikit drew it by hand and did not wrap.
+test("the row of the launcher buttons is the row homeActions of the family home, which wraps", () => {
+  const actions = repositorySpec().find((component) => component.name === "homeActions");
+  assert.deepEqual(actions?.look, { gap: "home-acts-gap", wrap: true });
+  assert.equal(declarationsOf(read(CSS), ".home__actions").get("flex-wrap"), "wrap");
+  assert.notEqual(blockOf(PAGE, "homeActions"), "", `${PAGE} has no generated block homeActions`);
+  assert.equal(read(PAGE).includes("export function homeRegion("), false, "the page keeps homeRegion");
+  assert.match(read("packages/workbench/home.js"), /parts\.homeActionsElement\(document\.createElement\('div'\)\)/);
+  assert.notEqual(blockOf(MYGO, "homeActions"), "", `${MYGO} has no generated block homeActions`);
+  assert.equal(read(MYGO).includes("ui.Row(c).Gap(s.metrics.homeActsGap).Children("), false, "mygo draws the row of the buttons by hand");
+  assert.match(read(MYGO), /s\.homeActions\(c, func\(\) \{/);
+  assert.equal(read(GPUIKIT).includes("pub fn home_actions("), false, "gpuikit keeps home_actions");
+  assert.ok(rustTokens(read("packages/workbench-gpuikit/src/home_page.rs")).includes(rustTokens("HomeActions::new(look.frame)")), "gpuikit draws the row of the spec");
+});
+
+// The state badge of a setup part (F1987-34.02) is a placement of controlsBadge, the Badge of the view kit, as cardHeadBadge is: each
+// host picks the label and the tone of the state from its table, which is the model of the row, and the Badge draws them. The inventory
+// named the tables as places, so the part counted as drawn by hand.
+test("the state badge of a setup part is a placement of controlsBadge that draws nothing of its own", () => {
+  const part = JSON.parse(read("docs/spec/component-inventory.json")).parts.find((each) => each.name === "setupStateBadge");
+  assert.equal(part.spec, "controlsBadge");
+  for (const host of ["page", "mygo", "gpuikit"]) assert.deepEqual(part[host], [], `setupStateBadge names a place of ${host}`);
+});
+
+// The mark of a project and a plugin (F1987-34.04, design .p-ic): projectMark is a text of the family home, the capital first letter in
+// the chrome color mark-fg on the hue of the hash of the id at mark-saturation and mark-lightness, mark square, mark-r round. Each host
+// drew it by hand: letterMark with the rule .mark, drawMark with markColor, mark with mark_color.
+test("the mark of a project is the text projectMark of the family home on the hue of its id", () => {
+  const mark = repositorySpec().find((component) => component.name === "projectMark");
+  assert.deepEqual(mark?.look.fill, { hue: "id", saturation: "mark-saturation", lightness: "mark-lightness" });
+  assert.deepEqual(mark?.look.color, { chrome: "mark-fg" });
+  const factory = pageFactory("projectMark");
+  const styled = {};
+  const doc = { createElement: () => ({ dataset: {}, style: { setProperty: (key, value) => { styled[key] = value; } } }) };
+  assert.equal(factory(doc, { text: "A", id: "alpha" }).textContent, "A");
+  assert.equal(styled["--hue"], "38");
+  assert.equal(declarationsOf(read(CSS), ".mark").get("background"), "hsl(var(--hue) var(--mark-saturation) var(--mark-lightness))");
+  assert.equal(read("packages/workbench/settings.css").includes(".mark {"), false, "settings.css keeps the hand rule .mark");
+  assert.match(blockOf(MYGO, "projectMark"), /hueColor\(id, s\.chromePercent\("mark-saturation"\), s\.chromePercent\("mark-lightness"\)\)/);
+  assert.equal(read(MYGO).includes("func markColor("), false, "mygo keeps markColor");
+  assert.match(blockOf(GPUIKIT, "projectMark"), /crate::components::hue_color\(/);
+  assert.equal(read(GPUIKIT).includes("pub fn mark_color("), false, "gpuikit keeps mark_color");
+});
+
+// The brand line of the launcher (F1987-34.06): homeBrand is a row of the family home of the logo homeLogo, a mark of the declared image
+// icon brand-logo home-brand-mark high in the brand text color of the mode, and the question homeQuestion, muted at set-text. Each host
+// drew the line by hand: homeBrand with drawBrandLogo, drawHomeStart, home_start.
+test("the brand line of the launcher is the row homeBrand of the logo homeLogo and the question homeQuestion", () => {
+  const spec = repositorySpec();
+  assert.deepEqual(spec.find((component) => component.name === "homeBrand")?.look,
+    { align: "center", gap: "home-brand-gap", margin: ["u-0", "u-0", "home-brand-below", "u-0"] });
+  assert.deepEqual(spec.find((component) => component.name === "homeLogo")?.look, { size: "home-brand-mark", image: true, color: { mode: "brand-text" } });
+  assert.deepEqual(spec.find((component) => component.name === "homeQuestion")?.look, { size: "set-text", line: "line-height", color: "muted" });
+  for (const name of ["homeBrand", "homeLogo", "homeQuestion"]) {
+    for (const path of [PAGE, MYGO, GPUIKIT]) assert.notEqual(blockOf(path, name), "", `${path} has no generated block ${name}`);
+  }
+  assert.equal(read(PAGE).includes("export function homeBrand("), false, "the page keeps homeBrand");
+  assert.equal(read(MYGO).includes("func (s *Shell) drawHomeStart("), false, "mygo keeps drawHomeStart");
+  assert.equal(read(GPUIKIT).includes("pub fn home_start("), false, "gpuikit keeps home_start");
+  assert.match(blockOf(MYGO, "homeLogo"), /s\.drawImageIcon\(c, icon, s\.modeValue\("brand-text"\)/);
+});
+
+// The screen of the launcher (F1987-34.08): homeScreen is a column of the family home on bg1 that scrolls, homePad the column that
+// centres the launcher inside the home padding, and homePanel the launcher column of the home width whose parts stand u-6 apart (design
+// .ln and .ln-in). Each host drew them by hand: homeScreen with the rules #home, .home and .home__panel, drawHomeFrame and home_frame.
+test("the screen of the launcher is the column homeScreen of the column homePad of the column homePanel", () => {
+  const spec = repositorySpec();
+  assert.deepEqual(spec.find((component) => component.name === "homeScreen")?.look, { direction: "column", background: "bg1", scroll: true, grow: true });
+  assert.deepEqual(spec.find((component) => component.name === "homePad")?.look,
+    { direction: "column", align: "center", padding: ["home-pad-top", "home-pad-x", "home-pad-bottom", "home-pad-x"], width: "fill" });
+  assert.deepEqual(spec.find((component) => component.name === "homePanel")?.look, { direction: "column", gap: "u-6", width: "fill", maxWidth: "home-w" });
+  for (const name of ["homeScreen", "homePad", "homePanel"]) {
+    for (const path of [PAGE, MYGO, GPUIKIT]) assert.notEqual(blockOf(path, name), "", `${path} has no generated block ${name}`);
+  }
+  assert.equal(read(PAGE).includes("export function homeScreen("), false, "the page keeps homeScreen");
+  assert.equal(read(MYGO).includes("func (s *Shell) drawHomeFrame("), false, "mygo keeps drawHomeFrame");
+  assert.equal(read(GPUIKIT).includes(".max_w(px(look.width))"), false, "gpuikit draws the launcher column by hand");
+});
+
+// The buttons of the launcher actions (F1987-34.11): homeActionButton is the button of the component set (.c-btn) at the height of the
+// launcher actions home-acts-h (.ln-acts .c-btn), its icon act-icon before its label, and the primary look while primary is set. The page
+// drew it as the workbench button with rules of .home__actions, mygo by uiIconButton and gpuikit as ControlsButton of field-h.
+test("the buttons of the launcher actions are the button homeActionButton of the family home, home-acts-h high", () => {
+  const button = repositorySpec().find((component) => component.name === "homeActionButton");
+  assert.equal(button?.look.height, "home-acts-h");
+  assert.deepEqual(button?.modifiers.map((each) => each.modifier), ["primary"]);
+  for (const path of [PAGE, MYGO, GPUIKIT]) assert.notEqual(blockOf(path, "homeActionButton"), "", `${path} has no generated block homeActionButton`);
+  assert.equal(read(PAGE).includes("export function homeButton("), false, "the page keeps homeButton");
+  assert.equal(read(CSS).includes(".home__actions .ui-button"), false, "home.css keeps the hand rules of the action buttons");
+  assert.equal(read(MYGO).includes("func (s *Shell) uiIconButton("), false, "mygo keeps uiIconButton");
+  assert.ok(rustTokens(read("packages/workbench-gpuikit/src/home_page.rs")).includes(rustTokens("HomeActionButton::new(")), "gpuikit draws the button of the spec");
+});
+
+// The control of a setup row (F1987-34.13): setupControl is the column of the family home that stacks the state badge over the file of
+// the part, set-caption-gap apart, and setupFile the file, muted at the small text and wrapping anywhere. The row around them is the row
+// of the settings tab. The page drew setupControl with two hand rules .set-setup, mygo and gpuikit a column of their own.
+test("the control of a setup row is the column setupControl of the badge and the file setupFile", () => {
+  const spec = repositorySpec();
+  assert.deepEqual(spec.find((component) => component.name === "setupControl")?.look,
+    { direction: "column", align: "start", gap: "set-caption-gap", padding: ["u-4", "u-0"], grow: true });
+  assert.deepEqual(spec.find((component) => component.name === "setupFile")?.look, { scale: "text-small-at-base", wrap: "anywhere", color: "muted" });
+  for (const name of ["setupControl", "setupFile"]) {
+    for (const path of [PAGE, MYGO, GPUIKIT]) assert.notEqual(blockOf(path, name), "", `${path} has no generated block ${name}`);
+  }
+  assert.equal(read("packages/workbench/components-pages.js").includes("export function setupControl("), false, "the page keeps setupControl");
+  assert.equal(read("packages/workbench/settings.css").includes(".set-setup {"), false, "settings.css keeps the hand rule .set-setup");
+  assert.equal(read("packages/workbench/app.css").includes(".set-setup{"), false, "app.css keeps the hand rule .set-setup");
+  assert.match(read("packages/workbench-mygo/src/components_settings.go"), /s\.setupControl\(c, func\(\) \{/);
+  assert.ok(rustTokens(read("packages/workbench-gpuikit/src/components_setup.rs")).includes(rustTokens("SetupControl::new(")), "gpuikit draws the column of the spec");
+});
+
+// The column of the project tabs (F1987-34.16): projectColumn is the column of the family home at the side of the work area, the group
+// of the project tabs, project-column-w wide on the card fill with the line on its inner edge: the right edge of the left column, and the
+// left edge of the right column under the modifier place right. The page drew it with hand rules .project-column, mygo and gpuikit by
+// hand with the border of each place.
+test("the column of the project tabs is the row projectColumn, whose place right moves its line to the left edge", () => {
+  const column = repositorySpec().find((component) => component.name === "projectColumn");
+  assert.equal(column?.look.width, "project-column-w");
+  assert.deepEqual(column?.look.border, { sides: ["right"], color: "edge" });
+  assert.deepEqual(column?.modifiers, [{ modifier: "place", value: "right", look: { sides: ["left"] } }]);
+  for (const path of [PAGE, MYGO, GPUIKIT]) assert.notEqual(blockOf(path, "projectColumn"), "", `${path} has no generated block projectColumn`);
+  assert.equal(read("packages/workbench/components-bar.js").includes("export function projectColumn("), false, "the page keeps projectColumn");
+  assert.equal(read("packages/workbench/app.css").includes(".project-column{"), false, "app.css keeps the hand rule .project-column");
+  assert.match(read("packages/workbench-mygo/src/components_projects.go"), /s\.projectColumn\(c, "core\.projects\.column", func\(\) \{/);
+  assert.equal(read("packages/workbench-gpuikit/src/components_projects.rs").includes("pub fn project_column("), false, "gpuikit keeps project_column");
+});
+
+// The row of the project tabs under the work area (F1987-34.18): projectRow is the row of the family home, the group of the project tabs
+// on the card fill with the line on its top edge, as high as its padding, a tab and the line, as .pos-bottom .ptabs of the design is. The
+// page drew it with the strip rules .tabs--bottom at the height of the title bar row, mygo and gpuikit by hand at the height of a tab of
+// the column.
+test("the row of the project tabs under the work area is the row projectRow with the line on its top edge", () => {
+  const row = repositorySpec().find((component) => component.name === "projectRow");
+  assert.deepEqual(row?.look.border, { sides: ["top"], color: "edge" });
+  assert.equal(row?.look.height, undefined, "the row takes the height of its content");
+  for (const path of [PAGE, MYGO, GPUIKIT]) assert.notEqual(blockOf(path, "projectRow"), "", `${path} has no generated block projectRow`);
+  assert.equal(read("packages/workbench/app.css").includes(".tabs--bottom{"), false, "app.css keeps the hand rule .tabs--bottom");
+  assert.match(read("packages/workbench-mygo/src/components_projects.go"), /s\.projectRow\(c, func\(\) \{/);
+  assert.equal(read("packages/workbench-gpuikit/src/components_projects.rs").includes("pub fn project_row("), false, "gpuikit keeps project_row");
+});

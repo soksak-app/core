@@ -110,17 +110,18 @@ test("the head, the status line and the notice line of a card and the error line
 
 test("the rows of the debug timeline and state and the parts of a sidebar are keyed on every host", () => {
   const debug = gpuikit("components_debug.rs");
-  keyedIn(debug, '"core.debug.timeline.row"', "gpuikit debug_timeline_row");
-  const line = debug.slice(debug.indexOf("pub fn debug_line("), debug.indexOf("\n}\n", debug.indexOf("pub fn debug_line(")));
-  keyedIn(line, "name", "gpuikit debug_line");
-  mygoKeyed(mygo("components_debug.go"), "core.debug.timeline.row", "mygo timeline row");
-  mygoKeyed(mygo("debug_screen.go"), "core.debug.state.difference", "mygo state difference");
-  mygoKeyed(mygo("debug_screen.go"), "core.debug.state.line", "mygo state line");
+  // A line is the generated debugLine, which records its item; each caller gives it the number of its row.
+  keyedIn(block(debug, "debugLine"), "self.name", "gpuikit DebugLine");
+  assert.match(debug, /DebugLine::new\(\s*binder,\s*"core\.debug\.timeline\.row",\s*row\.item,/);
+  const screens = gpuikit("screens.rs");
+  for (const name of ["difference", "line"]) assert.match(screens, new RegExp(`DebugLine::new\\(\\s*binder,\\s*"core\\.debug\\.state\\.${name}",\\s*index\\.to_string\\(\\),`));
+  assert.match(mygo("components_debug.go"), /s\.debugLine\(c, "core\.debug\.timeline\.row", item,/);
+  for (const name of ["difference", "line"]) assert.match(mygo("debug_screen.go"), new RegExp(`s\\.debugLine\\(c, "core\\.debug\\.state\\.${name}", strconv\\.Itoa\\(i\\),`));
   // The timeline and the state of the debug view number their rows, as their commands name a row by its number.
   const ui = page("debug-ui.js");
-  assert.match(ui, /const el = debugLine\("core\.debug\.timeline\.row"\);\n\s*el\.dataset\.key = String\(index\);/);
-  assert.match(ui, /const el = debugLine\("core\.debug\.state\.difference"\);\n\s*el\.dataset\.key = String\(index\);/);
-  assert.match(ui, /const el = debugLine\("core\.debug\.state\.line"\);\n\s*el\.dataset\.key = String\(index\);/);
+  assert.match(ui, /const el = debugLineElement\(document, \{ name: "core\.debug\.timeline\.row"[^\n]*\n\s*el\.dataset\.key = String\(index\);/);
+  assert.match(ui, /const el = debugLineElement\(document, \{ name: "core\.debug\.state\.difference"[^\n]*\n\s*el\.dataset\.key = String\(index\);/);
+  assert.match(ui, /const el = debugLineElement\(document, \{ name: "core\.debug\.state\.line"[^\n]*\n\s*el\.dataset\.key = String\(index\);/);
   const sidebar = gpuikit("components_sidebar.rs");
   for (const name of ['"core.sidebar"', '"core.sidebar.tabs"', '"core.sidebar.section.name"']) keyedIn(sidebar, name, "gpuikit sidebar");
   for (const name of ["core.sidebar", "core.sidebar.tabs", "core.sidebar.section.name"]) mygoKeyed(mygo("components_sidebar.go"), name, "mygo sidebar");

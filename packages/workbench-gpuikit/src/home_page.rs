@@ -2,17 +2,17 @@
 //! line, the search field, the action buttons, the list of the projects that the search matches in their groups or the line that
 //! stands in for them, and the key hint line, which the page composes from the home components.
 
-use gpui_kit::{App, IntoElement, KeyBinding, Pixels};
+use gpui_kit::{App, IntoElement, KeyBinding, ParentElement, Pixels};
 use serde_json::{Value, json};
 
 use crate::{
-    components::Logo,
     components_controls::{Badge, ControlsButton, Tone, Variant},
     components_home::{
-        HomeCloneProgress, HomeEntry, HomeEntryHint, HomeEntryValue, HomeFoot, HomeFootCap,
-        HomeFootKey, HomeFootLabel, HomeGroupTitle, HomeKeys, HomeList, HomeLook, HomeNoResults,
-        HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_actions, home_confirm_row,
-        home_frame, home_key_bindings, home_row, home_start, is_git_address,
+        HomeActionButton, HomeActions, HomeBrand, HomeCloneProgress, HomeEntry, HomeEntryHint,
+        HomeEntryValue, HomeFoot, HomeFootCap, HomeFootKey, HomeFootLabel, HomeGroupTitle,
+        HomeKeys, HomeList, HomeLogo, HomeLook, HomeNoResults, HomeProject, HomeQuestion,
+        HomeRowPress, HomeRowState, HomeSearch, home_confirm_row, home_frame, home_key_bindings,
+        home_row, is_git_address,
     },
     declarations::declarations,
     platform::MAC_KEYS,
@@ -53,37 +53,26 @@ pub fn key_bindings(cx: &App) -> Vec<KeyBinding> {
 /// ([project home](../../../docs/spec/projects.md#project-home)).
 pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
     let look = HomeLook::declared(&draw.look);
-    let d = declarations();
     let binder = draw.binder;
-    let logo = Logo::new(draw.applied.scheme.clone(), d.length("home-brand-mark"));
     let search = HomeSearch::new(binder, draw.fields.home_search.state(), draw.look)
         .key(shortcut_hint("core.home.search.focus"))
         .on_query(draw.input("core.home.search", "query"));
     let button = |name: &'static str, label: &str, icon: &str, primary: bool| {
-        ControlsButton::new(
+        HomeActionButton::new(
             binder,
             name,
             label.to_string(),
-            "",
-            "",
-            Some(icon.to_string().into()),
-            false,
-            false,
-            false,
-            if primary { "primary" } else { "secondary" },
-            "md",
-            draw.look.unframed(),
+            icon.to_string(),
+            primary,
+            look.frame,
         )
         .on_press(draw.press(name, json!({})))
     };
-    let actions = home_actions(
-        &look,
-        [
-            button("core.home.add", "새 프로젝트", "plus", true),
-            button("core.home.open-folder", "폴더 열기", "folder", false),
-            button("core.home.import", "git 저장소 가져오기", "refresh", false),
-        ],
-    );
+    let actions = HomeActions::new(look.frame).children([
+        button("core.home.add", "새 프로젝트", "plus", true),
+        button("core.home.open-folder", "폴더 열기", "folder", false),
+        button("core.home.import", "git 저장소 가져오기", "refresh", false),
+    ]);
     let matching = draw.model.matching();
     let selected = draw.model.selected_row().map(|project| project.id.as_str());
     let mut rows = Vec::new();
@@ -200,7 +189,10 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
         &look,
         bound,
         [
-            home_start(&look, logo).into_any_element(),
+            HomeBrand::new(look.frame)
+                .child(HomeLogo::new("brand-logo", "soksak", look.frame))
+                .child(HomeQuestion::new("어디서 시작할까?", look.frame))
+                .into_any_element(),
             search.into_any_element(),
             actions.into_any_element(),
             list.into_any_element(),

@@ -1288,6 +1288,14 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 			s.drawBareRows(c, group.rows, pane, inner)
 			return
 		}
+		if group.browse {
+			s.settingsBrowseColumn(c, func() {
+				for _, row := range group.rows {
+					s.drawSettingsRow(c, row, inner)
+				}
+			})
+			return
+		}
 		// The tool row of Installed stands before the box and its browse card after it, outside the card of the rows
 		// (docs/spec/settings.md#installed).
 		rows := group.rows
@@ -2046,7 +2054,7 @@ func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane setti
 		s.drawLabelArea(c, row.name, "", pane)
 		// The state, the file and the action are in the control area, which starts at the same x as the controls of every row.
 		ui.Row(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.Center).Children(func() {
-			ui.Column(c).Grow(1).Basis(0).Gap(pane.captionGap).Children(func() {
+			s.setupControl(c, func() {
 				// A failed part keeps a state label; the error text shows in the error toast.
 				// The state is the badge of the design: its label and tone come from the part (docs/spec/settings.md#agents).
 				label, tone := row.state, row.tone
@@ -2056,7 +2064,7 @@ func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane setti
 				if label != "" {
 					s.controlsBadge(c, "", "", label, "", tone, "", false)
 				}
-				ui.Text(c, row.file).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+				s.setupFile(c, row.file)
 			})
 			if row.action != nil {
 				s.settingsButton(c, row.action)
@@ -2114,21 +2122,16 @@ func (s *Shell) drawSettingsFoot(c *ui.Context, pane settingsPane) {
 	})
 }
 
-// drawClosedHint draws the hint at the bottom right of the work screen: the text of the closed settings tab and the button that
-// opens it (docs/spec/settings.md#opening-and-closing). The box is the generated closedHint of the spec, which this places u-8 from the
-// right and above the status bar, so the status line keeps its own content.
+// drawClosedHint places the hint of the closed settings tab (docs/spec/settings.md#opening-and-closing): the generated closedHint of the
+// spec with its text and the primary sm reopen Button, in a holder of no size at the bottom right of the work screen above the status
+// bar, so the spec places the hint u-8 from the right and the bottom of the work screen.
 func (s *Shell) drawClosedHint(c *ui.Context) {
-	metric := func(name string) float32 { return float32(s.options.Declared.ChromeNumber(name, "px")) }
-	edge := s.step("u-8")
-	hint := s.closedHint(c, func() {
-		// The hint sets no font of its own on the page, so its text has the UI font of the page.
-		ui.Text(c, "설정이 닫혀 있다").SingleLine().Font(s.settingsFont()).FontSize(metric("set-text-sm")).TextColor(s.palette.Fg2)
-		// The open button is the primary Button of the component set at the size sm with the settings icon, as the page draws it
-		// (button({variant: "primary", size: "sm", icon: "settings"})).
-		s.settingsButton(c, &SettingsControl{Name: "core.settings-tab.reopen", Label: "설정 열기", Icon: "settings", Primary: true, small: true,
-			Command: &ControlCommand{Name: "core.settings.open"}})
+	ui.Box(c).Absolute().Right(0).Bottom(s.statusBarHeight()).Size(0, 0).Children(func() {
+		s.closedHint(c, "설정이 닫혀 있다", func() {
+			s.settingsButton(c, &SettingsControl{Name: "core.settings-tab.reopen", Label: "설정 열기", Icon: "settings", Primary: true, small: true,
+				Command: &ControlCommand{Name: "core.settings.open"}})
+		})
 	})
-	hint.Absolute().Right(edge).Bottom(edge + s.statusBarHeight())
 }
 
 // drawStatusList draws a Status as the wide row of the design: its label area over the list (.set-status), a box of the rule border and

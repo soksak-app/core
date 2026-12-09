@@ -11,7 +11,9 @@ use gpui_kit::{
     IntoElement, ParentElement, Pixels, RenderOnce, SharedString, StatefulInteractiveElement,
     Styled, Window,
     base::{Button, Tab},
-    div, point, px,
+    div, point,
+    prelude::FluentBuilder,
+    px,
 };
 
 use crate::{
@@ -445,84 +447,6 @@ pub fn set_tabs(
         .children(children)
 }
 
-/// section_tab draws the chip of a section of a tabs set (element `core.sidebar.section.tab`): the chip background, and for the
-/// selected chip the accent at the chip share with its ring (the design `.sb-tab.on`); an unselected chip under the pointer takes the
-/// hover fill. rail is the accent of the sidebar. A press runs press.
-pub fn section_tab(
-    binder: &Rc<Binder>,
-    id: impl Into<ElementId>,
-    name: impl Into<SharedString>,
-    selected: bool,
-    rail: Hsla,
-    look: &SidebarLook,
-    press: Press,
-) -> impl IntoElement {
-    let name = name.into();
-    let (color, weight) = if selected {
-        (look.text, 600.)
-    } else {
-        (look.section_tab_text, look.section_head_weight)
-    };
-    let mut tab = Tab::new(id)
-        .selected(selected)
-        .accessibility_label(name.clone())
-        .flex_shrink_0()
-        .py(px(look.tab_pad_y))
-        .px(px(look.tab_pad_x))
-        .rounded(px(look.tab_radius))
-        .bg(look.tab_bg)
-        .on_click(pressed(&press));
-    if selected {
-        tab = tab
-            .bg(faded(rail, look.chip_on_mix))
-            .shadow(vec![BoxShadow {
-                color: faded(rail, look.tab_ring_mix),
-                offset: point(px(0.), px(0.)),
-                blur_radius: px(0.),
-                spread_radius: px(look.tab_ring_w),
-                inset: true,
-            }]);
-    } else {
-        let hover = faded(look.text, look.section_head_hover_mix);
-        tab = tab.hover(move |style| style.bg(hover));
-    }
-    Bound::new(
-        binder.clone(),
-        "core.sidebar.section.tab",
-        tab.child(set_tab_label(name.clone(), color, weight, look)),
-    )
-    .role("tab")
-    .text(name)
-    .disabled(false)
-    .on_press(press)
-}
-
-/// set_tab_missing draws the chip of a section id that the frame does not load, at the opacity of a missing chip with its name struck
-/// through.
-pub fn set_tab_missing(
-    id: impl Into<SharedString>,
-    look: &SidebarLook,
-    color: Hsla,
-) -> impl IntoElement {
-    div()
-        .flex_shrink_0()
-        .py(px(look.tab_pad_y))
-        .px(px(look.tab_pad_x))
-        .rounded(px(look.tab_radius))
-        .bg(look.tab_bg)
-        .opacity(look.tab_miss_opacity)
-        .child(
-            div()
-                .whitespace_nowrap()
-                .line_through()
-                .text_size(px(look.tab_text))
-                .line_height(px(line_box(look.tab_text, look.section_head_line)))
-                .stack_font(&look.tab_font)
-                .text_color(color)
-                .child(id.into()),
-        )
-}
-
 /// set_section draws the column of the selected section name of a tabs set, in which its body is drawn (element
 /// `core.sidebar.section`, a group named by the section): below the strip, a fill section takes the rest of the set and a section of
 /// a height has that height, or the rest of the set when it is shorter ([sections](../../../docs/spec/plugins.md#sections)).
@@ -545,23 +469,6 @@ pub fn set_section(
     )
     .role("group")
     .text(name)
-}
-
-/// set_tab_label draws the name of a section chip in color and weight, one line of the text of the chip.
-pub fn set_tab_label(
-    name: impl Into<SharedString>,
-    color: Hsla,
-    weight: f32,
-    look: &SidebarLook,
-) -> impl IntoElement {
-    div()
-        .whitespace_nowrap()
-        .text_size(px(look.tab_text))
-        .line_height(px(line_box(look.tab_text, look.section_head_line)))
-        .stack_font(&look.tab_font)
-        .font_weight(FontWeight(weight))
-        .text_color(color)
-        .child(name.into())
 }
 
 /// CARD_STATUS_NAME is the element name of the status line of a card sidebar; a window sidebar has no status line
@@ -1199,6 +1106,158 @@ impl RenderOnce for SidebarTabStrip {
 }
 
 // generated:end sidebarTabStrip
+// generated:begin sidebarTab by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarTab is a tab of a set of the tab layout (.sb-tab): the name of its section in mono on bg4, on chip-on in fg with the rail ring
+/// while it is selected, and dimmed and struck through while its plugin is missing, showing label in the color fg2. It is the element of
+/// its name with the role tab.
+#[derive(IntoElement)]
+pub struct SidebarTab {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    item: SharedString,
+    selected: bool,
+    missing: bool,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl SidebarTab {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        selected: bool,
+        missing: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            item: item.into(),
+            selected,
+            missing,
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl SidebarTab {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let button = crate::components::accessible(div().id(id), "tab", self.label.clone())
+            .aria_selected(self.selected)
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .items_center()
+            .flex_none()
+            .text_color(self.look.palette.fg2)
+            .pt(declarations().length("sidebar-tab-pad-y"))
+            .pr(declarations().length("sidebar-tab-pad-x"))
+            .pb(declarations().length("sidebar-tab-pad-y"))
+            .pl(declarations().length("sidebar-tab-pad-x"))
+            .rounded(declarations().length("sidebar-tab-r"))
+            .bg(self.look.palette.bg4)
+            .when(self.selected, |button| {
+                button
+                    .text_color(self.look.palette.fg)
+                    .bg(self.look.alpha(self.look.palette.rail, "alpha-3"))
+                    .font_weight(self.look.weight("weight-strong"))
+                    .shadow(vec![gpui_kit::BoxShadow {
+                        color: crate::components::mix(
+                            self.look.palette.rail,
+                            declarations().share("set-tab-ring-mix"),
+                            crate::components::transparent(),
+                        )
+                        .into(),
+                        offset: gpui_kit::point(gpui_kit::px(0.), gpui_kit::px(0.)),
+                        blur_radius: gpui_kit::px(0.),
+                        spread_radius: self.look.palette.bw,
+                        inset: true,
+                    }])
+            })
+            .when(self.missing, |button| {
+                button
+                    .opacity(declarations().number("sidebar-tab-miss-opacity"))
+                    .line_through()
+            })
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(
+                div()
+                    .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(declarations().length("sidebar-tab-text"))
+                    .line_height(self.look.line_up(
+                        declarations().length("sidebar-tab-text"),
+                        "sidebar-section-line",
+                    ))
+                    .child(self.label.clone()),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("tab")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for SidebarTab {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end sidebarTab
 
 /// head_spacer takes the free space of a head before its fold control, as the design `.sp` does.
 pub fn head_spacer() -> impl IntoElement {
@@ -1443,7 +1502,7 @@ pub fn sidebar_set(
     }
     let (width, room) = (width.max(0.), room.max(0.));
     let content = match (sidebar.tabs(), sidebar.orientation()) {
-        (true, _) => tabs_set(binder, look, sidebar, (width, room), rail, &calls),
+        (true, _) => tabs_set(binder, look, sidebar, (width, room), &calls),
         (false, "horizontal") => {
             let share = match sidebar.sections.len() {
                 0 => 0.,
@@ -1520,7 +1579,6 @@ fn tabs_set(
     look: &SidebarLook,
     sidebar: &DrawnSidebar,
     (width, room): (f32, f32),
-    rail: Hsla,
     calls: &SetCalls,
 ) -> AnyElement {
     let loaded = |id: &str| {
@@ -1530,19 +1588,29 @@ fn tabs_set(
             .find(|section| section.section.id == id)
     };
     let chips = sidebar.order.iter().map(|id| match loaded(id) {
-        Some(section) => section_tab(
+        Some(section) => SidebarTab::new(
             binder,
-            SharedString::from(format!("{}/{id}", sidebar.sidebar)),
+            "core.sidebar.section.tab",
             section.section.name.clone(),
+            format!("{}/{id}", sidebar.sidebar),
             sidebar.tab.as_deref() == Some(id.as_str()),
-            rail,
-            look,
-            (calls.select)(id),
+            false,
+            look.frame,
         )
+        .on_press((calls.select)(id))
         .into_any_element(),
         // A tab of a missing section is dimmed and its name struck through; it selects nothing
         // ([missing plugins](../../../docs/spec/plugins.md#missing-plugins)).
-        None => set_tab_missing(id.clone(), look, look.text_muted).into_any_element(),
+        None => SidebarTab::new(
+            binder,
+            "core.sidebar.section.tab",
+            id.clone(),
+            format!("{}/{id}", sidebar.sidebar),
+            false,
+            true,
+            look.frame,
+        )
+        .into_any_element(),
     });
     // The generated strip is the Tabs of gpui-base (behavior roving), which moves the focus among its chips with the arrows, Home and End.
     let strip = div()

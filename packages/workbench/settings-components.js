@@ -11,7 +11,7 @@ import { formBadge, formCaption, formChip, formChoice, formField, formLink, form
   controlsSliderElement, controlsSliderRangeElement, controlsAppliedMarkElement,
   controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement }
   from "./components-form.js";
-import { setupStatusElement } from "./components-home.js";
+import { projectMarkElement, setupStatusElement } from "./components-home.js";
 import { designIcon, icon } from "./icons.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
 import { showError } from "./shown-errors.js";
@@ -27,18 +27,12 @@ function element(tag, className, text = null) {
 }
 
 /**
- * letterMark draws the Mark, the mark of a project and the icon of a plugin (docs/spec/projects.md#mark): the capital first letter of
- * the name on the hue of the id, which the stylesheet draws as hsl(hue mark-saturation mark-lightness).
+ * letterMark composes the Mark, the mark of a project and the icon of a plugin (docs/spec/projects.md#mark): the generated projectMark of
+ * the capital first letter of the name on the hue of the id.
  */
 export function letterMark({ name, id }) {
   // default: a name without characters shows an empty mark.
-  const el = element("span", "mark", ([...name][0] ?? "").toUpperCase());
-  el.setAttribute("aria-hidden", "true");
-  let hue = 0;
-  // platform unit: the hue of the design (`pIcon`) folds the first UTF-16 code unit of each code point, as JavaScript reads a string.
-  for (const ch of id) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
-  el.style.setProperty("--mark-hue", String(hue));
-  return el;
+  return projectMarkElement(document, { text: ([...name][0] ?? "").toUpperCase(), id });
 }
 
 /**
@@ -85,13 +79,11 @@ export function toast({ text }) {
 }
 
 /**
- * The content of the hint of a closed settings tab: its text and the open settings button with the gear icon, which runs core.settings.open
- * (docs/spec/settings.md#opening-and-closing).
+ * The reopen button of the hint of a closed settings tab: the open settings button with the gear icon, which runs core.settings.open
+ * (docs/spec/settings.md#opening-and-closing); closedHintElement of the spec draws the hint around it.
  */
-export function closedHintContent() {
-  const text = element("span", "closed-hint__text", "설정이 닫혀 있다");
-  const open = button({ label: "설정 열기", variant: "primary", size: "sm", icon: "settings", command: "core.settings.open", expose: "core.settings-tab.reopen" });
-  return [text, open];
+export function closedHintOpen() {
+  return button({ label: "설정 열기", variant: "primary", size: "sm", icon: "settings", command: "core.settings.open", expose: "core.settings-tab.reopen" });
 }
 
 /**
@@ -1434,8 +1426,9 @@ export function settingsPageHeadElement(root) {
 // generated:end settingsPageHead
 
 // generated:begin settingsBrowseColumn by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Sets the class of root to the column of the page Browse of the plugin settings: its head, the list of the shown plugins and the row that shows more, u-6 apart across the width of the pane and returns root. */
-export function settingsBrowseColumnElement(root) {
+/** Creates the div of the column of the page Browse of the plugin settings: its head, the list of the shown plugins and the row that shows more, u-6 apart across the width of the pane in the document doc, sets its class and returns it. */
+export function settingsBrowseColumnElement(doc) {
+  const root = doc.createElement("div");
   root.className = "set-browse-column";
   return root;
 }

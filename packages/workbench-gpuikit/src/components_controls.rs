@@ -148,9 +148,17 @@ impl Button {
 
 impl RenderOnce for Button {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        // The button is ControlsButton of the spec (docs/spec/components/controls.json), its title its tip; an icon-only button is the
-        // IconButton of the spec.
-        let tip = self.title.unwrap_or_default();
+        if self.icon_only && self.icon.is_none() {
+            panic!("the icon-only button {} names no icon", self.label);
+        }
+        // The button is ControlsButton of the spec (docs/spec/components/controls.json); the tip of an icon-only button is its label,
+        // which the part gives it, and another button shows its title as its tip.
+        let tip = if self.icon_only {
+            SharedString::default()
+        } else {
+            // default: a button without a title shows no tip.
+            self.title.unwrap_or_default()
+        };
         let button = ControlsButton::new(
             &self.binder,
             self.name,
@@ -315,11 +323,13 @@ impl RenderOnce for Badge {
             .iter()
             .find(|(_, tone)| *tone == self.tone)
             .map(|(name, _)| *name)
+            // default: a tone outside the named tones draws as the neutral badge.
             .unwrap_or("neutral");
         let badge = ControlsBadge::new(
             "",
             self.text,
             tone,
+            // default: a badge without a tip shows no tooltip.
             self.tip.unwrap_or_default(),
             self.icon,
             self.in_chip,
@@ -1306,6 +1316,7 @@ impl RenderOnce for Slider {
         // The parts of the box are the components controlsSliderValueBox, controlsSliderValue and controlsSliderUnit of
         // docs/spec/components/controls.json; Slider only composes them and runs the change. The keys Up and Down of the value run the
         // value one step away inside the range, as the arrows of an input of the type number on the page do.
+        // default: a step starts from the dragged value while a drag runs and from the value otherwise.
         let stepped = shown.unwrap_or(value);
         let on_step: crate::components::Step = {
             let (enter, step, min, max) = (enter.clone(), self.step, self.min, self.max);

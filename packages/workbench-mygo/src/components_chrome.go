@@ -57,13 +57,6 @@ func (s *Shell) drawAct(c *ui.Context, button ui.Element, title, icon string, on
 	})
 }
 
-// drawLogoAt draws the brand logo at height DIPs, keeping the proportions of the box of the declared icon brand-logo, in the brand text
-// colour of the mode; the project home draws it so, and the title bar draws it as the button chromeBrand of the spec
-// (docs/spec/projects.md#project-home).
-func (s *Shell) drawLogoAt(c *ui.Context, height float32) {
-	s.drawImageIcon(c, "brand-logo", s.modeValue("brand-text"), height)
-}
-
 // drawImageIcon draws the declared icon name, an image of its own colors, at height DIPs, keeping the proportions of its declared box,
 // with the chrome color color for its current color (F1987-6.24). An icon of no box of two lengths is reported and not drawn.
 func (s *Shell) drawImageIcon(c *ui.Context, name, color string, height float32) {
@@ -465,10 +458,13 @@ func (s *Shell) pickerItem(c *ui.Context, name, command, key, label, icon, bound
 // generated:end pickerItem
 // generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
-// closedHint draws the box of the closed settings hint at the bottom right of the work screen: its text and its reopen button: a row of no
-// element name, and children draws its items. It returns the row, which its caller places.
-func (s *Shell) closedHint(c *ui.Context, children func()) ui.Element {
-	return ui.Row(c).Padding(s.step("u-4"), s.step("u-6"), s.step("u-4"), s.step("u-8")).AlignItems(ui.Center).Gap(s.step("u-4")).Background(s.palette.Bg2).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Line2).Radius(s.step("r-1")).Shadow(0, s.metrics.closedHintShadowY, s.metrics.closedHintShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("closed-hint-shadow-opacity", "")))).Children(children)
+// closedHint draws the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the
+// work screen: its text and its reopen button: a row of no element name, and each nested part draws its items.
+func (s *Shell) closedHint(c *ui.Context, text string, children func()) {
+	ui.Row(c).Padding(s.step("u-4"), s.step("u-6"), s.step("u-4"), s.step("u-8")).AlignItems(ui.Center).Gap(s.step("u-4")).Background(s.palette.Bg2).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Line2).Radius(s.step("r-1")).Shadow(0, s.metrics.closedHintShadowY, s.metrics.closedHintShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("closed-hint-shadow-opacity", "")))).Absolute().Bottom(s.step("u-8")).Right(s.step("u-8")).ZIndex(3).Children(func() {
+		ui.Text(c, text).SingleLine().FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg2)
+		children()
+	})
 }
 
 // generated:end closedHint
