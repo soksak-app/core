@@ -2270,7 +2270,13 @@ export function readSpec(spec, declaration) {
       if (radius !== undefined) metric(name, "radius", radius);
       if (frame !== undefined && frame !== true) refuse(name, "the look frame is not true");
       // The hover and a state of a flag draw the color of the icon and the background, the hover over the state (F1987-6.73).
-      for (const state of component.states) onlyKeys(name, `the state ${state.state}`, state.look, ["color", "background"]);
+      // The state disabled may also dim the button by a chrome ratio and show a cursor, as the read-all control of the notice center
+      // (F1987-33.12).
+      for (const state of component.states) {
+        onlyKeys(name, `the state ${state.state}`, state.look, state.state === "disabled" ? ["color", "background", "opacity", "cursor"] : ["color", "background"]);
+        const { opacity } = state.look;
+        if (opacity !== undefined && !/^\d*\.?\d+$/.test(String(chrome[opacity] ?? "").trim())) refuse(name, `the state disabled opacity ${opacity} is no chrome ratio`);
+      }
       if ((component.modifiers ?? []).length > 0) refuse(name, "a button of an icon has no modifier");
     } else if (childrenOf(component) !== undefined) {
       // The look of a button of children holds the row of its children only: its padding, its gap, its indent, its frame, its widths, its
@@ -6583,7 +6589,9 @@ function pageIconRules(component) {
   const ordered = [...component.states.filter((state) => state.state !== "hover"), ...component.states.filter((state) => state.state === "hover")];
   for (const state of ordered) {
     const out = [...(state.look.color === undefined ? [] : [`color:${pageColor(component, state.look.color)}`]),
-      ...(state.look.background === undefined ? [] : [`background:${pageColor(component, state.look.background)}`])];
+      ...(state.look.background === undefined ? [] : [`background:${pageColor(component, state.look.background)}`]),
+      ...(state.look.opacity === undefined ? [] : [`opacity:var(--${state.look.opacity})`]),
+      ...(state.look.cursor === undefined ? [] : [`cursor:${state.look.cursor}`])];
     if (out.length === 0) continue;
     // A disabled button draws no hover, as the design draws a hover by :hover:not(:disabled) (F1987-6.17).
     const enabled = state.state === "hover" && flagOf(component, "disabled") !== undefined ? ":not(:disabled)" : "";
@@ -8564,8 +8572,10 @@ function goIconMethod(component) {
   // A state of a flag draws its color and its background over the look while its flag is set, and the hover over them.
   const overs = [...flagStates(component).map((state) => [flagOf(component, state.state).name, state.look]), ...(hover === undefined ? [] : [["button.Hovered()", hover.look, hover]])];
   for (const [condition, look, state] of overs) {
+    const dim = `${look.opacity === undefined ? "" : `.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.opacity)}, "")))`}${look.cursor === undefined ? "" : `.Cursor(${goCursor(look.cursor)})`}`;
     const inside = [...(look.color === undefined ? [] : [`\t\tcolor = ${goColor(component, look.color)}`]),
-      ...(look.background === undefined ? [] : [`\t\tbutton.Background(${goColor(component, look.background)})`])];
+      ...(look.background === undefined ? [] : [`\t\tbutton.Background(${goColor(component, look.background)})`]),
+      ...(dim === "" ? [] : [`\t\tbutton${dim}`])];
     if (inside.length === 0) continue;
     if (state !== undefined) lines.push(...commentLines("\t//", `The hover draws ${[...(look.color === undefined ? [] : [`the icon in the token ${look.color}`]), ...(look.background === undefined ? [] : [`the background in ${colorWords(look.background)}`])].join(" and ")}${state.design === undefined ? "" : ` (${state.design})`}.`));
     lines.push(`\tif ${condition} {`, ...inside, "\t}");
@@ -10485,6 +10495,12 @@ function rustIconComponent(component) {
     `            .tipped(self.${text.name}.clone(), self.look.look())`,
     ...flagStates(component).filter((state) => state.look.background !== undefined)
       .map((state) => `            .when(self.${flagOf(component, state.state).name}, |button| button.bg(${rustColor(component, state.look.background)}))`),
+    // The state disabled dims the button and shows its cursor while its flag is set (F1987-33.12).
+    ...flagStates(component).filter((state) => state.look.opacity !== undefined || state.look.cursor !== undefined)
+      .flatMap((state) => [`            .when(self.${flagOf(component, state.state).name}, |button| {`, "                button",
+        ...(state.look.opacity === undefined ? [] : [`                    .opacity(self.look.opacity(${JSON.stringify(state.look.opacity)}))`]),
+        ...(state.look.cursor === undefined ? [] : [state.look.cursor === "default" ? "                    .cursor_default()" : "                    .cursor_not_allowed()"]),
+        "            })"]),
     ...(hover?.look.background === undefined ? [] : ["            .when(hover, |button| button.bg(background))"]),
     ...(hover === undefined ? [] : ["            .on_hover(on_hover)"]),
     "            .focus_visible(move |style| style.shadow(ring))",
