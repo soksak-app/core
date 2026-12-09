@@ -9,6 +9,7 @@ import { JSDOM } from "jsdom";
 import { Soksak } from "soksak";
 import { pageMemorySaver } from "./support/memory-saver.mjs";
 import { pageMarkup } from "./support/page-markup.mjs";
+import { CHROME } from "../chrome-metrics.js";
 
 const markup = pageMarkup();
 const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
@@ -1237,6 +1238,34 @@ test("the header fit of an owned group counts its choices with the elements that
   await asTab("tab-aaaaa1", "core.group.choices", { group: room, choices: null });
   plane.settle();
   assert.deepEqual([head.dataset.fit, head.dataset.tools], ["strip", "bar"], "the header without choices folds its head buttons");
+});
+
+// contract: layout.group-choice.fold
+test("the owned header fit covers every width from the choices and the head buttons up to the bound of the contract", { timeout: 5000 }, async () => {
+  const room = (await ownedRoom()).applied.group;
+  await asTab("tab-aaaaa1", "core.group.choices", { group: room, choices: ["탭으로", "펼치기", "레이어로"], choice: "탭으로" });
+  const head = document.querySelector(`.group[data-group-card="${room}"] > .group__head`);
+  // host-contract.md:2557 (layout.group-choice.fold) promises the fold only for a header that holds the name and the head buttons in one
+  // row but not the choices beside them. The overlap is checked by the layout of the page, which JSDOM has none of, so the sweep checks the
+  // fold stages at each width while the header is at least as wide as the choices with the head gap that leads the name, the head gap
+  // before ⋯, the ⋯ button and the two paddings, as the fit counts them (docs/spec/groups.md#owned-groups); below that the loop stops.
+  const choices = 150, name = 40, tools = 200;
+  const gap = parseFloat(CHROME["card-head-gap"]), more = parseFloat(CHROME["card-button"]), pad = parseFloat(CHROME["card-head-pad"]);
+  const bound = choices + 2 * gap + more + 2 * pad;
+  const rect = (width) => () => ({ x: 0, y: 0, width, height: 24, top: 0, left: 0, right: width, bottom: 24 });
+  const stages = new Set();
+  for (let width = 1400; width >= 300; width -= 10) {
+    Object.defineProperty(head, "clientWidth", { value: width, configurable: true });
+    head.querySelector(".group__name").getBoundingClientRect = rect(name);
+    head.querySelector(":scope > .chrome__acts").getBoundingClientRect = rect(tools);
+    head.querySelector(':scope > [data-expose="core.group.choices"]').getBoundingClientRect = rect(choices);
+    plane.settle();
+    if (width < bound) break;
+    assert.ok(["strip", "one", "ham"].includes(head.dataset.fit), `at ${width} the fit is ${head.dataset.fit}`);
+    assert.ok(["bar", "menu", "all"].includes(head.dataset.tools), `at ${width} the tools are ${head.dataset.tools}`);
+    stages.add(head.dataset.tools);
+  }
+  assert.ok(stages.has("bar") && (stages.has("menu") || stages.has("all")), `the widths reach the stages ${[...stages]}`);
 });
 
 /** The group card that holds the content card that shows the tab id, as core.grid reports it, or null in the root level. */
