@@ -65,7 +65,7 @@ A toast shows the icon, the title, the text, its actions and a close control, wh
 
 While the notice center is open, no toast appears, and a new notice shows in the center only. While the center is a drawer, the toasts lie left of it. The setting 조용히 (`quietToasts`) shows only `error` notices as toasts; every other notice goes to the center and to the status line of its card.
 
-An error toast has `role="alert"`, every other toast `role="status"`. With reduced motion, toasts appear and close without animation.
+An error toast has `role="alert"`, every other toast `role="status"`. With reduced motion, toasts appear and close without animation, the mark of a progress toast stands still, and no toast shows its remaining-time bar.
 
 ## Bell
 

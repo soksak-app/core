@@ -65,7 +65,7 @@ Toast는 아이콘, title, text, action, 닫기 control을 보인다. 닫기 con
 
 알림 센터가 열려 있으면 toast는 나타나지 않으며, 새 notice는 알림 센터에만 보인다. 알림 센터가 서랍이면 toast는 그 왼쪽에 놓인다. 조용히(`quietToasts`)를 켜면 `error` notice만 toast로 보이고, 나머지 notice는 알림 센터와 그 card의 status line에만 간다.
 
-오류 toast는 `role="alert"`, 나머지 toast는 `role="status"`를 가진다. Reduced motion이 켜져 있으면 toast는 애니메이션 없이 나타나고 닫힌다.
+오류 toast는 `role="alert"`, 나머지 toast는 `role="status"`를 가진다. Reduced motion이 켜져 있으면 toast는 애니메이션 없이 나타나고 닫히며, 진행 toast의 표식은 돌지 않고, 어느 toast도 남은 시간 막대를 보여 주지 않는다.
 
 ## 종
 

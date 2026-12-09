@@ -1138,7 +1138,7 @@
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".toast__action"
+          "symbol": "button.toast__action"
         },
         {
           "file": "packages/workbench/components-notice.js",
