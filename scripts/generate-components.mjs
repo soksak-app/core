@@ -1490,10 +1490,9 @@ function pluginProperty(param) {
 function pluginDraw(component) {
   const factory = `${PLUGIN_SHAPES[component.family]}.${component.name}Element`;
   if (component.parts.kind === "space") return [`    return ${factory}(doc);`];
-  if (component.parts.kind === "dot") {
-    const tone = toneOf(component);
-    return [`    return ${factory}(doc${tone === undefined ? "" : `, this.${tone.name}`});`];
-  }
+  // A dot passes every parameter in the order of the spec, as its page factory takes them: a tone, or an element name, a label and an
+  // item.
+  if (component.parts.kind === "dot") return [`    return ${factory}(${["doc", ...component.params.map((param) => `this.${param.name}`)].join(", ")});`];
   if (component.parts.kind === "row") {
     // A row holds the children of the element in its slot.
     return [`    const root = ${factory}(doc.createElement("div"));`, `    root.append(doc.createElement("slot"));`, "    return root;"];
