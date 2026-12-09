@@ -331,7 +331,8 @@ test("gpuikit records the expanded state of a button, as the page sets aria-expa
 // A press part that holds the keyboard focus and a row of the look focusWithin that holds it in an item draw the one focus of the parts
 // (docs/spec/cases/part-focus.json), the values of the focus of a settings field: a line of the edge around the box and the ring outside
 // it. The page draws it by :focus-visible and :focus-within, mygo by partFocus of the shell, and gpuikit by a focus handle that the
-// window keeps for the part and the shadows of part_focus.
+// window keeps for the part and the shadows of part_focus, which the block names by their path in the crate, so a family file needs no
+// import of them.
 const FOCUS = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/cases/part-focus.json"), "utf8"));
 const focusRule = (selector) => `${selector}{outline:var(--${FOCUS.edgeWidth}) solid var(--${FOCUS.edge});outline-offset:0;`
   + `box-shadow:0 0 0 calc(var(--${FOCUS.edgeWidth}) + var(--${FOCUS.width})) var(--${FOCUS.ring})}`;
@@ -367,21 +368,21 @@ test("gpuikit gives a press part a focus handle of the window and draws the focu
   const button = squeezed(rust(read(flagged("active"))));
   assert.ok(button.includes("fnrender(self,window:&mutWindow,cx:&mutApp)->implIntoElement{"), button);
   assert.ok(button.includes('letid=ElementId::Name(format!("{}/{}",self.name,self.label).into());'), button);
-  assert.ok(button.includes("letfocus=part_focus_handle(id.clone(),true,window,cx);letring=part_focus(&self.look);"), button);
+  assert.ok(button.includes("letfocus=crate::components::part_focus_handle(id.clone(),true,window,cx);letring=crate::components::part_focus(&self.look);"), button);
   assert.ok(button.includes("letbutton=div().id(id).track_focus(&focus)"), button);
   assert.ok(button.includes(".focus_visible(move|style|style.shadow(ring))"), button);
   assert.ok(button.includes('Bound::new(self.binder,self.name,button).focus(&focus).role("button")'), button);
   // A disabled button is no stop of the keys, as the page and mygo pass over a disabled button.
-  assert.ok(squeezed(rust(read(flagged("disabled")))).includes("letfocus=part_focus_handle(id.clone(),!self.disabled,window,cx);"), rust(read(flagged("disabled"))));
+  assert.ok(squeezed(rust(read(flagged("disabled")))).includes("letfocus=crate::components::part_focus_handle(id.clone(),!self.disabled,window,cx);"), rust(read(flagged("disabled"))));
 });
 
 test("gpuikit draws the focus of the parts on a row of the look focusWithin while an item holds the focus", () => {
   const within = squeezed(rust(read(row({ focusWithin: true }))));
   assert.ok(within.includes("fnrender(self,window:&mutWindow,cx:&mutApp)->implIntoElement{"), within);
-  assert.ok(within.includes("letfocus=part_focus_handle(ElementId::Name(self.name.clone()),false,window,cx);"), within);
+  assert.ok(within.includes("letid=ElementId::Name(self.name.clone());letfocus=crate::components::part_focus_handle(id.clone(),false,window,cx);"), within);
   assert.ok(within.includes("letwithin=focus.contains_focused(window,cx)&&!focus.is_focused(window);"), within);
-  assert.ok(within.includes("letrow=div().id(ElementId::Name(self.name.clone())).track_focus(&focus).flex()"), within);
-  assert.ok(within.includes(".when(within,|row|row.shadow(part_focus(&self.look)))"), within);
+  assert.ok(within.includes("letrow=div().id(id).track_focus(&focus).flex()"), within);
+  assert.ok(within.includes(".when(within,|row|row.shadow(crate::components::part_focus(&self.look)))"), within);
   assert.ok(!squeezed(rust(read(row({})))).includes("part_focus"), rust(read(row({}))));
 });
 
@@ -389,7 +390,8 @@ test("gpuikit draws the focus of the parts on a row of the look focusWithin whil
 
 // A state draws a background and a border color over the look, as the chip of the settings draws bg4 and line2 while it is on, an item of
 // a picker acc-soft while the keys hold it and the add button of the tabs its chip while the pointer is over it. A part with a state of a
-// border keeps a line as wide as bw in every state, transparent in the look, so the state does not move what is around it.
+// border keeps a line as wide as bw in every state, transparent in the look, so the state does not move what is around it. gpuikit names
+// the transparent color by its path in the crate, so a family file needs no import of it.
 const hovered = (look) => ({ ...flagged("active"), params: flagged("active").params.slice(0, 2), states: [{ state: "hover", look }] });
 
 test("a state takes a background and a border of a theme color, and the look of the part takes neither", () => {
@@ -422,7 +424,7 @@ test("mygo draws the background and the border of a state on the pressed element
 
 test("gpuikit draws the background and the border of a state, and a part of a border state keeps a transparent line", () => {
   const on = squeezed(rust(read(flagged("active", { color: "fg", background: "bg4", border: "line2" }))));
-  assert.ok(on.includes(".border(self.look.palette.bw).border_color(transparent())"), on);
+  assert.ok(on.includes(".border(self.look.palette.bw).border_color(crate::components::transparent())"), on);
   assert.ok(on.includes(".when(self.active,|button|{button.text_color(self.look.palette.fg).bg(self.look.palette.bg4).border_color(self.look.palette.line2)})"), on);
   const hover = squeezed(rust(read(hovered({ background: "bg4" }))));
   assert.ok(hover.includes("lethover_background=self.look.palette.bg4;"), hover);

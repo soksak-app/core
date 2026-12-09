@@ -318,8 +318,8 @@ impl StatusButton {
 impl RenderOnce for StatusButton {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
-        let focus = part_focus_handle(id.clone(), true, window, cx);
-        let ring = part_focus(&self.look);
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
         let fg = self.look.palette.fg;
         let button = div()
             .id(id)
