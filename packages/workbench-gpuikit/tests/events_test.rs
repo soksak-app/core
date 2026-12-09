@@ -215,5 +215,8 @@ fn every_command_request_records_workbench_command() {
     assert_eq!(commands[1]["level"], "warn");
     assert_eq!(commands[1]["fields"]["ok"], false);
     let error = commands[1]["fields"]["error"].as_str().expect("the error");
-    assert!(error.starts_with("-32602: "), "the code and the text: {error}");
+    assert!(
+        error.starts_with("-32602: "),
+        "the code and the text: {error}"
+    );
 }
