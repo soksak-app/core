@@ -20371,7 +20371,7 @@ const FEATURE_LINKS = [
     id: "F342-1",
     implementation: [
       { file: "packages/plugin-api/index.js", symbol: "export function createExpose(port, load)" },
-      { file: "packages/plugin-api/view.js", symbol: "changed: (name, value, version) =>" },
+      { file: "packages/plugin-api/view.js", symbol: "changed: (name, value, version, surface) =>" },
       { file: "packages/workbench/exposure.js", symbol: "function deliver({ surface, name, value, version })" },
       { file: "packages/plugin-api/view-answer.js", symbol: "if (fields.name === \"changed\")" },
     ],
