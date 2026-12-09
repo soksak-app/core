@@ -15,7 +15,9 @@ use soksak_workbench_gpuikit::{
     layers::Frame,
     placement::Held,
     shell::{Model, Project},
-    spec_host::{SpecHost, SpecLayer, SpecMount, spec_layer_part, spec_request, spec_ui_of},
+    spec_host::{
+        SPEC_CALLS, SpecHost, SpecLayer, SpecMount, spec_layer_part, spec_request, spec_ui_of,
+    },
     spec_surface::{SpecCall, SpecReply},
     surfaces::SurfaceSlots,
     top_layer::Part,
@@ -311,4 +313,42 @@ fn a_spec_layer_is_a_part_of_the_top_layer_at_its_frame() {
         (px(80.), px(90.))
     );
     assert_eq!(items[0].bounds.size, size(px(300.), px(200.)));
+}
+
+// A service asks for the start or the end of a drawn list with ui.scroll; a list that the surface does not draw, params of another
+// form and a surface of another plugin are refused ([messages](../../../docs/spec/plugin-ui.md#messages)).
+#[test]
+fn a_service_scrolls_only_a_drawn_list_of_its_spec_surface() {
+    assert!(SPEC_CALLS.contains(&"ui.scroll"));
+    let model = model(None);
+    let mut host = SpecHost::default();
+    host.sync(model.spec_mounts(&[]), read(&model));
+    for (plugin, params, want) in [
+        (
+            "boxprobe",
+            json!({"surface": "tab-one", "list": "lines", "to": "end"}),
+            "ui tab-one: list lines is not drawn",
+        ),
+        (
+            "boxprobe",
+            json!({"surface": "tab-one", "list": "lines", "to": "middle"}),
+            "view call ui.scroll params must be {surface, list, to} with to start or end",
+        ),
+        (
+            "boxprobe",
+            json!({"surface": "tab-one", "list": "lines", "to": "end", "more": 1}),
+            "view call ui.scroll params must be {surface, list, to} with to start or end",
+        ),
+        (
+            "other",
+            json!({"surface": "tab-one", "list": "lines", "to": "end"}),
+            "ui tab-one: not a mounted spec surface of other",
+        ),
+    ] {
+        assert_eq!(
+            host.scroll(plugin, &params).unwrap_err(),
+            want,
+            "ui.scroll {params}"
+        );
+    }
 }
