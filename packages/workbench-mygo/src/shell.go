@@ -183,8 +183,8 @@ type metrics struct {
 	// (docs/spec/components/controls.json): the height, the gap, the end padding of a removable chip and the side of its button.
 	setChipH, setChipGap, setChipRmPad, setChipX float32
 	// The line of a sub row in the box of its section, which the generated settingsRowBranch reads (docs/spec/components/settings.json):
-	// its paddings and the start, the width and the corner of its branch line.
-	setRowPadY, setRowPadX, setRowSubPad, setRowSubBranchX, setRowSubBranchW, setRowSubBranchR float32
+	// its padding (and setRowPadX, setRowPadY above) and the start, the width and the corner of its branch line.
+	setRowSubPad, setRowSubBranchX, setRowSubBranchW, setRowSubBranchR float32
 	// The lengths of the Select of the component set, which the generated controlsSelect reads (docs/spec/components/controls.json): the
 	// start padding of its box, the radius, the most height, the gap from the box, the room from the edge of the window and the shadow of
 	// its list, the gap, the radius, the start padding and the hint gap of an option, and the width of the ring of the open box.
@@ -483,8 +483,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-chip-gap", &m.setChipGap)
 	read("set-chip-rm-pad", &m.setChipRmPad)
 	read("set-chip-x", &m.setChipX)
-	read("set-row-pad-y", &m.setRowPadY)
-	read("set-row-pad-x", &m.setRowPadX)
 	read("set-row-sub-pad", &m.setRowSubPad)
 	read("set-row-sub-branch-x", &m.setRowSubBranchX)
 	read("set-row-sub-branch-w", &m.setRowSubBranchW)
