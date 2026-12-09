@@ -1082,7 +1082,7 @@ const FEATURE_LINKS = [
     id: "F1987-6.45",
     implementation: [{ file: "scripts/generate-components.mjs", symbol: "function goRow(component) {" }],
     tests: [
-      { file: "scripts/test/generate-named-row.test.mjs", id: "the reader takes an item on a named text, which mygo binds the text with and gpuikit keys the text by" },
+      { file: "scripts/test/generate-named-row.test.mjs", id: "the reader takes an item on a named text, which mygo binds the text with and gpuikit keys the text of a role by" },
       { file: "scripts/test/generate-named-row.test.mjs", id: "a named row takes an item, a label and the role listitem or status, which each writer draws" },
       { file: "scripts/test/generate-named-row.test.mjs", id: "the roles listitem and status belong to a named row, and the label of a row is a text parameter" },
     ],

@@ -246,9 +246,12 @@ const BEHAVIORS = Object.freeze(["press"]);
 // A radio is a button that one of its row checks (F1987-6.4). A link is a text whose press opens the web address of its parameter into
 // href. image is the role of a dot that is an element, as the dot of an enabled plugin of the settings menu (F1987-6.8). progressbar is
 // the role of a progress bar (F1987-6.22). A textbox is a field (F1987 kinds). A slider is a range (F1987-6.10).
-// A combobox is the box of a select (F1987-6.19).
+// A combobox is the box of a select (F1987-6.19). A listitem and a status are named rows, as the caption of a section and the status
+// line of a card sidebar (F1987-6.45).
 const ROLES = Object.freeze([null, "button", "group", "radio", "radiogroup", "heading", "paragraph", "link", "image", "progressbar", "textbox", "slider",
-  "combobox"]);
+  "combobox", "listitem", "status"]);
+/** The roles of a row of an element name. */
+const ROW_ROLES = Object.freeze(["group", "listitem", "status"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
   "targets", "title"]);
@@ -386,12 +389,16 @@ export function readSpec(spec, declaration) {
       }
       params.set(param.name, param);
     }
-    // An item tells apart the pressed elements of one name in a window, as <tab id>/<overlay> tells apart the toggles of the tab
-    // overlays: mygo binds the element with it and gpuikit keys the element by it; the page and a plugin tell them apart by their params.
+    // An item tells apart the elements of one name in a window, as <tab id>/<overlay> tells apart the toggles of the tab overlays and
+    // <side>/<section> the captions of the sections: mygo binds the element with it and gpuikit keys the element by it; the page and a
+    // plugin tell them apart by their order and their params. A pressed button, a named text and a named row take it (F1987-6.45).
     const items = paramsOf(component, "item");
     if (items.length > 1) refuse(name, "only one parameter is an item");
-    if (items.length === 1 && (component.element === null || params.get(component.element)?.optional || !component.behaviors.includes("press")
-      || component.parts.kind !== "button" || component.parts.icon !== undefined)) refuse(name, "an item needs an element name and a press");
+    const pressedButton = component.behaviors.includes("press") && component.parts.kind === "button" && component.parts.icon === undefined;
+    const itemPart = pressedButton || (!component.behaviors.includes("press") && ["text", "row"].includes(component.parts.kind));
+    if (items.length === 1 && (component.element === null || params.get(component.element)?.optional || !itemPart)) {
+      refuse(name, "an item needs an element name and a press, a text or a row");
+    }
     const kind = component.parts.kind;
     if (!PART_KINDS.includes(kind)) refuse(name, `has the part ${kind}`);
     for (const place of INTOS) {
@@ -464,8 +471,13 @@ export function readSpec(spec, declaration) {
       if (params.get(item.element)?.kind !== "element" || item.element === component.element) refuse(name, `the element ${item.element} of its item is no other parameter of the kind element`);
       if (component.role !== "combobox") refuse(name, "a select needs the role combobox");
     } else if (kind === "row") {
-      onlyKeys(name, "the part", component.parts, ["kind", "children"]);
+      // A named row may be labelled by a text parameter, its accessible name in place of its element name (F1987-6.45).
+      onlyKeys(name, "the part", component.parts, ["kind", "children", "label"]);
       if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
+      if (component.parts.label !== undefined && bare) refuse(name, "a row of no element name has no label");
+      if (component.parts.label !== undefined && params.get(component.parts.label)?.kind !== "text") {
+        refuse(name, `its row is labelled by ${component.parts.label}, which is no text parameter`);
+      }
     } else if (kind === "dot") {
       // A dot of an element has the role image, a text parameter as its label and may have another as its item, which tells it from the
       // dots of the same name; a dot of no element has none of them (F1987-6.8).
@@ -544,7 +556,8 @@ export function readSpec(spec, declaration) {
     if (bare && component.role !== null && !(kind === "text" && component.role === "paragraph") && kind !== "progress") {
       refuse(name, `a ${kind} without an element has no role`);
     }
-    if (kind === "row" && !bare && component.role !== "group") refuse(name, "a row of an element needs the role group");
+    if (kind === "row" && !bare && !ROW_ROLES.includes(component.role)) refuse(name, `a row of an element needs the role ${ROW_ROLES.slice(0, -1).join(", ")} or ${ROW_ROLES.at(-1)}`);
+    if (["listitem", "status"].includes(component.role) && (kind !== "row" || bare)) refuse(name, `the role ${component.role} needs a row of an element name`);
     if (component.role === "heading" && !(Number.isInteger(component.level) && component.level >= 1 && component.level <= 6)) {
       refuse(name, "a heading needs a level of one to six");
     }
@@ -1522,6 +1535,9 @@ function pageRowFactory(component) {
     `/** Sets the class of root to ${component.summary} and returns root. */`,
     `export function ${component.name}Element(root${flags.length === 0 ? "" : `, { ${flags.map((flag) => `${flag.name} = false`).join(", ")} } = {}`}) {`,
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    // A row of the role listitem or status states its role; a group is the element that the shell creates, which names no role, and the
+    // row takes its accessible name from the text that it holds (F1987-6.45).
+    ...(["listitem", "status"].includes(component.role) ? [`  root.setAttribute("role", ${JSON.stringify(component.role)});`] : []),
     ...flagStates(component).map((state) => `  ${FLAG_STATES[state.state].mark(flagOf(component, state.state).name).replace(/^el\./, "root.")}`),
     "  return root;",
     "}",
@@ -2738,7 +2754,7 @@ function goRow(component) {
   const look = component.look;
   const params = [["c", "*ui.Context"]];
   for (const param of component.params) {
-    if (param.kind === "element") params.push([param.name, "string"]);
+    if (["element", "text", "item"].includes(param.kind)) params.push([param.name, "string"]);
     else if (param.kind === "size") params.push(["width", "float32"], ["height", "float32"]);
     else if (param.kind === "length") params.push([param.name, "float32"]);
     else if (param.kind === "children") params.push([param.name, "func()"]);
@@ -2749,7 +2765,9 @@ function goRow(component) {
   // A row of the frame reads each length at the frame factor of the shell.
   const length = (value) => goLength(value, look.frame === true);
   const kindOf = look.columns !== undefined ? "Grid" : look.direction === "column" ? "Column" : "Row";
-  let chain = `ui.${kindOf}(${bare ? "c" : `s.binder.Name(c, ${component.element}, "")`})`;
+  // A named row of an item binds its element with the item (F1987-6.45).
+  const item = paramsOf(component, "item")[0];
+  let chain = `ui.${kindOf}(${bare ? "c" : `s.binder.Name(c, ${component.element}, ${item === undefined ? '""' : item.name})`})`;
   const track = (value) => (value === "fr" ? "ui.Fr(1)" : value === "auto" ? "ui.FitContent()" : `ui.Fixed(${length(value)})`);
   if (look.columns !== undefined) chain += `.ColumnTracks(${look.columns.map(track).join(", ")})`;
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
@@ -2767,7 +2785,9 @@ function goRow(component) {
     if (look.border.style === "dashed") chain += ".BorderStyle(ui.BorderDashed)";
   }
   if (look.radius !== undefined) chain += `.Radius(${length(look.radius)})`;
-  if (!bare) chain += `.Role(ui.RoleGroup).Label(${component.element})`;
+  // A named row has its role, and its label, or its element name when it has none, as its accessible name.
+  const rowRole = { group: "Group", listitem: "ListItem", status: "Status" }[component.role];
+  if (!bare) chain += `.Role(ui.Role${rowRole}).Label(${component.parts.label ?? component.element})`;
   // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
   const focused = look.focusWithin === true;
   // A state of a flag draws its background and its line of bw on the row while its flag is set.
@@ -2781,7 +2801,7 @@ function goRow(component) {
   }
   chain += framed.length > 0 ? `\n\trow.Children(${component.parts.children})` : `.Children(${component.parts.children})`;
   const comment = bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${component.parts.children} draws its items.`
-    : `${component.name} draws ${component.summary} as the element ${component.element}, which is also its label: a row of the size width by height whose top line has the width ${look.borderTop?.width}, and ${component.parts.children} draws its items.`;
+    : `${component.name} draws ${component.summary} as the element ${component.element}${component.parts.label === undefined ? ", which is also its label" : ` labelled by ${component.parts.label}`}${item === undefined ? "" : ` of the item ${item.name}`}: a row${paramsOf(component, "size").length > 0 ? " of the size width by height" : ""}${look.borderTop === undefined ? "" : ` whose top line has the width ${look.borderTop.width}`}, and ${component.parts.children} draws its items.`;
   return [
     ...commentLines("//", comment),
     `func (s *Shell) ${component.name}(${goParams(params)}) {`,
@@ -2998,7 +3018,8 @@ function goTextMethod(component) {
       lines.push("\t})");
     }
   } else {
-    let at = element === undefined ? "c" : `s.binder.Name(c, ${element.name}, "")`;
+    // A named text of an item binds its element with the item, as a pressed element does (F1987-6.45).
+    let at = element === undefined ? "c" : `s.binder.Name(c, ${element.name}, ${item === undefined ? '""' : item.name})`;
     if (element?.optional) {
       lines.push("\tat := c", `\tif ${element.name} != "" {`, `\t\tat = s.binder.Name(c, ${element.name}, "")`, "\t}");
       at = "at";
@@ -4305,6 +4326,17 @@ function rustIconComponent(component) {
 }
 
 /**
+ * The lines that record a named row through Bound: its element name and its role, and its label as its text when it has one; the formatter
+ * breaks the chain one call a line when it is wider than a line.
+ */
+function rustBoundRow(component, element, label) {
+  const head = `Bound::new(self.binder, self.${element}, row)`;
+  const calls = [`.role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`.text(self.${rustSnake(label)})`])];
+  const one = `        ${head}${calls.join("")}`;
+  return one.length <= 100 ? [one] : [`        ${head}`, ...calls.map((call) => `            ${call}`)];
+}
+
+/**
  * The component of a row: a struct with the binder, the element name, the size that the caller gives, the length parameters, the frame
  * look and its children, which a page adds through part, as a page names no trait that adds a child to an element.
  */
@@ -4318,12 +4350,19 @@ function rustRow(component) {
   // A row of no element name keeps no binder and no name, and Bound records nothing of it.
   const bare = element === null;
   const named = (items) => (bare ? [] : items);
-  const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
-    ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), "look: FrameLook", "children: Vec<gpui_kit::AnyElement>"];
-  const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...(hasSize ? ["size: (Pixels, Pixels)"] : []),
-    ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), "look: FrameLook"];
-  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...(hasSize ? ["size"] : []), ...lengths, ...flags, rustLookValue(look),
-    "children: Vec::new()"];
+  // A named row keeps its label and its item, texts of the caller in the order of the spec (F1987-6.45).
+  const label = component.parts.label;
+  const item = paramsOf(component, "item")[0]?.name;
+  const strings = component.params.filter((param) => (param.kind === "text" && param.name === label) || param.kind === "item").map((param) => rustSnake(param.name));
+  const fields = [...named(["binder: Rc<Binder>", `${element}: SharedString`]), ...strings.map((name) => `${name}: SharedString`),
+    ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), "look: FrameLook",
+    "children: Vec<gpui_kit::AnyElement>"];
+  const args = [...named(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`]), ...strings.map((name) => `${name}: impl Into<SharedString>`),
+    ...(hasSize ? ["size: (Pixels, Pixels)"] : []), ...lengths.map((name) => `${name}: Pixels`), ...flags.map((name) => `${name}: bool`), "look: FrameLook"];
+  const values = [...named(["binder: binder.clone()", `${element}: ${element}.into()`]), ...strings.map((name) => `${name}: ${name}.into()`),
+    ...(hasSize ? ["size"] : []), ...lengths, ...flags, rustLookValue(look), "children: Vec::new()"];
+  // The id of a named row: its element name, and its item after a slash when it has one.
+  const rowId = item === undefined ? `ElementId::Name(self.${element}.clone())` : `ElementId::Name(format!("{}/{}", self.${element}, self.${rustSnake(item)}).into())`;
   // A row of focusWithin keeps a focus handle of the window under its element name, which holds the focus of its items.
   const focused = look.focusWithin === true;
   // A row of an element name is accessible of its id, which gives the div its id; a row of no element name and a focus is no case.
@@ -4375,7 +4414,7 @@ function rustRow(component) {
   // A row of no element name returns its div, so its chain ends without the statement end.
   if (bare) calls.push(calls.pop().replace(/;$/, ""));
   const doc = bare ? `${type} is ${component.summary}: a row of no element name. Its children are its items.`
-    : `${type} is ${component.summary}: a row of its size in ${colorWords(look.background)} whose top line has the width ${rustSnake(look.borderTop?.width ?? "")}, recorded as the element of its name with the role ${component.role}. Its children are its items.`;
+    : `${type} is ${component.summary}: a row${hasSize ? " of its size" : ""}${look.background === undefined ? "" : ` in ${colorWords(look.background)}`}${look.borderTop === undefined ? "" : ` whose top line has the width ${rustSnake(look.borderTop.width)}`}, recorded as the element of its name${item === undefined ? "" : " keyed by its item"} with the role ${component.role}${label === undefined ? "" : ` and the label ${label}`}. Its children are its items.`;
   return [
     ...rustDoc("", doc),
     "#[derive(IntoElement)]",
@@ -4408,16 +4447,16 @@ function rustRow(component) {
     `impl RenderOnce for ${type} {`,
     focused ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {" : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
     // A block names a helper of the crate by its path, as it names gpui_kit::AnyElement, so a family file needs no import of it.
-    ...(focused ? [`        let id = ElementId::Name(self.${element}.clone());`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",
+    ...(focused ? [`        let id = ${rowId};`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",
       "        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);"] : []),
     // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
     ...(calls.some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
     ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),
     // A row of no element name is its div, which the render returns as it is.
     ...(bare ? ["        div()", ...calls.map((call) => `            ${call}`)]
-      : [...(focused ? [] : [`        let id = ElementId::Name(self.${element}.clone());`]),
-        ...rustAccessibleLines(component, "row", `self.${element}.clone()`, calls.map((call) => `            ${call}`)),
-        `        Bound::new(self.binder, self.${element}, row).role(${JSON.stringify(component.role)})`]),
+      : [...(focused ? [] : [`        let id = ${rowId};`]),
+        ...rustAccessibleLines(component, "row", `self.${label === undefined ? element : rustSnake(label)}.clone()`, calls.map((call) => `            ${call}`)),
+        ...rustBoundRow(component, element, label)]),
     "    }",
     "}",
   ].join("\n");
@@ -4505,8 +4544,11 @@ function rustTextComponent(component) {
   const press = component.behaviors.includes("press");
   // A tone is a string of the caller, as a text is, and an icon of an icon child is a name, kept as a text is, in the order of the spec.
   // An item is a string of the caller too, which keys the element apart from the other elements of its name.
-  const texts = component.params.filter((param) => ["text", "tone", "icon", "item"].includes(param.kind)).map((param) => param.name);
-  const item = paramsOf(component, "item")[0];
+  // A text of no role has no id, and the binder tells the elements of one name apart by their order, so it keeps no item, as a dot
+  // keeps none (F1987-6.45).
+  const keyed = press || component.role !== null;
+  const texts = component.params.filter((param) => ["text", "tone", "icon", ...(keyed ? ["item"] : [])].includes(param.kind)).map((param) => param.name);
+  const item = keyed ? paramsOf(component, "item")[0] : undefined;
   const colors = paramsOf(component, "color").map((param) => param.name);
   const flags = paramsOf(component, "flag").map((param) => param.name);
   const choices = paramsOf(component, "choice").map((param) => param.name);
@@ -4640,7 +4682,11 @@ function rustTextComponent(component) {
   // has a name or not, and a text of a fixed element name of the id of its name; a text of an optional name gives its role in the arm of its
   // name, and a text of no element name has no id and no role.
   const accessible = component.role !== null && (press || (!bare && !named));
-  if (accessible && !press) lines.push(`        let id = ElementId::Name(self.${element.name}.clone());`);
+  // A text of an item keys its id by the item, as a press part does (F1987-6.45).
+  if (accessible && !press) {
+    lines.push(item === undefined ? `        let id = ElementId::Name(self.${element.name}.clone());`
+      : `        let id = ElementId::Name(format!("{}/{}", self.${element.name}, self.${item.name}).into());`);
+  }
   const head = accessible ? rustAccessibleLines(component, local, `self.${text.name}.clone()`, []) : [bare ? "        div()" : `        let ${local} = div()`];
   // A head whose arguments the formatter puts one a line sets the chain at the indent of the let.
   const broken = head[0].endsWith("accessible(");

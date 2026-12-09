@@ -256,6 +256,8 @@ pub fn accessible(
         "img" => Role::Image,
         "heading" => Role::Heading,
         "paragraph" => Role::Paragraph,
+        "listitem" => Role::ListItem,
+        "status" => Role::Status,
         _ => Role::Unknown,
     };
     element.test_support().role(role).aria_label(label)

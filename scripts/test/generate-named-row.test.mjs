@@ -47,7 +47,7 @@ const sampleRow = (role = "listitem", change = {}) => ({
   ...change,
 });
 
-test("the reader takes an item on a named text, which mygo binds the text with and gpuikit keys the text by", () => {
+test("the reader takes an item on a named text, which mygo binds the text with and gpuikit keys the text of a role by", () => {
   const [component] = readOne(sampleName());
   // The page tells the texts of one name apart by their order, as it tells the pressed elements of an item apart.
   const page = writerOf("page", 0)(component);
@@ -56,9 +56,13 @@ test("the reader takes an item on a named text, which mygo binds the text with a
   const mygo = writerOf("mygo")(component);
   assert.match(mygo, /func \(s \*Shell\) sampleName\(c \*ui\.Context, name, text, item string\)/);
   assert.match(mygo, /ui\.Text\(s\.binder\.Name\(c, name, item\), text\)/);
-  const gpuikit = writerOf("gpuikit")(component);
+  // A text of no role has no id in gpuikit, whose binder tells the elements of one name apart by their order, so it keeps no item; a
+  // text of a role keys its id by the item.
+  assert.doesNotMatch(writerOf("gpuikit")(component), /item/);
+  const [paragraph] = readOne(sampleName({ role: "paragraph" }));
+  const gpuikit = writerOf("gpuikit")(paragraph);
   assert.match(gpuikit, /item: SharedString,/);
-  assert.match(gpuikit, /ElementId::Name\(format!\("\{\}\/\{\}", self\.name, self\.item\)\.into\(\)\)/);
+  assert.match(gpuikit, /let id = ElementId::Name\(format!\("\{\}\/\{\}", self\.name, self\.item\)\.into\(\)\);/);
   // An item still needs an element name: a text of no element name and an optional element name are refused.
   assert.throws(() => readOne(sampleName({ element: null, params: [{ name: "text", kind: "text" }, { name: "item", kind: "item" }] })),
     /an item needs an element name/);
