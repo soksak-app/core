@@ -53,6 +53,19 @@ test("a step fails when its answer is not the refusal, the success or the value 
   const view = { kind: "view", name: "tab.footer", error: "too long", code: null, expect: undefined };
   assert.equal(stepFailure(view, { result: { answer: null, refused: "too long" } }), null);
   assert.equal(stepFailure(view, { result: { answer: null, refused: null } }), "states error too long, answered result null");
+  const routes = { kind: "view", name: "tab.title", routes: true, error: null, code: null, expect: undefined };
+  assert.equal(stepFailure(routes, { result: { answer: null, refused: "tab.title takes a text" } }), null);
+  assert.equal(stepFailure(routes, { result: { answer: null, refused: "view call tab.title is not routed" } }),
+    "states routed, answered error view call tab.title is not routed");
+});
+
+test("the contract generator writes one routing case per row of the view call names table and the unrouted case", async () => {
+  const { viewCallCasesText } = await import("../generate-contract.mjs");
+  const markdown = "### View call names\n\n| View call | Stated in |\n| --- | --- |\n| `tab.title` | x |\n| `page.done` | x |\n\n";
+  const cases = caseSteps("generated.json", JSON.parse(viewCallCasesText(markdown)));
+  assert.deepEqual(cases.map(({ name }) => name), ["view-call.routes.page.done", "view-call.routes.tab.title", "view-call.unrouted.refused-with-one-text"]);
+  assert.deepEqual(cases[1].steps[1], { kind: "view", name: "tab.title", params: null, surface: null, as: null, error: null, code: null, expect: undefined, routes: true });
+  assert.equal(cases[2].steps[1].error, "view call probe.unrouted is not routed");
 });
 
 test("the runtime cases table names each case with the case files of its Files cell", () => {
@@ -63,7 +76,8 @@ test("the runtime cases table names each case with the case files of its Files c
 
 test("the static findings join the cases with the rows and the declared commands with the steps", () => {
   const files = [{ file: FILE, cases: caseSteps(FILE, { cases: [{ name: "a", steps: [{ run: "core.one", params: {} }] }, { name: "lost", command: "core.two", params: {} }] }) }];
-  const rows = new Map([["a", [FILE]], ["ghost", [FILE]]]);
+  files.push({ file: "g.json", cases: caseSteps("g.json", { cases: [{ name: "gen.one", steps: [{ run: "core.one", params: {} }] }] }) });
+  const rows = new Map([["a", [FILE]], ["ghost", [FILE]], ["gen.*", ["g.json"]]]);
   const findings = staticFindings({ files, rows, commands: ["core.one", "core.two", "core.three", "core.four"], unrun: { "core.one": "x", "core.four": "y" } });
   assert.deepEqual(findings, [
     `case\t${FILE} lost\tis no row of the runtime cases table that names its file`,
