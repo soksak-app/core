@@ -126,7 +126,10 @@ func zoomDocument(document unsafe.Pointer, zoom float64) (bool, error) {
 	if controller == 0 {
 		return true, nil
 	}
-	return true, putZoom(controller, factor)
+	if err := putZoom(controller, factor); err != nil {
+		return true, err
+	}
+	return true, captureDocument(pointerWindow(document), region)
 }
 
 // ZoomDocument sets the zoom factor of document and returns whether it took it; a refusal writes its reason to standard error.

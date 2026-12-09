@@ -57,13 +57,16 @@ const documentClass = "soksak-document"
 var procGetParent = user32.NewProc("GetParent")
 
 // documentRegion is one document region: its ICoreWebView2Controller once it arrived (0 before), the address, the zoom factor (0 for
-// none) and the appearance that it applies when the controller arrives, its state and the receiver of its state.
+// none) and the appearance that it applies when the controller arrives, whether its background is enabled with the count of its
+// stills, which drops a still that a later one replaced, its state and the receiver of its state.
 type documentRegion struct {
 	controller    uintptr
 	pending       string
 	zoom          float64
 	dark          bool
 	hasAppearance bool
+	blurred       bool
+	capture       uint64
 	state         *documentState
 	changed       func(string)
 }
@@ -121,6 +124,9 @@ func documentProc(window, message, wParam, lParam uintptr) uintptr {
 	case wmSize:
 		if region, err := regionOf(window, "document bounds"); err == nil {
 			if err := fitDocument(window, region); err != nil {
+				reportDocument(err)
+			}
+			if err := refreshDocumentStill(window, region); err != nil {
 				reportDocument(err)
 			}
 		}
@@ -323,6 +329,9 @@ func adoptController(document uintptr, region *documentRegion, controller uintpt
 	region.pending = ""
 	documentRegions.Unlock()
 	if err := fitDocument(document, region); err != nil {
+		return err
+	}
+	if err := captureDocument(document, region); err != nil {
 		return err
 	}
 	if pending == "" {
