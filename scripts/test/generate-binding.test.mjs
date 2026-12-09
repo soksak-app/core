@@ -165,3 +165,34 @@ test("the declarations of the elements type-check with a use of their properties
   assert.match(finding, /use\.ts\(4,1\): error TS2322: Type 'number' is not assignable to type 'string'/);
   assert.deepEqual(rest, []);
 });
+
+/** A dot of the family room filled by a tone: its attribute names one tone, and the dot keeps its default fill without one. */
+const dot = {
+  name: "sampleDot",
+  family: "room",
+  summary: "a sample state dot",
+  element: null,
+  role: null,
+  params: [{ name: "state", kind: "tone", tones: { work: "rail", wait: "warn" }, default: "edge" }],
+  parts: { kind: "dot" },
+  look: { diameter: "u-3", fill: "state" },
+  states: [],
+  behaviors: [],
+  targets: { page: { class: "sample-dot" } },
+};
+
+test("the element of a dot takes its tone as an attribute of the names of the tones and draws the dot factory", () => {
+  const [component] = readSpec({ components: [dot] }, DECLARATION);
+  assert.equal(plugin(0).write(component), `/** <sok-sample-dot>: a sample state dot. */
+ELEMENTS.set("sok-sample-dot", (Base) => class extends Base {
+  static observedAttributes = ["state"];
+  static required = [];
+  get state() { return this.getAttribute("state"); }
+  set state(value) { if (value === null) this.removeAttribute("state"); else this.setAttribute("state", value); }
+  draw(doc) {
+    return room.sampleDotElement(doc, this.state);
+  }
+});`);
+  const types = plugin(1).write(component);
+  assert.ok(types.includes('  state: "work" | "wait" | null;\n'), types);
+});
