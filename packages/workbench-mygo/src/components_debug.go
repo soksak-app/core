@@ -206,10 +206,20 @@ func (s *Shell) drawDebugRowText(c *ui.Context, st DebugStyle, row DebugRow) {
 	}
 }
 
-// drawDebugFilterRow draws the wrapping row of the filter controls of the timeline.
-func (s *Shell) drawDebugFilterRow(c *ui.Context, st DebugStyle, children func()) {
-	ui.Row(c).FillWidth().Gap(st.Space2).Wrap().Margin(0, 0, st.Space3, 0).Children(children)
+// generated:begin debugFilterRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+// debugFilterRow draws the wrapping row of the controls of the timeline filter, whose items share its lines: a row of no element name, and
+// items draws its items.
+func (s *Shell) debugFilterRow(c *ui.Context, items ...func()) {
+	ui.Row(c).Padding(0, 0, s.step("u-6"), 0).FillWidth().Wrap().AlignItems(ui.Center).Gap(s.step("u-4")).Children(func() {
+		basis := s.step("w-sort")
+		for _, item := range items {
+			ui.Box(c).Basis(basis).Grow(1).Shrink(1).MinWidth(0).Children(item)
+		}
+	})
 }
+
+// generated:end debugFilterRow
 
 // drawDebugFilterField draws a text field of a filter member. It runs the filter when the field submits or loses the focus, as
 // the change of an input does, so a query does not run for each key.

@@ -540,6 +540,7 @@ pub fn debug_bar(
     buttons: Vec<DebugButton>,
     path_text: Option<SharedString>,
     bar_note: Option<DebugNote>,
+    field: Option<gpui_kit::AnyElement>,
 ) -> impl IntoElement {
     div()
         .flex()
@@ -560,6 +561,8 @@ pub fn debug_bar(
             bar.child(DebugPath::new(text, style.look.unframed()))
         })
         .children(bar_note)
+        // A field of the bar takes the rest of the bar after its buttons, as the text field of the timeline does.
+        .when_some(field, |bar, field| bar.child(div().flex_1().min_w_0().child(field)))
 }
 
 /// debug_file_row draws a file of the list, the element core.debug.file with the role row: its path, its facts (size and modification
@@ -794,21 +797,61 @@ pub fn debug_timeline_row(
         )
 }
 
-/// debug_filter_row draws the wrapping row of the filter controls of the timeline, u-4 apart and u-6 above the save row.
-pub fn debug_filter_row(
-    style: &DebugStyle,
-    controls: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .flex_wrap()
-        .items_center()
-        .w_full()
-        .gap(style.space2)
-        .mb(style.space3)
-        .children(controls)
+// generated:begin debugFilterRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+
+/// DebugFilterRow is the wrapping row of the controls of the timeline filter, whose items share its lines: a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct DebugFilterRow {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
 }
+
+impl DebugFilterRow {
+    /// new returns the wrapping row of the controls of the timeline filter, whose items share its lines.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for DebugFilterRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for DebugFilterRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let basis = self.look.step("w-sort");
+        div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(self.look.step("u-4"))
+            .pb(self.look.step("u-6"))
+            .w_full()
+            .children(self.children.into_iter().map(|child| {
+                div()
+                    .flex_basis(basis)
+                    .flex_grow()
+                    .flex_shrink()
+                    .min_w_0()
+                    .child(child)
+            }))
+    }
+}
+
+// generated:end debugFilterRow
 
 /// debug_progress draws the progress of a save of the logs folder: the bar core.debug.progress with the role progressbar, which
 /// takes the room of its row, and after it the text of the written and the listed megabytes at the small text size in the muted color,

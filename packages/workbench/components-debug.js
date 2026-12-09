@@ -108,6 +108,7 @@ export function debugCard(name) {
   omitted.hidden = true;
   el.querySelector(".dbg-card__timeline .dbg-card__bar").append(omitted);
   el.querySelector(".dbg-card__save").append(debugNoteElement(document, { name: "core.debug.timeline.warning", text: "" }));
+  debugFilterRowElement(el.querySelector(".dbg-card__filters"));
   return el;
 }
 
@@ -141,6 +142,14 @@ export function debugPathElement(doc, { text } = {}) {
   return el;
 }
 // generated:end debugPath
+
+// generated:begin debugFilterRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
+/** Sets the class of root to the wrapping row of the controls of the timeline filter, whose items share its lines and returns root. */
+export function debugFilterRowElement(root) {
+  root.className = "dbg-card__filters";
+  return root;
+}
+// generated:end debugFilterRow
 
 // generated:begin debugTitle by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block
 /** Creates the title in the head of the debug card, cut with an ellipsis before the close button in the document doc, showing text. */

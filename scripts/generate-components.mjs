@@ -179,7 +179,7 @@ const INTOS = Object.freeze(["href", "title"]);
 // gives its items by inheritance; the look of a space is its growth.
 // A row of the frame (frame: true) follows the frame text factor of the title bar (docs/spec/text-size.md), as the page zooms it.
 // A row of focusWithin draws the focus of a part while an item holds the keyboard focus.
-const ROW_LOOK_KEYS = Object.freeze(["height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "indent", ...STRUCTURE_KEYS,
+const ROW_LOOK_KEYS = Object.freeze(["wrap", "height", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "indent", ...STRUCTURE_KEYS,
   ...ROW_STRUCTURE_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // The look of a dot: its diameter, a space step, and its fill.
@@ -798,6 +798,15 @@ export function readSpec(spec, declaration) {
       onlyKeys(name, "the look", value, ROW_LOOK_KEYS);
       structure("the look", value);
       if (value.direction !== undefined && value.direction !== "column") refuse(name, `the look direction ${value.direction} is not column`);
+      // A row of the look wrap breaks its items into lines: each starts at the width step basis and grows, so several share a line, as the
+      // controls of the timeline filter do (F1987-7.15).
+      if (value.wrap !== undefined) {
+        if (kind !== "row" || component.parts.children === undefined) refuse(name, "the look wrap needs a row of children");
+        onlyKeys(name, "the look wrap", value.wrap, ["basis"]);
+        if (!(steps.has(value.wrap.basis) && String(value.wrap.basis).startsWith("w-"))) refuse(name, `the look wrap basis ${value.wrap.basis} is no width step w- of the scale`);
+        if (value.columns !== undefined || value.direction !== undefined) refuse(name, "the look wrap is a row of no columns and no direction");
+        if (paramsOf(component, "flag").length > 0 || paramsOf(component, "depth").length > 0) refuse(name, "a row of the look wrap has no flag and no depth");
+      }
       if (value.columns !== undefined) {
         if (!Array.isArray(value.columns) || value.columns.length === 0) refuse(name, "the look columns holds no track");
         for (const track of value.columns) {
@@ -2662,6 +2671,7 @@ function pageRulesOf(component) {
     const track = (value) => (value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
     const out = look.columns === undefined ? ["display:flex"] : ["display:grid", `grid-template-columns:${look.columns.map(track).join(" ")}`];
     if (look.direction === "column") out.push("flex-direction:column");
+    if (look.wrap !== undefined) out.push("flex-wrap:wrap");
     if (look.align === "center") out.push("align-items:center");
     if (look.gap !== undefined) out.push(`gap:${pageLength(look.gap)}`);
     if (look.fixed === true) out.push("flex:0 0 auto");
@@ -2694,7 +2704,9 @@ function pageRulesOf(component) {
     const states = flagStates(component).map((state) => `${selector}${FLAG_STATES[state.state].selector}{${[
       ...(state.look.background === undefined ? [] : [`background:${cssColor(state.look.background)}`]),
       ...(state.look.border === undefined ? [] : [`border:var(--bw) solid ${cssColor(state.look.border)}`])].join(";")}}`);
-    return [`${selector}{${out.join(";")}}`, ...frame, ...focus, ...states].join("\n");
+    // Each item of a wrapping row starts at the basis and grows into the rest of its line (F1987-7.15).
+    const items = look.wrap === undefined ? [] : [`${selector} > *{flex:1 1 ${pageLength(look.wrap.basis)};min-width:0}`];
+    return [`${selector}{${out.join(";")}}`, ...items, ...frame, ...focus, ...states].join("\n");
   }
   return pageTextRules(component);
 }
@@ -3336,7 +3348,7 @@ function goRow(component) {
     if (param.kind === "element") params.push([param.name, "string"]);
     else if (param.kind === "size") params.push(["width", "float32"], ["height", "float32"]);
     else if (param.kind === "length") params.push([param.name, "float32"]);
-    else if (param.kind === "children") params.push([param.name, "func()"]);
+    else if (param.kind === "children") params.push([param.name, component.look.wrap === undefined ? "func()" : "...func()"]);
   }
   // The flags of a row follow its children.
   for (const param of paramsOf(component, "flag")) params.push([param.name, "bool"]);
@@ -3355,6 +3367,7 @@ function goRow(component) {
   if (look.fixed === true) chain += ".Shrink(0)";
   if (look.padX !== undefined) chain += `.Padding(0, ${length(look.padX)}, 0, ${length(look.padX)})`;
   chain += goStructure(look, look.frame === true, depth);
+  if (look.wrap !== undefined) chain += ".Wrap()";
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
   if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
@@ -3377,7 +3390,10 @@ function goRow(component) {
       ...(state.look.border === undefined ? [] : [`.Border(s.palette.BorderWidth, ${goColor(component, state.look.border)})`])];
     chain += `\n\tif ${flagOf(component, state.state).name} {\n\t\trow${calls.join("")}\n\t}`;
   }
-  chain += framed.length > 0 ? `\n\trow.Children(${component.parts.children})` : `.Children(${component.parts.children})`;
+  // Each item of a wrapping row is a box that starts at the basis and grows into the rest of its line (F1987-7.15).
+  const children = look.wrap === undefined ? component.parts.children
+    : `func() {\n\t\tbasis := ${length(look.wrap.basis)}\n\t\tfor _, item := range ${component.parts.children} {\n\t\t\tui.Box(c).Basis(basis).Grow(1).Shrink(1).MinWidth(0).Children(item)\n\t\t}\n\t}`;
+  chain += framed.length > 0 ? `\n\trow.Children(${children})` : `.Children(${children})`;
   const comment = bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${component.parts.children} draws its items.`
     : `${component.name} draws ${component.summary} as the element ${component.element}, which is also its label: a row of the size width by height whose top line has the width ${look.borderTop?.width}, and ${component.parts.children} draws its items.`;
   return [
@@ -5094,6 +5110,7 @@ function rustRow(component) {
   // A row of an element name is accessible of its id, which gives the div its id; a row of no element name and a focus is no case.
   const calls = [...(focused ? [...(bare ? [".id(id)"] : []), ".track_focus(&focus)"] : []), ".flex()"];
   if (look.direction === "column") calls.push(".flex_col()");
+  if (look.wrap !== undefined) calls.push(".flex_wrap()");
   if (look.align === "center") calls.push(".items_center()");
   if (look.fixed === true) calls.push(".flex_none()");
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
@@ -5127,7 +5144,11 @@ function rustRow(component) {
   // focus to the row in gpuikit and to no element on the page.
   // The formatter puts the closure body on its own line, as the call is wider than a chain item may be.
   if (focused) calls.push(".when(within, |row| {", "    row.shadow(crate::components::part_focus(&self.look))", "})");
-  if (look.columns === undefined) calls.push(".children(self.children);");
+  // Each item of a wrapping row is a div that starts at the basis and grows into the rest of its line (F1987-7.15).
+  if (look.wrap !== undefined) {
+    calls.push(".children(self.children.into_iter().map(|child| {", "    div()", "        .flex_basis(basis)", "        .flex_grow()", "        .flex_shrink()",
+      "        .min_w_0()", "        .child(child)", "}));");
+  } else if (look.columns === undefined) calls.push(".children(self.children);");
   else {
     // gpuikit lays a grid of one row as a flex row of one cell for each track: fr grows and shrinks to no width (minmax(0,1fr)), a width
     // of the scale is fixed and auto fits its content; an item after the last track takes the last track.
@@ -5178,6 +5199,7 @@ function rustRow(component) {
     // The row binds the declarations and the palette only when a call reads them, as clippy refuses an unused variable.
     ...(calls.some((call) => call.includes("d.")) ? ["        let d = declarations();"] : []),
     ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),
+    ...(look.wrap === undefined ? [] : [`        let basis = ${rowLength(look.wrap.basis)};`]),
     // A row of no element name is its div, which the render returns as it is.
     ...(bare ? ["        div()", ...calls.map((call) => `            ${call}`)]
       : [...(focused ? [] : [`        let id = ElementId::Name(self.${element}.clone());`]),

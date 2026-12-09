@@ -354,11 +354,12 @@ function makeCard() {
     debugButton("timeline-list", "core.debug.timeline.list", "목록", "core.debug.list", {}),
     debugButton("timeline-follow", "core.debug.timeline.follow", "따라가기 멈춤", "core.debug.timeline.follow", { on: false }),
     debugButton("timeline-older", "core.debug.timeline.older", "이전 행", "core.debug.timeline.older", {}));
+  // The text field of the rows sits in the bar after its buttons and fills the rest of the bar (docs/spec/debug.md).
   const text = filterField("text", "core.debug.timeline.text", "찾을 글자");
+  el.querySelector(".dbg-card__timeline .dbg-card__bar").append(text);
   el.querySelector(".dbg-card__filters").append(
     // default: a select drawn before the timeline shows the first value; drawTimeline shows the value of the filter.
     ...FILTER_SELECTS.map(([member, expose, label, values]) => filterSelect(member, expose, label, values, undefined)),
-    text,
     filterField("class", "core.debug.timeline.class", "class"),
     filterField("event", "core.debug.timeline.event", "event 이름"),
     filterField("event_prefix", "core.debug.timeline.event-prefix", "event 이름의 앞부분"),

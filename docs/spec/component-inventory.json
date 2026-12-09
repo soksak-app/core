@@ -11552,24 +11552,28 @@
       "name": "debugFilterRow",
       "family": "debug",
       "summary": "wrapping row of the timeline filter controls",
-      "spec": null,
+      "spec": "debugFilterRow",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".dbg-card__filters"
+        },
+        {
+          "file": "packages/workbench/components-debug.js",
+          "symbol": "debugFilterRowElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_debug.go",
-          "symbol": "drawDebugFilterRow"
+          "symbol": "debugFilterRow"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_debug.rs",
-          "symbol": "debug_filter_row"
+          "symbol": "DebugFilterRow"
         }
       ]
     },

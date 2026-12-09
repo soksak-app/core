@@ -407,6 +407,7 @@ fn the_bar_stays_above_the_body_and_a_tail_view_shows_the_end() {
                 vec![DebugButton::new("core.debug.list", "list", none)],
                 Some("logs/app.log · 512 B".into()),
                 Some(DebugNote::new("start cut", style.look.unframed())),
+                None,
             );
             let body = div()
                 .child(debug_file_text(binder, &style, "first line"))
