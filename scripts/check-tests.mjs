@@ -149,7 +149,9 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
   ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/break-copy-cleanup.test.mjs"], { sharedTests: true }),
   lane("component check", "js-ts", ["scripts/check-components.mjs"], ["scripts/test/check-components.test.mjs"], { sharedTests: true }),
   lane("component check Go reader", "go", ["scripts/go-syntax.go"], ["scripts/test/check-components.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
-  lane("Rust syntax reader", "rust", ["scripts/rust-syntax/src/main.rs"], ["scripts/test/check-components.test.mjs", "scripts/test/platform/linux/system/purego-bindings.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("Rust syntax reader", "rust", ["scripts/rust-syntax/src/main.rs", "scripts/rust-syntax/src/parity.rs"], ["scripts/test/check-components.test.mjs", "scripts/test/platform/linux/system/purego-bindings.test.mjs", "scripts/test/parity-readers.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("parity check", "js-ts", ["scripts/check-parity.mjs", "scripts/parity/facts-js.mjs", "scripts/parity/facts.mjs"], ["scripts/test/check-parity.test.mjs", "scripts/test/parity-readers.test.mjs"], { sharedTests: true }),
+  lane("parity Go reader", "go", ["scripts/parity-go.go"], ["scripts/test/parity-readers.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("host structure audit", "js-ts", ["scripts/check-host-files.mjs"], ["scripts/test/check-host-files.test.mjs", "scripts/test/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/host-structure.test.mjs", "scripts/test/platform/linux/system/main-thread-calls.test.mjs", "scripts/test/platform/linux/system/purego-bindings.test.mjs"], { sharedTests: true }),
   lane("main-thread audit Go reader", "go", ["scripts/cgo-sources.go"], ["scripts/test/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/main-thread-calls.test.mjs", "scripts/test/check-native-bindings.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("binding audit Go reader", "go", ["scripts/purego-bindings.go"], ["scripts/test/platform/linux/system/purego-bindings.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
@@ -25800,6 +25802,14 @@ export function auditWorkbenchCases(specification, files, sides, exemptions = []
   return errors;
 }
 
+/** The findings of the workbench cases of the repository (rule 4 of workbench conformance), with the exemptions that its checklists list. */
+export function repositoryWorkbenchCases() {
+  const sides = workbenchCaseSides(repositoryWorkbenches(ROOT));
+  return auditWorkbenchCases(readFileSync(`${ROOT}docs/spec/host-contract.md`, "utf8"),
+    repositoryFiles().filter((path) => sideOf(sides, path)).map((path) => ({ path, text: readFileSync(`${ROOT}${path}`, "utf8") })),
+    sides, repositoryExemptions(ROOT, repositoryWorkbenches(ROOT)));
+}
+
 /** Current counts come from the discovered inventory and canonical checklist, never copied document totals. */
 export function inventorySummary({ trackCount, implementationCount, testCount }, checklistSource) {
   const counts = checklistCounts(checklistSource);
@@ -25969,10 +25979,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   errors.push(...auditDeclaredContractCases(readFileSync(`${ROOT}docs/spec/host-contract.md`, "utf8"),
     repositoryFiles().filter((path) => CONTRACT_DECLARATION_SOURCES.some(({ directory, file }) => path.startsWith(directory) && file.test(path)))
       .map((path) => ({ path, text: readFileSync(`${ROOT}${path}`, "utf8") }))));
-  const sides = workbenchCaseSides(repositoryWorkbenches(ROOT));
-  errors.push(...auditWorkbenchCases(readFileSync(`${ROOT}docs/spec/host-contract.md`, "utf8"),
-    repositoryFiles().filter((path) => sideOf(sides, path)).map((path) => ({ path, text: readFileSync(`${ROOT}${path}`, "utf8") })),
-    sides, repositoryExemptions(ROOT, repositoryWorkbenches(ROOT))));
+  errors.push(...repositoryWorkbenchCases());
   // F795-3 to F795-10 replace the stand-ins that this audit finds; until they are complete the check prints the count of
   // each kind, and F795-11 makes every finding an error when they are complete.
   const standIns = auditStandIns(repositoryFiles());

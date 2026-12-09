@@ -4,7 +4,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { workbenchExemptions } from "../workbench-exemptions.mjs";
 import { dirname, join } from "node:path";
-import { answerViewCallImport, auditWorkbenchViewCalls, goViewRoutes, javascriptViewRoutes, repositoryViewRouter, rustViewRoutes, specViewCalls, workbenchViewRoutes, allowedEndpointMethods, allowedPortMethods, auditGlobalKeys, auditWindowCheckApplications, auditHostParity, nativeWorkbenchHostCalls, auditMenuTables, auditPlatformCallers, auditPortMethods, globalKeys, goMenuTables, goPlatformMethods, goPortMethods, hostProductSources, libraryCrate, rustHandlers, rustMenuTables, rustPlatformMethods, rustPortMethods, snake, specMenuTables, withoutRustTestItems } from "../check-hosts-same.mjs";
+import { javascriptRawFacts } from "../parity/facts-js.mjs";
+import { answerViewCallImport, auditWorkbenchViewCalls, repositoryViewRouter, specViewCalls, allowedEndpointMethods, allowedPortMethods, auditGlobalKeys, auditWindowCheckApplications, auditHostParity, nativeWorkbenchHostCalls, auditMenuTables, auditPlatformCallers, auditPortMethods, globalKeys, goMenuTables, goPlatformMethods, goPortMethods, hostProductSources, libraryCrate, rustHandlers, rustMenuTables, rustPlatformMethods, rustPortMethods, snake, specMenuTables, withoutRustTestItems } from "../check-hosts-same.mjs";
 
 // The base sources of the injection checks. Changing only one name in the real sources proves that each failure is produced mechanically.
 const sources = () => ({
@@ -572,12 +573,15 @@ test("a call of the gpuikit runtime without an arm of the dispatch fails (F1136-
 // (docs/spec/host-parity.md#workbench-conformance, rule 5).
 const viewCallsSpec = "## View surfaces\n\n### View call names\n\nThe calls.\n\n| View call | Stated in |\n| --- | --- |\n| `tab.title` | [view surfaces](#view-surfaces) |\n| `page.done` | [view surfaces](#view-surfaces) |\n| `document.load` | [view surfaces](#view-surfaces) |\n\n### Section seats\n";
 const jsRouter = "async function run(command, params, { tab }) {\n  if (command === \"x\") throw new Error(\"x\");\n\n  switch (command) {\n    case \"tab.title\":\n    case \"page.done\":\n      return null;\n    case \"document.load\": {\n      return load(params);\n    }\n    case \"runtime.theme\":\n      throw new Error(\"view call runtime.theme is not served\");\n    default:\n      break;\n  }\n  return runCommandCall(command, params);\n}\n";
-const goRouter = "func (s *Shell) runRegion(call viewCallEvent) error {\n\tswitch call.Command {\n\tcase \"document.load\":\n\t\treturn s.load(call)\n\t}\n\treturn nil\n}\n\nfunc (s *Shell) runViewCall(call viewCallEvent) error {\n\tswitch call.Command {\n\tcase \"tab.title\", \"page.done\":\n\t\tswitch kind {\n\t\tcase \"inner.call\":\n\t\t}\n\t\treturn nil\n\tcase \"runtime.theme\":\n\t\treturn fmt.Errorf(\"view call %s is not served\", call.Command)\n\t}\n\treturn nil\n}\n";
-const rustRouter = "pub fn route(command: &str) -> Route {\n    match command {\n        _ if command.starts_with(\"core.\") => Route::Command,\n        \"tab.title\" => Route::Title,\n        \"page.done\"\n        | \"document.load\" => {\n            Route::Page\n        }\n        \"runtime.theme\" | \"runtime.log.levels\" => {\n            Route::Refused(format!(\"view call {command} is not served\"))\n        }\n        _ => Route::Refused(format!(\"view call {command} is not implemented\")),\n    }\n}\n";
+// The routes of a JavaScript router come from its syntax tree (scripts/parity/facts-js.mjs); the Go and the Rust routes come from the
+// tools of their language (scripts/parity-go.go, scripts/rust-syntax --parity), which the integration build runs, so this test gives
+// them as the sets that those tools give for routers of the same calls.
+const jsRoutes = (text) => new Set(javascriptRawFacts({ file: "answer.js", text, router: true }).routed);
+const ROUTED = ["tab.title", "page.done", "document.load"];
 const viewRouters = (changes = {}) => [
-  { workbench: "web", file: "packages/web-api/answer.js", routes: javascriptViewRoutes(changes.js ?? jsRouter, "packages/web-api/answer.js") },
-  { workbench: "gobench", file: "packages/gobench/src/view_calls.go", routes: goViewRoutes(changes.go ?? goRouter, "packages/gobench/src/view_calls.go") },
-  { workbench: "rustbench", file: "packages/rustbench/src/view_calls.rs", routes: rustViewRoutes(changes.rust ?? rustRouter, "packages/rustbench/src/view_calls.rs") },
+  { workbench: "web", file: "packages/web-api/answer.js", routes: jsRoutes(changes.js ?? jsRouter) },
+  { workbench: "gobench", file: "packages/gobench/src/view_calls.go", routes: new Set(changes.go ?? ROUTED) },
+  { workbench: "rustbench", file: "packages/rustbench/src/view_calls.rs", routes: new Set(changes.rust ?? ROUTED) },
 ];
 const VIEW_ROWS = [
   { name: "web", packages: ["packages/web"], language: "JavaScript", applications: ["web"] },
@@ -594,12 +598,9 @@ test("the view call names table is read from its section, and a table that does 
   assert.throws(() => specViewCalls(viewCallsSpec.replace("| `page.done` |", "| `tab.title` |")), /names tab.title twice/);
 });
 
-test("the reader of each language reads the calls that a router routes and not the calls that it only refuses", () => {
-  const routes = viewRouters().map(({ routes }) => [...routes].sort());
-  assert.deepEqual(routes, [["document.load", "page.done", "tab.title"], ["document.load", "page.done", "tab.title"], ["document.load", "page.done", "tab.title"]]);
-  assert.throws(() => javascriptViewRoutes("function other() {}\n", "a.js"), /a.js has no function run/);
-  assert.throws(() => goViewRoutes("func run() {}\n", "a.go"), /a.go has no switch call.Command/);
-  assert.throws(() => rustViewRoutes("fn other() {}\n", "a.rs"), /a.rs has no function route/);
+test("the syntax tree of a JavaScript router gives the calls that it routes and not the calls that it only refuses", () => {
+  assert.deepEqual([...jsRoutes(jsRouter)].sort(), ["document.load", "page.done", "tab.title"]);
+  assert.deepEqual([...jsRoutes("function other(command) { switch (command) { case \"tab.title\": return 1; } }\n")], []);
 });
 
 test("every row of the table that each router routes passes", () => {
@@ -607,7 +608,7 @@ test("every row of the table that each router routes passes", () => {
 });
 
 test("a view call that a router does not route fails unless an open item of the workbench lists it under View calls", () => {
-  const routers = viewRouters({ rust: rustRouter.replace("        \"tab.title\" => Route::Title,\n", ""), go: goRouter.replace("\"tab.title\", ", "") });
+  const routers = viewRouters({ rust: ["page.done", "document.load"], go: ["page.done", "document.load"] });
   const calls = specViewCalls(viewCallsSpec);
   assert.deepEqual(auditWorkbenchViewCalls(routers, calls), [
     "packages/gobench/src/view_calls.go: gobench is missing the view call tab.title, and no open item of gobench lists it under View calls:",
@@ -633,14 +634,7 @@ test("a view call that a router routes and the table lacks fails, and a core com
   ]);
 });
 
-test("the router of each workbench is the file of its language, and a workbench without one router is an error", () => {
-  const files = { "packages/web": "packages/web-api/answer.js", "packages/gobench": "packages/gobench/src/view_calls.go", "packages/rustbench": "packages/rustbench/src/view_calls.rs" };
-  const read = (file) => ({ "packages/web-api/answer.js": jsRouter, "packages/gobench/src/view_calls.go": goRouter, "packages/rustbench/src/view_calls.rs": rustRouter })[file];
-  assert.deepEqual(workbenchViewRoutes(VIEW_ROWS, (dir) => files[dir], read).map(({ workbench, file, routes }) => [workbench, file, routes.size]),
-    [["web", "packages/web-api/answer.js", 3], ["gobench", "packages/gobench/src/view_calls.go", 3], ["rustbench", "packages/rustbench/src/view_calls.rs", 3]]);
-  assert.throws(() => workbenchViewRoutes(VIEW_ROWS, () => null, read), /the workbench web has 0 view-call routers in packages\/web, not one/);
-  const twoPackages = [{ name: "web", packages: ["packages/web", "packages/web-layout"], language: "JavaScript", applications: ["web"] }];
-  assert.throws(() => workbenchViewRoutes(twoPackages, (dir) => `${dir}/answer.js`, () => jsRouter), /the workbench web has 2 view-call routers/);
+test("the import of answerViewCall names the module of the router of a JavaScript package", () => {
   assert.equal(answerViewCallImport("import { answerViewCall, other } from \"@scope/api/answer\";\n"), "@scope/api/answer");
   assert.equal(answerViewCallImport("// answerViewCall\nimport { other } from \"./a.js\";\n"), null);
 });
@@ -653,7 +647,7 @@ test("the router of a package is found in its folder, outside its test folders",
     write("packages/web/surface.js", "import { answerViewCall } from \"./answer.js\";\n");
     write("packages/web/test/surface.test.js", "import { answerViewCall } from \"./other.js\";\n");
     write("packages/web/answer.js", jsRouter);
-    write("packages/gobench/src/view_calls.go", goRouter);
+    write("packages/gobench/src/view_calls.go", "package gobench\n");
     write("packages/bare/package.json", "{}");
     assert.equal(repositoryViewRouter(root, "packages/web", "JavaScript"), "packages/web/answer.js");
     assert.equal(repositoryViewRouter(root, "packages/gobench", "Go"), "packages/gobench/src/view_calls.go");
