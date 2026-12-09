@@ -13,13 +13,12 @@ use crate::{
     card_badge,
     card_sidebars::DrawnSides,
     components_cards::{
-        CardHead, CardStatusText, CardTab, Frame, GroupChoices, GroupColors, GroupHead,
-        GroupPresses, HeadPresses, HeadTool, NativeView, OverlayToggle, SideColumn, TAB_LIST,
-        card_body, card_frame, card_place, card_status, card_status_row, dragged, group_card,
+        CardButton, CardHead, CardStatusText, CardTab, Frame, GroupChoices, GroupColors, GroupHead,
+        GroupPresses, HeadPresses, HeadTool, NativeView, OverlayToggle, SideColumn, TAB_LIST, card_body,
+        card_frame, card_place, card_status, card_status_row, dragged, group_card,
         group_focus_color, sided, stage, status_note,
     },
     components_chrome::ChromeBarAdd,
-    components_controls::WorkbenchButton,
     components_errors::toast_close,
     components_notice::{NoticeButton, notice_action, notice_card_line, notice_icon},
     components_plane::{
@@ -40,7 +39,7 @@ use crate::{
         state::{Axis, read_state},
         tree::is_place,
     },
-    notices::{Line, Notice, NoticePlace, counted_title},
+    notices::{Line, Notice, counted_title},
     program_state::ProgramState,
     shell::{Draw, Model, Project, Screen},
     sidebar_sections::DrawnSidebar,
@@ -865,7 +864,8 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
         ),
         tail,
     );
-    draw.notice_holder(&entry.id, NoticePlace::Line)
+    // The line holds its notice while the pointer is on it or the keyboard focus is in it, across the width of the status line.
+    draw.line_holder(&entry.id)
         .w_full()
         .flex_shrink_0()
         .child(line)
@@ -1522,7 +1522,8 @@ fn card(
             .on(key == active_id)
             .focused(focused == Some(id))
             .activity(activity)
-            .on_press(draw.press("core.tab.select", json!({"tab": key})));
+            .on_press(draw.press("core.tab.select", json!({"tab": key})))
+            .on_menu(draw.tab_menu(&key));
         match closes {
             true => chip.on_close(draw.press("core.tab.close", json!({"tab": key}))),
             false => chip,
@@ -1693,10 +1694,19 @@ fn card(
             return Some(placeholder(&content, FAILED_PLACEHOLDER, None).into_any_element());
         }
         let button = state.action.map(|(command, label)| {
-            WorkbenchButton::new(draw.binder, "core.card.placeholder-action", label, content)
-                .key(plugin.to_string())
-                .on_press(draw.press(command, json!({ "plugin": plugin })))
-                .into_any_element()
+            CardButton::new(
+                draw.binder,
+                "core.card.placeholder-action",
+                label,
+                plugin.to_string(),
+                "",
+                "",
+                false,
+                false,
+                content.unframed(),
+            )
+            .on_press(draw.press(command, json!({ "plugin": plugin })))
+            .into_any_element()
         });
         Some(placeholder(&content, state.line, button).into_any_element())
     });
@@ -1704,12 +1714,18 @@ fn card(
     let empty = empty_card_body(card_data::drawn_tabs(data).len(), fullscreen)
         .filter(|_| !is_place(id))
         .map(|state| {
-            let button =
-                WorkbenchButton::new(draw.binder, "core.card.empty-add", state.action, content)
-                    .key(id.to_string())
-                    .disabled(!state.enabled)
-                    .title(state.title)
-                    .on_press(draw.press("core.card.empty-add", json!({ "card": id })));
+            let button = CardButton::new(
+                draw.binder,
+                "core.card.empty-add",
+                state.action,
+                id.to_string(),
+                state.title.unwrap_or_default(),
+                "",
+                !state.enabled,
+                false,
+                content.unframed(),
+            )
+            .on_press(draw.press("core.card.empty-add", json!({ "card": id })));
             empty_state(&content, state.line, button).into_any_element()
         });
     card_place(

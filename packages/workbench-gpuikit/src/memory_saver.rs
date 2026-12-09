@@ -36,6 +36,12 @@ pub const REASONS: [&str; 12] = [
     "background",
 ];
 
+/// NEVER are the reasons of a tab that can never be unloaded: such a tab takes no mark `kept` and its context menu has no item.
+pub const NEVER: [&str; 2] = ["undeclared", "background"];
+
+/// KEEP_ITEM is the name of the item of the context menu of a tab that toggles its mark `kept`.
+pub const KEEP_ITEM: &str = "메모리에 유지";
+
 /// REGION_REASONS are the reasons that the replies of the document regions of a tab give at a decision, in the order of [REASONS].
 pub const REGION_REASONS: [&str; 4] = ["media", "media-unknown", "capture", "form"];
 
@@ -136,6 +142,40 @@ impl Model {
         Ok(())
     }
 
+    /// memory_tab returns the id of the tab of a command of the memory saver, `core.tab.unload`, `core.tab.keep` or `core.tab.menu`:
+    /// a text that names a tab of a space of the projects of the window. Another value is refused with `unknown tab <value>`, the
+    /// value as JSON, which the request refuses as invalid params ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
+    pub fn memory_tab(&self, tab: &Value) -> Result<String, String> {
+        let held = tab
+            .as_str()
+            .filter(|id| self.held_tabs().iter().any(|held| held["id"] == *id));
+        match held {
+            Some(id) => Ok(id.to_string()),
+            None => Err(format!("unknown tab {tab}")),
+        }
+    }
+
+    /// keep_tab runs `core.tab.keep {tab, keep}`: it sets (true) or clears (false) the mark `kept` of the tab tab in the tab state
+    /// store with one `workbench.tab.keep.changed` for each change, and changes nothing when the mark is keep already. A tab that can
+    /// never be unloaded is refused with `tab <id> can never be unloaded: <reason>` ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
+    pub fn keep_tab(&mut self, tab: &str, keep: bool) -> Result<(), String> {
+        let reasons = self.memory_reasons(tab)?;
+        let kept = reasons.contains(&"kept");
+        if let Some(never) = reasons.into_iter().find(|reason| NEVER.contains(reason)) {
+            return Err(format!("tab {tab} can never be unloaded: {never}"));
+        }
+        if kept == keep {
+            return Ok(());
+        }
+        self.tab_states.set_kept(tab, keep)?;
+        self.events.push(Event::now(
+            "info",
+            "workbench.tab.keep.changed",
+            json!({"tab": tab, "keep": keep}),
+        ));
+        Ok(())
+    }
+
     /// forget_busy ends the protection `keep:busy` of each surface whose view keep does not hold: the protection ends when the
     /// surface is disposed.
     pub(crate) fn forget_busy(&mut self, keep: impl Fn(&str) -> bool) {
@@ -187,6 +227,42 @@ impl Model {
             .into_iter()
             .filter(|reason| held_reasons.iter().any(|(held, on)| held == reason && *on))
             .collect())
+    }
+
+    /// tab_memory_status returns the status `core.tab.memory`: the settings `memorySaver` and `memorySaverDelay`, the last memory
+    /// pressure report, and for each tab that a space of the projects of the window holds its plugin, its state and the reasons that
+    /// protect it ([tab memory](../../../docs/spec/exposure.md#tab-memory)). The level is that of the last report, `normal` before
+    /// the first. The gpuikit window keeps the times of a tab on the monotonic clock, which has no wall time, so `hiddenAt`,
+    /// `unloadAt` and `checkedAt` are null; a read before the tab state store is open fails as the reasons of a tab fail.
+    pub fn tab_memory_status(&self) -> Result<Value, String> {
+        let tabs = self
+            .held_tabs()
+            .iter()
+            .filter_map(|held| {
+                held["id"]
+                    .as_str()
+                    .map(|id| (id.to_string(), held["plugin"].clone()))
+            })
+            .map(|(tab, plugin)| {
+                let reasons = self.memory_reasons(&tab)?;
+                Ok(json!({
+                    "tab": tab,
+                    "kind": "tab",
+                    "plugin": plugin,
+                    "state": self.tab_memory_state(&tab),
+                    "reasons": reasons,
+                    "hiddenAt": null,
+                    "unloadAt": null,
+                    "checkedAt": null,
+                }))
+            })
+            .collect::<Result<Vec<Value>, String>>()?;
+        Ok(json!({
+            "enabled": self.applied("memorySaver").0,
+            "delay": self.applied("memorySaverDelay").0,
+            "pressure": {"level": self.memory.level.unwrap_or("normal"), "seq": self.memory.seq},
+            "tabs": tabs,
+        }))
     }
 
     /// tab_shown returns whether the tab tab is shown: the shown tab of a card of the shown space, or the tab of a shown layer of the

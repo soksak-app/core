@@ -29,6 +29,7 @@ export function letterMark({ name, id }) {
   const el = element("span", "mark", ([...name][0] ?? "").toUpperCase());
   el.setAttribute("aria-hidden", "true");
   let hue = 0;
+  // platform unit: the hue of the design (`pIcon`) folds the first UTF-16 code unit of each code point, as JavaScript reads a string.
   for (const ch of id) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
   el.style.setProperty("--mark-hue", String(hue));
   return el;
@@ -234,7 +235,7 @@ export function badge({ text, tone = "neutral", icon = null, title = null, expos
 /** The applied mark of a project override in the common scope: the chip `<project>: <value>`, which opens the project scope when it is
  * pressed (docs/spec/settings.md#scope-of-a-control). */
 export function appliedChip({ text, key }) {
-  const el = element("button", "ui-button set-button--chip set-chip set-chip--warn", text);
+  const el = element("button", "set-button--chip set-chip set-chip--warn", text);
   el.type = "button";
   el.dataset.expose = "core.settings-tab.applied";
   el.dataset.key = key;
@@ -244,7 +245,7 @@ export function appliedChip({ text, key }) {
 
 /** The name of a catalog entry, which opens the detail of its plugin when it is pressed (docs/spec/settings.md#plugins). */
 export function entryName({ label, expose, command, params, key }) {
-  const el = element("button", "ui-button set-button--name", label);
+  const el = element("button", "set-button--name", label);
   el.type = "button";
   el.dataset.expose = expose;
   el.dataset.key = key;
@@ -926,7 +927,7 @@ export function menuGroup(label, items) {
  * the tab shows; its press runs command with params.
  */
 export function navButton({ label, iconName, expose, command, params = {}, key, selected, trailing = [] }) {
-  const item = element("button", "ui-button set-button--nav", label);
+  const item = element("button", "set-button--nav", label);
   item.type = "button";
   item.dataset.expose = expose;
   item.dataset.key = key;

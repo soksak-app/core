@@ -9,8 +9,8 @@ use std::collections::HashMap;
 use serde_json::{Map, Value, json};
 
 use crate::{
-    contributions, declarations::Shortcut, layout::card_data, settings_plugins::Form, shell::Model,
-    tab_overlays::cards_of,
+    contributions, declarations::Shortcut, layout::card_data, notices::CardNotice,
+    settings_plugins::Form, shell::Model, tab_overlays::cards_of,
 };
 
 /// CORE_ROOT is the core root of a view, from which it imports the module of a contribution item
@@ -145,7 +145,11 @@ const TITLE_ERROR: &str = "a notice title must be 1 to 120 characters without co
 const TEXT_ERROR: &str = "a notice text must be 0 to 1024 characters without control characters";
 const ID_ERROR: &str = "a notice id must be a non-empty string";
 
-/// length returns the length of text as the page counts it, in Unicode scalar values.
+/// FOOTER_ERROR is the refusal of a footer of another form.
+const FOOTER_ERROR: &str = "a tab footer must be 1 to 1024 characters without control characters";
+
+/// length returns the length of text in characters, Unicode scalar values, as every workbench counts a text limit
+/// ([text limits](../../../docs/spec/text-limits.md#unit)).
 fn length(text: &str) -> usize {
     text.chars().count()
 }
@@ -298,6 +302,19 @@ fn notice_id(fields: &Map<String, Value>) -> Result<&str, String> {
         .ok_or_else(|| ID_ERROR.to_string())
 }
 
+/// footer reads the params of `tab.footer`: a text of 1 to 1024 characters without control characters, which the content footer
+/// of the card of the tab shows while the tab is active, or null, which removes it; another value is refused with the text of the
+/// page ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+pub fn footer(params: &Value) -> Result<Option<String>, String> {
+    match params {
+        Value::Null => Ok(None),
+        Value::String(text) if (1..=1024).contains(&length(text)) && !controlled(text) => {
+            Ok(Some(text.clone()))
+        }
+        _ => Err(FOOTER_ERROR.to_string()),
+    }
+}
+
 impl Model {
     /// tab_card returns the content card of an open project of the window that holds the tab tab, a tab of a layer with a home in
     /// its home card, or None for a tab that no card holds.
@@ -314,6 +331,36 @@ impl Model {
             })
             .and_then(|node| node["card"].as_str())
             .map(str::to_string)
+    }
+
+    /// tab_notify answers the view call `tab.notify` of the view of the tab tab: it checks the notice as the page does, gives the card
+    /// that holds the tab the notice with the tab as its source and answers its id. A tab that no card holds is refused with `no tab
+    /// <tab>` ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
+    pub fn tab_notify(&mut self, tab: &str, params: &Value) -> Result<Value, String> {
+        let notice = check_notice(params)?;
+        let card = self.tab_card(tab).ok_or_else(|| format!("no tab {tab}"))?;
+        // default: check_notice gives the kind, the title and the text as texts.
+        let text = |key: &str| notice[key].as_str().unwrap_or_default().to_string();
+        let actions = notice.get("action").cloned().into_iter().collect();
+        self.give_card_notice(CardNotice {
+            card,
+            tab: tab.to_string(),
+            kind: text("kind"),
+            title: text("title"),
+            text: text("text"),
+            actions,
+        })
+        .map(Value::from)
+    }
+
+    /// page_notify answers the view call `page.notify` of a view of plugin: it checks the notice as the page does and gives plugin
+    /// the notice through `core.notices.add {plugin}`, which belongs to no card, and answers its id
+    /// ([plugin notices](../../../docs/spec/notifications.md#plugin-notices)).
+    pub fn page_notify(&mut self, plugin: &str, params: &Value) -> Result<Value, String> {
+        let mut notice = check_notice(params)?;
+        notice.insert("plugin".to_string(), json!(plugin));
+        self.notice_command("core.notices.add", &Value::Object(notice))
+            .map_err(|refusal| refusal.message)
     }
 
     /// notice_report answers the view call `tab.progress`, `page.progress`, `tab.done` or `page.done` command: it checks the fields as

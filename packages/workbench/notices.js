@@ -39,10 +39,10 @@ export function isoWithOffset(ms) {
 export function createNotices({ settings, view, log, onChange = () => {}, now = () => Date.now() }) {
   const notices = [];
   const origins = new Map();
-  // seq orders the entries, newest last; ids numbers the ids. A merge moves an entry to the newest without taking an id.
   // The kind, title and message that each origin showed last. The notice of an origin can hold the message of another origin that merged
   // into it, so a redraw of an origin is judged by what the origin itself showed (docs/spec/notifications.md#notices).
   const originShows = new Map();
+  // seq orders the entries, newest last; ids numbers the ids. A merge moves an entry to the newest without taking an id.
   let seq = 0;
   let ids = 0;
   let open = false;

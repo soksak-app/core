@@ -214,6 +214,7 @@ impl App {
             "workspace-changed" => {
                 shell.read_workspace(cx);
                 shell.read_roles(cx);
+                shell.read_tab_roles(cx);
                 Ok(())
             }
             "debug-save-progress" | "debug-save-done" => {
@@ -238,6 +239,10 @@ impl App {
             }
             "window-active" => {
                 shell.window_active(cx);
+                Ok(())
+            }
+            "setup-changed" => {
+                shell.setup_changed(cx);
                 Ok(())
             }
             // A press on the view of a surface, `[surface]`, raises a shown layer below another shown layer

@@ -43,6 +43,7 @@ function titleAndText(text) {
   const part = (from, to) => line.slice(from, to).join("");
   const colon = line.findIndex((character, index) => character === ":" && line[index + 1] === " ");
   if (colon > 0 && colon <= NOTICE_TITLE_LIMIT) return { title: part(0, colon), text: part(colon + 2, colon + 2 + NOTICE_TEXT_LIMIT) };
+  // counts items: the characters spread from the line.
   if (line.length <= NOTICE_TITLE_LIMIT) return { title: part(0), text: "" };
   const space = line.lastIndexOf(" ", NOTICE_TITLE_LIMIT);
   if (space <= 0) return { title: part(0, NOTICE_TITLE_LIMIT), text: part(NOTICE_TITLE_LIMIT, NOTICE_TITLE_LIMIT + NOTICE_TEXT_LIMIT) };

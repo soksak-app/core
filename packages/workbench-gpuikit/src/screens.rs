@@ -2,10 +2,13 @@
 //! ([notice center](../../../docs/spec/notifications.md#notice-center)) and the debug view ([debug view](../../../docs/spec/debug.md)).
 //! The shell draws each of them only while it has something to show.
 
-use std::rc::Rc;
+use std::{collections::HashMap, rc::Rc};
+
+use std::time::Instant;
 
 use gpui_kit::{
-    App, Bounds, IntoElement, ParentElement, Pixels, Point, SharedString, Size, Styled, Window, px,
+    App, Bounds, ElementId, FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels,
+    Point, SharedString, Size, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use jiff::ZonedDateTime;
 use serde_json::json;
@@ -35,7 +38,7 @@ use crate::{
     debug::{Content, megabytes, size_text},
     debug_timeline::{CHOICES, FIELDS, Timeline, WARNING},
     declarations::declarations,
-    notices::{Filter, Notice, NoticePlace, counted_title},
+    notices::{Filter, Notice, counted_title},
     shell::Draw,
     toasts::{CARD_SHOWN, Toast},
 };
@@ -48,7 +51,13 @@ use crate::{
 /// others in the error color, which shows them as the card column above the line while `core.toasts.list` holds the list open. Each
 /// count runs `core.toasts.list` with the opposite of the list state. A toast holds the title of its notice in the color of its kind
 /// with its count, its text, the action Go to card of a card notice, which runs `core.card.focus {card}`, and its close control.
-pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> impl IntoElement {
+pub fn error_toasts(
+    draw: &Draw,
+    focus: &HashMap<String, FocusHandle>,
+    width: Pixels,
+    top: Pixels,
+    bottom: Pixels,
+) -> impl IntoElement {
     let d = declarations();
     let p = draw.palette();
     let model = draw.model;
@@ -125,9 +134,10 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
         parts
     };
     // The bar of the remaining time is ToastBar of the spec, which stands while the toast is held; the pointer on a toast holds its
-    // timer ([toasts](../../../docs/spec/notifications.md#toasts)).
+    // deadline ([toasts](../../../docs/spec/notifications.md#toasts)).
+    let now = Instant::now();
     let bar = |toast: &Toast, color| {
-        let (left, time) = match model.toast_bar(toast) {
+        let (left, time) = match model.toast_bar(&toast.id, now) {
             Some((left, time)) => (Some(left), time),
             None => (None, 0.),
         };
@@ -140,6 +150,26 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
         )
         .into_any_element()
     };
+    let hold = |toast: &Toast| {
+        let (shell, id) = (draw.shell.clone(), toast.id.clone());
+        move |hovered: &bool, _: &mut Window, cx: &mut App| {
+            shell
+                .update(cx, |shell, cx| shell.point_toast(&id, *hovered, cx))
+                // default: an update fails only for a shell that ended, whose window closed with its toasts.
+                .unwrap_or_default();
+        }
+    };
+    // The element that holds a toast reports the pointer on it to the shell and tracks the focus handle of the toast, so the focus of
+    // its close control or of its action is in it: the shell holds a toast while the pointer is on it or the focus is in it.
+    let holder = |toast: &Toast| {
+        let held = div()
+            .id(ElementId::Name(format!("toast/{}", toast.id).into()))
+            .on_hover(hold(toast));
+        match focus.get(&toast.id) {
+            Some(handle) => held.track_focus(handle),
+            None => held,
+        }
+    };
     // A toast of the card and the deck forms is ToastBox of the spec, the body of its head, its text and its actions (ToastBody), its
     // close control and its bar, toast-width wide in the element that holds it while the pointer is on it.
     let card = |toast: &Toast| {
@@ -148,7 +178,7 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
             .fold(ToastBody::new(draw.look.unframed()), |body, part| {
                 body.part(part)
             });
-        draw.notice_holder(&toast.id, NoticePlace::Toast)
+        holder(toast)
             .w(toast_width)
             .flex_shrink_0()
             .flex()
@@ -204,8 +234,7 @@ pub fn error_toasts(draw: &Draw, width: Pixels, top: Pixels, bottom: Pixels) -> 
                 line.part(part)
             });
         column.push(match toasts.first() {
-            Some(toast) => draw
-                .notice_holder(&toast.id, NoticePlace::Toast)
+            Some(toast) => holder(toast)
                 .flex_none()
                 .max_w(toast_width)
                 .flex()
@@ -454,10 +483,7 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
             notice_icon(&format!("notice-{kind}"), glyph, color).into_any_element()
         }
     };
-    let title = match entry.count {
-        1 => entry.title.clone(),
-        count => format!("{} ×{count}", entry.title),
-    };
+    let title = counted_title(&entry.title, entry.count);
     let mut body = vec![NoticeEntryTitle::new(title, draw.frame).into_any_element()];
     if !entry.text.is_empty() {
         body.push(NoticeEntryText::new(entry.text.clone(), draw.frame).into_any_element());
@@ -828,12 +854,14 @@ fn timeline_pane(
                     json!({"row": index, "selected": !selected}),
                 ),
             )
+            .key(index.to_string())
             .accessible(label),
             DebugButton::new(
                 "core.debug.timeline.context",
                 "주변",
                 draw.press("core.debug.timeline.context", json!({"row": index})),
             )
+            .key(index.to_string())
             .accessible("행 주변 보기"),
             DebugRow {
                 line: timeline.shown_line(row).into(),

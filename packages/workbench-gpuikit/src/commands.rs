@@ -18,6 +18,7 @@ use crate::{
     rename::RENAME_COMMANDS,
     sidebar_sections::SECTION_COMMANDS,
     text_size::TEXT_COMMANDS,
+    url_open::URL_COMMANDS,
 };
 
 /// named declares the enum kind of the commands of one part of the window and the table of their names, from which the enum maps a
@@ -61,11 +62,13 @@ named! {
         SettingsDebug = "core.settings.debug",
         SettingsReset = "core.settings.reset",
         SettingsSet = "core.settings.set",
+        SettingsLink = "core.settings.link",
         SetsCreate = "core.settings.sets.create",
         SetsUpdate = "core.settings.sets.update",
         SetsRow = "core.settings.sets.row",
         SetsDelete = "core.settings.sets.delete",
         SettingsTabConfirm = "core.settings-tab.confirm",
+        SettingsTabUndo = "core.settings-tab.undo",
         SettingsChooseFolder = "core.settings.choose-folder",
         ServiceReload = "core.service.reload",
         TabReload = "core.tab.reload",
@@ -123,6 +126,18 @@ named! {
         RoleRemove = "core.role.remove",
         PluginsApply = "core.plugins.apply",
         CardGet = "core.card.get",
+        SetupCheck = "core.setup.check",
+        SetupInstall = "core.setup.install",
+        SetupChange = "core.setup.change",
+        ProjectOpen = "core.project.open",
+        ProjectMove = "core.project.move",
+        ProjectPin = "core.project.pin",
+        TabUnload = "core.tab.unload",
+        TabKeep = "core.tab.keep",
+        TabMenu = "core.tab.menu",
+        TabRole = "core.tab.role",
+        TabRoleConfirm = "core.tab.role.confirm",
+        TabRead = "core.tab.read",
     }
 }
 
@@ -158,6 +173,8 @@ named! {
         SettingsTabEdit = "core.settings-tab.edit",
         SettingsTabFind = "core.settings-tab.find",
         SettingsTabFilter = "core.settings-tab.filter",
+        SettingsTabSearch = "core.settings-tab.search",
+        SettingsTabBrowse = "core.settings-tab.browse",
         NoticesToggle = "core.notices.toggle",
         NoticesClose = "core.notices.close",
         DebugClose = "core.debug.close",
@@ -213,6 +230,8 @@ pub enum Checked {
     AccountField,
     /// A command of [NOTICE_COMMANDS].
     Notice,
+    /// A command of [URL_COMMANDS].
+    Url,
 }
 
 /// TABLES are the tables of the modules whose function runs each command of its table, with the runner of their commands.
@@ -230,9 +249,18 @@ const TABLES: [(&[&str], Runner); 14] = [
     (&RENAME_COMMANDS, Runner::Checked(Checked::Rename)),
     (&FIELD_COMMANDS, Runner::Checked(Checked::AccountField)),
     (&NOTICE_COMMANDS, Runner::Checked(Checked::Notice)),
+    (&URL_COMMANDS, Runner::Checked(Checked::Url)),
     (&ACCOUNT_COMMANDS, Runner::Account),
     (&TEXT_COMMANDS, Runner::Text),
 ];
+
+/// HOST_RUN are the declared core commands that the host runs and the window does not: the native menu opens a new window
+/// ([keyboard shortcuts](../../../docs/spec/exposure.md#keyboard-shortcuts)).
+pub const HOST_RUN: [&str; 1] = ["core.window.new"];
+
+/// NOT_RUN are the declared core commands that the page runs and the gpuikit window does not run yet, so that a request for one
+/// answers as not registered. Each is a gap of the window, which the features list tracks.
+pub const NOT_RUN: [&str; 0] = [];
 
 /// runner returns the part of the window that runs the command name, or None for a command that the window does not run.
 pub fn runner(name: &str) -> Option<Runner> {

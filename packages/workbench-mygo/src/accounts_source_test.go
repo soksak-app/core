@@ -13,7 +13,7 @@ func TestTheStatusReaderAcceptsASourceOfOneToEightyCharactersOrNull(t *testing.T
 		}
 	}
 	_, reason := statusReason(`{"login":null,"source":"","until":null,"usage":[]}`)
-	if want := "printed a source that is not 1 to 80 characters or null"; reason != want {
+	if want := "printed a source that is not a text of 1 to 80 characters or null"; reason != want {
 		t.Fatalf("the empty source is refused with %q, want %q", reason, want)
 	}
 }

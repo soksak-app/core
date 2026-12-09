@@ -190,8 +190,9 @@ export function goUnregistered(where, exposes, sources, bridges = []) {
 
 // A name of core that a Rust source matches as an arm of a match or as an alternative of its pattern.
 const RUST_ARM = /"(core\.[a-z0-9-]+(?:\.[a-z0-9-]+)*)"(?=\s*(?:=>|\|))|\|\s*"(core\.[a-z0-9-]+(?:\.[a-z0-9-]+)*)"/g;
-// The function of a Rust workbench that reads each registered status; every other match on a name of core runs a command.
-const RUST_STATUS_READER = /^fn read_status\(/m;
+// The functions of a Rust workbench that read each registered status, read_surface_status for a status that a request reads on a
+// surface; every other match on a name of core runs a command.
+const RUST_STATUS_READERS = [/^fn read_status\(/m, /^fn read_surface_status\(/m];
 
 /** The body of the function of a Rust source that starts at the match of signature, or an empty text when the source has none. */
 function rustFunction(text, signature) {
@@ -209,16 +210,16 @@ const armNames = (text) => new Set([...text.matchAll(RUST_ARM)].map((match) => m
 const tableNames = (text) => [...text.matchAll(RUST_TABLE_ROW)].map((match) => match[1]);
 
 /**
- * The gaps of rule 2 of a Rust workbench: each status that no arm of read_status reads, each command that no other arm runs and no
- * row of a command table names, and each element name that no Rust source of the workbench package where writes, unless a view
- * bridge source registers the status or the command, with where.
+ * The gaps of rule 2 of a Rust workbench: each status that no arm of read_status or read_surface_status reads, each command that no
+ * other arm runs and no row of a command table names, and each element name that no Rust source of the workbench package where
+ * writes, unless a view bridge source registers the status or the command, with where.
  */
 export function rustUnregistered(where, exposes, sources, bridges = []) {
-  const statusReaders = sources.map(({ text }) => rustFunction(text, RUST_STATUS_READER));
+  const statusReaders = sources.map(({ text }) => RUST_STATUS_READERS.map((signature) => rustFunction(text, signature)).filter(Boolean));
   const registered = {
-    status: new Set([...bridgeNames(bridges, "status"), ...statusReaders.flatMap((text) => [...armNames(text)])]),
+    status: new Set([...bridgeNames(bridges, "status"), ...statusReaders.flat().flatMap((text) => [...armNames(text)])]),
     commands: new Set([...bridgeNames(bridges, "commands"),
-      ...sources.flatMap(({ text }, index) => [...armNames(statusReaders[index] ? text.replace(statusReaders[index], "") : text)]),
+      ...sources.flatMap(({ text }, index) => [...armNames(statusReaders[index].reduce((rest, reader) => rest.replace(reader, ""), text))]),
       ...sources.flatMap(({ text }) => tableNames(text))]),
     element: new Set(sources.flatMap(({ text }) => [...text.matchAll(RUST_CORE_NAME)].map((match) => match[1]))),
   };

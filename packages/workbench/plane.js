@@ -23,7 +23,7 @@ import { SIDEBAR_SIDES, deviceGridSize, presentSidebars, effectiveSidebar, resol
 import { arrangeWindowSidebars, SIDE_NAMES, FOLD_ICONS, keepWindowSidebarWidths, railSidebars, restoreWindowSidebars, sizeKey, standingLink, windowOrientation, windowSidebar, windowSidebarCards } from "./window-sidebars.js";
 import { environment, pluginUnits, unmetPlugins } from "./environment.js";
 import { checkStoredLayout, recordStoredOrigins } from "./stored-layout.js";
-import { cardNumber, GROUP_REQUEST_LIMIT, groupName, isGroupName, isGroupRequest, memberId, readGroupTree, targetIds } from "./group-tree.js";
+import { badgeText, cardNumber, GROUP_REQUEST_LIMIT, groupName, isGroupRequest, memberId, readGroupTree, storedGroupName, targetIds } from "./group-tree.js";
 import { onGroupChoice, sendGroupChoice } from "./group-choices.js";
 import { drawGroupCards, groupCloseMenu, layoutHeld } from "./group-cards.js";
 import { checkTabParams, storedParamsProblem } from "./tab-params.js";
@@ -3730,7 +3730,7 @@ export function setGroupChoices({ group, choices, choice }, caller) {
   const surface = caller?.kind === "surface" ? caller.surface : null;
   if (surface !== owned.owner) throw new Error(`group ${card} belongs to ${owned.owner}; only its owner changes it`);
   const named = choices === null
-    || (Array.isArray(choices) && choices.length >= 2 && choices.every(isGroupName) && new Set(choices).size === choices.length);
+    || (Array.isArray(choices) && choices.length >= 2 && choices.every(storedGroupName) && new Set(choices).size === choices.length);
   if (!named) throw new Error("choices must be two or more different names of 1 to 40 characters");
   const held = choices === null ? choice === undefined || choice === null : choices.includes(choice);
   if (!held) throw new Error(`choice ${jsonText(choice)} is not one of the choices`);
@@ -3797,8 +3797,7 @@ export function setCardBadge({ card: id, text, tone }, caller) {
   if (text === null) {
     badges.delete(id);
   } else {
-    const trimmed = typeof text === "string" ? text.trim() : "";
-    if (trimmed.length < 1 || [...trimmed].length > 12) throw new Error("badge text must be 1 to 12 characters");
+    const trimmed = badgeText(text);
     // default: a badge without a tone takes the accent tone.
     const shade = tone ?? "acc";
     if (!TONES.includes(shade)) throw new Error("badge tone must be ok, warn, err, acc or neutral");

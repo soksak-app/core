@@ -2,16 +2,13 @@
 // state of each one, so the view draws no element of its own.
 import { mark } from "./commands.js";
 import { icon } from "./icons.js";
+import { cardButtonElement } from "./components-card.js";
 
-/** A button of the view that runs the command of its control with the parameters. */
-export function debugButton(key, name, label, command, params) {
-  const el = document.createElement("button");
-  el.className = "ui-button";
-  el.type = "button";
+/** A button of the view that runs the command of its control with the parameters; fill makes it as wide as its cell. */
+export function debugButton(key, name, label, command, params, { fill = false } = {}) {
+  const el = cardButtonElement(document, { name, label, fill });
   el.dataset.key = key;
-  el.dataset.expose = name;
   mark(el, command, params);
-  el.textContent = label;
   return el;
 }
 

@@ -15,7 +15,7 @@ import { isProgram } from "./program.mjs";
 
 // A number followed by a unit of text length.
 const LIMIT = /(\d[\d,]*) (characters|Unicode scalar values|UTF-16 code units|code points)\b/g;
-const CLASSES = new Set(["observed", "ascii", "platform", "text"]);
+const CLASSES = new Set(["observed", "ascii", "platform", "text", "plugin"]);
 
 /** limitsOf returns each limit sentence of the English specification files of root: {spec, line, number, unit, text}. */
 export function limitsOf(root) {
@@ -37,6 +37,8 @@ export function inventoryProblems(root) {
   entries.forEach((entry, index) => {
     if (!CLASSES.has(entry.class)) problems.push(`entry ${index} (${entry.spec}: ${entry.where}) has the class ${entry.class}, not one of ${[...CLASSES].join(", ")}`);
     if (entry.class === "platform" && typeof entry.unit !== "string") problems.push(`entry ${index} (${entry.spec}: ${entry.where}) of the class platform names no unit`);
+    // A limit that a plugin holds names the repository of the plugin, whose tests replay it (docs/spec/text-limits.md).
+    if (entry.class === "plugin" && typeof entry.repository !== "string") problems.push(`entry ${index} (${entry.spec}: ${entry.where}) of the class plugin names no repository`);
   });
   const used = new Set();
   for (const limit of limitsOf(root)) {
@@ -49,7 +51,7 @@ export function inventoryProblems(root) {
     const entry = entries[at];
     if (entry.class === "platform" && !limit.text.includes(entry.unit)) problems.push(`${limit.spec}:${limit.line} states the platform limit ${limit.number} without its unit ${entry.unit}`);
     // A text limit is stated in characters, which docs/spec/text-limits.md#unit defines as Unicode scalar values.
-    if (entry.class === "text" && limit.unit !== "characters") problems.push(`${limit.spec}:${limit.line} states the text limit ${limit.number} in ${limit.unit}, not in characters`);
+    if ((entry.class === "text" || entry.class === "plugin") && limit.unit !== "characters") problems.push(`${limit.spec}:${limit.line} states the text limit ${limit.number} in ${limit.unit}, not in characters`);
   }
   entries.forEach((entry, index) => {
     if (!used.has(index)) problems.push(`entry ${index} (${entry.spec}: ${entry.where}, ${entry.number}) names no limit of the specification`);
@@ -113,6 +115,12 @@ const OTHER_UNITS = /encode_utf16\b|utf16\.Encode\(|\butf16Length\(|\butf16_leng
 // The mark of a use whose unit a platform or another program sets, which a comment on the line or on one of the three lines above
 // states with the unit and its reason, such as the selection offsets of an input method or the hash of a design.
 const PLATFORM_UNIT = /platform unit:/;
+// The length of a JavaScript string, in UTF-16 code units, compared with a limit: a name that ends in LIMIT or MAX, a maxLength or a
+// number of two digits or more, on either side. The length of spread characters, [...text].length, counts characters and is left out.
+const JS_LENGTH = /(?<!\])\.length\s*(?:[<>]=?|===?)\s*(?:[\w$.]*(?:LIMIT|MAX|[Mm]axLength)\b|\d{2,})|(?:[\w$.]*(?:LIMIT|MAX|[Mm]axLength)\b|\d{2,})\s*(?:[<>]=?|===?)\s*[\w$.]*(?<!\])\.length\b/;
+// The mark of a JavaScript length that counts the items of a list, such as the arguments of a program or characters spread from a
+// text, on the line or on one of the three lines above.
+const ITEM_COUNT = /counts items:/;
 
 /**
  * unitProblems returns the lines of the sources of root, the tracked files that UNIT_SOURCES names without tests, that count UTF-16
@@ -124,8 +132,10 @@ export function unitProblems(root, files) {
   for (const file of files.filter((path) => UNIT_SOURCES.some((source) => source.test(path)) && !/(_test\.(go|rs)|\/tests?\/|\/platform\/)/.test(path))) {
     const lines = readFileSync(join(root, file), "utf8").split("\n");
     lines.forEach((line, index) => {
-      if (!OTHER_UNITS.test(line)) return;
-      if (lines.slice(Math.max(0, index - 3), index + 1).some((text) => PLATFORM_UNIT.test(text))) return;
+      const above = lines.slice(Math.max(0, index - 3), index + 1);
+      const length = file.endsWith(".js") && JS_LENGTH.test(line) && !above.some((text) => ITEM_COUNT.test(text));
+      if (!OTHER_UNITS.test(line) && !length) return;
+      if (above.some((text) => PLATFORM_UNIT.test(text))) return;
       problems.push(`${file}:${index + 1} counts UTF-16 code units, not characters: ${line.trim()}`);
     });
   }
@@ -137,7 +147,38 @@ export function trackedFiles(root) {
   return execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean);
 }
 
-/** coverageProblems returns the entries of the class text of root without a case or without the replay of a host that they name. */
+/** The manifest cases, which the manifest readers replay whole. */
+const MANIFEST_CASES = "docs/spec/cases/manifest-validation.json";
+
+/**
+ * manifestProblems returns the problems of the manifest cases of a limit that a manifest reader checks: for each of its
+ * cases, `<case>-wide-<number>` is accepted and `<case>-wide-<number + 1>` is refused, both with a character outside the basic
+ * multilingual plane, and the replay of each host of the entry runs the manifest cases.
+ */
+function manifestProblems(name, entry, manifestCases, replayOf) {
+  const problems = [];
+  for (const [id, accepted] of entry.manifest.cases.flatMap((name) => [[`${name}-wide-${entry.number}`, true], [`${name}-wide-${entry.number + 1}`, false]])) {
+    const found = manifestCases.get(id);
+    if (found === undefined) problems.push(`${name} has no case ${id} of ${MANIFEST_CASES}`);
+    else if ((found.accepted === true) !== accepted) problems.push(`${name}: the case ${id} of ${MANIFEST_CASES} is ${accepted ? "not accepted" : "not refused"}`);
+    else if (!JSON.stringify(found.manifest).includes(WIDE)) problems.push(`${name}: the case ${id} of ${MANIFEST_CASES} has no character outside the basic multilingual plane`);
+  }
+  // default: an entry without hosts names no replay.
+  for (const host of entry.manifest.hosts ?? []) {
+    const { problem, file, text } = replayOf(name, host);
+    if (problem !== undefined) problems.push(problem);
+    else if (!text.includes("manifest-validation.json")) problems.push(`${name}: the replay of ${host} (${file}) does not run ${MANIFEST_CASES}`);
+  }
+  return problems;
+}
+
+/** The character outside the basic multilingual plane of the cases, two UTF-16 code units and one character. */
+const WIDE = "\u{1F600}";
+
+/**
+ * coverageProblems returns the entries of the class text of root without a case or without the replay of a host that they
+ * name; an entry of a limit that the manifest readers check names its manifest cases and their hosts (`manifest`).
+ */
 export function coverageProblems(root) {
   const list = JSON.parse(readFileSync(join(root, "docs/spec/text-limits.json"), "utf8"));
   const casesPath = join(root, "docs/spec/cases/text-lengths.json");
@@ -151,32 +192,44 @@ export function coverageProblems(root) {
   ]);
   const replays = list.replays ?? {};
   const problems = [];
+  const manifestPath = join(root, MANIFEST_CASES);
+  // default: a repository without the manifest case file has no manifest case.
+  const manifestCases = new Map((existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")).cases : []).map((item) => [item.id, item]));
+  // replayOf returns the text of the replay of host, the text of each of its files when it has several, or a problem of the entry.
+  const replayOf = (name, host) => {
+    if (replays[host] === undefined) return { problem: `${name} names the host ${host}, which has no replay in docs/spec/text-limits.json` };
+    const files = [replays[host]].flat();
+    const text = files.map((file) => join(root, file)).map((path) => (existsSync(path) ? readFileSync(path, "utf8") : "")).join("\n");
+    return { file: files.join(", "), text };
+  };
   for (const entry of (list.limits ?? []).filter((item) => item.class === "text")) {
     const name = `${entry.spec}: ${entry.where}, ${entry.number}`;
+    if (entry.manifest !== undefined) problems.push(...manifestProblems(name, entry, manifestCases, replayOf));
+    if (entry.case === undefined && entry.manifest !== undefined) continue;
     if (!cases.has(entry.case)) {
       problems.push(`${name} has no case of docs/spec/cases/text-lengths.json`);
       continue;
     }
     for (const host of entry.hosts ?? []) {
-      const file = replays[host];
-      if (file === undefined) {
-        problems.push(`${name} names the host ${host}, which has no replay in docs/spec/text-limits.json`);
-        continue;
-      }
-      const path = join(root, file);
-      if (!existsSync(path) || !readFileSync(path, "utf8").includes(`"${entry.case}"`)) problems.push(`${name}: the replay of ${host} (${file}) does not run the case ${entry.case}`);
+      const { problem, file, text } = replayOf(name, host);
+      if (problem !== undefined) problems.push(problem);
+      else if (!text.includes(`"${entry.case}"`)) problems.push(`${name}: the replay of ${host} (${file}) does not run the case ${entry.case}`);
     }
   }
   return problems;
 }
 
+
 // The script runs when it is the program, also when its path is a symbolic link to it.
 if (isProgram(import.meta.url)) {
   const args = process.argv.slice(2);
   const coverage = args.includes("--coverage");
+  // --units adds to the inventory the sources of the files that git tracks in the repository, which count no text in UTF-16 code
+  // units without the mark of a platform unit; the pre-commit hook runs it.
+  const units = args.includes("--units");
   // The argument that is no option names the repository to check; the default is this repository.
-  const root = args.find((arg) => arg !== "--coverage") ?? fileURLToPath(new URL("..", import.meta.url));
-  const problems = coverage ? coverageProblems(root) : inventoryProblems(root);
+  const root = args.find((arg) => !arg.startsWith("--")) ?? fileURLToPath(new URL("..", import.meta.url));
+  const problems = coverage ? coverageProblems(root) : [...inventoryProblems(root), ...(units ? unitProblems(root, trackedFiles(root)) : [])];
   const what = coverage ? "Text limit coverage" : "Text limit inventory";
   if (problems.length > 0) {
     console.error(`${what} checks failed: ${problems.length} problems:\n${problems.map((problem) => `  ${problem}`).join("\n")}`);

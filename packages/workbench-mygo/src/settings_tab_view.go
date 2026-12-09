@@ -156,8 +156,8 @@ type SettingsControl struct {
 	step       float64           // the change of a stepper by one of its buttons, and the step a slider snaps to (docs/spec/settings.md#controls)
 	unit       string
 	theme      *CatalogTheme // the theme of a swatch
-	maxLength  int
-	searchable bool // a field that runs its command for each change, as the plugin search does
+	maxLength  int           // the most characters of a text field, Unicode scalar values, none when 0 (docs/spec/settings.md#controls)
+	searchable bool          // a field that runs its command for each change, as the plugin search does
 	// draft is the key of the text of a plugin Search in settingsTab.drafts, empty for the search of the menu (docs/spec/settings.md#declarations).
 	draft    string
 	tone     string      // the tone of a badge: ok, acc, warn, err or neutral (docs/spec/settings.md#controls)
@@ -315,6 +315,8 @@ type settingsTab struct {
 	browse  settingsBrowse
 	confirm settingsConfirm
 	undo    *settingsUndo
+	// reverting says that the undo button runs its change, which shows no toast of its own.
+	reverting bool
 	// locale is the language of the frame that the model was built for.
 	locale          string
 	query           string
@@ -916,18 +918,27 @@ func joinedOr(names []string, separator, none string) string {
 	return strings.Join(names, separator)
 }
 
-// setOptions are the choices of a sidebar: not used and every set, each with its layout and its number of sections as the hint
-// (docs/spec/settings.md#pages).
+// setOptions are the choices of a sidebar: not used and every set by its title (docs/spec/settings.md#pages).
 func (s *Shell) setOptions(sets []StoredSet) [][2]string {
 	options := [][2]string{{"off", "사용 안 함"}}
+	for _, set := range sets {
+		options = append(options, [2]string{set.ID, set.Title})
+	}
+	return options
+}
+
+// setHints are the hints of the set options: the layout of each set and its number of sections, `목록 · n` or `탭 · n`, keyed by the
+// set id (docs/spec/settings.md#order-rows).
+func setHints(sets []StoredSet) map[string]string {
+	hints := make(map[string]string, len(sets))
 	for _, set := range sets {
 		layout := "목록"
 		if set.Layout == "tabs" {
 			layout = "탭"
 		}
-		options = append(options, [2]string{set.ID, fmt.Sprintf("%s (%s · %d)", set.Title, layout, len(set.Sections))})
+		hints[set.ID] = fmt.Sprintf("%s · %d", layout, len(set.Sections))
 	}
-	return options
+	return hints
 }
 
 // linked is the choice of a place: a set id, or off.
@@ -946,6 +957,7 @@ func (s *Shell) linkChoice(b *settingsBuilder, name, place, plugin string, sets 
 	if err != nil {
 		return settingsRow{}, err
 	}
+	control.hints = setHints(sets)
 	return s.row(b, name, control), nil
 }
 
@@ -1238,7 +1250,7 @@ func (s *Shell) settingsStatus() (any, error) {
 		rows[i] = settingsRowValue{Key: row.key, Name: row.name, Description: optional(row.description)}
 	}
 	status := settingsTabStatus{Page: w.page, Scope: w.scope, Find: w.find, Query: w.query, Filter: w.filter, Back: w.back,
-		Browse:   settingsBrowseStatus{Query: w.browse.query, HideInstalled: w.browse.hideInstalled, Maker: w.browse.maker, Sort: w.browse.sort, Shown: model.shown},
+		Browse:   settingsBrowseStatus{Query: w.browse.query, HideInstalled: w.browse.hideInstalled, Maker: w.browse.maker, Category: w.browse.category, Sort: w.browse.sort, Shown: model.shown},
 		Listed:   settingsList(model.listed),
 		Actions:  settingsList(model.actions),
 		Rows:     settingsList(rows),
@@ -1333,9 +1345,11 @@ func settingsList[T any](list []T) []T {
 	return list
 }
 
+// requireSettings refuses a command of the content of the tab while the window has no settings tab, so a closed tab keeps no state
+// that nobody sees; the params check of the registry refuses before it (docs/spec/settings.md#opening-and-closing).
 func (s *Shell) requireSettings() error {
 	if !s.settingsTab.open {
-		return errors.New("settings are not open")
+		return Refuse(Failed, "the settings tab is not open")
 	}
 	return nil
 }
@@ -1738,10 +1752,16 @@ func (s *Shell) changing(actor string, change func() error) error {
 	return s.settingsChanged()
 }
 
-// settingsChange runs a change of the settings that actor, the command that asks for it, makes (docs/spec/logging.md#operation-chains).
+// settingsChange runs a change of the settings that actor, the command that asks for it, makes (docs/spec/logging.md#operation-chains),
+// and shows the toast of the values that the change makes the tab show (docs/spec/settings.md#saving-and-undo).
 func (s *Shell) settingsChange(actor string, change func() error) error {
 	s.settingsActor = actor
-	return change()
+	before := s.shownBefore()
+	if err := change(); err != nil {
+		return err
+	}
+	s.recordChanges(before)
+	return nil
 }
 
 // registerSettings adds the commands and the statuses of the settings.
@@ -1781,34 +1801,10 @@ func (s *Shell) registerSettingsValues() {
 		if err := json.Unmarshal(value.Value, &input); err != nil {
 			return invalidSetting(fmt.Errorf("core.settings.change: %w", err))
 		}
-		scope := inScope(value.Scope)
-		old := s.settings.Scoped(value.Key, scope)
-		wasOverridden := s.settings.Overridden(value.Key)
-		err := s.changing("core.settings.change", func() error { return s.settings.Change(value.Key, input, value.Scope) })
-		if err == nil {
-			s.recordChange(value.Key, scope, old, input, wasOverridden)
-		}
-		return invalidSetting(err)
+		return invalidSetting(s.changing("core.settings.change", func() error { return s.settings.Change(value.Key, input, value.Scope) }))
 	})
 	act(s, "core.settings.theme", func(value settingsParam) error {
-		scope := inScope(value.Scope)
-		oldName, err := typedSetting[string]("theme", s.settings.Scoped("theme", scope))
-		if err != nil {
-			return err
-		}
-		oldMode, err := typedSetting[string]("mode", s.settings.Scoped("mode", scope))
-		if err != nil {
-			return err
-		}
-		if err := s.changing("core.settings.theme", func() error { return s.settings.Theme(value.Name, value.Mode, value.Scope) }); err != nil {
-			return err
-		}
-		newName, err := typedSetting[string]("theme", s.settings.Scoped("theme", scope))
-		if err != nil {
-			return err
-		}
-		s.recordTheme(scope, oldName, oldMode, newName)
-		return nil
+		return s.changing("core.settings.theme", func() error { return s.settings.Theme(value.Name, value.Mode, value.Scope) })
 	})
 	// The folder of a setting: the system folder dialog gives the folder, and a cancelled dialog changes nothing.
 	later(s, "core.settings.choose-folder", func(value settingsParam, answer func(any, error)) {
@@ -1832,12 +1828,22 @@ func (s *Shell) registerSettingsValues() {
 	act(s, "core.settings.link", func(value settingsParam) error { return invalidSetting(s.linkSet(value)) })
 }
 
-// linkSet runs core.settings.link.
+// linkSet runs core.settings.link. A set that is neither off, inherit nor a set of the scope is refused before the place, the plugin
+// and inherit, as docs/spec/settings.md#sidebar-choices orders the refusals.
 func (s *Shell) linkSet(value settingsParam) error {
 	scope := inScope(value.Scope)
 	plugin := ""
 	if value.Plugin != nil {
 		plugin = *value.Plugin
+	}
+	if value.Set != "off" && value.Set != "inherit" {
+		sets, err := s.settings.Sets(scope)
+		if err != nil {
+			return err
+		}
+		if _, err := setIndex(sets, value.Set); err != nil {
+			return err
+		}
 	}
 	links, err := s.settings.Links(scope)
 	if err != nil {
@@ -1935,15 +1941,16 @@ type windowParam struct {
 	Sort *string `json:"sort,omitempty"`
 	// Category is the choice of the chip core.settings-tab.browse-category of Browse.
 	Category *string `json:"category,omitempty"`
-	More     bool    `json:"more,omitempty"`
-	Filter   string  `json:"filter,omitempty"`
-	Scope    string  `json:"scope,omitempty"`
-	Plugin   *string `json:"plugin,omitempty"`
-	Query    *string `json:"query,omitempty"`
-	Set      *string `json:"set,omitempty"`
-	Name     *string `json:"name,omitempty"`
-	Kind     *string `json:"kind,omitempty"`
-	ID       *string `json:"id,omitempty"`
+	// More is absent, or true for the next rows; false is refused (docs/spec/settings.md#browse).
+	More   *bool   `json:"more,omitempty"`
+	Filter string  `json:"filter,omitempty"`
+	Scope  string  `json:"scope,omitempty"`
+	Plugin *string `json:"plugin,omitempty"`
+	Query  *string `json:"query,omitempty"`
+	Set    *string `json:"set,omitempty"`
+	Name   *string `json:"name,omitempty"`
+	Kind   *string `json:"kind,omitempty"`
+	ID     *string `json:"id,omitempty"`
 }
 
 // windowAct is a command of the open window.
