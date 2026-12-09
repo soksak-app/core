@@ -2044,7 +2044,8 @@ function pluginDraw(component) {
     lines.push(`    return ${pressed(component) ? "this.pressOn(el)" : "el"};`);
     return lines;
   }
-  const args = [text, ...(element === undefined ? [] : [element]), ...paramsOf(component, "flag")].map((param) => `this.${param.name}`);
+  const args = [text, ...(element === undefined ? [] : [element]), ...paramsOf(component, "flag"), ...paramsOf(component, "choice")]
+    .map((param) => `this.${param.name}`);
   const call = `${factory}(doc, ${args.join(", ")})`;
   return [`    return ${pressed(component) ? `this.pressOn(${call})` : call};`];
 }
