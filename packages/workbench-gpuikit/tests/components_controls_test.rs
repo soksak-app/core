@@ -208,15 +208,25 @@ fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppConte
             Bound::new(
                 binder.clone(),
                 "core.card.fullscreen",
-                div()
-                    .flex()
-                    .items_center()
-                    .pt(px(5.))
-                    .pb(px(5.))
-                    .pl(px(12.))
-                    .pr(px(12.))
-                    .border(px(1.))
-                    .child(div().flex_none().whitespace_nowrap().child("탭 추가")),
+                soksak_workbench_gpuikit::components::accessible(
+                    div().id("control-plain"),
+                    "button",
+                    "탭 추가",
+                )
+                .flex()
+                .items_center()
+                .pt(px(5.))
+                .pb(px(5.))
+                .pl(px(12.))
+                .pr(px(12.))
+                .border(px(1.))
+                .child(
+                    div()
+                        .flex_none()
+                        .whitespace_nowrap()
+                        .text_size(look().text("text-control-at-base"))
+                        .child("탭 추가"),
+                ),
             )
             .into_any_element(),
             CardButton::new(
