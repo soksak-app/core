@@ -262,7 +262,7 @@ test("a row of a stepper box draws its height, its clip and its disabled opacity
   assert.ok(drawn.includes(".Height(s.metrics.fieldH)") && drawn.includes(".Clip()") && drawn.includes('\tif disabled {\n\t\trow.Opacity(s.step("alpha-5"))\n\t}'), drawn);
   const native = rust(row);
   assert.ok(native.includes('.h(d.length("field-h"))') && native.includes(".overflow_hidden()")
-    && native.includes('.when(self.disabled, |row| row.opacity(self.look.opacity("alpha-5")))'), native);
+    && native.includes('.when(self.disabled, |row| {\n                row.opacity(self.look.opacity("alpha-5"))\n            })'), native);
   assert.throws(() => readSpec({ components: [{ ...stepperBox(), states: [{ state: "disabled", look: { color: "fg" } }] }] }, DECLARATION), /disabled/);
 });
 
