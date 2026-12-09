@@ -1381,7 +1381,9 @@ export function typescriptCompiler(root = ROOT) {
 /**
  * The properties of the type HTMLElement with every property that it inherits (from Element, Node, EventTarget and their mixins), as the
  * checker of the TypeScript of the repository gives them: the API of the tsc of packages/soksak opens a project of the library DOM and
- * asks its checker, so every member that lib.dom.d.ts declares is one, whatever the form of its declaration.
+ * asks its checker, so every member that lib.dom.d.ts declares is one, whatever the form of its declaration. typescript 7 names this API
+ * unstable/sync and may change its form in any version, so a change of the version of typescript in packages/soksak checks this
+ * function first (scripts/test/generate-binding.test.mjs holds its size and its names).
  */
 export function elementMembers(root = ROOT) {
   const { API, SymbolFlags } = createRequire(join(root, "packages/soksak/package.json"))("typescript/unstable/sync");
