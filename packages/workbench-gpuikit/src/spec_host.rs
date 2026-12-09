@@ -129,7 +129,8 @@ impl Model {
     /// spec_mounts returns the spec surfaces that the window mounts: each tab of a plugin whose surface composition is a spec, of
     /// every space of every open project, a hidden tab and a layer tab included, as a hidden view tab keeps its view; the tab overlay
     /// of a spec composition that such a tab shows; and each section of a spec composition of sidebars, the drawn sidebars of the
-    /// shown space. A tab that the memory saver unloaded has no surface until it loads again
+    /// shown space. The start of a tab and of its overlay carries the project whose space holds the tab, and the start of a section the
+    /// shown project. A tab that the memory saver unloaded has no surface until it loads again
     /// ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
     pub fn spec_mounts(&self, sidebars: &[DrawnSidebar]) -> Vec<SpecMount> {
         let shown = self.opened().map_or(
@@ -154,7 +155,9 @@ impl Model {
                         "params": params,
                         // default: a tab stored without origin starts with the origin of no directory.
                         "origin": tab.get("origin").cloned().unwrap_or_else(|| json!({"directory": null})),
-                        "project": shown, "section": null, "dialog": null,
+                        // The project whose space holds the tab, also when the window shows another one.
+                        "project": {"id": project.id, "root": project.root},
+                        "section": null, "dialog": null,
                     })
                 };
                 let ui = self
