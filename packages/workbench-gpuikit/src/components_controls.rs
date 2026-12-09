@@ -2109,7 +2109,9 @@ impl ControlsOverlayToggle {
             .border(self.look.palette.bw)
             .border_color(self.look.palette.edge)
             .bg(self.look.palette.bg)
-            .hover(move |style| style.border_color(hover_border))
+            .when(!self.pressed, |button| {
+                button.hover(move |style| style.border_color(hover_border))
+            })
             .when(self.pressed, |button| {
                 button.hover(move |style| {
                     style
