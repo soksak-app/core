@@ -108,13 +108,6 @@ export function plugBrowseHead(children) {
   return head;
 }
 
-/** The control of the removal of a plugin, with its buttons (docs/spec/settings.md#plugin-page). */
-export function plugRemoval(children) {
-  const wrap = element("div", "set-removal");
-  wrap.append(...children);
-  return wrap;
-}
-
 /** One read-only chip of a plugin, such as a section name: the Chip of a section, in the text color of .c-chip (docs/spec/settings.md#plugin-page). */
 export function plugChip(text) {
   return element("span", "set-chip", text);

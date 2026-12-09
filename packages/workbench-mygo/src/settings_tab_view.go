@@ -223,6 +223,9 @@ type settingsRow struct {
 	// plugin and its badge, drawn as the line settingsPluginNeeds of the spec, and a row without controls shows its description there
 	// (docs/spec/settings.md#plugin-page).
 	needs bool
+	// removal says that the controls of the row are the removal control of a plugin page, drawn as the line settingsPluginRemoval of the
+	// spec (docs/spec/settings.md#plugin-page).
+	removal bool
 	// setNew says that the row is the line of the button New set under the set cards, settingsSetNew of the spec
 	// (docs/spec/settings.md#sidebar-sets).
 	setNew bool

@@ -1002,7 +1002,7 @@ func (s *Shell) contributionRows(b *settingsBuilder, plugin string) ([]settingsR
 // removalRow is the row Remove of the info card: its description, the button Remove… and, while the removal is asked, the buttons Cancel and Remove.
 func (s *Shell) removalRow(b *settingsBuilder, plugin string) settingsRow {
 	w := &s.settingsTab
-	row := settingsRow{name: "제거", description: "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다."}
+	row := settingsRow{name: "제거", description: "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다.", removal: true}
 	// The removal buttons are small buttons of the design: the remove button and its confirmation are danger buttons, and the cancel button is a ghost button.
 	if w.confirm.kind == "plugin" && w.confirm.id == plugin {
 		no := b.small("plugin-no", "core.settings-tab.confirm-no", "취소", "core.settings-tab.confirm", map[string]any{"kind": "plugin", "id": plugin, "answer": "no"})

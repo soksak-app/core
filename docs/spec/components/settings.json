@@ -448,6 +448,34 @@
           "class": "set-need__name"
         }
       }
+    },
+    {
+      "name": "settingsPluginRemoval",
+      "family": "settings",
+      "summary": "the removal control of an installed plugin page, the button 제거… or, while the removal is asked, the buttons 취소 and 제거, u-4 apart on one line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "buttons",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "buttons"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-removal"
+        }
+      }
     }
   ]
 }

@@ -4,8 +4,8 @@ import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js";
 import { CATEGORY_LABELS, settingDefinitions } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
-import { badge, button as componentButton, caption, chipRow, entryName, letterMark, section, settingsAccountListElement, settingsPluginActionsElement, settingsPluginListElement, settingsPluginMetaElement, settingsPluginNeedElement, settingsPluginNeedNameElement, settingsPluginNeedsElement, settingsSectionNoteElement, toggle } from "./settings-components.js";
-import { plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugHead, plugLab, plugLead, plugWarn, plugName, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
+import { badge, button as componentButton, caption, chipRow, entryName, letterMark, section, settingsAccountListElement, settingsPluginActionsElement, settingsPluginListElement, settingsPluginMetaElement, settingsPluginNeedElement, settingsPluginNeedNameElement, settingsPluginNeedsElement, settingsPluginRemovalElement, settingsSectionNoteElement, toggle } from "./settings-components.js";
+import { plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugHead, plugLab, plugLead, plugWarn, plugName, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
 import { iconButton, row } from "./settings-controls.js";
 import { pluginSideSection } from "./settings-sides.js";
@@ -573,13 +573,17 @@ export function infoCard(input, unit) {
 function removal(item) {
   const asked = state.confirm !== null && state.confirm.kind === "plugin" && state.confirm.id === item.id;
   const params = (answer) => ({ kind: "plugin", id: item.id, answer });
+  // The removal control is the line settingsPluginRemoval of the spec (docs/spec/settings.md#plugin-page).
+  const line = settingsPluginRemovalElement(document.createElement("div"));
   if (!asked) {
-    return plugRemoval([componentButton({ label: "제거…", variant: "danger", size: "sm", expose: "core.settings-tab.delete", command: "core.settings-tab.confirm", params: params("ask") })]);
+    line.append(componentButton({ label: "제거…", variant: "danger", size: "sm", expose: "core.settings-tab.delete", command: "core.settings-tab.confirm", params: params("ask") }));
+    return line;
   }
-  return plugRemoval([
+  line.append(
     componentButton({ label: "취소", variant: "ghost", size: "sm", expose: "core.settings-tab.confirm-no", command: "core.settings-tab.confirm", params: params("no") }),
     componentButton({ label: "제거", variant: "danger", size: "sm", expose: "core.settings-tab.confirm-yes", command: "core.settings-tab.confirm", params: params("yes") }),
-  ]);
+  );
+  return line;
 }
 
 /** The sections of a plugin as read-only chips. */

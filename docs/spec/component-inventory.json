@@ -9076,7 +9076,7 @@
       "name": "settingsPluginRemoval",
       "family": "settings",
       "summary": "the remove control of a plugin page: Remove… (danger sm), then Cancel (ghost sm) and Remove (danger sm) while asked",
-      "spec": null,
+      "spec": "settingsPluginRemoval",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -9090,21 +9090,22 @@
           "symbol": ".set-removal"
         },
         {
-          "file": "packages/workbench/components-plugins.js",
-          "symbol": "plugRemoval"
-        },
-        {
-          "file": "packages/workbench/settings-plugins.js",
-          "symbol": "removal"
+          "file": "packages/workbench/settings-components.js",
+          "symbol": "settingsPluginRemovalElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/settings_plugin_pages.go",
-          "symbol": "removalRow"
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsPluginRemoval"
         }
       ],
-      "gpuikit": []
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsPluginRemoval"
+        }
+      ]
     },
     {
       "name": "settingsAccountList",

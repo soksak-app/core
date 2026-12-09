@@ -21,12 +21,13 @@ use crate::{
         Account, BackLink, BrowseCategory, BrowseHead, KeyPair, MenuGroup, MenuItem, NewAccount,
         OrderItem, PageHead, PluginRow, PluginTool, PreviewCard, PreviewLook, PreviewTone,
         ScopeMark, SetCard, SetEditor, SettingsPane, SettingsPluginNeed, SettingsPluginNeedName,
-        SettingsPluginNeeds, SettingsSectionNote, SetupHandlers, ThemeSwatch, account_list,
-        account_new, browse_card, browse_head, browse_more, contribution_line, field_error,
-        find_card, foot, key_line, list_section, look_preview, main_column, menu, order_row,
-        page_column, page_head, pane, plugin_list, plugin_row, plugin_tool, result_row, scope_mark,
-        secret_control, section, set_editor, set_list, settings_row, settings_tab as tab,
-        setup_status_rows, side_list, theme_swatches, toast, value_chips, wide_row,
+        SettingsPluginNeeds, SettingsPluginRemoval, SettingsSectionNote, SetupHandlers,
+        ThemeSwatch, account_list, account_new, browse_card, browse_head, browse_more,
+        contribution_line, field_error, find_card, foot, key_line, list_section, look_preview,
+        main_column, menu, order_row, page_column, page_head, pane, plugin_list, plugin_row,
+        plugin_tool, result_row, scope_mark, secret_control, section, set_editor, set_list,
+        settings_row, settings_tab as tab, setup_status_rows, side_list, theme_swatches, toast,
+        value_chips, wide_row,
     },
     components_setup::setup_status,
     contributions,
@@ -134,9 +135,23 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         .map(|item| {
             (
                 false,
-                contribution_line(draw.binder, &draw.look, contributions::line(item)),
+                contribution_line(draw.binder, &draw.look, contributions::line(item))
+                    .into_any_element(),
             )
         })
+        .chain(shown.plugin.as_ref().map(|(plugin, _)| {
+            (
+                false,
+                settings_row(
+                    &look,
+                    "제거",
+                    "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다.",
+                    plugin_removal(draw, &look, &plugin.id),
+                    Vec::<Caption>::new(),
+                )
+                .into_any_element(),
+            )
+        }))
         .collect();
     let lines = (!lines.is_empty()).then(|| {
         section(draw.binder, &look, "", "", lines, None::<Caption>, false).into_any_element()
@@ -2619,6 +2634,48 @@ fn tone(name: &str) -> Tone {
     match Tone::named(name) {
         Some(tone) => tone,
         None => panic!("no badge has the tone {name}"),
+    }
+}
+
+/// plugin_removal draws the removal control of the installed plugin, the line SettingsPluginRemoval of the spec: the danger button
+/// 제거… that asks, and while the removal of the plugin is asked the ghost button 취소 and the danger button 제거, each small and running
+/// `core.settings-tab.confirm` with its answer ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+fn plugin_removal(draw: &Draw, look: &SettingsPane, plugin: &str) -> SettingsPluginRemoval {
+    let asked = matches!(&draw.model.settings.confirm, Some(Confirm::Plugin(id)) if id == plugin);
+    let button = |name: &'static str, key: &'static str, label: &'static str, variant, answer| {
+        Button::new(draw.binder, name, label, draw.look)
+            .key(key)
+            .variant(variant)
+            .small()
+            .on_press(draw.press(
+                "core.settings-tab.confirm",
+                json!({"kind": "plugin", "id": plugin, "answer": answer}),
+            ))
+    };
+    let line = SettingsPluginRemoval::new(look.parts);
+    match asked {
+        false => line.part(button(
+            "core.settings-tab.delete",
+            "plugin-ask",
+            "제거…",
+            Variant::Danger,
+            "ask",
+        )),
+        true => line
+            .part(button(
+                "core.settings-tab.confirm-no",
+                "plugin-no",
+                "취소",
+                Variant::Ghost,
+                "no",
+            ))
+            .part(button(
+                "core.settings-tab.confirm-yes",
+                "plugin-yes",
+                "제거",
+                Variant::Danger,
+                "yes",
+            )),
     }
 }
 

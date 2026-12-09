@@ -136,6 +136,15 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 					})
 					return
 				}
+				// The removal control of a plugin page is the line settingsPluginRemoval of the spec (docs/spec/settings.md#plugin-page).
+				if row.removal {
+					s.settingsPluginRemoval(c, func() {
+						for _, control := range row.controls {
+							s.drawControl(c, control, pane)
+						}
+					})
+					return
+				}
 				for _, control := range row.controls {
 					s.drawControl(c, control, pane)
 				}
@@ -672,6 +681,16 @@ func (s *Shell) settingsSectionNote(c *ui.Context, text string) {
 }
 
 // generated:end settingsSectionNote
+
+// generated:begin settingsPluginRemoval by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPluginRemoval draws the removal control of an installed plugin page, the button 제거… or, while the removal is asked, the buttons
+// 취소 and 제거, u-4 apart on one line: a row of no element name, and buttons draws its items.
+func (s *Shell) settingsPluginRemoval(c *ui.Context, buttons func()) {
+	ui.Row(c).AlignItems(ui.Center).Gap(s.step("u-4")).Children(buttons)
+}
+
+// generated:end settingsPluginRemoval
 
 // generated:begin settingsPluginNeedName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 

@@ -671,10 +671,9 @@
 .set-group__note{font-size:var(--set-text-help);overflow-wrap:anywhere;padding:var(--set-desc-after-gap) 0 var(--set-grp-d-gap) var(--set-grp-indent);max-width:var(--w-reading);margin:0;color:var(--muted)}
 /* generated:end settingsSectionNote */
 
-.set-removal {
-  display: flex;
-  gap: var(--u-4);
-}
+/* generated:begin settingsPluginRemoval by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-removal{display:flex;align-items:center;gap:var(--u-4)}
+/* generated:end settingsPluginRemoval */
 
 .set-preview {
   display: flex;
