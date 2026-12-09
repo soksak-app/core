@@ -78,6 +78,17 @@ test("an item has a side column with its time and a close control", (t) => {
   assert.ok(side.querySelector("button.notice-center__remove"), "the side column holds the close control of the entry");
 });
 
+test("an entry shows its close control only while its notice shows as a toast or on a status line", (t) => {
+  const { store, center } = fixture(t);
+  // core.notices.close closes only a shown notice (docs/spec/notifications.md#notice-center), so a closed notice keeps no close control.
+  const id = store.show({ kind: "error", title: "one" });
+  store.toggle();
+  assert.ok(center().querySelector(`.notice-center__entry[data-id="${id}"] .notice-center__remove`), "a shown notice has the close control");
+  store.close(id);
+  assert.equal(center().querySelector(`.notice-center__entry[data-id="${id}"] .notice-center__remove`), null, "a closed notice has none");
+  assert.ok(center().querySelector(`.notice-center__entry[data-id="${id}"]`), "the entry stays");
+});
+
 test("with no entry the center shows the empty state, and the foot has the lifetime rule without a trailing period", (t) => {
   const { store, center } = fixture(t);
   store.toggle();
