@@ -8,6 +8,8 @@ use std::rc::Rc;
 use gpui_kit::{IntoElement, ParentElement, SharedString, Styled, div, prelude::FluentBuilder};
 use serde_json::{Value, json};
 
+use crate::shortcuts::shortcut_hint;
+
 use crate::{
     accounts::{ID_MAX, is_account_id},
     binder::Press,
@@ -90,7 +92,19 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         .and_then(|plugin| model.catalog_page(plugin).ok().flatten())
     {
         let column = catalog_column(draw, &look, page);
-        return tab(&look, menu(draw.binder, &look, find, groups), column).into_any_element();
+        return tab(
+            &look,
+            menu(
+                draw.binder,
+                &look,
+                draw.look,
+                &|command| draw.press(&command.name, command.params.clone()),
+                find,
+                groups,
+            ),
+            column,
+        )
+        .into_any_element();
     }
     let shown = shown_page(model);
     let count = shown.sections.len();
@@ -2927,7 +2941,6 @@ fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl I
     let head = PageHead::plugin(
         BackLink {
             label: label.into(),
-            icon: "icons/settings-left.svg".into(),
             press: draw.press("core.settings-tab.back", json!({})),
         },
         page.title.clone(),
@@ -3004,6 +3017,7 @@ fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl I
         look,
         "",
         "",
+        "",
         rows,
         [SettingsSectionNote::new(page.note.clone(), look.parts)],
         true,
@@ -3016,7 +3030,7 @@ fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl I
             look,
             &draw.fields.settings_scroll,
             format!("plugin/{}/preview", page.id),
-            page_column(vec![body.into_any_element()]),
+            vec![body.into_any_element()],
         ),
         foot(look, "바꾼 값은 바로 저장된다", None::<Caption>),
     )

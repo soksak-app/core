@@ -8,7 +8,7 @@ use gpui_kit::{
     AnyElement, App, ClipboardItem, ElementId, FocusHandle, InteractiveElement, IntoElement,
     KeyDownEvent, Keystroke, MouseButton, ParentElement, Pixels, Point, RenderOnce, SharedString,
     StatefulInteractiveElement, Styled, Window, WindowControlArea,
-    base::{Button, TextSelection, TextSelectionLayer, input::Copy},
+    base::{TextSelection, TextSelectionLayer, input::Copy},
     div,
     prelude::FluentBuilder,
     px, svg,
@@ -16,7 +16,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::{FontStack, FrameLook, StackFont, Tipped, hovered, transparent},
+    components::{FontStack, FrameLook, StackFont, Tipped},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -1024,6 +1024,7 @@ impl RenderOnce for ChromeSettingsChip {
 // generated:end chromeSettingsChip
 // generated:begin chromeSettingsChipOpen by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ChromeSettingsChipOpen is the open button of the settings tab chip, the gear and its label, in fg while the tab is in front, showing
 /// label in the color fg2. It is the element of its name with the role button.
 #[derive(IntoElement)]
@@ -1127,7 +1128,9 @@ impl ChromeSettingsChipOpen {
             )
             .child(
                 div()
-                    .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+                    .stack_font(&crate::components::FontStack::declared(
+                        declarations().token("ui-mono-font"),
+                    ))
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(self.look.step("size-control"))
@@ -1268,6 +1271,7 @@ impl RenderOnce for ChromeSettingsChipClose {
 // generated:end chromeSettingsChipClose
 // generated:begin chromeBarAdd by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// ChromeBarAdd is the add button + at the end of a tab strip or of the column of the projects, showing text in the color muted, which the
 /// hover draws the background in bg4. It is the element of its name with the role button.
 #[derive(IntoElement)]
@@ -1341,7 +1345,7 @@ impl ChromeBarAdd {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.step("size-title"))
-            .stack_font(&FontStack::declared(
+            .stack_font(&crate::components::FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
             .text_color(self.look.palette.muted)

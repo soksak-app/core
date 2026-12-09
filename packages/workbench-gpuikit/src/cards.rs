@@ -1486,6 +1486,8 @@ fn group(
             Some(activity) => head.activity(activity.to_string()),
             None => head,
         };
+    // The body of the group clears the focus on a press, as the name did before its gestures (core.card.focus).
+    let blur = || draw.press("core.card.focus", json!({ "card": null }));
     group_card(
         draw.binder,
         &draw.look,

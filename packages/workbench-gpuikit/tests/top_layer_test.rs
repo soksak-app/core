@@ -13,7 +13,7 @@ use soksak_workbench_gpuikit::{
     binder::{Binder, Press},
     components::{FrameLook, Look, Palette},
     components_binder::Root,
-    components_errors::{Align, ToastBox, ToastLine, ToastMore, toast_popup, toast_stack},
+    components_errors::{ToastBox, ToastLine, ToastMore},
     declarations::declarations,
     surfaces::SurfaceSlots,
     top_layer::Part,
@@ -37,11 +37,18 @@ impl Render for Toasts {
         let (binder, top) = (&self.binder, Some(&self.slots));
         let width = declarations().length("toast-width");
         let press: Press = Rc::new(|_, _| {});
-        Root::new(binder.clone()).child(toast_popup(
-            Bounds::new(point(px(20.), px(100.)), size(width, px(400.))),
-            toast_stack(
-                Align::End,
-                [
+        // The toast stack is no longer a wrapper component: the stack is a column at the right end of its box.
+        Root::new(binder.clone()).child(
+            div()
+                .absolute()
+                .left(px(20.))
+                .top(px(100.))
+                .w(width)
+                .h(px(400.))
+                .flex()
+                .flex_col()
+                .items_end()
+                .children([
                     ToastMore::new(binder, "core.toasts.more", "+2", "", look())
                         .on_press(press)
                         .top(top, "toasts.more")
@@ -54,9 +61,8 @@ impl Render for Toasts {
                         .top(top, "toast e2")
                         .part(div().w(px(80.)))
                         .into_any_element(),
-                ],
-            ),
-        ))
+                ]),
+        )
     }
 }
 

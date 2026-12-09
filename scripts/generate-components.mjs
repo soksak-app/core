@@ -9585,7 +9585,25 @@ function rustSuggest(component) {
 
 /** The component of gpuikit, by its part, with its placement and its mark of the top layer when its look has them. */
 function rustComponent(component) {
-  return rustPlacedTop(component, rustComponentOf(component));
+  return rustNamedUses(rustPlacedTop(component, rustComponentOf(component)));
+}
+
+/**
+ * The text of a gpuikit component with the names it uses made reachable inside its own block: FontStack is named by its path, and the
+ * traits of its methods (StackFont, TestTextExt, MapPress, ElementExt) are imported as `_` at the head of the block, so a file that
+ * holds several blocks needs no import of its own for them (the same as the `use` of AnimationExt in a block).
+ */
+function rustNamedUses(text) {
+  // Only the code of a block names a trait: a line of a comment that mentions a method does not need its import.
+  const code = text.split("\n").filter((line) => !/^\s*\/\//.test(line)).join("\n");
+  const uses = [
+    [/\.stack_font\(/, "use crate::components::StackFont as _;"],
+    [/\.test_text\(/, "use gpui_kit::base::TestTextExt as _;"],
+    [/\.map_press\(/, "use crate::components_controls::MapPress as _;"],
+    [/\.on_prepaint\(/, "use gpui_kit::base::ElementExt as _;"],
+  ].filter(([pattern]) => pattern.test(code)).map(([, line]) => line);
+  const named = text.replace(/(?<![\w:])FontStack::/g, "crate::components::FontStack::");
+  return uses.length === 0 ? named : `${uses.join("\n")}\n${named}`;
 }
 
 /**
@@ -10279,7 +10297,7 @@ function rustRow(component) {
   })];
   // Each item of a row that wraps at a basis is a div that starts at the basis and grows into the rest of its line (F1987-7.15).
   if (look.wrap?.basis !== undefined) {
-    calls.push(`.children(${source}.into_iter().map(|child| {`, "    div()", "        .flex_basis(basis)", "        .flex_grow()", "        .flex_shrink()",
+    calls.push(`.children(${source}.into_iter().map(|child| {`, "    div()", "        .flex_basis(basis)", "        .flex_grow(1.)", "        .flex_shrink(1.)",
       "        .min_w_0()", "        .child(child)", "}));");
   } else if (fill !== undefined) {
     const args = [source, rowLength(fill), look.gap === undefined ? "px(0.)" : rowLength(look.gap)];

@@ -5,6 +5,7 @@
 
 use std::{cell::RefCell, rc::Rc};
 
+use crate::components_controls::MapPress as _;
 use crate::{
     binder::{Binder, Press},
     components::{FrameLook, Palette, Tipped},
@@ -1262,6 +1263,7 @@ impl RenderOnce for SettingsHeadScope {
 // generated:end settingsHeadScope
 // generated:begin settingsHeadFolder by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// SettingsHeadFolder is the folder caption of the project scope under the scope control, the whole path in the UI mono font at set-text-xs
 /// in the muted color, breaking after a space, a hyphen and a path separator, showing text in the color muted. It is the element of its
 /// name with the role paragraph.
@@ -1299,7 +1301,9 @@ impl SettingsHeadFolder {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let id = ElementId::Name(self.name.clone());
         let text = crate::components::accessible(div().id(id), "paragraph", self.text.clone())
-            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .stack_font(&crate::components::FontStack::declared(
+                declarations().token("ui-mono-font"),
+            ))
             .min_w_0()
             .text_size(declarations().length("set-text-xs"))
             .text_color(self.look.palette.muted)
@@ -2453,6 +2457,7 @@ impl RenderOnce for SettingsPluginList {
 
 // generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// SettingsPluginMeta is the meta line of a plugin row, its category, its package or key and its version in the mono font on one line that
 /// the row cuts with an ellipsis, showing text in the color muted. It is no element.
 #[derive(IntoElement)]
@@ -2473,7 +2478,9 @@ impl SettingsPluginMeta {
 impl SettingsPluginMeta {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
-            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+            .stack_font(&crate::components::FontStack::declared(
+                declarations().token("ui-mono-font"),
+            ))
             .min_w_0()
             .overflow_hidden()
             .whitespace_nowrap()
@@ -2628,7 +2635,9 @@ pub fn pane(
     Bound::new(
         binder.clone(),
         "core.settings-tab.pane",
-        SettingsBody::new(&scroll.handle, pane.parts).children(page),
+        div()
+            .size_full()
+            .child(SettingsBody::new(&scroll.handle, pane.parts).children(page)),
     )
     // The status core.settings-tab reports the scroll position of the shown content in points from the top, negative while the
     // content is pulled past its start ([status](../../../docs/spec/settings.md#status)).
@@ -4783,6 +4792,9 @@ pub struct BrowseHead {
 
 // generated:begin settingsBrowseCategory by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
+use crate::components_controls::MapPress as _;
+use gpui_kit::base::TestTextExt as _;
 /// SettingsBrowseCategory draws the category chips of Browse, each a pill with its label and count: the box of the role radiogroup under
 /// the element name name and a radio under the element name choice per choice of options, the one of now checked; item tells the radios of
 /// one group apart, and on_choose gives the press of a radio by its value. The arrows move the focus and choose (the RadioGroup of
@@ -4954,7 +4966,7 @@ impl RenderOnce for SettingsBrowseCategory {
                 .gap(d.length("set-cat-gap"))
                 .px(d.length("set-cat-pad-x"))
                 .rounded(d.length("set-cat-r"))
-                .stack_font(&FontStack::declared(d.token("ui-font")))
+                .stack_font(&crate::components::FontStack::declared(d.token("ui-font")))
                 .text_size(d.length("set-text-sm"))
                 .text_color(ink)
                 .whitespace_nowrap()
@@ -4990,7 +5002,9 @@ impl RenderOnce for SettingsBrowseCategory {
                 .when_some(option.count, |radio, count| {
                     radio.child(
                         div()
-                            .stack_font(&FontStack::declared(d.token("ui-mono-font")))
+                            .stack_font(&crate::components::FontStack::declared(
+                                d.token("ui-mono-font"),
+                            ))
                             .text_size(d.length("set-cat-count-size"))
                             .text_color(count_ink)
                             .child(count.to_string()),
@@ -6286,6 +6300,7 @@ impl RenderOnce for SettingsStatusList {
 // generated:end settingsStatusList
 // generated:begin settingsFold by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
+use crate::components::StackFont as _;
 /// SettingsFold is the head of a folding section (.set-fold): the chevron that turns down while the box shows, the title on one line, and
 /// at its end the summary while the box is folded and the end parts, showing label in the color fg, which the hover draws the background in
 /// bg4. It is the element of its name with the role button.
@@ -6397,7 +6412,9 @@ impl SettingsFold {
             )
             .child(
                 div()
-                    .stack_font(&FontStack::declared(declarations().token("ui-font")))
+                    .stack_font(&crate::components::FontStack::declared(
+                        declarations().token("ui-font"),
+                    ))
                     .min_w_0()
                     .overflow_hidden()
                     .whitespace_nowrap()
@@ -6416,7 +6433,9 @@ impl SettingsFold {
                     .when(!self.expanded && !self.summary.is_empty(), |row| {
                         row.child(
                             div()
-                                .stack_font(&FontStack::declared(declarations().token("ui-font")))
+                                .stack_font(&crate::components::FontStack::declared(
+                                    declarations().token("ui-font"),
+                                ))
                                 .flex_none()
                                 .whitespace_nowrap()
                                 .text_size(declarations().length("set-text-help"))

@@ -500,9 +500,9 @@ pub struct Model {
     /// packages holds the package of each loaded plugin by its id, which the `dependencies` of a plugin name
     /// ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
     pub packages: BTreeMap<String, String>,
-    /// folders holds the folder of the release of each loaded plugin by its id, under which the spec of a spec surface of the plugin
-    /// lies ([plugin UI](../../../docs/spec/plugin-ui.md#declaration)).
-    pub folders: BTreeMap<String, String>,
+    /// plugin_folders holds the folder of the release of each loaded plugin by its id, under which the spec of a spec surface of the
+    /// plugin lies ([plugin UI](../../../docs/spec/plugin-ui.md#declaration)).
+    pub plugin_folders: BTreeMap<String, String>,
     /// spec_surfaces holds each spec surface that the window mounts by its id: its plugin, and None once its spec mounted or the
     /// error that its mount ended with, which `core.surfaces` shows as the status of the surface ([spec_host](crate::spec_host)).
     pub spec_surfaces: BTreeMap<String, (String, Option<String>)>,
@@ -664,7 +664,7 @@ impl Model {
                 ))
             })
             .collect();
-        model.folders = accepted
+        model.plugin_folders = accepted
             .entries
             .iter()
             .filter_map(|entry| {
@@ -807,7 +807,7 @@ impl Model {
             tab_roles: HashMap::new(),
             roles_reading: HashSet::new(),
             packages: BTreeMap::new(),
-            folders: BTreeMap::new(),
+            plugin_folders: BTreeMap::new(),
             spec_surfaces: BTreeMap::new(),
             spec_load: json!({"plugins": []}),
             answers: HashMap::new(),
@@ -4321,12 +4321,24 @@ impl Shell {
             self.surfaces.clone(),
             Rc::new(move |cx: &mut App| cx.notify(shell)),
         );
-        let model = &self.model;
-        let Some(applied) = model.look().expect("the applied look") else {
+        let Some(applied) = self.model.look().expect("the applied look") else {
             return root.into_any_element();
         };
         let frame = applied.frame().expect("the applied theme");
         let look = applied.content().expect("the applied theme");
+        let covered = self.model.keyboard_modal().is_some();
+        // The spec layers of the top layer draw into the binder of the layer, whose elements follow those of the window.
+        let layers = match Part::SpecLayers.lies_in_the_layer(covered) {
+            true => self.model.spec_layers(),
+            false => Vec::new(),
+        };
+        let ids = layers.iter().map(|layer| layer.surface.clone()).collect();
+        // The top layer is a window of its own, whose clock counts the elapsed texts of its frame.
+        // The spec trees are drawn before `draw` borrows the window, so the mutable borrow of spec_draw is free.
+        crate::spec_surface::spec_clock_frame(window, cx);
+        let mut trees = self.spec_draw(binder.clone(), frame, ids, window, cx);
+        crate::spec_surface::spec_clock_framed(window, cx);
+        let model = &self.model;
         // The top layer seats no spec surface of a card: its spec layers draw apart below.
         let no_spec = RefCell::new(BTreeMap::new());
         let draw = Draw {
@@ -4344,17 +4356,6 @@ impl Shell {
         };
         let (_, viewport) = self.surfaces.drawn_size();
         let anchor = model.picker_anchor(&self.binder, self.plane);
-        let covered = model.keyboard_modal().is_some();
-        // The spec layers of the top layer draw into the binder of the layer, whose elements follow those of the window.
-        let layers = match Part::SpecLayers.lies_in_the_layer(covered) {
-            true => model.spec_layers(),
-            false => Vec::new(),
-        };
-        let ids = layers.iter().map(|layer| layer.surface.clone()).collect();
-        // The top layer is a window of its own, whose clock counts the elapsed texts of its frame.
-        crate::spec_surface::spec_clock_frame(window, cx);
-        let mut trees = self.spec_draw(binder.clone(), frame, ids, window, cx);
-        crate::spec_surface::spec_clock_framed(window, cx);
         let spec = layers
             .into_iter()
             .filter_map(|layer| {
@@ -7965,6 +7966,8 @@ impl Shell {
             params: fields.get("params").cloned().unwrap_or(Value::Null),
             caller: json!({"kind": "surface", "surface": call.surface}),
             cids: call.cids.as_ref().map(|cids| json!(cids)),
+            // ui is set only by a run of a spec event; a view call of a plugin runs no event of a surface.
+            ui: None,
         };
         let asked = call.clone();
         let surface = surface.to_string();
@@ -11439,7 +11442,7 @@ impl Shell {
         let model = &self.model;
         let pushes = self.spec.sync(wanted, |mount| {
             let declared = model.spec_ui(&mount.plugin, &mount.ui)?;
-            let folder = model.folders.get(&mount.plugin).ok_or_else(|| {
+            let folder = model.plugin_folders.get(&mount.plugin).ok_or_else(|| {
                 format!(
                     "ui {}: plugin {} has no release folder",
                     mount.surface, mount.plugin
@@ -11494,7 +11497,8 @@ impl Shell {
         }
         self.push_spec(rows, cx);
         self.model.events.extend(self.spec.take_events());
-        for (call, answer) in std::mem::take(&mut *self.spec_answers.borrow_mut()) {
+        let answers = std::mem::take(&mut *self.spec_answers.borrow_mut());
+        for (call, answer) in answers {
             self.send_view_reply(&call, &answer, cx);
         }
         let ids: Vec<String> = self.model.spec_surfaces.keys().cloned().collect();
@@ -11509,7 +11513,7 @@ impl Shell {
     /// binder, the binder of the window or of its top layer; a press of a drawn element runs through [Shell::spec_press], and a kind
     /// without a component is reported to the next frame of the window.
     fn spec_draw(
-        &self,
+        &mut self,
         binder: Rc<Binder>,
         look: FrameLook,
         ids: Vec<String>,

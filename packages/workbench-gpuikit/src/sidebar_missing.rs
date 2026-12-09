@@ -155,7 +155,7 @@ impl Model {
             }
             self.missing_sidebars.shown.insert(key.clone(), next);
             let gone: Vec<String> = self
-                .missing
+                .missing_sidebars
                 .errors
                 .remove(&key)
                 .unwrap_or_default()

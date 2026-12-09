@@ -87,6 +87,7 @@ impl Element for Control {
     ) {
         self.binder.record(
             self.name.into(),
+            "".into(),
             Some(bounds),
             None,
             None,

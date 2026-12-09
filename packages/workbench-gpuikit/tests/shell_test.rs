@@ -419,6 +419,7 @@ fn a_frame_of_the_shell_commits_the_tree_of_that_frame() {
     binder.begin();
     binder.record(
         "core.card.tab".into(),
+        "".into(),
         None,
         None,
         None,
@@ -4492,7 +4493,11 @@ fn the_remove_of_the_confirm_state_removes_the_project_through_the_host() {
     press(&binder, cx, "core.home.remove-ask", 1);
     press(&binder, cx, "core.home.confirm", 1);
     assert_eq!(failures(&shell, cx), []);
-    assert_eq!(project_ids(&shell, cx), ["p", "q"], "a kept tab keeps the project");
+    assert_eq!(
+        project_ids(&shell, cx),
+        ["p", "q"],
+        "a kept tab keeps the project"
+    );
     assert_eq!(host.made(), [("projectRemoveAsk".to_string(), json!("q"))]);
     host.answer("projectRemoveAsk", json!(true));
     press(&binder, cx, "core.home.remove-ask", 1);
