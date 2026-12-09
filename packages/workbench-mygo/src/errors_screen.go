@@ -90,6 +90,8 @@ type errorToast struct {
 	quiet bool
 	// origin is the origin that shows the notice through NotifyFrom, "" for a notice without one.
 	origin string
+	// detail is what the error line of the notice adds after its text (noticeFields.Detail).
+	detail string
 }
 
 // NewShownErrors returns the display that writes each line with report.

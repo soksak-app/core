@@ -40,6 +40,9 @@ type noticeFields struct {
 	Text   string
 	Action *NoticeAction
 	System *bool
+	// Detail is what the error line of the notice adds after its text, such as the full cause of a cut text, and "" for none. Only
+	// the workbench sets it; the notice rule of a command has no such field.
+	Detail string
 }
 
 // utf16Length is the length of s in UTF-16 units, which is the length that the notice rule counts.

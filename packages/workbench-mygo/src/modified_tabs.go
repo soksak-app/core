@@ -138,7 +138,7 @@ func (s *Shell) saveSurface(surface, save, kind string, answered func(settled bo
 			s.options.Invalidate()
 			s.settle()
 		case present:
-			s.sectionError(s.surfaces.seated[surface], failure)
+			s.sectionError(s.surfaces.seated[surface], failure, detail)
 			s.settle()
 		default:
 			// The surface left with its plane or its sidebar, so no card or sidebar shows the failure, which lost the work of the
@@ -151,15 +151,15 @@ func (s *Shell) saveSurface(surface, save, kind string, answered func(settled bo
 }
 
 // sectionError shows text, the error of an operation of the section surface of seat, as an error notice of its sidebar with the name of
-// the section as its title, because a section surface has no card (docs/spec/plugins.md#tab-reports,
+// the section as its title and detail after the text of its error line (saveRefusal), because a section surface has no card (docs/spec/plugins.md#tab-reports,
 // docs/spec/notifications.md#sidebar-notice). The notice of a later error of the same surface takes the place of the earlier one.
-func (s *Shell) sectionError(seat SidebarSeat, text string) {
+func (s *Shell) sectionError(seat SidebarSeat, text, detail string) {
 	// A window sidebar has no card, and its notice names none.
 	card := ""
 	if before, _, onCard := strings.Cut(seat.Sidebar, ":"); onCard {
 		card = before
 	}
-	s.errors.NotifyFrom("section-error:"+seat.SurfaceID, NoticeFields{Kind: "error", Title: seat.Title, Text: text},
+	s.errors.NotifyFrom("section-error:"+seat.SurfaceID, NoticeFields{Kind: "error", Title: seat.Title, Text: text, Detail: detail},
 		NoticeSource{Kind: "sidebar", Card: card, Sidebar: seat.Sidebar, Plugin: seat.Plugin})
 }
 
