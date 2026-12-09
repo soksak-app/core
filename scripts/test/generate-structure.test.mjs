@@ -769,3 +769,21 @@ test("the custom element of a part passes its choice to the page factory", () =>
   const drawn = write("plugin", "js")(read(modified([PRIMARY], [VARIANT], { family: "controls" })));
   assert.ok(drawn.includes("    return this.pressOn(shapes.sampleButtonElement(doc, this.label, this.name, this.variant));"), drawn);
 });
+
+// A disabled field of the design is drawn at half its opacity (settings.css .set-input:disabled), the step alpha-3 of the scale; each host
+// draws the opacity of a state of a field, and the reader takes it on a field only.
+test("each host draws the opacity of a state of a field at an alpha step", () => {
+  const faded = read(field({ states: [field().states[0], { state: "disabled", look: { color: "muted", opacity: "alpha-3" } }] }));
+  assert.ok(css(faded).split("\n").includes("input.sample-field:disabled{color:var(--muted);opacity:var(--alpha-3)}"), css(faded));
+  const drawn = go(faded);
+  for (const part of ["\tcolor, edge, opacity := s.palette.Fg, s.palette.Edge, float32(1)", '\t\tcolor, opacity = s.palette.Muted, s.step("alpha-3")', ".Opacity(opacity)"]) {
+    assert.ok(drawn.includes(part), `${part}\n---\n${drawn}`);
+  }
+  const rendered = rust(faded).split("\n");
+  for (const line of ["            .when(self.disabled, |field| {", '                field.opacity(self.look.opacity("alpha-3"))']) {
+    assert.ok(rendered.includes(line), `${line}\n---\n${rendered.join("\n")}`);
+  }
+  refused(field({ states: [{ state: "disabled", look: { opacity: "mix-2" } }] }), /the state disabled opacity mix-2 is no step alpha- of the scale/);
+  refused({ ...modified([], [{ name: "disabled", kind: "flag" }]), states: [{ state: "disabled", look: { opacity: "alpha-3" } }] },
+    /the state disabled draws an opacity only on a field/);
+});
