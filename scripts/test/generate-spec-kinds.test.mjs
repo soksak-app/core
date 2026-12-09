@@ -19,6 +19,12 @@ test("the spec kind files are the files that the generator writes", () => {
 
 test("every generated component of mygo and gpuikit has one drawer of its name", () => {
   for (const component of repositorySpec().filter((each) => each.family !== "room")) {
+    // A stack and a countdown are drawn by the host only: no spec node carries their scroll or clock.
+    if (["stack", "countdown"].includes(component.parts?.kind)) {
+      assert.ok(!go.includes(`kinds[${JSON.stringify(component.name)}]`), `mygo ${component.name}`);
+      assert.ok(!rust.includes(`kinds.insert(${JSON.stringify(component.name)}.into()`), `gpuikit ${component.name}`);
+      continue;
+    }
     assert.equal(go.split(`kinds[${JSON.stringify(component.name)}] = `).length, 2, `mygo ${component.name}`);
     assert.equal(rust.split(`kinds.insert(${JSON.stringify(component.name)}.into(), `).length, 2, `gpuikit ${component.name}`);
   }
@@ -39,6 +45,8 @@ test("a drawer of gpuikit builds the component with the binder, the props, the p
   assert.match(rust, /\.named\(&binder, n\.expose\.clone\(\)\)/);
   assert.match(rust, /StatusBar::new\(\s*&binder,\s*n\.expose\.clone\(\),\s*spec_size\(n, "size"\),\s*spec_length\(n, "topLine", look\.palette\.bw\),\s*look,?\s*\)\s*\.children\(children\)/);
   assert.match(rust, /\.on_choose\(spec_choose\(&press, n\)\)/);
+  // A children param that a builder takes as one element gets the children of the node in a box.
+  assert.match(rust, /ChromeBell::new\([^\n]*\.count\(gpui_kit::div\(\)\.children\(children\)\)/);
 });
 
 test("only the renderer and the generated kinds hold drawers of a kind", () => {

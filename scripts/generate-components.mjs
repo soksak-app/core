@@ -4143,8 +4143,6 @@ function goRow(component) {
   const track = (value) => (value === "fr" ? "ui.Fr(1)" : value === "auto" ? "ui.FitContent()" : `ui.Fixed(${length(value)})`);
   if (look.columns !== undefined) chain += `.ColumnTracks(${look.columns.map(track).join(", ")})`;
   if (paramsOf(component, "size").length > 0) chain += ".Size(width, height)";
-  // A row of no size parameter takes the height of its chrome metric, as the line of a toast is toast-line-h high (F1987-7.50).
-  else if (typeof look.height === "string") chain += `.Height(${length(look.height)})`;
   // A fixed row does not shrink (flex:0 0 auto of the page); a ui.Row shrinks by 1 unless it is told otherwise.
   if (look.fixed === true) chain += ".Shrink(0)";
   // A row that grows takes the room that its siblings leave, down to no width (flex:1 1 0 of the page).
@@ -5974,8 +5972,6 @@ function rustRow(component) {
   if (look.clip === true) calls.push(".relative()", ".overflow_hidden()");
   if (look.wrap === true) calls.push(".flex_wrap()");
   if (hasSize) calls.push(".w(self.size.0)", ".h(self.size.1)");
-  // A row of no size parameter takes the height of its chrome metric, as the line of a toast is toast-line-h high (F1987-7.50).
-  else if (typeof look.height === "string") calls.push(`.h(${rowLength(look.height)})`);
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
   if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
   calls.push(...rustStructure(look, undefined, depths[0]));
@@ -7137,6 +7133,8 @@ function rustSpecBuilder(component, method, name, type) {
   const param = component.params.find((each) => each.name === rustCamel(name));
   if (param?.kind === "value") return { optional: `spec_now(n, ${JSON.stringify(param.name)})` };
   if (type === "impl Into<SharedString>" || type === "bool") return { call: `.${method}(${rustSpecArg(component, name, type)})` };
+  // A children param that a builder takes as one element, as the count of the bell: the children of the node in a box.
+  if (type === "impl IntoElement" && param?.kind === "children") return { call: `.${method}(gpui_kit::div().children(children))` };
   throw new Error(`${component.name}: the gpuikit builder ${method} has no reading from a spec node`);
 }
 
@@ -7167,7 +7165,11 @@ function rustSpecCall(component) {
   return `{ let part = ${made}; ${optional.join(" ")} part${calls.join("")}.into_any_element() }`;
 }
 
-const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null;
+// A stack holds the live surfaces of its host with their own scroll, and a countdown runs on the clock of its host; no spec node carries
+// either, so a spec surface draws neither kind.
+const HOST_KINDS = Object.freeze(["stack", "countdown"]);
+const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
+  && !HOST_KINDS.includes(component.parts?.kind);
 
 /** The two files of the drawers of the spec kinds for components: path → text. */
 export function specKindFiles(components) {
