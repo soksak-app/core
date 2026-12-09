@@ -2613,7 +2613,7 @@
       "name": "cardBody",
       "family": "card",
       "summary": "the body (slot) of a content card where the surface of the active tab stands; placeholder/empty state: status family",
-      "spec": null,
+      "spec": "cardBody",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -2633,39 +2633,35 @@
         },
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".standin"
-        },
-        {
-          "file": "packages/workbench/app.css",
           "symbol": ".surface"
         },
         {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "cardSlot"
+          "file": "packages/workbench/app.css",
+          "symbol": ".standin"
         },
         {
-          "file": "packages/workbench/components-cards.js",
-          "symbol": "standInElement"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardBodyElement"
+        },
+        {
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardBodySurfaceElement"
+        },
+        {
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardBodyStandInElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
           "symbol": "cardBody"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "cardSlot"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "card_body"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "NativeView"
+          "symbol": "CardBody"
         }
       ]
     },
@@ -2731,7 +2727,7 @@
       "name": "cardSurfaceStatus",
       "family": "card",
       "summary": "the state of the shown surface in the card status line: spinner (dot when failed), label, reload button",
-      "spec": null,
+      "spec": "cardSurfaceStatus",
       "design": [],
       "page": [
         {
@@ -2739,40 +2735,20 @@
           "symbol": ".surface-status"
         },
         {
-          "file": "packages/workbench/components-shell.js",
-          "symbol": "surfaceStatusIndicator"
-        },
-        {
-          "file": "packages/workbench/components-shell.js",
-          "symbol": "surfaceReloadButton"
-        },
-        {
-          "file": "packages/workbench/surface-status.js",
-          "symbol": "setSurfaceStatus"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "cardSurfaceStatusElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "surfaceStatusRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "surfaceSpinner"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "statusLabel"
-        },
-        {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawSurfaceStatus"
+          "symbol": "cardSurfaceStatus"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "card_status"
+          "symbol": "CardSurfaceStatus"
         }
       ]
     },
@@ -2935,7 +2911,7 @@
       "name": "tabRenameField",
       "family": "card",
       "summary": "the rename field that replaces a space (or project) tab or a group name while it is renamed",
-      "spec": null,
+      "spec": "tabRenameField",
       "design": [],
       "page": [
         {
@@ -2951,32 +2927,20 @@
           "symbol": ".group__rename"
         },
         {
-          "file": "packages/workbench/components-bar.js",
-          "symbol": "barRenameField"
-        },
-        {
-          "file": "packages/workbench/bar-tabs.js",
-          "symbol": "renameField"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "tabRenameFieldElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_rename.go",
-          "symbol": "drawRenameInput"
-        },
-        {
-          "file": "packages/workbench-mygo/src/rename.go",
-          "symbol": "drawRenameField"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "tabRenameField"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_rename.rs",
-          "symbol": "RenameField"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/chrome.rs",
-          "symbol": "rename_field"
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "TabRenameField"
         }
       ]
     },
@@ -3024,7 +2988,7 @@
       "name": "spaceTab",
       "family": "card",
       "summary": "a space tab chip (the shared bar tab; its project-chip variant is the bar family's): activity icon, name, close",
-      "spec": null,
+      "spec": "spaceTab",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3044,51 +3008,27 @@
         },
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".bar-tab"
-        },
-        {
-          "file": "packages/workbench/app.css",
           "symbol": ".tabs--space .bar-tab[data-on=true]"
         },
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".bar-tab__name"
+          "symbol": ".tabs--space .bar-tab__name"
         },
         {
-          "file": "packages/workbench/components-bar.js",
-          "symbol": "barTab"
-        },
-        {
-          "file": "packages/workbench/components-bar.js",
-          "symbol": "barTabName"
-        },
-        {
-          "file": "packages/workbench/bar-tabs.js",
-          "symbol": "tab"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "spaceTabElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_spaces.go",
-          "symbol": "drawSpaceTab"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_tabs.go",
-          "symbol": "drawBarTab"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_tabs.go",
-          "symbol": "barTabColors"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "spaceTab"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_tabs.rs",
-          "symbol": "BarTab"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_tabs.rs",
-          "symbol": "tab_colors"
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "SpaceTab"
         }
       ]
     },
@@ -3096,28 +3036,28 @@
       "name": "spaceTabClose",
       "family": "card",
       "summary": "the ✕ close mark of a space tab (shown while the project has more than one space)",
-      "spec": null,
+      "spec": "spaceTabClose",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".bar-tab__x"
+          "symbol": ".tabs--space .bar-tab__x"
         },
         {
-          "file": "packages/workbench/components-bar.js",
-          "symbol": "barTabClose"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "spaceTabCloseElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_tabs.go",
-          "symbol": "drawBarTab"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "spaceTabClose"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_tabs.rs",
-          "symbol": "BarTab"
+          "file": "packages/workbench-gpuikit/src/components_cards.rs",
+          "symbol": "SpaceTabClose"
         }
       ]
     },
@@ -3158,7 +3098,7 @@
       "name": "planeGutter",
       "family": "card",
       "summary": "the gutter of the stage around the plane: its padding by the gap and the device grid, and the plane element",
-      "spec": null,
+      "spec": "planeGutter",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3182,36 +3122,28 @@
           "symbol": ".plane"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".stage"
+          "file": "packages/workbench/components-card.js",
+          "symbol": "planeGutterElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "stageBox"
+          "symbol": "planeGutter"
         },
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "planeElement"
+          "symbol": "planeGutterInset"
         },
         {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawWork"
+          "file": "packages/workbench-mygo/src/components_cards.go",
+          "symbol": "planeGutterPlane"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "stage"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_plane.rs",
-          "symbol": "plane_element"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/cards.rs",
-          "symbol": "plane"
+          "symbol": "PlaneGutter"
         }
       ]
     },

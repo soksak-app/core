@@ -2051,6 +2051,23 @@ test("an outline strokes the path of its caller in a line of the theme border wi
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, layer: "bw" } }] }, DECLARATION), /the look layer bw is no chrome z-index/);
 });
 
+test("a body is the slot of a card, whose page target draws the simulated surface and its stand-in in one look", () => {
+  const spec = { name: "sampleBody", family: "card", summary: "a body", element: null, role: null, params: [{ name: "children", kind: "children" }],
+    parts: { kind: "body", children: "children" },
+    look: { fill: "card", color: "fg", text: "text-small", padding: ["surface-pad-y", "surface-pad-x"], layer: "surface-z", dim: "dim-opacity" },
+    states: [], behaviors: [], targets: { page: { class: "sample-slot", surface: "sample-surface", standIn: "sample-standin" } } };
+  const [body] = readSpec({ components: [spec] }, DECLARATION);
+  const factory = writerOf("page")(body);
+  assert.match(factory, /export function sampleBodySurfaceElement\(doc, \{ id \}\)/);
+  assert.match(factory, /export function sampleBodyStandInElement\(doc, \{ html \}\)/);
+  const page = writerOf("page", 1)(body);
+  assert.match(page, /\.sample-surface\{position:absolute;z-index:var\(--surface-z\);background:var\(--card\);color:var\(--fg\);font-size:var\(--text-small\)/);
+  assert.match(page, /\.sample-standin\{position:absolute;inset:0;background:var\(--card\)/);
+  assert.match(writerOf("mygo")(body), /ui\.Box\(c\)\.Size\(width, height\)\.Children\(children\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(body)), /div\(\)\.relative\(\)\.w_full\(\)\.flex_grow\(1\.\)\.min_h\(px\(0\.\)\)/);
+  assert.throws(() => readSpec({ components: [{ ...spec, targets: { page: { class: "sample-slot" } } }] }, DECLARATION), /names its surface and its standIn/);
+});
+
 test("a button of an icon fills the half of a split icon, dims while disabled, keeps a pressed color over the hover and hides", () => {
   const spec = { name: "sampleTool", family: "card", summary: "a tool", element: "name", role: "button",
     params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "tip", kind: "text", optional: true, into: ["title"] },
@@ -2081,4 +2098,61 @@ test("a button of an icon fills the half of a split icon, dims while disabled, k
   refused({ look: { ...spec.look, icon: { ...spec.look.icon, half: "card-icon" } } }, /the look icon half card-icon is no chrome ratio/);
   refused({ states: [{ state: "hover", look: { color: "fg" }, over: "hover" }, spec.states[0], spec.states[2]] }, /the state hover over hover is no colored flag state/);
   refused({ look: { ...spec.look, hidden: 1 } }, /the look hidden is not true/);
+});
+
+test("a row of the look hidden keeps its hidden attribute over its display on the page", () => {
+  const spec = { name: "sampleState", family: "card", summary: "a state", element: null, role: null,
+    params: [{ name: "children", kind: "children" }], parts: { kind: "row", children: "children" },
+    look: { align: "center", hidden: true }, states: [], behaviors: [], targets: { page: { class: "sample-state" } } };
+  const [state] = readSpec({ components: [spec] }, DECLARATION);
+  assert.match(writerOf("page", 1)(state), /^\.sample-state\[hidden\]\{display:none\}$/m);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, hidden: false } }] }, DECLARATION), /the look hidden of a row is not true/);
+});
+
+test("a rename commits on Enter and on the loss of the focus and cancels on Escape in its hosts", () => {
+  const spec = { name: "sampleRename", family: "card", summary: "a rename", element: "name", role: "textbox",
+    params: [{ name: "name", kind: "element" }, { name: "value", kind: "text" }], parts: { kind: "rename", value: "value" },
+    look: { height: "bar-tab-root-h", width: "bar-tab-root-w", padX: "bar-tab-root-pad", border: "focus", radius: "r-2", background: "bg", color: "fg",
+      text: "text-control", selection: "focus", selectionMix: "rename-selection-mix", grow: { start: "tab-pad-x", text: "text-small" } },
+    states: [], behaviors: [], targets: { page: { class: "sample-rename", grow: "sample-rename--grow" } } };
+  const [rename] = readSpec({ components: [spec] }, DECLARATION);
+  const factory = writerOf("page")(rename);
+  assert.match(factory, /if \(event\.key === "Enter"\) commit\(\);/);
+  assert.match(factory, /else if \(event\.key === "Escape"\) cancel\(\);/);
+  assert.match(factory, /el\.addEventListener\("focusout", \(\) => commit\(\)\);/);
+  const page = writerOf("page", 1)(rename);
+  assert.match(page, /\.sample-rename::selection\{background:color-mix\(in srgb,var\(--focus\) var\(--rename-selection-mix\),var\(--bg\)\)/);
+  assert.match(page, /\.sample-rename--grow\{flex:1 1 0px;min-width:0;width:auto;font-size:var\(--text-small\);margin-left:calc\(var\(--tab-pad-x\) - var\(--bw\) - var\(--bar-tab-root-pad\)\)\}/);
+  assert.match(writerOf("mygo")(rename), /event\.Key != ui\.KeyEscape[\s\S]*cancel\(\)/);
+  const rust = rustTokens(writerOf("gpuikit")(rename));
+  assert.match(rust, /InputEvent::PressEnter\{\.\.\}\|InputEvent::Blur=>/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, radius: "r-3" } }] }, DECLARATION), /the look radius of a rename is r-2/);
+});
+
+test("a chip is the button of a tab of a bar with its close control over its end, inside the scope of its strip", () => {
+  const close = { name: "sampleClose", family: "card", summary: "a close", element: "name", role: "button", behaviors: ["press"],
+    params: [{ name: "name", kind: "element" }], parts: { kind: "chipClose" }, look: { gap: "bar-tab-gap", padX: "bar-tab-x-pad", opacity: "bar-tab-x-opacity" },
+    states: [], targets: { page: { class: "sample-x", scope: "sample-strip" } } };
+  const chip = { name: "sampleChip", family: "card", summary: "a chip", element: "name", role: "button", behaviors: ["press"],
+    params: [{ name: "name", kind: "element" }, { name: "text", kind: "text" }, { name: "on", kind: "flag" }], parts: { kind: "chip", text: "text", on: "on", close: "sampleClose" },
+    look: { height: "space-tab-h", pad: "space-tab-pad", gap: "bar-tab-gap", radius: "bar-tab-radius", maxWidth: "bar-tab-max-w", color: "fg3", on: { color: "fg", fill: "acc-soft" }, hover: "chip" },
+    states: [], targets: { page: { class: "sample-chip", scope: "sample-strip", name: "sample-chip__name" } } };
+  const [tab, x] = readSpec({ components: [chip, close] }, DECLARATION);
+  const page = writerOf("page", 1)(tab);
+  assert.match(page, /^\.sample-strip \.sample-chip\[data-on=true\]\{background:var\(--acc-soft\);color:var\(--fg\)\}$/m);
+  assert.match(writerOf("page", 1)(x), /^\.sample-strip \.sample-x:hover\{opacity:var\(--opaque\)\}$/m);
+  assert.match(writerOf("mygo")(tab), /s\.sampleClose\(c, close\(\), color, size, high, pad\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(tab)), /close:Option<SampleClose>/);
+  assert.match(rustTokens(writerOf("gpuikit")(x)), /cx\.stop_propagation\(\);press\(window,cx\)/);
+  assert.throws(() => readSpec({ components: [{ ...chip, parts: { ...chip.parts, close: "nothing" } }, close] }, DECLARATION), /its close nothing is no chipClose/);
+});
+
+test("a gutter pads the stage by the gap less its line and puts the plane at the gap, at the line at the seam", () => {
+  const spec = { name: "sampleGutter", family: "card", summary: "a gutter", element: null, role: null, params: [], parts: { kind: "gutter" },
+    look: { gap: "half-gap" }, states: [], behaviors: [], targets: { page: { class: "sample-plane", stage: "sample-stage" } } };
+  const [gutter] = readSpec({ components: [spec] }, DECLARATION);
+  assert.match(writerOf("page", 1)(gutter), /^\.sample-stage\{--stage-pad:calc\(var\(--half-gap\) \+ var\(--half-gap\) - var\(--bw\)\);/m);
+  assert.match(writerOf("mygo")(gutter), /if s\.palette\.Seam\(\) \{\n\t\treturn s\.palette\.BorderWidth\n\t\}\n\treturn s\.palette\.Gap/);
+  assert.match(rustTokens(writerOf("gpuikit")(gutter)), /0\.=>f32::from\(palette\.bw\),gap=>gap\}/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { gap: "gap" } }] }, DECLARATION), /the look gap of a gutter is half-gap/);
 });

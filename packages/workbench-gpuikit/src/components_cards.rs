@@ -4,13 +4,14 @@
 //! its colors from the look; the corner radius, the border width and the colors that follow the radius and the gap settings, the seam
 //! and the focus come from the caller, which reads those settings.
 
-use std::rc::Rc;
+use std::{rc::Rc, time::Duration};
 
 use gpui_kit::{
-    AnyElement, App, AppContext, Bounds, Div, Element, ElementId, EmptyView, FontWeight,
-    GlobalElementId, InspectorElementId, InteractiveElement, IntoElement, LayoutId, MouseButton,
-    ParentElement, Pixels, Point, RenderOnce, Rgba, SharedString, StatefulInteractiveElement,
-    Style, Styled, Window, div, prelude::FluentBuilder, px, relative,
+    Animation, AnimationExt, AnyElement, App, AppContext, Bounds, Div, Element, ElementId,
+    EmptyView, FontWeight, GlobalElementId, InspectorElementId, InteractiveElement, IntoElement,
+    LayoutId, MouseButton, ParentElement, Pixels, Point, RenderOnce, Rgba, SharedString,
+    StatefulInteractiveElement, Style, Styled, Transformation, Window, div, percentage,
+    prelude::FluentBuilder, px, relative, svg,
 };
 use serde_json::{Map, Value, json};
 
@@ -22,7 +23,6 @@ use crate::{
     components_controls::{
         Badge, Choice, ControlsOverlayToggle, ControlsSegmented, Tone, choosing,
     },
-    components_rename::RenameField,
     components_sidebar::SidebarStatus,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
@@ -670,6 +670,40 @@ impl RenderOnce for OverlayToggle {
     }
 }
 
+// generated:begin cardBody by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardBody is the body of a content card, which holds the surface of its active tab: a box that fills the width of its column and grows
+/// into its height, which holds its children.
+#[derive(IntoElement, Default)]
+pub struct CardBody {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl CardBody {
+    /// new returns the body of a content card, which holds the surface of its active tab of no child.
+    pub fn new() -> Self {
+        Self::default()
+    }
+}
+
+impl ParentElement for CardBody {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for CardBody {
+    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+        div()
+            .relative()
+            .w_full()
+            .flex_grow(1.)
+            .min_h(px(0.))
+            .children(self.children)
+    }
+}
+
+// generated:end cardBody
 // generated:begin cardStatus by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 /// CardStatus is the status line of a content card under its top line in edge, rule at the seam: a row, recorded as the element of its name
@@ -785,11 +819,578 @@ impl RenderOnce for CardStatusText {
 }
 
 // generated:end cardStatusText
+// generated:begin cardSurfaceStatus by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
-/// card_status draws the content of the status line of a card: the status text in color and, before it, the failed state of the
-/// surface of the shown tab when failed holds that tab and the press of its control: the state label Surface error in color, whose reason
-/// the error display shows, and the Reload button of the element `core.tab.reload` with the key of the tab
-/// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+/// CardSurfaceStatus is the state of the shown surface at the start of the status line of a card: its mark, its label and, once it failed,
+/// its reload button: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct CardSurfaceStatus {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl CardSurfaceStatus {
+    /// new returns the state of the shown surface at the start of the status line of a card: its mark, its label and, once it failed, its reload button.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for CardSurfaceStatus {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for CardSurfaceStatus {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .relative()
+            .overflow_hidden()
+            .gap(self.look.length("surface-status-gap"))
+            .mr(self.look.length("surface-status-margin"))
+            .children(self.children)
+    }
+}
+
+// generated:end cardSurfaceStatus
+// generated:begin cardSurfaceMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardSurfaceMark is the mark of the state of the shown surface: a ring with its top quarter clear that turns while the surface loads, a
+/// dot once it failed, drawing the declared icon icon in muted, which turns while turning is set.
+#[derive(IntoElement)]
+pub struct CardSurfaceMark {
+    icon: SharedString,
+    turning: bool,
+    look: FrameLook,
+}
+
+impl CardSurfaceMark {
+    pub fn new(icon: impl Into<SharedString>, turning: bool, look: FrameLook) -> Self {
+        Self {
+            icon: icon.into(),
+            turning,
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for CardSurfaceMark {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let color = self.look.palette.muted;
+        let size = declarations().length("spinner");
+        let icon = crate::components::Icon::new(self.icon.clone(), size, color).drawn("spinner");
+        if !self.turning || crate::components::reduce_motion(window, cx) {
+            return div().flex_none().child(icon).into_any_element();
+        }
+        let turn = Duration::from_secs_f32(declarations().unit("spinner-turn", "s"));
+        svg()
+            .path(icon.path())
+            .flex_none()
+            .size(size)
+            .text_color(color)
+            .with_animation(
+                ElementId::Name(format!("cardSurfaceMark/{}", self.icon).into()),
+                Animation::new(turn).repeat(),
+                |mark, delta| mark.with_transformation(Transformation::rotate(percentage(delta))),
+            )
+            .into_any_element()
+    }
+}
+
+// generated:end cardSurfaceMark
+// generated:begin tabRenameField by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// TabRenameField is the rename field that replaces a space or project tab or a group name while it is renamed: the field over an input state, the element of its name with the role textbox, whose value handler sets the text
+/// and runs the change handler. It takes the focus with its whole text selected when it appears, runs its change handler with each typed
+/// text, commits on Enter and on the loss of the focus, and cancels on Escape.
+#[derive(IntoElement)]
+pub struct TabRenameField {
+    binder: Rc<Binder>,
+    name: SharedString,
+    state: gpui_kit::Entity<gpui_kit::base::input::InputState>,
+    width: Pixels,
+    text: Pixels,
+    grow: bool,
+    look: FrameLook,
+    change: Option<crate::binder::Text>,
+    commit: Option<Press>,
+    cancel: Option<Press>,
+}
+
+/// TabRenameFieldEvents is the subscription of a TabRenameField to its input, with the handlers of the last frame that drew it.
+struct TabRenameFieldEvents {
+    handlers: Rc<std::cell::RefCell<(Option<crate::binder::Text>, Option<Press>)>>,
+    _subscription: gpui_kit::Subscription,
+}
+
+impl TabRenameField {
+    /// new returns the field of the element name name over the input state state, width wide with the text size text, or growing into
+    /// the room of the name that it replaces while grow is set.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        state: &gpui_kit::Entity<gpui_kit::base::input::InputState>,
+        (width, text): (Pixels, Pixels),
+        grow: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            state: state.clone(),
+            width,
+            text,
+            grow,
+            look,
+            change: None,
+            commit: None,
+            cancel: None,
+        }
+    }
+
+    /// on_change sets the handler that each typed text runs.
+    pub fn on_change(mut self, change: crate::binder::Text) -> Self {
+        self.change = Some(change);
+        self
+    }
+
+    /// on_commit sets the handler that Enter and the loss of the focus run.
+    pub fn on_commit(mut self, commit: Press) -> Self {
+        self.commit = Some(commit);
+        self
+    }
+
+    /// on_cancel sets the handler that Escape runs.
+    pub fn on_cancel(mut self, cancel: Press) -> Self {
+        self.cancel = Some(cancel);
+        self
+    }
+}
+
+impl RenderOnce for TabRenameField {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        use gpui_kit::{
+            Focusable,
+            base::input::{Input, InputEditorStyle, InputEvent},
+        };
+        let p = self.look.palette;
+        let id = ElementId::Name(format!("{}/rename", self.name).into());
+        let state = self.state.clone();
+        let fresh = window.use_keyed_state(id.clone(), cx, |_, _| true);
+        let events = window.use_keyed_state(
+            ElementId::Name(format!("{}/rename/events", self.name).into()),
+            cx,
+            move |window, cx| {
+                let handlers: Rc<std::cell::RefCell<(Option<crate::binder::Text>, Option<Press>)>> =
+                    Rc::default();
+                // The input also reports a change for a key that leaves the text as it was, such as Enter, so the field runs the
+                // change handler only for a text that differs from the last one.
+                let last = std::cell::RefCell::new(state.read(cx).value());
+                let subscription = cx.subscribe_in(&state, window, {
+                    let handlers = handlers.clone();
+                    move |_, state, event: &InputEvent, window, cx| {
+                        let (change, commit) = handlers.borrow().clone();
+                        match event {
+                            InputEvent::Change => {
+                                let text = state.read(cx).value();
+                                if *last.borrow() != text {
+                                    last.replace(text.clone());
+                                    if let Some(change) = change {
+                                        change(text, window, cx);
+                                    }
+                                }
+                            }
+                            InputEvent::PressEnter { .. } | InputEvent::Blur => {
+                                if let Some(commit) = commit {
+                                    commit(window, cx);
+                                }
+                            }
+                            InputEvent::Focus => {}
+                        }
+                    }
+                });
+                TabRenameFieldEvents {
+                    handlers,
+                    _subscription: subscription,
+                }
+            },
+        );
+        *events.read(cx).handlers.borrow_mut() = (self.change.clone(), self.commit.clone());
+        let look = self.look;
+        let selection = crate::components::mix(
+            self.look.palette.focus,
+            declarations().share("rename-selection-mix"),
+            self.look.palette.bg,
+        );
+        self.state.update(cx, |state, _| {
+            state.set_editor_style(InputEditorStyle {
+                foreground: self.look.palette.fg.into(),
+                muted_foreground: p.muted.into(),
+                caret: self.look.palette.fg.into(),
+                selection: selection.into(),
+                ..InputEditorStyle::default()
+            })
+        });
+        // The field takes the focus with its whole text selected when it appears.
+        if *fresh.read(cx) {
+            fresh.update(cx, |fresh, _| *fresh = false);
+            self.state.update(cx, |state, cx| {
+                state.focus(window, cx);
+                state.select_all(window, cx);
+            });
+        }
+        let cancel = self.cancel.clone();
+        let start = declarations().length("tab-pad-x") - p.bw - look.length("bar-tab-root-pad");
+        let field = div()
+            .flex()
+            .items_center()
+            .when(self.grow, |field| {
+                field.flex_grow(1.).flex_shrink(1.).min_w(px(0.)).ml(start)
+            })
+            .when(!self.grow, |field| field.flex_none().w(self.width))
+            .h(look.length("bar-tab-root-h"))
+            .px(look.length("bar-tab-root-pad"))
+            .border(p.bw)
+            .border_color(self.look.palette.focus)
+            .rounded(look.radius_small())
+            .bg(self.look.palette.bg)
+            .text_color(self.look.palette.fg)
+            .text_size(self.text)
+            .line_height(look.line(self.text))
+            .on_key_down(move |event: &gpui_kit::KeyDownEvent, window, cx| {
+                if event.keystroke.key == "escape"
+                    && let Some(cancel) = cancel.as_ref()
+                {
+                    cx.stop_propagation();
+                    cancel(window, cx);
+                }
+            })
+            .child(Input::new(&self.state));
+        let focus = self.state.focus_handle(cx);
+        let (state, change) = (self.state.clone(), self.change.clone());
+        crate::components_binder::Bound::new(self.binder, self.name, field)
+            .role("textbox")
+            .focus(&focus)
+            .disabled(false)
+            .on_value(Rc::new(
+                move |value: &str, window: &mut Window, cx: &mut App| {
+                    state.update(cx, |state, cx| {
+                        state.set_value(value.to_string(), window, cx)
+                    });
+                    focus.focus(window, cx);
+                    if let Some(change) = change.as_ref() {
+                        change(value.to_string().into(), window, cx);
+                    }
+                },
+            ))
+    }
+}
+
+// generated:end tabRenameField
+// generated:begin spaceTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// SpaceTab is a space tab chip in the row of the spaces: its activity icon, its title and its close control: the whole chip is the element
+/// of its name with the role button, whose press picks it and whose double press runs its rename. The icon of its activity stands before
+/// its title, and its close control, a button of its own (SpaceTabClose), after it.
+#[derive(IntoElement)]
+pub struct SpaceTab {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    title: SharedString,
+    on: bool,
+    activity: Option<(SharedString, SharedString)>,
+    look: FrameLook,
+    press: Option<Press>,
+    rename: Option<Press>,
+    close: Option<SpaceTabClose>,
+}
+
+impl SpaceTab {
+    /// new returns the chip key of the element name name with the title title.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        key: impl Into<SharedString>,
+        title: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            key: key.into(),
+            title: title.into(),
+            on: false,
+            activity: None,
+            look,
+            press: None,
+            rename: None,
+            close: None,
+        }
+    }
+
+    /// on marks the chip in front.
+    pub fn on(mut self, on: bool) -> Self {
+        self.on = on;
+        self
+    }
+
+    /// activity shows the icon of the activity activity as the element name, and none for None.
+    pub fn activity(
+        mut self,
+        name: impl Into<SharedString>,
+        activity: Option<impl Into<SharedString>>,
+    ) -> Self {
+        let name = name.into();
+        self.activity = activity.map(|activity| (name, activity.into()));
+        self
+    }
+
+    /// on_press sets the handler that a press runs.
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// on_rename sets the handler that a double press runs.
+    pub fn on_rename(mut self, rename: Press) -> Self {
+        self.rename = Some(rename);
+        self
+    }
+
+    /// close sets the close control of the chip.
+    pub fn close(mut self, close: SpaceTabClose) -> Self {
+        self.close = Some(close);
+        self
+    }
+}
+
+impl RenderOnce for SpaceTab {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let look = self.look;
+        let p = look.palette;
+        let d = declarations();
+        let id = ElementId::Name(format!("{}/{}", self.name, self.key).into());
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/{}/hover", self.name, self.key).into()),
+            window,
+            cx,
+        );
+        let (color, fill) = match (self.on, hover) {
+            (true, _) => (self.look.palette.fg, self.look.palette.acc_soft),
+            (false, true) => (
+                self.look.palette.fg3,
+                crate::components::mix(p.fg, d.number("alpha-2"), crate::components::transparent()),
+            ),
+            (false, false) => (self.look.palette.fg3, crate::components::transparent()),
+        };
+        let (high, pad) = (look.length("space-tab-h"), look.length("space-tab-pad"));
+        let size = look.text("text-control-at-base");
+        let (icon, gap) = crate::components_activity::activity_mark(size);
+        let key = self.key.clone();
+        let close = self
+            .close
+            .map(|close| close.drawn(key, color, size, window, cx));
+        let press = self.press.clone();
+        let rename = self.rename.clone();
+        let chip = div()
+            .id(id)
+            .flex()
+            .items_center()
+            .flex_none()
+            .h(high)
+            .pl(pad)
+            .pr(pad)
+            .rounded(d.length("bar-tab-radius") * look.frame)
+            .bg(fill)
+            .on_hover(on_hover)
+            .on_click(move |event, window, cx| {
+                if event.click_count() == 2 {
+                    if let Some(rename) = rename.as_ref() {
+                        rename(window, cx);
+                    }
+                } else if let Some(press) = press.as_ref() {
+                    press(window, cx);
+                }
+            })
+            .when_some(self.activity, |chip, (name, activity)| {
+                chip.child(div().flex_none().mr(gap).child(
+                    crate::components_activity::ActivityIcon::new(
+                        &self.binder,
+                        (name, self.key.clone()),
+                        activity,
+                        icon,
+                        crate::components::Look {
+                            palette: look.palette,
+                            size: look.size,
+                        },
+                    ),
+                ))
+            })
+            .child(
+                div()
+                    .min_w_0()
+                    .max_w(look.length("bar-tab-max-w"))
+                    .overflow_hidden()
+                    .text_ellipsis()
+                    .whitespace_nowrap()
+                    .text_size(look.text("bar-tab-at-base"))
+                    .text_color(color)
+                    .child(self.title.clone()),
+            )
+            .children(close);
+        let bound = crate::components_binder::Bound::new(self.binder, self.name, chip)
+            .role("button")
+            .text(self.title)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end spaceTab
+// generated:begin spaceTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// SpaceTabClose is the close control of a space tab, shown while the project has more than one space: the element of its name with the
+/// role button and the text ✕, whose press runs its handler and does not reach its chip, with the padding bar-tab-x-pad on each side and
+/// the opacity bar-tab-x-opacity until the pointer stands on it.
+pub struct SpaceTabClose {
+    binder: Rc<Binder>,
+    name: SharedString,
+    press: Press,
+    look: FrameLook,
+}
+
+impl SpaceTabClose {
+    /// new returns the close control of the element name name whose press runs press.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        press: Press,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            press,
+            look,
+        }
+    }
+
+    /// drawn returns the control of the chip key, its mark in color at the text size size.
+    pub fn drawn(
+        self,
+        key: SharedString,
+        color: Rgba,
+        size: Pixels,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> impl IntoElement {
+        let look = self.look;
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/{}/hover", self.name, key).into()),
+            window,
+            cx,
+        );
+        let press = self.press.clone();
+        let mark = div()
+            .id(ElementId::Name(format!("{}/{}", self.name, key).into()))
+            .flex()
+            .items_center()
+            .flex_none()
+            .h(look.line(size))
+            .ml(look.length("bar-tab-gap"))
+            .px(look.length("bar-tab-x-pad"))
+            .text_size(size)
+            .text_color(color)
+            .when(!hover, |mark| {
+                mark.opacity(declarations().number("bar-tab-x-opacity"))
+            })
+            .on_hover(on_hover)
+            .on_click(move |_, window, cx| {
+                cx.stop_propagation();
+                press(window, cx)
+            })
+            .child("✕");
+        crate::components_binder::Bound::new(self.binder, self.name, mark)
+            .role("button")
+            .text("✕")
+            .disabled(false)
+            .on_press(self.press)
+    }
+}
+
+// generated:end spaceTabClose
+// generated:begin planeGutter by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// PlaneGutter is the gutter of the stage around the plane: the stage that holds the plane at its inset.
+pub struct PlaneGutter;
+
+impl PlaneGutter {
+    /// stage returns the stage width by height that reaches share over the line above it, with the edge edge and the parts parts.
+    pub fn stage(
+        edge: impl IntoElement,
+        share: Pixels,
+        width: Pixels,
+        height: Pixels,
+        parts: impl IntoIterator<Item = impl IntoElement>,
+    ) -> Div {
+        div()
+            .relative()
+            .flex_shrink_0()
+            .mt(-share)
+            .w(width)
+            .h(height)
+            .overflow_hidden()
+            .child(edge)
+            .children(parts)
+    }
+
+    /// inset returns the inset of the plane in its stage: the gap gap, which holds the line of the stage, and the line of palette alone at
+    /// the seam.
+    pub fn inset(gap: f32, palette: &Palette) -> f32 {
+        match gap {
+            0. => f32::from(palette.bw),
+            gap => gap,
+        }
+    }
+
+    /// plane returns the element of the plane at inset in its stage, width by height, of the role group and the element name name.
+    pub fn plane(
+        binder: &Rc<Binder>,
+        name: &'static str,
+        inset: Pixels,
+        width: Pixels,
+        height: Pixels,
+    ) -> impl IntoElement {
+        div().absolute().left(inset).top(inset).child(
+            crate::components_binder::Bound::new(binder.clone(), name, div().w(width).h(height))
+                .role("group"),
+        )
+    }
+}
+
+// generated:end planeGutter
+
+/// card_status composes the content of the status line of a card: the status text in color and, before it, the failed state of the
+/// surface of the shown tab when failed holds that tab and the press of its control: cardSurfaceStatus of the spec with its dot, the
+/// state label Surface error in color, whose reason the error display shows, and the Reload button of the element `core.tab.reload`
+/// with the key of the tab ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
 pub fn card_status(
     binder: &Rc<Binder>,
     look: &Look,
@@ -798,12 +1399,12 @@ pub fn card_status(
     failed: Option<(&str, Press)>,
 ) -> impl IntoElement {
     let failure = failed.map(|(tab, press)| {
-        div()
-            .flex_shrink_0()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap(declarations().length("u-4"))
+        CardSurfaceStatus::new(look.unframed())
+            .child(CardSurfaceMark::new(
+                "surface-failed",
+                false,
+                look.unframed(),
+            ))
             .child(CardStatusText::new("표면 오류", color, look.unframed()))
             .child(
                 CardButton::new(
@@ -825,7 +1426,6 @@ pub fn card_status(
         .flex_row()
         .items_center()
         .min_w_0()
-        .gap(declarations().length("u-4"))
         .children(failure)
         .child(CardStatusText::new(status, color, look.unframed()))
 }
@@ -1019,7 +1619,7 @@ pub struct GroupHeader {
     activity: Option<SharedString>,
     gestures: Gestures,
     hold: Option<HeaderHold>,
-    field: Option<RenameField>,
+    field: Option<TabRenameField>,
     choices: Option<GroupChoices>,
 }
 
@@ -1071,7 +1671,7 @@ impl GroupHeader {
     }
 
     /// renaming shows the rename field field in the place of the name ([headers](../../../docs/spec/groups.md#headers)).
-    pub fn renaming(mut self, field: RenameField) -> Self {
+    pub fn renaming(mut self, field: TabRenameField) -> Self {
         self.field = Some(field);
         self
     }
@@ -1277,30 +1877,6 @@ pub fn group_frame(
         .border_color(frame.color)
 }
 
-/// stage draws the stage of the shown space, width by height: the box that holds the plane at its inset and every card and rule of
-/// the plane at its rectangle in the stage, each of which stands out of the flow of the stage. Below them it draws the line of edge
-/// along its outer edge, as `.stage` of the page draws its border `--bw` in rule with the radius `--r-rail`, so the inset of the stage
-/// holds the line. The stage starts share above its place in the flow, which height includes: at the seam share is the border width,
-/// so the stage draws its top line over the bottom line of the space bar and the edge of the plane is one line
-/// ([values](../../../docs/spec/settings.md#values)).
-pub fn stage(
-    edge: PlaneStage,
-    share: Pixels,
-    width: Pixels,
-    height: Pixels,
-    parts: impl IntoIterator<Item = impl IntoElement>,
-) -> Div {
-    div()
-        .relative()
-        .flex_shrink_0()
-        .mt(-share)
-        .w(width)
-        .h(height)
-        .overflow_hidden()
-        .child(edge)
-        .children(parts)
-}
-
 /// StageDrag holds the handlers of the drag of a group header over the stage
 /// ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)): to takes each point of the drag in plane points, the
 /// plane standing at inset in the stage, and release takes the end of the drag, a release on the stage (true) or outside it (false).
@@ -1398,17 +1974,6 @@ pub fn card_place(
             .on_press(press)
             .report(key, json!({ "ring": ring, "mark": mark })),
         )
-}
-
-/// card_body draws the body of a content card below its header: the room that the header and the status line leave, where the view
-/// of its active tab or the empty state of an empty card stands, which content holds.
-pub fn card_body(content: Option<AnyElement>) -> impl IntoElement {
-    div()
-        .relative()
-        .w_full()
-        .flex_grow(1.)
-        .min_h(px(0.))
-        .children(content)
 }
 
 /// NativeView is the native view element of a surface: it fills the box that its parent gives it and records that box as the slot of

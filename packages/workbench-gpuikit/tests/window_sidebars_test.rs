@@ -562,3 +562,41 @@ fn a_window_sidebar_without_a_set_reports_the_rectangle_of_its_set_area() {
         "the set area has a height: {left}"
     );
 }
+
+/// The rail outline that the plane draws around the focused card and the window sidebar that its plugin overrides is the outline that
+/// `core.rail` reports: one group of the card a and the sidebar left with their rectangles, and its path as the path of the status
+/// ([override context and rail border](../../../docs/spec/external-sidebars.md#override-context-and-rail-border)).
+#[test]
+fn core_rail_reports_the_rail_outline_that_the_plane_draws() {
+    let mut app = TestAppContext::single();
+    let mut model = model();
+    model.common.insert(
+        "links".into(),
+        json!([{"place": "window-left", "plugin": "notes", "set": "s1"}]),
+    );
+    let (_, shell, cx, _) = open(&mut app, model, 1200.);
+    let changed: Changed = Rc::new(|_, _| {});
+    let rail = cx
+        .update(|_, cx| {
+            shell.update(cx, |shell, _| {
+                shell.status("status.get", &json!({"name": "core.rail"}), &changed)
+            })
+        })
+        .map_err(|refusal| refusal.message)
+        .expect("the status core.rail");
+    let groups = rail["groups"].as_array().cloned().unwrap_or_default();
+    assert_eq!(groups.len(), 1, "one rail group: {rail}");
+    assert_eq!(
+        (&groups[0]["card"], &groups[0]["sidebars"]),
+        (&json!("a"), &json!(["left"])),
+        "the group joins the card a with the left sidebar: {rail}"
+    );
+    assert_eq!(
+        groups[0]["rects"].as_array().map(Vec::len),
+        Some(2),
+        "{rail}"
+    );
+    let path = rail["path"].as_str().unwrap_or_default();
+    assert!(path.starts_with('M'), "the drawn path is reported: {rail}");
+    assert_eq!(groups[0]["path"], json!(path), "{rail}");
+}

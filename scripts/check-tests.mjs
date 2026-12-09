@@ -3236,7 +3236,7 @@ const FEATURE_LINKS = [
     id: "F1665",
     expected: "The stage holds the gap around the plane on each side, its border included, and the space tab row takes no height of the project tab row.",
     implementation: [
-      { file: "packages/workbench-mygo/src/cards.go", symbol: "func (s *Shell) stageInset() float32" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "func (s *Shell) planeGutterInset() float32 {" },
       { file: "packages/workbench/app.css", symbol: ".stage{--stage-pad:calc(var(--half-gap) + var(--half-gap) - var(--bw));" },
     ],
     tests: [
@@ -4164,7 +4164,7 @@ const FEATURE_LINKS = [
   {
     id: "F1415",
     implementation: [
-      { file: "packages/workbench-mygo/src/cards.go", symbol: "func (s *Shell) stageInset() float32 {" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "func (s *Shell) planeGutterInset() float32 {" },
       { file: "packages/workbench-mygo/src/layout/lay.go", symbol: "free := room - float64(count-1)*unit.of(axis) - heldCost" },
     ],
     tests: [
@@ -7902,8 +7902,8 @@ const FEATURE_LINKS = [
   {
     id: "F986",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_rename.go", symbol: "SelectionColor(mixed(s.palette.Focus, s.palette.Bg, m.renameSelectionMix))." },
-      { file: "packages/workbench-mygo/src/group_cards.go", symbol: "s.drawRenameField(c, 0, size).Grow(1).Shrink(1).MarginStart(" },
+      { file: "docs/spec/components/card.json", symbol: "\"selectionMix\": \"rename-selection-mix\"" },
+      { file: "packages/workbench-mygo/src/group_cards.go", symbol: "s.drawRenameField(c, 0, size, true)" },
       { file: "packages/workbench/app.css", symbol: ".bar-tab__root::selection{" },
       { file: "packages/workbench/app.css", symbol: ".group__rename{flex:1 1 0px;" },
     ],
@@ -9014,9 +9014,9 @@ const FEATURE_LINKS = [
   {
     id: "F954",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Gap(m.surfaceStatusGap)" },
+      { file: "packages/workbench-mygo/src/cards.go", symbol: "s.cardSurfaceMark(c, icon, phase == \"loading\")" },
       { file: "packages/workbench/surface-status.js", symbol: "export function setTabError(tab, text) {" },
-      { file: "packages/workbench/surface-status.js", symbol: 'indicator.textContent = "표면 오류";' },
+      { file: "packages/workbench/surface-status.js", symbol: 'showSurfaceState(indicator, "surface-failed", false, "표면 오류");' },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/surfaces_test.go", id: "TestTheStatusRowHoldsNoErrorText" },

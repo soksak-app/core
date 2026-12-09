@@ -16,6 +16,12 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["cardStatusText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.cardStatusText(c, specText(n, "text"), specColor(s, n, "color"))
 	}
+	kinds["cardSurfaceStatus"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.cardSurfaceStatus(c, children)
+	}
+	kinds["cardSurfaceMark"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.cardSurfaceMark(c, specText(n, "icon"), specFlag(n, "turning"))
+	}
 	kinds["cardButton"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.cardButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), n.Item, specText(n, "title"), specText(n, "accessible"), specParams(n, "press"), specFlag(n, "disabled"), specFlag(n, "fill"))
 	}
@@ -819,6 +825,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props := map[string][]SpecProp{}
 	props["cardStatus"] = []SpecProp{{Name: "height", Kind: "length", Required: true}}
 	props["cardStatusText"] = []SpecProp{{Name: "color", Kind: "color", Required: true}}
+	props["cardSurfaceMark"] = []SpecProp{{Name: "icon", Kind: "icon", Required: true}}
 	props["cardButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["cardHeadButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["cardToolPair"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}

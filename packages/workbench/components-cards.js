@@ -80,16 +80,6 @@ export function drawGroupFocus(el, share) {
 }
 
 
-/** Creates the element of the native surface id, placed in the plane by its drawing module. */
-export function nativeSurfaceElement(id) {
-  const el = document.createElement("div");
-  el.className = "surface";
-  el.style.position = "absolute";
-  el.style.overflow = "hidden";
-  el.dataset.nativeSurfaceId = id;
-  return el;
-}
-
 /** Sets the label markup of a native surface element. */
 export function setSurfaceLabel(el, label) {
   el.innerHTML = label;
@@ -100,10 +90,3 @@ export function emptySlot(slot) {
   slot.innerHTML = "";
 }
 
-/** Creates the stand-in of a native surface that shows the markup html it last showed. */
-export function standInElement(html) {
-  const el = document.createElement("div");
-  el.className = "standin";
-  el.innerHTML = html;
-  return el;
-}

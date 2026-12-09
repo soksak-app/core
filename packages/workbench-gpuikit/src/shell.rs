@@ -266,10 +266,7 @@ impl Applied {
     /// the stage to the plane on each side, the border of the stage included, which is the gap setting, or at a gap of 0, where the
     /// stage has no margin, the border width of the theme ([values](../../../docs/spec/settings.md#values)).
     pub fn stage_inset(&self, palette: &Palette) -> f32 {
-        match self.gap {
-            0. => f32::from(palette.bw),
-            gap => gap,
-        }
+        crate::components_cards::PlaneGutter::inset(self.gap, palette)
     }
 
     /// page_theme returns the theme that the views of the window read, `{scheme, tokens}`, as the page workbench sends it with

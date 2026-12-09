@@ -386,3 +386,55 @@ test("the rail outline of the plane is the generated planeRail in the three work
   assert.match(read("packages/workbench-mygo/src/components_plane.go"), /s\.planeRail\(p, &path\)/);
   assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /PlaneRail::new\(/);
 });
+
+
+test("the body of a card is the generated cardBody in the three workbenches, with the page surface and its stand-in", async () => {
+  const { component, hosts } = await generatedPart("cardBody");
+  assert.deepEqual(component.targets.page, { class: "slot", surface: "surface", standIn: "standin" });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  const cards = read("packages/workbench/components-cards.js");
+  for (const gone of ["nativeSurfaceElement", "standInElement"]) assert.doesNotMatch(cards, new RegExp(`export function ${gone}\\(`));
+  assert.doesNotMatch(read("packages/workbench/app.css"), /^\.standin\{position:absolute;inset:0;background:var\(--card\);color:var\(--fg\);\n/m);
+  assert.match(read("packages/workbench-mygo/src/cards.go"), /s\.cardBody\(c, inner, body, /);
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /CardBody::new\(\)/);
+});
+
+test("the surface state of a card is the generated cardSurfaceStatus row with the turning cardSurfaceMark in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("cardSurfaceStatus");
+  assert.equal(component.parts.kind, "row");
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  const mark = (await import("../../docs/spec/components/card.json", { with: { type: "json" } })).default.components.find((spec) => spec.name === "cardSurfaceMark");
+  assert.equal(mark.parts.kind, "mark");
+  assert.equal(mark.parts.turn, "turning");
+  assert.doesNotMatch(read("packages/workbench/app.css"), /\.surface-status::before/);
+  assert.doesNotMatch(read("packages/workbench/components-shell.js"), /export function surfaceStatusIndicator\(/);
+  const mygo = read("packages/workbench-mygo/src/components_cards.go");
+  for (const gone of ["surfaceStatusRow", "surfaceSpinner", "statusLabel"]) assert.doesNotMatch(mygo, new RegExp(`func \\(s \\*Shell\\) ${gone}\\(`));
+  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /CardSurfaceMark::new\(/);
+});
+
+test("the rename field is the generated tabRenameField in the three workbenches, which commits and cancels", async () => {
+  const { component, hosts } = await generatedPart("tabRenameField");
+  assert.equal(component.parts.kind, "rename");
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.doesNotMatch(read("packages/workbench/components-bar.js"), /export function barRenameField\(/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/rename.go"), /drawRenameInput/);
+  assert.match(read("packages/workbench-gpuikit/src/chrome.rs"), /TabRenameField::new\(/);
+});
+
+test("a space tab is the generated spaceTab chip with the generated spaceTabClose over its end in the three workbenches", async () => {
+  for (const part of ["spaceTab", "spaceTabClose"]) {
+    const { hosts } = await generatedPart(part);
+    assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" }, part);
+  }
+  assert.match(read("packages/workbench-mygo/src/components_spaces.go"), /s\.spaceTab\(c, /);
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /SpaceTab::new\(/);
+});
+
+test("the gutter of the stage around the plane is the generated planeGutter in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("planeGutter");
+  assert.equal(component.parts.kind, "gutter");
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /^func stageBox\(/m);
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /PlaneGutter::stage\(/);
+});

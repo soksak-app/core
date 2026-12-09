@@ -4,6 +4,7 @@ import { drawActivity } from "./activity.js";
 import * as parts from "./components-bar.js";
 import { chromeBarAddElement } from "./components-shell.js";
 import { projectColumnElement } from "./components-home.js";
+import { spaceTabCloseElement, spaceTabElement, tabRenameFieldElement } from "./components-card.js";
 
 /** The places of the project tabs (settings projectTabs). */
 const PLACES = ["top", "bottom", "left", "right"];
@@ -27,16 +28,19 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
    *   rename  {kind, id} or none
    *   activity  {activity, expose}, the activity of the tab or null and the element name of its icon
    */
-  function tab(text, on, { dot, pick, close, rename, expose, closeExpose, activity }) {
+  function tab(text, on, { dot, pick, close, rename, expose, closeExpose, activity, space = false }) {
     if (rename && renaming?.kind === rename.kind && renaming.id === rename.id) return renameField();
-    const el = parts.barTab();
-    el.dataset.expose = expose;
-    el.dataset.on = String(on);
-    el.title = text;
+    // A space tab is the chip spaceTab of the spec; a project tab is the chip of the bar.
+    const el = space ? spaceTabElement(document, { name: expose, text, on }) : parts.barTab();
+    if (!space) {
+      el.dataset.expose = expose;
+      el.dataset.on = String(on);
+      el.title = text;
+      el.appendChild(parts.barTabName(text));
+    }
     // The project color is shown as the background of the selected tab. No separate mark is used.
     if (dot && on) parts.tintBarTab(el, dot);
-    const name = parts.barTabName(text);
-    el.appendChild(name);
+    const name = el.firstElementChild;
     drawActivity(el, name, activity.activity, activity.expose);
     bind(el, pick.command, pick.params);
     if (rename) {
@@ -44,8 +48,8 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
       el.addEventListener("dblclick", () => run("core.rename.begin", rename));
     }
     if (close) {
-      const x = parts.barTabClose();
-      x.dataset.expose = closeExpose;
+      const x = space ? spaceTabCloseElement(document, { name: closeExpose }) : parts.barTabClose();
+      if (!space) x.dataset.expose = closeExpose;
       bind(x, close.command, close.params, { stop: true });
       el.appendChild(x);
     }
@@ -56,18 +60,16 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
   let renaming = null;
 
   /** Input field in the place of the tab being renamed. Enter confirms, Escape cancels, and losing focus confirms. */
-  function renameField() {
-    const input = parts.barRenameField();
-    input.dataset.expose = "core.rename.input";
-    input.value = renaming.value;
+  // The field of the spec, which grows into the room of the name of a group (grow); Enter and the loss of the focus commit the rename
+  // while it lasts and Escape cancels it.
+  function renameField({ grow = false } = {}) {
+    const input = tabRenameFieldElement(document, {
+      name: "core.rename.input", value: renaming.value, grow,
+      commit: () => { if (renaming) run("core.rename.commit"); },
+      cancel: () => run("core.rename.cancel"),
+    });
     // The entered value is recorded with core.rename.set. The confirmation uses that value.
     bind(input, "core.rename.set", () => ({ value: input.value }), { event: "input" });
-    input.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") return run("core.rename.commit");
-      if (e.key === "Escape") return run("core.rename.cancel");
-    });
-    input.addEventListener("focusout", () => { if (renaming) return run("core.rename.commit"); });
-    queueMicrotask(() => { if (input.isConnected) { input.focus(); input.select(); } });
     return input;
   }
 
@@ -121,7 +123,7 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
     },
     state: () => renaming && { ...renaming },
     /** The rename field of the group card that is renamed, which the header of that group card shows in the place of its name. */
-    field: () => renameField(),
+    field: (options) => renameField(options),
   };
 
   /** Creates the "+" button of a place: project beside the project tabs of a row, space beside the space tabs, column in the column. */
@@ -213,6 +215,7 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
         rename: { kind: "space", id: sp.id },
         close: spaces.length > 1 ? { command: "core.space.close", params: { id: sp.id } } : null,
         activity: { activity: spaceActivity(sp.id), expose: "core.activity.space" },
+        space: true,
       }),
     }));
     if (here) spaceTabs.push({ key: "add", create: () => addTabButton("+", "core.space.add", "core.space-tab.add", "space") });

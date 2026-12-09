@@ -42,7 +42,7 @@ export function cardArticle(place) {
   // The status line is cardStatus of the spec, named by its card.
   const status = cardStatusApply(element("footer"));
   status.dataset.expose = "core.card.status";
-  el.append(cardHead(), cardSlot(), status);
+  el.append(cardHead(), cardBodyElement(document), status);
   return el;
 }
 
@@ -66,10 +66,6 @@ export function cardHead() {
   return head;
 }
 
-/** The slot of a content card: the place of the surface of its active tab. */
-export function cardSlot() {
-  return element("div", "slot");
-}
 
 
 
@@ -262,6 +258,37 @@ export function cardHeadDotElement(doc) {
 }
 // generated:end cardHeadDot
 
+// generated:begin cardBody by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Creates the body of a content card, which holds the surface of its active tab in the document doc, the box of the surface of the active
+ * tab.
+ */
+export function cardBodyElement(doc) {
+  const el = doc.createElement("div");
+  el.className = "slot";
+  return el;
+}
+
+/**
+ * Creates the simulated native surface of the surface id in the document doc, which the compositor places at its frame.
+ */
+export function cardBodySurfaceElement(doc, { id }) {
+  const el = doc.createElement("div");
+  el.className = "surface";
+  el.dataset.nativeSurfaceId = id;
+  return el;
+}
+
+/**
+ * Creates the stand-in of a surface in the document doc, which shows the markup html of the surface while it is hidden, in its look.
+ */
+export function cardBodyStandInElement(doc, { html }) {
+  const el = doc.createElement("div");
+  el.className = "standin";
+  el.innerHTML = html;
+  return el;
+}
+// generated:end cardBody
 // generated:begin cardStatus by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Creates the div of the status line of a content card under its top line in edge, rule at the seam in the document doc and returns it. */
 export function cardStatusElement(doc) {
@@ -284,6 +311,92 @@ export function cardStatusTextElement(doc, { text = "" } = {}) {
   return el;
 }
 // generated:end cardStatusText
+// generated:begin cardSurfaceStatus by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the div of the state of the shown surface at the start of the status line of a card: its mark, its label and, once it failed, its reload button in the document doc and returns it. */
+export function cardSurfaceStatusElement(doc) {
+  return cardSurfaceStatusApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of cardSurfaceStatus on root, an element that the caller holds, and returns root. */
+export function cardSurfaceStatusApply(root) {
+  root.className = "surface-status";
+  return root;
+}
+// generated:end cardSurfaceStatus
+// generated:begin cardSurfaceMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the mark of the state of the shown surface: a ring with its top quarter clear that turns while the surface loads, a dot once it failed in the document doc, drawing the declared icon icon in muted, which turns while turning is set. */
+export function cardSurfaceMarkElement(doc, { icon, turning = false } = {}) {
+  const el = doc.createElement("span");
+  el.className = "surface-status__mark";
+  if (turning) el.dataset.turning = "";
+  el.innerHTML = designIcon(icon, "spinner");
+  return el;
+}
+// generated:end cardSurfaceMark
+// generated:begin tabRenameField by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Creates the rename field that replaces a space or project tab or a group name while it is renamed in the document doc: an input of the
+ * element name name that shows value, which takes the focus with its whole text selected once it is in the document; Enter and the loss of
+ * the focus run commit and Escape runs cancel. A field of grow takes the room of the name it replaces.
+ */
+export function tabRenameFieldElement(doc, { name, value, grow = false, commit, cancel }) {
+  const el = doc.createElement("input");
+  el.className = "bar-tab__root";
+  if (grow) el.classList.add("group__rename");
+  el.dataset.expose = name;
+  el.value = value;
+  el.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") commit();
+    else if (event.key === "Escape") cancel();
+  });
+  el.addEventListener("focusout", () => commit());
+  queueMicrotask(() => {
+    if (el.isConnected) {
+      el.focus();
+      el.select();
+    }
+  });
+  return el;
+}
+// generated:end tabRenameField
+// generated:begin spaceTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Creates a space tab chip in the row of the spaces: its activity icon, its title and its close control in the document doc: a button
+ * exposed as the element name, titled and showing text, on while on. Its caller adds the icon of its activity and its close control
+ * (spaceTabClose).
+ */
+export function spaceTabElement(doc, { name, text, on = false }) {
+  const el = doc.createElement("button");
+  el.className = "bar-tab";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.dataset.on = String(on);
+  el.title = text;
+  const title = doc.createElement("span");
+  title.className = "bar-tab__name";
+  title.textContent = text;
+  el.append(title);
+  return el;
+}
+// generated:end spaceTab
+// generated:begin spaceTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the close control of a space tab, shown while the project has more than one space in the document doc: a span of the role button with the mark ✕, exposed as the element name. */
+export function spaceTabCloseElement(doc, { name }) {
+  const el = doc.createElement("span");
+  el.className = "bar-tab__x";
+  el.setAttribute("role", "button");
+  el.textContent = "✕";
+  el.dataset.expose = name;
+  return el;
+}
+// generated:end spaceTabClose
+// generated:begin planeGutter by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the plane of the gutter of the stage around the plane, and returns root. */
+export function planeGutterElement(root) {
+  root.className = "plane";
+  return root;
+}
+// generated:end planeGutter
 
 // generated:begin cardButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Creates the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box in the document doc, showing label, exposed as the element name. */

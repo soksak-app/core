@@ -1,7 +1,7 @@
 // The components of the workbench shell: the brand logo, the activity icon of a tab or group, the dialog seat, the picker, the surface
 // status and the surface placeholder and host, and the retained surface mounts. Each object of these modules is drawn here once, and the
 // modules compose these components. A component carries its element name, and a command is bound by the module that owns it.
-import { planeDropPreviewElement, planeFocusMarkElement, planeRailElement, planeStageElement, spaceRowApply } from "./components-card.js";
+import { planeDropPreviewElement, planeFocusMarkElement, planeGutterElement, planeRailElement, planeStageElement, spaceRowApply } from "./components-card.js";
 import { projectRowApply } from "./components-home.js";
 import { designIcon, iconMarkup } from "./icons.js";
 
@@ -51,7 +51,8 @@ export function chromeBar(doc = document) {
 
 /** The plane: the rail of the card outline, the drop preview, the picker and the focus mark, over which plane.js places the cards. */
 export function plane(doc = document) {
-  const el = part("div", "plane", "plane", {}, doc);
+  // The plane is planeGutter of the spec, which the stage pads by its gap and the insets of the device grid.
+  const el = planeGutterElement(part("div", "plane", null, {}, doc));
   // The rail outline is planeRail of the spec, whose path plane.js sets; it draws no fill, which the native surface would hide.
   const rail = planeRailElement(doc);
   rail.id = "rail";
@@ -256,23 +257,6 @@ export function pickerItem(item, heading, doc, grouped = false) {
     mark: item.mark, depth: heading?.depth ?? 0, active: item.active === true, grouped });
   if (heading) b.dataset.group = heading.id;
   return b;
-}
-
-/** The state indicator of a surface, in the status row of its card. It is shown while the surface is not ready. */
-export function surfaceStatusIndicator() {
-  const indicator = element("span", "surface-status");
-  indicator.dataset.surfaceStatus = "loading";
-  indicator.setAttribute("aria-live", "polite");
-  return indicator;
-}
-
-/** The reload button of a surface that shows its error; it runs core.tab.reload of its tab. */
-export function surfaceReloadButton(surface) {
-  const reload = element("button", "surface-status__reload", "다시 불러오기");
-  reload.type = "button";
-  reload.dataset.surfaceReload = surface;
-  reload.dataset.expose = "core.tab.reload";
-  return reload;
 }
 
 /** The placeholder of a surface without a native host: its plugin name and the reason, over the slot. */
