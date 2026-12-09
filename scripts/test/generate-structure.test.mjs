@@ -781,9 +781,25 @@ test("each host draws the opacity of a state of a field at an alpha step", () =>
     assert.ok(drawn.includes(part), `${part}\n---\n${drawn}`);
   }
   const rendered = rust(faded).split("\n");
-  for (const line of ["            .when(self.disabled, |field| {", '                field.opacity(self.look.opacity("alpha-3"))']) {
-    assert.ok(rendered.includes(line), `${line}\n---\n${rendered.join("\n")}`);
-  }
+  // The input of gpuikit draws a disabled text at half its alpha (gpui-base 0.12.0 src/input/base/element.rs:3792), so the frame draws its
+  // background and its border at that half and its opacity over the half, and the text shows at alpha-3 as on the page (F1987-6.14).
+  assert.ok(rendered.join("\n").includes([
+    "        let background = self.look.palette.bg;",
+    "        let mut border = self.look.palette.edge;",
+    "        if self.invalid {",
+    "            border = self.look.palette.no;",
+    "        }",
+  ].join("\n")), rendered.join("\n"));
+  assert.ok(rendered.join("\n").includes([
+    "            .when(self.disabled, |field| {",
+    "                field",
+    '                    .opacity(self.look.opacity("alpha-3") / crate::components::INPUT_DIM)',
+    "                    .bg(crate::components::input_dim(background))",
+    "                    .border_color(crate::components::input_dim(border))",
+    "            })",
+  ].join("\n")), rendered.join("\n"));
+  const kit = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components.rs"), "utf8");
+  assert.ok(kit.includes("pub const INPUT_DIM: f32 = 0.5;") && kit.includes("pub fn input_dim(color: Rgba) -> Rgba {"), "components.rs has no INPUT_DIM and input_dim");
   refused(field({ states: [{ state: "disabled", look: { opacity: "mix-2" } }] }), /the state disabled opacity mix-2 is no step alpha- of the scale/);
   // The input of gpuikit draws a disabled text at half its alpha by itself (gpui-base 0.12.0 src/input/base/element.rs:3792), so a disabled
   // field draws an opacity of at most .5 (F1987-6.14).
