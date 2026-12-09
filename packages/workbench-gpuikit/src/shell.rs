@@ -2375,7 +2375,8 @@ pub struct Shell {
     /// view_sidecars holds the routes of the sidecar messages, the follows of the sidecar failures and the screen watches of the
     /// views ([view sidecars](crate::view_sidecars)).
     view_sidecars: ViewSidecars,
-    /// view_regions holds the composition revision of the window ([view regions](crate::view_regions)).
+    /// view_regions holds the composition revision of the window, the region record of the document regions of the views and the
+    /// region events that the views subscribed to ([view regions](crate::view_regions)).
     view_regions: ViewRegions,
     /// view_requests holds each request of a command of a view that waits for the reply of the view, by the surface and the id of
     /// the request, with the generation of the view document and the function that takes the answer ([view
