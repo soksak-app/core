@@ -3,6 +3,7 @@
 // from the size rule of the layout library through `measure`, which the workbench builds on the operations of that rule; this module holds
 // no size rule of its own.
 
+import { groupName } from "./group-tree.js";
 import { sameJson } from "./layout-tree.js";
 
 const DIRECTIONS = ["row", "column"];
@@ -21,7 +22,7 @@ export function readTree(value, path = "") {
     const { name, ...groupRest } = group;
     const unknown = Object.keys(groupRest).sort()[0];
     if (unknown !== undefined) throw new Error(`tree${path}.group has the unknown member ${unknown}`);
-    const named = name === undefined ? undefined : readGroupName(name);
+    const named = name === undefined ? undefined : groupName(name);
     // A group holds two or more cards, so its tree is a split.
     if (!tree || typeof tree !== "object" || !("direction" in tree)) throw new Error("a group of the tree holds at least two cards");
     return { group: { name: named }, tree: readTree(tree, `${path}.tree`) };
@@ -49,14 +50,6 @@ export function readTree(value, path = "") {
   return { tabs: tabs.map((entry, index) => readEntry(entry, `${path}.tabs[${index}]`)), active };
 }
 
-/** Reads the name of a group card: its white space at both ends is removed, and it holds 1 to 40 Unicode scalar values. */
-function readGroupName(name) {
-  if (typeof name !== "string") throw new Error(`group name must be 1 to 40 characters: ${String(name)}`);
-  const trimmed = name.trim();
-  const count = [...trimmed].length;
-  if (count < 1 || count > 40) throw new Error(`group name must be 1 to 40 characters: ${trimmed}`);
-  return trimmed;
-}
 
 /** Reads an entry {tab} or {plugin, params?}; an omitted params is null. */
 function readEntry(entry, path) {

@@ -22,7 +22,7 @@ import { SIDEBAR_SIDES, deviceGridSize, presentSidebars, effectiveSidebar, resol
 import { arrangeWindowSidebars, SIDE_NAMES, FOLD_ICONS, keepWindowSidebarWidths, railSidebars, restoreWindowSidebars, sizeKey, standingLink, windowOrientation, windowSidebar, windowSidebarCards } from "./window-sidebars.js";
 import { environment, pluginUnits, unmetPlugins } from "./environment.js";
 import { checkStoredLayout, recordStoredOrigins } from "./stored-layout.js";
-import { cardNumber, memberId, readGroupTree, targetIds } from "./group-tree.js";
+import { cardNumber, GROUP_REQUEST_LIMIT, isGroupRequest, memberId, readGroupTree, targetIds } from "./group-tree.js";
 import { drawGroupCards, groupCloseMenu, layoutHeld } from "./group-cards.js";
 import { checkTabParams, storedParamsProblem } from "./tab-params.js";
 import { checkOpenPath, chooseOpener } from "./file-open.js";
@@ -3687,7 +3687,7 @@ export const newGroupRequest = () => issueId("request", (id) => groupRequests.ge
 export function createGroup(id, side, kind, params, request) {
   // A request that is no string of 1 to 128 characters is refused after the layout and the drawn minimum, in the order of the refusals
   // (docs/spec/groups.md#commands); no answer is kept under such a request, so it finds none.
-  const validRequest = request === undefined || (typeof request === "string" && request.length > 0 && [...request].length <= 128);
+  const validRequest = request === undefined || isGroupRequest(request);
   const answered = request === undefined || !validRequest ? undefined : groupRequests.get(heldSpace)?.get(request);
   if (answered) return answered;
   if (!SPLIT_SIDES.includes(side)) throw new Error(`unknown side ${side}; use left, right, top or bottom`);
@@ -3705,7 +3705,7 @@ export function createGroup(id, side, kind, params, request) {
     if (found) return { group: parent.card, card: other, tab: found.id };
   }
   tree.probe(() => tree.create(card, side, undefined));
-  if (!validRequest) throw new Error("core.group.create: request must be a string of 1 to 128 characters");
+  if (!validRequest) throw new Error(`core.group.create: request must be a string of 1 to ${GROUP_REQUEST_LIMIT} characters`);
   knownPlugin(kind);
   const wanted = checkTabParams(kind, plugin(kind).params, params);
   const t = newTab(kind, wanted, sourceTabOf(card), "split");

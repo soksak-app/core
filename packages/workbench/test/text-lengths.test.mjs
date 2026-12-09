@@ -1,6 +1,6 @@
-// The length in characters of a tab report and of a notice counts Unicode scalar values (docs/spec/plugins.md#tab-reports,
-// docs/spec/notifications.md#notices): each limit and each cut of docs/spec/cases/text-lengths.json, on the checks of the page and of
-// the plugin SDK.
+// The length in characters of a tab report, of a notice and of a group counts Unicode scalar values (docs/spec/plugins.md#tab-reports,
+// docs/spec/notifications.md#notices, docs/spec/groups.md#commands): each limit and each cut of docs/spec/cases/text-lengths.json, on
+// the checks of the page and of the plugin SDK.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -9,6 +9,7 @@ import { checkNotice } from "@soksak/plugin-api";
 import { installExposure } from "../exposure.js";
 import { createNotices } from "../notices.js";
 import { beginSettings } from "../settings.js";
+import { groupName, isGroupRequest } from "../group-tree.js";
 import { createErrorDisplay } from "../shown-errors.js";
 import { refusalText, reportError, reportFooter, reportTitle } from "../tab-reports.js";
 
@@ -25,6 +26,9 @@ const checks = {
   "notice.title": [(text) => checkNotice({ kind: "info", title: text }), (text) => store.show({ kind: "info", title: text })],
   "notice.text": [(text) => checkNotice({ kind: "info", title: "t", text }), (text) => store.show({ kind: "info", title: "t", text })],
   "notice.action.label": [(text) => checkNotice({ kind: "info", title: "t", action: { label: text, command: "core.app.quit" } })],
+  // The name that core.group.rename and a group of core.layout.plan take, and the request of core.group.create.
+  "group.name": [(text) => groupName(text)],
+  "group.request": [(text) => { if (!isGroupRequest(text)) throw new Error(`refused request of ${[...text].length} characters`); }],
 };
 
 test("each limit of a tab report and of a notice counts Unicode scalar values", () => {

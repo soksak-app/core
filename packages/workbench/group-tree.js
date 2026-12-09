@@ -35,6 +35,27 @@ function boxIn(n, id) {
 const targetText = (ids) => (ids.length === 1 ? ids[0] : ids);
 
 /** The ids of a target that names one id or a list of ids. */
+/** The most characters of the name of a group card and of a request of core.group.create (docs/spec/groups.md#commands). */
+export const GROUP_NAME_LIMIT = 40;
+export const GROUP_REQUEST_LIMIT = 128;
+
+/** Whether text has 1 to GROUP_NAME_LIMIT characters, Unicode scalar values. */
+const fitsGroupName = (text) => { const count = [...text].length; return count >= 1 && count <= GROUP_NAME_LIMIT; };
+
+/**
+ * The name of a group card that name gives: name with the white space at both ends removed, which holds 1 to GROUP_NAME_LIMIT characters;
+ * another name throws `group name must be 1 to 40 characters: <name>` (docs/spec/groups.md#commands).
+ */
+export function groupName(name) {
+  // default: a name that is no string is named by its String form, with nothing to trim.
+  const trimmed = typeof name === "string" ? name.trim() : String(name);
+  if (typeof name !== "string" || !fitsGroupName(trimmed)) throw new Error(`group name must be 1 to ${GROUP_NAME_LIMIT} characters: ${trimmed}`);
+  return trimmed;
+}
+
+/** Whether request is a request of core.group.create: a string of 1 to GROUP_REQUEST_LIMIT characters (docs/spec/groups.md#idempotency). */
+export const isGroupRequest = (request) => typeof request === "string" && request.length > 0 && [...request].length <= GROUP_REQUEST_LIMIT;
+
 export const targetIds = (target) => (typeof target === "string" ? [target] : target);
 
 /** The axis of a side and the sides at the start and at the end of an axis. */
@@ -975,9 +996,7 @@ export class GroupTree {
   /** Sets the name of the group card id to name with the white space at both ends removed, and returns the name. */
   rename(id, name) {
     const node = this.requireGroup(id);
-    const trimmed = name.trim();
-    const count = [...trimmed].length;
-    if (count < 1 || count > 40) throw new Error(`group name must be 1 to 40 characters: ${trimmed}`);
+    const trimmed = groupName(name);
     node.name = trimmed;
     this.grid.setData(id, { name: trimmed, leader: node.leader });
     return trimmed;
@@ -1426,8 +1445,8 @@ function readLevel(node, seen) {
     throw new Error(`layout stores the group ${id} with the data ${JSON.stringify(data) ?? "undefined"}, which is not {name, leader}`);
   }
   const { name } = data;
-  if (typeof name !== "string" || [...name].length < 1 || [...name].length > 40 || name.trim() !== name) {
-    throw new Error(`group ${id} stores the name ${JSON.stringify(name)}, which is not 1 to 40 characters`);
+  if (typeof name !== "string" || !fitsGroupName(name) || name.trim() !== name) {
+    throw new Error(`group ${id} stores the name ${JSON.stringify(name)}, which is not 1 to ${GROUP_NAME_LIMIT} characters`);
   }
   const members = readLevel(node.inner, seen);
   const side = members.find((member) => typeof member === "string" && isPlace(member));
