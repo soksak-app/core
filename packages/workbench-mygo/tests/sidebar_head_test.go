@@ -255,18 +255,12 @@ func TestTheHeadTextDeclaresItsSizeWeightAndFont(t *testing.T) {
 	}
 }
 
-// The caption of a section in a list sidebar is the design caption: 10.5 px at the base size in the mono font at weight 600, in fg3
-// (docs/design/settings-projects-plugins.html, .sb-sec).
-func TestTheSectionCaptionDeclaresItsSizeWeightAndFont(t *testing.T) {
+// The font of the caption of a section stays a chrome metric, which gives plugin views --sidebar-section-font-stack; its size, weight
+// and line come from the scale through the generated sidebarSectionName (F1987-6.49).
+func TestTheSectionCaptionDeclaresItsFont(t *testing.T) {
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
-	}
-	if size, ok := declared.Metric("sidebar-section-at-base"); !ok || size != 10.5 {
-		t.Fatalf("the chrome metric sidebar-section-at-base is %v (declared %v), want 10.5", size, ok)
-	}
-	if weight, ok := declared.Metric("sidebar-section-weight"); !ok || weight != 600 {
-		t.Fatalf("the chrome metric sidebar-section-weight is %v (declared %v), want 600", weight, ok)
 	}
 	if font := declared.ChromeValue("sidebar-section-font"); font != "mono-system" {
 		t.Fatalf("the section caption font is %q, want the font id mono-system", font)

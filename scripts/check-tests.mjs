@@ -1079,6 +1079,16 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-6.49",
+    implementation: [{ file: "packages/workbench/workbench.json", symbol: "\"sidebar-section-font\": \"mono-system\"," }],
+    tests: [
+      { file: "scripts/test/components-card.test.mjs", id: "the caption of a section reads no chrome metric of its own, so workbench.json declares none" },
+      { file: "packages/workbench-mygo/tests/sidebar_head_test.go", id: "TestTheSectionCaptionDeclaresItsFont" },
+    ],
+    expected: "workbench.json and its copies declare none of the unread caption metrics sidebar-section-at-base, -weight, -mt, -mb and -line; sidebar-section-font stays for plugin views, and the mygo caption height helper reads the scale.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-6.48",
     implementation: [{ file: "packages/workbench/scale.js", symbol: "for (const name of Object.keys(text.steps)) steps[`line-loose-${name}`] = steps[`size-${name}`] * loose;" }],
     tests: [
