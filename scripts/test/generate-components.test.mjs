@@ -1372,3 +1372,16 @@ test("every named gpuikit text part lists the control of its name and its text",
         vec![control]
     }`));
 });
+
+// A tone of objects may set its border with its fill and its color, as a button of the home actions does (F1987-23).
+test("a tone of objects sets its border with its fill and its color", () => {
+  const more = JSON.parse(read("docs/spec/components/toast.json")).components.find((component) => component.name === "toastMore");
+  const bordered = {
+    ...more,
+    params: more.params.map((param) => (param.kind === "tone"
+      ? { ...param, tones: { error: { fill: "no", color: "bg", border: "no" } }, default: { fill: "card", color: "muted", border: "edge" } }
+      : param)),
+    look: { ...more.look, border: "tone" },
+  };
+  assert.doesNotThrow(() => readSpec({ components: [bordered] }, DECLARATION));
+});
