@@ -54,12 +54,17 @@ export function noticeSeparator(document) {
   return separator;
 }
 
-/** The holder of the toasts above the status bar, which the view hides when no toast is shown (docs/spec/notifications.md#toasts). */
-export function noticeToasts(document) {
-  const node = document.createElement("div");
-  node.className = "toasts";
-  return node;
+// The stack of the toasts above the status bar: toastStack of docs/spec/components/toast.json (docs/spec/notifications.md#toasts).
+// generated:begin toastStack by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+/** Sets the class of root to the stack of the toasts above the status bar of the window, newest lowest, in the form form: toast-right from the right edge and toast-bottom above the status bar, or in the form line centered toast-line-bottom above it; at most toast-width wide and toast-stack-share of the height of the window high, scrolled when taller; in the form deck each item behind the front one rises by toast-deck-lift at the scale toast-deck-scale until spread spreads them, and returns root. */
+export function toastStackElement(root, { form = "card", spread = false } = {}) {
+  root.className = "toasts";
+  root.dataset.form = form;
+  if (spread) root.dataset.spread = "";
+  else delete root.dataset.spread;
+  return root;
 }
+// generated:end toastStack
 
 // The box of a toast in the card and the deck forms, the line of the line form, the body of a toast and the row of its actions:
 // docs/spec/components/toast.json (docs/spec/notifications.md#toasts).
@@ -147,13 +152,6 @@ export function toastBarElement(doc, { left, time, held = false } = {}) {
   return el;
 }
 // generated:end toastBar
-
-/** The column of the other toasts above the line form while its list is open. */
-export function noticeToastList(document) {
-  const node = document.createElement("div");
-  node.className = "toast__list";
-  return node;
-}
 
 /** The notice center, the section of the popover or the drawer form; the view sets its state and its position (docs/spec/notifications.md#notice-center). */
 export function noticeCenter(document) {

@@ -2355,6 +2355,8 @@ pub struct Fields {
     pub rename: FieldState,
     pub settings_scroll: PaneScroll,
     pub debug_scroll: ScrollHandle,
+    /// toast_scroll keeps the offset of the toast stack, which starts at the newest toast (ToastStack).
+    pub toast_scroll: ScrollHandle,
     /// debug_filter holds the text fields of the filter of the debug timeline, in the order of FIELDS.
     pub debug_filter: Vec<FieldState>,
 }
@@ -2797,6 +2799,7 @@ impl Shell {
                 rename: FieldState::new(window, cx),
                 settings_scroll: PaneScroll::default(),
                 debug_scroll: ScrollHandle::new(),
+                toast_scroll: ScrollHandle::new(),
                 debug_filter: debug_timeline::FIELDS
                     .iter()
                     .map(|(_, _, placeholder)| {
@@ -9915,7 +9918,7 @@ impl Render for Shell {
             true => root,
             false => root.part(Above::new(
                 self.binder.clone(),
-                screens::error_toasts(&draw, &self.toast_focus, width, top, height - bar),
+                screens::error_toasts(&draw, &self.toast_focus, width, height - bar, height),
             )),
         };
         let root = match model.notices.open {

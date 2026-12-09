@@ -6,6 +6,8 @@
 ## 2026-12-09
 - F1987-7.01: title bar의 옆 스위치와 설정 버튼 사이의 가는 선을 page, mygo, gpuikit workbench가 새 part kind `rule`로 component spec에서 그려요. 길이, 간격, 색은 전과 같아요.
 - F1987-7.00: gpuikit workbench의 작업 화면 status bar도 page와 mygo처럼 끝에 설정의 key hint(macOS에서 `⌘, 설정`)를 보여요. project home status line의 `·`과 그 key hint는 모든 workbench에서 component spec의 status text이고, design의 bar 색으로 그려요.
+- F1987-7.54: 창에서 몫보다 높은 toast 더미가 page처럼 mygo와 gpuikit workbench에서도 가장 새 toast에서 시작하고, 스크롤해 벗어나지 않은 동안 그것을 보여요. gpuikit 덱은 page와 mygo처럼 앞 toast 뒤의 각 toast를 덱 배율로 작게 그려요.
+- F1987-7.53: page, mygo, gpuikit workbench에서 toast가 하나의 더미에 놓여요. 더미는 창 높이의 절반을 넘지 않고 더 높으면 스크롤되며, 카드 모양의 수는 toast 위에, 한 줄 모양의 수는 줄 안 닫기 control 앞에 있고, 한 줄 모양의 열린 목록은 나머지 toast를 줄 위에 카드 모양으로 보여요. 덱은 포인터나 키보드 포커스가 펼칠 때까지 앞 toast 뒤의 toast를 올려서 작게 그려요. gpuikit 덱도 이제 펼쳐지며, 작게 그리지는 않고 올리기만 해요. view는 chrome 값 `--toast-stack-share`를 받아요.
 - F1987-7.52: gpuikit workbench에서 닫기 control이나 action이 키보드 포커스를 가진 toast는 포인터 아래의 toast처럼 닫히지 않고 남아요. page와 mygo workbench도 그래요.
 - F1987-7.51: line 모양 toast의 닫기 control을 page, mygo, gpuikit workbench가 뒤집힌 보조 전경색으로 그려서, 뒤집힌 줄 위에서도 잘 보여요. 전에는 card 위 toast의 색을 써서 줄 위에서 흐릿했어요. 모든 테마에 새 token `fg2-inv`가 있고, view는 그것을 `--fg2-inv`로 받아요.
 - F1987-7.50: toast의 상자, body, action 줄, line 모양의 줄을 page, mygo, gpuikit workbench가 component spec으로 그려요. line 모양은 page가 그린 것처럼 모든 workbench에서 색을 뒤집은 한 줄이에요. 전에는 mygo와 gpuikit이 card toast처럼 그렸어요. card와 deck 모양의 toast는 mygo와 gpuikit에서도 page의 가장자리와 그림자를 가지고, page에서 title이 짧아도 닫기 control이 오른쪽 끝에 있어요.

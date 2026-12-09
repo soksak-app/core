@@ -7,9 +7,10 @@
 use std::{rc::Rc, time::Duration};
 
 use gpui_kit::{
-    Animation, AnimationExt, AnyElement, App, Bounds, ElementId, InteractiveElement, IntoElement,
-    ParentElement, Pixels, RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Styled,
-    Transformation, Window, base::Button, div, percentage, prelude::FluentBuilder, relative, svg,
+    Animation, AnimationExt, AnyElement, App, ElementId, InteractiveElement, IntoElement,
+    ParentElement, Pixels, RenderOnce, Rgba, ScrollHandle, SharedString,
+    StatefulInteractiveElement, Styled, Transformation, Window, base::Button, div, percentage,
+    prelude::FluentBuilder, relative, svg,
 };
 
 use crate::{
@@ -285,56 +286,128 @@ pub fn toast_close(
     .on_press(press)
 }
 
-/// toast_popup draws the box that holds the toast stack at its rectangle in the window.
-pub fn toast_popup(rect: Bounds<Pixels>, content: impl IntoElement) -> impl IntoElement {
-    div()
-        .absolute()
-        .left(rect.origin.x)
-        .top(rect.origin.y)
-        .w(rect.size.width)
-        .h(rect.size.height)
-        .child(content)
+// The stack of the toasts is ToastStack of docs/spec/components/toast.json.
+
+// generated:begin toastStack by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastStack is the stack of the toasts above the status bar of the window, newest lowest, in the form form: toast-right from the right
+/// edge and toast-bottom above the status bar, or in the form line centered toast-line-bottom above it; at most toast-width wide and
+/// toast-stack-share of the height of the window high, scrolled when taller; in the form deck each item behind the front one rises by
+/// toast-deck-lift at the scale toast-deck-scale until spread spreads them. Its items are its children from the top, the newest last;
+/// scroll keeps its offset, which starts at the newest item.
+#[derive(IntoElement)]
+pub struct ToastStack {
+    form: SharedString,
+    spread: bool,
+    width: Pixels,
+    bottom: Pixels,
+    height: Pixels,
+    items: Vec<AnyElement>,
+    scroll: ScrollHandle,
+    look: FrameLook,
 }
 
-/// Align is the side to which the stack aligns its toasts: `End` for the card and the deck forms, at the right edge, and `Center` for
-/// the line form.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Align {
-    End,
-    Center,
-}
-
-/// toast_stack draws the stack of the toasts that fits its popup: a column of parts with the gap `toast-gap` at the bottom of the
-/// popup, aligned to align, as the toasts of the design rise from the bottom of the window.
-pub fn toast_stack(
-    align: Align,
-    parts: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    let stack = div()
-        .size_full()
-        .flex()
-        .flex_col()
-        .justify_end()
-        .gap(declarations().length("toast-gap"));
-    match align {
-        Align::End => stack.items_end(),
-        Align::Center => stack.items_center(),
+impl ToastStack {
+    /// new returns the stack of the toasts above the status bar of the window, newest lowest, in the form form, in a window width wide and
+    /// height high whose status bar starts at bottom, scrolled by scroll.
+    pub fn new(
+        form: impl Into<SharedString>,
+        spread: bool,
+        width: Pixels,
+        bottom: Pixels,
+        height: Pixels,
+        scroll: ScrollHandle,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            form: form.into(),
+            spread,
+            width,
+            bottom,
+            height,
+            items: Vec::new(),
+            scroll,
+            look: look.unframed(),
+        }
     }
-    .children(parts)
+
+    /// behind returns look scaled by toast-deck-scale for an item behind the front one of the deck, its lengths, paddings, texts and radii
+    /// by the frame factor, as gpui gives no element a transform, or look while spread spreads the deck.
+    pub fn behind(look: FrameLook, spread: bool) -> FrameLook {
+        let scale = match spread {
+            true => 1.,
+            false => declarations().number("toast-deck-scale"),
+        };
+        FrameLook {
+            frame: look.frame * scale,
+            ..look
+        }
+    }
+
+    /// part adds item as its next item, below the items before it.
+    pub fn part(mut self, item: impl IntoElement) -> Self {
+        self.items.push(item.into_any_element());
+        self
+    }
 }
 
-/// toast_scroll draws the scroll area of a stack that is taller than its popup, with the toasts aligned to the right edge.
-pub fn toast_scroll(toasts: impl IntoElement) -> impl IntoElement {
-    div()
-        .id("toasts-scroll")
-        .size_full()
-        .overflow_y_scroll()
-        .flex()
-        .flex_col()
-        .items_end()
-        .gap(declarations().length("toast-gap"))
-        .child(toasts)
+impl RenderOnce for ToastStack {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let center = self.form.as_ref() == "line";
+        let deck = self.form.as_ref() == "deck";
+        let bleed = self.look.length("toast-shadow-blur");
+        let side = self.look.length("toast-right");
+        let wide = self.look.length("toast-width").min(self.width - side * 2.);
+        let centered = self.look.length("toast-line-bottom");
+        let above = self.look.length("toast-bottom");
+        let (left, above) = match center {
+            true => ((self.width - wide) / 2., centered),
+            false => (self.width - side - wide, above),
+        };
+        let rise = match self.spread {
+            true => self.look.length("toast-gap"),
+            false => self.look.length("toast-deck-lift"),
+        };
+        let count = self.items.len();
+        let mut items = Vec::with_capacity(count);
+        for (at, item) in self.items.into_iter().enumerate() {
+            items.push(match deck && at + 1 < count {
+                true => div()
+                    .flex_none()
+                    .mb(rise)
+                    .w_full()
+                    .flex()
+                    .justify_center()
+                    .child(item)
+                    .into_any_element(),
+                false => item,
+            });
+        }
+        if self.scroll.offset().y <= -self.scroll.max_offset().y {
+            self.scroll.scroll_to_bottom();
+        }
+        let stack = div()
+            .id("toasts")
+            .track_scroll(&self.scroll)
+            .absolute()
+            .left(left - bleed)
+            .bottom(self.height - self.bottom + above - bleed)
+            .w(wide + bleed * 2.)
+            .max_h(self.height * declarations().number("toast-stack-share") + bleed * 2.)
+            .p(bleed)
+            .overflow_y_scroll()
+            .flex()
+            .flex_col()
+            .gap(self.look.length("toast-gap"));
+        match center {
+            true => stack.items_center(),
+            false => stack.items_end(),
+        }
+        .children(items)
+    }
 }
+
+// generated:end toastStack
 
 // generated:begin toastHead by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 
@@ -918,11 +991,3 @@ impl RenderOnce for ToastBar {
 }
 
 // generated:end toastBar
-
-/// toast_deck_behind draws a toast of the deck form behind its front toast, which rises by `toast-deck-lift` under the toast below it.
-pub fn toast_deck_behind(toast: impl IntoElement) -> impl IntoElement {
-    div()
-        .flex_none()
-        .mb(declarations().length("toast-deck-lift"))
-        .child(toast)
-}

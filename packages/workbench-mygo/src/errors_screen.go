@@ -541,6 +541,20 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 	}
 	rest := len(statuses) - shownCount
 	maxWidth := min(m.toastWidth, width-2*m.toastRight)
+	// The count of the other toasts is toastMore of the spec, a pill of its caption text and the side padding toast-more-pad-x: the item
+	// of the stack above the toasts of the card form, and a part of the line before its close control in the line form, in the tone error
+	// (docs/spec/notifications.md#toasts).
+	text := counterText(style, rest)
+	countWidth, countHeight := measure.lineAt(text, s.textCaption())
+	countWidth += 2 * m.toastMorePadX
+	drawCount := func() {
+		tone := ""
+		if style == "line" {
+			tone = "error"
+		}
+		// The count runs core.toasts.list with the opposite of the list state, so a second press hides the list.
+		s.toastMore(c, "core.toasts.more", "core.toasts.list", text, tone, map[string]any{"open": !s.errors.toastListOpen})
+	}
 	// The close control is toastClose of the spec, a square of notice-icon-box (docs/spec/components/toast.json).
 	closeWidth, closeHeight := m.noticeIconBox, m.noticeIconBox
 	textWidth := max(1, maxWidth-m.toastPadX-m.toastPadRight-closeWidth-m.toastGap)
@@ -572,6 +586,9 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 					labelWidth, _ := measure.lineAt(action.Label, small)
 					titleWidth -= labelWidth + m.toastGap
 				}
+				if rest > 0 && status.ID == statuses[0].ID {
+					titleWidth -= countWidth + m.toastGap
+				}
 			}
 			titleWidth = max(1, titleWidth)
 			titleH := measure.blockAt(status.Title, max(1, titleWidth-m.noticeGlyph-m.toastGap), small)
@@ -593,11 +610,17 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 	// toast first and the newest last, and the line form draws its list above the line.
 	rows := buildRows(style, statuses[:shownCount])
 	slices.Reverse(rows)
+	// The open list of the line form is the other toasts in the card form above the line, the newest lowest.
 	if style == "line" && s.errors.toastListOpen {
-		rows = append(buildRows("card", statuses[shownCount:]), rows...)
+		listed := buildRows("card", statuses[shownCount:])
+		slices.Reverse(listed)
+		rows = append(listed, rows...)
 	}
 	stackHovered := false
 	drawRows := func() {
+		if style == "card" && rest > 0 {
+			drawCount()
+		}
 		for i, row := range rows {
 			toast := s.errors.toastByID(row.status.ID)
 			// The bar of the remaining time is toastBar of the spec, which stands while the toast is held, in the color of the text of its box.
@@ -615,6 +638,9 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 						s.toastTitle(c, row.status.Title, s.palette.Bg)
 					})
 					s.drawToastActions(c, row)
+					if rest > 0 && i == len(rows)-1 {
+						drawCount()
+					}
 					// The close control of the line is toastLineClose of the spec, in the inverted foregrounds of the line.
 					s.toastLineClose(c, "core.notices.close", "core.notices.close", "닫기", "settings-close", row.status.ID, map[string]any{"id": row.status.ID})
 					s.toastBar(c, left, wait, toast.held, s.palette.Bg)
@@ -641,14 +667,10 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 				})
 			}
 			box.Size(row.width, row.height).Shrink(0)
-			// The deck form lifts and shrinks each toast behind the front one, the newest and lowest, until the pointer is on the stack
-			// (#toasts of app.css).
+			// The deck form lifts and scales each toast behind the front one, the newest and lowest, until the pointer or the focus is on
+			// the stack: toastStackBehind of the spec.
 			if style == "deck" && i < len(rows)-1 {
-				if s.toastStackHovered {
-					box.Margin(0, 0, m.toastGap, 0)
-				} else {
-					box.Margin(0, 0, m.toastDeckLift, 0).Scale(m.toastDeckScale, m.toastDeckScale)
-				}
+				s.toastStackBehind(box, s.toastStackHovered)
 			}
 			held := box.Hovered() || box.FocusWithin()
 			s.errors.Hold(row.status.ID, held)
@@ -675,47 +697,12 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 			stackHeight += m.toastGap + extra(i)
 		}
 	}
-	_, height := c.Size()
-	visibleHeight := min(stackHeight, height/2)
-	// The stack keeps toast-bottom, and the line toast-line-bottom, from the top of the status bar, whose height is fixed; the card and the
-	// deck forms keep toast-right from the right edge, and the line lies at the center (docs/spec/notifications.md#toasts).
-	bottom := s.statusBarHeight() + m.toastBottom
-	left := width - m.toastRight - maxWidth
-	if style == "line" {
-		bottom = s.statusBarHeight() + m.toastLineBottom
-		left = (width - maxWidth) / 2
+	if style == "card" && rest > 0 {
+		stackHeight += countHeight + m.toastGap
 	}
-	top := height - bottom - visibleHeight
-	popup := drawToastPopup(c, top, left, maxWidth, visibleHeight)
-	if rest > 0 {
-		// The count runs core.toasts.list with the opposite of the list state, so a second press hides the list (docs/spec/notifications.md#toasts).
-		// It lies above the stack of the card and the deck forms, and right of the line of the line form.
-		// The count is toastMore of the spec: a pill of its caption text and the side padding toast-more-pad-x, in the tone error in the
-		// line form, which an absolute box places.
-		text := counterText(style, rest)
-		tone := ""
-		if style == "line" {
-			tone = "error"
-		}
-		countWidth, countHeight := measure.lineAt(text, s.textCaption())
-		countWidth += 2 * m.toastMorePadX
-		more := ui.Box(c).Absolute()
-		if style == "line" {
-			more = more.Top(height - bottom - (m.toastLineH+countHeight)/2).Left(left + maxWidth + m.toastGap)
-		} else {
-			more = more.Top(top - m.toastGap - countHeight).Left(width - m.toastRight - countWidth)
-		}
-		more.Children(func() {
-			s.toastMore(c, "core.toasts.more", "core.toasts.list", text, tone, map[string]any{"open": !s.errors.toastListOpen})
-		})
-	}
-	if stackHeight > visibleHeight {
-		popup.Children(func() {
-			drawToastScroll(c, s, drawRows)
-		})
-	} else {
-		toastStack(popup, style == "line", m.toastGap, drawRows)
-	}
+	// The stack is toastStack of the spec: it keeps toast-bottom, and the line toast-line-bottom, from the top of the status bar, and is at
+	// most toast-stack-share of the window high, scrolled when taller (docs/spec/notifications.md#toasts).
+	s.toastStack(c, style, stackHeight, &s.toastScroll, drawRows)
 	s.toastStackHovered = stackHovered
 }
 

@@ -5,16 +5,14 @@
 use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{
-    App, Bounds, Context, IntoElement, ParentElement, Render, Styled, TestAppContext, Window, div,
-    point, px, size,
+    App, Context, IntoElement, ParentElement, Render, ScrollHandle, Styled, TestAppContext, Window,
+    div, px,
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Press},
     components::{Look, Palette},
     components_binder::{Bound, Root},
-    components_errors::{
-        Align, ToastBody, ToastBox, ToastClose, ToastMore, ToastTitle, toast_popup, toast_stack,
-    },
+    components_errors::{ToastBody, ToastBox, ToastClose, ToastMore, ToastStack, ToastTitle},
     declarations::declarations,
 };
 
@@ -44,10 +42,21 @@ impl Render for Toasts {
         let binder = &self.binder;
         let look = look();
         let width = declarations().length("toast-width");
-        Root::new(binder.clone()).child(toast_popup(
-            Bounds::new(point(px(20.), px(100.)), size(width, px(300.))),
-            toast_stack(
-                Align::End,
+        // The stack lies toast-right from the right edge of a window 800 high, so its toasts start at 20, and toast-bottom above the
+        // status bar at 400 + toast-bottom, so they end at 400.
+        let window = px(20.) + declarations().length("toast-right") + width;
+        let bar = px(400.) + declarations().length("toast-bottom");
+        let stack = ToastStack::new(
+            "card",
+            false,
+            window,
+            bar,
+            px(800.),
+            ScrollHandle::new(),
+            look.unframed(),
+        );
+        Root::new(binder.clone()).child(
+            div().relative().w(window).h(px(800.)).child(
                 [
                     ToastMore::new(binder, "core.toasts.more", "+2", "", look.unframed())
                         .on_press(self.press("more"))
@@ -85,9 +94,11 @@ impl Render for Toasts {
                                 ),
                         )
                         .into_any_element(),
-                ],
+                ]
+                .into_iter()
+                .fold(stack, |stack, item| stack.part(item)),
             ),
-        ))
+        )
     }
 }
 

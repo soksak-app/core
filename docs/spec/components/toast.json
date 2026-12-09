@@ -2,6 +2,60 @@
   "family": "toast",
   "components": [
     {
+      "name": "toastStack",
+      "family": "toast",
+      "summary": "the stack of the toasts above the status bar of the window, newest lowest",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "form",
+          "kind": "choice",
+          "values": [
+            "card",
+            "line",
+            "deck"
+          ],
+          "default": "card"
+        },
+        {
+          "name": "spread",
+          "kind": "flag"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "stack",
+        "form": "form",
+        "center": "line",
+        "deck": "deck",
+        "spread": "spread",
+        "children": "children"
+      },
+      "look": {
+        "width": "toast-width",
+        "side": "toast-right",
+        "bottom": "toast-bottom",
+        "centerBottom": "toast-line-bottom",
+        "gap": "toast-gap",
+        "lift": "toast-deck-lift",
+        "scale": "toast-deck-scale",
+        "share": "toast-stack-share",
+        "bleed": "toast-shadow-blur"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "toasts",
+          "stretch": "toast"
+        }
+      }
+    },
+    {
       "name": "toastBox",
       "family": "toast",
       "summary": "the box of a toast in the card and the deck forms: its body, its close control and its bar",
