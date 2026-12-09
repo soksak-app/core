@@ -825,6 +825,7 @@ function pageOver(component, look) {
   if (look.background !== undefined) out.push(`background:${pageColor(component, look.background)}`);
   if (look.border !== undefined) out.push(`border-color:${pageColor(component, look.border)}`);
   if (look.opacity !== undefined) out.push(`opacity:var(--${look.opacity})`);
+  if (look.cursor !== undefined) out.push(`cursor:${look.cursor}`);
   return out.join(";");
 }
 
@@ -1110,8 +1111,8 @@ function goField(component) {
     }
     return names.length === 0 ? [] : [`${indent}${names.join(", ")} = ${values.join(", ")}`];
   };
+  const free = overs.map((each) => (each.go.includes(" == ") ? ` && ${each.go.replace(" == ", " != ")}` : ` && !${each.go}`)).join("");
   if (hover !== undefined) {
-    const free = overs.map((each) => (each.go.includes(" == ") ? ` && ${each.go.replace(" == ", " != ")}` : ` && !${each.go}`)).join("");
     lines.push(...commentLines("\t//", `The hover draws ${hoverText(hover)}${hover.design === undefined ? "" : ` (${hover.design})`} while no focus, no modifier and no state of a flag holds.`),
       `\tif field.Hovered() && !field.Focused()${free} {`, ...assign(hover.look, "\t\t"), "\t}");
   }
@@ -1132,6 +1133,9 @@ function goField(component) {
   if (placeholder !== undefined) chain += `.Placeholder(${placeholder})`;
   chain += flagStates(component).map((state) => FLAG_STATES[state.state].mygo(flagOf(component, state.state).name)).join("");
   if (chain !== "") lines.push(`\tfield${goSpaced(chain)}`);
+  // An explicit cursor of the element takes the place of the text cursor of an editable element (mygo ui/runtime.go:1471).
+  const cursors = [...(hover === undefined ? [] : [{ go: `field.Hovered() && !field.Focused()${free}`, look: hover.look }]), ...overs];
+  for (const each of cursors.filter((item) => item.look.cursor !== undefined)) lines.push(`\tif ${each.go} {`, "\t\tfield.Cursor(ui.CursorNotAllowed)", "\t}");
   // The field draws the focus of a part while it holds the focus, by mouse or by key, as the page draws it at :focus.
   lines.push(`\ts.partFocus(field, field.Focused(), ${radius === undefined ? "0" : goLength(radius)})`, "\treturn field", "}");
   return lines.join("\n");
@@ -1580,6 +1584,8 @@ function rustFieldComponent(component) {
       calls.push(isStep(each.look.weight) ? `.font_weight(self.look.weight(${JSON.stringify(each.look.weight)}))` : `.font_weight(FontWeight(${each.look.weight}.))`);
     }
     if (each.look.opacity !== undefined) calls.push(`.opacity(self.look.opacity(${JSON.stringify(each.look.opacity)}))`);
+    // The input sets no cursor while it is disabled (gpui-base 0.12.0 src/input/base/state.rs:5762), so the cursor of the frame shows.
+    if (each.look.cursor !== undefined) calls.push(".cursor_not_allowed()");
     if (calls.length > 0) lines.push(...rustWhen(each.rust, "field", calls));
   }
   lines.push(...rustWhen("focused", "field", [".shadow(ring)"]), ...(hover === undefined ? [] : ["            .on_hover(on_hover)"]),
