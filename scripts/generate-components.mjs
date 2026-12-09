@@ -2130,6 +2130,7 @@ export function readSpec(spec, declaration) {
       // radius and the color that a child without one takes.
       const value = component.look;
       for (const key of Object.keys(value)) if (!CHILDREN_LOOK_KEYS.includes(key)) refuse(name, `the look of a button of children has the field ${key}`);
+      if (value.opacity !== undefined && !/^\d*\.?\d+$/.test(chrome[value.opacity] ?? "")) refuse(name, `the look opacity ${value.opacity} is no chrome ratio`);
       structure("the look", value);
       if (value.gap !== undefined && !(steps.has(value.gap) && value.gap.startsWith("u-"))) refuse(name, `the look gap ${value.gap} is no step u- of the scale`);
       if (value.frame !== undefined && value.frame !== true) refuse(name, "the look frame is not true");
@@ -2296,7 +2297,7 @@ export function readSpec(spec, declaration) {
       look(`the state ${state.state}`, rest);
       // A state of a field, a range or a button part may draw it at an alpha step, as a disabled field is drawn at half its opacity.
       if (opacity !== undefined) {
-        if (!(steps.has(opacity) && opacity.startsWith("alpha-"))) refuse(name, `the state ${state.state} opacity ${opacity} is no step alpha- of the scale`);
+        if (!(steps.has(opacity) && opacity.startsWith("alpha-")) && !(childrenOf(component) !== undefined && /^\d*\.?\d+$/.test(chrome[opacity] ?? ""))) refuse(name, `the state ${state.state} opacity ${opacity} is no step alpha- of the scale`);
         if (!["field", "range", "button"].includes(kind) && !rowDim) refuse(name, `the state ${state.state} draws an opacity only on a field, a range, a button part or a disabled row`);
       }
       // A state of a field, a range or a button part may show the cursor not-allowed, as a disabled field of the design does.
@@ -2868,7 +2869,7 @@ const NESTED_ROW_ROLES = Object.freeze(["group", "list", "listitem", "status"]);
 // The look of a button of children: the row of its children, its radius and the color that a child without one takes.
 // after is the space below the button in its column, a chrome metric, as the back link of a plugin page keeps set-back-space under it.
 // A button of children of fixed keeps its size in a column that is too short, as an item of the menu does (F1987-7.38).
-const CHILDREN_LOOK_KEYS = Object.freeze(["padding", "gap", "indent", "frame", "color", "background", "border", "radius", "height", "edge", "after", "fixed", ...WIDTH_KEYS]);
+const CHILDREN_LOOK_KEYS = Object.freeze(["padding", "gap", "indent", "frame", "color", "background", "border", "radius", "height", "edge", "after", "fixed", "opacity", ...WIDTH_KEYS]);
 
 /** The parameters of a component of one kind. */
 const paramsOf = (component, kind) => component.params.filter((param) => param.kind === kind);
@@ -5789,6 +5790,8 @@ function pageStructure(look) {
   if (look.alignSelf !== undefined) out.push(`align-self:${SELF_ALIGNS[look.alignSelf].page}`);
   if (look.shrink === "width" || look.shrink === "both") out.push("min-width:0");
   if (look.shrink === "height" || look.shrink === "both") out.push("min-height:0");
+  // The opacity of a button of children is a chrome ratio of its look, the opacity of its box (F1987-20.00).
+  if (look.opacity !== undefined) out.push(`opacity:var(--${look.opacity})`);
   return out;
 }
 
@@ -6662,6 +6665,8 @@ function goStructure(look, frame = false, depth = "depth", box = false) {
   // A part that shrinks has the least size zero in that axis; a ui node keeps the least size of its content otherwise, as flex items do.
   if (look.shrink === "width" || look.shrink === "both") chain += ".MinWidth(0)";
   if (look.shrink === "height" || look.shrink === "both") chain += ".MinHeight(0)";
+  // The opacity of a button of children is a chrome ratio of its look, as the page and gpuikit draw it (F1987-20.00).
+  if (look.opacity !== undefined) chain += `.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.opacity)}, "")))`;
   return chain;
 }
 
@@ -7907,7 +7912,8 @@ function goTextMethod(component) {
         if (over.border !== undefined) names.push("edge"), values.push(goColor(component, over.border));
         return names.length === 0 ? [] : [`${indent}${names.join(", ")} = ${values.join(", ")}`];
       };
-      const inside = [...(hover === undefined ? [] : assign(hover.look, "\t\t")),
+      // The hover of a button of children may set a chrome opacity on its pressed element (F1987-20.00).
+      const inside = [...(hover?.look.opacity === undefined ? [] : [`\t\t${local}.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(hover.look.opacity)}, "")))`]), ...(hover === undefined ? [] : assign(hover.look, "\t\t")),
         ...hovers.flatMap((each) => [`\t\tif ${each.go} {`, ...assign(each.hover, "\t\t\t"), "\t\t}"])];
       if (inside.length > 0) hoverBlock.push("\tif hovered {", ...inside, "\t}");
       // The states after the hover in the spec set the variables again after it.
@@ -8236,8 +8242,8 @@ function rustLook(component, look, indent) {
   }
   if (look.line !== undefined && isStep(look.line)) calls.push(`.line_height(self.look.step(${JSON.stringify(look.line)}))`);
   else if (look.line !== undefined) {
-    if (look.line !== "line-height") throw new Error(`${SPEC}: component ${component.name}: the gpuikit writer draws only the line line-height`);
-    calls.push(`.line_height(self.look.line(${size}))`);
+    if (look.line !== "line-height" && look.line !== "line-height-tight") throw new Error(`${SPEC}: component ${component.name}: the gpuikit writer draws only the line line-height`);
+    calls.push(look.line === "line-height-tight" ? `.line_height(${size} * declarations().number("line-height-tight"))` : `.line_height(self.look.line(${size}))`);
   }
   if (look.weight !== undefined) {
     calls.push(`.font_weight(${rustWeight(look.weight)})`);
@@ -8291,6 +8297,8 @@ function rustStructure(look, metric = (name) => `declarations().length(${JSON.st
   // A part that shrinks has the least size zero in that axis, as min-width:0 and min-height:0 give on the page.
   if (look.shrink === "width" || look.shrink === "both") calls.push(".min_w_0()");
   if (look.shrink === "height" || look.shrink === "both") calls.push(".min_h_0()");
+  // The opacity of a button of children is a chrome ratio of its look (F1987-20.00).
+  if (look.opacity !== undefined) calls.push(`.opacity(declarations().number(${JSON.stringify(look.opacity)}))`);
   return calls;
 }
 
@@ -9773,9 +9781,9 @@ function rustIconComponent(component) {
     ...(hover?.look.background === undefined ? [] : ["            .when(hover, |button| button.bg(background))"]),
     ...(hover === undefined ? [] : ["            .on_hover(on_hover)"]),
     "            .focus_visible(move |style| style.shadow(ring))",
-    ...(off === undefined ? ["            .when_some(self.press.clone(), |button, press| {", "                button.on_click(move |_, window, cx| press(window, cx))", "            })"]
+    ...(off === undefined ? ["            .when_some(self.press.clone(), |button, press| {", "                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })", "            })"]
       : ["            .when_some(", `                self.press.clone().filter(|_| !self.${off.name}),`,
-        "                |button, press| button.on_click(move |_, window, cx| press(window, cx)),", "            )"]),
+        "                |button, press| button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) }),", "            )"]),
     ...(badge !== undefined ? ["            .child(icon)", `            .when_some(self.${badge}, |button, ${badge}| {`,
       ...(component.look.badge === undefined ? [`                button.child(div().absolute().top_0().right_0().child(${badge}))`]
         : [`                let offset = ${length(component.look.badge.offset)};`, `                button.child(div().absolute().top(offset).right(offset).child(${badge}))`]), "            });"]
@@ -10960,7 +10968,9 @@ function rustTextComponent(component) {
   // The calls of the hover by the key that each draws, so a later state of the same key takes the place of the call (F1987-7.72).
   const hoverCalls = hover === undefined ? [] : [...(hoverColor !== undefined ? [["color", `.text_color(${rustField(hoverColor)})`]] : []),
     ...(hover.look.underline === true ? [["underline", ".underline()"]] : []), ...(hover.look.background !== undefined ? [["background", ".bg(hover_background)"]] : []),
-    ...(hover.look.border !== undefined ? [["border", ".border_color(hover_border)"]] : [])];
+    ...(hover.look.border !== undefined ? [["border", ".border_color(hover_border)"]] : []),
+    // The hover of a button of children may set a chrome opacity on its element, as the page draws it (F1987-20.00).
+    ...(hover.look.opacity !== undefined ? [["opacity", `.opacity(declarations().number(${JSON.stringify(hover.look.opacity)}))`]] : [])];
   const baseHover = hoverCalls.map(([, call]) => call);
   // The hover under a state: the calls of the hover of the keys that the state leaves, then the calls of the state, one call for each key.
   const overHoverCalls = (keys, call) => [...hoverCalls.filter(([key]) => !keys.includes(key)).map(([, each]) => each), ...keys.map(call)];
@@ -11047,9 +11057,9 @@ function rustTextComponent(component) {
   if (press && disabled) {
     // The formatter puts the two arguments on their own lines, as the call is wider than a chain item may be.
     lines.push("            .when_some(", `                self.press.clone().filter(|_| !self.${flagName("disabled")}),`,
-      "                |button, press| button.on_click(move |_, window, cx| press(window, cx)),", "            )");
+      "                |button, press| button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) }),", "            )");
   } else if (press) {
-    lines.push("            .when_some(self.press.clone(), |button, press| {", "                button.on_click(move |_, window, cx| press(window, cx))", "            })");
+    lines.push("            .when_some(self.press.clone(), |button, press| {", "                button.on_click(move |_, window, cx| { cx.stop_propagation(); press(window, cx) })", "            })");
   }
   if (childrenOf(component) !== undefined) {
     // Each child is a div of its own look that takes the text color of the button when it names none, and a child at the end takes the

@@ -118,7 +118,7 @@ export function chromeTab({ id, name }) {
   tab.dataset.tabId = id;
   tab.draggable = false;
   mark(tab, "core.tab.select", { tab: id });
-  tab.append(element("span", "tab__name", name), closeTab());
+  tab.append(element("span", "tab__name", name), cardTabCloseElement(tab.ownerDocument, { name: "core.card.tab-close" }));
   tab.title = name;
   return tab;
 }
@@ -142,12 +142,6 @@ export function overlayToggle(label, shown) {
 }
 
 /** The close button of a tab. */
-function closeTab() {
-  const close = element("button", "tab__x", "✕");
-  close.title = "닫기";
-  close.dataset.expose = "core.card.tab-close";
-  return close;
-}
 
 
 /* The window sidebar that is kept while its side is not shown, and the cards of the plane. */
@@ -435,3 +429,20 @@ export function cardToolRowElement(root) {
   return root;
 }
 // generated:end cardToolRow
+
+// generated:begin cardTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the ✕ close mark of a card tab: a button of the small text in the color of the tab, faint at rest and opaque under the pointer in the document doc, showing label, exposed as the element name. */
+export function cardTabCloseElement(doc, { name, label = "✕", title = "닫기", accessible = "닫기" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "tab__x";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.title = title;
+  el.setAttribute("aria-label", accessible);
+  const labelEl = doc.createElement("span");
+  labelEl.className = "tab__x__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
+}
+// generated:end cardTabClose

@@ -2,7 +2,7 @@
 
 import { CHROME } from "./chrome-metrics.js";
 import { statusBarElement, statusButtonElement, statusDotElement, statusSpacerElement, statusTextElement } from "./components-bars.js";
-import { cardButtonElement, cardHeadDotElement, cardOverlayRowElement, cardStatusTextElement, cardToolPairElement, cardToolRowElement } from "./components-card.js";
+import { cardButtonElement, cardHeadDotElement, cardOverlayRowElement, cardStatusTextElement, cardTabCloseElement, cardToolPairElement, cardToolRowElement } from "./components-card.js";
 import { debugActionsElement, debugBarElement, debugCaptionElement, debugCardElement, debugChoiceRowElement, debugFileActionsElement, debugFileRowElement, debugFileSpaceElement, debugFileTextElement, debugFilterRowElement, debugHeadElement, debugNoteElement, debugPathElement, debugRowsElement, debugSaveRowElement, debugScrimElement, debugTimelineRowElement, debugTitleElement } from "./components-debug.js";
 import { controlsBoxElement, controlsNumberElement, controlsRowDescriptionElement, controlsRowNameElement, controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement, controlsSectionDescriptionElement, controlsSectionTitleElement, controlsSliderUnitElement, controlsSliderValueBoxElement, controlsSliderValueElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement, controlsStepUnitTextElement, controlsStepValueElement, formCaption, formField, formLink, formOverlayToggle, formPath, formSegmented, formSelect, formValue, toastUndoElement, toastUndoTextElement } from "./components-form.js";
 import { genericAvatarElement, genericButtonElement, genericCardElement, genericChoiceGroupElement, genericColumnElement, genericDividerElement, genericElapsedTextElement, genericListElement, genericListRowElement, genericRichTextElement, genericRowElement, genericSelectElement, genericSuggestElement, genericTextAreaElement, genericTextElement } from "./components-generic.js";
@@ -27,6 +27,7 @@ export const generatedSpecKinds = () => ({
   "cardToolRow": (doc, n, children, ctx) => specParent(cardToolRowElement(specRoot(doc, n)), children),
   "cardToolPair": (doc, n, children, ctx) => specParent(cardToolPairElement(specRoot(doc, n), { label: specText(n, "label") }), children),
   "cardOverlayRow": (doc, n, children, ctx) => specParent(cardOverlayRowElement(specRoot(doc, n)), children),
+  "cardTabClose": (doc, n, children, ctx) => cardTabCloseElement(doc, { name: n.expose, label: specTextOr(n, "label", "✕"), title: specTextOr(n, "title", "닫기"), accessible: specTextOr(n, "accessible", "닫기") }),
   "controlsLink": (doc, n, children, ctx) => formLink(doc, { text: specText(n, "text"), url: specText(n, "url") }),
   "controlsValue": (doc, n, children, ctx) => formValue(doc, { text: specText(n, "text"), mono: specFlag(n, "mono") }),
   "controlsSegmented": (doc, n, children, ctx) => specRadios(ctx, n, "choice", formSegmented(doc, { label: specNow(n, "label"), options: specChoices(n, "options"), now: specChosen(n, "now"), disabled: specFlag(n, "disabled"), report: ctx.report })),
