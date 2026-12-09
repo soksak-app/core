@@ -4,7 +4,8 @@
 //! is not visible is posted through the host call `notify` and removed through `notificationRemove` when its tab shows or a later
 //! notice of the tab replaces it, `core.notices.add {plugin}` with `system` keeps its notice under the plugin, and
 //! `core.notifications` follows the notification center: its state, the tabs that it accepted and the last failure. A pressed
-//! notification selects its tab.
+//! notification selects its tab. While the permission is denied, the tooltip of a tab whose system notice the window keeps and of the
+//! tab list button of its card ends with the denied line.
 
 use std::{
     rc::Rc,
@@ -18,6 +19,7 @@ use soksak_workbench_gpuikit::{
     host_calls::Calls,
     registry::Changed,
     shell::{Model, Project, Shell},
+    system_notices::{DENIED_LINE, Kept},
 };
 
 /// Record holds the host calls of the window, each with its argument.
@@ -427,5 +429,53 @@ fn an_activated_notification_selects_its_tab_and_the_center_reports_its_state_an
     assert_eq!(
         notifications(&shell, cx),
         json!({"authorization": "denied", "error": null, "posted": []})
+    );
+}
+
+/// While the permission is denied, the tooltip of a tab whose system notice the window keeps ends with the denied line, and so does the
+/// tooltip of the tab list button of a card that holds such a tab; a tab without a kept notice and any tab while the permission is not
+/// denied show the name alone ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+#[test]
+fn a_denied_permission_ends_the_tooltips_of_a_tab_with_a_kept_notice_with_the_denied_line() {
+    let mut model = model();
+    model.system_notices.kept.insert(
+        "tab-bbbbb1".to_string(),
+        Kept {
+            title: "tab tab-bbbbb1".to_string(),
+            body: "the build ended".to_string(),
+        },
+    );
+    let tips = |model: &Model| {
+        (
+            model.tab_tip("tab-bbbbb1", "tab tab-bbbbb1"),
+            model.tab_tip("tab-aaaaa1", "tab tab-aaaaa1"),
+            model.tab_list_tip(&["tab-bbbbb1".to_string()], "탭 목록"),
+            model.tab_list_tip(&["tab-aaaaa1".to_string()], "탭 목록"),
+        )
+    };
+    model.system_notices.authorization = "denied".to_string();
+    assert_eq!(
+        tips(&model),
+        (
+            format!("tab tab-bbbbb1\n{DENIED_LINE}"),
+            "tab tab-aaaaa1".to_string(),
+            format!("탭 목록\n{DENIED_LINE}"),
+            "탭 목록".to_string(),
+        )
+    );
+    assert_eq!(
+        DENIED_LINE,
+        "System notifications are turned off for this application."
+    );
+    model.system_notices.authorization = "authorized".to_string();
+    assert_eq!(
+        tips(&model),
+        (
+            "tab tab-bbbbb1".to_string(),
+            "tab tab-aaaaa1".to_string(),
+            "탭 목록".to_string(),
+            "탭 목록".to_string(),
+        ),
+        "the tooltips name the tab alone while the permission is not denied"
     );
 }

@@ -71,6 +71,14 @@ test("a card notice never marks its tab, whether the tab is in view or not", () 
   off();
 });
 
+test("a system notice keeps its text as the body of its notification, and its title when it has no text", () => {
+  setVisibleTab(() => false);
+  reportNotice("tab-body", { kind: "info", title: "build", text: "the build ended", system: true });
+  const kept = tabNotices().filter(([key]) => key === "tab-body");
+  forgetTab("tab-body");
+  assert.deepEqual(kept, [["tab-body", "the build ended"]], "the host refuses a line break, so the title and the text are not joined");
+});
+
 test("a system notification policy hides the tab dot but exposes the notice to the notification center", () => {
   setVisibleTab(() => false);
   reportNotice("tab-system", { kind: "info", title: "system body", text: "", system: true });

@@ -63,6 +63,27 @@ test("an activated notification selects its tab, and a failed post becomes the s
   assert.deepEqual(selected, ["tab-a"]);
 });
 
+test("a plugin notification is named by its plugin and its activation selects no tab", async () => {
+  const calls = [];
+  const selected = [];
+  const notifications = createSystemNotifications({
+    post: async (request) => { calls.push(["post", request]); },
+    remove: async (request) => { calls.push(["remove", request]); },
+    notices: () => [["tab-a", "done"], ["probe", "synced"]],
+    tabName: (key) => (key === "tab-a" ? "name of tab-a" : null),
+    pluginName: (key) => (key === "probe" ? "Probe" : null),
+    select: async (tab) => { selected.push(tab); },
+  });
+  notifications.sync();
+  assert.deepEqual(calls, [
+    ["post", { surface: "tab-a", title: "name of tab-a", body: "done" }],
+    ["post", { surface: "probe", title: "Probe", body: "synced" }],
+  ]);
+  await notifications.activated({ surface: "probe" });
+  await notifications.activated({ surface: "tab-a" });
+  assert.deepEqual(selected, ["tab-a"], "no tab holds the notification of a plugin");
+});
+
 test("while permission is denied a notice tooltip ends with the denied line", () => {
   const { notifications } = fixture();
   assert.equal(notifications.tooltip("done"), "done");

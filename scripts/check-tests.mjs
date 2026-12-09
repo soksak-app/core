@@ -407,6 +407,23 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2077",
+    implementation: [
+      { file: "packages/workbench/system-notifications.js", symbol: "export function createSystemNotifications({ post, remove, notices, tabName, pluginName, select }) {" },
+      { file: "packages/workbench-mygo/src/notice_commands.go", symbol: "func (s *Shell) noticeAdd(raw json.RawMessage) (any, error) {" },
+      { file: "packages/workbench-gpuikit/src/system_notices.rs", symbol: "    pub fn tab_tip(&self, tab: &str, name: &str) -> String {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/tab-reports.test.mjs", id: "a system notice keeps its text as the body of its notification, and its title when it has no text" },
+      { file: "packages/workbench/test/system-notifications.test.mjs", id: "a plugin notification is named by its plugin and its activation selects no tab" },
+      { file: "packages/workbench-mygo/tests/plugin_services_test.go", id: "TestASystemNoticeIsPostedAndLeavesWhenItsTabIsShown" },
+      { file: "packages/workbench-mygo/tests/plugin_services_test.go", id: "TestAPluginSystemNoticeIsPostedUnderItsPlugin" },
+      { file: "packages/workbench-gpuikit/tests/system_notices_test.rs", id: "a_denied_permission_ends_the_tooltips_of_a_tab_with_a_kept_notice_with_the_denied_line" },
+    ],
+    expected: "Each workbench posts a system notification with the label of its tab or the name of its plugin as the title and the text of the notice, or its title, as the body; mygo keeps the system notice of core.notices.add {plugin}; a plugin notification selects no tab; gpuikit ends the tooltips of a tab with a kept notice and of its tab list button with the denied line while the permission is denied.",
+    levels: ["unit"],
+  },
+  {
     id: "F2073",
     implementation: [
       { file: "packages/workbench-gpuikit/src/system_notices.rs", symbol: "    pub fn system_calls(&mut self) -> Vec<(&'static str, Value)> {" },

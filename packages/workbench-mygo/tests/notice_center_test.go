@@ -91,12 +91,6 @@ func TestAddRefusesAFieldTheNoticeRuleRefuses(t *testing.T) {
 		"a notice kind must be success, info, warning, error or progress")
 }
 
-func TestAddRefusesTheSystemFlagOnThePluginForm(t *testing.T) {
-	f, _ := centerShell(t, nil)
-	refusedWith(t, f.finish("core.notices.add", map[string]any{"plugin": "fieldprobe", "kind": "info", "title": "y", "system": true}),
-		"core.notices.add with plugin takes no system flag; a page of the plugin posts system notices")
-}
-
 func TestProgressSetsAProgressNoticeAndRefusesAnOutOfRangeValue(t *testing.T) {
 	f, _ := centerShell(t, nil)
 	if err := f.finish("core.notices.add", map[string]any{"plugin": "fieldprobe", "kind": "progress", "title": "Import"}); err != nil {
