@@ -9,6 +9,7 @@ import { debug, native, overlay } from "./host.js";
 import { CHROME } from "./chrome-metrics.js";
 import { bind, commandOf, delegate, mark, run } from "./commands.js";
 import { formSelect } from "./components-form.js";
+import { MODAL_KEY } from "./card.js";
 import { designIcon } from "./icons.js";
 import { registry } from "./exposure.js";
 import { hideError, showError } from "./shown-errors.js";
@@ -392,9 +393,11 @@ function answer(key, val) {
   }
   // The copy runs no listener of its own, so a press in it is the press of the same element of this card: a button runs its command
   // (delegate), the box of a select opens or closes its list and an option chooses its value. The copy then shows what the press changed.
+  // A key answer is the key of the box in the copy, which the box of this card hears as its own key.
   const pressed = card.querySelector(`[data-key="${CSS.escape(key)}"]`);
   if (pressed) {
-    pressed.click();
+    if (typeof val === "string" && val.startsWith(MODAL_KEY)) pressed.dispatchEvent(new KeyboardEvent("keydown", { key: val.slice(MODAL_KEY.length), bubbles: true, cancelable: true }));
+    else pressed.click();
     if (card) overlay.update(card);
     return;
   }

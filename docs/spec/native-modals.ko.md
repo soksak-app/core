@@ -107,7 +107,10 @@ adopted 스타일시트는 제외한다. 내용 갱신에도 같은 규칙을 �
 `checked`, `selected`, `value` 등의 속성에 적는다.
 
 [`workbench/card.js`](../../packages/workbench/card.js)가 `data-key` 클릭과 `data-set` 변경을
-`(key, value)`로 전달한다. `menu`의 Escape는 빈 key를 보낸다. 응답의 의미를 처리하고
+`(key, value)`로 전달한다. `menu`의 Escape는 빈 key를 보낸다. 복사본의 select 상자
+(`data-key`가 있는 `role="combobox"`)에서 누른 키는 상자의 key와 값 `key:<키>`로 응답한다.
+ArrowDown과 ArrowUp은 언제나, Enter, Space, Escape는 목록이 열려 있을 때만이다. 복사본의
+상자에는 리스너가 없기 때문이다. 소유자는 그 키를 자기 카드의 상자에 넘긴다. 응답의 의미를 처리하고
 닫을 때 원본 DOM을 제거하는 것은 소유 컴포넌트의 일이다. 바깥 클릭 처리도 그
 컴포넌트가 맡는다. 실제 소유자는 [`settings-ui.js`](../../packages/workbench/settings-ui.js)와
 [`plane.js`](../../packages/workbench/plane.js)다.

@@ -115,7 +115,11 @@ JavaScript listeners and form properties are not serialized; use attributes
 such as `checked`, `selected` and `value` for the copied initial state.
 
 [`workbench/card.js`](../../packages/workbench/card.js) forwards `data-key` clicks and `data-set`
-changes as `(key, value)`. Escape in a `menu` sends an empty key. The owning
+changes as `(key, value)`. Escape in a `menu` sends an empty key. A key on a
+select box (`role="combobox"` with `data-key`) of the copy answers the key of the
+box with the value `key:<key>`: ArrowDown and ArrowUp always, Enter, Space and
+Escape while its list is open, because the box of the copy has no listener; the
+owner hands that key to the box of its card. The owning
 component decides what the answer does and removes its own DOM when closing;
 outside-click handling belongs to that component too. The actual owners are
 [`settings-ui.js`](../../packages/workbench/settings-ui.js) and [`plane.js`](../../packages/workbench/plane.js).
