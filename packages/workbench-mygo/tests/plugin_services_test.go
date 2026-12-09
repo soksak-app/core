@@ -566,3 +566,46 @@ func labelled(nodes []ui.ElementNode, label string) bool {
 	}
 	return false
 }
+
+// page.notify gives the plugin of the view a notice that belongs to no card, with the source plugin, and page.progress and page.done
+// set and end it as tab.progress and tab.done do (docs/spec/notifications.md#plugin-notices).
+func TestAPageNoticeBelongsToThePluginOfItsView(t *testing.T) {
+	f, stored := surfaceShell(t)
+	surface := terminalSurface(t, stored)
+	id, _ := viewCall(t, f, stored, surface, "page.notify", map[string]any{"kind": "progress", "title": "syncing"})["result"].(string)
+	if id == "" {
+		t.Fatal("page.notify answered no notice id")
+	}
+	if reply := viewCall(t, f, stored, surface, "page.progress", map[string]any{"id": id, "progress": 0.5}); reply["error"] != nil {
+		t.Fatalf("page.progress answered %v", reply)
+	}
+	if reply := viewCall(t, f, stored, surface, "page.done", map[string]any{"id": id, "kind": "success", "title": "synced"}); reply["error"] != nil {
+		t.Fatalf("page.done answered %v", reply)
+	}
+	var notices struct {
+		Entries []struct {
+			ID     string         `json:"id"`
+			Kind   string         `json:"kind"`
+			Title  string         `json:"title"`
+			Source map[string]any `json:"source"`
+		} `json:"entries"`
+	}
+	if err := json.Unmarshal([]byte(f.status("core.notices")), &notices); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, entry := range notices.Entries {
+		if entry.ID == id {
+			found = true
+			if entry.Kind != "success" || entry.Title != "synced" || entry.Source["kind"] != "plugin" || entry.Source["plugin"] != "textprobe" {
+				t.Fatalf("the page notice is %+v, want the success synced of the plugin textprobe", entry)
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("core.notices holds no entry %s", id)
+	}
+	if got := failure(t, viewCall(t, f, stored, surface, "page.notify", map[string]any{"title": "a"})); got != "a notice kind must be success, info, warning, error or progress" {
+		t.Fatalf("page.notify without a kind is refused with %q", got)
+	}
+}
