@@ -1274,3 +1274,37 @@ test("gpuikit draws every add button of the strips and of the column through Chr
   assert.ok(!files[3].includes("add_h"), "the column of gpuikit keeps its hand-written add button");
   for (const [at, place] of [[1, '"project"'], [2, '"space"'], [3, '"column"']]) assert.ok(files[at].includes("ChromeBarAdd::new(") && files[at].includes(place), `gpuikit draws no add button of the place ${place}`);
 });
+
+// A part placed over its parent at an anchor of its box, with offsets of the scale or chrome metrics, means one placement on every host
+// (F1987-14.00); the model is in the comment of PLACE_ANCHORS of the generator.
+test("a row of place stands over its parent at its anchor and offsets, and a row of stage anchors its placed items, on every host", () => {
+  const [corner] = readSpec({ components: [bareRow({ place: { anchor: "top-right", x: "toast-right", y: "u-2" } })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(corner), /^\.sample-tools\{display:flex;position:absolute;top:var\(--u-2\);right:var\(--toast-right\)\}$/m);
+  assert.match(writerOf("mygo")(corner), /ui\.Row\(c\)\.Absolute\(\)\.Top\(s\.step\("u-2"\)\)\.Right\(s\.metrics\.toastRight\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(corner)), /div\(\)\.flex\(\)\.absolute\(\)\.top\(self\.look\.step\("u-2"\)\)\.right\(d\.length\("toast-right"\)\)/);
+  // Over the window, the page places the part fixed; mygo and gpuikit place it over the window root that the caller draws it in.
+  const [fixed] = readSpec({ components: [bareRow({ place: { anchor: "bottom-left", over: "window" } })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(fixed), /position:fixed;bottom:0;left:0/);
+  assert.match(writerOf("mygo")(fixed), /\.Absolute\(\)\.Bottom\(0\)\.Left\(0\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(fixed)), /\.absolute\(\)\.bottom_0\(\)\.left_0\(\)/);
+  const [fill] = readSpec({ components: [bareRow({ place: { anchor: "fill" } })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(fill), /position:absolute;inset:0/);
+  assert.match(writerOf("mygo")(fill), /\.Absolute\(\)\.Top\(0\)\.Right\(0\)\.Bottom\(0\)\.Left\(0\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(fill)), /\.absolute\(\)\.inset_0\(\)/);
+  // A middle anchor centers the part on its middle axis: by half its own size on the page and in mygo, in a full cell in gpuikit.
+  const [middle] = readSpec({ components: [bareRow({ place: { anchor: "top", y: "u-2" } })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(middle), /position:absolute;top:var\(--u-2\);left:50%;transform:translateX\(-50%\)/);
+  assert.match(writerOf("mygo")(middle), /\.Absolute\(\)\.Top\(s\.step\("u-2"\)\)\.LeftPercent\(50\)\.TranslatePercent\(-50, 0\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(middle)),
+    /div\(\)\.absolute\(\)\.inset_0\(\)\.flex\(\)\.justify_center\(\)\.items_start\(\)\.pt\(self\.look\.step\("u-2"\)\)\.child\(div\(\)\.flex\(\)/);
+  const [stage] = readSpec({ components: [bareRow({ stage: true })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(stage), /^\.sample-tools\{display:flex;position:relative\}$/m);
+  assert.doesNotMatch(writerOf("mygo")(stage), /Absolute|Relative/);
+  assert.doesNotMatch(writerOf("gpuikit")(stage), /absolute|relative/);
+  assert.throws(() => readSpec({ components: [bareRow({ place: { anchor: "middle" } })] }, DECLARATION), /the look place anchor middle is not/);
+  assert.throws(() => readSpec({ components: [bareRow({ place: { anchor: "top", x: "u-2" } })] }, DECLARATION), /the look place anchor top takes no x/);
+  assert.throws(() => readSpec({ components: [bareRow({ place: { anchor: "top-left", over: "card" } })] }, DECLARATION), /the look place over card/);
+  assert.throws(() => readSpec({ components: [bareRow({ place: { anchor: "top-left", y: "u-9x" } })] }, DECLARATION), /y/);
+  assert.throws(() => readSpec({ components: [bareRow({ stage: 1 })] }, DECLARATION), /the look stage is not true/);
+  assert.throws(() => readSpec({ components: [bareRow({ stage: true, place: { anchor: "fill" } })] }, DECLARATION), /both place and stage/);
+});
