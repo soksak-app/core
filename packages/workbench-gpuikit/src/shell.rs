@@ -18,10 +18,8 @@ use std::{
 };
 
 use gpui_kit::{
-    AnyElement, App, Bounds, Context, Div, ElementId, FocusHandle, Global, InteractiveElement,
-    IntoElement, Keystroke, MouseButton, ParentElement, Pixels, Point, Render, ScrollHandle,
-    SharedString, Size, Stateful, StatefulInteractiveElement, Styled, Task, WeakEntity, Window,
-    div, px,
+    App, Bounds, Context, FocusHandle, Global, IntoElement, Keystroke, Pixels, Point, Render,
+    ScrollHandle, SharedString, Size, Task, WeakEntity, Window, px,
 };
 use jiff::Timestamp;
 use serde_json::{Map, Value, json};
@@ -39,7 +37,7 @@ use crate::{
     chrome::{self, chrome_bar},
     commands::{self, Checked, CheckedCommand, ModelCommand, Runner, ShellCommand},
     components::{
-        FontStack, FrameLook, Look, Palette, accent_foreground_text, part_focus_handle,
+        Drawn, FontStack, FrameLook, Look, Palette, fill, nothing, part_focus_handle,
         read_font_families,
     },
     components_binder::{Above, Root},
@@ -282,9 +280,7 @@ impl Applied {
         let declarations = declarations();
         let stack = |id: &str| declarations.font_stack(id).to_string();
         let chrome_stack = |name: &str| stack(declarations.token(name));
-        let rail = declarations
-            .theme_color(&self.theme, &self.scheme, "rail")
-            .map(gpui_kit::rgba)?;
+        let rail = declarations.theme_color(&self.theme, &self.scheme, "rail")?;
         let preview = match self.font.starts_with("mono-") {
             true => self.font.as_str(),
             false => "mono-system",
@@ -292,7 +288,7 @@ impl Applied {
         let mut tokens = Map::new();
         for name in declarations.theme_tokens() {
             let value = match name.as_str() {
-                "--acc-fg" => accent_foreground_text(rail).to_string(),
+                "--acc-fg" => crate::components::accent_foreground_hex(rail).to_string(),
                 "--r" => format!("{}px", self.radius),
                 "--half-gap" => format!("{}px", self.half_gap()?),
                 "--bw" => declarations
@@ -2577,10 +2573,10 @@ fn top_parts(
     covered: bool,
     anchor: Option<Bounds<Pixels>>,
     viewport: Size<Pixels>,
-    spec: Vec<(SpecLayer, AnyElement)>,
+    spec: Vec<(SpecLayer, Drawn)>,
     window: &mut Window,
     cx: &mut App,
-) -> Vec<gpui_kit::AnyElement> {
+) -> Vec<impl IntoElement> {
     let model = draw.model;
     let (width, height) = (viewport.width, viewport.height);
     let top = chrome_height(&draw.frame);
@@ -2596,7 +2592,7 @@ fn top_parts(
     if Part::Picker.lies_in_the_layer(covered)
         && let Some(layer) = picker_part(draw, anchor, Some(surfaces))
     {
-        parts.push(layer);
+        parts.push(layer.into_any_element());
     }
     if !model.toasts().is_empty() {
         parts.push(
@@ -2622,7 +2618,7 @@ fn picker_part(
     draw: &Draw,
     anchor: Option<Bounds<Pixels>>,
     top: Option<&Rc<SurfaceSlots>>,
-) -> Option<gpui_kit::AnyElement> {
+) -> Option<impl IntoElement> {
     let model = draw.model;
     match (model.screen(), model.opened()) {
         (Screen::Work, Some(_)) => {
@@ -2647,7 +2643,7 @@ pub struct Draw<'a> {
     pub shell: WeakEntity<Shell>,
     /// spec holds the drawn tree of each mounted spec surface of the frame by its id, which the seat of the surface takes once
     /// ([spec_host](crate::spec_host)).
-    pub spec: &'a RefCell<BTreeMap<String, AnyElement>>,
+    pub spec: &'a RefCell<BTreeMap<String, Drawn>>,
     /// line_focus holds the focus handle of each shown status line by the id of its notice, which the element of the line tracks.
     pub line_focus: &'a HashMap<String, FocusHandle>,
     /// reduce_motion is the reduced motion of the window: the override of the window, else the platform value
@@ -2673,11 +2669,13 @@ fn running(shell: WeakEntity<Shell>, command: &str, params: Value) -> Press {
 impl Draw<'_> {
     /// seat returns the body of the surface id: the drawn tree of a spec surface, which has no view, or the native view element of
     /// any other surface.
-    pub fn seat(&self, id: &str) -> AnyElement {
+    pub fn seat(&self, id: &str) -> Drawn {
         match self.spec.borrow_mut().remove(id) {
             Some(tree) => tree,
-            None => crate::components_cards::NativeView::new(self.surfaces.clone(), id.to_string())
-                .into_any_element(),
+            None => Drawn::of(crate::components_cards::NativeView::new(
+                self.surfaces.clone(),
+                id.to_string(),
+            )),
         }
     }
 
@@ -3262,7 +3260,7 @@ impl Shell {
         );
         // The platform value of the reduced motion, which gpui keeps in the app and gpui-base follows; the override of the window comes
         // with each event motion ([components::set_reduce_motion](crate::components::set_reduce_motion)).
-        gpui_kit::base::apply_system_reduce_motion(cx);
+        crate::components::apply_system_reduce_motion(cx);
         shell.read_app_update(cx);
         shell.read_notification_state(cx);
         shell.read_plugins(cx);
@@ -4309,13 +4307,9 @@ impl Shell {
 
     /// draw_top draws the parts of the top layer of the window for the view of its top layer, in the size of the last frame of
     /// the window; the root of the layer begins the items of each frame of the layer and draws the window again when they change.
-    pub fn draw_top(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> gpui_kit::AnyElement {
+    pub fn draw_top(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let Some(binder) = self.layer.clone() else {
-            return div().into_any_element();
+            return nothing().into_any_element();
         };
         let shell = cx.entity().entity_id();
         let root = Root::new(binder.clone()).layer(
@@ -4375,8 +4369,7 @@ impl Shell {
             window,
             cx,
         );
-        root.part(div().size_full().children(parts))
-            .into_any_element()
+        root.part(fill(parts)).into_any_element()
     }
 
     /// model returns what the window shows.
@@ -6791,7 +6784,7 @@ impl Shell {
         self.toast_pointer.retain(|id| shown.contains(id));
         let mut focus = HashMap::with_capacity(shown.len());
         for id in shown {
-            let name = ElementId::Name(format!("toast-focus/{id}").into());
+            let name = SharedString::from(format!("toast-focus/{id}")).into();
             let handle = part_focus_handle(name, false, window, cx);
             let held = self.toast_pointer.contains(&id) || handle.contains_focused(window, cx);
             self.model.hold_toast(&id, held, now);
@@ -6817,7 +6810,7 @@ impl Shell {
         self.line_pointer.retain(|id| lines.contains(id));
         let mut focus = HashMap::with_capacity(lines.len());
         for id in lines {
-            let name = ElementId::Name(format!("line-focus/{id}").into());
+            let name = SharedString::from(format!("line-focus/{id}")).into();
             let handle = part_focus_handle(name, false, window, cx);
             let held = self.line_pointer.contains(&id) || handle.contains_focused(window, cx);
             self.model.hold_notice(&id, NoticePlace::Line, held);
@@ -11464,7 +11457,7 @@ impl Shell {
         look: FrameLook,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> BTreeMap<String, AnyElement> {
+    ) -> BTreeMap<String, Drawn> {
         // silent: a window that drew no plane has no sidebars, and a sidebar that does not read shows its error where it is drawn.
         let sidebars = self.model.drawn_sidebars(self.plane).unwrap_or_default();
         let wanted = self.model.spec_mounts(&sidebars);
@@ -11548,7 +11541,7 @@ impl Shell {
         ids: Vec<String>,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> BTreeMap<String, AnyElement> {
+    ) -> BTreeMap<String, Drawn> {
         let gaps = self.spec_gaps.clone();
         let report: Rc<dyn Fn(String)> = Rc::new(move |gap| gaps.borrow_mut().push(gap));
         let shell = cx.entity().downgrade();
@@ -11585,7 +11578,7 @@ impl Shell {
         for id in ids {
             if let Some(tree) = self.spec.tree(&id) {
                 let nodes = dispatcher.draw(&id, &tree, window, cx);
-                drawn.insert(id, div().size_full().children(nodes).into_any_element());
+                drawn.insert(id, Drawn::of(fill(nodes)));
             }
         }
         drawn
