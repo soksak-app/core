@@ -1415,7 +1415,7 @@ export function readSpec(spec, declaration) {
       if (!TARGET_NAMES.includes(target)) refuse(name, `has the target ${target}`);
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
       // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
-      const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : [])];
+      const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" || kind === "row" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
         if (typeof value.kit !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.kit)) refuse(name, `the kit factory ${value.kit} is no name of a function`);
@@ -2126,9 +2126,16 @@ function pageRowFactory(component) {
   const depths = paramsOf(component, "depth");
   const listbox = component.role === "listbox";
   const options = [...(listbox ? [component.element, component.parts.label] : []), ...flags.map((flag) => `${flag.name} = false`), ...depths.map((param) => `${param.name} = 0`)];
+  // A row whose page target names a tag creates its element from the document doc, so a caller draws no element of its own; a row without
+  // a tag takes root, which the caller creates and places (docs/spec/notifications.md#toasts).
+  const tag = component.targets.page.tag;
+  const arg = tag === undefined ? "root" : "doc";
   return [
-    `/** Sets the class of root to ${component.summary}${listbox ? ", the list box of the element name and the label" : ""} and returns root. */`,
-    `export function ${component.name}Element(root${options.length === 0 ? "" : `, { ${options.join(", ")} } = {}`}) {`,
+    tag === undefined
+      ? `/** Sets the class of root to ${component.summary}${listbox ? ", the list box of the element name and the label" : ""} and returns root. */`
+      : `/** Creates the ${tag} of ${component.summary} in the document doc, sets its class and returns it. */`,
+    `export function ${component.name}Element(${arg}${options.length === 0 ? "" : `, { ${options.join(", ")} } = {}`}) {`,
+    ...(tag === undefined ? [] : [`  const root = doc.createElement(${JSON.stringify(tag)});`]),
     `  root.className = ${JSON.stringify(component.targets.page.class)};`,
     ...depths.map((param) => `  root.style.setProperty("--depth", String(${param.name}));`),
     ...(listbox ? [`  root.dataset.expose = ${component.element};`, '  root.setAttribute("role", "listbox");', `  root.setAttribute("aria-label", ${component.parts.label});`] : []),
@@ -3674,13 +3681,12 @@ function goSelect(component) {
     // its children.
     ...(current === undefined ? [] : ["\ttrigger.ShowChildren()"]),
     "\topen := selector.Open()",
-    "\t// Tab closes the list as the focus leaves the box.",
-    '\tfocused := ui.Local(trigger, "focused", func() bool { return false })',
-    "\tif open && *focused && !trigger.Focused() {",
+    // Tab closes the list, as a native select's list does. The focus leaving the box keeps it open: the debug view's card takes the
+    // focus while the list shows, and an open list stays open (docs/spec/debug.md).
+    "\tif open && trigger.Shortcut(0, ui.KeyTab) {",
     "\t\tselector.SetOpen(false)",
     "\t\topen = false",
     "\t}",
-    "\t*focused = trigger.Focused()",
     "\t// Down and Up move the highlight round at the ends while the list is open; ui.SelectBase stops at the ends.",
     '\tat := ui.Local(trigger, "at", func() int { return 0 })',
     `\tif open && len(${options}) > 0 {`,

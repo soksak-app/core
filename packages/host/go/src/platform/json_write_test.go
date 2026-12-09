@@ -10,6 +10,7 @@ import (
 // WriteJSON refuses the first number that JSON cannot carry with its path from the root, by the JSON names of struct fields, the
 // indexes of lists and the keys of maps in the order of their text, and writes every other value as encoding/json does
 // (docs/spec/hosts.md#rules).
+// contract: host.json-write.refuses-a-number-json-cannot-carry
 func TestWriteJSONRefusesANumberJSONCannotCarryWithItsPath(t *testing.T) {
 	type inner struct {
 		Width  float64 `json:"width"`

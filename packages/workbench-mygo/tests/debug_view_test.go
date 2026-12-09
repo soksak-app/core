@@ -50,11 +50,14 @@ func debugViewShell(t *testing.T, calls *[]call) *shellFixture {
 	return f
 }
 
-// drawDebug draws the view of the shell of f, whose pointer sequence reads the element tree of this tester.
+// drawDebug draws the view of the shell of f, whose pointer sequence reads the element tree of this tester. The window draws the view
+// in an overlay layer (shell_debug.go drawDebug), so the popups of its selects stand above the modal layer and the element tree shows them.
 func drawDebug(view *workbench.DebugView, errors *workbench.ShownErrors, f *shellFixture) *ui.Tester {
 	view.CardWidth, view.CardMaxHeight = 640, 880
 	f.tester = ui.NewTester(func(c *ui.Context) {
-		f.shell.DrawDebugView(c, *view, errors)
+		ui.Overlay(c, func() {
+			f.shell.DrawDebugView(c, *view, errors)
+		})
 	}, 1000, 900)
 	return f.tester
 }

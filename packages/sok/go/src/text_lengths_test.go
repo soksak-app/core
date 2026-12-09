@@ -18,6 +18,7 @@ import (
 
 // TestTheTextLimitsOfSokCountUnicodeScalarValues checks each text limit of sok with the letter a and with a character outside
 // the basic plane, after the prefix of the limit.
+// contract: cli.open.checks-before-connecting
 func TestTheTextLimitsOfSokCountUnicodeScalarValues(t *testing.T) {
 	text, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "docs", "spec", "cases", "text-lengths.json"))
 	if err != nil {
@@ -79,6 +80,7 @@ func TestTheTextLimitsOfSokCountUnicodeScalarValues(t *testing.T) {
 // TestTheStatusValueOfTheCompactDescriptionIsCutAtWholeScalarValues checks the cases "describeValues": the compact window
 // description cuts the JSON text of a status value to its first characters, Unicode scalar values, with cut when it was cut
 // (docs/spec/cli.md#window-description).
+// contract: cli.describe.compact-form-and-pages
 func TestTheStatusValueOfTheCompactDescriptionIsCutAtWholeScalarValues(t *testing.T) {
 	text, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "docs", "spec", "cases", "text-lengths.json"))
 	if err != nil {

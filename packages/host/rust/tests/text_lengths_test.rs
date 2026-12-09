@@ -16,6 +16,7 @@ type Check = fn(&str) -> bool;
 
 /// Checks each text limit of the host with the letter a and with a character outside the basic plane, after the prefix of the
 /// limit.
+// contract: links.open.rejects-other-schemes, deep-link.parse.rejects-long-url
 #[test]
 fn each_url_limit_of_the_host_counts_unicode_scalar_values() {
     let path = concat!(

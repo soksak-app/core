@@ -1134,3 +1134,13 @@ test("mygo names each option of controlsSelect with the element of its item", ()
   const block = go.slice(start, go.indexOf("// generated:end controlsSelect", start));
   assert.match(block, /s\.binder\.Name\(c, option, choice\.Value\)\n\t+row := selector\.Item\(choice\.Value\)/);
 });
+
+// An open list stays open while the focus is elsewhere, as the debug view's list does when the card takes the focus (docs/spec/debug.md:
+// an open list stays open); Tab closes it, as a native select's list does.
+test("mygo closes the select list on Tab, not when the focus leaves the box", () => {
+  const go = read("packages/workbench-mygo/src/components_controls.go");
+  const start = go.indexOf("func (s *Shell) controlsSelect(");
+  const block = go.slice(start, go.indexOf("// generated:end controlsSelect", start));
+  assert.match(block, /trigger\.Shortcut\(0, ui\.KeyTab\)/);
+  assert.doesNotMatch(block, /trigger\.Focused\(\)/);
+});

@@ -802,15 +802,13 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 		}
 		countWidth, countHeight := measure.lineAt(text, s.textCaption())
 		countWidth += 2 * m.toastMorePadX
-		more := ui.Box(c).Absolute()
+		// The generated count places its own button absolutely, so no box of the page holds it.
+		more := s.toastMore(c, "core.toasts.more", "core.toasts.list", text, tone, map[string]any{"open": !s.errors.toastListOpen}).Absolute()
 		if style == "line" {
 			more = more.Top(height - bottom - (m.toastLineH+countHeight)/2).Left(left + maxWidth + m.toastGap)
 		} else {
 			more = more.Top(top - m.toastGap - countHeight).Left(width - m.toastRight - countWidth)
 		}
-		more.Children(func() {
-			s.toastMore(c, "core.toasts.more", "core.toasts.list", text, tone, map[string]any{"open": !s.errors.toastListOpen})
-		})
 	}
 	if stackHeight > visibleHeight {
 		popup.Children(func() {

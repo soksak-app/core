@@ -71,7 +71,6 @@ fn a_generic_password_is_written_read_overwritten_and_removed() {
 // The hashed string is the canonical path, with symbolic links resolved, and a default directory reached through a
 // symbolic link is the default directory (docs/spec/settings.md#secret-settings).
 // contract: settings.secret.host-calls
-#[cfg(unix)]
 #[test]
 fn the_secret_service_compares_and_hashes_the_canonical_path() {
     use sha2::{Digest, Sha256};
