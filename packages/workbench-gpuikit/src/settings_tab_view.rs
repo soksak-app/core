@@ -198,6 +198,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
             .map(|section| (format!("section:{}", section.id), section.name.clone()));
         body.push(
             section(
+                draw.binder,
                 &look,
                 "섹션",
                 "이 플러그인이 사이드바에 제공하는 섹션.",
