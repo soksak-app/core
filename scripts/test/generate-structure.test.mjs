@@ -506,3 +506,62 @@ test("gpuikit keeps a flag modifier and a choice and draws each modifier while t
   assert.ok(drawn.includes('.when(&*self.variant=="primary",|button|{button.text_color(self.look.palette.acc_fg).bg(self.look.palette.rail).border_color(self.look.palette.rail)})'), drawn);
   assert.ok(drawn.includes(".border(self.look.palette.bw).border_color(crate::components::transparent())"), drawn);
 });
+
+// ---- the sizes of a modifier and the hover under a modifier ---------------------------------------------------------------------------
+
+// A modifier draws the size of a button part from steps of the scale: the small button of the settings draws a smaller text, height and
+// padding, and the icon button a square box without side padding. Two modifiers add up as their fields do: the box of a small icon button
+// is square at the small height, as a square box takes its height as its width (aspect-ratio 1), so no rule names the pair. A modifier
+// may also draw over the hover of the part, as the ghost button draws bg4 under the pointer.
+const SIZED = { modifier: "sm", look: { size: "size-control", height: { text: "small", space: "u-2" }, padding: ["u-0", "u-4"] } };
+const ICON = { modifier: "icon", look: { square: true, padding: ["u-0"] } };
+const GHOST = { modifier: "variant", value: "ghost", look: { color: "fg2" }, hover: { color: "fg", background: "bg4" } };
+const sized = (modifiers = [SIZED, ICON, GHOST], look = {}) => read({
+  ...modified(modifiers, [SMALL, { name: "icon", kind: "flag" }, { ...VARIANT, values: ["plain", "ghost"] }]),
+  look: { wrap: "none", color: "muted", size: "size-base", padding: ["u-0", "u-6"], ...look },
+  states: [{ state: "hover", look: { color: "fg" } }],
+});
+
+test("the sizes of a modifier are steps of the scale, and a length that is no step is refused", () => {
+  assert.deepEqual(sized().modifiers.map((each) => each.modifier), ["sm", "icon", "variant"]);
+  refused({ ...modified([{ modifier: "sm", look: { size: "12px" } }], [SMALL]), look: { size: "size-base" } }, /the modifier sm size 12px is no step size- of the scale/);
+  refused({ ...modified([{ modifier: "sm", look: { size: "set-text-sm" } }], [SMALL]), look: { size: "size-base" } }, /the modifier sm size set-text-sm is no step size- of the scale/);
+  refused(modified([{ modifier: "sm", look: { height: "button-sm-h" } }], [SMALL]), /the modifier sm height is no text step and space step of the scale/);
+  refused(modified([{ modifier: "sm", look: { padding: ["8px"] } }], [SMALL]), /the modifier sm padding 8px is no step u- of the scale/);
+  refused(modified([{ modifier: "sm", look: { square: false } }], [SMALL]), /the modifier sm square is not true/);
+  refused(modified([{ modifier: "sm", look: { size: "size-control" } }], [SMALL]), /the modifier sm size needs a size in the look/);
+});
+
+test("the page draws the sizes of each modifier, a square box at the height of every modifier, and the hover under a modifier", () => {
+  const rules = css(sized()).split("\n");
+  assert.ok(rules[0].includes("padding:0 var(--u-6);") && !rules[0].includes(";padding:0;"), rules[0]);
+  assert.ok(rules[0].includes("box-sizing:border-box"), rules[0]);
+  assert.ok(rules.includes("button.sample-button.sample-button--sm{font-size:var(--size-control);height:calc(var(--line-small) + 2 * var(--u-2));padding:0 var(--u-4)}"), rules.join("\n"));
+  assert.ok(rules.includes("button.sample-button.sample-button--icon{padding:0;aspect-ratio:1}"), rules.join("\n"));
+  const hover = rules.indexOf('button.sample-button[data-variant="ghost"]:hover{color:var(--fg);background:var(--bg4)}');
+  assert.ok(hover > rules.indexOf("button.sample-button:hover{color:var(--fg)}"), rules.join("\n"));
+});
+
+test("mygo draws the sizes of each modifier from variables and the box calls, and the hover under a modifier", () => {
+  const drawn = go(sized());
+  assert.ok(drawn.includes('\tcolor, background, size, pad := s.palette.Muted, ui.Color{}, s.step("size-base"), [4]float32{0, s.step("u-6"), 0, s.step("u-6")}\n'), drawn);
+  assert.ok(drawn.includes('\tif sm {\n\t\tsize, pad = s.step("size-control"), [4]float32{0, s.step("u-4"), 0, s.step("u-4")}\n\t}\n'), drawn);
+  assert.ok(drawn.includes("\tif icon {\n\t\tpad = [4]float32{0, 0, 0, 0}\n\t}\n"), drawn);
+  assert.ok(drawn.includes(".FontSize(size)"), drawn);
+  assert.ok(drawn.includes(".AlignItems(ui.Center).Justify(ui.Center)"), drawn);
+  assert.ok(drawn.includes('\tif sm {\n\t\tbutton.Height(s.step("line-small") + 2*s.step("u-2"))\n\t}\n'), drawn);
+  assert.ok(drawn.includes("\tif icon {\n\t\tbutton.AspectRatio(1)\n\t}\n"), drawn);
+  assert.ok(drawn.includes("\tif hovered {\n\t\tcolor = s.palette.Fg\n\t\tif variant == \"ghost\" {\n\t\t\tcolor, background = s.palette.Fg, s.palette.Bg4\n\t\t}\n\t}\n"), drawn);
+  assert.ok(drawn.includes(".Padding(pad[0], pad[1], pad[2], pad[3])"), drawn);
+});
+
+test("gpuikit draws the sizes of each modifier from the steps of the frame look, and the hover under a modifier", () => {
+  const drawn = squeezed(rust(sized()));
+  assert.ok(drawn.includes(".flex().items_center().justify_center()"), drawn);
+  assert.ok(drawn.includes('.text_size(self.look.step("size-control"))'), drawn);
+  assert.ok(drawn.includes('.h(self.look.step("line-small")+self.look.step("u-2")*2.)'), drawn);
+  assert.ok(drawn.includes('.pt(gpui_kit::px(0.)).pr(self.look.step("u-4"))'), drawn);
+  assert.ok(drawn.includes(".aspect_square()"), drawn);
+  assert.ok(drawn.includes("letvariant_ghost_hover_color=self.look.palette.fg;letvariant_ghost_hover_background=self.look.palette.bg4;"), drawn);
+  assert.ok(drawn.includes('.when(&*self.variant=="ghost",|button|{button.hover(move|style|{style.text_color(fg).text_color(variant_ghost_hover_color).bg(variant_ghost_hover_background)})})'), drawn);
+});
