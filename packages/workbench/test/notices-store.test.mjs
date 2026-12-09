@@ -220,6 +220,54 @@ test("a show of another origin with the same kind and title merges into the show
   assert.equal(store.notice(id).count, 2, "a new origin is a new occurrence");
 });
 
+// Two tab errors with one title merge into one notice; a show of either with the text it showed last is a redraw of its own occurrence
+// (docs/spec/notifications.md#notices). The owner's log held 257 records of two such tab errors that showed each other again.
+test("two origins merged into one notice redraw their own unchanged text without a log line, a count or a change", () => {
+  const { store, logs, changes } = fixture();
+  const first = "terminal mount failed: attach owned-a: session owned-a is not open";
+  const second = "terminal mount failed: attach owned-b: session owned-b is not open";
+  const show = (origin, text) => store.show({ kind: "error", title: "terminal mount failed", text: text.slice(23), origin, where: origin, logText: text });
+  const id = show("tab error tab-a", first);
+  assert.equal(show("tab error tab-b", second), id);
+  const shown = { logs: logs.length, changes: changes(), count: store.notice(id).count };
+  assert.equal(show("tab error tab-a", first), id);
+  assert.equal(show("tab error tab-b", second), id);
+  assert.deepEqual({ logs: logs.length, changes: changes(), count: store.notice(id).count }, shown,
+    `a redraw of an unchanged origin wrote or changed: ${JSON.stringify(logs.slice(shown.logs))}`);
+  assert.equal(store.textOf("tab error tab-a"), first, "the text of an origin is its own text");
+  assert.equal(store.textOf("tab error tab-b"), second, "the text of an origin is its own text");
+});
+
+test("a watcher that shows every origin again at each change ends after one pass", () => {
+  const settingValues = { autoDismissProblemToasts: false, problemToastDismissSeconds: 5, quietToasts: false, noticeCenterStyle: "popover" };
+  const logs = [];
+  const errors = new Map();
+  let depth = 0;
+  let deepest = 0;
+  // The watcher shows the error of each tab again, as redrawTabReports of plane.js does; the depth bound keeps the test from the
+  // recursion that an endless redraw would make.
+  const store = createNotices({
+    settings: (key) => settingValues[key],
+    view: globalThis,
+    log: (level, line) => logs.push([level, line]),
+    onChange: () => {
+      if (depth >= 20) return;
+      depth += 1;
+      deepest = Math.max(deepest, depth);
+      for (const [origin, text] of errors) store.show({ kind: "error", title: "terminal mount failed", text, origin, where: origin });
+      depth -= 1;
+    },
+  });
+  const report = (origin, text) => {
+    errors.set(origin, text);
+    store.show({ kind: "error", title: "terminal mount failed", text, origin, where: origin });
+  };
+  report("tab error tab-p3cnhp", "attach owned-c105: session owned-c105 is not open");
+  report("tab error tab-qknngc", "attach owned-864a: session owned-864a is not open");
+  assert.equal(logs.length, 2, `the redraw wrote ${logs.length} records: ${JSON.stringify(logs.slice(0, 4))}`);
+  assert.ok(deepest <= 1, `the redraw showed the errors again ${deepest} levels deep`);
+});
+
 test("an occurrence of an origin whose notice was closed is a new notice with its count of one", () => {
   const { store } = fixture();
   const first = store.show({ kind: "error", title: "backup failed", text: "a", origin: "backup-1" });
