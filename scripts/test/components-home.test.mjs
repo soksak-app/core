@@ -223,3 +223,60 @@ test("gpuikit draws the group title and the lines that stand in for the rows fro
   assert.ok(page.includes(rustTokens(`.named(binder, "core.home.no-results")`)));
   assert.ok(page.includes(rustTokens(`HomeCloneProgress::new(line.to_string(), look.frame) .named(binder, "core.home.clone-progress")`)));
 });
+
+// The path and the meta of a project row (F1987-6.62): the path is the element core.home.row-path of every row, whose whole path is its
+// tooltip in every host, where gpuikit drew none; the meta is a column of its lines at its end, and a row of no day has one line.
+test("the path and the meta of a project row are components of the family home, and core.home.row-path is a declared element", () => {
+  const home = repositorySpec().filter((component) => component.family === "home").map((component) => component.name);
+  for (const name of ["homeRowPath", "homeRowMeta", "homeRowMetaLine"]) assert.ok(home.includes(name), `the family home declares ${home.join(", ")}`);
+  for (const path of ["packages/workbench/exposure.json", "packages/workbench-mygo/src/exposure.json", "packages/workbench-gpuikit/src/exposure.json"]) {
+    assert.ok(read(path).includes('"name": "core.home.row-path"'), `${path} declares core.home.row-path`);
+  }
+});
+
+test("the page draws the path of a row with its title and the meta as a column of lines at its end, from the spec", () => {
+  const doc = fakeDocument();
+  const path = pageFactory("homeRowPath")(doc, { name: "core.home.row-path", text: "/p/a" });
+  assert.equal(String(path), '<div class="home-row__path" data-expose="core.home.row-path">/p/a</div>');
+  assert.equal(path.title, "/p/a");
+  assert.equal(String(pageFactory("homeRowMetaLine")(doc, { text: "스페이스 2" })), '<div class="home-row__meta-line">스페이스 2</div>');
+  const css = read(CSS);
+  const want = { ".home-row__path": { "font-family": "var(--ui-mono-font)", "font-size": "var(--set-text-xs)", "line-height": "var(--line-height)",
+    color: "var(--fg3)", "white-space": "nowrap", "text-overflow": "ellipsis", overflow: "hidden" },
+  ".home-row__meta": { display: "flex", "flex-direction": "column", "align-items": "flex-end", flex: "0 0 auto" },
+  ".home-row__meta-line": { "font-size": "var(--set-text-help)", "line-height": "var(--line-height)", color: "var(--fg3)", "white-space": "nowrap" } };
+  for (const [selector, rules] of Object.entries(want)) {
+    const rule = declarationsOf(css, selector);
+    for (const [property, value] of Object.entries(rules)) assert.equal(rule.get(property), value, `${selector} ${property}`);
+  }
+  const parts = read(PAGE);
+  for (const hand of ["export function homeRowPath(", "export function homeRowMeta("]) assert.equal(parts.includes(hand), false, `the page keeps ${hand}`);
+  const home = read("packages/workbench/home.js");
+  assert.match(home, /parts\.homeRowPathElement\(document, \{ name: 'core\.home\.row-path', text: project\.root \}\)/);
+  assert.match(home, /parts\.homeRowMetaElement\(document\.createElement\('div'\)\)/);
+  assert.match(home, /parts\.homeRowMetaLineElement\(document, \{ text: `스페이스 \$\{project\.spaces\.length\}` \}\)/);
+});
+
+test("mygo draws the path of a row with its tooltip and the meta from the spec, and the hand-drawn path and meta are gone", () => {
+  for (const name of ["homeRowPath", "homeRowMeta", "homeRowMetaLine"]) assert.notEqual(blockOf(MYGO, name), "", `${MYGO} has no generated block ${name}`);
+  assert.match(blockOf(MYGO, "homeRowPath"), /ui\.Text\(s\.binder\.Name\(c, name, ""\), text\)\.SingleLine\(\)\.Ellipsis\("…"\)\.MinWidth\(0\)\.Shrink\(1\)\.Font\(s\.options\.Declared\.ChromeValue\("ui-mono-font"\)\)\.FontSize\(s\.metrics\.setTextXs\).*\.TextColor\(s\.palette\.Fg3\)\.Tooltip\(text\)/);
+  assert.match(blockOf(MYGO, "homeRowMeta"), /ui\.Column\(c\)\.Shrink\(0\)\.AlignItems\(ui\.End\)\.Children\(lines\)/);
+  const go = read(MYGO);
+  assert.equal(go.includes("Tooltip(project.Root)"), false, "mygo draws the path by hand");
+  assert.equal(go.includes('fmt.Sprintf("스페이스 %d", len(project.Spaces))).SingleLine()'), false, "mygo draws the meta by hand");
+  assert.match(go, /s\.homeRowPath\(c, "core\.home\.row-path", project\.Root\)/);
+  assert.match(go, /s\.homeRowMetaLine\(c, fmt\.Sprintf\("스페이스 %d", len\(project\.Spaces\)\)\)/);
+});
+
+test("gpuikit draws the path of a row with its tooltip and the meta from the spec, and home_meta is gone", () => {
+  for (const name of ["homeRowPath", "homeRowMeta", "homeRowMetaLine"]) assert.notEqual(blockOf(GPUIKIT, name), "", `${GPUIKIT} has no generated block ${name}`);
+  const path = rustTokens(blockOf(GPUIKIT, "homeRowPath"));
+  assert.ok(path.includes(rustTokens(".tipped(self.text.clone(), self.look.look())")), path);
+  assert.ok(rustTokens(blockOf(GPUIKIT, "homeRowMeta")).includes(rustTokens(".flex() .flex_col() .items_end() .flex_none()")));
+  const rust = read(GPUIKIT);
+  assert.equal(rust.includes("fn home_meta("), false, "gpuikit keeps the hand-written home_meta");
+  assert.equal(rust.includes(".child(project.root.clone())"), false, "gpuikit draws the path by hand");
+  const tokens = rustTokens(rust);
+  assert.ok(tokens.includes(rustTokens('HomeRowPath::new(binder, "core.home.row-path", project.root.clone(), look.frame)')), "gpuikit draws HomeRowPath");
+  assert.ok(tokens.includes(rustTokens("HomeRowMeta::new(look.frame)")), "gpuikit draws HomeRowMeta");
+});
