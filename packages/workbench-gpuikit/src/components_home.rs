@@ -911,6 +911,7 @@ pub fn mark_color(id: &str, saturation: f32, lightness: f32) -> u32 {
 /// of the id with the multiplier 31 modulo 360.
 pub fn mark_hue(id: &str) -> u32 {
     id.chars().fold(0, |hue, c| {
+        // platform unit: the hue of the design (`pIcon`) folds the first UTF-16 code unit of each code point, as JavaScript reads a string.
         let unit = c.encode_utf16(&mut [0; 2])[0];
         (hue * 31 + u32::from(unit)) % 360
     })

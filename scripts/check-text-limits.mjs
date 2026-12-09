@@ -214,9 +214,12 @@ export function coverageProblems(root) {
 if (isProgram(import.meta.url)) {
   const args = process.argv.slice(2);
   const coverage = args.includes("--coverage");
+  // --units adds to the inventory the sources of the files that git tracks in the repository, which count no text in UTF-16 code
+  // units without the mark of a platform unit; the pre-commit hook runs it.
+  const units = args.includes("--units");
   // The argument that is no option names the repository to check; the default is this repository.
-  const root = args.find((arg) => arg !== "--coverage") ?? fileURLToPath(new URL("..", import.meta.url));
-  const problems = coverage ? coverageProblems(root) : inventoryProblems(root);
+  const root = args.find((arg) => !arg.startsWith("--")) ?? fileURLToPath(new URL("..", import.meta.url));
+  const problems = coverage ? coverageProblems(root) : [...inventoryProblems(root), ...(units ? unitProblems(root, trackedFiles(root)) : [])];
   const what = coverage ? "Text limit coverage" : "Text limit inventory";
   if (problems.length > 0) {
     console.error(`${what} checks failed: ${problems.length} problems:\n${problems.map((problem) => `  ${problem}`).join("\n")}`);

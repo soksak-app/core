@@ -16,7 +16,7 @@ if [ -L "$root/node_modules" ]; then
 fi
 # Each sentence of the specification that states a number of characters has its entry in docs/spec/text-limits.json, so a new limit
 # comes with its class and its unit (docs/spec/text-limits.md, #F2048).
-node "$root/scripts/check-text-limits.mjs" "$root" || exit 1
+node "$root/scripts/check-text-limits.mjs" "$root" --units || exit 1
 # The documents state literal actions: a figurative verb of a Markdown file fails the commit (F1036). check-docs.mjs runs the same
 # audit with the checks that need the whole repository; this one reads only the Markdown files.
 node "$root/scripts/check-doc-wording.mjs" "$root" || exit 1

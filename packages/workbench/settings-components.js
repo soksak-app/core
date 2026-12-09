@@ -28,6 +28,7 @@ export function letterMark({ name, id }) {
   const el = element("span", "mark", ([...name][0] ?? "").toUpperCase());
   el.setAttribute("aria-hidden", "true");
   let hue = 0;
+  // platform unit: the hue of the design (`pIcon`) folds the first UTF-16 code unit of each code point, as JavaScript reads a string.
   for (const ch of id) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
   el.style.setProperty("--mark-hue", String(hue));
   return el;

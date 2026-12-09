@@ -159,6 +159,7 @@ func readConversation(agent, home, cwd string) (string, []any, int, error) {
 // written as `-`. A name longer than 200 characters is its first 200 characters, `-` and the base-36 text of the absolute value of
 // the hash of the working directory (docs/spec/agent-conversation.md#claude-code; the length rule is unverified).
 func claudeFolderName(cwd string) string {
+	// platform unit: Claude Code names the folder of a session by the UTF-16 code units of its working directory (docs/spec/agent-conversation.md#claude-code).
 	units := utf16.Encode([]rune(cwd))
 	name := make([]byte, 0, len(units))
 	for _, unit := range units {

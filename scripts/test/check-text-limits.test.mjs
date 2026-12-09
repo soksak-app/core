@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -206,6 +207,23 @@ test("a count of UTF-16 code units or the maxLength of a field fails the units, 
 
 // F2048: the list holds every limit sentence of the specification of this repository, and each text limit has a shared case that each
 // host that holds the limit replays (docs/spec/text-limits.md).
+// The pre-commit hook runs the check with --units, so a commit that counts a text in UTF-16 code units without the mark fails.
+test("the check with --units runs the units of the tracked sources with the inventory", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "text-limits-units-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, "docs/spec"), { recursive: true });
+  mkdirSync(join(root, "packages/workbench"), { recursive: true });
+  writeFileSync(join(root, "docs/spec/text-limits.json"), JSON.stringify({ limits: [] }));
+  writeFileSync(join(root, "packages/workbench/field.js"), "input.maxLength = 40;\n");
+  execFileSync("git", ["init", "-q"], { cwd: root });
+  execFileSync("git", ["add", "."], { cwd: root });
+  const script = fileURLToPath(new URL("../check-text-limits.mjs", import.meta.url));
+  assert.equal(spawnSync(process.execPath, [script, root], { encoding: "utf8" }).status, 0, "the inventory alone reads the sources");
+  const done = spawnSync(process.execPath, [script, root, "--units"], { encoding: "utf8" });
+  assert.equal(done.status, 1, `the check with --units ended with ${done.status}: ${done.stdout}${done.stderr}`);
+  assert.match(done.stderr, /packages\/workbench\/field\.js:1 counts UTF-16 code units, not characters/);
+});
+
 test("every limit sentence of the specification has its entry", () => {
   assert.deepEqual(inventoryProblems(ROOT), []);
 });

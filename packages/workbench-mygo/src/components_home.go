@@ -267,6 +267,7 @@ func markColor(id string, saturation, lightness float32) ui.Color {
 func markHue(id string) int {
 	hue := 0
 	for _, r := range id {
+		// platform unit: the hue of the design (`pIcon`) folds the first UTF-16 code unit of each code point, as JavaScript reads a string.
 		unit := r
 		if r >= 0x10000 {
 			unit = 0xD800 + ((r - 0x10000) >> 10)

@@ -133,6 +133,7 @@ fn read_conversation(agent: Agent, home: &Path, cwd: &str) -> Result<Conversatio
 /// longer than 200 characters is its first 200 characters, `-` and the base-36 text of the absolute value of the hash of the working
 /// directory (docs/spec/agent-conversation.md#claude-code; the length rule is unverified).
 fn claude_folder_name(cwd: &str) -> String {
+    // platform unit: Claude Code names the folder of a session by the UTF-16 code units of its working directory (docs/spec/agent-conversation.md#claude-code).
     let name: String = cwd
         .encode_utf16()
         .map(|unit| match u8::try_from(unit) {
@@ -153,6 +154,7 @@ fn claude_folder_name(cwd: &str) -> String {
 /// The hash of a working directory of Claude Code: `hash = (hash << 5) - hash + unit` over its UTF-16 code units, each step
 /// wrapped to a signed 32-bit integer.
 fn claude_hash(cwd: &str) -> i32 {
+    // platform unit: Claude Code hashes the UTF-16 code units of the working directory (docs/spec/agent-conversation.md#claude-code).
     cwd.encode_utf16().fold(0i32, |hash, unit| {
         hash.wrapping_shl(5)
             .wrapping_sub(hash)
