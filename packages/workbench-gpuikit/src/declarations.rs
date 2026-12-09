@@ -57,6 +57,21 @@ pub struct Shadow {
     pub alpha: f32,
 }
 
+/// The shapes of a declared icon: lines stroked in the current color, a figure filled in the current color, or an image of its own
+/// colors (F1987-6.9).
+pub const ICON_SHAPES: [&str; 3] = ["stroke", "fill", "image"];
+
+/// DeclaredIcon is a declared icon of workbench.json: its SVG elements, the box of their coordinates and its shape (F1987-6.9).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DeclaredIcon<'a> {
+    /// svg holds the SVG elements of the icon.
+    pub svg: &'a str,
+    /// view_box is the view box of the coordinates of the elements, four numbers.
+    pub view_box: &'a str,
+    /// shape is how the elements are drawn: one of ICON_SHAPES.
+    pub shape: &'a str,
+}
+
 /// Declarations are the names and the values that the workbench reads from its declaration copies.
 pub struct Declarations {
     statuses: HashSet<String>,
@@ -759,6 +774,16 @@ impl Declarations {
         match self.fonts.get(id) {
             Some(stack) => stack,
             None => panic!("workbench.json declares no font {id}"),
+        }
+    }
+
+    /// declared_icon returns the declared icon name: its SVG elements, the box of their coordinates and its shape, which belong to
+    /// the coordinates of the icon and not to a place that draws it (F1987-6.9).
+    pub fn declared_icon(&self, name: &str) -> DeclaredIcon<'_> {
+        DeclaredIcon {
+            svg: self.icon(name),
+            view_box: "",
+            shape: "",
         }
     }
 

@@ -40,8 +40,8 @@ type Declarations struct {
 	Statuses, Commands, Elements map[string]bool
 	// Shortcuts is the shortcut table.
 	Shortcuts []Shortcut
-	// Icons are the SVG elements of the icons of a card head.
-	Icons map[string]string
+	// Icons are the declared icons by name: the SVG elements, the box of their coordinates and their shape (F1987-6.9).
+	Icons map[string]DeclaredIcon
 	// CardTools are the names of the card tools and the reasons of their refusals (docs/spec/example-model.md#card-tools).
 	CardTools map[string]string
 	// ActivityNames are the names of the activities, which their icons carry (docs/spec/activity.md#drawing).
@@ -302,6 +302,21 @@ func shapeNumber(theme CatalogTheme, name string) (float64, error) {
 	return number, nil
 }
 
+// DeclaredIcon is a declared icon of workbench.json: its SVG elements, the box of their coordinates and its shape, which belong to the
+// coordinates of the icon and not to a place that draws it (F1987-6.9).
+type DeclaredIcon struct {
+	// SVG holds the SVG elements of the icon.
+	SVG string
+	// Box is the view box of the coordinates of the elements, four numbers.
+	Box string
+	// Shape is how the elements are drawn: one of IconShapes.
+	Shape string
+}
+
+// IconShapes are the shapes of a declared icon: lines stroked in the current color, a figure filled in the current color, or an image
+// of its own colors.
+var IconShapes = []string{"stroke", "fill", "image"}
+
 // Declared returns the declarations of the embedded copies.
 var Declared = sync.OnceValues(ReadDeclarations)
 
@@ -331,6 +346,11 @@ func ReadDeclarations() (*Declarations, error) {
 	if err := json.Unmarshal(workbenchFile, &values); err != nil {
 		return nil, fmt.Errorf("workbench.json: %w", err)
 	}
+	// The icons hold their SVG elements, and their box and shape are not read yet.
+	icons := make(map[string]DeclaredIcon, len(values.Icons))
+	for name, svg := range values.Icons {
+		icons[name] = DeclaredIcon{SVG: svg}
+	}
 	if values.Scale.Unit <= 0 || len(values.Scale.Space) == 0 || len(values.Scale.Text.Steps) == 0 {
 		return nil, fmt.Errorf("workbench.json: scale declares no unit, space or text step")
 	}
@@ -351,7 +371,7 @@ func ReadDeclarations() (*Declarations, error) {
 		}
 	}
 	for _, activity := range Activities {
-		if values.Activities[activity] == "" || values.Icons["activity-"+activity] == "" {
+		if values.Activities[activity] == "" || icons["activity-"+activity].SVG == "" {
 			return nil, fmt.Errorf("workbench.json: activities or icons declare no %s", activity)
 		}
 	}
@@ -386,7 +406,7 @@ func ReadDeclarations() (*Declarations, error) {
 	}
 	return &Declarations{
 		Statuses: names(exposes["status"]), Commands: names(exposes["commands"]), Elements: names(exposes["element"]),
-		Icons: values.Icons, CardTools: values.CardTools, ActivityNames: values.Activities, Shortcuts: shortcuts.Shortcuts, surface: surface, params: params, many: many, chrome: values.Chrome, plain: values.Plain, themes: values.Themes, ThemeTokens: values.ThemeTokens, Scale: values.Scale,
+		Icons: icons, CardTools: values.CardTools, ActivityNames: values.Activities, Shortcuts: shortcuts.Shortcuts, surface: surface, params: params, many: many, chrome: values.Chrome, plain: values.Plain, themes: values.Themes, ThemeTokens: values.ThemeTokens, Scale: values.Scale,
 	}, nil
 }
 

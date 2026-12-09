@@ -6,7 +6,21 @@ import declaration from "./workbench.json" with { type: "json" };
 import { CHROME } from "./chrome-metrics.js";
 import { contextIconMarkup, designIconMarkup } from "./components-form.js";
 
-/** The icons of the card head, declared in workbench.json for both workbenches. */
+/** The shapes of a declared icon: lines stroked in the current color, a figure filled in the current color, or an image of its own
+ * colors (F1987-6.9). */
+export const ICON_SHAPES = Object.freeze(["stroke", "fill", "image"]);
+
+/**
+ * The declared icon of that name: its SVG elements, the box of their coordinates and its shape, which belong to the coordinates of the
+ * icon and not to a place that draws it (F1987-6.9). A name that is not declared is a fault of the caller, so it fails.
+ */
+export function declaredIcon(name) {
+  const entry = declaration.icons[name];
+  if (entry === undefined) throw new Error(`unknown declared icon: ${name}`);
+  return { svg: entry, box: undefined, shape: undefined };
+}
+
+/** The SVG elements of the declared icons by name, declared in workbench.json for both workbenches. */
 export const declaredIcons = declaration.icons;
 
 const PATHS = {

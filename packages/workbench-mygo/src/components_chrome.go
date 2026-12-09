@@ -128,7 +128,7 @@ func (s *Shell) drawAct(c *ui.Context, button ui.Element, title, icon string, on
 	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, m.actStroke)
 	button.Children(func() {
 		size := scale * m.actIcon
-		ui.Icon(c, s.declaredIcon("0 0 24 24", paint, s.options.Declared.Icons[icon])).Size(size, size).TextColor(color)
+		ui.Icon(c, s.declaredIcon("0 0 24 24", paint, s.options.Declared.Icons[icon].SVG)).Size(size, size).TextColor(color)
 		for _, badge := range badges {
 			badge()
 		}
@@ -163,7 +163,7 @@ func (s *Shell) drawLogoAt(c *ui.Context, height float32) {
 		mode = "brand-text-light"
 	}
 	text := s.options.Declared.ChromeValue(mode)
-	ui.Image(c, s.declaredIcon(box, "", strings.ReplaceAll(s.options.Declared.Icons["brand-logo"], "currentColor", text))).Size(height*wide/high, height)
+	ui.Image(c, s.declaredIcon(box, "", strings.ReplaceAll(s.options.Declared.Icons["brand-logo"].SVG, "currentColor", text))).Size(height*wide/high, height)
 }
 
 // drawChrome draws the chrome bar of the window, a band of the card color with its edge under it: the logo, the tabs of the projects and the

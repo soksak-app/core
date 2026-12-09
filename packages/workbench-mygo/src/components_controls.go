@@ -69,7 +69,7 @@ func (s *Shell) plainControls() PlainControls {
 		PanelGap: chrome("u-2"), PanelRadius: s.radiusSmall(), PanelEdgeW: s.palette.BorderWidth,
 		RingW: metric("ring-w"), Focus: s.palette.Focus,
 		PanelFill: s.palette.Card, PanelEdge: s.palette.Edge,
-		Arrows: s.declaredIcon("0 0 7.5 10", fmt.Sprintf(stroke, "1.1"), declared.Icons["control-select-arrows"])}
+		Arrows: s.declaredIcon("0 0 7.5 10", fmt.Sprintf(stroke, "1.1"), declared.Icons["control-select-arrows"].SVG)}
 }
 
 // ringColor is the focus color of the system in the appearance of the page, which follows the accent color.

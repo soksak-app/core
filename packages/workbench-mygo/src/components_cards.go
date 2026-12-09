@@ -401,7 +401,7 @@ func (s *Shell) headIcon(name string, filled bool) *ui.SVG {
 // panelIcon returns the declared icon of a side of a card, on the 24 point viewBox of the icon table of the page.
 func (s *Shell) panelIcon(side layout.Side) *ui.SVG {
 	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, s.metrics.iconStroke)
-	return s.declaredIcon("0 0 24 24", paint, s.options.Declared.Icons["panel-"+string(side)])
+	return s.declaredIcon("0 0 24 24", paint, s.options.Declared.Icons["panel-"+string(side)].SVG)
 }
 
 // declaredIcon parses the SVG elements of a declared icon once.

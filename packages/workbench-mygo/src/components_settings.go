@@ -388,7 +388,7 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 			side = pane.buttonSmH
 		}
 		button.Label(control.Label).Size(side, side).Shrink(0).Padding(0).Justify(ui.Center).Tooltip(control.Label).Children(func() {
-			ui.Icon(c, s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons[control.Icon])).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(ink)
+			ui.Icon(c, s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons[control.Icon].SVG)).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(ink)
 		})
 		return
 	}
@@ -399,7 +399,7 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 		}
 		// The button icon is the icon of the set menu size, drawn before the label with the gap of the button (docs/spec/settings.md#controls).
 		ui.Row(c).AlignItems(ui.Center).Gap(pane.btnGap).Children(func() {
-			ui.Icon(c, s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons[control.Icon])).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(ink)
+			ui.Icon(c, s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons[control.Icon].SVG)).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(ink)
 			ui.Text(c, control.Label).FontSize(look.Text).FontWeight(int(look.Weight)).TextColor(ink)
 		})
 	})
@@ -683,7 +683,7 @@ func (s *Shell) drawBackLink(c *ui.Context, control *SettingsControl, pane setti
 		hovered := link.Hovered()
 		paint := `fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"`
 		link.Children(func() {
-			ui.Icon(c, s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons["settings-left"])).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(s.palette.Rail)
+			ui.Icon(c, s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons["settings-left"].SVG)).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(s.palette.Rail)
 			label := ui.Text(c, control.Label).SingleLine().FontSize(s.settingsText("set-text-sm")).TextColor(s.palette.Rail)
 			if hovered {
 				label.Underline()
@@ -1833,7 +1833,7 @@ func (s *Shell) drawClosedHint(c *ui.Context) {
 // (docs/spec/settings.md#opening-and-closing).
 func (s *Shell) settingsGearIcon() *ui.SVG {
 	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, s.metrics.actStroke)
-	return s.declaredIcon("0 0 24 24", paint, s.options.Declared.Icons["settings"])
+	return s.declaredIcon("0 0 24 24", paint, s.options.Declared.Icons["settings"].SVG)
 }
 
 // drawSelect draws a select as wide as its longest option, and reports that the value changed.
@@ -1934,7 +1934,7 @@ func (s *Shell) drawBadge(c *ui.Context, box ui.Element, label, tone, icon strin
 		// The badge icon is 16 of the 11 points of the caption, and the gap 4 of them, as the badges of the design (docs/spec/settings.md#controls).
 		paint := `fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"`
 		ui.Row(c).AlignItems(ui.Center).Gap(pane.badgeGap).Children(func() {
-			ui.Icon(c, s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons[icon])).Size(s.textCaption()*16/11, s.textCaption()*16/11).Shrink(0).TextColor(color)
+			ui.Icon(c, s.declaredIcon("0 0 16 16", paint, s.options.Declared.Icons[icon].SVG)).Size(s.textCaption()*16/11, s.textCaption()*16/11).Shrink(0).TextColor(color)
 			ui.Text(c, label).NoWrap().FontSize(pane.textXs).FontWeight(600).TextColor(color)
 		})
 	})
@@ -1950,7 +1950,7 @@ func (s *Shell) settingsInput(field ui.Element, pane settingsPane) ui.Element {
 // designIcon is the declared settings icon of name on the 16 viewBox with the stroke of the settings design, the designIcon of
 // packages/workbench/icons.js.
 func (s *Shell) designIcon(name string) *ui.SVG {
-	return s.declaredIcon("0 0 16 16", `fill="none" stroke="currentColor" stroke-width="1.6"`, s.options.Declared.Icons[name])
+	return s.declaredIcon("0 0 16 16", `fill="none" stroke="currentColor" stroke-width="1.6"`, s.options.Declared.Icons[name].SVG)
 }
 
 // badgeColor returns the theme token of a badge tone, the .t-ok, .t-acc, .t-warn, .t-err and .t-neutral of the design: ok uses ok, acc

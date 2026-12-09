@@ -789,7 +789,7 @@ func (s *Shell) HeadToolIcon(id, status string) (string, error) {
 // headIconElements returns the SVG elements of the declared icon name. The half of a split icon is a filled part of its strokes.
 func (s *Shell) headIconElements(name string) string {
 	half := fmt.Sprintf(`fill="currentColor" stroke="none" opacity="%g"`, s.metrics.cardActHalfOpacity)
-	return strings.ReplaceAll(s.options.Declared.Icons[name], `class="half"`, half)
+	return strings.ReplaceAll(s.options.Declared.Icons[name].SVG, `class="half"`, half)
 }
 
 // drawSurfaceStatus draws the state of the surface of the active tab at the start of the status row of the card, as setSurfaceStatus of
