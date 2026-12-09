@@ -5,6 +5,7 @@
 
 use std::{cell::RefCell, rc::Rc};
 
+use crate::components_controls::MapPress as _;
 use crate::{
     binder::{Binder, Press},
     components::{FrameLook, Palette, Tipped},
@@ -2637,7 +2638,9 @@ pub fn pane(
     Bound::new(
         binder.clone(),
         "core.settings-tab.pane",
-        SettingsBody::new(&scroll.handle, pane.parts).children(page),
+        div()
+            .size_full()
+            .child(SettingsBody::new(&scroll.handle, pane.parts).children(page)),
     )
     // The status core.settings-tab reports the scroll position of the shown content in points from the top, negative while the
     // content is pulled past its start ([status](../../../docs/spec/settings.md#status)).
