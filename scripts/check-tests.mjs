@@ -4802,7 +4802,7 @@ const FEATURE_LINKS = [
   {
     id: "F1291",
     implementation: [
-      { file: "packages/workbench/settings.css", symbol: "grid-template-columns: var(--set-label-w) minmax(0, 1fr);" },
+      { file: "packages/workbench/settings.css", symbol: ".set-edit__label{display:flex;flex:0 0 auto;width:var(--set-label-w)}" },
     ],
     tests: [
       { file: "packages/workbench/test/workbench-declaration.test.mjs", id: "no stylesheet of the workbench holds a literal length, ratio or duration" },
@@ -7733,7 +7733,7 @@ const FEATURE_LINKS = [
   {
     id: "F1373",
     implementation: [{ file: "packages/workbench/settings-components.js", symbol: "export function sideList" }, { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSideList" }],
-    tests: [{ file: "packages/workbench/test/settings-side-groups.test.mjs", id: "a side list row has the grid, height, padding, separator and text of the design's .sl-r" }, { file: "packages/workbench-mygo/tests/side_order_list_test.go", id: "TestTheRowsOfASideListStandInTheCardWithTheSideListGeometry" }],
+    tests: [{ file: "packages/workbench/test/settings-side-groups.test.mjs", id: "a side list row has the columns, height, padding, separator and text of the design's .sl-r" }, { file: "packages/workbench-mygo/tests/side_order_list_test.go", id: "TestTheRowsOfASideListStandInTheCardWithTheSideListGeometry" }],
     expected: "Every sidebar group draws its rows directly in the card of the section as the design's side list, each row at least 44 high in the grid of the design.",
     levels: ["unit"],
   },

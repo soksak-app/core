@@ -12,7 +12,7 @@ import { roomStateDotElement } from "./components-room.js";
 import { chromeActElement, chromeBarAddElement, chromeBellCountElement, chromeBellElement, chromeBrandElement, chromeSettingsChipCloseElement, chromeSettingsChipElement, chromeSettingsChipOpenElement, chromeSwitchElement, chromeToolSeparatorElement, chromeToolsElement, closedHintElement, dialogBackdropElement, pickerGroupElement, pickerHeadElement, pickerItemElement, pickerLayerElement, settingsTabElement, topLayerCopyElement, topLayerSheetElement } from "./components-shell.js";
 import { sidebarFoldElement, sidebarFoldHoldElement, sidebarHeadElement, sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarHeadTitleElement, sidebarLineHoldElement, sidebarNoSetElement, sidebarSectionHeaderElement, sidebarSectionNameElement, sidebarStatusElement, sidebarTabElement, sidebarTabStripElement, sidebarTabsBoxElement } from "./components-sidebar.js";
 import { designIcon } from "./icons.js";
-import { settingsAccountListElement, settingsBackLinkElement, settingsBrowseBoxElement, settingsBrowseCardElement, settingsBrowseCategoryElement, settingsBrowseColumnElement, settingsBrowseCountElement, settingsBrowseHeadElement, settingsBrowseSearchElement, settingsBrowseSortElement, settingsBrowseSubElement, settingsBrowseTextElement, settingsBrowseTitleElement, settingsBrowseTopElement, settingsFootElement, settingsFootLineElement, settingsFootOkElement, settingsFootSavedElement, settingsHeadFolderElement, settingsHeadScopeElement, settingsMainElement, settingsMenuCountElement, settingsMenuDotElement, settingsMenuElement, settingsMenuItemElement, settingsMenuLabelElement, settingsOrderBlockElement, settingsOrderListElement, settingsOrderRowElement, settingsPageDescriptionElement, settingsPageHeadElement, settingsPageTitleElement, settingsPluginActionsElement, settingsPluginHeadElement, settingsPluginLabElement, settingsPluginListElement, settingsPluginMetaElement, settingsPluginNeedElement, settingsPluginNeedNameElement, settingsPluginNeedsElement, settingsPluginRemovalElement, settingsPluginSectionsElement, settingsPluginToolElement, settingsPluginWarnElement, settingsPluginWarnMarkElement, settingsPluginWarnTextElement, settingsSearchCrumbElement, settingsSectionNoteElement, settingsSetListElement, settingsSetNewElement, settingsSideListElement, settingsStatusListElement, settingsStatusRowElement, settingsThemeGridElement, settingsToolFillElement, settingsToolSearchElement } from "./settings-components.js";
+import { settingsAccountButtonsElement, settingsAccountElement, settingsAccountHeadElement, settingsAccountKindBoxElement, settingsAccountKindElement, settingsAccountListElement, settingsAccountNameElement, settingsAccountNewElement, settingsBackLinkElement, settingsBrowseBoxElement, settingsBrowseCardElement, settingsBrowseCategoryElement, settingsBrowseColumnElement, settingsBrowseCountElement, settingsBrowseHeadElement, settingsBrowseSearchElement, settingsBrowseSortElement, settingsBrowseSubElement, settingsBrowseTextElement, settingsBrowseTitleElement, settingsBrowseTopElement, settingsFootElement, settingsFootLineElement, settingsFootOkElement, settingsFootSavedElement, settingsHeadFolderElement, settingsHeadScopeElement, settingsMainElement, settingsMenuCountElement, settingsMenuDotElement, settingsMenuElement, settingsMenuItemElement, settingsMenuLabelElement, settingsOrderBlockElement, settingsOrderListElement, settingsOrderRowElement, settingsPageDescriptionElement, settingsPageHeadElement, settingsPageTitleElement, settingsPluginActionsElement, settingsPluginHeadElement, settingsPluginLabElement, settingsPluginListElement, settingsPluginMetaElement, settingsPluginNeedElement, settingsPluginNeedNameElement, settingsPluginNeedsElement, settingsPluginRemovalElement, settingsPluginSectionsElement, settingsPluginToolElement, settingsPluginWarnElement, settingsPluginWarnMarkElement, settingsPluginWarnTextElement, settingsSearchCrumbElement, settingsSectionNoteElement, settingsSetActionsElement, settingsSetBodyElement, settingsSetCardElement, settingsSetConfirmElement, settingsSetEditorElement, settingsSetEditorLabelElement, settingsSetEditorLineElement, settingsSetEditorNameElement, settingsSetEditorSectionsElement, settingsSetEditorValueElement, settingsSetHeadElement, settingsSetListElement, settingsSetNewElement, settingsSetTitleElement, settingsSideListElement, settingsSideMovesElement, settingsSideNoteElement, settingsSideRowElement, settingsSideSelectElement, settingsStatusListElement, settingsStatusRowElement, settingsThemeCardElement, settingsThemeDotElement, settingsThemeGridElement, settingsThemePreviewElement, settingsThemeRailElement, settingsThemeSwatchElement, settingsToolFillElement, settingsToolSearchElement } from "./settings-components.js";
 import { specBlocks, specChoices, specChosen, specContext, specCount, specDepth, specFlag, specFraction, specList, specName, specNow, specOption, specOwn, specParent, specRadios, specSelectBox, specSlot, specSuggest, specSuggestName, specText, specTextOr } from "./spec-surface.js";
 
 /**
@@ -244,12 +244,36 @@ export const generatedSpecKinds = () => ({
   "settingsAccountList": (doc, n, children, ctx) => specParent(settingsAccountListElement(doc), children),
   "settingsPluginActions": (doc, n, children, ctx) => specParent(settingsPluginActionsElement(doc), children),
   "settingsSetList": (doc, n, children, ctx) => specParent(settingsSetListElement(doc), children),
+  "settingsSetCard": (doc, n, children, ctx) => specParent(settingsSetCardElement(doc, { name: n.expose, label: specText(n, "label"), on: specFlag(n, "on") }), children),
+  "settingsSetBody": (doc, n, children, ctx) => specParent(settingsSetBodyElement(doc), children),
+  "settingsSetHead": (doc, n, children, ctx) => specParent(settingsSetHeadElement(doc), children),
+  "settingsSetTitle": (doc, n, children, ctx) => settingsSetTitleElement(doc, { text: specText(n, "text") }),
+  "settingsSetActions": (doc, n, children, ctx) => specParent(settingsSetActionsElement(doc), children),
+  "settingsSetConfirm": (doc, n, children, ctx) => specParent(settingsSetConfirmElement(doc), children),
+  "settingsSetEditor": (doc, n, children, ctx) => specParent(settingsSetEditorElement(doc), children),
+  "settingsSetEditorLine": (doc, n, children, ctx) => specParent(settingsSetEditorLineElement(doc), children),
+  "settingsSetEditorLabel": (doc, n, children, ctx) => specParent(settingsSetEditorLabelElement(doc), children),
+  "settingsSetEditorValue": (doc, n, children, ctx) => specParent(settingsSetEditorValueElement(doc), children),
+  "settingsSetEditorSections": (doc, n, children, ctx) => specParent(settingsSetEditorSectionsElement(doc), children),
+  "settingsSetEditorName": (doc, n, children, ctx) => settingsSetEditorNameElement(doc, { text: specText(n, "text") }),
+  "settingsAccount": (doc, n, children, ctx) => specParent(settingsAccountElement(doc, { name: n.expose, label: specText(n, "label") }), children),
+  "settingsAccountHead": (doc, n, children, ctx) => specParent(settingsAccountHeadElement(doc), children),
+  "settingsAccountName": (doc, n, children, ctx) => settingsAccountNameElement(doc, { text: specText(n, "text") }),
+  "settingsAccountKind": (doc, n, children, ctx) => settingsAccountKindElement(doc, { text: specText(n, "text") }),
+  "settingsAccountButtons": (doc, n, children, ctx) => specParent(settingsAccountButtonsElement(doc), children),
+  "settingsAccountNew": (doc, n, children, ctx) => specParent(settingsAccountNewElement(doc), children),
+  "settingsAccountKindBox": (doc, n, children, ctx) => specParent(settingsAccountKindBoxElement(doc), children),
   "settingsSetNew": (doc, n, children, ctx) => specParent(settingsSetNewElement(doc), children),
   "settingsPluginNeeds": (doc, n, children, ctx) => specParent(settingsPluginNeedsElement(doc), children),
   "settingsPluginNeed": (doc, n, children, ctx) => specParent(settingsPluginNeedElement(doc), children),
   "settingsPluginNeedName": (doc, n, children, ctx) => settingsPluginNeedNameElement(doc, { text: specText(n, "text") }),
   "settingsPluginRemoval": (doc, n, children, ctx) => specParent(settingsPluginRemovalElement(doc), children),
   "settingsThemeGrid": (doc, n, children, ctx) => specParent(settingsThemeGridElement(doc), children),
+  "settingsThemeSwatch": (doc, n, children, ctx) => settingsThemeSwatchElement(doc, { name: n.expose, label: specText(n, "label"), item: n.item, checked: specFlag(n, "checked"), disabled: specFlag(n, "disabled"), children: specSlot(doc, children) }),
+  "settingsThemePreview": (doc, n, children, ctx) => specParent(settingsThemePreviewElement(doc, { fill: `var(--${specText(n, "fill")})`, edge: `var(--${specText(n, "edge")})` }), children),
+  "settingsThemeRail": (doc, n, children, ctx) => specParent(settingsThemeRailElement(doc, { fill: `var(--${specText(n, "fill")})` }), children),
+  "settingsThemeCard": (doc, n, children, ctx) => specParent(settingsThemeCardElement(doc, { fill: `var(--${specText(n, "fill")})`, edge: `var(--${specText(n, "edge")})` }), children),
+  "settingsThemeDot": (doc, n, children, ctx) => specParent(settingsThemeDotElement(doc, { fill: `var(--${specText(n, "fill")})` }), children),
   "settingsFoot": (doc, n, children, ctx) => specParent(settingsFootElement(doc), children),
   "settingsFootLine": (doc, n, children, ctx) => specParent(settingsFootLineElement(doc), children),
   "settingsFootOk": (doc, n, children, ctx) => settingsFootOkElement(doc, { icon: specText(n, "icon") }),
@@ -261,6 +285,10 @@ export const generatedSpecKinds = () => ({
   "settingsBrowseSearch": (doc, n, children, ctx) => specParent(settingsBrowseSearchElement(doc), children),
   "settingsBrowseSort": (doc, n, children, ctx) => specParent(settingsBrowseSortElement(doc), children),
   "settingsSideList": (doc, n, children, ctx) => specParent(settingsSideListElement(doc, { label: specText(n, "label") }), children),
+  "settingsSideRow": (doc, n, children, ctx) => settingsSideRowElement(doc, { number: specText(n, "number"), marks: [], controls: [], children: children, name: n.expose, label: specText(n, "label") }),
+  "settingsSideSelect": (doc, n, children, ctx) => specParent(settingsSideSelectElement(doc), children),
+  "settingsSideNote": (doc, n, children, ctx) => settingsSideNoteElement(doc, { text: specText(n, "text") }),
+  "settingsSideMoves": (doc, n, children, ctx) => specParent(settingsSideMovesElement(doc), children),
   "settingsBrowseCategory": (doc, n, children, ctx) => specRadios(ctx, n, "choice", settingsBrowseCategoryElement(doc, { name: n.expose, choice: specName(n, "choice"), label: specNow(n, "label"), options: specChoices(n, "options"), now: specChosen(n, "now"), report: ctx.report })),
   "settingsBrowseSub": (doc, n, children, ctx) => specParent(settingsBrowseSubElement(doc), children),
   "settingsBrowseCount": (doc, n, children, ctx) => specParent(settingsBrowseCountElement(doc), children),

@@ -222,6 +222,13 @@ type settingsRow struct {
 	operation string
 	// list says that the controls stand in the flow of a line, one after the other (.set-list).
 	list bool
+	// editor says that the row is a line of the editor of the edited set, which drawSetEditor draws in settingsSetEditor; adder is the
+	// select Add section… under the chips of the line Sections (docs/spec/settings.md#set-editor).
+	editor bool
+	adder  *SettingsControl
+	// accountNew says that the row is the form of a new account, which drawAccountNew draws in settingsAccountNew
+	// (docs/spec/settings.md#plugin-page).
+	accountNew bool
 	// drawn is the generated part that holds the line of a list row in place of a plain row, as setupSummary holds the summary of the
 	// setup group.
 	drawn func(c *ui.Context, children func())
@@ -252,9 +259,10 @@ type settingsRow struct {
 	wide  bool
 	sides []settingsRow
 	// side says that the row is a row of the sidebar list: number is its number in the order, and name its side name
-	// (docs/spec/settings.md#pages).
-	side   bool
-	number string
+	// (docs/spec/settings.md#pages). sideItem keys the row core.settings-tab.side-row as <order key>:<side>.
+	side     bool
+	number   string
+	sideItem string
 	// card says that the row is a sidebar set drawn as the card of the design's .set-row, with the lines of its body in its first
 	// column and its controls, the actions, in a second column (docs/spec/settings.md#sidebar-sets). current says that the card is the
 	// edited set, whose edge takes the rail color.
@@ -332,6 +340,9 @@ type settingsModel struct {
 	labels  map[string]string
 	shown   int
 	results *settingsResultsStatus
+	// searchTitle and searchLine are the title and the count line of the head of a search result, which the head draws in place of the
+	// title and the description of the page (docs/spec/settings.md#search).
+	searchTitle, searchLine string
 }
 
 // settingsTab is the state of the window of a shell. Its section, scope, search, plugin and edited set outlast a close.
@@ -597,6 +608,7 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 	if w.find != "" {
 		match := s.matchSettings(store, w.find)
 		model.results = &settingsResultsStatus{Settings: match.keys(), Plugins: match.installed, Catalog: len(match.catalog)}
+		model.searchTitle, model.searchLine = fmt.Sprintf("“%s” 찾기", w.find), searchCountLine(match)
 		if err := s.buildSearch(b, w.find, match); err != nil {
 			return nil, err
 		}
@@ -1215,7 +1227,7 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 	} else {
 		s.errors.ClearRecord(where)
 	}
-	rows = append(rows, settingsRow{name: "새 계정", controls: []*SettingsControl{field, kind, add}, help: line, helpKey: "account-id:" + plugin.ID})
+	rows = append(rows, settingsRow{name: "새 계정", accountNew: true, controls: []*SettingsControl{field, kind, add}, help: line, helpKey: "account-id:" + plugin.ID})
 	// The rows of the accounts and the row New account are the account rows of the plugin, which stand in the column
 	// settingsAccountList of the spec (docs/spec/settings.md#plugin-page).
 	for at := range rows {

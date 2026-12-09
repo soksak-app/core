@@ -217,15 +217,14 @@ func (s *Shell) setEditorBody(b *settingsBuilder, set StoredSet, scope string) [
 	}
 	layout := &SettingsControl{Name: "core.settings-tab.layout", Key: text("layout:" + set.ID), Value: text(set.Layout), Options: []string{"list", "tabs"},
 		Command: settingCommand("core.settings.sets.update", update), kind: choiceKind(2), param: "layout", labels: labels}
-	rows := []settingsRow{{name: "이름", controls: []*SettingsControl{title}}, {name: "배치", controls: []*SettingsControl{layout}}}
-	chips := settingsRow{name: "섹션", list: true}
+	rows := []settingsRow{{name: "이름", editor: true, controls: []*SettingsControl{title}}, {name: "배치", editor: true, controls: []*SettingsControl{layout}}}
+	chips := settingsRow{name: "섹션", editor: true, list: true, adder: s.sectionAdder(b, set, scope)}
 	chips.controls = append(chips.controls, s.sectionChips(b, set, scope, true)...)
 	if len(set.Sections) == 0 {
 		chips.description = "아직 섹션이 없다."
 	}
 	rows = append(rows, chips)
-	rows = append(rows, settingsRow{controls: []*SettingsControl{s.sectionAdder(b, set, scope)}})
-	rows = append(rows, settingsRow{description: "바꾼 값은 바로 저장된다. 같은 섹션은 한 세트에 한 번만 들어간다.",
+	rows = append(rows, settingsRow{editor: true, description: "바꾼 값은 바로 저장된다. 같은 섹션은 한 세트에 한 번만 들어간다.",
 		controls: []*SettingsControl{b.small("done:"+set.ID, "core.settings-tab.edit", "완료", "core.settings-tab.edit", map[string]any{"set": nil})}})
 	return rows
 }
