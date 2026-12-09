@@ -30,6 +30,8 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const stepNames = (scale) => new Set(scale === undefined ? [] : Object.keys(scaleOf({ size: 13, radius: 10 }, scale)));
 /** The steps of the scale of the workbench, which the writers tell from the chrome metrics. */
 const STEPS = stepNames(JSON.parse(readFileSync(join(ROOT, "packages/workbench/workbench.json"), "utf8")).scale);
+// The chrome metrics of the declaration, which tell a writer the unit of a metric that a look names.
+const CHROME_METRICS = JSON.parse(readFileSync(join(ROOT, "packages/workbench/workbench.json"), "utf8")).chrome;
 // The one focus of a part (docs/spec/cases/part-focus.json): the theme tokens of its edge and its ring, the width of the edge and the
 // chrome length of the ring, which a focused press part and a row of the look focusWithin draw.
 const FOCUS = JSON.parse(readFileSync(join(ROOT, "docs/spec/cases/part-focus.json"), "utf8"));
@@ -230,6 +232,8 @@ const OPTIONAL_INTOS = Object.freeze(["title", "label"]);
 // of the role dialog is the card, at most maxHeight, a chrome share vh of the window, high, whose texts inherit line, a chrome line
 // height, and whose radius may be the theme radius at a chrome ratio, {ratio}, as the r-sm of the design is the radius of a modal card.
 const DIALOG_ROW_KEYS = Object.freeze(["layer", "dim", "maxHeight", "line"]);
+/** Whether a maxHeight of a look is a chrome share vh of the window, and not a chrome length (F1987-8.66). */
+const windowShare = (name) => /vh$/.test(CHROME_METRICS[name] ?? "");
 const ROW_LOOK_KEYS = Object.freeze(["margin", "height", "minHeight", "padX", "gap", "align", "fixed", "frame", "background", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap",
   "sticky", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "shadow", "clip", ...DIALOG_ROW_KEYS]);
 const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
@@ -1032,8 +1036,10 @@ export function readSpec(spec, declaration) {
         if (value.layer === undefined) refuse(name, "the look dim needs a layer");
         if (value.background !== undefined) refuse(name, "the look has both dim and background");
       }
-      if (value.maxHeight !== undefined && !(typeof value.maxHeight === "string" && /^\d*\.?\d+vh$/.test(chrome[value.maxHeight] ?? ""))) {
-        refuse(name, `the look maxHeight ${value.maxHeight} is no chrome share vh of the window`);
+      // A maxHeight is a chrome share vh of the window, as a dialog card, or a chrome length, which a row of the frame draws at the frame
+      // factor, as the picker layer (F1987-8.66).
+      if (value.maxHeight !== undefined && !(typeof value.maxHeight === "string" && /^\d*\.?\d+(vh|px)$/.test(chrome[value.maxHeight] ?? ""))) {
+        refuse(name, `the look maxHeight ${value.maxHeight} is no chrome length and no chrome share vh of the window`);
       }
       if (value.line !== undefined && !chromeRatio(value.line)) refuse(name, `the look line ${value.line} is no chrome ratio`);
       for (const key of ["padX", "gap", "minHeight"]) if (value[key] !== undefined) metric(name, key, value[key]);
@@ -3521,7 +3527,8 @@ const zooms = (component) => lookOf(component, "page").frame === true && compone
 
 // The properties of a length or a text size that a part of a carried frame multiplies by --frame-text (F1987-6.31).
 // A shadow carries the factor on its lengths and keeps its color (F1987-8.65).
-const CARRIED_PROPERTIES = new Set(["gap", "padding", "padding-inline-start", "width", "min-width", "max-width", "height", "font-size", "border-radius", "box-shadow"]);
+const CARRIED_PROPERTIES = new Set(["gap", "padding", "padding-inline-start", "width", "min-width", "max-width", "height", "max-height", "font-size", "border-radius",
+  "box-shadow"]);
 
 /** The values of a CSS value at its top level, apart at the spaces outside parentheses. */
 function cssValues(value) {
@@ -4332,7 +4339,12 @@ function goRow(component) {
   else if (typeof look.height === "string") chain += `.Height(${length(look.height)})`;
   if (look.minHeight !== undefined) chain += `.MinHeight(${length(look.minHeight)})`;
   // A dialog card is at most its chrome share vh of the window high, the viewport of the web page.
-  if (look.maxHeight !== undefined) chain += `.MaxHeight(s.windowShare(c, ${JSON.stringify(look.maxHeight)}))`;
+  if (look.maxHeight !== undefined && windowShare(look.maxHeight)) chain += `.MaxHeight(s.windowShare(c, ${JSON.stringify(look.maxHeight)}))`;
+  // A maxHeight of a chrome length is read from the declarations, at the frame factor of a row of the frame (F1987-8.66).
+  else if (look.maxHeight !== undefined) {
+    const declared = `float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.maxHeight)}, "px"))`;
+    chain += `.MaxHeight(${look.frame === true ? `s.frameLength(${declared})` : declared})`;
+  }
   // A fixed row does not shrink (flex:0 0 auto of the page); a ui.Row shrinks by 1 unless it is told otherwise.
   if (look.fixed === true) chain += ".Shrink(0)";
   // A row that grows takes the room that its siblings leave, down to no width (flex:1 1 0 of the page).
@@ -6257,7 +6269,9 @@ function rustRow(component) {
   else if (typeof look.height === "string") calls.push(`.h(${rowLength(look.height)})`);
   if (look.minHeight !== undefined) calls.push(`.min_h(${rowLength(look.minHeight)})`);
   // A dialog card is at most its chrome share vh of the window high.
-  if (look.maxHeight !== undefined) calls.push(`.max_h(window.viewport_size().height * (d.unit(${JSON.stringify(look.maxHeight)}, "vh") / 100.))`);
+  if (look.maxHeight !== undefined && windowShare(look.maxHeight)) calls.push(`.max_h(window.viewport_size().height * (d.unit(${JSON.stringify(look.maxHeight)}, "vh") / 100.))`);
+  // A maxHeight of a chrome length is a length of the look, at the frame factor of a row of the frame (F1987-8.66).
+  else if (look.maxHeight !== undefined) calls.push(`.max_h(${rowLength(look.maxHeight)})`);
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
   if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
   // gpui has no sticky position: the pane of a sticky row holds it above its scrolling body, so the row writes no call (F1987-7.16).
@@ -6375,7 +6389,7 @@ function rustRow(component) {
     `impl RenderOnce for ${type} {`,
     focused ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {"
       // A dialog card reads the height of the window.
-      : look.maxHeight !== undefined ? "    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {"
+      : look.maxHeight !== undefined && windowShare(look.maxHeight) ? "    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {"
         : "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
     // A block names a helper of the crate by its path, as it names gpui_kit::AnyElement, so a family file needs no import of it.
     ...(focused ? [`        let id = ${rowId};`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",

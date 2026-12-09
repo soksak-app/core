@@ -64,7 +64,8 @@ test("the reader takes a layer and refuses a layer that is no overlay of its own
 
 test("the reader takes a dialog card and refuses a height that is no share of the window and a ratio that is no chrome number", () => {
   assert.equal(readOne(card()).role, "dialog");
-  assert.throws(() => readOne(card({ maxHeight: "set-card-top" })), /the look maxHeight set-card-top is no chrome share vh of the window/);
+  // A chrome length is a maxHeight too (F1987-8.66); a ratio is neither.
+  assert.throws(() => readOne(card({ maxHeight: "scrim-alpha" })), /the look maxHeight scrim-alpha is no chrome length and no chrome share vh of the window/);
   assert.throws(() => readOne(card({ radius: { ratio: "set-card-top" } })), /the look radius ratio set-card-top is no chrome ratio/);
   assert.throws(() => readOne(card({ line: "set-card-top" })), /the look line set-card-top is no chrome ratio/);
   assert.throws(() => readOne({ ...card(), parts: { kind: "row", children: "parts" } }), /a row of the role dialog needs a label/);

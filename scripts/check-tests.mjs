@@ -1387,7 +1387,7 @@ const FEATURE_LINKS = [
   {
     id: "F1987-8.66",
     implementation: [
-      { file: "scripts/generate-components.mjs", symbol: "const DIALOG_ROW_KEYS" },
+      { file: "scripts/generate-components.mjs", symbol: "const windowShare" },
     ],
     tests: [
       { file: "scripts/test/generate-picker-layer.test.mjs", id: "the reader takes a maxHeight of a chrome length besides a share of the window, and refuses another name" },
