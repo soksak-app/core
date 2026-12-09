@@ -37,6 +37,7 @@ use serde_json::{Value, json};
 use webview2_com::Microsoft::Web::WebView2::Win32::{COREWEBVIEW2_COLOR, ICoreWebView2Controller2};
 
 use crate::framework::Window;
+use crate::json_write::json_number;
 use crate::platform::{Handle, WindowFactsRead};
 
 /// Changes nothing for the process. Windows sends a window its new size at once, and the animation of a maximize or a minimize is a
@@ -435,16 +436,19 @@ fn webview_facts(
     unsafe { core.BrowserProcessId(&mut browser) }
         .map_err(|e| format!("get_BrowserProcessId: {e}"))?;
     let focused = focus.is_some_and(|focus| process_of(focus) == browser);
+    // A scale of a window that reports no DPI is refused before, so every quotient is finite; json_number keeps the rule of
+    // check-json-writes that a float of json! is refused with its member rather than written as null.
+    let points = |member: &str, pixels: i32| json_number(member, f64::from(pixels) / scale);
     Ok(json!({
         "view": controller.as_raw() as Handle as u64,
-        "x": f64::from(frame.left) / scale,
-        "y": f64::from(frame.top) / scale,
-        "width": f64::from(frame.right - frame.left) / scale,
-        "height": f64::from(frame.bottom - frame.top) / scale,
+        "x": points("x", frame.left)?,
+        "y": points("y", frame.top)?,
+        "width": points("width", frame.right - frame.left)?,
+        "height": points("height", frame.bottom - frame.top)?,
         "hidden": !visible.as_bool(),
         "focused": focused,
         "draws": color.A != 0,
-        "alpha": f64::from(color.A) / 255.0,
+        "alpha": json_number("alpha", f64::from(color.A) / 255.0)?,
         "main": true,
         "document": false,
     }))

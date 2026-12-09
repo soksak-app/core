@@ -6376,13 +6376,15 @@ fn record_ready(clock: &mut Option<ReadyClock>, sidecar: &str) {
     let Some(clock) = clock.take() else {
         return;
     };
+    // A Duration in milliseconds is finite, so the member needs no refusal.
+    let ms = clock.spawned.elapsed().as_secs_f64() * 1000.0;
     emit_host(
         Level::Info,
         "host.sidecar.first_output",
         serde_json::json!({
             "name": sidecar,
             "pid": clock.pid,
-            "ms": clock.spawned.elapsed().as_secs_f64() * 1000.0,
+            "ms": ms,
         }),
     );
 }
