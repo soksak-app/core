@@ -382,6 +382,9 @@ pub struct Model {
     /// roles holds the role status `{seq, roles}` that the host answered last, or the error of its read, and None before the first
     /// answer ([role status](../../../docs/spec/agent-roles.md#role-status)).
     pub roles: Option<Result<Value, String>>,
+    /// setup holds the setup parts of the agents of the machine that the host answered last and the kinds of the setup operation
+    /// that runs ([agents](../../../docs/spec/settings.md#agents)).
+    pub setup: crate::setup::Setup,
     /// packages holds the package of each loaded plugin by its id, which the `dependencies` of a plugin name
     /// ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
     pub packages: BTreeMap<String, String>,
@@ -601,6 +604,7 @@ impl Model {
             plugin_settings,
             plugin_pages,
             secrets: Secrets::default(),
+            setup: crate::setup::Setup::default(),
             defaults,
             overlays_open: HashMap::new(),
             tab_states: crate::tab_state::TabStates::default(),
@@ -4170,6 +4174,19 @@ impl Shell {
             cx.notify();
             return;
         }
+        // An install of another list than a non-empty list of skill and mcp without repetition is invalid params of the request
+        // ([agents](../../../docs/spec/settings.md#agents)).
+        if command == ShellCommand::SetupInstall.name()
+            && let Err(message) = crate::setup::install_kinds(&params["parts"])
+        {
+            let refusal = Refusal {
+                code: registry::INVALID_PARAMS,
+                message,
+            };
+            self.replies.push((asker, Err(refusal)));
+            cx.notify();
+            return;
+        }
         let shown = self.model.next_failure;
         self.model.answers.remove(&command);
         self.model.request_places.remove(&command);
@@ -6171,6 +6188,41 @@ impl Shell {
                     )
                 })
             }
+            // The host reads, installs and changes the setup parts and answers `{parts}`; a refused or failed operation shows
+            // `setup: <error>` and keeps the parts of the last answer, and its request answers the error
+            // ([agents](../../../docs/spec/settings.md#agents)).
+            ShellCommand::SetupCheck | ShellCommand::SetupInstall | ShellCommand::SetupChange => {
+                self.model
+                    .request_places
+                    .insert(command.to_string(), crate::setup::PLACE.to_string());
+                let started = match shell {
+                    ShellCommand::SetupCheck => Ok(self.model.setup.read()),
+                    _ => self.model.setup.operation(command, params),
+                };
+                match started {
+                    Err(error) => self.model.fail(crate::setup::PLACE, error),
+                    Ok(call) => {
+                        let answered = command.to_string();
+                        let (name, argument) = (call.name, call.argument.clone());
+                        self.call_in_order(
+                            "setup",
+                            command,
+                            move |calls| calls(name, argument),
+                            move |model, answer| {
+                                match model.setup.answered(&call, answer) {
+                                    Ok(value) => {
+                                        model.answers.insert(answered, value);
+                                    }
+                                    Err(error) => model.fail(crate::setup::PLACE, error),
+                                }
+                                Ok(())
+                            },
+                            cx,
+                        );
+                    }
+                }
+                Ok(())
+            }
             // A press of Apply has no request to answer.
             ShellCommand::PluginsApply => {
                 self.apply_plugins(None, cx);
@@ -7655,6 +7707,7 @@ fn read_status(
         "core.accounts" => Some(model.accounts_status()),
         "core.sessions" => Some(Ok(model.sessions_status())),
         "core.roles" => Some(model.roles_status()),
+        "core.setup" => Some(Ok(model.setup.status())),
         "core.settings.secret" => Some(Ok(model.secrets.status())),
         "core.plugins" => Some(model.plugins_status()),
         "core.contributions" => Some(Ok(contributions::status(&model.contributions))),

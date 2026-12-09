@@ -1,0 +1,127 @@
+//! The setup parts of the agents of the machine in a window, the status `core.setup` and the commands `core.setup.check`,
+//! `core.setup.install` and `core.setup.change` ([agents](../../../docs/spec/settings.md#agents)), as the page has them in
+//! `setup-parts.js` and the mygo workbench in `setup_parts.go`. The host reads, installs and changes the parts; the window keeps the
+//! parts of the last answer and the kinds of the operation that runs.
+
+use serde_json::{Value, json};
+
+/// KINDS are the kinds of parts that the application installs on request.
+pub const KINDS: [&str; 2] = ["skill", "mcp"];
+
+/// PLACE is the place of the errors of the setup parts, so the application log receives `error: setup: <text>`.
+pub const PLACE: &str = "setup";
+
+/// RUNNING is the error of an operation that starts while another runs; the host runs one setup operation at a time.
+pub const RUNNING: &str = "another setup operation is running";
+
+/// Setup is the setup state of a window: the parts of the last read or operation, the kinds of the operation that runs, and the
+/// number of the last read or operation that started, so a read that ends after a later one started does not replace its parts.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Setup {
+    pub parts: Vec<Value>,
+    pub running: Option<Vec<String>>,
+    last: u64,
+}
+
+/// Call is a host call of a setup command: the name of the host call, its argument, and the number of its order among the reads
+/// and operations of the window.
+#[derive(Debug)]
+pub struct Call {
+    pub name: &'static str,
+    pub argument: Value,
+    pub order: u64,
+    /// operation is whether the call is an install or a change, which holds `running` until it answers.
+    pub operation: bool,
+}
+
+impl Setup {
+    /// status returns the value of `core.setup`: the parts and the kinds of the operation that runs, null while none runs.
+    pub fn status(&self) -> Value {
+        json!({"parts": self.parts, "running": self.running})
+    }
+
+    /// read starts a read of the parts through `setupState`.
+    pub fn read(&mut self) -> Call {
+        self.last += 1;
+        Call {
+            name: "setupState",
+            argument: Value::Null,
+            order: self.last,
+            operation: false,
+        }
+    }
+
+    /// operation starts the install or the change of command with params, whose params `check` accepted, or answers RUNNING while
+    /// another operation runs.
+    pub fn operation(&mut self, command: &str, params: &Value) -> Result<Call, String> {
+        if self.running.is_some() {
+            return Err(RUNNING.to_string());
+        }
+        let (name, argument, kinds) = match command {
+            "core.setup.install" => {
+                let kinds = install_kinds(&params["parts"])?;
+                ("setupInstall", json!({"parts": kinds}), kinds)
+            }
+            // The host checks the part and the desired state of a change and refuses another part
+            // ([agents](../../../docs/spec/settings.md#agents)).
+            _ => (
+                "setupChange",
+                json!({"part": params["part"], "enabled": params["enabled"]}),
+                // default: a change of no text part names no running kind, and the host refuses it.
+                vec![params["part"].as_str().unwrap_or_default().to_string()],
+            ),
+        };
+        self.running = Some(kinds);
+        self.last += 1;
+        Ok(Call {
+            name,
+            argument,
+            order: self.last,
+            operation: true,
+        })
+    }
+
+    /// answered keeps the parts of the answer of call when no later read or operation started, ends the operation of call, and
+    /// returns the answer, or the error of the host or of an answer without a list of parts.
+    pub fn answered(
+        &mut self,
+        call: &Call,
+        answer: Result<Value, String>,
+    ) -> Result<Value, String> {
+        if call.operation {
+            self.running = None;
+        }
+        let answer = answer.and_then(|value| match value["parts"].as_array() {
+            Some(parts) => Ok((parts.clone(), value)),
+            None => Err("the host answered no setup parts".to_string()),
+        });
+        let (parts, value) = answer?;
+        if call.order == self.last {
+            self.parts = parts;
+        }
+        Ok(value)
+    }
+}
+
+/// install_kinds returns the kinds of value, the parameter parts of `core.setup.install`, when it is a non-empty list of KINDS without
+/// repetition, and the refusal of invalid params otherwise.
+pub fn install_kinds(value: &Value) -> Result<Vec<String>, String> {
+    let mut kinds: Vec<String> = Vec::new();
+    let valid = value.as_array().is_some_and(|list| {
+        !list.is_empty()
+            && list.iter().all(|item| match item.as_str() {
+                Some(kind) if KINDS.contains(&kind) && !kinds.iter().any(|seen| seen == kind) => {
+                    kinds.push(kind.to_string());
+                    true
+                }
+                _ => false,
+            })
+    });
+    if valid {
+        Ok(kinds)
+    } else {
+        Err(format!(
+            "parts must be a non-empty list of skill and mcp without repetition: {value}"
+        ))
+    }
+}
