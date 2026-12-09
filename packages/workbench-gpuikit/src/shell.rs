@@ -11599,13 +11599,13 @@ impl Shell {
         drawn
     }
 
-    /// spec_press runs the event of the element expose in the row item of a spec surface on the service of its plugin, with the
+    /// spec_press runs the event slot of the element expose in the row item of a spec surface on the service of its plugin, with the
     /// chosen value of a select under params.value. An inert surface runs nothing and records `workbench.ui.inert`.
     fn spec_press(
         &mut self,
         expose: &str,
         item: &str,
-        event: &str,
+        slot: &str,
         chosen: Option<String>,
         cx: &mut Context<Self>,
     ) {
@@ -11622,7 +11622,7 @@ impl Shell {
         // A text widget reports its text and its keys as events of its own; a commit by Enter clears the draft once it ran.
         // A row of the suggestion list runs its suggest command, whose answer becomes the draft and the caret.
         let (call, clear, suggest) =
-            match self.spec.input(&id, expose, item, event, chosen.as_deref()) {
+            match self.spec.input(&id, expose, item, slot, chosen.as_deref()) {
                 Some(SpecInput::Commit(call, clear)) => (Some(call), clear, false),
                 Some(SpecInput::Suggest(call)) => (Some(call), false, true),
                 Some(SpecInput::Drafted | SpecInput::Kept) => {
@@ -11633,7 +11633,7 @@ impl Shell {
                 None => (
                     self.spec
                         .surface_mut(&id)
-                        .and_then(|surface| surface.press(expose, item, event)),
+                        .and_then(|surface| surface.press(expose, item, slot)),
                     false,
                     false,
                 ),
@@ -11643,7 +11643,7 @@ impl Shell {
             return;
         };
         // default: only a select carries a chosen value; a report of a text widget carries its text, which is no chosen value.
-        let chosen = chosen.filter(|_| event == "select");
+        let chosen = chosen.filter(|_| slot == "select");
         // The event runs on the view of the service of the plugin, which registered the command, with the drawn revision.
         let Some((service, _)) = self
             .model
