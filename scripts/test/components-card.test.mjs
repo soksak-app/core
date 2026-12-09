@@ -115,7 +115,7 @@ test("the caption of a section is the generated sidebarSectionHeader, whose heig
   const { component, hosts } = await generatedPart("sidebar", "sidebarSectionHeader");
   // The design .sb-sec stands 6 below the section above and 2 above its body around one line: the padding u-3 and u-1. The 10 px side of
   // the design .sb is no step, so it takes u-4, as sidebarNoSet does. The line of the design body is 1.5 of the text, the loose line
-  // line-loose-caption, which follows the text size exactly: 15.75 at the base size, so the caption is 23.75 high in every workbench. It is a list item named by its section, the role
+  // line-loose-caption, on the whole pixel: 16 at the base size, so the caption is 24 high in every workbench. It is a list item named by its section, the role
   // that mygo and gpuikit gave it and the page now gives it too (docs/spec/external-sidebars.md#sidebar-head-and-edge).
   assert.deepEqual(component.look, { align: "center", gap: "u-3", fixed: true, width: "fill", padding: ["u-3", "u-4", "u-1", "u-4"],
     height: { line: "line-loose-caption", space: "padding" } });
