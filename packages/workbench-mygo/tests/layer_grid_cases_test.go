@@ -43,10 +43,12 @@ type layerCases struct {
 			Modified string         `json:"modified"`
 			Error    string         `json:"error"`
 		} `json:"steps"`
-		Grid   map[string][]layerGridTab `json:"grid"`
-		Layers []layerHome               `json:"layers"`
-		Stored map[string]layerStored    `json:"stored"`
-		Memory map[string]bool           `json:"memory"`
+		Grid         map[string][]layerGridTab `json:"grid"`
+		GridLayers   []layerGridTab            `json:"gridLayers"`
+		Layers       []layerHome               `json:"layers"`
+		Stored       map[string]layerStored    `json:"stored"`
+		StoredLayers []layerStoredTab          `json:"storedLayers"`
+		Memory       map[string]bool           `json:"memory"`
 	} `json:"cases"`
 }
 
@@ -70,10 +72,18 @@ type layerStored struct {
 	Tabs   []layerStoredTab `json:"tabs"`
 }
 
-// layerHome is a layer of core.layers as the cases compare it.
+// layerHome is a layer of core.layers as the cases compare it: Home is nil for a layer without a home.
 type layerHome struct {
-	Tab  string `json:"tab"`
-	Home string `json:"home"`
+	Tab  string  `json:"tab"`
+	Home *string `json:"home"`
+}
+
+// String writes the layer with its home or null, so a failure shows the home and not its address.
+func (h layerHome) String() string {
+	if h.Home == nil {
+		return "{" + h.Tab + " null}"
+	}
+	return "{" + h.Tab + " " + *h.Home + "}"
 }
 
 // sides are the window sidebars, which are no content cards of the cases.
@@ -190,6 +200,7 @@ func TestLayerGridCases(t *testing.T) {
 					ID   string         `json:"id"`
 					Tabs []layerGridTab `json:"tabs"`
 				} `json:"cards"`
+				Layers []layerGridTab `json:"layers"`
 			}
 			if err := json.Unmarshal([]byte(f.statusOf("core.grid")), &grid); err != nil {
 				t.Fatal(err)
@@ -209,9 +220,24 @@ func TestLayerGridCases(t *testing.T) {
 			if !reflect.DeepEqual(got, kase.Grid) {
 				t.Fatalf("the tabs of core.grid are %+v, want %+v", got, kase.Grid)
 			}
+			// The member layers of core.grid lists the tabs of the layers without a home; a status without it stays nil and fails here.
+			var gridLayers []layerGridTab
+			if grid.Layers != nil {
+				gridLayers = []layerGridTab{}
+				for _, tab := range grid.Layers {
+					tab.Tab = letterOf(tab.Tab)
+					gridLayers = append(gridLayers, tab)
+				}
+			}
+			if want := append([]layerGridTab{}, kase.GridLayers...); !reflect.DeepEqual(gridLayers, want) {
+				t.Fatalf("the member layers of core.grid is %+v, want %+v", gridLayers, want)
+			}
 			layers := []layerHome{}
 			for _, layer := range f.layers() {
-				home, _ := layer["home"].(string)
+				var home *string
+				if card, ok := layer["home"].(string); ok {
+					home = &card
+				}
 				layers = append(layers, layerHome{Tab: letterOf(layer["tab"].(string)), Home: home})
 			}
 			if want := append([]layerHome{}, kase.Layers...); !reflect.DeepEqual(layers, want) {
@@ -247,6 +273,7 @@ func TestLayerGridCases(t *testing.T) {
 				State struct {
 					Root map[string]any `json:"root"`
 				} `json:"state"`
+				Layers []map[string]any `json:"layers"`
 			}
 			if err := json.Unmarshal([]byte(f.statusOf("core.layout")), &layout); err != nil {
 				t.Fatal(err)
@@ -284,6 +311,15 @@ func TestLayerGridCases(t *testing.T) {
 			visit(layout.State.Root)
 			if !reflect.DeepEqual(cards, kase.Stored) {
 				t.Fatalf("the cards of the stored layout are %+v, want %+v", cards, kase.Stored)
+			}
+			// A stored layout without layers without a home does not store the member layers.
+			storedLayers := []layerStoredTab{}
+			for _, tab := range layout.Layers {
+				_, layer := tab["layer"]
+				storedLayers = append(storedLayers, layerStoredTab{Tab: letterOf(tab["id"].(string)), Layer: layer})
+			}
+			if want := append([]layerStoredTab{}, kase.StoredLayers...); !reflect.DeepEqual(storedLayers, want) {
+				t.Fatalf("the member layers of the stored layout is %+v, want %+v", storedLayers, want)
 			}
 		})
 	}

@@ -24,7 +24,15 @@ fn main() {
     let path = "layers.json";
     let lists = [List {
         name: "cases",
-        fields: &["steps", "grid", "layers", "stored", "memory"],
+        fields: &[
+            "steps",
+            "grid",
+            "gridLayers",
+            "layers",
+            "stored",
+            "storedLayers",
+            "memory",
+        ],
     }];
     let trials = match load(path, &lists, &["plugins", "spaces", "lastCard", "start"]) {
         Ok(file) => {
@@ -299,11 +307,29 @@ fn run_the_case(file: &CaseFile, index: usize) -> Result<(), String> {
             case.fields["grid"]
         ));
     }
+    // The member layers of core.grid lists the tabs of the layers without a home; a status without it stays null and fails here.
+    let actual = match grid["layers"].as_array() {
+        Some(tabs) => Value::Array(
+            tabs.iter()
+                .map(|tab| {
+                    json!({"tab": letter(file, &tab["tab"]), "active": tab["active"], "layer": tab["layer"],
+                        "visible": tab["visible"]})
+                })
+                .collect(),
+        ),
+        None => Value::Null,
+    };
+    let expected = case.fields.get("gridLayers").cloned().unwrap_or(json!([]));
+    if actual != expected {
+        return Err(format!(
+            "the member layers of core.grid is {actual}, not {expected}"
+        ));
+    }
     let layers: Vec<Value> = status(&shell, cx, "core.layers")?
         .as_array()
         .into_iter()
         .flatten()
-        .map(|layer| json!({"tab": layer["tab"], "home": layer["home"]}))
+        .map(|layer| json!({"tab": letter(file, &layer["tab"]), "home": layer["home"]}))
         .collect();
     let actual = Value::Array(layers);
     if actual != case.fields["layers"] {
@@ -344,10 +370,31 @@ fn run_the_case(file: &CaseFile, index: usize) -> Result<(), String> {
     let mut cards = Map::new();
     stored(&layout["state"]["root"], &mut cards);
     let actual = Value::Object(cards);
-    match &actual == expected {
+    if &actual != expected {
+        return Err(format!(
+            "the cards of the stored layout are {actual}, not {expected}"
+        ));
+    }
+    // A stored layout without layers without a home does not store the member layers.
+    let actual = Value::Array(
+        layout["layers"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(
+                |tab| json!({"tab": letter(file, &tab["id"]), "layer": tab.get("layer").is_some()}),
+            )
+            .collect(),
+    );
+    let expected = case
+        .fields
+        .get("storedLayers")
+        .cloned()
+        .unwrap_or(json!([]));
+    match actual == expected {
         true => Ok(()),
         false => Err(format!(
-            "the cards of the stored layout are {actual}, not {expected}"
+            "the member layers of the stored layout is {actual}, not {expected}"
         )),
     }
 }

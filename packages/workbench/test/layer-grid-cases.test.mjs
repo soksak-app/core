@@ -75,7 +75,14 @@ document.body.dataset.screen = "workspace";
 // shown space into its stored layout and plane.adopt of the stored layout of the next space (projects.js, onSwitch save and load).
 const spaceLayouts = new Map(CASES.spaces.slice(1).map(({ space, tab }) => [space, one(laterTab(tab))]));
 let shownSpace = SPACE;
+// A close of a space that is not shown removes its stored layout, as projects.js removes the space (removeSpace); the cases close only a
+// space that is not shown.
 const run = async (name, params) => {
+  if (name === "core.space.close") {
+    assert.notEqual(params.id, shownSpace, "the cases close a space that is not shown");
+    spaceLayouts.delete(params.id);
+    return { closed: true };
+  }
   if (name !== "core.space.activate") return registry.run(name, params);
   spaceLayouts.set(shownSpace, structuredClone(plane.capture()));
   plane.adopt(structuredClone(spaceLayouts.get(params.id)), params.id);
@@ -135,15 +142,19 @@ for (const kase of CASES.cases) {
         await assert.rejects(run(step.command, params), { message }, `the refusal of ${step.command}`);
         continue;
       }
-      const answer = await run(step.command, params);
+      const answer = await run(step.command, params).catch((error) => assert.fail(`${step.command} was refused: ${error.message}`));
       // The member tab of an answer names its tab by its letter, as the steps do.
       const read = typeof answer?.tab === "string" ? { ...answer, tab: letter[answer.tab] ?? answer.tab } : answer;
       if (step.answer !== undefined) assert.deepEqual(read, step.answer, `the answer of ${step.command}`);
     }
-    const grid = Object.fromEntries((await status("core.grid")).cards
+    const gridStatus = await status("core.grid");
+    const gridTab = (tab) => ({ tab: letter[tab.tab] ?? tab.tab, active: tab.active, layer: tab.layer, visible: tab.visible });
+    const grid = Object.fromEntries(gridStatus.cards
       .filter((card) => !["left", "right", "top", "bottom"].includes(card.id))
-      .map((card) => [card.id, card.tabs.map((tab) => ({ tab: letter[tab.tab] ?? tab.tab, active: tab.active, layer: tab.layer, visible: tab.visible }))]));
+      .map((card) => [card.id, card.tabs.map(gridTab)]));
     assert.deepEqual(grid, kase.grid, "the tabs of core.grid");
+    // The member layers of core.grid lists the tabs of the layers without a home; a status without it fails here.
+    assert.deepEqual(gridStatus.layers?.map(gridTab), kase.gridLayers ?? [], "the member layers of core.grid");
     const layers = (await status("core.layers")).map((layer) => ({ tab: letter[layer.tab] ?? layer.tab, home: layer.home }));
     assert.deepEqual(layers, kase.layers, "the layers of core.layers");
     if (kase.memory !== undefined) {
@@ -183,7 +194,11 @@ for (const kase of CASES.cases) {
       } else if (node.cut !== undefined) node.kids.forEach((kid) => visit(kid.node));
       else if (node.box !== undefined) visit(node.inner);
     };
-    visit((await status("core.layout")).state.root);
+    const layout = await status("core.layout");
+    visit(layout.state.root);
     assert.deepEqual(stored, kase.stored, "the cards of the stored layout");
+    // default: a stored layout without layers without a home does not store the member layers.
+    const storedLayers = (layout.layers ?? []).map((tab) => ({ tab: letter[tab.id] ?? tab.id, layer: tab.layer !== undefined }));
+    assert.deepEqual(storedLayers, kase.storedLayers ?? [], "the member layers of the stored layout");
   });
 }
