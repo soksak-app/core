@@ -339,7 +339,7 @@ fn a_toggle_is_a_switch_whose_press_runs_the_other_state(app: &mut TestAppContex
     assert!(toggles.iter().all(|toggle| toggle.role == Some("switch")));
     assert_eq!(
         size_of(&toggles[0]),
-        (px(sheet("Toggle", "width")), px(sheet("Toggle", "height")))
+        (px(sheet("controlsToggle", "width")), px(sheet("controlsToggle", "height")))
     );
     press(cx, &toggles[0]);
     press(cx, &toggles[1]);
@@ -351,13 +351,13 @@ fn a_toggle_is_a_switch_whose_press_runs_the_other_state(app: &mut TestAppContex
     assert_eq!(facts(&toggles[0]), (Some(String::new()), Some(false)));
     assert_eq!(facts(&toggles[2]), (Some(String::new()), Some(true)));
     let d = declarations();
-    assert_eq!(d.number("set-knob"), sheet("Toggle", "knob-size"));
-    assert_eq!(d.number("set-knob-inset"), sheet("Toggle", "knob-inset"));
+    assert_eq!(d.number("set-knob"), sheet("controlsToggle", "knob-size"));
+    assert_eq!(d.number("set-knob-inset"), sheet("controlsToggle", "knob-inset"));
     assert_eq!(
         d.number("set-toggle-w") - d.number("set-knob") - 2. * d.number("set-knob-inset"),
-        sheet("Toggle", "knob-travel")
+        sheet("controlsToggle", "knob-travel")
     );
-    assert_eq!(d.number("set-r-pill"), sheet("Toggle", "radius"));
+    assert_eq!(d.number("set-r-pill"), sheet("controlsToggle", "radius"));
 }
 
 #[gpui_kit::test]
