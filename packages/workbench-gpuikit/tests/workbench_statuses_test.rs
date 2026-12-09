@@ -1,0 +1,191 @@
+//! The statuses of the workbench that the model of the window answers alone ([exposure](../../../docs/spec/exposure.md)):
+//! `core.screen` reports the shown screen and the open modal, `core.themes` the theme catalog of `workbench.json`, `core.projects`
+//! each saved project with its pin and its open state, and `core.project` the shown project, as page and mygo report them.
+
+use std::{rc::Rc, sync::Arc};
+
+use gpui_kit::{Entity, TestAppContext, VisualTestContext, px, size};
+use serde_json::{Map, Value, json};
+use soksak_workbench_gpuikit::{
+    binder::Binder,
+    host_calls::Calls,
+    registry::Changed,
+    shell::{Model, Project, Shell},
+};
+
+/// WORKBENCH is the declaration of the workbench, whose themes `core.themes` reports in order.
+const WORKBENCH: &str = include_str!("../src/workbench.json");
+
+/// project returns the stored project id, whose record holds the members that the host stores, with its pin pinned.
+fn project(id: &str, pinned: bool) -> Project {
+    let layout = json!({"state": {"root": {"card": "main", "data": {"activeId": format!("{id}-tab"), "tabs": [
+        {"id": format!("{id}-tab"), "plugin": "plain", "title": "Plain"},
+    ]}}}, "leader": "main", "lastCard": 1, "focusedId": "main"});
+    let mut record = json!({
+        "id": id, "title": format!("project {id}"), "root": format!("/projects/{id}"), "color": "blue",
+        "activeSpaceId": "s1", "spaces": [{"id": "s1", "title": "space 1", "layout": layout}], "settings": {},
+    });
+    if pinned {
+        record["pinned"] = json!(true);
+    }
+    Project {
+        id: id.into(),
+        title: format!("project {id}"),
+        root: format!("/projects/{id}"),
+        pinned,
+        settings: Map::new(),
+        record,
+    }
+}
+
+/// model returns the model of a window with the projects p, pinned, and q, of which shown is shown and open.
+fn model(shown: Option<&str>) -> Model {
+    let environment = json!({"workspace": {"focus": "main", "grid": {
+        "root": {"card": "main", "tabs": [{"plugin": "plain", "title": "Plain"}]},
+    }}});
+    let manifests = vec![
+        json!({"id": "plain", "name": "Plain", "mark": "P", "icon": r#"<path d="M1 1h14"/>"#, "surface": {"composition": {"kind": "view", "page": "index.html"}}}),
+    ];
+    let mut model = Model::declared("main", &environment, &manifests).expect("the declared model");
+    model.projects = vec![project("p", true), project("q", false)];
+    if let Some(id) = shown {
+        model.open = vec![id.into()];
+        model.shown = Some(id.into());
+    }
+    model
+}
+
+/// open opens a window of 1200 by 800 that shows model and draws its frames.
+fn open(app: &mut TestAppContext, model: Model) -> (Entity<Shell>, &mut VisualTestContext) {
+    app.update(gpui_kit::init);
+    let binder = Rc::new(Binder::default());
+    let calls: Calls = Arc::new(|name, _| match name {
+        "appearance" => Ok(json!({"mode": "dark"})),
+        "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+        _ => Ok(Value::Null),
+    });
+    let (shell, cx) =
+        app.add_window_view(move |window, cx| Shell::new(binder, model, calls, window, cx));
+    cx.simulate_resize(size(px(1200.), px(800.)));
+    redraw(cx);
+    (shell, cx)
+}
+
+fn redraw(cx: &mut VisualTestContext) {
+    cx.run_until_parked();
+    cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx)
+    });
+    cx.run_until_parked();
+}
+
+/// status reads the status name: its value, or the message of its refusal.
+fn status(shell: &Entity<Shell>, cx: &mut VisualTestContext, name: &str) -> Result<Value, String> {
+    let changed: Changed = Rc::new(|_, _| {});
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, _| {
+            shell.status("status.get", &json!({"name": name}), &changed)
+        })
+    })
+    .map_err(|refusal| refusal.message)
+}
+
+/// run runs command with params from the core caller and draws the next frame.
+fn run(
+    shell: &Entity<Shell>,
+    cx: &mut VisualTestContext,
+    command: &str,
+    params: Value,
+) -> Result<Value, String> {
+    let answered =
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.answer(command, &params, cx)));
+    redraw(cx);
+    answered
+}
+
+/// entry returns the entry of the project id in `core.projects` and `core.project`: its stored record with its pin and its open state.
+fn entry(id: &str, pinned: bool, open: bool) -> Value {
+    let mut entry = project(id, pinned).record;
+    entry["pinned"] = json!(pinned);
+    entry["open"] = json!(open);
+    entry
+}
+
+/// `core.screen` reports `home` while the window shows no project and `workspace` while it shows one, and `modal` the open picker or
+/// the open debug view, else null ([debug](../../../docs/spec/debug.md)).
+#[test]
+fn the_screen_status_reports_the_shown_screen_and_the_open_modal() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, model(None));
+    assert_eq!(
+        status(&shell, cx, "core.screen"),
+        Ok(json!({"screen": "home", "modal": null}))
+    );
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, model(Some("p")));
+    assert_eq!(
+        status(&shell, cx, "core.screen"),
+        Ok(json!({"screen": "workspace", "modal": null}))
+    );
+    assert_eq!(
+        run(
+            &shell,
+            cx,
+            "core.card.menu",
+            json!({"card": "main", "menu": "add"})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        status(&shell, cx, "core.screen"),
+        Ok(json!({"screen": "workspace", "modal": "picker"}))
+    );
+    assert_eq!(
+        run(&shell, cx, "core.picker.close", json!({})),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        run(&shell, cx, "core.debug.open", json!({})),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        status(&shell, cx, "core.screen"),
+        Ok(json!({"screen": "workspace", "modal": "debug"}))
+    );
+}
+
+/// `core.themes` reports the theme catalog of `workbench.json` in its order.
+#[test]
+fn the_themes_status_reports_the_theme_catalog_in_order() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, model(None));
+    let workbench: Value = serde_json::from_str(WORKBENCH).expect("workbench.json");
+    assert_eq!(
+        status(&shell, cx, "core.themes"),
+        Ok(workbench["themes"].clone())
+    );
+}
+
+/// `core.projects` reports every saved project in the saved order with its pin, false for a record without one, and whether a
+/// window holds it open; `core.project` reports the shown project so, and null on the project home.
+#[test]
+fn the_project_statuses_report_the_saved_projects_and_the_shown_project() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, model(None));
+    assert_eq!(
+        status(&shell, cx, "core.projects"),
+        Ok(json!([entry("p", true, false), entry("q", false, false)]))
+    );
+    assert_eq!(status(&shell, cx, "core.project"), Ok(Value::Null));
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, model(Some("q")));
+    assert_eq!(
+        status(&shell, cx, "core.projects"),
+        Ok(json!([entry("p", true, false), entry("q", false, true)]))
+    );
+    assert_eq!(
+        status(&shell, cx, "core.project"),
+        Ok(entry("q", false, true))
+    );
+}
