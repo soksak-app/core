@@ -87,3 +87,43 @@ test("the account rows of a plugin stand in the column settingsAccountList in my
   assert.match(handOf(GO), /s\.settingsAccountList\(c, func\(\) \{/);
   assert.match(read("packages/workbench-mygo/src/settings_tab_view.go"), /\trows\[at\]\.account = true\n/);
 });
+
+test("the foot of the tab is settingsFoot of its line, its ok mark and its text in mygo and gpuikit", () => {
+  for (const name of ["settingsFoot", "settingsFootLine", "settingsFootOk", "settingsFootSaved"]) hosts(name);
+  assert.match(handOf(GO), /s\.settingsFoot\(c\.Key\(settingsFootRow\{\}\), func\(\) \{/);
+  assert.match(handOf(GO), /s\.settingsFootOk\(c, "badge-ok"\)/);
+  assert.match(handOf(RUST), /SettingsFoot::new\(look\)/);
+  assert.match(handOf(RUST), /SettingsFootOk::new\("badge-ok", look\)/);
+});
+
+test("the toolbar of Installed is settingsPluginTool of the search place and the free room in mygo and gpuikit", () => {
+  for (const name of ["settingsPluginTool", "settingsToolSearch", "settingsToolFill"]) hosts(name);
+  assert.match(handOf(GO), /s\.settingsPluginTool\(c, func\(\) \{/);
+  assert.match(handOf(GO), /settingsToolFill\(c\)/);
+  assert.match(handOf(RUST), /SettingsPluginTool::new\(parts\)/);
+  assert.match(handOf(RUST), /\.part\(SettingsToolFill\)/);
+  assert.ok(!/\.mb\(d\.length\("u-6"\)\)/.test(handOf(RUST)), "gpuikit keeps the margin under the toolbar");
+});
+
+test("the card that opens Browse is settingsBrowseCard around its dashed box settingsBrowseBox in mygo and gpuikit", () => {
+  for (const name of ["settingsBrowseCard", "settingsBrowseBox", "settingsBrowseText", "settingsBrowseTitle"]) hosts(name);
+  assert.match(handOf(GO), /s\.settingsBrowseCard\(c, func\(\) \{/);
+  assert.match(handOf(RUST), /SettingsBrowseCard::new\(parts\)/);
+  assert.ok(!/\.mt\(d\.length\("set-browse-card-mt"\)\)/.test(handOf(RUST)), "gpuikit keeps the margin above the browse card");
+  assert.ok(!/Margin\(pane\.browseTop/.test(handOf(GO)), "mygo keeps the margin above the browse card");
+});
+
+test("the sections of a plugin page are the chips of settingsPluginSections in mygo and gpuikit", () => {
+  hosts("settingsPluginSections");
+  assert.match(handOf(GO), /s\.settingsPluginSections\(c, func\(\) \{/);
+  assert.match(read("packages/workbench-mygo/src/settings_plugin_pages.go"), /settingsRow\{controls: chips, sections: true\}/);
+  assert.match(handOf(RUST), /SettingsPluginSections::new\(look\.unframed\(\)\)/);
+});
+
+test("the row 필요 of an installed plugin warns with settingsPluginWarn, the warn mark and text, in mygo and gpuikit", () => {
+  for (const name of ["settingsPluginWarn", "settingsPluginWarnMark", "settingsPluginWarnText"]) hosts(name);
+  assert.match(handOf(GO), /s\.settingsPluginWarnMark\(c, "badge-warn"\)/);
+  assert.match(read("packages/workbench-mygo/src/settings_plugin_pages.go"), /settingsRow\{name: "필요", warn: true,/);
+  assert.match(handOf(RUST), /SettingsPluginWarnMark::new\("badge-warn", look\)/);
+  assert.match(read("packages/workbench-gpuikit/src/settings_tab_view.rs"), /warn_row\(\n\s+look,\n\s+"필요",/);
+});
