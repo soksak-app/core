@@ -91,15 +91,16 @@ test("the page head description draws in fg2, the color of the design head", () 
 test("the page head description draws 12 points with a top margin of 2 points", () => {
   const body = rule(".set-head__desc");
   assert.equal(points(declaration(body, "font-size")), 12);
-  assert.equal(points(declaration(body, "margin-top")), 2);
+  // The generated settingsPageDescription keeps its margin at 0 and draws the 2 points of the design as its top padding.
+  assert.equal(points(declaration(body, "padding").split(/\s+/)[0]), 2);
 });
 
 // The description of the page head is only .set-head__desc: a second class such as .set-caption comes later in settings.css and would
 // replace its size, color and top margin with the caption's (docs/design/settings-projects-plugins.html, .c-head p).
 test("the page head description carries no class whose rule replaces the design head description", () => {
   const source = readFileSync(new URL("../settings-components.js", import.meta.url), "utf8");
-  const line = source.match(/const line = element\("p", "([^"]*)", description\)/);
-  assert.ok(line, "pageHead draws its description as a p element");
+  const line = source.match(/export function settingsPageDescriptionElement[\s\S]*?createElement\("p"\);\s*el\.className = "([^"]*)";/);
+  assert.ok(line, "the generated settingsPageDescription draws the description as a p element");
   assert.equal(line[1], "set-head__desc");
   assert.match(rule(".set-head__desc"), /overflow-wrap:\s*anywhere/, "the description breaks a long word inside the head");
 });
