@@ -227,3 +227,28 @@ func TestAnElementOfAnInertSpecSurfaceRefusesAnAct(t *testing.T) {
 		t.Fatalf("element.act on an inert spec element replied %v, want %q", reply, want)
 	}
 }
+
+// A spec surface has no view, so no syncSurfaces request holds it, shown or hidden, while the services of the window stay
+// placed (docs/spec/spec-renderer.md#seats-without-a-view).
+func TestASpecSurfaceIsNeverGivenToSyncSurfaces(t *testing.T) {
+	stored := &surfaceHost{}
+	w := newServiceWindowOf(t, stored, specHostDocument(t, t.TempDir()))
+	first := pluginTab(t, w.f, "boxprobe")
+	if err := w.f.runQuiet("core.layout.open", map[string]any{"card": cardOfTab(t, w, first), "plugin": "boxprobe"}); err != nil {
+		t.Fatal(err)
+	}
+	w.mustCall(boxService, "boxprobe", "ui.on", map[string]any{})
+	if _, ok := drawnText(w, "boxprobe.title"); !ok {
+		t.Fatal("the window draws no element boxprobe.title of the spec surface")
+	}
+	if !stored.holds(boxService) {
+		t.Fatalf("the last syncSurfaces does not hold the service %s", boxService)
+	}
+	for index, request := range stored.requests {
+		for _, item := range request["surfaces"].([]any) {
+			if surface := item.(map[string]any); surface["plugin"] == "boxprobe" && surface["id"] != boxService {
+				t.Fatalf("syncSurfaces %d holds the spec surface %v", index, surface["id"])
+			}
+		}
+	}
+}
