@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { cssRules, javascriptRawFacts } from "../parity/facts-js.mjs";
 import { generatedBlocks, workbenchFacts, workbenchMentions } from "../parity/facts.mjs";
 import {
-  auditCaseReads, auditDrawing, auditEvents, auditListeners, auditMembers, auditMentions, auditRequests, drawingSitesText, drawingSummary,
+  auditCaseReads, workbenchCaseFiles, auditDrawing, auditEvents, auditListeners, auditMembers, auditMentions, auditRequests, drawingSitesText, drawingSummary,
   endpointMethods, gapReport, specManifestMembers, specWindowEvents, specWorkbenchRequests,
 } from "../check-parity.mjs";
 import { collectGaps, workbenchExemptions } from "../workbench-exemptions.mjs";
@@ -119,15 +119,20 @@ test("a plugin.json member that the table lacks fails, and a dotted field names 
   ]);
 });
 
-test("a listener outside a binder element, a case read without a row and a mention of another workbench are gaps of their lists", () => {
+test("a listener outside a binder element, a case read without a row naming its file and a mention of another workbench are gaps of their lists", () => {
   assert.deepEqual(auditListeners([facts("bench", { listeners: ["components.rs Card::render"] })], []), [
     "bench: bench has a listener outside a binder element in components.rs Card::render, and no open item of bench lists it under Listeners:",
   ]);
-  const reads = [facts("web", { caseReads: [{ test: "t.test.mjs", file: "a.json", contracts: [] }, { test: "u.test.mjs", file: "b.json", contracts: ["row.one"] }] })];
-  assert.deepEqual(auditCaseReads(reads, new Set(["row.one"]), []), [
-    "t.test.mjs: web reads the case file a.json in a test that declares no row of the workbench cases table, and no open item of web lists it under Case reads:",
+  const reads = [facts("web", { caseReads: [{ test: "t.test.mjs", file: "a.json", contracts: [] }, { test: "u.test.mjs", file: "b.json", contracts: ["row.one"] },
+    { test: "u.test.mjs", file: "c.json", contracts: ["row.one"] }] })];
+  const rows = new Map([["row.one", ["docs/spec/cases/b.json"]]]);
+  assert.deepEqual(auditCaseReads(reads, rows, []), [
+    "t.test.mjs: web reads the case file a.json in a test that declares no row of the workbench cases table that names it in Files, and no open item of web lists it under Case reads:",
+    "u.test.mjs: web reads the case file c.json in a test that declares no row of the workbench cases table that names it in Files, and no open item of web lists it under Case reads:",
   ]);
-  assert.deepEqual(auditCaseReads(reads, new Set(["row.one"]), listed("- [ ] F1 — `packages/web`. Case reads: `a.json`.")), []);
+  assert.deepEqual(auditCaseReads(reads, rows, listed("- [ ] F1 — `packages/web`. Case reads: `a.json`, `c.json`.")), []);
+  assert.deepEqual([...workbenchCaseFiles("## Workbench cases\n\n| Case | Files | Behavior |\n| --- | --- | --- |\n| `r` | `docs/spec/cases/b.json` | x |\n| `s` |  | y |\n\n## Next\n")],
+    [["r", ["docs/spec/cases/b.json"]], ["s", []]]);
   const root = mkdtempSync(join(tmpdir(), "parity-mentions-"));
   try {
     const write = (path, text) => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), text); };
