@@ -18,6 +18,7 @@ import (
 // hexOf is the text #rrggbb of an opaque color.
 func hexOf(c ui.Color) string { return fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B) }
 
+// contract: groups.look-by-the-shared-cases
 func TestGroupLookCases(t *testing.T) {
 	text, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "spec", "cases", "group-look.json"))
 	if err != nil {

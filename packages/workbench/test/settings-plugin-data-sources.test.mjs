@@ -100,6 +100,7 @@ test("a status value outside the form of its component shows its error and no ro
   assert.equal(rowOf("Status").querySelector(".set-status__row .set-badge").textContent.trim(), "없음");
 });
 
+// contract: settings.source-refusals-by-the-shared-cases
 test("a status value outside the form writes the value of each case of the shared source refusals", async () => {
   const { readFileSync } = await import("node:fs");
   const { tabErrors } = await import("../settings-errors.js");
@@ -120,6 +121,7 @@ test("a status value outside the form writes the value of each case of the share
   assert.deepEqual(shown, cases.map((each) => ({ name: each.name, error: `plugin probe status ${sources[each.component]}: ${each.error}` })));
 });
 
+// contract: settings.number-texts-are-the-javascript-texts
 test("a chip of a number value is keyed by the text of each case of the number texts", async () => {
   const { readFileSync } = await import("node:fs");
   const { cases } = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/number-texts.json", import.meta.url), "utf8"));

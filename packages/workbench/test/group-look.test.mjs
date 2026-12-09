@@ -8,6 +8,7 @@ import { groupLook } from "../group-look.js";
 const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/group-look.json", import.meta.url), "utf8")).cases;
 
 for (const kase of cases) {
+// contract: groups.look-by-the-shared-cases
   test(`group look: ${kase.name}`, { timeout: 5000 }, () => {
     assert.deepEqual(groupLook(kase.tokens, kase.level, { seam: kase.seam, fade: kase.fade, owned: kase.owned }), kase.returns);
   });

@@ -28,6 +28,7 @@ use soksak_workbench_gpuikit::{
 };
 
 /// The measure name of the component component of the design sheet.
+// contract: settings.form-components-by-the-shared-sheet
 fn sheet(component: &str, name: &str) -> f32 {
     let path = format!(
         "{}/../../docs/spec/cases/form-components-sheet.json",

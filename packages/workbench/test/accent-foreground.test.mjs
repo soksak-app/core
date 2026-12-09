@@ -8,6 +8,7 @@ import { accentForeground } from "../accent-foreground.js";
 const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/accent-foreground.json", import.meta.url), "utf8")).cases;
 
 for (const kase of cases) {
+// contract: theme.accent-foreground-by-the-shared-cases
   test(`accent foreground: ${kase.name}`, { timeout: 5000 }, () => {
     assert.equal(accentForeground(kase.accent), kase.returns);
   });

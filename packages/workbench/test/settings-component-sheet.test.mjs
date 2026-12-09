@@ -21,6 +21,7 @@ const ctx = await startSettingsTab(null, {
   },
 });
 
+// contract: settings.form-components-by-the-shared-sheet
 test("the page of the component sheet draws one row of each form component, in the order of the design sheet, and no error", async () => {
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.plugin", { plugin: "componentsheet" });

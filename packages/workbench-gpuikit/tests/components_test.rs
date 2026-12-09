@@ -48,6 +48,7 @@ fn rgba_hex(color: Rgba) -> String {
     )
 }
 
+// contract: theme.accent-foreground-by-the-shared-cases
 #[test]
 fn the_text_on_an_accent_follows_the_luminance_of_the_accent() {
     let cases = case_file("accent-foreground.json");
@@ -535,6 +536,7 @@ fn a_tooltip_draws_its_text_inside_the_frame_of_the_popover(app: &mut TestAppCon
 /// [components from one spec](../../../docs/spec/host-parity.md#components-from-one-spec)): the generator writes the page rules from
 /// the same file and the mygo workbench runs it, so the three hosts read one edge, one ring and one width. The ring is the shadow
 /// under the edge, so the edge is drawn last.
+// contract: components.part-focus-is-the-focus-of-a-settings-field
 #[test]
 fn the_focus_of_a_part_is_the_shared_case() {
     let focus = case_file("part-focus.json");

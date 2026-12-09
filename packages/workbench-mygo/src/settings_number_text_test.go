@@ -17,6 +17,7 @@ type numberTextCases struct {
 
 // TestTheSettingsTabWritesEachNumberAsJavaScriptDoes reads the number of each case and finds the text of JavaScript in the text of a
 // control value and of a declared value (docs/spec/settings.md#controls).
+// contract: settings.number-texts-are-the-javascript-texts
 func TestTheSettingsTabWritesEachNumberAsJavaScriptDoes(t *testing.T) {
 	text, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "spec", "cases", "number-texts.json"))
 	if err != nil {

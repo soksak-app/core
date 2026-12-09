@@ -19,6 +19,7 @@ use soksak_workbench_gpuikit::{
 };
 use support::cases::{CaseFile, List, load};
 
+// contract: layers.grid-by-the-shared-cases
 fn main() {
     let arguments = Arguments::from_args();
     let path = "layers.json";

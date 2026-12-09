@@ -122,6 +122,7 @@ async function arrange() {
 }
 
 for (const kase of CASES.cases) {
+// contract: layers.grid-by-the-shared-cases
   test(`layers case: ${kase.name}`, { timeout: 5000 }, async () => {
     const ids = await arrange();
     for (const { tab } of CASES.spaces.slice(1)) ids[tab] = laterTab(tab);
