@@ -3,12 +3,14 @@
 
 use serde_json::{Value, json};
 use soksak_workbench_gpuikit::{
+    declarations::Shortcut,
     shell::Model,
     view_calls::{Call, Route, route},
     view_services::{
         clipboard_persist, clipboard_persisted, clipboard_read, clipboard_read_answer,
-        Dialog, Follows, clipboard_text, command_run, dialog_close, error_line, failure_id,
-        files_watch, link, program_run, screen_watched, session_of, sidecar_route, sidecar_send,
+        Dialog, Follows, clipboard_text, command_run, contributions_of, dialog_close, error_line,
+        fail_contribution, failure_id, files_watch, link, program_run, screen_watched, session_of,
+        shortcut_rows, sidecar_route, sidecar_send,
     },
 };
 
@@ -431,4 +433,120 @@ fn a_dialog_opens_once_and_only_its_view_closes_it() {
     assert_eq!(dialog_close(model.dialog.as_ref(), &close), Ok(json!({"file": "b"})));
     close.params = json!({});
     assert_eq!(dialog_close(model.dialog.as_ref(), &close), Ok(Value::Null));
+}
+
+#[test]
+fn the_reads_and_the_follows_of_the_window_are_routed() {
+    assert_eq!(route("runtime.shortcuts.read"), Route::RuntimeShortcutsRead);
+    assert_eq!(route("runtime.contributions"), Route::RuntimeContributions);
+    assert_eq!(route("runtime.contributions.fail"), Route::RuntimeContributionsFail);
+    assert_eq!(route("runtime.textSize.read"), Route::RuntimeTextSizeRead);
+    assert_eq!(route("runtime.textSize.on"), Route::RuntimeTextSizeOn);
+    assert_eq!(route("runtime.log.levels.on"), Route::RuntimeLogLevelsOn);
+    assert_eq!(route("runtime.settings.read"), Route::RuntimeSettingsRead);
+    assert_eq!(route("runtime.settings.on"), Route::RuntimeSettingsOn);
+}
+
+/// A view reads the rows of the shortcut table that the workbench and the views own, as `{key, owner, command}`.
+#[test]
+fn a_view_reads_the_shortcuts_of_the_workbench_and_the_views() {
+    let row = |key: &str, owner: &str, command: &str| Shortcut {
+        key: key.to_string(),
+        owner: owner.to_string(),
+        command: command.to_string(),
+        menu: None,
+        when: String::new(),
+        params: None,
+    };
+    let table = [
+        row("cmd+t", "workbench", "core.tab.new"),
+        row("cmd+f", "view", "find"),
+        row("cmd+q", "host", "quit"),
+    ];
+    assert_eq!(
+        shortcut_rows(&table),
+        json!([
+            {"key": "cmd+t", "owner": "workbench", "command": "core.tab.new"},
+            {"key": "cmd+f", "owner": "view", "command": "find"},
+        ])
+    );
+}
+
+/// A view reads the connected items of an extension point that its plugin declares, each with its module on the core root, and
+/// fails one of them, which makes it invalid with its reason.
+#[test]
+fn a_view_reads_and_fails_the_connected_items_of_its_point() {
+    let connected = json!({"plugin": "tasks", "point": "notes.export", "index": 0, "state": "connected", "reason": null,
+        "provider": "notes", "item": {"label": "PDF"}, "module": "/modules/@soksak/tasks/pdf.js", "folder": "/plugins/tasks"});
+    let missing = json!({"plugin": "mail", "point": "notes.export", "index": 0, "state": "provider-missing", "reason": "x"});
+    let mut resolved = vec![connected, missing];
+    let points = ["export".to_string()];
+    assert_eq!(
+        contributions_of(&resolved, &points, "notes", &json!({"point": "export"})),
+        Ok(json!([{"plugin": "tasks", "index": 0, "item": {"label": "PDF"},
+            "module": "soksak://core/modules/@soksak/tasks/pdf.js", "folder": "/plugins/tasks"}]))
+    );
+    assert_eq!(
+        contributions_of(&resolved, &points, "notes", &json!({"point": "import"})),
+        Err("extension point import is not declared by notes".to_string())
+    );
+    assert_eq!(
+        fail_contribution(&mut resolved, &points, "notes", &json!({"point": "export", "plugin": "tasks", "index": 0, "reason": ""})),
+        Err("view call runtime.contributions.fail requires a non-empty reason".to_string())
+    );
+    assert_eq!(
+        fail_contribution(&mut resolved, &points, "notes", &json!({"point": "export", "plugin": "mail", "index": 0, "reason": "no"})),
+        Err("view call runtime.contributions.fail: export has no connected item 0 of mail".to_string())
+    );
+    assert_eq!(
+        fail_contribution(&mut resolved, &points, "notes", &json!({"point": "export", "plugin": "tasks", "index": 0, "reason": "broken"})),
+        Ok(())
+    );
+    assert_eq!(resolved[0]["state"], "invalid");
+    assert_eq!(resolved[0]["reason"], "extend failed: broken");
+    assert_eq!(
+        contributions_of(&resolved, &points, "notes", &json!({"point": "export"})),
+        Ok(json!([]))
+    );
+}
+
+/// The text scale of a service is the frame factor, and the settings that a view reads are the values of the settings of its plugin
+/// by their local keys.
+#[test]
+fn a_view_reads_its_text_scale_and_the_settings_of_its_plugin() {
+    let model = model();
+    assert_eq!(model.surface_text_size("service/main/notes"), Ok(1.0));
+    assert_eq!(
+        model.surface_text_size("z9"),
+        Err("surface z9 is not in the layout".to_string())
+    );
+    assert_eq!(model.view_settings("notes"), json!({}));
+}
+
+/// A view that follows a value receives it when it differs from the value that it received last.
+#[test]
+fn a_follow_sends_only_a_changed_value() {
+    let mut follows = Follows::default();
+    follows.follow_text_size("a1", 3, 1.0);
+    assert_eq!(follows.text_size_changes(|_| Some(1.0)), vec![]);
+    assert_eq!(
+        follows.text_size_changes(|_| Some(1.2)),
+        vec![("a1".to_string(), 3, json!(1.2))]
+    );
+    assert_eq!(follows.text_size_changes(|_| Some(1.2)), vec![]);
+    assert_eq!(follows.text_size_changes(|_| None), vec![], "a surface off the screen keeps its scale");
+    follows.follow_settings("a1", 3, json!({"wrap": true}));
+    assert_eq!(follows.settings_changes(|_| json!({"wrap": true})), vec![]);
+    assert_eq!(
+        follows.settings_changes(|_| json!({"wrap": false})),
+        vec![("a1".to_string(), 3, json!({"wrap": false}))]
+    );
+    follows.follow_levels("a1", 3);
+    assert_eq!(
+        follows.levels_changes(&json!({"view": "info"})),
+        vec![("a1".to_string(), 3, json!({"view": "info"}))]
+    );
+    assert_eq!(follows.levels_changes(&json!({"view": "info"})), vec![]);
+    follows.view_ended("a1", 3);
+    assert_eq!(follows.levels_changes(&json!({"view": "debug"})), vec![]);
 }
