@@ -20,7 +20,7 @@ use crate::{
     components::{FrameLook, Icon, Look, Palette, Tipped, hovered, mix, transparent},
     components_activity::{ActivityIcon, activity_mark},
     components_binder::Bound,
-    components_controls::{Badge, Choice, ControlsOverlayToggle, Segmented, Tone},
+    components_controls::{Badge, Choice, ControlsOverlayToggle, ControlsSegmented, Tone, choosing},
     components_rename::RenameField,
     declarations::declarations,
     layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
@@ -140,6 +140,7 @@ pub struct HeadButton {
     key: SharedString,
     icon: &'static str,
     title: SharedString,
+    tip: Option<SharedString>,
     enabled: bool,
     pressed: Option<bool>,
     shown: bool,
@@ -165,6 +166,7 @@ impl HeadButton {
             key: key.into(),
             icon,
             title: title.into(),
+            tip: None,
             enabled: true,
             pressed: None,
             shown: true,
@@ -192,6 +194,12 @@ impl HeadButton {
                 tool.press,
             )
         }
+    }
+
+    /// tip gives the button the tooltip tip in place of its title, which stays its accessible name.
+    pub fn tip(mut self, tip: impl Into<SharedString>) -> Self {
+        self.tip = Some(tip.into());
+        self
     }
 
     /// shown keeps the button in the layout when shown is true and out of it otherwise.
@@ -250,7 +258,11 @@ impl RenderOnce for HeadButton {
             .on_hover(on_hover)
             // A press on a head button is the press of that button and starts no drag of the header that holds it.
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .tipped(self.title.clone(), self.look)
+            // default: a button without its own tooltip shows its title.
+            .tipped(
+                self.tip.clone().unwrap_or_else(|| self.title.clone()),
+                self.look,
+            )
             .when_some(press.clone(), |button, press| {
                 button.on_click(move |_, window, cx| press(window, cx))
             })
@@ -297,6 +309,7 @@ pub struct CardHead {
     overlays: Vec<OverlayToggle>,
     tools: Vec<HeadTool>,
     fullscreen: bool,
+    tab_list_tip: SharedString,
     badge: Option<(SharedString, Tone)>,
     sides: Vec<(SharedString, HeadTool)>,
 }
@@ -323,9 +336,16 @@ impl CardHead {
             overlays: Vec::new(),
             tools: Vec::new(),
             fullscreen: false,
+            tab_list_tip: TAB_LIST.into(),
             badge: None,
             sides: Vec::new(),
         }
+    }
+
+    /// tab_list_tip gives ≡ the tooltip tip in place of its label.
+    pub fn tab_list_tip(mut self, tip: impl Into<SharedString>) -> Self {
+        self.tab_list_tip = tip.into();
+        self
     }
 
     /// sides sets the sidebar controls of the card, `core.card.sidebar.fold`, each with its key `<card>:<side>`: one for each side
@@ -466,6 +486,7 @@ impl RenderOnce for CardHead {
                     TAB_LIST,
                     self.presses.tab_list,
                 )
+                .tip(self.tab_list_tip.clone())
                 .shown(!self.fullscreen),
             )
             .child(card_tabs(tabs))
@@ -497,7 +518,7 @@ impl RenderOnce for CardHead {
 const SPACE_APPS: &str = "스페이스 앱";
 
 /// The title of ≡ of a card head.
-const TAB_LIST: &str = "탭 목록";
+pub const TAB_LIST: &str = "탭 목록";
 
 /// The title of ⋯ of a card head, which is also the title of its menu.
 pub const CARD_TOOLS: &str = "카드 도구";
@@ -1003,7 +1024,7 @@ pub struct GroupChoices {
     pub choose: Rc<dyn Fn(SharedString, &mut Window, &mut App)>,
 }
 
-/// choices_width returns the width of the Segmented of the choices offered as [Segmented] draws it in the text style of window: its border
+/// choices_width returns the width of the Segmented of the choices offered as [ControlsSegmented] draws it in the text style of window: its border
 /// and its padding `set-seg-pad`, each segment with its text at `set-text-sm`, semibold for the chosen one, and `set-seg-b-pad` on each
 /// side, and `set-seg-pad` between the segments.
 fn choices_width(look: &Look, offered: &GroupChoices, window: &Window) -> Pixels {
@@ -1241,17 +1262,17 @@ impl RenderOnce for GroupHead {
                     icon: None,
                 })
                 .collect();
-            Segmented::new(
+            ControlsSegmented::new(
                 &self.binder,
                 "core.group.choices",
                 "core.group.choice",
                 choices,
-                offered.choice,
-                look,
+                look.unframed(),
             )
-            .key(self.key.clone())
+            .item(self.key.clone())
+            .now(offered.choice)
             .label("배치")
-            .on_choose(offered.choose)
+            .on_choose(choosing(offered.choose))
         });
         let tools = tool_parts(&self.binder, &self.key, look, self.tools, tools_fit);
         let drag = self.drag.map(|begin| (begin, self.key.to_string()));
@@ -1562,6 +1583,7 @@ pub struct CardTab {
     binder: Rc<Binder>,
     key: SharedString,
     title: SharedString,
+    tip: Option<SharedString>,
     activity: Option<SharedString>,
     on: bool,
     focused: bool,
@@ -1585,6 +1607,7 @@ impl CardTab {
             binder: binder.clone(),
             key: key.into(),
             title: title.into(),
+            tip: None,
             activity: None,
             on: false,
             focused: false,
@@ -1626,6 +1649,12 @@ impl CardTab {
     /// None.
     pub fn activity(mut self, activity: Option<impl Into<SharedString>>) -> Self {
         self.activity = activity.map(Into::into);
+        self
+    }
+
+    /// tip gives the tab the tooltip tip in place of its title.
+    pub fn tip(mut self, tip: impl Into<SharedString>) -> Self {
+        self.tip = Some(tip.into());
         self
     }
 
@@ -1745,7 +1774,11 @@ impl RenderOnce for CardTab {
                 tab.bg(mix(p.fg, d.number("alpha-2"), transparent()))
             })
             .on_hover(on_hover)
-            .tipped(self.title.clone(), self.look)
+            // default: a tab without its own tooltip shows its title.
+            .tipped(
+                self.tip.clone().unwrap_or_else(|| self.title.clone()),
+                self.look,
+            )
             .when_some(press, |tab, press| {
                 tab.on_click(move |_, window, cx| press(window, cx))
             })

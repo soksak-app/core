@@ -78,6 +78,8 @@ export function chromeHam(iconName) {
   ham.dataset.expose = "core.card.tab-list";
   ham.type = "button";
   ham.title = "탭 목록";
+  // The tooltip may end with the denied line of the system notifications, so the accessible name stays the label.
+  ham.setAttribute("aria-label", ham.title);
   ham.innerHTML = iconMarkup(iconName);
   return ham;
 }
