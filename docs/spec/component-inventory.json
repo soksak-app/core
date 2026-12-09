@@ -2121,14 +2121,6 @@
         {
           "file": "packages/workbench/components-form.js",
           "symbol": "toastUndoElement"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formToast"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "toast"
         }
       ],
       "mygo": [
@@ -6428,7 +6420,7 @@
       "name": "controlsCaption",
       "family": "controls",
       "summary": "One line of muted help text; help form at set-text-help (the description of a row or set card)",
-      "spec": null,
+      "spec": "controlsCaption",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6456,24 +6448,24 @@
           "symbol": ".set-caption--help"
         },
         {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formCaption"
+          "file": "packages/workbench/settings.css",
+          "symbol": ".set-caption--regular"
         },
         {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "caption"
+          "file": "packages/workbench/components-form.js",
+          "symbol": "formCaption"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawControl"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsCaption"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Caption"
+          "symbol": "ControlsCaption"
         }
       ]
     },

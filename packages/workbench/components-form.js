@@ -256,10 +256,17 @@ export function formChip(doc, { text, missing = null, remove = null }) {
   return { el, x };
 }
 
-/** Caption: one line of muted help text, with the class of the place that shows it. */
-export function formCaption(doc, text, className = null) {
-  return part(doc, "p", className === null ? "set-caption" : `set-caption ${className}`, text);
+// generated:begin controlsCaption by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates one line of muted help text that wraps anywhere in the document doc, showing text; the kit binds its element name and its command. */
+export function formCaption(doc, { text, help = false, regular = false }) {
+  const el = doc.createElement("p");
+  el.className = "set-caption";
+  el.classList.toggle("set-caption--help", help);
+  el.classList.toggle("set-caption--regular", regular);
+  el.textContent = text;
+  return el;
 }
+// generated:end controlsCaption
 
 /**
  * Row: the label with its description (a text or an element) under it, and the control in the control column; wide takes the whole row.
@@ -271,7 +278,7 @@ export function formRow(doc, { label = "", description = null, meta = null, lead
   if (indent) el.classList.add("set-row--indent");
   const head = part(doc, "div", "set-row__label");
   head.append(part(doc, "span", "set-row__name", label), ...badges);
-  if (description) head.append(typeof description === "string" ? part(doc, "p", "set-caption set-caption--help", description) : description);
+  if (description) head.append(typeof description === "string" ? formCaption(doc, { text: description, help: true }) : description);
   if (meta) head.append(part(doc, "p", "set-plugin-meta", meta));
   if (lead === null) el.append(head);
   else {
@@ -336,7 +343,7 @@ export function formChoice(doc, { text, current, label, description = null }) {
   el.dataset.current = String(current);
   const body = part(doc, "div", "set-choice__body");
   body.append(part(doc, "span", "set-choice__text", text));
-  if (description !== null) body.append(formCaption(doc, description, "set-caption--help"));
+  if (description !== null) body.append(formCaption(doc, { text: description, help: true }));
   const button = formButton(doc, { label, variant: current ? "primary" : "secondary", size: "sm" });
   el.append(body, button);
   return { el, button };

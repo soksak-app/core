@@ -261,17 +261,23 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 			})
 			return
 		}
-		// A caption is 11.5 points in the foreground 3 color, the .c-desc of the design (set-text-help); the name of a required plugin is
-		// set-text-sm in fg2, the .pl-v of the design (.set-needs).
-		size, color := pane.helpSize, s.palette.Fg3
-		if control.requiredName {
-			size, color = s.settingsText("set-text-sm"), s.palette.Fg2
-		}
 		box.Grow(1).MinWidth(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-			line := ui.Text(c, control.Label).Wrap().LineHeight(pane.lineHeight).FontSize(size).TextColor(color)
-			if control.nameLine {
-				line.FontWeight(600)
+			// The name of a required plugin is set-text-sm in fg2, the .pl-v of the design (.set-needs), and the usage line of a set card
+			// keeps the weight 600 of its name line (.set-n).
+			if control.requiredName || control.nameLine {
+				size, color := pane.helpSize, s.palette.Muted
+				if control.requiredName {
+					size, color = s.settingsText("set-text-sm"), s.palette.Fg2
+				}
+				line := ui.Text(c, control.Label).Wrap().LineHeight(pane.lineHeight).FontSize(size).TextColor(color)
+				if control.nameLine {
+					line.FontWeight(600)
+				}
+				return
 			}
+			// Every other caption is controlsCaption of the spec: the caption at --text-caption in muted, and the help caption, the .c-desc
+			// of the design, at set-text-help (F1987-9.24).
+			s.controlsCaption(c, control.Label, control.helpText, false)
 		})
 	case controlFolder:
 		// .set-folder: the path (.set-path), which wraps anywhere, and the browse button core.settings-tab.choose-folder after it, in the control column.

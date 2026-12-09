@@ -619,6 +619,58 @@
           "class": "set-toast__text"
         }
       }
+    },
+    {
+      "name": "controlsCaption",
+      "family": "controls",
+      "summary": "one line of muted help text that wraps anywhere",
+      "element": null,
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "help",
+          "kind": "flag"
+        },
+        {
+          "name": "regular",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-caption-at-base",
+        "wrap": "anywhere",
+        "color": "muted"
+      },
+      "states": [],
+      "modifiers": [
+        {
+          "modifier": "help",
+          "look": {
+            "size": "set-text-help"
+          }
+        },
+        {
+          "modifier": "regular",
+          "look": {
+            "weight": "weight-regular"
+          }
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-caption",
+          "kit": "formCaption"
+        }
+      }
     }
   ]
 }

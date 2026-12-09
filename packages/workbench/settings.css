@@ -147,21 +147,13 @@
 .set-head__desc{font-size:var(--set-text-sm);overflow-wrap:anywhere;white-space:pre-line;padding:var(--set-head-desc-gap) 0 0 0;margin:0;color:var(--fg2)}
 /* generated:end settingsPageDescription */
 
-.set-caption {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-caption);
-  overflow-wrap: anywhere;
-}
-/* The help caption of a set card: the .c-desc of the design. It keeps the weight of its line, so the usage line stays at weight 600 of .set-n. */
-.set-caption--help {
-  font-size: var(--set-text-help);
-  color: var(--muted);
-}
-/* The empty and confirm captions of a set card: the help caption at weight 400 (docs/design/settings-projects-plugins.html line 267). */
-.set-caption--regular {
-  font-weight: 400;
-}
+/* The caption, its help form (the .c-desc of the design) and its regular form, the empty and confirm captions of a set card at weight 400
+   (docs/design/settings-projects-plugins.html line 267). */
+/* generated:begin controlsCaption by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-caption{font-size:var(--text-caption);overflow-wrap:anywhere;margin:0;color:var(--muted)}
+.set-caption--help{font-size:var(--set-text-help)}
+.set-caption--regular{font-weight:var(--weight-regular)}
+/* generated:end controlsCaption */
 
 .set-pane {
   flex: 1 1 auto;

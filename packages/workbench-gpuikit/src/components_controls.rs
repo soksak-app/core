@@ -584,8 +584,8 @@ impl RenderOnce for Badge {
     }
 }
 
-/// Caption is one line of muted help text at the frame caption size; the help form is the help text of a set card in fg3 at the chrome
-/// size set-text-help. A bound caption is the element of its name, whose text is the caption.
+/// Caption is one line of muted help text at the frame caption size; the help form is the help text of a set card at the chrome size
+/// set-text-help. ControlsCaption of the spec draws it (F1987-9.24). A bound caption is the element of its name, whose text is the caption.
 #[derive(IntoElement)]
 pub struct Caption {
     text: SharedString,
@@ -619,22 +619,12 @@ impl Caption {
 
 impl RenderOnce for Caption {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let p = self.look.palette;
-        let (size, color) = if self.help {
-            (declarations().length("set-text-help"), p.fg3)
-        } else {
-            (self.look.text("text-caption-at-base"), p.muted)
-        };
-        let line = div()
-            .text_size(size)
-            .text_color(color)
-            .child(self.text.clone());
+        let line = ControlsCaption::new(self.text.clone(), self.help, false, self.look.unframed());
         match self.bound {
-            Some((binder, name)) => Bound::new(binder, name, line)
-                .text(self.text.clone())
-                .test_text(self.text)
+            Some((binder, name)) => Bound::new(binder, name, div().child(line))
+                .text(self.text)
                 .into_any_element(),
-            None => line.test_text(self.text).into_any_element(),
+            None => line.into_any_element(),
         }
     }
 }
@@ -3089,3 +3079,50 @@ impl RenderOnce for ToastUndoText {
 }
 
 // generated:end toastUndoText
+
+// generated:begin controlsCaption by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsCaption is one line of muted help text that wraps anywhere, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct ControlsCaption {
+    text: SharedString,
+    help: bool,
+    regular: bool,
+    look: FrameLook,
+}
+
+impl ControlsCaption {
+    pub fn new(text: impl Into<SharedString>, help: bool, regular: bool, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            help,
+            regular,
+            look: look.unframed(),
+        }
+    }
+}
+
+impl ControlsCaption {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(self.look.palette.muted)
+            .when(self.help, |text| {
+                text.text_size(declarations().length("set-text-help"))
+            })
+            .when(self.regular, |text| {
+                text.font_weight(self.look.weight("weight-regular"))
+            })
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for ControlsCaption {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end controlsCaption

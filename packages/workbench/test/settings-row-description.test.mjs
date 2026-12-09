@@ -15,7 +15,8 @@ test("the description of a row is the help caption of the design", () => {
   assert.ok(description, "the row draws its description");
   assert.ok(description.classList.contains("set-caption--help"), `the description has the classes ${description.className}`);
   const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
-  const help = css.match(/\n\.set-caption--help \{([^}]*)\}/)?.[1] ?? "";
-  assert.match(help, /font-size: var\(--set-text-help\);/);
-  assert.match(help, /color: var\(--muted\);/);
+  // controlsCaption of the spec writes the rules: the help form sets the size, and the caption the muted color (F1987-9.24).
+  const help = css.match(/\n\.set-caption--help ?\{([^}]*)\}/)?.[1] ?? "";
+  assert.match(help, /font-size: ?var\(--set-text-help\)/);
+  assert.match(css.match(/\n\.set-caption ?\{([^}]*)\}/)?.[1] ?? "", /color: ?var\(--muted\)/);
 });

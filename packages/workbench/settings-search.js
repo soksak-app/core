@@ -40,14 +40,14 @@ export function searchPage(query) {
   for (const page of PAGES.map((item) => item.id)) {
     const matches = core.filter((def) => def.page === page);
     if (matches.length === 0) continue;
-    const rows = matches.flatMap((def) => [caption(`${pageName(page)} · ${def.group}`, "set-search__group"), coreRowFor(def)]);
+    const rows = matches.flatMap((def) => [caption(`${pageName(page)} · ${def.group}`, { place: "set-search__group" }), coreRowFor(def)]);
     out.push(section({ label: pageName(page), rows }));
   }
   for (const [key, def] of plugins) {
     const unit = pluginUnits().find((item) => item.id === def.plugin);
     // default: a plugin that no unit names is labelled by its id.
     const label = `플러그인 › ${unit?.name ?? def.plugin}`;
-    out.push(section({ label, rows: [caption(label, "set-search__group"), pluginKeyRow(key)] }));
+    out.push(section({ label, rows: [caption(label, { place: "set-search__group" }), pluginKeyRow(key)] }));
   }
   if (installed.length) {
     out.push(section({ label: "설치된 플러그인", rows: [pluginList(installed.map((item) => pluginRow(item, declaredItemCommands("installed", "InstalledList"))))] }));

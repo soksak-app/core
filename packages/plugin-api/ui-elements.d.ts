@@ -172,3 +172,17 @@ declare global {
   }
 }
 // generated:end toastUndoText
+
+// generated:begin controlsCaption by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-caption>: one line of muted help text that wraps anywhere. */
+export interface SokControlsCaptionElement extends HTMLElement {
+  text: string;
+  help: boolean;
+  regular: boolean;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-caption": SokControlsCaptionElement;
+  }
+}
+// generated:end controlsCaption

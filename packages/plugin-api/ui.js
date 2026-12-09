@@ -371,7 +371,7 @@ export function createUi({ root, binder, report }) {
   function Caption({ text, help = false }) {
     requireText("Caption", "text", text);
     requireBoolean("Caption", "help", help);
-    return formCaption(doc, text, help ? "set-caption--help" : null);
+    return formCaption(doc, { text, help });
   }
 
   /** Toast: the status line with its text and its actions, such as a ghost sm Button. */

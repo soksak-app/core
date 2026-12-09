@@ -116,7 +116,6 @@ const RULES = [
   { css: ".set-head__desc", design: ".c-head p" },
   { css: ".set-head__title", why: "the design .c-head h2 sets no color and takes fg, the text color of the window; settingsPageTitle of the spec states fg" },
   { css: ".set-caption", design: ".c-desc" },
-  { css: ".set-caption--help", design: ".c-desc" },
   { css: ".set-group__name", design: ".c-grp-t" },
   { css: ".set-group__desc", design: ".c-grp-d" },
   { css: ".set-fold", why: "the design draws no fold of a section; the head keeps the title color of .c-grp-t (docs/spec/settings.md#controls)" },

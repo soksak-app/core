@@ -336,6 +336,24 @@ ELEMENTS.set("sok-toast-undo-text", (Base) => class extends Base {
 });
 // generated:end toastUndoText
 
+// generated:begin controlsCaption by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-caption>: one line of muted help text that wraps anywhere. */
+ELEMENTS.set("sok-controls-caption", (Base) => class extends Base {
+  static observedAttributes = ["text", "help", "regular"];
+  static required = [];
+  get text() { return this.getAttribute("text") ?? ""; }
+  set text(value) { this.setAttribute("text", value); }
+  get help() { return this.hasAttribute("help"); }
+  set help(value) { this.toggleAttribute("help", Boolean(value)); }
+  get regular() { return this.hasAttribute("regular"); }
+  set regular(value) { this.toggleAttribute("regular", Boolean(value)); }
+  draw(doc) {
+    const el = shapes.formCaption(doc, { text: this.text, help: this.help, regular: this.regular });
+    return el;
+  }
+});
+// generated:end controlsCaption
+
 /** Defines each element of elements in the window view whose name the window does not define yet. */
 export function defineElements(view = globalThis.window, elements = ELEMENTS) {
   const base = baseElement(view);

@@ -88,9 +88,14 @@ export function closedHintContent() {
   return [text, open];
 }
 
-/** Caption: one line of muted help text, with the class of the place that shows it (docs/spec/settings.md#search). */
-export function caption(text, className = null) {
-  return formCaption(document, text, className);
+/**
+ * Caption: one line of muted help text, controlsCaption of the spec in its help and regular forms; place is the class of the place that
+ * shows it, which no rule draws (docs/spec/settings.md#search).
+ */
+export function caption(text, { help = false, regular = false, place = null } = {}) {
+  const el = formCaption(document, { text, help, regular });
+  if (place !== null) el.classList.add(place);
+  return el;
 }
 
 /** Choice: one choice of a list in a box of rows, its text and description and the small Button label, primary for the current choice. */
@@ -793,10 +798,10 @@ export function setRow({ set, usedBy, editing = false, confirming = false, scope
   const head = element("span", "set-set__head");
   head.append(element("span", "set-set__title", set.title.trim() === "" ? "(이름 없음)" : set.title));
   head.append(badge({ text: set.layout === "tabs" ? "탭" : "목록", tone: "neutral" }));
-  if (usedBy.length > 0) head.append(element("span", "set-caption set-caption--help", `· 쓰는 곳: ${usedBy.join(", ")}`));
+  if (usedBy.length > 0) head.append(caption(`· 쓰는 곳: ${usedBy.join(", ")}`, { help: true }));
   body.append(head);
   const chips = element("div", "set-chips");
-  if (set.sections.length === 0) chips.append(element("span", "set-caption set-caption--help set-caption--regular", "섹션 없음"));
+  if (set.sections.length === 0) chips.append(caption("섹션 없음", { help: true, regular: true }));
   for (const section of set.sections) {
     chips.append(chip({ text: section.label, key: section.id, missing: section.missing }));
   }
@@ -821,7 +826,7 @@ export function setRow({ set, usedBy, editing = false, confirming = false, scope
  */
 export function setConfirm({ set, uses }) {
   const wrap = element("div", "set-confirm");
-  wrap.append(caption(uses.length > 0 ? "쓰는 곳은 “사용 안 함”이 된다." : "삭제할까?", "set-caption--help set-caption--regular"));
+  wrap.append(caption(uses.length > 0 ? "쓰는 곳은 “사용 안 함”이 된다." : "삭제할까?", { help: true, regular: true }));
   wrap.append(button({ label: "취소", variant: "ghost", size: "sm", command: "core.settings-tab.confirm", params: { kind: "set", id: set.id, answer: "no" }, expose: "core.settings-tab.confirm-no" }));
   wrap.append(button({ label: "삭제", variant: "danger", size: "sm", command: "core.settings-tab.confirm", params: { kind: "set", id: set.id, answer: "yes" }, expose: "core.settings-tab.confirm-yes" }));
   return wrap;
