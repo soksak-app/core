@@ -520,7 +520,6 @@ fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
             let log = log.clone();
             let back = BackLink {
                 label: "목록".into(),
-                icon: "icons/settings-left.svg".into(),
                 press: Rc::new(move |_, _| *log.borrow_mut() += 1),
             };
             let scope = Control {
@@ -3497,5 +3496,51 @@ fn the_box_of_a_section_is_a_group_named_after_the_section(app: &mut TestAppCont
     assert!(
         groups.contains(&Some("모양 카드".to_string())),
         "the groups are {groups:?}"
+    );
+}
+
+use soksak_workbench_gpuikit::components_settings::SettingsBackLink;
+
+/// The back link of a plugin page is SettingsBackLink of the spec: the link in the head is as wide and as high as the link drawn alone,
+/// set-back-pad-y above and below its line (docs/spec/settings.md#plugin-page, F1987-7.36).
+#[test]
+fn the_back_link_of_a_plugin_page_is_settings_back_link() {
+    let pane = pane();
+    let head_pane = pane.clone();
+    let (in_head, _) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let back = BackLink {
+            label: "목록".into(),
+            press: Rc::new(|_, _| {}),
+        };
+        div()
+            .w(px(900.))
+            .child(page_head(
+                binder,
+                &head_pane,
+                PageHead::plugin(back, "프로브", ""),
+            ))
+            .into_any_element()
+    });
+    let (alone, _) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        div()
+            .w(px(900.))
+            .child(
+                SettingsBackLink::new(
+                    binder,
+                    "core.settings-tab.back",
+                    "목록",
+                    "",
+                    "settings-left",
+                    pane.parts,
+                )
+                .on_press(Rc::new(|_, _| {})),
+            )
+            .into_any_element()
+    });
+    let head = bounds(&in_head, "core.settings-tab.back");
+    let link = bounds(&alone, "core.settings-tab.back");
+    assert_eq!(
+        (head.size.width, head.size.height),
+        (link.size.width, link.size.height)
     );
 }
