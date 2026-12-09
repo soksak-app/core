@@ -1,0 +1,11 @@
+{
+  "description": "The answers and refusals of the space commands (docs/spec/projects.md and docs/spec/host-contract.md#runtime-cases). A space is added with its id and title; the other commands name it by that id.",
+  "cases": [
+    { "name": "space.add.adds-a-space", "steps": [ { "fixture": {} }, { "run": "core.space.add", "params": {}, "as": "s", "result": { "id": "$any", "title": "$any" } } ] },
+    { "name": "space.rename.renames-the-space", "steps": [ { "fixture": {} }, { "run": "core.space.add", "params": {}, "as": "s", "result": { "id": "$any", "title": "$any" } }, { "run": "core.space.rename", "params": { "id": "$s.id", "title": "Renamed" }, "result": null } ] },
+    { "name": "space.activate.shows-the-space", "steps": [ { "fixture": {} }, { "run": "core.space.add", "params": {}, "as": "s", "result": { "id": "$any", "title": "$any" } }, { "run": "core.space.activate", "params": { "id": "$s.id" }, "result": null } ] },
+    { "name": "space.close.closes-a-space", "steps": [ { "fixture": {} }, { "run": "core.space.add", "params": {}, "as": "s", "result": { "id": "$any", "title": "$any" } }, { "run": "core.space.close", "params": { "id": "$s.id" }, "result": { "closed": true } } ] },
+    { "name": "space.apps.lists-the-tabs-of-the-fullscreen-card", "steps": [ { "fixture": {} }, { "run": "core.card.fullscreen", "params": { "card": "main" }, "result": null }, { "run": "core.space.apps", "params": { "card": "main" }, "result": null } ] },
+    { "name": "space.apps.refuses-a-card-that-is-not-fullscreen", "steps": [ { "fixture": {} }, { "run": "core.space.apps", "params": { "card": "main" }, "error": "card main is not fullscreen" } ] }
+  ]
+}

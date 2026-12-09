@@ -111,7 +111,14 @@ fn an_endpoint_request_is_an_event_while_the_trace_is_off() {
         assert_eq!(call["layer"], "host", "{call}");
         assert_eq!(call["level"], "debug", "{call}");
         assert_eq!(fields["name"], name, "{call}");
-        assert_eq!(fields["args"], args, "{call}");
+        // The arguments are compared as JSON: the order of their members is not part of the record.
+        let recorded: Value =
+            serde_json::from_str(fields["args"].as_str().unwrap_or("")).unwrap_or(Value::Null);
+        assert_eq!(
+            recorded,
+            serde_json::from_str::<Value>(args).unwrap(),
+            "{call}"
+        );
         assert_eq!(fields["ok"], true, "{call}");
         assert_eq!(fields["truncated"], false, "{call}");
         assert!(fields["micros"].as_u64().is_some(), "{call}");

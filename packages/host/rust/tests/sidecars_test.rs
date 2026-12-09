@@ -1055,7 +1055,7 @@ fn stop_reports_exit_status() {
     // the same format by both hosts.
     let Some(stderr) = logged_by_child("stop_reports_exit_status") else {
         records::capturing(|| {
-            for ending in ["exit 3", "signal HUP"] {
+            for ending in ["exit 3", "signal KILL"] {
                 let (sidecars, _directory) =
                     fixture_sidecars(&format!("ignore-term\non any echo\nat-eof {ending}\n"));
                 let (window, events) = owner("a", "/projects/test");
@@ -1071,7 +1071,7 @@ fn stop_reports_exit_status() {
     };
     for want in [
         "error host sidecar @fixture/sidecar-echo: exited while stopping: exit status 3\n",
-        "error host sidecar @fixture/sidecar-echo: exited while stopping: signal 1\n",
+        "error host sidecar @fixture/sidecar-echo: exited while stopping: signal 9\n",
     ] {
         assert!(
             stderr.contains(want),

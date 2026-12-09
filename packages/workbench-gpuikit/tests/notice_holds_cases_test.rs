@@ -8,14 +8,7 @@ mod plugin_state;
 #[path = "support/roles.rs"]
 mod roles;
 
-use std::{
-    rc::Rc,
-    sync::{
-        Arc,
-        atomic::{AtomicI64, Ordering},
-    },
-    time::Duration,
-};
+use std::{cell::Cell, rc::Rc, sync::Arc, time::Duration};
 
 use gpui_kit::{
     Entity, Role, TestAppContext, VisualTestContext, base::test_support, point, px, size,
@@ -31,15 +24,17 @@ use soksak_workbench_gpuikit::{
 /// NOW is the time of the window at the start of each case.
 const NOW: &str = "2026-12-06T10:00:00+09:00[+09:00]";
 
-/// PASSED is the milliseconds that the steps advance of the running case let pass since [NOW]; the one test of this file runs the
-/// cases one after another.
-static PASSED: AtomicI64 = AtomicI64::new(0);
+thread_local! {
+    /// PASSED is the milliseconds that the steps advance of the running case let pass since [NOW]. Each test runs on its own thread
+    /// and its own clock, so the tests of this file that run in parallel do not share the time of one another.
+    static PASSED: Cell<i64> = const { Cell::new(0) };
+}
 
 /// now returns [NOW] and the time that the steps advance let pass.
 fn now() -> ZonedDateTime {
     let start: ZonedDateTime = NOW.parse().expect("the time of the tests");
     start
-        .checked_add(SignedDuration::from_millis(PASSED.load(Ordering::SeqCst)))
+        .checked_add(SignedDuration::from_millis(PASSED.get()))
         .expect("the time of the case")
 }
 
@@ -93,7 +88,7 @@ fn open(
                 "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
                 "workspace" if argument["kind"] == "notices" => Ok(Value::Null),
                 "workspace" if argument["kind"] == "noticesPut" => Ok(json!(1)),
-                "compositionDeclare" | "presentSurfaces" | "surfaceFocus" | "log" => {
+                "compositionDeclare" | "presentSurfaces" | "surfaceFocus" | "log" | "setTheme" => {
                     Ok(Value::Null)
                 }
                 "pluginsState" | "sidecarsOutdated" => {
@@ -159,7 +154,7 @@ fn each_notice_hold_case_holds_its_timers(app: &mut TestAppContext) {
             .expect("notice-holds.json is JSON");
     app.update(gpui_kit::init);
     for each in file["cases"].as_array().expect("cases") {
-        PASSED.store(0, Ordering::SeqCst);
+        PASSED.set(0);
         let (shell, binder, cx) = open(app, model());
         let mut ids: Vec<String> = Vec::new();
         for step in each["steps"].as_array().expect("steps") {
@@ -230,7 +225,7 @@ fn each_notice_hold_case_holds_its_timers(app: &mut TestAppContext) {
             } else {
                 // default: a step that is no other step lets time pass.
                 let passed = step["advance"].as_i64().unwrap_or_default();
-                PASSED.fetch_add(passed, Ordering::SeqCst);
+                PASSED.set(PASSED.get() + passed);
                 cx.executor()
                     .advance_clock(Duration::from_millis(passed.unsigned_abs()));
                 redraw(cx);
@@ -263,7 +258,7 @@ fn each_notice_hold_case_holds_its_timers(app: &mut TestAppContext) {
 #[gpui_kit::test]
 fn a_press_on_a_toast_outside_its_controls_moves_no_focus(app: &mut TestAppContext) {
     app.update(gpui_kit::init);
-    PASSED.store(0, Ordering::SeqCst);
+    PASSED.set(0);
     let (shell, binder, cx) = open(app, model());
     cx.update(|_, cx| {
         shell.update(cx, |shell, cx| {
@@ -291,7 +286,7 @@ fn a_press_on_a_toast_outside_its_controls_moves_no_focus(app: &mut TestAppConte
     );
     cx.simulate_mouse_move(point(px(1.), px(1.)), None, gpui_kit::Modifiers::none());
     redraw(cx);
-    PASSED.fetch_add(1000, Ordering::SeqCst);
+    PASSED.set(PASSED.get() + 1000);
     cx.executor().advance_clock(Duration::from_millis(1000));
     redraw(cx);
     let remaining =

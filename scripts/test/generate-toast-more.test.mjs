@@ -46,6 +46,8 @@ const written = (target, component, index = 0) => {
 
 test("the reader takes a button of a box and a tone of a fill and a color, and refuses them elsewhere", () => {
   assert.equal(readOne(sampleMore()).length, 1);
+  // A text takes a tone of objects as a button of a box does, so only another part kind refuses it.
+  assert.equal(readOne(sampleMore({}, { parts: { kind: "text", text: "text" }, role: null, behaviors: [], element: null, params: [{ name: "text", kind: "text" }, TONE] })).length, 1);
   // A fill of a token, and a tone of tokens that fills the box of a button and leaves its color to the look.
   assert.equal(readOne(sampleMore({ fill: "card", color: "muted" }, { params: sampleMore().params.slice(0, 2) })).length, 1);
   assert.equal(readOne(sampleMore({ color: "muted" }, { params: [...sampleMore().params.slice(0, 2), { ...TONE, tones: { error: "no" }, default: "card" }] })).length, 1);
@@ -56,15 +58,13 @@ test("the reader takes a button of a box and a tone of a fill and a color, and r
     [sampleMore({ fill: "tones" }), /the look fill tones is no theme token and no tone parameter/],
     [sampleMore({}, tone({ tones: { error: { fill: "no" } } })), /the tone error of tone sets fill, and the look names the tone in fill and color/],
     [sampleMore({ color: "muted" }), /the tone error of tone sets fill and color, and the look names the tone in fill/],
-    [sampleMore({}, tone({ default: { fill: "card", color: "muted", border: "edge" } })), /the default of the tone parameter tone has the unknown field border/],
+    [sampleMore({}, tone({ default: { fill: "card", color: "muted", shade: "edge" } })), /the default of the tone parameter tone has the unknown field shade/],
     [sampleMore({}, tone({ tones: { error: { fill: "nos", color: "bg" } } })), /the tone error of tone fill nos is no theme token/],
     [sampleMore({}, tone({ tones: { error: "no" } })), /the tone error of tone is no object of the tokens of a fill and a color/],
     [sampleMore({ color: "tone" }, tone({ tones: { error: "no" }, default: "card" })), /the look color tone is a tone of tokens, which only a fill reads/],
     [sampleMore({}, { states: [{ state: "hover", look: { color: "fg" } }] }), /the color of the tone tone takes no color of a state or a modifier/],
     [sampleMore({ color: "muted" }, { ...tone({ tones: { error: "no" }, default: "card" }), states: [{ state: "hover", look: { background: "bg4" } }] }),
       /a state or a modifier draws a background over the fill of a button/],
-    [sampleMore({}, { parts: { kind: "text", text: "text" }, role: null, behaviors: [], element: null, params: [{ name: "text", kind: "text" }, TONE] }),
-      /the tone parameter tone of objects needs the box of a button/],
   ]) {
     assert.throws(() => readOne(component), refusal);
   }
@@ -136,7 +136,7 @@ test("a button of a box of gpuikit is a div of the padding, the radius and the f
 });
 
 // The count of the toasts that the stack does not show is the button toastMore of the spec in every host, and the card form shows it,
-// as notifications.md#toasts gives the card form a line +<n>개 더 above its toasts.
+// as notifications.md#toasts gives the card form a more-count line (+<n>) above its toasts.
 test("the count of the other toasts is the button toastMore of the spec, which every host draws", () => {
   assert.ok(existsSync(join(REPOSITORY, "docs/spec/components/toast.json")), "the family toast has no spec file toast.json");
   const spec = JSON.parse(read("docs/spec/components/toast.json")).components.find((component) => component.name === "toastMore");

@@ -29,6 +29,7 @@ fn normalized_directory(directory: &Path) -> PathBuf {
         .components()
         .filter(|component| !matches!(component, Component::CurDir))
         .collect();
+    // default: a directory that does not exist yet has no links to resolve, so its cleaned absolute path names it.
     dunce::canonicalize(&cleaned).unwrap_or(cleaned)
 }
 

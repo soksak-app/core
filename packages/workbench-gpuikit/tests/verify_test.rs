@@ -28,8 +28,8 @@ fn card(id: &str, empty: bool) -> Value {
 /// tree returns the layout of the cards a and b side by side on a plane of 800 by 600 with the gap 8, b without a tab when empty.
 fn tree(empty: bool) -> GroupTree {
     let layout = json!({"state": {"root": {"cut": "x", "kids": [
-        {"share": 1, "node": card("a", false)},
-        {"share": 1, "node": card("b", empty)},
+        {"share": 0.5, "node": card("a", false)},
+        {"share": 0.5, "node": card("b", empty)},
     ]}}, "leader": "a", "lastCard": 2});
     GroupTree::read(
         &layout,

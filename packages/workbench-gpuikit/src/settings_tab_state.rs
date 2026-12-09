@@ -175,7 +175,7 @@ fn quiet(key: &str) -> bool {
     )
 }
 
-/// plugin_order_label returns the label of the toast of a plugin order, 창 사이드바 배치 순서 or 카드 사이드바 배치 순서, or None for
+/// plugin_order_label returns the label of the toast of a plugin order, the window-sidebar placement order or the card-sidebar placement order, or None for
 /// another key ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
 fn plugin_order_label(key: &str) -> Option<&'static str> {
     match key {
@@ -640,7 +640,8 @@ pub struct RuleFailure {
 
 /// rule_place returns the place of the error of the rules of the declared section section.
 pub fn rule_place(section: &Value) -> String {
-    format!("settings {}", section["id"].as_str().unwrap_or_default())
+    // default: none is substituted; a declared section has a text id, which the manifest check requires.
+    format!("settings {}", section["id"].as_str().expect("settings section id is not text"))
 }
 
 /// number_value returns a number as a setting stores it: an integer for a whole number, so the fix writes what a Slider writes.
@@ -653,9 +654,9 @@ fn number_value(number: f64) -> Value {
 
 impl Model {
     /// rule_failure returns the first violated rule of the declared section section whose keys take prefix, over the values that
-    /// the tab shows in its scope: `minBelowMax` for a minimum that is not below its maximum, `<min label>(<lo><unit>)이 <max
-    /// label>(<hi><unit>)보다 작아야 한다.`, and `inRange` for a value outside a non-empty range, `<label> <value><unit>가 범위
-    /// <lo>–<hi><unit> 밖이다.`, whose fix is the value cut to the range; None while every rule holds
+    /// the tab shows in its scope: `minBelowMax` for a minimum that is not below its maximum (the message names both labels and bounds
+    /// and says the minimum must be below the maximum), and `inRange` for a value outside a non-empty range (the message names the label, the value and the range
+    /// and says the value is outside it), whose fix is the value cut to the range; None while every rule holds
     /// ([dependency and validation rules](../../../docs/spec/settings.md#dependency-and-validation-rules)).
     pub fn rule_failure(&self, section: &Value, prefix: &str) -> Option<RuleFailure> {
         let slider = |key: &str| {
@@ -668,7 +669,9 @@ impl Model {
         let value = |key: &str| self.shown_setting(&format!("{prefix}{key}")).as_f64();
         let words = |item: &Value| {
             (
-                item["label"].as_str().unwrap_or_default().to_string(),
+                // default: none is substituted; a settings item has a text label, which the manifest check requires.
+                item["label"].as_str().expect("settings item label is not text").to_string(),
+                // default: a setting without a unit shows no unit.
                 item["unit"].as_str().unwrap_or_default().to_string(),
             )
         };

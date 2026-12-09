@@ -494,7 +494,7 @@ fn open(app: &mut TestAppContext, stored: Result<Value, String>, model: Model) -
                         .push(argument["notices"].clone());
                     Ok(json!(1))
                 }
-                "compositionDeclare" | "presentSurfaces" | "surfaceFocus" | "log" => {
+                "compositionDeclare" | "presentSurfaces" | "surfaceFocus" | "log" | "setTheme" => {
                     Ok(Value::Null)
                 }
                 "pluginsState" | "sidecarsOutdated" => {

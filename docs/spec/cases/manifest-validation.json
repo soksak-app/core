@@ -390,6 +390,7 @@
         "mark": "P",
         "icon": "<svg></svg>"
       },
+      "accepted": false,
       "error": "plugin probe: description must be 1 to 200 characters",
       "packageFiles": [
         "plugin.json",
@@ -501,6 +502,7 @@
         "mark": "P",
         "icon": "<svg></svg>"
       },
+      "accepted": false,
       "error": "plugin probe: maker must be 1 to 100 characters",
       "packageFiles": [
         "plugin.json",
@@ -3506,6 +3508,7 @@
           ]
         }
       },
+      "accepted": false,
       "error": "plugin probe: surface menu title of probe.run must be 1 to 40 characters",
       "packageFiles": [
         "plugin.json",
@@ -7265,6 +7268,7 @@
           }
         ]
       },
+      "accepted": false,
       "error": "plugin probe: plugin.json settings: page probe, section main, item 0: description must be 1 to 200 characters",
       "packageFiles": [
         "plugin.json",
@@ -7351,6 +7355,7 @@
           }
         ]
       },
+      "accepted": false,
       "error": "plugin probe: plugin.json settings: page probe, section main, item 0: label must be 1 to 40 characters",
       "packageFiles": [
         "plugin.json",
@@ -7696,6 +7701,7 @@
           }
         ]
       },
+      "accepted": false,
       "error": "plugin probe: plugin.json settings: page probe, section main, item 0: string default and maxLength are invalid",
       "packageFiles": [
         "plugin.json",
@@ -7920,6 +7926,7 @@
           }
         ]
       },
+      "accepted": false,
       "error": "plugin probe: plugin.json settings: page probe, section main, item 0: address default must be empty or an http or https address",
       "packageFiles": [
         "plugin.json",
@@ -8551,6 +8558,7 @@
           ]
         }
       },
+      "accepted": false,
       "error": "plugin probe: set s title must be 1 to 40 characters",
       "packageFiles": [
         "plugin.json",
@@ -12220,6 +12228,7 @@
           }
         }
       },
+      "accepted": false,
       "error": "plugin probe: accounts kind claude label must be 1 to 40 characters",
       "packageFiles": [
         "plugin.json",
@@ -16186,7 +16195,11 @@
           }
         ]
       },
-      "error": "plugin probe: plugin.json settings: page probe, section main: label must be 1 to 40 characters"
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
     },
     {
       "id": "settings.folder-default-wide-2048",
@@ -16272,6 +16285,7 @@
           }
         ]
       },
+      "accepted": false,
       "error": "plugin probe: plugin.json settings: page probe, section main, item 0: default must be an absolute path or a path that starts with ~/",
       "packageFiles": [
         "plugin.json",
@@ -16362,6 +16376,7 @@
           }
         ]
       },
+      "accepted": false,
       "error": "plugin probe: plugin.json settings: page probe, section main: description must be 1 to 200 characters",
       "packageFiles": [
         "plugin.json",
@@ -16452,6 +16467,7 @@
           }
         ]
       },
+      "accepted": false,
       "error": "plugin probe: plugin.json settings: page probe, section main: label must be 1 to 40 characters",
       "packageFiles": [
         "plugin.json",
@@ -16542,6 +16558,7 @@
           }
         ]
       },
+      "accepted": false,
       "error": "plugin probe: plugin.json settings: page probe: description must be 1 to 200 characters",
       "packageFiles": [
         "plugin.json",
@@ -16632,6 +16649,7 @@
           }
         ]
       },
+      "accepted": false,
       "error": "plugin probe: plugin.json settings: page probe: label must be 1 to 40 characters",
       "packageFiles": [
         "plugin.json",
@@ -18988,6 +19006,7 @@
           }
         ]
       },
+      "accepted": false,
       "error": "plugin probe: plugin.json settings: page probe, section main, item 0: warn must be 1 to 200 characters",
       "packageFiles": [
         "plugin.json",
@@ -20493,6 +20512,7 @@
           }
         ]
       },
+      "accepted": false,
       "error": "plugin probe: tab overlay gui apps must be a list of program names of 1 to 64 characters",
       "packageFiles": [
         "plugin.json",
@@ -20955,7 +20975,8 @@
       },
       "accepted": true,
       "packageFiles": [
-        "plugin.json"
+        "plugin.json",
+        "ui/gui.html"
       ]
     },
     {
@@ -20983,6 +21004,7 @@
           }
         ]
       },
+      "accepted": false,
       "error": "plugin probe: tab overlay gui label must be 1 to 16 characters",
       "packageFiles": [
         "plugin.json"

@@ -57,6 +57,7 @@ impl Deadline {
     pub fn remaining(&self, now: Instant) -> u64 {
         match self.started {
             Some(at) => self.span.saturating_sub(
+                // default: an elapsed time too large for u64 saturates at its maximum.
                 u64::try_from(now.duration_since(at).as_millis()).unwrap_or(u64::MAX),
             ),
             None => self.span,
@@ -73,32 +74,34 @@ pub struct Deadlines {
 }
 
 impl Model {
-    /// toast_delay returns the delay in milliseconds after which a toast of a warning or an error closes by itself, or None while the
-    /// setting `autoDismissProblemToasts` is off ([places](../../../docs/spec/notifications.md#places)).
-    fn toast_delay(&self) -> Option<u64> {
-        if self.applied("autoDismissProblemToasts").0.as_bool() != Some(true) {
-            return None;
-        }
-        // default: a delay that is not a number of seconds closes no toast by itself; the settings check refuses such a value.
-        let seconds = self.applied("problemToastDismissSeconds").0.as_f64()?;
-        Some((seconds.max(0.) * 1000.) as u64)
-    }
-
-    /// sync_toast_deadlines gives each shown toast without a deadline the delay of the settings from now, held when the pointer is on it,
-    /// drops the deadline of each toast that no longer shows, and starts every deadline again when the delay of the settings changed,
-    /// as a change of the settings gives the open toasts the new delay.
+    /// sync_toast_deadlines gives each shown toast whose kind closes by itself the span of its kind from now
+    /// ([places](../../../docs/spec/notifications.md#places)), held when the pointer is on it. A `success` or `info` toast has no
+    /// deadline here: its 4 seconds run on the clock of the model. A warning or an error has one only while the setting
+    /// `autoDismissProblemToasts` is on. It drops the deadline of each toast that no longer shows, and starts a deadline again when
+    /// its span changed.
     pub fn sync_toast_deadlines(&mut self, now: Instant) {
-        let Some(delay) = self.toast_delay() else {
-            self.toast_deadlines.timers.clear();
-            return;
-        };
-        let shown: Vec<String> = self.toasts().into_iter().map(|toast| toast.id).collect();
+        // default: a toast whose kind has no span waits for the person and holds no deadline.
+        let mut spans: Vec<(String, u64)> = Vec::new();
+        for toast in self.toasts() {
+            if matches!(toast.kind.as_str(), "success" | "info") {
+                continue;
+            }
+            match self.toast_span(&toast.kind) {
+                Ok(Some(span)) => spans.push((toast.id, span.max(0) as u64)),
+                Ok(None) => {}
+                Err(error) => self.fail("toasts", error),
+            }
+        }
+        // A hold stands for each shown toast, with or without a deadline: the focus in a toast holds it too.
+        let shown_ids: Vec<String> = self.toasts().into_iter().map(|toast| toast.id).collect();
         let deadlines = &mut self.toast_deadlines;
-        deadlines
-            .timers
-            .retain(|id, deadline| shown.contains(id) && deadline.full == delay);
-        deadlines.held.retain(|id| shown.contains(id));
-        for id in shown {
+        deadlines.timers.retain(|id, deadline| {
+            spans
+                .iter()
+                .any(|(shown, span)| shown == id && deadline.full == *span)
+        });
+        deadlines.held.retain(|id| shown_ids.contains(id));
+        for (id, delay) in spans {
             let held = deadlines.held.contains(&id);
             deadlines.timers.entry(id).or_insert(Deadline {
                 full: delay,
@@ -283,7 +286,7 @@ impl Model {
     }
 
     /// wants_toast returns whether a new notice of kind, of the card card or of no card, shows as a toast: none while the center is
-    /// open, only an error while the setting 조용히 is on, and of a card only a warning or an error while the card does not have the
+    /// open, only an error while the quietToasts setting is on, and of a card only a warning or an error while the card does not have the
     /// focus ([toasts](../../../docs/spec/notifications.md#toasts), [places](../../../docs/spec/notifications.md#places)).
     pub(crate) fn wants_toast(&self, kind: &str, card: Option<&str>) -> bool {
         let quiet = self.applied("quietToasts").0.as_bool() == Some(true);
@@ -297,23 +300,22 @@ impl Model {
     }
 
     /// toast_span returns the milliseconds that a toast of kind shows, or None while it waits for the person: a `success` or `info`
-    /// toast shows [TOAST_MS], and a `warning` or `error` toast the delay of 오류·경고 자동 닫힘 while that setting is on
+    /// toast shows [TOAST_MS], and a `warning` or `error` toast the delay of the auto-close setting for warnings and errors (label in workbench.json) while that setting is on
     /// ([places](../../../docs/spec/notifications.md#places)).
-    pub fn toast_span(&self, kind: &str) -> Option<i64> {
+    pub fn toast_span(&self, kind: &str) -> Result<Option<i64>, String> {
         match kind {
-            "success" | "info" => Some(TOAST_MS),
+            "success" | "info" => Ok(Some(TOAST_MS)),
             "warning" | "error"
                 if self.applied("autoDismissProblemToasts").0.as_bool() == Some(true) =>
             {
-                // default: the declaration of the setting holds its number of seconds, so no other value is applied.
                 let seconds = self
                     .applied("problemToastDismissSeconds")
                     .0
                     .as_f64()
-                    .unwrap_or_default();
-                Some((seconds * 1000.0) as i64)
+                    .ok_or_else(|| "setting problemToastDismissSeconds is not a number".to_string())?;
+                Ok(Some((seconds * 1000.0) as i64))
             }
-            _ => None,
+            _ => Ok(None),
         }
     }
 
@@ -333,6 +335,7 @@ impl Model {
             .timers
             .remove(id)
             .map(|timer| timer.holders)
+            // default: a toast with no timer has no holders.
             .unwrap_or_default();
         let timer = Timer {
             started: now,
@@ -370,13 +373,15 @@ impl Model {
         self.notices
             .timers
             .get(id)
+            // default: a timer that is not held runs until now.
             .map_or(0, |timer| timer.held.unwrap_or(now) - timer.started)
     }
 
     /// toast_remaining returns the milliseconds left before the toast of the notice id of kind closes, or None while it waits for
     /// the person; `core.toasts` reports it, so each expiry is a change of that status.
     pub fn toast_remaining(&self, id: &str, kind: &str) -> Option<i64> {
-        let span = self.toast_span(kind)?;
+        // silent: a span that does not read is reported by sync_toast_deadlines, which runs over the same toasts.
+        let span = self.toast_span(kind).ok()??;
         Some((span - self.elapsed(id)).max(0))
     }
 
@@ -485,6 +490,7 @@ impl Model {
             .entries
             .iter()
             .position(|entry| entry.id == id)
+            // default: an id that is not listed counts as the last position.
             .unwrap_or(self.notices.entries.len())
     }
 
@@ -496,11 +502,18 @@ impl Model {
             .toasts()
             .into_iter()
             .map(|toast| {
-                let remaining = self
-                    .toast_deadlines
-                    .timers
-                    .get(&toast.id)
-                    .map(|deadline| deadline.remaining(now));
+                // A success or info toast counts on the clock of the model, as its status line does; a warning or an error counts
+                // on its deadline.
+                let remaining = match toast.kind.as_str() {
+                    "success" | "info" => self
+                        .toast_remaining(&toast.id, &toast.kind)
+                        .map(|ms| ms.max(0) as u64),
+                    _ => self
+                        .toast_deadlines
+                        .timers
+                        .get(&toast.id)
+                        .map(|deadline| deadline.remaining(now)),
+                };
                 json!({
                     "id": toast.id, "kind": toast.kind, "title": counted_title(&toast.title, toast.count), "count": toast.count, "remaining": remaining,
                 })

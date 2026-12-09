@@ -248,7 +248,7 @@ struct Window<'a> {
     cx: &'a mut VisualTestContext,
 }
 
-/// open opens a window of 1200 by 900 that shows the settings tab of model in front on the page 동작.
+/// open opens a window of 1200 by 900 that shows the settings tab of model in front on the page with the behavior key of workbench.json.
 fn open(app: &mut TestAppContext) -> Window<'_> {
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
@@ -379,7 +379,8 @@ fn the_requests_refuse_invalid_params_and_the_status_reports_the_state() {
     assert_eq!(status["scope"], "common");
     assert_eq!(status["undo"], Value::Null);
     assert_eq!(status["results"], Value::Null);
-    assert_eq!(status["scroll"], json!(0.0));
+    // A JSON number has one value whether serde_json holds it as an integer or a float.
+    assert_eq!(status["scroll"].as_f64(), Some(0.0));
     assert_eq!(
         status["browse"],
         json!({"query": "", "hideInstalled": false, "maker": "all", "category": "all", "sort": "installs", "shown": 0})
@@ -411,7 +412,7 @@ fn the_requests_refuse_invalid_params_and_the_status_reports_the_state() {
     assert_eq!(status["browse"]["maker"], "community");
 }
 
-/// A change on the tab draws the toast with the button 되돌리기 in the foot and the status reports it; `core.settings-tab.undo`
+/// A change on the tab draws the toast with the undo button (label of core.settings-tab.undo) in the foot and the status reports it; `core.settings-tab.undo`
 /// writes the old value, removes the toast and shows none of its own, and without a toast it changes nothing.
 #[test]
 fn the_undo_button_restores_the_old_value() {
@@ -465,7 +466,7 @@ fn the_undo_button_restores_the_old_value() {
     assert_eq!(window.writes.lock().expect("the writes").len(), count);
 }
 
-/// After the settings tab is closed, the work screen shows the hint `설정이 닫혀 있다` with the button 설정 열기, the element
+/// After the settings tab is closed, the work screen shows the closed hint (text of the closed card) with the reopen button (label of core.settings-tab.reopen), the element
 /// `core.settings-tab.reopen`, whose press runs `core.settings.open`; the open tab hides the hint
 /// ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
 #[test]

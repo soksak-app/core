@@ -94,6 +94,8 @@ const status = async (name) => (await registry.handle({ id: 1, method: "status.g
 // Each case runs on tabs of its own, so a tab of an earlier case is never one of a later case; the case names a tab by its letter.
 let issued = 0;
 async function arrange() {
+  // Each case starts with no notice: the notices of the case before it are removed, so no case reads them.
+  await run("core.notices.clear-all", {});
   // default: a page without the status core.layers has no layer to end.
   for (const { tab } of (await status("core.layers")) ?? []) {
     reports.reportModified(tab, false);
@@ -148,7 +150,9 @@ for (const kase of CASES.cases) {
       if (step.answer !== undefined) assert.deepEqual(read, step.answer, `the answer of ${step.command}`);
     }
     const gridStatus = await status("core.grid");
-    const gridTab = (tab) => ({ tab: letter[tab.tab] ?? tab.tab, active: tab.active, layer: tab.layer, visible: tab.visible });
+    // The notice of a tab is the shown notice of its card, {kind, title}, or null (docs/spec/groups.md#status-and-queries).
+    const gridTab = (tab) => ({ tab: letter[tab.tab] ?? tab.tab, active: tab.active, layer: tab.layer, visible: tab.visible,
+      notice: tab.notice ? { kind: tab.notice.kind, title: tab.notice.title } : null });
     const grid = Object.fromEntries(gridStatus.cards
       .filter((card) => !["left", "right", "top", "bottom"].includes(card.id))
       .map((card) => [card.id, card.tabs.map(gridTab)]));

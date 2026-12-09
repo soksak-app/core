@@ -331,12 +331,13 @@ export function homeRowActionsElement(root, { selected = false, pinned = false }
 // generated:end homeRowActions
 // generated:begin homeRowPin by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 /** Creates the pin button of a project row, pressed while the project is pinned in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
-export function homeRowPinElement(doc, { name, label, icon, pressed = false } = {}) {
+export function homeRowPinElement(doc, { name, label, icon, item = "", pressed = false } = {}) {
   const el = doc.createElement("button");
   el.className = "home-row__pin";
   el.type = "button";
   el.setAttribute("aria-pressed", String(pressed));
   el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
   el.title = label;
   el.setAttribute("aria-label", label);
   el.innerHTML = designIcon(icon, "home");
@@ -345,11 +346,12 @@ export function homeRowPinElement(doc, { name, label, icon, pressed = false } = 
 // generated:end homeRowPin
 // generated:begin homeRowRemove by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 /** Creates the remove button of a project row, which asks before the project leaves the list in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
-export function homeRowRemoveElement(doc, { name, label, icon } = {}) {
+export function homeRowRemoveElement(doc, { name, label, icon, item = "" } = {}) {
   const el = doc.createElement("button");
   el.className = "home-row__remove";
   el.type = "button";
   el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
   el.title = label;
   el.setAttribute("aria-label", label);
   el.innerHTML = designIcon(icon, "home");

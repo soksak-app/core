@@ -151,7 +151,9 @@ func (s *Shell) recordChanges(before map[string]shownSetting) {
 	if slices.Contains(changed, "theme") {
 		// default: a theme or a mode that is no text shows the empty name, which the store never holds.
 		oldName, _ := before["theme"].value.(string)
+		// default: a mode that is no text shows the empty name, which the store never holds.
 		oldMode, _ := before["mode"].value.(string)
+		// default: a theme that is no text shows the empty name, which the store never holds.
 		newName, _ := s.settings.Scoped("theme", scope).(string)
 		s.recordTheme(scope, oldName, oldMode, newName)
 		return
@@ -218,7 +220,7 @@ func undoQuiet(key string) bool {
 	return false
 }
 
-// pluginOrderLabel is the label of the toast of a plugin order, 창 사이드바 배치 순서 or 카드 사이드바 배치 순서, and false for another key
+// pluginOrderLabel is the label of the toast of a plugin order, the window-sidebar placement order or the card-sidebar placement order, and false for another key
 // (docs/spec/settings.md#saving-and-undo).
 func pluginOrderLabel(key string) (string, bool) {
 	switch {

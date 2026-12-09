@@ -18,6 +18,8 @@ import (
 
 // TestEachURLLimitOfTheHostCountsUnicodeScalarValues checks each text limit of the host with the letter a and with a character
 // outside the basic plane, after the prefix of the limit.
+// contract: deep-link.parse.rejects-long-url
+// contract: links.open.rejects-other-schemes
 func TestEachURLLimitOfTheHostCountsUnicodeScalarValues(t *testing.T) {
 	text, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "docs", "spec", "cases", "text-lengths.json"))
 	if err != nil {
@@ -43,6 +45,12 @@ func TestEachURLLimitOfTheHostCountsUnicodeScalarValues(t *testing.T) {
 		"settings.value.folder": func(text string) error { return host.CheckGrantValueLength("probe", "folder", text) },
 		"tab.state.label": func(text string) error {
 			return host.CheckTabStateEntry("tab-1", host.Record{"kept": true, "label": text})
+		},
+		"notifications.request.title": func(text string) error {
+			return host.ValidateNotification(host.NotificationRequest{Surface: "tab-1", Title: text, Body: "body"}, false)
+		},
+		"notifications.request.body": func(text string) error {
+			return host.ValidateNotification(host.NotificationRequest{Surface: "tab-1", Title: "title", Body: text}, false)
 		},
 	}
 	held := 0

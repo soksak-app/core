@@ -105,8 +105,8 @@ test("direction column stacks the items of a row, and the reader refuses another
 // auto fits its content, and w-<role> is the width of a role of the scale. A settings row is a label of fr and a control of w-control.
 test("columns takes the tracks fr, auto and the widths of the scale, and refuses another track and a column stack", () => {
   assert.deepEqual(read(row({ columns: ["fr", "w-control"] })).look.columns, ["fr", "w-control"]);
-  refused(row({ columns: ["u-4"] }), /the look columns track u-4 is not fr, auto or a width w- of the scale/);
-  refused(row({ columns: ["w-nothing"] }), /the look columns track w-nothing is not fr, auto or a width w- of the scale/);
+  refused(row({ columns: ["u-4"] }), /the look columns track u-4 is not fr, auto, a width w- of the scale or a chrome metric/);
+  refused(row({ columns: ["w-nothing"] }), /the look columns track w-nothing is not fr, auto, a width w- of the scale or a chrome metric/);
   refused(row({ columns: [] }), /the look columns holds no track/);
   refused(row({ columns: ["fr"], direction: "column" }), /the look has both columns and direction column/);
 });
@@ -323,7 +323,7 @@ test("gpuikit draws each state while its flag is set, and a disabled button take
   }
   const disabled = squeeze(rust(read(flagged("disabled"))));
   assert.ok(disabled.includes(".when(self.disabled,|button|{button.text_color(self.look.palette.fg)})"), disabled);
-  assert.ok(disabled.includes(".when_some(self.press.clone().filter(|_|!self.disabled),|button,press|button.on_click("), disabled);
+  assert.ok(disabled.includes(".when_some(self.press.clone().filter(|_|!self.disabled),|button,press|{button.on_click("), disabled);
   assert.ok(disabled.includes(".disabled(self.disabled||self.press.is_none());"), disabled);
   assert.ok(disabled.includes("matchself.press{Some(press)if!self.disabled=>bound.on_press(press),_=>bound,}"), disabled);
 });
@@ -585,24 +585,9 @@ test("gpuikit draws the sizes of each modifier from the steps of the frame look,
   assert.ok(drawn.includes('.pt(gpui_kit::px(0.)).pr(self.look.step("u-4"))'), drawn);
   assert.ok(drawn.includes(".aspect_square()"), drawn);
   assert.ok(drawn.includes("letvariant_ghost_hover_color=self.look.palette.fg;letvariant_ghost_hover_background=self.look.palette.bg4;"), drawn);
-  // GPUI takes one hover style of an element and asserts it is set once (gpui-pre 0.3.15 src/elements/div.rs:867), so the hover of the part
-  // draws while no modifier of a hover is chosen, and the hover under a modifier draws the keys of the hover it leaves, then its own
-  // (F1987-7.72, 9.03).
-  assert.ok(drawn.includes('.when(&*self.variant!="ghost",|button|{button.hover(move|style|style.text_color(fg))})'), drawn);
-  assert.ok(drawn.includes('.when(&*self.variant=="ghost",|button|{button.hover(move|style|{style.text_color(variant_ghost_hover_color).bg(variant_ghost_hover_background)})})'), drawn);
-  assert.equal(drawn.split(".hover(").length - 1, 2, drawn);
-});
-
-// Two states over the hover draw one hover each, the later one in the place of the earlier while both hold, and the hover of the part
-// while neither holds; the page draws them by the order of its rules (F1987-9.03).
-test("gpuikit sets the hover of an element once under any states and modifiers that hold", () => {
-  const item = squeezed(rust(read({ ...modified([], []), params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" },
-    { name: "active", kind: "flag" }, { name: "pressed", kind: "flag" }],
-  look: { wrap: "none", color: "muted" },
-  states: [{ state: "hover", look: { background: "bg4" } }, { state: "active", look: { background: "acc-soft" } }, { state: "pressed", look: { background: "edge" } }] })));
-  assert.ok(item.includes(".when(!self.active&&!self.pressed,|button|{button.hover(move|style|style.bg(hover_background))})"), item);
-  assert.ok(item.includes(".when(self.active&&!self.pressed,|button|{button.hover(move|style|style.bg(active_hover_background))})"), item);
-  assert.ok(item.includes(".when(self.pressed,|button|{button.hover(move|style|style.bg(pressed_hover_background))})"), item);
+  assert.ok(drawn.includes('letvariant_ghost_over=&*self.variant=="ghost";'), drawn);
+  assert.ok(drawn.includes("ifvariant_ghost_over{style=style.text_color(variant_ghost_hover_color).bg(variant_ghost_hover_background);}"), drawn);
+  assert.equal(drawn.split(".hover(").length - 1, 1, drawn);
 });
 
 // ---- the indent of a depth ------------------------------------------------------------------------------------------------------------
@@ -776,9 +761,11 @@ test("a button part holds text children, each in its own look, and a look of the
   refused(withChildren([ENTRY_CHILDREN[0], { ...ENTRY_CHILDREN[1], place: "start" }]), /the child mark place start is not end/);
   refused(entry({ look: { padding: ["u-3"], size: "size-base" } }), /the look of a button of children has the field size/);
   refused(entry({ look: { padding: ["u-3"], gap: "picker-gap" } }), /the look gap picker-gap is no step u- of the scale/);
-  refused(entry({ states: [{ state: "active", look: { weight: 600 } }] }), /the state active of a button of children draws only color, background, border, opacity and cursor/);
+  // A state of a flag may draw the weight of the text children (F1987-7.38); only the hover underlines them.
+  refused(entry({ states: [{ state: "active", look: { underline: true } }] }), /the state active of a button of children draws only color, background, border, weight, opacity and cursor/);
   refused(entry({ params: [...entry().params.slice(0, 3), { name: "sm", kind: "flag" }], states: [], modifiers: [{ modifier: "sm", look: { size: "size-small" } }] }),
-    /the modifier sm of a button of children draws no size/);
+    // The size of a modifier reaches a text child of a size (F1987-7.100); these children name no size, so it has none to replace.
+    /the modifier sm size needs a size in the look/);
   refused(text({ color: "fg" }, { parts: { kind: "text", text: "text", children: ENTRY_CHILDREN } }), /the part has the unknown field children/);
 });
 
@@ -1029,12 +1016,14 @@ test("gpuikit draws a field as the input of the state that the caller keeps, in 
     "            state.set_disabled(disabled, cx);",
     "        let p = self.look.palette;",
     "        let (hovered, on_hover) = crate::components::hovered(",
-    '            gpui_kit::ElementId::Name(format!("{}/hover", self.name).into()),',
+    '            gpui_kit::ElementId::Name(format!("{}/{}/hover", self.name, self.key).into()),',
     "            window,",
     "            cx,",
     "        let hover = hovered && !focused && !self.invalid && !self.disabled;",
     "        let field = div()",
-    "            .id(gpui_kit::ElementId::Name(self.name.clone()))",
+    "            .id(gpui_kit::ElementId::Name(",
+    '                format!("{}/{}", self.name, self.key).into(),',
+    "            ))",
     "            .flex()",
     "            .items_center()",
     '            .h(self.look.step("line-base") + self.look.step("u-2") * 2.)',
@@ -1052,12 +1041,13 @@ test("gpuikit draws a field as the input of the state that the caller keeps, in 
     "                field.border_color(self.look.palette.no)",
     "            .when(focused, |field| field.shadow(ring))",
     "            .child(gpui_kit::base::input::Input::new(&self.state));",
-    "        Bound::new(self.binder, self.name, field)",
+    "        let bound = Bound::new(self.binder, self.name, field)",
     '            .role("textbox")',
     "            .focus(&focus)",
-    "            .disabled(self.disabled)",
+    "            .disabled(self.disabled);",
   ]) assert.ok(drawn.split("\n").includes(line), `${line}\n---\n${drawn}`);
-  assert.ok(!drawn.includes("hint") && !drawn.includes("value") && !drawn.includes(".hover("), drawn);
+  // The field binds the value handler of its caller on the Bound while it is not disabled, so only the hint and a style hover are absent.
+  assert.ok(!drawn.includes("hint") && !drawn.includes(".hover("), drawn);
   // The frame draws its border, its radius and its height once, from the look of the field, and no box of a text (F1987-9.02).
   for (const call of [".border(self.look.palette.bw)", '.rounded(self.look.step("r-2"))', ".h("]) assert.equal(drawn.split(call).length - 1, 1, `${call}\n---\n${drawn}`);
   assert.ok(!drawn.includes(".line_height("), drawn);
@@ -1116,8 +1106,7 @@ test("each host draws the opacity of a state of a field at an alpha step", () =>
   assert.ok(rendered.includes("            state.set_disabled(disabled, cx);\n            state.set_disabled_dim(false, cx);\n"), rendered);
   assert.ok(rendered.includes([
     "            .when(self.disabled, |field| {",
-    "                field",
-    '                    .opacity(self.look.opacity("alpha-5"))',
+    '                field.opacity(self.look.opacity("alpha-5"))',
     "            })",
   ].join("\n")), rendered);
   assert.ok(!rendered.includes("INPUT_DIM") && !rendered.includes("input_dim"), rendered);
@@ -1130,7 +1119,7 @@ test("each host draws the opacity of a state of a field at an alpha step", () =>
   assert.equal(read(field({ states: [{ state: "disabled", look: { opacity: "alpha-6" } }] })).states[0].look.opacity, "alpha-6");
   assert.equal(read(field({ states: [{ state: "disabled", look: { opacity: "alpha-3" } }] })).states[0].look.opacity, "alpha-3");
   refused(text({ color: "muted" }, { params: [...text({}).params, { name: "disabled", kind: "flag" }], states: [{ state: "disabled", look: { opacity: "alpha-5" } }] }),
-    /the state disabled draws an opacity only on a field, a range or a button part/);
+    /the state disabled draws an opacity only on a field, a range, a button part, a toggle or a disabled row/);
 });
 
 // A disabled field of the design shows the cursor not-allowed (settings.css .set-input:disabled). mygo sets the cursor of the element,
@@ -1146,7 +1135,7 @@ test("each host draws the cursor not-allowed of a state of a field", () => {
   assert.ok(rendered.includes("                    .cursor_not_allowed()"), rendered.join("\n"));
   refused(field({ states: [{ state: "disabled", look: { cursor: "wait" } }] }), /the state disabled cursor wait is not not-allowed/);
   refused(text({ color: "muted" }, { params: [...text({}).params, { name: "disabled", kind: "flag" }], states: [{ state: "disabled", look: { cursor: "not-allowed" } }] }),
-    /the state disabled draws a cursor only on a field, a range or a button part/);
+    /the state disabled draws a cursor only on a field, a range, a button or a toggle part/);
 });
 
 // A disabled button of the design is drawn at the opacity .45 with the cursor not-allowed (.c-btn:disabled), so a state of a button part
@@ -1183,11 +1172,14 @@ test("a disabled button draws no hover in each host", () => {
   assert.ok(drawn.indexOf(".Disabled(disabled).DimDisabled(false)") < drawn.indexOf("\thovered := button.Hovered()") && drawn.includes("\thovered := button.Hovered()"), drawn);
   const rendered = rust(stepped).split("\n");
   for (const line of [
-    "            .when(!self.primary && !self.disabled, |button| {",
-    "                button.hover(move |style| style.text_color(fg).bg(hover_background))",
-    "            .when(self.primary && !self.disabled, |button| {",
+    "            .when(!self.disabled, |button| {",
+    "                button.hover(move |mut style| {",
+    "                    style = style.text_color(fg).bg(hover_background);",
+    "                    if primary_over {",
+    "                        style = style.bg(primary_hover_background);",
   ]) assert.ok(rendered.includes(line), `${line}\n---\n${rendered.join("\n")}`);
   assert.ok(!rendered.includes("            .hover(move |style| style.text_color(fg).bg(hover_background))"), rendered.join("\n"));
+  assert.equal(rendered.join("\n").split(".hover(").length - 1, 1, rendered.join("\n"));
 });
 
 // A press part shows the pointer, as the design draws a button (.c-btn, .c-step, cursor:pointer): mygo shows the default cursor over a

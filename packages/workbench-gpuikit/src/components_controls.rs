@@ -56,6 +56,18 @@ pub enum Variant {
     Danger,
 }
 
+impl Variant {
+    /// name is the variant as the controls button of the component set names it: primary, secondary, ghost or danger.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Variant::Primary => "primary",
+            Variant::Secondary => "secondary",
+            Variant::Ghost => "ghost",
+            Variant::Danger => "danger",
+        }
+    }
+}
+
 /// ButtonLook is the colors and the measures of a Button in its variant and size (`.set-btn` of the page workbench).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ButtonLook {
@@ -274,110 +286,6 @@ impl MapPress for Bound {
             Some(press) => bound.on_press(press),
             None => bound,
         }
-    }
-}
-
-/// Toggle is the switch of the component set: the track in edge and the knob in fg at the start while off, the track in rail and
-/// the knob in acc-fg at the end while on. Its press runs its handler with the other state.
-#[derive(IntoElement)]
-pub struct Toggle {
-    binder: Rc<Binder>,
-    name: SharedString,
-    key: SharedString,
-    label: SharedString,
-    look: Look,
-    checked: bool,
-    disabled: bool,
-    change: Option<Change<bool>>,
-}
-
-impl Toggle {
-    /// new returns the switch of the element name name with the accessible name label in the state checked.
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        label: impl Into<SharedString>,
-        checked: bool,
-        look: Look,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            key: SharedString::default(),
-            label: label.into(),
-            look,
-            checked,
-            disabled: false,
-            change: None,
-        }
-    }
-
-    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
-        self.key = key.into();
-        self
-    }
-
-    pub fn disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
-        self
-    }
-
-    /// on_change sets the handler that a press runs with the other state.
-    pub fn on_change(mut self, change: Change<bool>) -> Self {
-        self.change = Some(change);
-        self
-    }
-}
-
-impl RenderOnce for Toggle {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
-        let p = self.look.palette;
-        let (width, height, knob, inset) = (
-            d.number("set-toggle-w"),
-            d.number("set-toggle-h"),
-            d.number("set-knob"),
-            d.number("set-knob-inset"),
-        );
-        let checked = self.checked;
-        let change = self.change.filter(|_| !self.disabled);
-        let press: Option<Press> = change
-            .clone()
-            .map(|change| -> Press { Rc::new(move |window, cx| change(!checked, window, cx)) });
-        let (track, ink, left) = if checked {
-            (p.rail, p.acc_fg, width - knob - inset)
-        } else {
-            (p.edge, p.fg, inset)
-        };
-        let switch = Switch::new(element_id(&self.name, &self.key))
-            .checked(checked)
-            .disabled(self.disabled)
-            .accessibility_label(self.label)
-            .relative()
-            .flex_none()
-            .w(px(width))
-            .h(px(height))
-            .rounded(d.length("set-r-pill"))
-            .bg(track)
-            .when(self.disabled, |switch| {
-                switch.opacity(d.number("set-disabled-opacity"))
-            })
-            .child(
-                div()
-                    .absolute()
-                    .left(px(left))
-                    .top(px(inset))
-                    .size(px(knob))
-                    .rounded_full()
-                    .bg(ink),
-            )
-            .when_some(change, |switch, change| {
-                switch.on_change(move |next, _, window, cx| change(next, window, cx))
-            });
-        Bound::new(self.binder, self.name, switch)
-            .role("switch")
-            .text("")
-            .map_press(press)
     }
 }
 
@@ -688,10 +596,19 @@ impl Folder {
 impl RenderOnce for Folder {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
-        let button = Button::new(&self.binder, self.name, "찾아보기", self.look)
-            .key(self.key)
-            .small()
-            .disabled(self.disabled);
+        let button = ControlsButton::new(
+            &self.binder,
+            self.name,
+            "찾아보기",
+            self.key,
+            None,
+            false,
+            self.disabled,
+            false,
+            "secondary",
+            "sm",
+            self.look.unframed(),
+        );
         div()
             .flex()
             .flex_row()
@@ -1888,7 +1805,10 @@ impl ControlsLink {
             .text_color(self.look.palette.rail)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(self.text.clone());
         let bound = Bound::new(self.binder, self.name, link)
@@ -1987,6 +1907,7 @@ impl ControlsOverlayToggle {
         let hover_border = self.look.palette.rail;
         let pressed_hover_background = self.look.mix(p.rail, "mix-3", p.bg);
         let pressed_hover_border = self.look.palette.rail;
+        let pressed_over = self.pressed;
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .aria_toggled(crate::components::toggled(self.pressed))
             .track_focus(&focus)
@@ -2005,15 +1926,14 @@ impl ControlsOverlayToggle {
             .border(self.look.palette.bw)
             .border_color(self.look.palette.edge)
             .bg(self.look.palette.bg)
-            .when(!self.pressed, |button| {
-                button.hover(move |style| style.border_color(hover_border))
-            })
-            .when(self.pressed, |button| {
-                button.hover(move |style| {
-                    style
+            .hover(move |mut style| {
+                style = style.border_color(hover_border);
+                if pressed_over {
+                    style = style
                         .bg(pressed_hover_background)
-                        .border_color(pressed_hover_border)
-                })
+                        .border_color(pressed_hover_border);
+                }
+                style
             })
             .when(self.pressed, |button| {
                 button
@@ -2024,7 +1944,10 @@ impl ControlsOverlayToggle {
             })
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(
                 div()
@@ -2066,7 +1989,6 @@ pub fn controls_overlay_toggle_title(label: &str, pressed: bool) -> String {
 
 // generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// ControlsValue is a read-only value of a row, showing text in the color fg. It is the element of its name.
 #[derive(IntoElement)]
 pub struct ControlsValue {
@@ -2103,14 +2025,11 @@ impl ControlsValue {
 
 impl ControlsValue {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let mono_stack =
-            crate::components::FontStack::declared(declarations().token("ui-mono-font"));
+        let mono_stack = FontStack::declared(declarations().token("ui-mono-font"));
         let text = div()
             .id(ElementId::Name(self.name.clone()))
             .tipped(self.text.clone(), self.look.look())
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .min_w_0()
             .overflow_hidden()
             .whitespace_nowrap()
@@ -2137,9 +2056,6 @@ impl RenderOnce for ControlsValue {
 
 // generated:begin controlsSegmented by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
-use crate::components_controls::MapPress as _;
-use gpui_kit::base::TestTextExt as _;
 /// ControlsSegmented draws the segments of a choice in one box of the field height: the box of the role radiogroup under the element name
 /// name and a radio under the element name choice per choice of options, the one of now checked; item tells the radios of one group apart,
 /// and on_choose gives the press of a radio by its value. The arrows move the focus and choose (the RadioGroup of gpui-base), and Home and
@@ -2314,7 +2230,7 @@ impl RenderOnce for ControlsSegmented {
                 .gap(d.length("set-seg-b-gap"))
                 .px(d.length("set-seg-b-pad"))
                 .rounded(d.length("set-r-in"))
-                .stack_font(&crate::components::FontStack::declared(d.token("ui-font")))
+                .stack_font(&FontStack::declared(d.token("ui-font")))
                 .text_size(d.length("set-text-sm"))
                 .text_color(ink)
                 .whitespace_nowrap()
@@ -2370,8 +2286,6 @@ impl RenderOnce for ControlsSegmented {
 
 // generated:begin controlsSelect by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
-use gpui_kit::base::ElementExt as _;
 /// ControlsSelect draws the select of a choice: the chosen choice and a chevron in one box of the field height, and the list of the choices
 /// under it: the box of the role combobox under the element name name that shows the chosen choice of options and its chevron, and the list
 /// of an option per choice under the element name option, the one of now checked; item tells the selects of one name apart, and on_choose
@@ -2597,7 +2511,7 @@ impl RenderOnce for ControlsSelect {
             .rounded(d.length("set-r"))
             .bg(p.bg)
             .text_color(p.fg)
-            .stack_font(&crate::components::FontStack::declared(d.token("ui-font")))
+            .stack_font(&FontStack::declared(d.token("ui-font")))
             .text_size(d.length("set-text"))
             .when(open, |face| {
                 face.shadow(vec![BoxShadow {
@@ -2722,9 +2636,7 @@ impl RenderOnce for ControlsSelect {
                                 .ml_auto()
                                 .pl(d.length("set-opt-hint-gap"))
                                 .text_color(p.muted)
-                                .stack_font(&crate::components::FontStack::declared(
-                                    d.token("ui-mono-font"),
-                                ))
+                                .stack_font(&FontStack::declared(d.token("ui-mono-font")))
                                 .text_size(d.length("set-text-xs"))
                                 .child(hint),
                         )
@@ -2755,7 +2667,7 @@ impl RenderOnce for ControlsSelect {
                     spread_radius: px(0.),
                     inset: false,
                 }])
-                .stack_font(&crate::components::FontStack::declared(d.token("ui-font")))
+                .stack_font(&FontStack::declared(d.token("ui-font")))
                 .text_size(d.length("set-text"))
                 .on_mouse_down_out({
                     let set_open = set_open.clone();
@@ -3223,7 +3135,6 @@ impl RenderOnce for ControlsCaption {
 
 // generated:begin controlsPath by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// ControlsPath is a file path in the small mono font in muted, which wraps anywhere or keeps its end on one line, showing text in the
 /// color muted. It is no element.
 #[derive(IntoElement)]
@@ -3246,9 +3157,7 @@ impl ControlsPath {
 impl ControlsPath {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-mono-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .min_w_0()
             .text_size(declarations().length("set-text-xs"))
             .text_color(self.look.palette.muted)
@@ -3273,7 +3182,6 @@ impl RenderOnce for ControlsPath {
 
 // generated:begin controlsTextInput by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// ControlsTextInput is the field of a text in one line or several lines, a text input of the state that the caller keeps, which holds the
 /// typed text and the placeholder, in the color fg. It is the element of its name with the role textbox.
 #[derive(IntoElement)]
@@ -3370,8 +3278,7 @@ impl RenderOnce for ControlsTextInput {
             state.set_disabled(disabled, cx);
             state.set_disabled_dim(false, cx);
         });
-        let mono_stack =
-            crate::components::FontStack::declared(declarations().token("ui-mono-font"));
+        let mono_stack = FontStack::declared(declarations().token("ui-mono-font"));
         let field = div()
             .id(gpui_kit::ElementId::Name(
                 format!("{}/{}", self.name, self.key).into(),
@@ -3379,9 +3286,7 @@ impl RenderOnce for ControlsTextInput {
             .flex()
             .items_center()
             .h(declarations().length("field-h"))
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .text_size(declarations().length("set-text"))
             .pr(declarations().length("set-input-pad"))
             .pl(declarations().length("set-input-pad"))
@@ -3521,7 +3426,6 @@ impl RenderOnce for ControlsNumber {
 
 // generated:begin controlsStepButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// ControlsStepButton is the − or + button of a number stepper, disabled at its bound, showing label in the color fg2, which the hover
 /// draws in fg and the background in bg4. It is the element of its name with the role button.
 #[derive(IntoElement)]
@@ -3597,9 +3501,7 @@ impl ControlsStepButton {
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
             .cursor_pointer()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-step-text"))
@@ -3619,7 +3521,12 @@ impl ControlsStepButton {
             .focus_visible(move |style| style.shadow(ring))
             .when_some(
                 self.press.clone().filter(|_| !self.disabled),
-                |button, press| button.on_click(move |_, window, cx| press(window, cx)),
+                |button, press| {
+                    button.on_click(move |_, window, cx| {
+                        cx.stop_propagation();
+                        press(window, cx)
+                    })
+                },
             )
             .child(self.label.clone());
         let bound = Bound::new(self.binder, self.name, button)
@@ -3691,7 +3598,6 @@ impl RenderOnce for ControlsStepRule {
 
 // generated:begin controlsStepValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// ControlsStepValue is the number of a stepper, bare in its box, at the end of its line, a text input of the state that the caller keeps,
 /// which holds the typed text and the placeholder, in the color fg. It is the element of its name with the role spinbutton, whose steps the
 /// keys Up and Down run.
@@ -3765,9 +3671,7 @@ impl RenderOnce for ControlsStepValue {
         let field = div()
             .flex()
             .items_center()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-mono-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .text_size(declarations().length("set-text-sm"))
             .pr(self.look.step("u-1"))
             .pl(self.look.step("u-1"))
@@ -3844,7 +3748,6 @@ impl RenderOnce for ControlsStepUnit {
 
 // generated:begin controlsStepUnitText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// ControlsStepUnitText is the text of the unit of a stepper, showing text in the color muted. It is no element.
 #[derive(IntoElement)]
 pub struct ControlsStepUnitText {
@@ -3864,9 +3767,7 @@ impl ControlsStepUnitText {
 impl ControlsStepUnitText {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text-xs"))
@@ -3995,7 +3896,6 @@ impl RenderOnce for ControlsSliderValueBox {
 
 // generated:begin controlsSliderValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// ControlsSliderValue is the number of a slider, bare in its box, at the end of its line, a text input of the state that the caller keeps,
 /// which holds the typed text and the placeholder, in the color fg. It is the element of its name with the role spinbutton, whose steps the
 /// keys Up and Down run.
@@ -4069,9 +3969,7 @@ impl RenderOnce for ControlsSliderValue {
         let field = div()
             .flex()
             .items_center()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-mono-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .text_size(declarations().length("set-text-sm"))
             .pr(self.look.step("u-1"))
             .pl(self.look.step("u-3"))
@@ -4103,7 +4001,6 @@ impl RenderOnce for ControlsSliderValue {
 
 // generated:begin controlsSliderUnit by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// ControlsSliderUnit is the unit of a slider after its number, showing text in the color muted. It is no element.
 #[derive(IntoElement)]
 pub struct ControlsSliderUnit {
@@ -4123,9 +4020,7 @@ impl ControlsSliderUnit {
 impl ControlsSliderUnit {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text-xs"))
@@ -4271,7 +4166,6 @@ impl RenderOnce for ControlsSearchIcon {
 
 // generated:begin controlsSearchField by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// ControlsSearchField is the text of a search, bare in its box between the icon and the key hint, a text input of the state that the
 /// caller keeps, which holds the typed text and the placeholder, in the color fg. It is the element of its name with the role textbox.
 #[derive(IntoElement)]
@@ -4330,9 +4224,7 @@ impl RenderOnce for ControlsSearchField {
         let field = div()
             .flex()
             .items_center()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .text_size(declarations().length("set-text"))
             .w_full()
             .min_w_0()
@@ -4407,7 +4299,6 @@ impl RenderOnce for ControlsSearchKey {
 
 // generated:begin controlsSearchKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// ControlsSearchKeyText is the key text of the hint of a search box, showing text in the color muted. It is no element.
 #[derive(IntoElement)]
 pub struct ControlsSearchKeyText {
@@ -4427,9 +4318,7 @@ impl ControlsSearchKeyText {
 impl ControlsSearchKeyText {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-mono-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text-kbd"))
@@ -4446,3 +4335,357 @@ impl RenderOnce for ControlsSearchKeyText {
 }
 
 // generated:end controlsSearchKeyText
+
+// generated:begin controlsButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsButton is the button of the component set: a label with an optional icon before it, the variants secondary, primary, ghost and
+/// danger, the sizes md and sm, an icon-only square and disabled, showing label in the color fg, which the hover draws the background in
+/// bg4. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct ControlsButton {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    item: SharedString,
+    icon: Option<SharedString>,
+    icon_only: bool,
+    disabled: bool,
+    selected: bool,
+    variant: SharedString,
+    size: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl ControlsButton {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        icon: Option<SharedString>,
+        icon_only: bool,
+        disabled: bool,
+        selected: bool,
+        variant: impl Into<SharedString>,
+        size: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            item: item.into(),
+            icon,
+            icon_only,
+            disabled,
+            selected,
+            variant: variant.into(),
+            size: size.into(),
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled =
+            self.disabled || (self.press.is_none() && self.commands.press().is_none());
+        vec![control]
+    }
+}
+
+impl ControlsButton {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), !self.disabled, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let p = self.look.palette;
+        let hover_background = self.look.palette.bg4;
+        let variant_primary_hover_background = self.look.palette.rail;
+        let variant_ghost_hover_color = self.look.palette.fg;
+        let variant_ghost_hover_background = self.look.palette.bg4;
+        let variant_danger_hover_background = crate::components::mix(
+            p.no,
+            declarations().share("set-danger-hover-mix"),
+            crate::components::transparent(),
+        );
+        let variant_primary_over = &*self.variant == "primary";
+        let variant_ghost_over = &*self.variant == "ghost";
+        let variant_danger_over = &*self.variant == "danger";
+        let mut text_size = declarations().length("set-text");
+        if &*self.size == "sm" {
+            text_size = declarations().length("set-text-sm");
+        }
+        let mut color = self.look.palette.fg;
+        if &*self.variant == "primary" {
+            color = self.look.palette.acc_fg;
+        }
+        if &*self.variant == "ghost" {
+            color = self.look.palette.fg2;
+        }
+        if &*self.variant == "danger" {
+            color = self.look.palette.no;
+        }
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-3"))
+            .text_color(self.look.palette.fg)
+            .pr(declarations().length("set-btn-pad"))
+            .pl(declarations().length("set-btn-pad"))
+            .rounded(declarations().length("set-r"))
+            .justify_center()
+            .h(declarations().length("field-h"))
+            .border(self.look.palette.bw)
+            .border_color(self.look.palette.edge)
+            .bg(self.look.palette.card)
+            .when(!self.disabled, |button| {
+                button.hover(move |mut style| {
+                    style = style.bg(hover_background);
+                    if variant_primary_over {
+                        style = style.bg(variant_primary_hover_background);
+                    }
+                    if variant_ghost_over {
+                        style = style
+                            .text_color(variant_ghost_hover_color)
+                            .bg(variant_ghost_hover_background);
+                    }
+                    if variant_danger_over {
+                        style = style.bg(variant_danger_hover_background);
+                    }
+                    style
+                })
+            })
+            .when(&*self.variant == "primary", |button| {
+                button
+                    .text_color(self.look.palette.acc_fg)
+                    .bg(self.look.palette.rail)
+                    .border_color(self.look.palette.rail)
+            })
+            .when(&*self.variant == "ghost", |button| {
+                button
+                    .text_color(self.look.palette.fg2)
+                    .bg(crate::components::transparent())
+                    .border_color(crate::components::transparent())
+            })
+            .when(&*self.variant == "danger", |button| {
+                button
+                    .text_color(self.look.palette.no)
+                    .border_color(crate::components::mix(
+                        self.look.palette.no,
+                        declarations().share("set-danger-edge-mix"),
+                        self.look.palette.edge,
+                    ))
+            })
+            .when(&*self.size == "sm", |button| {
+                button
+                    .text_size(declarations().length("set-text-sm"))
+                    .h(declarations().length("button-sm-h"))
+                    .pt(gpui_kit::px(0.))
+                    .pr(self.look.step("set-btn-sm-pad"))
+                    .pb(gpui_kit::px(0.))
+                    .pl(self.look.step("set-btn-sm-pad"))
+            })
+            .when(self.icon_only, |button| {
+                button
+                    .pt(gpui_kit::px(0.))
+                    .pr(gpui_kit::px(0.))
+                    .pb(gpui_kit::px(0.))
+                    .pl(gpui_kit::px(0.))
+                    .aspect_square()
+            })
+            .when(self.selected, |button| {
+                button.bg(self.look.alpha(self.look.palette.fg, "alpha-2"))
+            })
+            .when(self.disabled, |button| {
+                button
+                    .opacity(self.look.opacity("set-disabled-opacity"))
+                    .cursor(gpui_kit::CursorStyle::Arrow)
+            })
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(
+                self.press.clone().filter(|_| !self.disabled),
+                |button, press| {
+                    button.on_click(move |_, window, cx| {
+                        cx.stop_propagation();
+                        press(window, cx)
+                    })
+                },
+            )
+            .when_some(self.icon.clone(), |button, icon| {
+                button.child(
+                    crate::components::Icon::new(
+                        icon,
+                        declarations().length("set-menu-icon"),
+                        color,
+                    )
+                    .drawn("design"),
+                )
+            })
+            .when(!self.icon_only, |button| {
+                button.child(
+                    div()
+                        .stack_font(&FontStack::declared(declarations().token("ui-font")))
+                        .flex_none()
+                        .whitespace_nowrap()
+                        .text_size(text_size)
+                        .font_weight(FontWeight(declarations().number("set-btn-weight")))
+                        .child(self.label.clone()),
+                )
+            });
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.disabled || self.press.is_none());
+        match self.press {
+            Some(press) if !self.disabled => bound.on_press(press),
+            _ => bound,
+        }
+    }
+}
+
+impl RenderOnce for ControlsButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end controlsButton
+// generated:begin controlsToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsToggle is the switch of controlsToggle: its element name, its accessible label and its state checked, in the track of its tokens
+/// and the knob at the start while off and at the end while checked. Its press runs its handler with the other state.
+#[derive(IntoElement)]
+pub struct ControlsToggle {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    label: SharedString,
+    look: FrameLook,
+    checked: bool,
+    disabled: bool,
+    change: Option<Change<bool>>,
+}
+
+impl ControlsToggle {
+    /// new returns the switch of the element name name with the accessible name label in the state checked.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        checked: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            key: SharedString::default(),
+            label: label.into(),
+            look: look.unframed(),
+            checked,
+            disabled: false,
+            change: None,
+        }
+    }
+
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = key.into();
+        self
+    }
+
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// on_change sets the handler that a press runs with the other state.
+    pub fn on_change(mut self, change: Change<bool>) -> Self {
+        self.change = Some(change);
+        self
+    }
+}
+
+impl RenderOnce for ControlsToggle {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let (width, height, knob, inset) = (
+            d.number("set-toggle-w"),
+            d.number("set-toggle-h"),
+            d.number("set-knob"),
+            d.number("set-knob-inset"),
+        );
+        let checked = self.checked;
+        let change = self.change.filter(|_| !self.disabled);
+        let press: Option<Press> = change
+            .clone()
+            .map(|change| -> Press { Rc::new(move |window, cx| change(!checked, window, cx)) });
+        let (track, ink, left) = if checked {
+            (p.rail, p.acc_fg, width - knob - inset)
+        } else {
+            (p.edge, p.fg, inset)
+        };
+        let switch = Switch::new(element_id(&self.name, &self.key))
+            .checked(checked)
+            .disabled(self.disabled)
+            .accessibility_label(self.label)
+            .relative()
+            .flex_none()
+            .w(px(width))
+            .h(px(height))
+            .rounded(d.length("set-r-pill"))
+            .bg(track)
+            .when(self.disabled, |switch| {
+                switch.opacity(d.number("set-disabled-opacity"))
+            })
+            .child(
+                div()
+                    .absolute()
+                    .left(px(left))
+                    .top(px(inset))
+                    .size(px(knob))
+                    .rounded_full()
+                    .bg(ink),
+            )
+            .when_some(change, |switch, change| {
+                switch.on_change(move |next, _, window, cx| change(next, window, cx))
+            });
+        Bound::new(self.binder, self.name, switch)
+            .role("switch")
+            .text("")
+            .map_press(press)
+    }
+}
+
+// generated:end controlsToggle

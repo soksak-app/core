@@ -264,6 +264,7 @@ impl RenderOnce for HeadButton {
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             // default: a button without its own tooltip shows its title.
             .tipped(
+                // default: a button without its own tooltip shows its title.
                 self.tip.clone().unwrap_or_else(|| self.title.clone()),
                 self.look,
             )
@@ -1027,7 +1028,7 @@ fn choices_width(look: &Look, offered: &GroupChoices, window: &Window) -> Pixels
 /// `tab-pad-x` of a tab, cut with an ellipsis, and then its tools; it folds through the head fold with the name as its one tab and no
 /// leading button, so in the stage `menu` it keeps the fullscreen toggle and the leader mark beside ⋯ (`core.card.tools`), and in the
 /// stage `all` shows ⋯ alone. The choices that the owner of the group offers stand after the name as the Segmented
-/// `core.group.choices` of the accessible name 배치, whose segments `core.group.choice` run its handler with their choice
+/// `core.group.choices` of the accessible name of the placement label, whose segments `core.group.choice` run its handler with their choice
 /// ([owned groups](../../../docs/spec/groups.md#owned-groups)). The icon of the activity of its group card, `core.activity.group`, stands immediately before the name,
 /// `activity-icon-em` of the name size wide and `activity-gap-em` of it before the name, which drops its start padding beside the icon,
 /// and the fold counts it with the name ([drawing](../../../docs/spec/activity.md#drawing)). The head reports for its group card the
@@ -1165,7 +1166,10 @@ impl GroupHead {
 impl RenderOnce for GroupHead {
     fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
-        let (_, tools_fit, _) = fold(&self.widths(window));
+        let (tabs_fit, tools_fit, _) = fold(&self.widths(window));
+        // In the ham stage the name folds with its padding, so the choices and the head buttons keep their places
+        // (docs/spec/groups.md#headers).
+        let folded = tabs_fit == TabsFit::Ham;
         let look = self.look;
         let mut acts = head_acts(&self.tools, tools_fit);
         acts.insert("tools".into(), json!(tools_fit.name()));
@@ -1190,6 +1194,7 @@ impl RenderOnce for GroupHead {
             self.key.clone(),
             self.name,
             lead,
+            folded,
             head_dot_look(look),
         )
         .commands(self.gestures);
@@ -1685,33 +1690,19 @@ impl RenderOnce for CardTab {
         let color = if self.on || hover { p.fg } else { p.fg3 };
         let radius = radius_xs(&self.look);
         let line = px((f32::from(size) * d.number("line-height") + 1e-3).floor());
-        let hover_fill = mix(p.no, d.share("tab-x-hover-mix"), transparent());
+        // The close mark is the generated CardTabClose of the spec; the tab presses it with its own Press (on_press).
         let closing = self.close.clone().map(|close| {
-            let click = close.clone();
-            let mark = div()
-                .id(ElementId::Name(
-                    format!("core.card.tab-close/{}", self.key).into(),
-                ))
-                .flex_none()
-                .ml(d.length("tab-gap"))
-                .px(d.length("tab-x-pad"))
-                .rounded(radius)
-                .text_size(size)
-                .line_height(px(f32::from(size).floor()))
-                .text_color(color)
-                .opacity(d.number("tab-x-opacity"))
-                .hover(move |mark| mark.opacity(1.).bg(hover_fill))
-                .tipped(TAB_CLOSE_TIP, self.look)
-                .on_click(move |_, window, cx| {
-                    cx.stop_propagation();
-                    click(window, cx)
-                })
-                .child(TAB_CLOSE_MARK);
-            Bound::new(self.binder.clone(), "core.card.tab-close", mark)
-                .role("button")
-                .text(TAB_CLOSE_MARK)
-                .disabled(false)
-                .on_press(close)
+            CardTabClose::new(
+                &self.binder,
+                "core.card.tab-close",
+                TAB_CLOSE_MARK,
+                self.key.clone(),
+                TAB_CLOSE_TIP,
+                TAB_CLOSE_TIP,
+                color,
+                self.look.unframed(),
+            )
+            .on_press(close)
         });
         let press = self.press.clone();
         let ring = self.on && self.focused;
@@ -1740,6 +1731,7 @@ impl RenderOnce for CardTab {
             .on_hover(on_hover)
             // default: a tab without its own tooltip shows its title.
             .tipped(
+                // default: a tab without its own tooltip shows its title.
                 self.tip.clone().unwrap_or_else(|| self.title.clone()),
                 self.look,
             )
@@ -1940,7 +1932,12 @@ impl CardButton {
             .focus_visible(move |style| style.shadow(ring))
             .when_some(
                 self.press.clone().filter(|_| !self.disabled),
-                |button, press| button.on_click(move |_, window, cx| press(window, cx)),
+                |button, press| {
+                    button.on_click(move |_, window, cx| {
+                        cx.stop_propagation();
+                        press(window, cx)
+                    })
+                },
             )
             .child(
                 div()
@@ -2840,6 +2837,7 @@ pub struct GroupName {
     key: SharedString,
     text: SharedString,
     lead: bool,
+    fold: bool,
     commands: Gestures,
     hold: Option<HeaderHold>,
     look: FrameLook,
@@ -2855,6 +2853,7 @@ impl GroupName {
         key: impl Into<SharedString>,
         text: impl Into<SharedString>,
         lead: bool,
+        fold: bool,
         look: FrameLook,
     ) -> Self {
         Self {
@@ -2863,6 +2862,7 @@ impl GroupName {
             key: key.into(),
             text: text.into(),
             lead,
+            fold,
             commands: Gestures::default(),
             hold: None,
             look,
@@ -2918,8 +2918,8 @@ impl RenderOnce for GroupName {
             .flex_grow(1.)
             .flex_shrink(1.)
             .min_w(px(0.))
-            .pl(if self.lead { px(0.) } else { pad })
-            .pr(pad)
+            .pl(if self.lead || self.fold { px(0.) } else { pad })
+            .pr(if self.fold { px(0.) } else { pad })
             .truncate()
             .text_size(self.look.text("text-small-at-base"))
             .text_color(self.look.palette.fg2)
@@ -3014,3 +3014,142 @@ impl RenderOnce for CardToolRow {
 }
 
 // generated:end cardToolRow
+
+// generated:begin cardTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardTabClose is the ✕ close mark of a card tab: a button of the small text in the color of the tab, faint at rest and opaque under the
+/// pointer, showing label in the color color, which the hover draws the background in no at tab-x-hover-mix. It is the element of its name
+/// with the role button.
+#[derive(IntoElement)]
+pub struct CardTabClose {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    item: SharedString,
+    title: SharedString,
+    accessible: SharedString,
+    color: Rgba,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl CardTabClose {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        title: impl Into<SharedString>,
+        accessible: impl Into<SharedString>,
+        color: Rgba,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            item: item.into(),
+            title: title.into(),
+            accessible: accessible.into(),
+            color,
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl CardTabClose {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let p = self.look.palette;
+        let hover_background = crate::components::mix(
+            p.no,
+            declarations().share("tab-x-hover-mix"),
+            crate::components::transparent(),
+        );
+        let spoken = if self.accessible.is_empty() {
+            self.label.clone()
+        } else {
+            self.accessible.clone()
+        };
+        let button = crate::components::accessible(div().id(id), "button", spoken)
+            .track_focus(&focus)
+            .cursor_pointer()
+            .tipped(self.title.clone(), self.look.look())
+            .flex()
+            .items_center()
+            .text_color(self.color)
+            .pr(declarations().length("tab-x-pad"))
+            .pl(declarations().length("tab-x-pad"))
+            .opacity(declarations().number("tab-x-opacity"))
+            .rounded(self.look.step("r-2"))
+            .hover(move |style| style.bg(hover_background).opacity(declarations().number("opaque")))
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(self.look.text("text-small-at-base"))
+                    .line_height(self.look.text("text-small-at-base") * declarations().number("line-height-tight"))
+                    .child(self.label.clone()),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for CardTabClose {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end cardTabClose

@@ -254,7 +254,7 @@ func checkViewSurface(t *testing.T, surface string) error {
 // contract: view.start-values.keeps-null-members
 func TestSyncRequestDecoderKeepsTheNullStartValues(t *testing.T) {
 	request, err := decodeSyncRequest(json.RawMessage(`{"settled":true,"titlebar":40,"viewport":{"width":800,"height":600},"declarations":[{"commands":[]}],
-		"surfaces":[{"id":"spc-aaaaaa/left/probe.tree","x":0,"y":0,"w":10,"h":10,"visible":true,"dim":false,"plugin":"probe",
+		"surfaces":[{"id":"spc-aaaaaa/left/probe.tree","layer":10,"x":0,"y":0,"w":10,"h":10,"visible":true,"dim":false,"plugin":"probe",
 		"composition":{"kind":"view","page":"tree.html"},
 		"start":{"params":null,"origin":{"directory":null},"project":null,"declarations":0,"diagnostics":null,"section":null,"dialog":null}}]}`))
 	if err != nil {
@@ -551,7 +551,7 @@ func TestSyncRequestRefusesAnIconOfAnotherForm(t *testing.T) {
 // contract: view.start-values.icon
 func TestSurfaceStartScriptInjectsTheIcon(t *testing.T) {
 	request, err := decodeSyncRequest(json.RawMessage(`{"settled":true,"titlebar":40,"viewport":{"width":800,"height":600},"declarations":[{"commands":[]}],
-		"surfaces":[{"id":"tab-b","x":0,"y":0,"w":10,"h":10,"visible":true,"dim":false,"plugin":"probe",
+		"surfaces":[{"id":"tab-b","layer":10,"x":0,"y":0,"w":10,"h":10,"visible":true,"dim":false,"plugin":"probe",
 		"composition":{"kind":"view","page":"ui/page.html"},
 		"start":{"params":null,"origin":{"directory":null},"project":null,"declarations":0,"diagnostics":null,"section":null,"dialog":null,
 		"icon":"<svg viewBox=\"0 0 24 24\"></svg>","process":"plugin"}}]}`))

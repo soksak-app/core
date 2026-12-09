@@ -707,7 +707,6 @@ pub fn set_header(
 
 // generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// SidebarHeadOrder is the order badge of the head of a window sidebar, the place of its side in sidebarOrder counted from 1, in a box
 /// filled with acc-soft, showing text in the color fg. It is no element.
 #[derive(IntoElement)]
@@ -732,7 +731,7 @@ impl SidebarHeadOrder {
             .whitespace_nowrap()
             .text_size(self.look.step("size-caption"))
             .font_weight(self.look.weight("weight-strong"))
-            .stack_font(&crate::components::FontStack::declared(
+            .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
             .text_color(self.look.palette.fg)
@@ -760,7 +759,6 @@ impl RenderOnce for SidebarHeadOrder {
 
 // generated:begin sidebarHeadTitle by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// SidebarHeadTitle is the title of the head of a window sidebar, the title of its set or the name of its side, in one line that ends in an
 /// ellipsis where the head cuts it, showing text in the color fg2. It is no element.
 #[derive(IntoElement)]
@@ -787,7 +785,7 @@ impl SidebarHeadTitle {
             .text_ellipsis()
             .text_size(self.look.step("size-small"))
             .font_weight(self.look.weight("weight-strong"))
-            .stack_font(&crate::components::FontStack::declared(
+            .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
             .text_color(self.look.palette.fg2)
@@ -806,9 +804,9 @@ impl RenderOnce for SidebarHeadTitle {
 
 // generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
-/// SidebarHeadLayout is the layout word of the head of a window sidebar, 탭 or 목록 for the layout of its set, in one line, showing text in
-/// the color fg3. A named item is the element of its name, whose text the commands read; an item without a name is no element.
+/// SidebarHeadLayout is the layout word of the head of a window sidebar, the tab or the list word for the layout of its set, in one line,
+/// showing text in the color fg3. A named item is the element of its name, whose text the commands read; an item without a name is no
+/// element.
 #[derive(IntoElement)]
 pub struct SidebarHeadLayout {
     named: Option<(Rc<Binder>, SharedString)>,
@@ -848,7 +846,7 @@ impl SidebarHeadLayout {
             .whitespace_nowrap()
             .text_size(self.look.step("size-control"))
             .font_weight(self.look.weight("weight-strong"))
-            .stack_font(&crate::components::FontStack::declared(
+            .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
             .text_color(self.look.palette.fg3)
@@ -873,7 +871,6 @@ impl RenderOnce for SidebarHeadLayout {
 
 // generated:begin sidebarNoSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// SidebarNoSet is the text that a window sidebar of no set shows in place of its sections, which names where a set is chosen, showing text
 /// in the color fg3. It is no element.
 #[derive(IntoElement)]
@@ -895,7 +892,7 @@ impl SidebarNoSet {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
             .text_size(self.look.step("size-small"))
-            .stack_font(&crate::components::FontStack::declared(
+            .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
             .text_color(self.look.palette.fg3)
@@ -972,9 +969,9 @@ impl RenderOnce for SidebarSectionHeader {
             .items_center()
             .flex_none()
             .gap(self.look.step("u-3"))
-            .pt(self.look.step("u-3"))
+            .pt(declarations().length("sidebar-section-mt"))
             .pr(self.look.step("u-4"))
-            .pb(self.look.step("u-1"))
+            .pb(declarations().length("sidebar-section-mb"))
             .pl(self.look.step("u-4"))
             .w_full()
             .h(sidebar_section_header_height(&self.look))
@@ -987,11 +984,11 @@ impl RenderOnce for SidebarSectionHeader {
 }
 
 /// sidebar_section_header_height is the height of the caption of a section in a list set, a list item named by its section: one line of its
-/// name between the margins of the caption, with no band and no rule: the line line-loose-caption between the top and the bottom side of
+/// name between the margins of the caption, with no band and no rule: the line sidebar-section-line between the top and the bottom side of
 /// its padding, which a layout reads.
 pub fn sidebar_section_header_height(look: &FrameLook) -> Pixels {
     let look = look.unframed();
-    look.step("line-loose-caption") + look.step("u-3") + look.step("u-1")
+    look.line_up(look.text("sidebar-section-at-base"), "sidebar-section-line") + look.length("sidebar-section-mt") + look.length("sidebar-section-mb")
 }
 
 // generated:end sidebarSectionHeader
@@ -1074,7 +1071,6 @@ impl RenderOnce for SidebarStatus {
 
 // generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// SidebarSectionName is the name of a section in its caption, in one line that ends in an ellipsis where the caption cuts it, showing text
 /// in the color fg3. It is the element of its name.
 #[derive(IntoElement)]
@@ -1117,10 +1113,10 @@ impl SidebarSectionName {
             .overflow_hidden()
             .whitespace_nowrap()
             .text_ellipsis()
-            .text_size(self.look.step("size-caption"))
-            .line_height(self.look.step("line-loose-caption"))
-            .font_weight(self.look.weight("weight-strong"))
-            .stack_font(&crate::components::FontStack::declared(
+            .text_size(self.look.text("sidebar-section-at-base"))
+            .line_height(self.look.line_up(self.look.text("sidebar-section-at-base"), "sidebar-section-line"))
+            .font_weight(FontWeight(declarations().number("sidebar-section-weight")))
+            .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
             .text_color(self.look.palette.fg3)
@@ -1605,3 +1601,73 @@ fn folded_set(
     }
     hidden_set(binder, sidebar.sidebar.clone(), parts)
 }
+
+// generated:begin sidebarHead by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarHead is the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its
+/// set and the fold control in one line that is cut at its end, named by its sidebar: a row, recorded as the element of its name keyed by
+/// its item with the role status and the label label. Its children are its items.
+#[derive(IntoElement)]
+pub struct SidebarHead {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    item: SharedString,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SidebarHead {
+    /// new returns the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by its sidebar of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        _look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            item: item.into(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SidebarHead {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SidebarHead {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let row = crate::components::accessible(div().id(id), "status", self.label.clone())
+            .flex()
+            .items_center()
+            .flex_none()
+            .relative()
+            .overflow_hidden()
+            .h(d.length("head-h"))
+            .px(d.length("card-head-pad"))
+            .gap(d.length("sidebar-head-gap"))
+            .w_full()
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .item(self.item.clone())
+            .role("status")
+            .text(self.label)
+    }
+}
+
+// generated:end sidebarHead

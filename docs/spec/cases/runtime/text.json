@@ -1,0 +1,33 @@
+{
+  "description": "The text size steps of the frame (docs/spec/text-size.md). The status core.text reports the frame factor, which starts at 1: core.text.larger moves to the next larger step (1.1), core.text.smaller to the next smaller one, and core.text.reset restores factor 1. Each case runs its steps in order on one window after a fresh project.",
+  "cases": [
+    {
+      "name": "text.larger.enlarges-the-frame-to-the-next-step",
+      "steps": [
+        { "fixture": {} },
+        { "get": "core.text", "value": { "frame": 1 } },
+        { "run": "core.text.larger", "params": {}, "result": null },
+        { "get": "core.text", "value": { "frame": 1.1 } }
+      ]
+    },
+    {
+      "name": "text.smaller.reduces-the-frame-to-the-next-step",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.text.smaller", "params": {}, "result": null },
+        { "get": "core.text", "value": { "frame": 0.9 } }
+      ]
+    },
+    {
+      "name": "text.reset.restores-factor-1",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.text.larger", "params": {}, "result": null },
+        { "run": "core.text.larger", "params": {}, "result": null },
+        { "get": "core.text", "value": { "frame": 1.25 } },
+        { "run": "core.text.reset", "params": {}, "result": null },
+        { "get": "core.text", "value": { "frame": 1 } }
+      ]
+    }
+  ]
+}

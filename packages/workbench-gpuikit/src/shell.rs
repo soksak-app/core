@@ -1160,7 +1160,11 @@ impl Model {
         // no card minimum folds.
         // silent: the reader of the project refused a space whose state does not read and showed that error, so the layout holds no
         // card to tell.
-        let nominal = gpui_kit::size(px(100_000.), px(100_000.));
+        let nominal = Size {
+            width: px(100_000.),
+            height: px(100_000.),
+        };
+        // silent: a space whose state does not read has no card to tell, as its error shows.
         let tree = cards::layout_tree(&space["layout"], 0., nominal).ok()?;
         let fullscreen = self.shown_fullscreen(&tree);
         let ids = match fullscreen.as_deref() {
@@ -2048,7 +2052,7 @@ impl Model {
     }
 
     /// app_update_failed shows the failure of a step of `core.app.update` as the error of the core update row of Installed, `<version>
-    /// 업데이트하지 못했습니다: <error>` at the place `settings core app`, which the status `core.settings-tab` lists in `errors`, as
+    /// `<version> <update-failed label>: <error>` at the place `settings core app`, which the status `core.settings-tab` lists in `errors`, as
     /// mygo shows it ([plugins](../../../docs/spec/settings.md#plugins)).
     pub(crate) fn app_update_failed(&mut self, stepped: Result<(), String>) {
         if let Err(error) = stepped {
@@ -4955,6 +4959,7 @@ impl Shell {
         // holds a view ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
         let theme = self
             .window_theme(cx)
+            // silent: a window theme that is not read gives no theme change.
             .ok()
             .filter(|theme| self.theme.as_ref() != Some(theme));
         let sent = theme.clone();
@@ -5888,6 +5893,7 @@ impl Shell {
                         }),
                         // default: a command that stored no answer answers null.
                         (None, None) => {
+                            // default: a command that stored no answer answers null.
                             Ok(shell.model.answers.remove(&command).unwrap_or_default())
                         }
                     };
@@ -5930,11 +5936,13 @@ impl Shell {
     fn send_changes(&mut self, cx: &mut Context<Self>) {
         let changes: Vec<Value> = self.changes.borrow_mut().drain(..).collect();
         for change in changes {
-            self.call_in_order(
+            // The host answer of a sent change does not change the model, so a sent change draws the window only when it fails
+            // (read_in_order).
+            self.read_in_order(
                 requests::ORDER,
                 "exposure change",
                 move |calls| calls("exposureChanged", change),
-                |_, sent| sent.map(drop),
+                |_, sent| sent.map(|_| false),
                 cx,
             );
         }
@@ -6101,8 +6109,19 @@ impl Shell {
         }
         let answer = match view_calls::route(&call.command) {
             Route::Command => {
-                if let Some(refusal) = declarations().params_refusal(&call.command, &call.params) {
-                    Err(view_calls::failed(refusal))
+                // Params that the schema of the command refuses are invalid params in every registry
+                // ([command parameters](../../../docs/spec/exposure.md#command-parameters)).
+                // A name that the declaration does not hold has no schema: it runs as runtime.command
+                // runs it, which refuses it as not registered.
+                let schema_refusal = match declarations().is_command(&call.command) {
+                    true => declarations().params_refusal(&call.command, &call.params),
+                    false => None,
+                };
+                if let Some(message) = schema_refusal {
+                    Err(Refusal {
+                        code: registry::INVALID_PARAMS,
+                        message,
+                    })
                 } else {
                     let (command, params) = (call.command.clone(), call.params.clone());
                     let caller = Caller {
@@ -8363,6 +8382,7 @@ impl Shell {
             view_calls::ORDER,
             move |calls| tab_sessions::seed(&stored, calls, &surface),
             move |shell, seeded, cx| {
+                // silent: the seed error is recorded on the model, and the history starts empty.
                 let history = seeded.unwrap_or_else(|error| {
                     shell.model.record_error(
                         "memory saver",
@@ -9889,6 +9909,7 @@ impl Shell {
             ShellCommand::ProjectMove => {
                 // default: the declared schema requires a text id and an integer delta.
                 let id = params["id"].as_str().unwrap_or_default().to_string();
+                // default: the declared schema requires a text id and an integer delta, checked before dispatch.
                 let delta = params["delta"].as_i64().unwrap_or_default();
                 let request = json!({"kind": "move", "id": id, "delta": delta});
                 self.call_in_order(
@@ -9927,6 +9948,7 @@ impl Shell {
             ShellCommand::TabRole => {
                 // default: the declared schema requires a text tab and a role that is a text or null, which names the role null.
                 let tab = params["tab"].as_str().unwrap_or_default().to_string();
+                // default: the declared schema requires a text tab and a role that is text or null.
                 let role = params["role"].as_str().unwrap_or("null").to_string();
                 let request = json!({"kind": "rolePut", "tab": tab, "role": params["role"]});
                 self.write_role(command, tab, request, Some(role), None, cx);
@@ -9935,6 +9957,7 @@ impl Shell {
             // default: the declared schema requires a text tab.
             ShellCommand::TabRead => self
                 .model
+                // default: the declared schema requires a text tab, checked before dispatch.
                 .tab_read(params["tab"].as_str().unwrap_or_default())
                 .map(drop),
             // The confirmation names no tab: it runs on the surface of its caller, and its error is the answer of its request
@@ -9952,10 +9975,13 @@ impl Shell {
             // default: the request refused a tab that is no text (memory_tab), the declared schema requires a boolean keep and
             // numbers x and y, and the memory saver refuses the empty id.
             ShellCommand::TabKeep => self.model.keep_tab(
+                // default: the declared schema requires a text tab, checked before dispatch.
                 params["tab"].as_str().unwrap_or_default(),
+                // default: the declared schema requires a boolean keep, checked before dispatch.
                 params["keep"].as_bool().unwrap_or_default(),
             ),
             ShellCommand::TabMenu => {
+                // default: the declared schema requires a text tab, checked before dispatch.
                 let tab = params["tab"].as_str().unwrap_or_default();
                 let (x, y) = match (params["x"].as_f64(), params["y"].as_f64()) {
                     (Some(x), Some(y)) if x.is_finite() && y.is_finite() => (x, y),
@@ -9967,6 +9993,7 @@ impl Shell {
             ShellCommand::ProjectPin => {
                 // default: the declared schema requires a text id and a boolean pinned.
                 let id = params["id"].as_str().unwrap_or_default().to_string();
+                // default: the declared schema requires a text id and a boolean pinned.
                 let pinned = params["pinned"].as_bool().unwrap_or_default();
                 let request = json!({"kind": "patch", "id": id, "patch": {"pinned": pinned}});
                 self.call_in_order(
@@ -10076,7 +10103,9 @@ impl Shell {
         {
             return Err(refusal);
         }
+        // A command that settles at once stores its answer while it starts, so the stored answer is the answer.
         self.start(command, params, cx)
+            .map(|answered| answered.or_else(|| self.model.answers.remove(command)))
             .map(Option::unwrap_or_default)
     }
 
@@ -10172,9 +10201,11 @@ impl Shell {
             Checked::Model(ModelCommand::TabSelect)
                 if self
                     .model
+                    // default: the declared schema requires a text tab, checked before dispatch.
                     .is_shown_layer(params["tab"].as_str().unwrap_or_default()) =>
             {
                 self.model
+                    // default: the declared schema requires a text tab, checked before dispatch.
                     .select_layer_tab(params["tab"].as_str().unwrap_or_default(), self.plane)
             }
             Checked::Model(command) => self.model.run(command, params),
@@ -11244,6 +11275,7 @@ fn focus_handle_of(binder: &Binder, params: &Value) -> Result<FocusHandle, Strin
     // default: a request without index names the first element of the name.
     let index = params.get("index").and_then(Value::as_i64).unwrap_or(0);
     let element = usize::try_from(index)
+        // silent: a negative index names no element, and the error below reports it.
         .ok()
         .and_then(|at| {
             binder

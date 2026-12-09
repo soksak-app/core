@@ -2,6 +2,8 @@
 //! that registered it, as a request of the window itself, and refuses a command that no view registered
 //! ([relay](../../../docs/spec/exposure.md#relay), [controls](../../../docs/spec/settings.md#controls)).
 
+#[path = "support/plugin_state.rs"]
+mod plugin_state;
 #[path = "support/roles.rs"]
 mod roles;
 
@@ -42,7 +44,7 @@ fn service_model(registered: &[&str], service: bool) -> Model {
         json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
     let mut model = Model::declared("main", &environment, &[notes]).expect("the declared model");
     let state = json!({"root": {"card": "a", "data": {"activeId": "a1",
-        "tabs": [{"id": "a1", "plugin": "notes", "title": "a1", "role": null}]}}});
+        "tabs": [{"id": "a1", "plugin": "notes", "title": "a1", "role": null, "origin": {"directory": null}}]}}});
     model.projects = vec![Project {
         id: "p".to_string(),
         title: "p".to_string(),
@@ -89,7 +91,9 @@ fn open(
             Ok(json!({"result": null}))
         }
         _ if roles::is_read(name, &argument) => Ok(roles::status()),
-        _ => Ok(Value::Null),
+        // The window reads the plugin state when it opens and places the view of a1, which this host holds without a frame.
+        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
+        _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
     });
     let (shell, cx) =
         app.add_window_view(move |window, cx| Shell::new(binder, model, calls, window, cx));

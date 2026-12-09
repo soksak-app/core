@@ -206,10 +206,7 @@
         "wrap": "none",
         "color": "fg2",
         "fill": "bg4",
-        "padding": [
-          "u-0",
-          "u-3"
-        ],
+        "padding": ["u-0", "u-3"],
         "radius": "notice-radius-xs"
       },
       "states": [],
@@ -383,6 +380,72 @@
       }
     },
     {
+      "name": "noticeClearAllButton",
+      "family": "notice",
+      "summary": "the clear-all control of the foot of the notice center, which runs core.notices.clear-all in one line",
+      "element": "name",
+      "role": "button",
+      "params": [
+        { "name": "name", "kind": "element" },
+        { "name": "text", "kind": "text" }
+      ],
+      "parts": { "kind": "button", "text": "text" },
+      "look": { "scale": "text-caption-at-base", "wrap": "none", "color": "rail" },
+      "states": [],
+      "behaviors": ["press"],
+      "targets": { "page": { "class": "notice-center__clear-all" } }
+    },
+    {
+      "name": "noticeClearButton",
+      "family": "notice",
+      "summary": "the clear control of a group of the notice center, which runs core.notices.clear with its group in one line",
+      "element": "name",
+      "role": "button",
+      "params": [
+        { "name": "name", "kind": "element" },
+        { "name": "text", "kind": "text" },
+        { "name": "item", "kind": "item" }
+      ],
+      "parts": { "kind": "button", "text": "text" },
+      "look": { "scale": "text-caption-at-base", "weight": "notice-title-weight", "wrap": "none", "color": "fg3" },
+      "states": [],
+      "behaviors": ["press"],
+      "targets": { "page": { "class": "notice-center__clear" } }
+    },
+    {
+      "name": "noticeCardAction",
+      "family": "notice",
+      "summary": "the action of the status line of a card, in brackets, which runs its command in one line",
+      "element": "name",
+      "role": "button",
+      "params": [
+        { "name": "name", "kind": "element" },
+        { "name": "text", "kind": "text" },
+        { "name": "item", "kind": "item" }
+      ],
+      "parts": { "kind": "button", "text": "text" },
+      "look": { "scale": "text-small-at-base", "wrap": "none", "color": "focus" },
+      "states": [],
+      "behaviors": ["press"],
+      "targets": { "page": { "class": "notice-line__action" } }
+    },
+    {
+      "name": "noticeCardText",
+      "family": "notice",
+      "summary": "the text of the status line of a card, in one line at the size of the line that ends in an ellipsis where the line cuts it",
+      "element": "name",
+      "role": null,
+      "params": [
+        { "name": "name", "kind": "element", "optional": true },
+        { "name": "text", "kind": "text" }
+      ],
+      "parts": { "kind": "text", "text": "text" },
+      "look": { "scale": "text-small-at-base", "wrap": "ellipsis", "color": "muted" },
+      "states": [],
+      "behaviors": [],
+      "targets": { "page": { "class": "notice-line__text" } }
+    },
+    {
       "name": "noticeMeta",
       "family": "notice",
       "summary": "meta row of an entry under its text: the source chip (gpuikit also the actions)",
@@ -479,71 +542,6 @@
       "targets": {
         "page": {
           "class": "notice-center__side"
-        }
-      }
-    },
-    {
-      "name": "noticeCardText",
-      "family": "notice",
-      "summary": "text of a card notice line",
-      "element": null,
-      "role": null,
-      "params": [
-        {
-          "name": "text",
-          "kind": "text"
-        }
-      ],
-      "parts": {
-        "kind": "text",
-        "text": "text"
-      },
-      "look": {
-        "color": "muted",
-        "wrap": "ellipsis",
-        "shrink": "width"
-      },
-      "states": [],
-      "behaviors": [],
-      "targets": {
-        "page": {
-          "class": "notice-line__text"
-        }
-      }
-    },
-    {
-      "name": "noticeCardAction",
-      "family": "notice",
-      "summary": "first action of a card notice line",
-      "element": "name",
-      "role": "button",
-      "params": [
-        {
-          "name": "name",
-          "kind": "element"
-        },
-        {
-          "name": "text",
-          "kind": "text"
-        }
-      ],
-      "parts": {
-        "kind": "button",
-        "text": "text"
-      },
-      "look": {
-        "color": "focus",
-        "padding": [
-          "u-0"
-        ]
-      },
-      "states": [],
-      "behaviors": [
-        "press"
-      ],
-      "targets": {
-        "page": {
-          "class": "notice-line__action"
         }
       }
     },

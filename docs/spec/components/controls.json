@@ -398,6 +398,7 @@
         }
       },
       "look": {
+        "reset": "font",
         "height": "field-h",
         "padding": [
           "u-0",
@@ -1628,6 +1629,264 @@
           "class": "set-kbd__text"
         }
       }
+    },
+    {
+      "name": "controlsButton",
+      "family": "controls",
+      "summary": "the button of the component set: a label with an optional icon before it, the variants secondary, primary, ghost and danger, the sizes md and sm, an icon-only square and disabled",
+      "element": "name",
+      "role": "button",
+      "behaviors": [
+        "press"
+      ],
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "icon",
+          "kind": "icon",
+          "optional": true
+        },
+        {
+          "name": "variant",
+          "kind": "choice",
+          "values": [
+            "secondary",
+            "primary",
+            "ghost",
+            "danger"
+          ],
+          "default": "secondary"
+        },
+        {
+          "name": "size",
+          "kind": "choice",
+          "values": [
+            "md",
+            "sm"
+          ],
+          "default": "md"
+        },
+        {
+          "name": "iconOnly",
+          "kind": "flag"
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        },
+        {
+          "name": "selected",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "icon",
+            "icon": "icon",
+            "look": {
+              "size": "set-menu-icon",
+              "stroke": "design"
+            }
+          },
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "font": "ui-font",
+              "size": "set-text",
+              "weight": "set-btn-weight",
+              "wrap": "none"
+            }
+          }
+        ]
+      },
+      "look": {
+        "height": "field-h",
+        "padding": [
+          "u-0",
+          "set-btn-pad"
+        ],
+        "gap": "u-3",
+        "radius": "set-r",
+        "edge": true,
+        "border": "edge",
+        "background": "card",
+        "color": "fg"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "background": "bg4"
+          },
+          "design": "docs/design/settings-projects-plugins.html:176 .c-btn:hover:not(:disabled)"
+        },
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "set-disabled-opacity",
+            "cursor": "default"
+          },
+          "design": "docs/design/settings-projects-plugins.html:176 .c-btn:disabled"
+        }
+      ],
+      "modifiers": [
+        {
+          "modifier": "variant",
+          "value": "primary",
+          "look": {
+            "border": "rail",
+            "background": "rail",
+            "color": "acc-fg"
+          },
+          "hover": {
+            "background": "rail"
+          },
+          "design": "canvas/Components.dc.html:475 .set-btn[data-variant=\"primary\"]"
+        },
+        {
+          "modifier": "variant",
+          "value": "ghost",
+          "look": {
+            "border": "none",
+            "background": "none",
+            "color": "fg2"
+          },
+          "hover": {
+            "background": "bg4",
+            "color": "fg"
+          },
+          "design": "canvas/Components.dc.html:481 .set-btn[data-variant=\"ghost\"]"
+        },
+        {
+          "modifier": "variant",
+          "value": "danger",
+          "look": {
+            "border": {
+              "mix": "set-danger-edge-mix",
+              "of": "no",
+              "with": "edge"
+            },
+            "color": "no"
+          },
+          "hover": {
+            "background": {
+              "alpha": "set-danger-hover-mix",
+              "of": "no"
+            }
+          },
+          "design": "canvas/Components.dc.html:492 .set-btn[data-variant=\"danger\"]"
+        },
+        {
+          "modifier": "size",
+          "value": "sm",
+          "look": {
+            "height": "button-sm-h",
+            "padding": [
+              "u-0",
+              "set-btn-sm-pad"
+            ],
+            "size": "set-text-sm"
+          },
+          "design": "canvas/Components.dc.html:501 .set-btn--sm"
+        },
+        {
+          "modifier": "iconOnly",
+          "look": {
+            "square": true,
+            "padding": [
+              "u-0"
+            ]
+          },
+          "design": "packages/workbench/settings.css .set-btn--icon",
+          "textAs": "label"
+        },
+        {
+          "modifier": "selected",
+          "look": {
+            "background": {
+              "alpha": "alpha-2",
+              "of": "fg"
+            }
+          },
+          "design": "packages/workbench/app.css:47 --chip-sel, a chosen button of the chip fill"
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "set-btn"
+        }
+      }
+    },
+    {
+      "name": "controlsToggle",
+      "family": "controls",
+      "summary": "the switch of a setting: a track of the toggle width and height in edge, and a knob at the start, in the rail track and at the end while checked",
+      "element": "name",
+      "role": "switch",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "now",
+          "kind": "value",
+          "optional": true
+        },
+        {
+          "name": "disabled",
+          "kind": "value",
+          "optional": true
+        }
+      ],
+      "parts": {
+        "kind": "toggle",
+        "knob": {
+          "size": "set-knob",
+          "inset": "set-knob-inset",
+          "color": "fg"
+        },
+        "checked": {
+          "track": "rail",
+          "knob": "acc-fg"
+        },
+        "disabled": {
+          "opacity": "set-disabled-opacity",
+          "cursor": "not-allowed"
+        }
+      },
+      "look": {
+        "width": "set-toggle-w",
+        "height": "set-toggle-h",
+        "radius": "set-r-pill",
+        "background": "edge"
+      },
+      "states": [],
+      "targets": {
+        "page": {
+          "class": "set-toggle"
+        }
+      },
+      "behaviors": []
     }
   ]
 }

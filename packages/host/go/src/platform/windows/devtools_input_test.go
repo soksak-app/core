@@ -511,6 +511,7 @@ func TestAnAnswerOfACallBecomesThePointerResult(t *testing.T) {
 
 // A call whose parameters hold a number that JSON cannot carry, such as a pointer position of Infinity, writes no parameters and
 // does not panic, so the input fails with its refusal and the host goes on (docs/spec/hosts.md#rules, F2066).
+// contract: host.json-write.refuses-a-number-json-cannot-carry
 func TestCallRefusesParametersThatJSONCannotCarry(t *testing.T) {
 	var call devToolsCall
 	panicked := func() (value any) {

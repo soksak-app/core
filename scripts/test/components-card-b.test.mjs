@@ -276,3 +276,23 @@ test("the framed row of the tools of a head is the generated cardToolRow in the 
   assert.match(parts, /CardToolRow::new\(/);
   assert.doesNotMatch(parts, /fn tool_row\(/);
 });
+
+test("the close mark of a card tab is the generated cardTabClose in the three workbenches", async () => {
+  // The ✕ mark is a button of the text-small size in the color of its tab, faint at rest and opaque under the pointer, its hover a
+  // tenth-part mix of the no color on the tab-x-hover-mix share (docs/spec/components/card.json#cardTabClose).
+  const { component, hosts } = await generatedPart("cardTabClose");
+  assert.equal(component.role, "button");
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.doesNotMatch(read("packages/workbench/app.css"), /^\.tab__x\b/m);
+  assert.doesNotMatch(read("packages/workbench/components-card.js"), /function closeTab\(/);
+});
+
+test("the close mark names itself by its close label and a press on it stops at the mark in gpuikit", () => {
+  // The accessible name of the close mark is its close label, not the visible mark (cardButton's accessible into label), and a press
+  // stops its propagation, as the hand mark of the tab did, so the tab does not select (docs/spec/host-parity.md#components-from-one-spec).
+  const component = card.components.find((item) => item.name === "cardTabClose");
+  assert.ok(component.params.some((param) => param.name === "accessible" && param.into?.includes("label")), "the accessible parameter names the label");
+  const rust = read("packages/workbench-gpuikit/src/components_cards.rs");
+  const block = rust.slice(rust.indexOf("generated:begin cardTabClose"), rust.indexOf("generated:end cardTabClose"));
+  assert.match(block, /cx\.stop_propagation\(\);/);
+});

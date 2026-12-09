@@ -3,6 +3,7 @@ package workbench
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -57,7 +58,8 @@ func (b *Binder) Bound(element ui.Element, name string) ui.Element {
 }
 
 // Press creates a button without a look that runs command with params, and gives it the element name name. item tells it from
-// the elements of the same name. Add its look and its children to the element that it returns.
+// the elements of the same name. Add its look and its children to the element that it returns. An empty command binds none: the
+// press reaches the pointer sequence and runs nothing (F1987-7.121).
 func (b *Binder) Press(c *ui.Context, name, command, item string, params any) ui.Element {
 	return b.Bound(pressElement(b.next(c, name, command, item, params)).OnClick(func() {
 		if b.pointer != nil {
@@ -66,7 +68,13 @@ func (b *Binder) Press(c *ui.Context, name, command, item string, params any) ui
 		if b.specElement(name) && b.spec.specPress(name, item, params) {
 			return
 		}
-		b.run(command, params)
+		if command != "" {
+			if read, ok := params.(func() map[string]any); ok {
+				b.run(command, read())
+			} else {
+				b.run(command, params)
+			}
+		}
 	}), name)
 }
 
@@ -188,6 +196,19 @@ type Unbound struct {
 	Text    string `json:"text"`
 }
 
+// auditTextLength is the number of characters to which the label of an unbound element is cut (docs/spec/exposure.md#user-interface).
+const auditTextLength = 40
+
+// auditText is the label of an unbound element, trimmed and cut to its first auditTextLength characters, a character being a Unicode
+// scalar value.
+func auditText(label string) string {
+	runes := []rune(strings.TrimSpace(label))
+	if len(runes) > auditTextLength {
+		runes = runes[:auditTextLength]
+	}
+	return string(runes)
+}
+
 // Audit lists each interactive element of tree that has no command or no element name.
 func Audit(tree []ui.ElementNode) []Unbound {
 	unbound := []Unbound{}
@@ -202,7 +223,7 @@ func Audit(tree []ui.ElementNode) []Unbound {
 			exposed, _ := node.Key.(Exposed) // silent: an element without this key is unbound, which the zero value reports.
 			// The panel of a popup catches the presses on it, and it is no control.
 			if node.Actions&interactive != 0 && node.Role != ui.RolePopup && (exposed.Name == "" || exposed.Command == "") {
-				unbound = append(unbound, Unbound{Role: AriaRole(node.Role), Expose: exposed.Name, Command: exposed.Command, Text: node.Label})
+				unbound = append(unbound, Unbound{Role: AriaRole(node.Role), Expose: exposed.Name, Command: exposed.Command, Text: auditText(node.Label)})
 			}
 			walk(node.Children)
 		}

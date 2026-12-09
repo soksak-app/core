@@ -351,6 +351,7 @@ impl Declarations {
         for (name, stroke) in &icon_strokes {
             if !stroke
                 .as_str()
+                // silent: a stroke that is no positive number is refused on the next line.
                 .and_then(|stroke| stroke.parse::<f32>().ok())
                 .is_some_and(|stroke| stroke > 0.)
             {
@@ -696,6 +697,7 @@ impl Declarations {
     /// [Declarations::steps_of_scale]. The declarations refused a scale that it refuses when they were read.
     pub fn scale_steps(&self, size: f32, radius: f32) -> HashMap<String, f32> {
         Self::steps_of_scale(&self.scale, size, radius)
+            // default: none is substituted; a refused scale panics with its refusal.
             .unwrap_or_else(|refusal| panic!("{refusal}"))
     }
 
@@ -711,6 +713,7 @@ impl Declarations {
         let number = |value: &Value, what: &str| {
             value
                 .as_f64()
+                // default: none is substituted; a scale value that is no number panics.
                 .unwrap_or_else(|| panic!("workbench.json: scale {what} is {value}, not a number"))
         };
         let numbers = |key: &str| -> Vec<f64> {

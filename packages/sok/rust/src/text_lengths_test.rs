@@ -15,6 +15,7 @@ type Check = fn(&str) -> bool;
 
 /// Checks each text limit of `sok` with the letter a and with a character outside the basic plane, after the prefix of the
 /// limit.
+// contract: cli.open.checks-before-connecting
 #[test]
 fn the_text_limits_of_sok_count_unicode_scalar_values() {
     let path = concat!(
@@ -83,6 +84,7 @@ fn the_text_limits_of_sok_count_unicode_scalar_values() {
 /// Checks the cases `describeValues`: the compact window description cuts the JSON text of a status value to its first
 /// characters, Unicode scalar values, with `cut` when it was cut
 /// ([window description](../../../../docs/spec/cli.md#window-description)).
+// contract: cli.describe.compact-form-and-pages
 #[test]
 fn the_status_value_of_the_compact_description_is_cut_at_whole_scalar_values() {
     let path = concat!(

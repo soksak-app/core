@@ -202,9 +202,9 @@ func (s *Shell) controlsSegmented(c *ui.Context, name, choice, label, item strin
 
 // controlsSelect draws the select of a choice: the chosen choice and a chevron in one box of the field height, and the list of the choices
 // under it: the box of the role combobox under the element name name that shows the chosen choice of options and its list of an option per
-// choice (ui.SelectBase), option naming no option, as Item builds its row in the context of the select; item tells the selects of one name
-// apart, and press gives the params of the command of a choice of a new value. A now that is no value and an empty list are reported once,
-// and the box is then disabled and shows no text. It returns the box, which the caller sizes.
+// choice (ui.SelectBase), option names each option by its value, as Item builds its row in the context of the select; item tells the
+// selects of one name apart, and press gives the params of the command of a choice of a new value. A now that is no value and an empty list
+// are reported once, and the box is then disabled and shows no text. It returns the box, which the caller sizes.
 func (s *Shell) controlsSelect(c *ui.Context, name, option, current, label, item string, options []RadioChoice, now *string, disabled bool, command string, press func(value string) map[string]any) ui.Element {
 	known := false
 	for _, choice := range options {
@@ -235,13 +235,10 @@ func (s *Shell) controlsSelect(c *ui.Context, name, option, current, label, item
 	}
 	trigger.ShowChildren()
 	open := selector.Open()
-	// Tab closes the list as the focus leaves the box.
-	focused := ui.Local(trigger, "focused", func() bool { return false })
-	if open && *focused && !trigger.Focused() {
+	if open && trigger.Shortcut(0, ui.KeyTab) {
 		selector.SetOpen(false)
 		open = false
 	}
-	*focused = trigger.Focused()
 	// Down and Up move the highlight round at the ends while the list is open; ui.SelectBase stops at the ends.
 	at := ui.Local(trigger, "at", func() int { return 0 })
 	if open && len(options) > 0 {
@@ -272,6 +269,7 @@ func (s *Shell) controlsSelect(c *ui.Context, name, option, current, label, item
 		// The options past the most height of the list scroll.
 		ui.Scroll(c).FillWidth().MaxHeight(s.metrics.setPopMaxH - s.step("u-2") - s.step("u-2") - 2*s.palette.BorderWidth).Children(func() {
 			for index, choice := range options {
+				s.binder.Name(c, option, choice.Value)
 				row := selector.Item(choice.Value).Height(s.metrics.fieldH).Padding(0, s.metrics.setInputPad, 0, s.metrics.setOptPadStart).Gap(s.metrics.setBtnGap).Radius(s.metrics.setRChip).AlignItems(ui.Center).Cursor(ui.CursorPointer)
 				if row.Highlighted() {
 					*at = index
@@ -673,3 +671,92 @@ func (s *Shell) controlsSearchKeyText(c *ui.Context, text string) {
 }
 
 // generated:end controlsSearchKeyText
+
+// generated:begin controlsButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsButton draws the button of the component set: a label with an optional icon before it, the variants secondary, primary, ghost and
+// danger, the sizes md and sm, an icon-only square and disabled, showing label in the color fg. It presses the command command with params
+// under the element name name.
+func (s *Shell) controlsButton(c *ui.Context, name, command, label, item, icon string, params any, iconOnly, disabled, selected bool, variant, size string) ui.Element {
+	color, background, edge, textSize, pad := s.palette.Fg, s.palette.Card, s.palette.Edge, s.metrics.setText, [4]float32{0, s.metrics.setBtnPad, 0, s.metrics.setBtnPad}
+	if variant == "primary" {
+		color, background, edge = s.palette.AccFg, s.palette.Rail, s.palette.Rail
+	}
+	if variant == "ghost" {
+		color, background, edge = s.palette.Fg2, ui.Transparent, ui.Transparent
+	}
+	if variant == "danger" {
+		color, edge = s.palette.No, mixed(s.palette.No, s.palette.Edge, s.chromePercent("set-danger-edge-mix"))
+	}
+	if size == "sm" {
+		textSize, pad = s.metrics.setTextSm, [4]float32{0, s.metrics.setBtnSmPad, 0, s.metrics.setBtnSmPad}
+	}
+	if iconOnly {
+		pad = [4]float32{0, 0, 0, 0}
+	}
+	if selected {
+		background = s.alpha(s.palette.Fg, "alpha-2")
+	}
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).Disabled(disabled).DimDisabled(false).Justify(ui.Center).AlignItems(ui.Center).Gap(s.step("u-3")).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setR)
+	s.partFocus(button, button.FocusVisible(), s.metrics.setR)
+	button.Height(s.metrics.fieldH)
+	if disabled {
+		button.Opacity(s.metrics.setDisabledOpacity).Cursor(ui.CursorDefault)
+	}
+	if size == "sm" {
+		button.Height(s.metrics.buttonSmH)
+	}
+	if iconOnly {
+		button.AspectRatio(1)
+	}
+	// The hover draws the background in bg4 (docs/design/settings-projects-plugins.html:176 .c-btn:hover:not(:disabled)).
+	hovered := button.Hovered()
+	if hovered {
+		background = s.palette.Bg4
+		if variant == "primary" {
+			background = s.palette.Rail
+		}
+		if variant == "ghost" {
+			color, background = s.palette.Fg, s.palette.Bg4
+		}
+		if variant == "danger" {
+			background = faded(s.palette.No, s.chromePercent("set-danger-hover-mix"))
+		}
+	}
+	button.Background(background).Border(s.palette.BorderWidth, edge)
+	button.Children(func() {
+		if icon != "" {
+			ui.Icon(c, s.declaredIcon(icon, "design")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).TextColor(color)
+		}
+		if !iconOnly {
+			ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(textSize).FontWeight(int(s.options.Declared.ChromeNumber("set-btn-weight", ""))).TextColor(color)
+		}
+	})
+	return button
+}
+
+// generated:end controlsButton
+// generated:begin controlsToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsToggle draws the switch of a setting: a track of the toggle width and height in edge, and a knob at the start, in the rail track
+// and at the end while checked, bound to the element name and labelled by label; the press belongs to the caller.
+func (s *Shell) controlsToggle(c *ui.Context, name, label string, on, disabled bool) ui.Element {
+	width := float32(s.options.Declared.ChromeNumber("set-toggle-w", ""))
+	height := float32(s.options.Declared.ChromeNumber("set-toggle-h", ""))
+	knobSize := float32(s.options.Declared.ChromeNumber("set-knob", ""))
+	inset := float32(s.options.Declared.ChromeNumber("set-knob-inset", ""))
+	track, ink, left := s.palette.Edge, s.palette.Fg, inset
+	if on {
+		track, ink, left = s.palette.Rail, s.palette.AccFg, width-knobSize-inset
+	}
+	body := s.binder.Bound(ui.SwitchBase(c, &on), name).Label(label)
+	body.Size(width, height).Radius(height / 2).Background(track).Children(func() {
+		ui.Box(c).Absolute().Left(left).Top(inset).Size(knobSize, knobSize).Radius(knobSize / 2).Background(ink)
+	})
+	if disabled {
+		body.DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-disabled-opacity", "")))
+	}
+	return body
+}
+
+// generated:end controlsToggle

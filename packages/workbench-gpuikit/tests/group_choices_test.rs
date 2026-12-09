@@ -15,6 +15,7 @@ use gpui_kit::{Entity, Pixels, TestAppContext, VisualTestContext, px, size};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
+    declarations::declarations,
     host_calls::Calls,
     shell::{Model, Project, Shell},
 };
@@ -467,10 +468,37 @@ fn the_header_fit_of_an_owned_group_counts_its_choices() {
     .expect("the choices of the owner");
     // From a window in which the header holds the choices and its head buttons in one row to one in which it folds them, every head
     // button stands after the choices and inside the header (docs/spec/groups.md#owned-groups).
+    // host-contract.md:2557 (layout.group-choice.fold) promises the fold only for a header that holds the name and the head buttons in one
+    // row but not the choices beside them. So the overlap is checked while the header is at least as wide as the choices with the head
+    // gap that leads the name, the head gap before ⋯, the ⋯ button and the two paddings of the header, as the fit counts them
+    // (docs/spec/groups.md#owned-groups); below that width the contract makes no promise and the loop stops.
+    let d = declarations();
+    let (gap, more, pad) = (
+        f32::from(d.length("card-head-gap")),
+        f32::from(d.length("card-button")),
+        f32::from(d.length("card-head-pad")),
+    );
     let mut stages = Vec::new();
     for width in (500..=1400).rev().step_by(10) {
         cx.simulate_resize(size(px(width as f32), px(800.)));
         redraw(cx);
+        let (header, choices) = {
+            let tree = binder.tree();
+            let width_of = |name: &str| {
+                f32::from(
+                    tree.iter()
+                        .filter(|element| element.name == name)
+                        .find_map(|element| element.bounds)
+                        .unwrap_or_else(|| panic!("the frame draws no {name}"))
+                        .size
+                        .width,
+                )
+            };
+            (width_of("core.group.header"), width_of("core.group.choices"))
+        };
+        if header < choices + 2. * gap + more + 2. * pad {
+            break;
+        }
         let (out, stage) = header_overlaps(&binder, &room);
         assert_eq!(
             out,

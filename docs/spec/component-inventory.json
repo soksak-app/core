@@ -395,32 +395,24 @@
       "name": "workPlaceholder",
       "family": "status",
       "summary": "the placeholder of a tab whose plugin is not loaded (or whose params do not match): a muted reason line centered in the slot, with an install/enable button under it when there is one",
-      "spec": null,
+      "spec": "workPlaceholder",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/components-card.js",
-          "symbol": "placeholderFrame"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "placeholderLine"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "placeholderAction"
+          "symbol": "workPlaceholderElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_work.go",
-          "symbol": "drawPlaceholder"
+          "symbol": "workPlaceholder"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_work.rs",
-          "symbol": "placeholder"
+          "symbol": "WorkPlaceholder"
         }
       ]
     },
@@ -428,24 +420,24 @@
       "name": "workEmptyState",
       "family": "status",
       "summary": "the empty state over the body of an empty card: a muted line above the add-tab button, the line wrapping out of view when the body is too low",
-      "spec": null,
+      "spec": "workEmptyState",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/components-card.js",
-          "symbol": "emptyCardFrame"
+          "symbol": "workEmptyStateElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_work.go",
-          "symbol": "drawEmptyState"
+          "symbol": "workEmptyState"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_work.rs",
-          "symbol": "empty_state"
+          "symbol": "WorkEmptyState"
         }
       ]
     },
@@ -806,32 +798,28 @@
       "name": "noticeClearButton",
       "family": "notice",
       "summary": "text button 지우기 of a group label (core.notices.clear)",
-      "spec": null,
+      "spec": "noticeClearButton",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".notice-center__label button"
+          "symbol": "button.notice-center__clear"
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeButton"
+          "symbol": "noticeClearButtonElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeTextButton"
+          "symbol": "noticeClearButton"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_text_button"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_button_look"
+          "symbol": "NoticeClearButton"
         }
       ]
     },
@@ -1150,7 +1138,7 @@
       "name": "noticeEntryAction",
       "family": "notice",
       "summary": "text action button of an entry (class .toast__action)",
-      "spec": null,
+      "spec": "toastAction",
       "design": [],
       "page": [
         {
@@ -1159,23 +1147,19 @@
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeButton"
+          "symbol": "toastActionElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeTextButton"
+          "file": "packages/workbench-mygo/src/components_errors.go",
+          "symbol": "toastAction"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_action"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_button_look"
+          "file": "packages/workbench-gpuikit/src/components_errors.rs",
+          "symbol": "ToastAction"
         }
       ]
     },
@@ -1402,32 +1386,28 @@
       "name": "noticeClearAllButton",
       "family": "notice",
       "summary": "text button 모두 지우기 of the foot (core.notices.clear-all)",
-      "spec": null,
+      "spec": "noticeClearAllButton",
       "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".notice-center__foot button"
+          "symbol": "button.notice-center__clear-all"
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeButton"
+          "symbol": "noticeClearAllButtonElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeTextButton"
+          "symbol": "noticeClearAllButton"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_text_button"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_notice.rs",
-          "symbol": "notice_button_look"
+          "symbol": "NoticeClearAllButton"
         }
       ]
     },
@@ -2680,32 +2660,24 @@
       "name": "cardTabClose",
       "family": "card",
       "summary": "the ✕ close mark of a card tab",
-      "spec": null,
+      "spec": "cardTabClose",
       "design": [],
       "page": [
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".tab__x"
-        },
-        {
           "file": "packages/workbench/components-card.js",
-          "symbol": "closeTab"
+          "symbol": "cardTabCloseElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/cards.go",
-          "symbol": "drawTab"
-        },
-        {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "closeMarkText"
+          "symbol": "cardTabClose"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "CardTab"
+          "symbol": "CardTabClose"
         }
       ]
     },
@@ -3712,7 +3684,7 @@
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "setHeader"
+          "symbol": "sidebarHead"
         },
         {
           "file": "packages/workbench-mygo/src/sidebar_screen.go",
@@ -5312,7 +5284,7 @@
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawButton"
+          "symbol": "settingsButton"
         },
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
@@ -5377,7 +5349,7 @@
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawButton"
+          "symbol": "settingsButton"
         }
       ],
       "gpuikit": [
@@ -5453,7 +5425,7 @@
       "name": "controlsToggle",
       "family": "controls",
       "summary": "On/off switch: pill track with a round knob that moves to the end when on",
-      "spec": null,
+      "spec": "controlsToggle",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -5478,32 +5450,20 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-toggle"
-        },
-        {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formToggle"
-        },
-        {
-          "file": "packages/workbench/settings-components.js",
-          "symbol": "toggle"
+          "symbol": "controlsToggleElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawSwitch"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "toggleLook"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsToggle"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_controls.rs",
-          "symbol": "Toggle"
+          "symbol": "ControlsToggle"
         }
       ]
     },
@@ -11988,27 +11948,14 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/main.ts",
-          "symbol": ".st"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-room"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-talk"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomHead",
       "family": "room",
       "summary": "the head band of the room view: group name, summary Badges, then resume and stop at the end",
       "spec": null,
-      "composition": "head",
+      "composition": null,
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12064,24 +12011,7 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-group-name"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-group-box"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-group"
-        },
-        {
-          "file": "src/room/group-select.ts",
-          "symbol": "createGroupSelect"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomLines",
@@ -12104,20 +12034,7 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-msgs"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-lines"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-msgs-box"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomBubble",
@@ -12140,20 +12057,7 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-bub"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": "Bubble"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".ch-bub"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomOwnerBubble",
@@ -12171,12 +12075,7 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-bub.me"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomBubbleWho",
@@ -12199,20 +12098,7 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-who"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-who b"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".ch-who"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomBubbleBody",
@@ -12235,23 +12121,14 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-body"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-part+.ch-part"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomMention",
       "family": "room",
       "summary": "an @name inside a bubble body",
       "spec": null,
-      "composition": "mention",
+      "composition": null,
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12287,7 +12164,7 @@
       "family": "room",
       "summary": "the line under a bubble: time, earlier report time, read Chips, the waits-for-owner Badge",
       "spec": null,
-      "composition": "meta",
+      "composition": null,
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12319,7 +12196,7 @@
       "family": "room",
       "summary": "the progress bar at the end of a report bubble",
       "spec": null,
-      "composition": "reportBar",
+      "composition": null,
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12352,20 +12229,7 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-note"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".ch-note"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": "Bubble"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomSystemLine",
@@ -12377,20 +12241,7 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-system"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-received"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-at"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomPendingLine",
@@ -12402,16 +12253,7 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-pending"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-at"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomQuestion",
@@ -12423,28 +12265,7 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-question"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-question-title"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-question-screen"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-question-choices"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-question-answer"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomUnseenPill",
@@ -12456,19 +12277,14 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-pill"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomStatusLine",
       "family": "room",
       "summary": "the transport status above the composer, shown only while the room cannot take a message",
       "spec": null,
-      "composition": "statusLine",
+      "composition": null,
       "design": [],
       "page": [],
       "mygo": [],
@@ -12501,28 +12317,7 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-composer"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-field"
-        },
-        {
-          "file": "src/room/composer.ts",
-          "symbol": "createMessageField"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": "composer"
-        },
-        {
-          "file": "src/room/components.ts",
-          "symbol": ".ch-field>.ch-hint"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomMentionPopup",
@@ -12534,35 +12329,14 @@
       "page": [],
       "mygo": [],
       "gpuikit": [],
-      "clubhouse": [
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-mention"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-mention-item"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-mention-item.on"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-mention-nm"
-        },
-        {
-          "file": "src/main.ts",
-          "symbol": ".st-mention-at"
-        }
-      ]
+      "clubhouse": []
     },
     {
       "name": "roomMemberSection",
       "family": "room",
       "summary": "the member section of the room card: the head `멤버 N` and the member rows",
       "spec": null,
-      "composition": "members",
+      "composition": null,
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -12607,7 +12381,7 @@
       "family": "room",
       "summary": "a row of the member section: state dot, name, Badge; its press shows the member's terminal",
       "spec": null,
-      "composition": "memberRow",
+      "composition": null,
       "design": [
         {
           "file": "canvas/Components.dc.html",

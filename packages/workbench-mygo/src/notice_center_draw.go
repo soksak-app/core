@@ -113,11 +113,13 @@ func (s *Shell) drawNoticeFilters(c *ui.Context, counts map[string]int) {
 		// The switch core.notices.quiet runs core.settings.set with the patch of quietToasts.
 		// silent: the settings store checks that quietToasts is a boolean, as a switch of the declaration.
 		quiet, _ := s.settings.Value("quietToasts").(bool)
-		// The switch is the shared Toggle of the component set after its label, which names it (.set-toggle).
+		// The switch is the generated controlsToggle after its label, which names it; its change runs core.settings.set.
 		s.noticeQuietLabel(c, "", "조용히")
-		quietButton := s.binder.Press(c, "core.notices.quiet", "core.settings.set", "", s.appliedPatch("quietToasts", !quiet)).Role(ui.RoleSwitch).
-			Label("조용히")
-		s.toggleLook(c, quietButton, quiet, s.readSettingsPane())
+		run := s.binder.Control(c, "core.notices.quiet", "core.settings.set", "")
+		quietButton := s.controlsToggle(c, "core.notices.quiet", "조용히", quiet, false)
+		if quietButton.Changed() {
+			run(s.appliedPatch("quietToasts", !quiet))
+		}
 	})
 }
 
@@ -141,9 +143,7 @@ func (s *Shell) drawNoticeGroups(c *ui.Context, shown []*errorToast) {
 				s.noticeGroupName(c, "", groupLabel(group))
 				noticeSpacer(c)
 				if group != "progress" {
-					clear := s.binder.Press(c, "core.notices.clear", "core.notices.clear", group, map[string]any{"group": group})
-					// .notice-center__label button: fg3 in the caption size and weight 650 of the label.
-					noticeTextButton(c, clear, "지우기", s.textCaption(), 650, s.palette.Fg3)
+					s.noticeClearButton(c, "core.notices.clear", "core.notices.clear", "지우기", group, map[string]any{"group": group})
 				}
 			})
 			for _, toast := range groups[group] {
@@ -206,9 +206,7 @@ func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
 						if !s.binder.Declares(action.Command) {
 							continue
 						}
-						// .toast__action: focus in the small size at weight 600.
-						noticeTextButton(c, s.binder.Press(c, "core.notices.action", action.Command, toast.id, action.Params), action.Label,
-							s.textSmall(), 600, s.palette.Focus)
+						s.toastAction(c, "core.notices.action", action.Command, action.Label, toast.id, action.Params)
 					}
 				})
 			})
@@ -261,8 +259,7 @@ func (s *Shell) drawNoticeProgress(c *ui.Context, toast *errorToast) {
 func (s *Shell) drawNoticeFoot(c *ui.Context) {
 	noticeFootRow(c, s, func() {
 		s.noticeFootText(c, "", noticeFootText)
-		// .notice-center__foot button: rail in the caption size of the foot.
-		noticeTextButton(c, s.binder.Press(c, "core.notices.clear-all", "core.notices.clear-all", "", nil), "모두 지우기", s.textCaption(), 400, s.palette.Rail)
+		s.noticeClearAllButton(c, "core.notices.clear-all", "core.notices.clear-all", "모두 지우기", nil)
 	})
 }
 
@@ -332,18 +329,23 @@ func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData
 			}
 		}
 	}
+	head := title
+	if toast.text != "" {
+		title += " · " + toast.text
+	}
 	line := noticeCardLine(c, s, card, title, color, toast.kind == "warning" || toast.kind == "error")
 	// The pointer over the line and the keyboard focus in it hold the timer of its notice (docs/spec/notifications.md#places).
 	s.errors.HoldAt(toast.id, "line", line.Hovered() || line.FocusWithin())
 	line.Children(func() {
 		s.noticeIcon(c, toast.kind, m.noticeGlyph, color)
-		noticeCardTitle(c, s, title)
+		noticeCardTitle(c, s, head)
+		// The text of the line follows its title after the middot of the page (.notice-line__text).
 		if toast.text != "" {
-			s.noticeCardText(c, toast.text)
+			s.noticeCardText(c, "", " · "+toast.text)
 		}
 		if len(toast.actions) > 0 && s.binder.Declares(toast.actions[0].Command) {
 			action := toast.actions[0]
-			s.noticeCardAction(c, "core.notices.action", action.Command, "["+action.Label+"]", action.Params)
+			s.noticeCardAction(c, "core.notices.action", action.Command, action.Label, toast.id, action.Params)
 		}
 		s.noticeCardClose(c, "core.notices.close", "core.notices.close", "×", map[string]any{"id": toast.id})
 	})

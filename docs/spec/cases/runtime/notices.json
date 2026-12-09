@@ -1,0 +1,101 @@
+{
+  "description": "The answers of the notice center and the toasts (docs/spec/notifications.md#commands-and-statuses). Each case runs its steps in order on one window: fixture starts a fresh project. core.notices.add answers the id of the new entry, which the later steps name with as. A notice that is closed keeps its entry, so the center still counts it as unread until it is read.",
+  "cases": [
+    {
+      "name": "notices.add.shows-a-toast-and-an-unread-entry",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.notices.add", "params": { "card": "main", "kind": "info", "title": "batch1 notice", "text": "a text" }, "as": "n", "result": "$any" },
+        { "get": "core.notices", "value": { "open": false, "unread": 1 } },
+        { "get": "core.toasts", "value": { "toasts": ["$some", { "id": "$n", "kind": "info", "title": "batch1 notice" }] } }
+      ]
+    },
+    {
+      "name": "notices.close.hides-the-toast-and-keeps-the-entry",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.notices.add", "params": { "card": "main", "kind": "info", "title": "batch1 notice" }, "as": "n", "result": "$any" },
+        { "run": "core.notices.close", "params": { "id": "$n" }, "result": null },
+        { "get": "core.toasts", "value": { "toasts": ["$some"] } },
+        { "get": "core.notices", "value": { "unread": 1 } }
+      ]
+    },
+    {
+      "name": "notices.read.marks-one-entry-read",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.notices.add", "params": { "card": "main", "kind": "info", "title": "batch1 notice" }, "as": "n", "result": "$any" },
+        { "run": "core.notices.read", "params": { "id": "$n" }, "result": null },
+        { "get": "core.notices", "value": { "unread": 0 } }
+      ]
+    },
+    {
+      "name": "notices.read-all.marks-every-entry-read",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.notices.add", "params": { "card": "main", "kind": "info", "title": "batch1 first" }, "result": "$any" },
+        { "run": "core.notices.add", "params": { "card": "main", "kind": "warning", "title": "batch1 second" }, "result": "$any" },
+        { "get": "core.notices", "value": { "unread": 2 } },
+        { "run": "core.notices.read-all", "params": {}, "result": null },
+        { "get": "core.notices", "value": { "unread": 0 } }
+      ]
+    },
+    {
+      "name": "notices.progress-and-done.end-a-progress-entry",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.notices.add", "params": { "card": "main", "kind": "progress", "title": "batch1 job" }, "as": "p", "result": "$any" },
+        { "run": "core.notices.progress", "params": { "id": "$p", "progress": 0.5 }, "result": null },
+        { "run": "core.notices.done", "params": { "id": "$p", "kind": "success", "title": "batch1 job" }, "result": null }
+      ]
+    },
+    {
+      "name": "notices.toggle.opens-and-closes-the-center",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.notices.toggle", "params": {}, "result": null },
+        { "get": "core.notices", "value": { "open": true } },
+        { "run": "core.notices.toggle", "params": {}, "result": null },
+        { "get": "core.notices", "value": { "open": false } }
+      ]
+    },
+    {
+      "name": "notices.filter.sets-the-filter-of-the-center",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.notices.filter", "params": { "filter": "problems" }, "result": null },
+        { "get": "core.notices", "value": { "filter": "problems" } },
+        { "run": "core.notices.filter", "params": { "filter": "all" }, "result": null },
+        { "get": "core.notices", "value": { "filter": "all" } }
+      ]
+    },
+    {
+      "name": "notices.show.marks-the-entry-as-shown-in-an-open-center",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.notices.add", "params": { "card": "main", "kind": "info", "title": "batch1 notice" }, "as": "n", "result": "$any" },
+        { "run": "core.notices.show", "params": { "id": "$n" }, "result": null },
+        { "get": "core.notices", "value": { "open": true, "shown": "$n" } }
+      ]
+    },
+    {
+      "name": "notices.clear-all.removes-every-entry",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.notices.add", "params": { "card": "main", "kind": "info", "title": "batch1 notice" }, "result": "$any" },
+        { "run": "core.notices.clear-all", "params": {}, "result": null },
+        { "get": "core.notices", "value": { "unread": 0, "entries": [] } }
+      ]
+    },
+    {
+      "name": "toasts.list.shows-and-hides-the-other-toasts",
+      "steps": [
+        { "fixture": {} },
+        { "run": "core.toasts.list", "params": { "open": true }, "result": null },
+        { "get": "core.toasts", "value": { "listOpen": true } },
+        { "run": "core.toasts.list", "params": { "open": false }, "result": null },
+        { "get": "core.toasts", "value": { "listOpen": false } }
+      ]
+    }
+  ]
+}

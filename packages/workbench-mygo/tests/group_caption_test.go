@@ -32,10 +32,11 @@ func TestTheGroupCaptionIsInsetFromTheListBorder(t *testing.T) {
 	if !ok {
 		t.Fatalf("the pinned group shows no caption; the texts are %q", f.tester.Texts())
 	}
-	if dx := caption.X - list.Bounds.X; math.Abs(float64(dx)-13) > 0.5 {
+	// The caption is a text that holds its padding, so its box starts at the list border and its text at the padding inside it.
+	if dx := caption.X + 12 - list.Bounds.X; math.Abs(float64(dx)-13) > 0.5 {
 		t.Fatalf("the caption starts %v inside the list, want 13 (border 1 and padding 12)", dx)
 	}
-	if dy := caption.Y - list.Bounds.Y; math.Abs(float64(dy)-9) > 0.5 {
+	if dy := caption.Y + 8 - list.Bounds.Y; math.Abs(float64(dy)-9) > 0.5 {
 		t.Fatalf("the caption starts %v below the list top, want 9 (border 1 and padding 8)", dy)
 	}
 }

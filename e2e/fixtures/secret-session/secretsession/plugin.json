@@ -2,7 +2,7 @@
   "id": "secretsession",
   "name": "Secret session probe",
   "maker": "soksak fixtures",
-  "description": "Window check fixture in the place of a session plugin: its view opens a deferred owned session of its fixture sidecar, starts it and reads its screen, whose child process reports a digest of one variable of its environment.",
+  "description": "Window check fixture of a session plugin: its view opens and starts a deferred owned session of its sidecar, whose child process reports a digest of one variable of its environment.",
   "surface": { "composition": { "kind": "view", "page": "ui/page.html" } },
   "dependencies": { "@sok-check/sidecar-secretprobe": "*" },
   "sessions": true,

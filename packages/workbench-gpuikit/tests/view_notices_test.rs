@@ -172,7 +172,7 @@ fn footer(shell: &Entity<Shell>, cx: &mut VisualTestContext, id: &str) -> Value 
         .as_array()
         .expect("the tabs")
         .iter()
-        .find(|tab| tab["id"] == id)
+        .find(|tab| tab["tab"] == id)
         .map(|tab| tab["footer"].clone())
         .unwrap_or_else(|| panic!("the card a reports no tab {id}"))
 }

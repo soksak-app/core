@@ -80,7 +80,7 @@ for (const [source, edit, generated] of [
   ["packages/workbench/components-form.js", (text) => `${text}\n// a change of the shapes\n`, VIEW_UI_FILES.shapes],
   ["packages/workbench/components-room.js", (text) => `${text}\n// a change of the room shapes\n`, VIEW_UI_FILES.room],
   ["packages/workbench/room.css", (text) => `${text}\n.room-probe {\n  color: var(--fg);\n}\n`, VIEW_UI_FILES.roomStyle],
-  ["packages/workbench/workbench.json", (text) => text.replace('"settings-close": {"svg": "', '"settings-close": {"svg": "<path d=\\"M1 1\\"/>'), VIEW_UI_FILES.icons],
+  ["packages/workbench/workbench.json", (text) => text.replace('"settings-close": {"svg": "', '"settings-close": {"svg": "<path d=\\"M1 1\\"/>'), [VIEW_UI_FILES.icons, VIEW_UI_FILES.declaration]],
 ]) {
   test(`a change of ${source} that is not generated again is a finding of ${generated}`, async () => {
     const files = kitTree();
@@ -93,7 +93,7 @@ for (const [source, edit, generated] of [
         mkdirSync(join(root, dirname(path)), { recursive: true });
         writeFileSync(join(root, path), text);
       }
-      assert.deepEqual(await viewUiFindings(root), [`${generated}: the generated file differs from its workbench sources; node scripts/generate-view-ui.mjs writes it`]);
+      assert.deepEqual(await viewUiFindings(root), [generated].flat().map((path) => `${path}: the generated file differs from its workbench sources; node scripts/generate-view-ui.mjs writes it`));
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

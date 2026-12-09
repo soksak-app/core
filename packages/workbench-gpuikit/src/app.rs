@@ -54,7 +54,8 @@ impl FrameLayout for WindowLayout {
 pub type Installed = Box<dyn Fn(&Window) -> Result<Value, String>>;
 
 /// EVENTS_LEFT are the events of the host that a window of the workbench leaves, because nothing it draws reads them, as the mygo
-/// workbench leaves them (`eventsLeft` of `packages/workbench-mygo/src/app.go`).
+/// workbench leaves them (`eventsLeft` of `packages/workbench-mygo/src/app.go`), except `log-policy`, which a view of the
+/// window follows as its levels (`runtime.log.levels.on`).
 pub const EVENTS_LEFT: &[&str] = &[
     "diagnostics-tick",
     "diagnostics-unlistened",
@@ -62,7 +63,6 @@ pub const EVENTS_LEFT: &[&str] = &[
     "exit-request",
     "exposure-registered",
     "image-event",
-    "log-policy",
     "memory-pressure",
     "modal-content",
     "modal-position",

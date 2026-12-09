@@ -14,7 +14,7 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
-var sidebarMetrics = workbench.SidebarMetrics{SectionHeadWeight: 600, SectionHeadFont: "system-ui", SectionHeadLine: 1.45, StatusGap: 6, StatusPad: 8, BorderWidth: 1, StatusText: 10, ChipOnMix: 0.22, HeadH: 28, SidebarHeadGap: 6, FootH: 22, SectionMinH: 32, FoldButton: 18, FoldIcon: 14, HideIcon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>`, FoldRadius: foldRadius, FoldHoverMix: 0.1, SectionHeadMix: 0.03, SectionHeadHoverMix: 0.07,
+var sidebarMetrics = workbench.SidebarMetrics{SectionHeadWeight: 600, SectionHeadFont: "system-ui", SectionHeadLine: 1.45, StatusGap: 6, StatusPad: 8, BorderWidth: 1, StatusText: 10, ChipOnMix: 0.22, HeadH: 28, SidebarHeadGap: 6, FootH: 22, SectionMinH: 32, FoldButton: 18, FoldIcon: 14, HideIcon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>`, FoldRadius: foldRadius, FoldHoverMix: 0.1, SectionHeadMix: 0.03, SectionHeadHoverMix: 0.07, SectionCapH: 24,
 	TabsMb: 6, TabText: 10.5, TabPadY: 1, TabPadX: 6, TabRadius: 4, TabGap: 4, TabMissOpacity: 0.5, TabRingW: 1, TabRingMix: 0.5, TabFont: "monospace", TabBg: ui.RGB(0x21, 0x23, 0x31)}
 
 // foldRadius is the radius step r-2 of the declared scale at the theme radius, the corner of the fold control that the workbench reads.
@@ -97,17 +97,18 @@ func TestTheHeightsOfTheSectionsOfAList(t *testing.T) {
 		want     []float32
 	}{
 		{"an integer height is the height of the open section", []workbench.SidebarSection{{ID: "a", Height: 100, Caption: true}}, 400, []float32{100}},
-		// Each section has a caption of 6 + 15 + 2 = 23 points (.sb-sec: its margins and one line of its text, 10.5 x 1.5 = 15.75 as a
-		// line box of whole points) and each fill section a body of at least 32 points (section-min-h): fill = (400 - 3 x 23 - 100) / 2 = 115.5.
-		{"fill sections share the height that the others leave", []workbench.SidebarSection{{ID: "a", Height: 100, Caption: true}, {ID: "b", Fill: true, Caption: true}, {ID: "c", Fill: true, Caption: true}}, 400, []float32{100, 115.5, 115.5}},
-		{"an integer height gives way and a fill section keeps its minimum", []workbench.SidebarSection{{ID: "a", Height: 300, Caption: true}, {ID: "b", Fill: true, Caption: true}}, 200, []float32{122, 32}},
-		{"an integer section gives way without a fill section", []workbench.SidebarSection{{ID: "a", Height: 100, Caption: true}, {ID: "b", Height: 100, Caption: true}}, 100, []float32{27, 27}},
+		// Each section has a caption of 6 + 16 + 2 = 24 points (u-3 above, line-loose-caption of 10.5 x 1.5 = 15.75 rounded to the whole
+		// point, u-1 below, as the scale and the design .sb-sec give) and each fill section a body of at least 32 points (section-min-h):
+		// fill = (400 - 3 x 24 - 100) / 2 = 114.
+		{"fill sections share the height that the others leave", []workbench.SidebarSection{{ID: "a", Height: 100, Caption: true}, {ID: "b", Fill: true, Caption: true}, {ID: "c", Fill: true, Caption: true}}, 400, []float32{100, 114, 114}},
+		{"an integer height gives way and a fill section keeps its minimum", []workbench.SidebarSection{{ID: "a", Height: 300, Caption: true}, {ID: "b", Fill: true, Caption: true}}, 200, []float32{120, 32}},
+		{"an integer section gives way without a fill section", []workbench.SidebarSection{{ID: "a", Height: 100, Caption: true}, {ID: "b", Height: 100, Caption: true}}, 100, []float32{26, 26}},
 		// A section without caption takes no caption height: fill = (400 - 100) / 2 = 150.
 		{"sections without caption share the whole room", []workbench.SidebarSection{{ID: "a", Height: 100}, {ID: "b", Fill: true}, {ID: "c", Fill: true}}, 400, []float32{100, 150, 150}},
 		// over = 300 + 32 - 200 = 132, so the integer section scales by 1 - 132/300 and the fill section keeps 32 points without a caption.
 		{"a fill section without caption keeps only the minimum", []workbench.SidebarSection{{ID: "a", Height: 300}, {ID: "b", Fill: true}}, 200, []float32{168, 32}},
-		// Only the declared caption counts: fill = (100 - 23) / 2 = 38.5.
-		{"only a declared caption takes room", []workbench.SidebarSection{{ID: "a", Fill: true, Caption: true}, {ID: "b", Fill: true}}, 100, []float32{38.5, 38.5}},
+		// Only the declared caption counts: fill = (100 - 24) / 2 = 38.
+		{"only a declared caption takes room", []workbench.SidebarSection{{ID: "a", Fill: true, Caption: true}, {ID: "b", Fill: true}}, 100, []float32{38, 38}},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {

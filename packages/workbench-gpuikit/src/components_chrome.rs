@@ -487,7 +487,10 @@ impl RenderOnce for ChromeBrand {
             .tipped(self.label.clone(), self.look.look())
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .children(icon);
         let bound = Bound::new(self.binder, self.name, button)
@@ -601,7 +604,10 @@ impl RenderOnce for ChromeAct {
             .on_hover(on_hover)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(icon);
         let bound = Bound::new(self.binder, self.name, button)
@@ -719,7 +725,10 @@ impl RenderOnce for ChromeSwitch {
             .on_hover(on_hover)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(icon);
         let bound = Bound::new(self.binder, self.name, button)
@@ -891,7 +900,10 @@ impl RenderOnce for ChromeBell {
             .on_hover(on_hover)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(icon)
             .when_some(self.count, |button, count| {
@@ -1024,7 +1036,6 @@ impl RenderOnce for ChromeSettingsChip {
 // generated:end chromeSettingsChip
 // generated:begin chromeSettingsChipOpen by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// ChromeSettingsChipOpen is the open button of the settings tab chip, the gear and its label, in fg while the tab is in front, showing
 /// label in the color fg2. It is the element of its name with the role button.
 #[derive(IntoElement)]
@@ -1116,7 +1127,10 @@ impl ChromeSettingsChipOpen {
             })
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(
                 crate::components::Icon::new(
@@ -1128,9 +1142,7 @@ impl ChromeSettingsChipOpen {
             )
             .child(
                 div()
-                    .stack_font(&crate::components::FontStack::declared(
-                        declarations().token("ui-mono-font"),
-                    ))
+                    .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(self.look.step("size-control"))
@@ -1253,7 +1265,10 @@ impl RenderOnce for ChromeSettingsChipClose {
             .on_hover(on_hover)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(icon);
         let bound = Bound::new(self.binder, self.name, button)
@@ -1271,7 +1286,6 @@ impl RenderOnce for ChromeSettingsChipClose {
 // generated:end chromeSettingsChipClose
 // generated:begin chromeBarAdd by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// ChromeBarAdd is the add button + at the end of a tab strip or of the column of the projects, showing text in the color muted, which the
 /// hover draws the background in bg4. It is the element of its name with the role button.
 #[derive(IntoElement)]
@@ -1345,7 +1359,7 @@ impl ChromeBarAdd {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.step("size-title"))
-            .stack_font(&crate::components::FontStack::declared(
+            .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
             .text_color(self.look.palette.muted)
@@ -1367,7 +1381,10 @@ impl ChromeBarAdd {
             })
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(self.text.clone());
         let bound = Bound::new(self.binder, self.name, button)
@@ -1724,6 +1741,8 @@ impl PickerItem {
         let hover_background = self.look.palette.bg4;
         let highlighted_hover_background = self.look.palette.bg4;
         let active_hover_background = self.look.palette.acc_soft;
+        let highlighted_over = self.highlighted;
+        let active_over = self.active;
         let slot = if self.grouped {
             self.look.step("u-12")
         } else {
@@ -1743,19 +1762,23 @@ impl PickerItem {
             .pl(self.look.step("u-4") + self.look.step("u-6") * self.depth as f32)
             .w_full()
             .rounded(self.look.step("r-2"))
-            .when(!self.highlighted && !self.active, |button| {
-                button.hover(move |style| style.bg(hover_background))
-            })
-            .when(self.highlighted && !self.active, |button| {
-                button.hover(move |style| style.bg(highlighted_hover_background))
-            })
-            .when(self.active, |button| {
-                button.hover(move |style| style.bg(active_hover_background))
+            .hover(move |mut style| {
+                style = style.bg(hover_background);
+                if highlighted_over {
+                    style = style.bg(highlighted_hover_background);
+                }
+                if active_over {
+                    style = style.bg(active_hover_background);
+                }
+                style
             })
             .when(self.highlighted, |button| button.bg(self.look.palette.bg4))
             .when(self.active, |button| button.bg(self.look.palette.acc_soft))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(
                 Bound::new(

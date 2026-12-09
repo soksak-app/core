@@ -375,7 +375,10 @@ impl StatusButton {
             .hover(move |style| style.text_color(fg).underline())
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(self.label.clone());
         let bound = Bound::new(self.binder, self.name, button)
@@ -577,9 +580,10 @@ const NOTICE_PIECES = [
   ["noticeFootText", "span", "notice-center__foot-text", { "font-size": "var(--text-caption)", color: "var(--muted)" }],
   ["noticeEmptyText", "span", "notice-center__empty-text", { "font-size": "var(--text-caption)", color: "var(--muted)" }],
   ["noticeQuietLabel", "span", "notice-center__quiet-label", { "font-size": "var(--text-caption)", color: "var(--fg2)" }],
+  ["noticeCardText", "span", "notice-line__text", { "font-size": "var(--text-small)", color: "var(--muted)" }],
 ];
 
-test("the spec declares the nine text pieces of the notice center in the family notice", () => {
+test("the spec declares the ten text pieces of the notice center in the family notice", () => {
   // The unread dot of an entry is a dot of the family, no text piece (F1987-6.8).
   const notice = repositorySpec().filter((component) => component.family === "notice" && component.parts.kind === "text");
   assert.deepEqual(notice.map((component) => component.name), NOTICE_PIECES.map(([name]) => name));
@@ -720,9 +724,24 @@ impl RenderOnce for ${type} {
     noticeQuietLabel: ["NoticeQuietLabel", "", [...line, caption, color("fg2")]],
   };
   for (const [name, [type, render, calls]] of Object.entries(hand)) {
-    const block = blockOf("packages/workbench-gpuikit/src/components_notice.rs", name);
+    // The block imports the traits of its methods at its head (rustNamedUses), and names FontStack by its path, which the chain of the hand-written helper did not need.
+    const block = blockOf("packages/workbench-gpuikit/src/components_notice.rs", name).replace(/^use [\w:]+ as _;\n/gm, "").replaceAll("crate::components::FontStack::", "FontStack::");
     assert.equal(rustTokens(block), rustTokens(named(type, render, calls)), `${type} draws another chain`);
   }
+});
+
+test("the clear-all button of the foot is the generated part of the notice spec", async () => {
+  const factories = await import("../../packages/workbench/components-notice.js");
+  const el = factories.noticeClearAllButtonElement(fakeDocument(), { name: "core.notices.clear-all", text: "모두 지우기" });
+  assert.equal(String(el), '<button class="notice-center__clear-all" type="button" data-expose="core.notices.clear-all">모두 지우기</button>');
+  assert.equal(read("packages/workbench/app.css").includes(".notice-center__foot button"), false);
+});
+
+test("the group clear button is the generated part of the notice spec", async () => {
+  const factories = await import("../../packages/workbench/components-notice.js");
+  const el = factories.noticeClearButtonElement(fakeDocument(), { name: "core.notices.clear", text: "지우기" });
+  assert.equal(String(el), '<button class="notice-center__clear" type="button" data-expose="core.notices.clear">지우기</button>');
+  assert.equal(read("packages/workbench/app.css").includes(".notice-center__label button"), false);
 });
 
 test("the notice pieces have no hand-written helper beside their generated blocks", () => {
@@ -1589,4 +1608,261 @@ test("a row spans every column of its grid, on every host", () => {
   assert.match(writerOf("mygo")(row), /ui\.Row\(c\)[^\n]*\.ColumnSpan\(-1\)/);
   assert.match(rustTokens(writerOf("gpuikit")(row)), /div\(\)\.flex\(\)[^;]*\.col_span_full\(\)/);
   assert.throws(() => readSpec({ components: [bareRow({ span: 2 })] }, DECLARATION), /the look span 2 is not all/);
+});
+
+// A look may name the color none, the transparent color, as the ghost button of the component set draws no frame and no fill at rest
+// (.set-btn[data-variant="ghost"] of settings.css): the page writes transparent, mygo ui.Transparent and gpuikit transparent()
+// (F1987-7.90).
+test("the color none is transparent on every host", () => {
+  const menu = JSON.parse(read("docs/spec/components/menu.json"));
+  const chip = structuredClone(menu.components.find((component) => component.name === "chromeSettingsChipOpen"));
+  chip.look = { ...chip.look, background: "none" };
+  chip.states = [{ ...chip.states[0], look: { color: "fg", background: "none" } }];
+  const [component] = readSpec({ ...menu, components: [chip] }, DECLARATION);
+  const { files } = componentOutputs([component]);
+  const text = (end) => Object.entries(files).filter(([path]) => path.endsWith(end)).map(([, body]) => body).join("\n");
+  const block = (body) => body.slice(body.indexOf("generated:begin chromeSettingsChipOpen"), body.indexOf("generated:end chromeSettingsChipOpen"));
+  assert.match(block(text(".css")), /background:transparent/);
+  assert.doesNotMatch(block(text(".css")), /var\(--none\)/);
+  assert.match(block(text(".go")), /ui\.Transparent/);
+  assert.match(block(text(".rs")), /crate::components::transparent\(\)/);
+});
+
+// An icon child of a button takes the hover color of the button on every host: gpuikit draws the icon in the color of the part before the
+// hover of the style, so the icon reads the hover of the part as a color of its own (F1987-7.91).
+test("an icon child takes the hover color on every host", () => {
+  const menu = JSON.parse(read("docs/spec/components/menu.json"));
+  const chip = structuredClone(menu.components.find((component) => component.name === "chromeSettingsChipOpen"));
+  chip.states = [...chip.states.filter((state) => state.state !== "hover"), { state: "hover", look: { color: "fg" } }];
+  const [component] = readSpec({ ...menu, components: [chip] }, DECLARATION);
+  const { files } = componentOutputs([component]);
+  const text = (end) => Object.entries(files).filter(([path]) => path.endsWith(end)).map(([, body]) => body).join("\n");
+  const block = (body) => body.slice(body.indexOf("generated:begin chromeSettingsChipOpen"), body.indexOf("generated:end chromeSettingsChipOpen"));
+  assert.match(block(text(".css")), /:hover/);
+  assert.match(block(text(".go")), /Hovered\(\)/);
+  assert.match(block(text(".rs")), /crate::components::hovered\(/);
+});
+
+// A disabled button of children dims at its disabled opacity and shows the cursor not-allowed, as a plain button does on every host
+// (F1987-7.93).
+test("a disabled button of children dims and shows not-allowed on every host", () => {
+  const menu = JSON.parse(read("docs/spec/components/menu.json"));
+  const chip = structuredClone(menu.components.find((component) => component.name === "chromeSettingsChipOpen"));
+  chip.states = [...chip.states.filter((state) => state.state !== "disabled"), { state: "disabled", look: { opacity: "set-disabled-opacity", cursor: "not-allowed" } }];
+  chip.params = [...chip.params, { name: "disabled", kind: "flag" }];
+  const [component] = readSpec({ ...menu, components: [chip] }, DECLARATION);
+  const { files } = componentOutputs([component]);
+  const text = (end) => Object.entries(files).filter(([path]) => path.endsWith(end)).map(([, body]) => body).join("\n");
+  const block = (body) => body.slice(body.indexOf("generated:begin chromeSettingsChipOpen"), body.indexOf("generated:end chromeSettingsChipOpen"));
+  assert.match(block(text(".css")), /opacity:var\(--set-disabled-opacity\)/);
+  assert.match(block(text(".css")), /cursor:not-allowed/);
+  assert.match(block(text(".go")), /\.Opacity\(/);
+  assert.match(block(text(".go")), /ui\.CursorNotAllowed/);
+  assert.match(block(text(".rs")), /\.opacity\(/);
+  assert.match(block(text(".rs")), /cursor_not_allowed\(\)/);
+});
+
+// A size modifier of a button of children draws its text size on the text child of the button on every host, as the small button of the
+// design sets the size of its text (.set-btn[data-size="sm"] of settings.css) (F1987-7.95).
+test("a size modifier of a button of children sets its text size on every host", () => {
+  const menu = JSON.parse(read("docs/spec/components/menu.json"));
+  const chip = structuredClone(menu.components.find((component) => component.name === "chromeSettingsChipOpen"));
+  chip.params = [...chip.params, { name: "size", kind: "choice", values: ["md", "sm"], default: "md" }];
+  chip.modifiers = [{ modifier: "size", value: "sm", look: { size: "set-text-sm" } }];
+  const [component] = readSpec({ ...menu, components: [chip] }, DECLARATION);
+  const { files } = componentOutputs([component]);
+  const text = (end) => Object.entries(files).filter(([path]) => path.endsWith(end)).map(([, body]) => body).join("\n");
+  const block = (body) => body.slice(body.indexOf("generated:begin chromeSettingsChipOpen"), body.indexOf("generated:end chromeSettingsChipOpen"));
+  assert.match(block(text(".css")), /font-size:var\(--set-text-sm\)/);
+  // The parameter size is the choice, so the text size is the variable textSize, which no parameter shadows.
+  assert.match(block(text(".go")), /textSize = s\.frameLength\(s\.metrics\.setTextSm\)/);
+  assert.match(block(text(".go")), /\.FontSize\(textSize\)/);
+  assert.match(block(text(".rs")), /text_size = declarations\(\)\.length\("set-text-sm"\);/);
+  assert.match(block(text(".rs")), /\.text_size\(text_size\)/);
+});
+
+// A disabled button of children shows the default arrow, as the design gives its disabled button cursor default: mygo ui.CursorDefault and
+// gpuikit the arrow cursor (F1987-7.96).
+test("a disabled button of children shows the default cursor on every host", () => {
+  const menu = JSON.parse(read("docs/spec/components/menu.json"));
+  const chip = structuredClone(menu.components.find((component) => component.name === "chromeSettingsChipOpen"));
+  chip.states = [...chip.states.filter((state) => state.state !== "disabled"), { state: "disabled", look: { opacity: "set-disabled-opacity", cursor: "default" } }];
+  chip.params = [...chip.params, { name: "disabled", kind: "flag" }];
+  const [component] = readSpec({ ...menu, components: [chip] }, DECLARATION);
+  const { files } = componentOutputs([component]);
+  const text = (end) => Object.entries(files).filter(([path]) => path.endsWith(end)).map(([, body]) => body).join("\n");
+  const block = (body) => body.slice(body.indexOf("generated:begin chromeSettingsChipOpen"), body.indexOf("generated:end chromeSettingsChipOpen"));
+  assert.match(block(text(".css")), /cursor:default/);
+  assert.match(block(text(".go")), /ui\.CursorDefault/);
+  assert.match(block(text(".rs")), /cursor\(gpui_kit::CursorStyle::Arrow\)/);
+});
+
+// The hover color of an icon child follows the hover of the part under its state of a flag, as the hover of a text draws none while the
+// flag holds: the icon takes the hover color only while the flag is not set (F1987-7.98).
+test("an icon child takes the hover color only while no flag state holds", () => {
+  const menu = JSON.parse(read("docs/spec/components/menu.json"));
+  const chip = structuredClone(menu.components.find((component) => component.name === "chromeSettingsChipOpen"));
+  chip.states = [...chip.states.filter((state) => state.state !== "hover"), { state: "hover", look: { color: "fg" } }];
+  const [component] = readSpec({ ...menu, components: [chip] }, DECLARATION);
+  const { files } = componentOutputs([component]);
+  const block = (body) => body.slice(body.indexOf("generated:begin chromeSettingsChipOpen"), body.indexOf("generated:end chromeSettingsChipOpen"));
+  const rs = Object.entries(files).filter(([path]) => path.endsWith(".rs")).map(([, body]) => block(body)).join("\n");
+  assert.match(rs, /let hover = hovered && !self\.active;/);
+});
+
+// An optional icon parameter draws its icon child only while it has a value: the page draws no icon, mygo draws the icon when it is not
+// empty and gpuikit draws it when the optional icon is set (F1987-7.101).
+test("an optional icon child is drawn only while the icon is set", () => {
+  const menu = JSON.parse(read("docs/spec/components/menu.json"));
+  const chip = structuredClone(menu.components.find((component) => component.name === "chromeSettingsChipOpen"));
+  chip.params = chip.params.map((param) => (param.name === "icon" ? { ...param, optional: true } : param));
+  const [component] = readSpec({ ...menu, components: [chip] }, DECLARATION);
+  const { files } = componentOutputs([component]);
+  const text = (end) => Object.entries(files).filter(([path]) => path.endsWith(end)).map(([, body]) => body).join("\n");
+  const block = (body) => body.slice(body.indexOf("generated:begin chromeSettingsChipOpen"), body.indexOf("generated:end chromeSettingsChipOpen"));
+  assert.match(block(text(".js")), /if \(icon\) el\.insertAdjacentHTML/);
+  assert.match(block(text(".go")), /if icon != "" \{/);
+  assert.match(block(text(".rs")), /when_some\(self\.icon/);
+});
+
+// A modifier with textAs label of a button of children draws no text child, and the label is the accessible name of the button: the page
+// gives the button aria-label and title, mygo labels the pressed element and gpuikit gives it the accessible name (F1987-7.103).
+test("a textAs label modifier draws no text and names the button on every host", () => {
+  const menu = JSON.parse(read("docs/spec/components/menu.json"));
+  const chip = structuredClone(menu.components.find((component) => component.name === "chromeSettingsChipOpen"));
+  chip.params = [...chip.params, { name: "iconOnly", kind: "flag" }];
+  chip.modifiers = [{ modifier: "iconOnly", look: { square: true }, textAs: "label" }];
+  const [component] = readSpec({ ...menu, components: [chip] }, DECLARATION);
+  const { files } = componentOutputs([component]);
+  const text = (end) => Object.entries(files).filter(([path]) => path.endsWith(end)).map(([, body]) => body).join("\n");
+  const block = (body) => body.slice(body.indexOf("generated:begin chromeSettingsChipOpen"), body.indexOf("generated:end chromeSettingsChipOpen"));
+  assert.match(block(text(".js")), /aria-label/);
+  assert.match(block(text(".js")), /title/);
+  assert.match(block(text(".go")), /\.Label\(label\)/);
+  assert.match(block(text(".rs")), /accessible\(/);
+});
+
+// A long let of a mix splits its arguments at the commas outside the quotes, so a quoted argument with a comma stays one argument
+// (F1987-7.108).
+test("a long mix let keeps a quoted argument with a comma whole", async () => {
+  const { rustLet } = await import("../generate-components.mjs");
+  const lines = rustLet("n".repeat(80), 'crate::components::mix(self.look.palette.no, "a, b", self.look.palette.edge)');
+  assert.equal(lines.length, 5, JSON.stringify(lines));
+  assert.equal(lines[2], '            "a, b",');
+});
+
+// The Rust identifiers of a flag are snake_case, as clippy requires (non_snake_case): the flag iconOnly is icon_only in the struct, the
+// arguments and the conditions of gpuikit (F1987-7.110).
+test("a flag of a gpuikit part has a snake_case identifier", () => {
+  const menu = JSON.parse(read("docs/spec/components/menu.json"));
+  const chip = structuredClone(menu.components.find((component) => component.name === "chromeSettingsChipOpen"));
+  chip.params = [...chip.params, { name: "iconOnly", kind: "flag" }];
+  chip.modifiers = [{ modifier: "iconOnly", look: { square: true }, textAs: "label" }];
+  const [component] = readSpec({ ...menu, components: [chip] }, DECLARATION);
+  const { files } = componentOutputs([component]);
+  const rs = Object.entries(files).filter(([path]) => path.endsWith(".rs")).map(([, body]) => body).join("\n");
+  const block = rs.slice(rs.indexOf("generated:begin chromeSettingsChipOpen"), rs.indexOf("generated:end chromeSettingsChipOpen"));
+  assert.doesNotMatch(block, /\biconOnly\b/);
+  assert.match(block, /\bicon_only\b/);
+});
+
+// The page file of the controls family imports nothing, so an icon child of its generated code takes the markup of its caller and no
+// designIcon call is written there (F1987-7.112).
+test("the import-free controls page calls no designIcon", () => {
+  assert.doesNotMatch(read("packages/workbench/components-form.js"), /\bdesignIcon\(/);
+});
+
+// The plugin copy of the controls button hands its icon to the page factory as markup, which the element draws with iconOf of the plugin,
+// since the page file imports nothing (F1987-7.114).
+test("the plugin Button passes its icon as markup from iconOf", () => {
+  const block = read("packages/plugin-api/ui-elements.js");
+  const start = block.indexOf("generated:begin controlsButton");
+  const end = block.indexOf("generated:end controlsButton");
+  assert.match(block.slice(start, end), /icon: this\.icon === null \? null : this\.iconOf\(this\.icon, "design"\)/);
+});
+
+// The controls button takes an item key on every host, as the select and the switch do, so its element id tells the buttons of one name
+// apart (F1987-7.118).
+test("controlsButton takes an item key on every host", () => {
+  const block = (path, name) => {
+    const text = read(path);
+    return text.slice(text.indexOf(`generated:begin ${name}`), text.indexOf(`generated:end ${name}`));
+  };
+  assert.match(block("packages/workbench/components-form.js", "controlsButton"), /dataset\.key = item/);
+  assert.match(block("packages/workbench/components-form.js", "controlsButton"), /export function controlsButtonElement\(doc, \{[^}]*\bitem = ""/);
+  assert.match(block("packages/workbench-gpuikit/src/components_controls.rs", "controlsButton"), /^    item: SharedString,$/m);
+  assert.match(block("packages/workbench-mygo/src/components_controls.go", "controlsButton"), /func \(s \*Shell\) controlsButton\(c \*ui\.Context, [^)]*\bitem\b/);
+});
+
+// A press of a mygo button with no command runs no command: the controls button of a row without one binds none, as the spec allows a
+// button without a command (F1987-7.121).
+test("a mygo press with no command runs no command", () => {
+  const source = read("packages/workbench-mygo/src/binder.go");
+  const press = source.slice(source.indexOf("func (b *Binder) Press("), source.indexOf("// PressWith is Press"));
+  assert.match(press, /if command != "" \{\n\t\t\tif read, ok := params\.\(func\(\) map\[string\]any\); ok \{/);
+  assert.doesNotMatch(press, /^\t\tb\.run\(command, params\)$/m);
+});
+
+// The controls button draws its selected state as the chip fill of a chosen button on every host, from the flag selected of its spec,
+// so mygo no longer draws a chosen button by hand in drawButton (F1987-7.123).
+test("controlsButton takes the selected flag on every host", () => {
+  const block = (path, name) => {
+    const text = read(path);
+    return text.slice(text.indexOf(`generated:begin ${name}`), text.indexOf(`generated:end ${name}`));
+  };
+  assert.match(block("packages/workbench/components-form.js", "controlsButton"), /export function controlsButtonElement\(doc, \{[^}]*\bselected = false/);
+  assert.match(block("packages/workbench-gpuikit/src/components_controls.rs", "controlsButton"), /^    selected: bool,$/m);
+  assert.match(block("packages/workbench-mygo/src/components_controls.go", "controlsButton"), /func \(s \*Shell\) controlsButton\(c \*ui\.Context, [^)]*\bselected\b/);
+});
+
+// The settings buttons of the undo, the open and the row actions draw through the generated controlsButton, so drawButton stays only in
+// drawControl, which keeps the draft button of a secret (F1987-7.125).
+test("the settings buttons draw through controlsButton", () => {
+  const source = read("packages/workbench-mygo/src/components_settings.go");
+  assert.match(source, /s\.settingsButton\(c, &SettingsControl\{Name: "core\.settings-tab\.undo"/);
+  assert.match(source, /s\.settingsButton\(c, row\.action\)/);
+  assert.match(source, /s\.settingsButton\(c, &SettingsControl\{Name: "core\.settings-tab\.reopen"/);
+  assert.equal(source.match(/s\.drawButton\(c,/g), null);
+});
+
+// The secret set button submits the typed text of its field at the press, so drawControl draws every button through settingsButton, and
+// drawButton is gone. The press reads a parameter function at the click (docs/spec/settings.md#secret-settings, F1987-7.128).
+test("the secret set button submits the draft through settingsButton", () => {
+  const source = read("packages/workbench-mygo/src/components_settings.go");
+  assert.doesNotMatch(source, /func \(s \*Shell\) drawButton\(/);
+  assert.match(source, /case controlButton:\n\t\ts\.settingsButton\(c, control\)/);
+  assert.match(source, /if control\.draftValue \{\n\t\tparams = func\(\) map\[string\]any \{ return s\.draftParams\(control\) \}/);
+  assert.match(read("packages/workbench-mygo/src/binder.go"), /params\.\(func\(\) map\[string\]any\)/);
+});
+
+// A tone of objects may set its border with its fill and its color, as a button of the home actions does (F1987-23).
+test("a tone of objects sets its border with its fill and its color", () => {
+  const more = JSON.parse(read("docs/spec/components/toast.json")).components.find((component) => component.name === "toastMore");
+  const bordered = {
+    ...more,
+    params: more.params.map((param) => (param.kind === "tone"
+      ? { ...param, tones: { error: { fill: "no", color: "bg", border: "no" } }, default: { fill: "card", color: "muted", border: "edge" } }
+      : param)),
+    look: { ...more.look, border: "tone" },
+  };
+  assert.doesNotThrow(() => readSpec({ components: [bordered] }, DECLARATION));
+});
+
+// Each option of a select is an element of the spec's item element (controls.json, item.element option), named with the value of the
+// option, so the debug view's options are the elements core.debug.option that docs/spec/debug.md names (F1987-7.06).
+test("mygo names each option of controlsSelect with the element of its item", () => {
+  const go = read("packages/workbench-mygo/src/components_controls.go");
+  const start = go.indexOf("func (s *Shell) controlsSelect(");
+  const block = go.slice(start, go.indexOf("// generated:end controlsSelect", start));
+  assert.match(block, /s\.binder\.Name\(c, option, choice\.Value\)\n\t+row := selector\.Item\(choice\.Value\)/);
+});
+
+// An open list stays open while the focus is elsewhere, as the debug view's list does when the card takes the focus (docs/spec/debug.md:
+// an open list stays open); Tab closes it, as a native select's list does.
+test("mygo closes the select list on Tab, not when the focus leaves the box", () => {
+  const go = read("packages/workbench-mygo/src/components_controls.go");
+  const start = go.indexOf("func (s *Shell) controlsSelect(");
+  const block = go.slice(start, go.indexOf("// generated:end controlsSelect", start));
+  assert.match(block, /trigger\.Shortcut\(0, ui\.KeyTab\)/);
+  assert.doesNotMatch(block, /trigger\.Focused\(\)/);
 });

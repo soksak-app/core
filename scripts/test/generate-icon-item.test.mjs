@@ -35,9 +35,11 @@ test("the reader takes an item of a button of an icon", () => {
   assert.equal(read(rowButton()).params.find((param) => param.kind === "item").name, "item");
 });
 
-test("the page takes no item: the caller tells the buttons apart by the params of their command", () => {
+// The page keys the button by its item as mygo and gpuikit do, only while the item is not empty (F2117, F1987-7.125).
+test("the page keys the button by its item while the item is not empty", () => {
   const factory = writerOf("page")(read(rowButton()));
-  assert.ok(factory.includes("export function sampleRowActElement(doc, { name, label, icon, pressed = false } = {}) {"), factory);
+  assert.ok(factory.includes('export function sampleRowActElement(doc, { name, label, icon, item = "", pressed = false } = {}) {'), factory);
+  assert.ok(factory.includes('  if (item !== "") el.dataset.key = item;'), factory);
 });
 
 test("mygo binds the pressed element with its item", () => {

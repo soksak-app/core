@@ -644,7 +644,6 @@ impl RenderOnce for HomeEntryHint {
 
 // generated:begin homeEntryValue by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// HomeEntryValue is the typed path or git address of the row that stands in for the rows, in the mono font, which wraps anywhere so the
 /// whole value stays readable, showing text in the color fg2. It is no element.
 #[derive(IntoElement)]
@@ -665,9 +664,7 @@ impl HomeEntryValue {
 impl HomeEntryValue {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-mono-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .min_w_0()
             .text_size(declarations().length("set-text"))
             .line_height(self.look.line(declarations().length("set-text")))
@@ -687,7 +684,6 @@ impl RenderOnce for HomeEntryValue {
 
 // generated:begin homeCloneProgress by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// HomeCloneProgress is the last output line of git while a clone of the home runs, in the mono font on one line that its row cuts with an
 /// ellipsis, showing text in the color fg2. A named item is the element of its name, whose text the commands read; an item without a name
 /// is no element.
@@ -726,9 +722,7 @@ impl HomeCloneProgress {
 impl HomeCloneProgress {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-mono-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .min_w_0()
             .overflow_hidden()
             .whitespace_nowrap()
@@ -998,7 +992,6 @@ impl RenderOnce for HomeRowMissing {
 
 // generated:begin homeRowPath by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// HomeRowPath is the path of a project row in the mono font on one line that its row cuts with an ellipsis, whose whole text is its
 /// tooltip, showing text in the color fg3. It is the element of its name.
 #[derive(IntoElement)]
@@ -1036,9 +1029,7 @@ impl HomeRowPath {
         let text = div()
             .id(ElementId::Name(self.name.clone()))
             .tipped(self.text.clone(), self.look.look())
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-mono-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .min_w_0()
             .overflow_hidden()
             .whitespace_nowrap()
@@ -1306,7 +1297,10 @@ impl RenderOnce for HomeRowPin {
             .on_hover(on_hover)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(icon);
         let bound = Bound::new(self.binder, self.name, button)
@@ -1429,7 +1423,10 @@ impl RenderOnce for HomeRowRemove {
             .on_hover(on_hover)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(icon);
         let bound = Bound::new(self.binder, self.name, button)
@@ -1636,7 +1633,6 @@ impl RenderOnce for HomeFootKey {
 
 // generated:begin homeFootCap by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// HomeFootCap is the key cap of a key hint of the home footer, in the mono font in a box of the edge line, showing text in the color fg2.
 /// It is no element.
 #[derive(IntoElement)]
@@ -1657,9 +1653,7 @@ impl HomeFootCap {
 impl HomeFootCap {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-mono-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("set-text-kbd"))
@@ -1778,9 +1772,9 @@ impl RenderOnce for HomeSearchBox {
             .flex()
             .items_center()
             .h(d.length("home-search-h"))
-            .gap(self.look.step("u-6"))
-            .pr(self.look.step("u-6"))
-            .pl(self.look.step("u-6"))
+            .gap(d.length("home-search-gap"))
+            .pr(declarations().length("home-search-pad-end"))
+            .pl(declarations().length("home-search-pad-start"))
             .w_full()
             .bg(p.bg)
             .border_t(p.bw)
@@ -1832,7 +1826,6 @@ impl RenderOnce for HomeSearchIcon {
 
 // generated:begin homeSearchField by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// HomeSearchField is the text of the project home search, bare in its box between the icon and the key hint, a text input of the state
 /// that the caller keeps, which holds the typed text and the placeholder, in the color fg. It is the element of its name with the role
 /// textbox.
@@ -1892,9 +1885,7 @@ impl RenderOnce for HomeSearchField {
         let field = div()
             .flex()
             .items_center()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .text_size(declarations().length("home-search-text"))
             .w_full()
             .min_w_0()

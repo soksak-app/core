@@ -38,7 +38,8 @@ func TestTheSettingsTextsAreTheirMetricsAtNoTextSizeFactor(t *testing.T) {
 		t.Fatalf("the metrics are refused: %v", err)
 	}
 	for _, at := range file.Cases {
-		store, err := NewSettingsStore(nil, nil)
+		// Set writes each change through the save sink, which the shell gives its store (shell.go); the case reads only the values.
+		store, err := NewSettingsStore(nil, func(string, map[string]any, []string, func()) {})
 		if err != nil {
 			t.Fatalf("the settings store is refused: %v", err)
 		}

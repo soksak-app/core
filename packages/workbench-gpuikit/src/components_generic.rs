@@ -13,7 +13,7 @@ use gpui_kit::{
     },
     deferred, div, point,
     prelude::FluentBuilder,
-    px,
+    px, relative,
 };
 
 use crate::{
@@ -29,7 +29,6 @@ type Change<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
 
 // generated:begin genericText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// GenericText is one text run of a spec surface: its size, tone, weight and font from its props, ellipsis at its end, showing text in the
 /// color fg. A named item is the element of its name, whose text the commands read; an item without a name is no element.
 #[derive(IntoElement)]
@@ -38,9 +37,9 @@ pub struct GenericText {
     text: SharedString,
     mono: bool,
     accented: bool,
-    textSize: SharedString,
+    text_size: SharedString,
     tone: SharedString,
-    textWeight: SharedString,
+    text_weight: SharedString,
     look: FrameLook,
 }
 
@@ -49,9 +48,9 @@ impl GenericText {
         text: impl Into<SharedString>,
         mono: bool,
         accented: bool,
-        textSize: impl Into<SharedString>,
+        text_size: impl Into<SharedString>,
         tone: impl Into<SharedString>,
-        textWeight: impl Into<SharedString>,
+        text_weight: impl Into<SharedString>,
         look: FrameLook,
     ) -> Self {
         Self {
@@ -59,9 +58,9 @@ impl GenericText {
             text: text.into(),
             mono,
             accented,
-            textSize: textSize.into(),
+            text_size: text_size.into(),
             tone: tone.into(),
-            textWeight: textWeight.into(),
+            text_weight: text_weight.into(),
             look: look.unframed(),
         }
     }
@@ -84,22 +83,19 @@ impl GenericText {
 
 impl GenericText {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let mono_stack =
-            crate::components::FontStack::declared(declarations().token("ui-mono-font"));
+        let mono_stack = FontStack::declared(declarations().token("ui-mono-font"));
         let text = div()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .min_w_0()
             .overflow_hidden()
             .whitespace_nowrap()
             .text_ellipsis()
             .text_size(self.look.step("size-small"))
             .text_color(self.look.palette.fg)
-            .when(&*self.textSize == "caption", |text| {
+            .when(&*self.text_size == "caption", |text| {
                 text.text_size(self.look.step("size-caption"))
             })
-            .when(&*self.textWeight == "strong", |text| {
+            .when(&*self.text_weight == "strong", |text| {
                 text.font_weight(self.look.weight("weight-strong"))
             })
             .when(self.mono, |text| text.stack_font(&mono_stack))
@@ -178,7 +174,6 @@ impl RenderOnce for GenericDivider {
 
 // generated:begin genericElapsedText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// GenericElapsedText is the time since a start in a spec surface after its prefix, which the host draws from its frame clock; of the form
 /// time, the clock time of the start after its first hour, showing label in the color fg. A named item is the element of its name, whose
 /// text the commands read; an item without a name is no element.
@@ -226,9 +221,7 @@ impl GenericElapsedText {
 impl GenericElapsedText {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let text = div()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .min_w_0()
             .overflow_hidden()
             .whitespace_nowrap()
@@ -477,7 +470,12 @@ impl GenericButton {
             .focus_visible(move |style| style.shadow(ring))
             .when_some(
                 self.press.clone().filter(|_| !self.disabled),
-                |button, press| button.on_click(move |_, window, cx| press(window, cx)),
+                |button, press| {
+                    button.on_click(move |_, window, cx| {
+                        cx.stop_propagation();
+                        press(window, cx)
+                    })
+                },
             )
             .child(
                 div()
@@ -510,7 +508,6 @@ impl RenderOnce for GenericButton {
 
 // generated:begin genericChoiceGroup by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 use crate::components_controls::MapPress as _;
 use gpui_kit::base::TestTextExt as _;
 /// GenericChoiceGroup draws a row of buttons of a spec surface, one per option, which runs its select with the pressed option: the box of
@@ -687,7 +684,7 @@ impl RenderOnce for GenericChoiceGroup {
                 .gap(d.length("set-seg-b-gap"))
                 .px(d.length("set-seg-b-pad"))
                 .rounded(d.length("set-r-in"))
-                .stack_font(&crate::components::FontStack::declared(d.token("ui-font")))
+                .stack_font(&FontStack::declared(d.token("ui-font")))
                 .text_size(d.length("set-text-sm"))
                 .text_color(ink)
                 .whitespace_nowrap()
@@ -743,7 +740,6 @@ impl RenderOnce for GenericChoiceGroup {
 
 // generated:begin genericSelect by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 use gpui_kit::base::ElementExt as _;
 /// GenericSelect draws a drop-down of a spec surface: the chosen option and a chevron in one box, and the list of the options under it: the
 /// box of the role combobox under the element name name that shows the chosen choice of options and its chevron, and the list of an option
@@ -970,7 +966,7 @@ impl RenderOnce for GenericSelect {
             .rounded(d.length("set-r"))
             .bg(p.bg)
             .text_color(p.fg)
-            .stack_font(&crate::components::FontStack::declared(d.token("ui-font")))
+            .stack_font(&FontStack::declared(d.token("ui-font")))
             .text_size(d.length("set-text"))
             .when(open, |face| {
                 face.shadow(vec![BoxShadow {
@@ -1095,9 +1091,7 @@ impl RenderOnce for GenericSelect {
                                 .ml_auto()
                                 .pl(d.length("set-opt-hint-gap"))
                                 .text_color(p.muted)
-                                .stack_font(&crate::components::FontStack::declared(
-                                    d.token("ui-mono-font"),
-                                ))
+                                .stack_font(&FontStack::declared(d.token("ui-mono-font")))
                                 .text_size(d.length("set-text-xs"))
                                 .child(hint),
                         )
@@ -1128,7 +1122,7 @@ impl RenderOnce for GenericSelect {
                     spread_radius: px(0.),
                     inset: false,
                 }])
-                .stack_font(&crate::components::FontStack::declared(d.token("ui-font")))
+                .stack_font(&FontStack::declared(d.token("ui-font")))
                 .text_size(d.length("set-text"))
                 .on_mouse_down_out({
                     let set_open = set_open.clone();
@@ -1174,7 +1168,6 @@ impl RenderOnce for GenericSelect {
 
 // generated:begin genericTextArea by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// GenericTextArea is a text field of several lines of a spec surface, at least its rows high, which commits its draft, a text input of the
 /// state that the caller keeps, which holds the typed text and the placeholder, in the color fg. It is the element of its name with the
 /// role textbox.
@@ -1243,9 +1236,7 @@ impl RenderOnce for GenericTextArea {
         let field = div()
             .flex()
             .items_center()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-font")))
             .text_size(declarations().length("set-text"))
             .pr(declarations().length("set-input-pad"))
             .pl(declarations().length("set-input-pad"))
@@ -1408,9 +1399,190 @@ impl RenderOnce for GenericAvatar {
 
 // generated:end genericAvatar
 
+// generated:begin genericDot by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericDot is the round state dot of a spec surface: its fill from its state, working in the rail color, waiting in the warn color and
+/// idle in the edge color, in the tone of state.
+#[derive(IntoElement)]
+pub struct GenericDot {
+    state: SharedString,
+    look: FrameLook,
+}
+
+impl GenericDot {
+    pub fn new(state: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            state: state.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for GenericDot {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let fill = match self.state.as_ref() {
+            "work" => self.look.palette.rail,
+            "wait" => self.look.palette.warn,
+            _ => self.look.palette.edge,
+        };
+        let diameter = self.look.step("u-3");
+        div().flex_none().size(diameter).rounded_full().bg(fill)
+    }
+}
+
+// generated:end genericDot
+
+// generated:begin genericChip by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericChip is a value chip of a spec surface: its text in a small bordered box on bg4, showing text in the color fg. It is no element.
+#[derive(IntoElement)]
+pub struct GenericChip {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl GenericChip {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl GenericChip {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("set-text-help"))
+            .text_color(self.look.palette.fg)
+            .pr(self.look.step("u-4"))
+            .pl(self.look.step("u-4"))
+            .h(declarations().length("set-chip-h"))
+            .line_height(declarations().length("set-chip-h"))
+            .flex()
+            .justify_center()
+            .rounded(declarations().length("set-r-chip"))
+            .bg(self.look.palette.bg4)
+            .border(self.look.palette.bw)
+            .border_color(self.look.palette.rule)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for GenericChip {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end genericChip
+
+// generated:begin genericProgress by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericProgress is a progress bar of a spec surface: its fraction filled in the rail color on the line2 track, filled by the share
+/// fraction of 0 to 1, or empty while fraction is None.
+#[derive(IntoElement)]
+pub struct GenericProgress {
+    fraction: Option<f32>,
+    look: FrameLook,
+}
+
+impl GenericProgress {
+    pub fn new(fraction: Option<f32>, look: FrameLook) -> Self {
+        Self { fraction, look }
+    }
+}
+
+impl RenderOnce for GenericProgress {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let (height, radius) = (self.look.step("u-2"), self.look.step("u-1"));
+        let share = self.fraction.map(|share| share.clamp(0., 1.));
+        let id = ElementId::Name("genericProgress".into());
+        crate::components::progressbar(div().id(id), share)
+            .w_full()
+            .h(height)
+            .flex()
+            .flex_row()
+            .rounded(radius)
+            .bg(self.look.palette.line2)
+            .child(
+                div()
+                    .w(relative(share.unwrap_or(0.)))
+                    .h_full()
+                    .rounded(radius)
+                    .bg(self.look.palette.rail),
+            )
+    }
+}
+
+// generated:end genericProgress
+
+// generated:begin genericBadge by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericBadge is a status pill of a spec surface: its text in a tone color on that tone at its mix, the tones ok, acc, warn, err and
+/// neutral, showing text in the color tone, in the tone of tone. It is no element.
+#[derive(IntoElement)]
+pub struct GenericBadge {
+    text: SharedString,
+    tone: SharedString,
+    look: FrameLook,
+}
+
+impl GenericBadge {
+    pub fn new(
+        text: impl Into<SharedString>,
+        tone: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            text: text.into(),
+            tone: tone.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl GenericBadge {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let (fill, color) = match self.tone.as_ref() {
+            "ok" => (crate::components::mix(self.look.palette.ok, declarations().share("set-badge-mix"), crate::components::transparent()), self.look.palette.ok),
+            "acc" => (crate::components::mix(self.look.palette.rail, declarations().share("set-badge-mix"), crate::components::transparent()), self.look.palette.rail),
+            "warn" => (crate::components::mix(self.look.palette.warn, declarations().share("set-badge-mix"), crate::components::transparent()), self.look.palette.warn),
+            "err" => (crate::components::mix(self.look.palette.no, declarations().share("set-badge-mix"), crate::components::transparent()), self.look.palette.no),
+            "neutral" => (crate::components::mix(self.look.palette.fg2, declarations().share("set-badge-mix"), crate::components::transparent()), self.look.palette.fg2),
+            _ => (crate::components::mix(self.look.palette.fg2, declarations().share("set-badge-mix"), crate::components::transparent()), self.look.palette.fg2),
+        };
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(declarations().length("set-text-xs"))
+            .text_color(color)
+            .pr(declarations().length("set-badge-pad"))
+            .pl(declarations().length("set-badge-pad"))
+            .h(declarations().length("set-badge-h"))
+            .line_height(declarations().length("set-badge-h"))
+            .flex()
+            .justify_center()
+            .rounded(declarations().length("set-r-pill"))
+            .bg(fill)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for GenericBadge {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end genericBadge
+
 // generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// GenericRichTextRun is a run of a text of runs of a spec surface: paragraphs, items of a list and blocks of code, whose runs are bold,
 /// italic, code, a mention or a link: its text, and whether it is bold, italic, code or a mention, or the address it links to.
 #[derive(Clone, Default)]
@@ -1523,7 +1695,7 @@ impl RenderOnce for GenericRichText {
         let gap = self.look.step("u-2");
         let strong = self.look.weight("weight-strong");
         let heavy = self.look.weight("weight-strong");
-        let mono = crate::components::FontStack::declared(declarations().token("ui-mono-font"));
+        let mono = FontStack::declared(declarations().token("ui-mono-font"));
         let id = self.id.clone();
         let boxes = self
             .blocks
@@ -1763,7 +1935,6 @@ impl RenderOnce for GenericListScroll {
 
 // generated:begin genericSuggest by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// GenericSuggest draws the suggestion list of a text area of a spec surface: a row per suggestion, drawn by the item of its suggest, the
 /// marked row highlighted, above the field where it fits and else below: deferred above the bounds anchor of the text area, or below them
 /// where above has no room, at no distance from the window edge, a row of the content of each (key, content) of rows, the row of mark
@@ -1902,7 +2073,7 @@ impl RenderOnce for GenericSuggest {
                 spread_radius: px(0.),
                 inset: false,
             }])
-            .stack_font(&crate::components::FontStack::declared(d.token("ui-font")))
+            .stack_font(&FontStack::declared(d.token("ui-font")))
             .text_size(d.length("set-text"))
             .children(rows);
         deferred(

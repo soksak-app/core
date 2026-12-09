@@ -53,8 +53,9 @@ test("the reader takes the control scale with a line, an optional title and labe
     [text, /a parameter into label needs a button part of an element name and a press/],
     [button({ parts: { kind: "button", text: "label", children: [{ kind: "text", text: "label", look: { line: "line-height" } }] } }), /line needs a size or a scale/],
     [button({ parts: { kind: "button", text: "label", children: [{ kind: "text", text: "label", look: { scale: "text-base", wrap: "none" } }] } }), /scale text-base is not/],
-    [button({ states: [{ state: "hover", look: { border: "rail" } }, { state: "disabled", look: { opacity: "button-disabled-opacity" } }] }),
-      /opacity button-disabled-opacity is no step alpha- of the scale/],
+    // A button takes a chrome ratio as its opacity (F1987-7.96), and a chrome length is none.
+    [button({ states: [{ state: "hover", look: { border: "rail" } }, { state: "disabled", look: { opacity: "field-h" } }] }),
+      /opacity field-h is no step alpha- of the scale/],
   ]) {
     assert.throws(() => read(component), refusal);
   }

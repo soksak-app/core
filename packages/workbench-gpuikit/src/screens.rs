@@ -7,8 +7,8 @@ use std::{collections::HashMap, rc::Rc};
 use std::time::Instant;
 
 use gpui_kit::{
-    App, ElementId, FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels,
-    SharedString, StatefulInteractiveElement, Styled, Window, div,
+    App, ElementId, FocusHandle, InteractiveElement, IntoElement, MouseButton, ParentElement,
+    Pixels, SharedString, StatefulInteractiveElement, Styled, Window, div,
 };
 use jiff::ZonedDateTime;
 use serde_json::json;
@@ -17,7 +17,7 @@ use crate::{
     binder::Text,
     components::FrameLook,
     components_cards::CardButton,
-    components_controls::{ControlsSelect, SelectOption, Toggle, choosing},
+    components_controls::{ControlsSelect, ControlsToggle, SelectOption, choosing},
     components_debug::{
         DebugActions, DebugBar, DebugCaption, DebugChoiceRow, DebugFileText, DebugFilterRow,
         DebugImage, DebugNote, DebugPath, DebugRow, DebugRows, DebugSaveRow, DebugStyle,
@@ -30,12 +30,13 @@ use crate::{
         toast_close,
     },
     components_notice::{
-        FilterChoice, HeadButton, NoticeButton, NoticeEntryActions, NoticeEntryText,
-        NoticeEntryTitle, NoticeFootText, NoticeGroupName, NoticeHeading, NoticeMeta,
-        NoticeProgressBar, NoticeQuietLabel, NoticeSide, NoticeSource, NoticeTime, NoticeUnreadDot,
-        Section, notice_action, notice_bar, notice_column, notice_empty, notice_entry,
-        notice_entry_parts, notice_filters, notice_head_button, notice_icon, notice_kind_color,
-        notice_panel, notice_ring, notice_scroll, notice_spacer, notice_text_button,
+        FilterChoice, HeadButton, NoticeButton, NoticeClearAllButton, NoticeClearButton,
+        NoticeEntryActions, NoticeEntryText, NoticeEntryTitle, NoticeFootText, NoticeGroupName,
+        NoticeHeading, NoticeMeta, NoticeProgressBar, NoticeQuietLabel, NoticeSide, NoticeSource,
+        NoticeTime, NoticeUnreadDot, Section, notice_bar, notice_column, notice_empty,
+        notice_entry, notice_entry_parts, notice_filters, notice_head_button, notice_icon,
+        notice_kind_color, notice_panel, notice_ring, notice_scroll, notice_spacer,
+        notice_text_button,
     },
     debug::{Content, megabytes, size_text},
     debug_timeline::{CHOICES, FIELDS, Timeline, WARNING},
@@ -156,6 +157,9 @@ pub fn error_toasts(
     let holder = |toast: &Toast| {
         let held = div()
             .id(ElementId::Name(format!("toast/{}", toast.id).into()))
+            // A press on the toast outside its controls moves no keyboard focus into it, as on the page, where the toast takes no
+            // focus; its close control and its action keep their own focus.
+            .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
             .on_hover(hold(toast));
         match focus.get(&toast.id) {
             Some(handle) => held.track_focus(handle),
@@ -216,6 +220,7 @@ pub fn error_toasts(
         let mut parts = toasts
             .first()
             .map(|toast| parts(toast, true, look))
+            // default: no toast draws no parts.
             .unwrap_or_default();
         if rest > 0 {
             parts.push(more(rest.to_string(), "error"));
@@ -365,12 +370,12 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                 .into_any_element(),
             notice_spacer().into_any_element(),
             NoticeQuietLabel::new("조용히", draw.frame).into_any_element(),
-            Toggle::new(
+            ControlsToggle::new(
                 draw.binder,
                 "core.notices.quiet",
                 "조용히",
                 quiet,
-                draw.look,
+                draw.look.unframed(),
             )
             .on_change(Rc::new(move |_, window, cx| quiet_press(window, cx)))
             .into_any_element(),
@@ -400,15 +405,14 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                     [
                         NoticeGroupName::new(label.to_string(), draw.frame).into_any_element(),
                         notice_spacer().into_any_element(),
-                        notice_text_button(
+                        NoticeClearButton::new(
                             draw.binder,
-                            &draw.look,
-                            NoticeButton::Clear,
                             "core.notices.clear",
-                            json!({"group": named}),
                             "지우기",
-                            draw.press("core.notices.clear", json!({"group": named})),
+                            named.clone(),
+                            draw.frame,
                         )
+                        .on_press(draw.press("core.notices.clear", json!({"group": named})))
                         .into_any_element(),
                     ],
                 )
@@ -433,15 +437,13 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
                 NoticeFootText::new("오류는 지울 때까지, 나머지는 7일 동안 남는다", draw.frame)
                     .into_any_element(),
                 notice_spacer().into_any_element(),
-                notice_text_button(
+                NoticeClearAllButton::new(
                     draw.binder,
-                    &draw.look,
-                    NoticeButton::ClearAll,
                     "core.notices.clear-all",
-                    json!({}),
                     "모두 지우기",
-                    draw.press("core.notices.clear-all", json!({})),
+                    draw.frame,
                 )
+                .on_press(draw.press("core.notices.clear-all", json!({})))
                 .into_any_element(),
             ],
         )
@@ -497,20 +499,19 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
     let acting = entry.source["kind"] != "card" || card.is_some();
     for action in entry.actions.iter().filter(|_| acting) {
         actions.push(
-            notice_action(
+            ToastAction::new(
                 draw.binder,
-                &draw.look,
-                NoticeButton::Action,
-                entry.id.clone(),
-                // default: the check of an action admits only a text label and a text command, so the defaults are not reached.
+                "core.notices.action",
                 action["label"].as_str().unwrap_or_default().to_string(),
-                draw.press(
-                    // default: as the label above; an action without params runs its command with an empty object.
-                    action["command"].as_str().unwrap_or_default(),
-                    // default: an action without params runs its command with an empty object.
-                    action.get("params").cloned().unwrap_or_else(|| json!({})),
-                ),
+                entry.id.clone(),
+                draw.frame,
             )
+            .on_press(draw.press(
+                // default: as the label above; an action without params runs its command with an empty object.
+                action["command"].as_str().unwrap_or_default(),
+                // default: an action without params runs its command with an empty object.
+                action.get("params").cloned().unwrap_or_else(|| json!({})),
+            ))
             .into_any_element(),
         );
     }
@@ -634,7 +635,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 options,
                 style.look.unframed(),
             )
-            // default: no compared file chooses the empty value 비교 안 함.
+            // default: no compared file chooses the empty value of the no-comparison choice.
             .now(state.with.clone().unwrap_or_default())
             .label("비교할 상태 파일")
             .on_choose(choosing(draw.input("core.debug.state.compare", "with")));

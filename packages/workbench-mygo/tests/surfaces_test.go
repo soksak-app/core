@@ -171,7 +171,7 @@ func (h *surfaceHost) surfaceTable() map[string]workbench.HostCall {
 		}
 		h.requests = append(h.requests, request)
 		h.called("syncSurfaces")
-		return map[string]any{"ticket": len(h.requests), "placements": []any{}, "chrome": map[string]any{}}, nil
+		return map[string]any{"ticket": len(h.requests), "placements": seatPlacements(request, h.window.Scale), "chrome": h.chromeAnswer()}, nil
 	}
 	table["programRun"] = func(_ context.Context, argument json.RawMessage) (any, error) {
 		var request map[string]any
@@ -242,7 +242,7 @@ func (h *surfaceHost) surfaceTable() map[string]workbench.HostCall {
 	table["waitPresented"] = func(context.Context, json.RawMessage) (any, error) {
 		return 0, h.presentedFailure
 	}
-	table["presentSurfaces"] = func(context.Context, json.RawMessage) (any, error) {
+	table["presentSurfaces"] = func(_ context.Context, argument json.RawMessage) (any, error) {
 		if h.presentFailure != nil && len(h.requests) >= h.presentFailureFrom {
 			return nil, h.presentFailure
 		}
@@ -254,7 +254,17 @@ func (h *surfaceHost) surfaceTable() map[string]workbench.HostCall {
 		}
 		h.placed++
 		h.called("presentSurfaces")
-		return []any{}, nil
+		// The host answers the placements it applied, which are those of the preparation (docs/spec/native-surfaces.md): the seats
+		// of the visible surfaces that the verification reads come from this answer, not from syncSurfaces.
+		var request map[string]any
+		if err := json.Unmarshal(argument, &request); err != nil {
+			return nil, err
+		}
+		placements, _ := request["placements"].([]any)
+		if placements == nil {
+			placements = []any{}
+		}
+		return placements, nil
 	}
 	table["surfaceFocus"] = func(_ context.Context, argument json.RawMessage) (any, error) {
 		var request struct {
@@ -483,6 +493,8 @@ func surfaceShellOn(t testing.TB, document string, stored *surfaceHost) *shellFi
 		t.Fatal(err)
 	}
 	f.shell = shell
+	// The host answers the window buttons centered in the bar of the shell (chromeAnswer), so the bar is read from the shell.
+	stored.barHeight = shell.ChromeBarHeight
 	f.tester = ui.NewTester(func(c *ui.Context) {
 		f.inView = true
 		defer func() { f.inView = false }()
@@ -2633,4 +2645,23 @@ func TestAPressOnAViewClosesTheOpenPicker(t *testing.T) {
 			t.Fatalf("a press on the view %s leaves the picker open", pressed)
 		}
 	}
+}
+
+// seatPlacements answers the surfaces of a sync request the way the host seats them: a visible surface stands on the device pixels of
+// the scale nearest its slot and names that scale (docs/spec/native-surfaces.md), and a hidden surface names no seat.
+func seatPlacements(request map[string]any, scale float64) []any {
+	placements := []any{}
+	surfaces, _ := request["surfaces"].([]any)
+	for _, item := range surfaces {
+		surface := item.(map[string]any)
+		x, y, w, h := surface["x"].(float64), surface["y"].(float64), surface["w"].(float64), surface["h"].(float64)
+		left, top := math.Round(x*scale)/scale, math.Round(y*scale)/scale
+		right, bottom := math.Round((x+w)*scale)/scale, math.Round((y+h)*scale)/scale
+		placement := map[string]any{"id": surface["id"], "visible": surface["visible"], "x": left, "y": top, "w": max(right-left, 0), "h": max(bottom-top, 0)}
+		if surface["visible"] == true {
+			placement["scale"] = scale
+		}
+		placements = append(placements, placement)
+	}
+	return placements
 }

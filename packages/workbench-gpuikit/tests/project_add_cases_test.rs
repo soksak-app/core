@@ -121,6 +121,8 @@ fn host(added: Arc<Mutex<Vec<Value>>>, saves: Arc<Mutex<Vec<Value>>>) -> Calls {
             }
             ("projectOpen", _) => Ok(json!({"local": true, "staged": true})),
             // The event writer of the workbench delivers its batches through log, which the host answers with null.
+            // The host holds the theme that the workbench sends before a placement and answers null.
+            ("setTheme", _) => Ok(Value::Null),
             ("log", _) => Ok(Value::Null),
             _ => Err(format!("the add calls no host call {name} {argument}")),
         }

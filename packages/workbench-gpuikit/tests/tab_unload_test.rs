@@ -619,7 +619,7 @@ fn core_tab_keep_sets_the_mark_kept_once_per_change(app: &mut TestAppContext) {
 }
 
 /// The request `core.tab.menu` opens the context menu of the tab at the point in the selection layer, titled with the tab name, with
-/// the item `메모리에 유지` drawn as the element `core.tab.menu-keep`, active while the tab is kept; its pick runs `core.tab.keep`
+/// the keep item (its label keeps the tab in memory) drawn as the element `core.tab.menu-keep`, active while the tab is kept; its pick runs `core.tab.keep`
 /// with the toggled mark. A tab that can never be unloaded has no menu items.
 #[gpui_kit::test]
 fn core_tab_menu_opens_the_keep_item_whose_pick_toggles_the_mark(app: &mut TestAppContext) {
@@ -738,7 +738,7 @@ fn core_tab_memory_reports_each_tab_with_its_state_and_reasons(app: &mut TestApp
 }
 
 /// A right click on a tab button runs `core.tab.menu` at the point of the click when the menu of the tab has an item: the menu of a
-/// tab that the memory saver can unload opens with the item 메모리에 유지, and a tab that can never be unloaded opens no menu
+/// tab that the memory saver can unload opens with the keep item, and a tab that can never be unloaded opens no menu
 /// ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
 #[gpui_kit::test]
 fn a_right_click_on_a_tab_button_opens_its_menu(app: &mut TestAppContext) {

@@ -211,9 +211,9 @@ func (s *Shell) genericChoiceGroup(c *ui.Context, name, choice, label, item stri
 
 // genericSelect draws a drop-down of a spec surface: the chosen option and a chevron in one box, and the list of the options under it: the
 // box of the role combobox under the element name name that shows the chosen choice of options and its list of an option per choice
-// (ui.SelectBase), option naming no option, as Item builds its row in the context of the select; item tells the selects of one name apart,
-// and press gives the params of the command of a choice of a new value. A now that is no value and an empty list are reported once, and the
-// box is then disabled and shows no text. It returns the box, which the caller sizes.
+// (ui.SelectBase), option names each option by its value, as Item builds its row in the context of the select; item tells the selects of
+// one name apart, and press gives the params of the command of a choice of a new value. A now that is no value and an empty list are
+// reported once, and the box is then disabled and shows no text. It returns the box, which the caller sizes.
 func (s *Shell) genericSelect(c *ui.Context, name, option, current, label, item string, options []RadioChoice, now *string, disabled bool, command string, press func(value string) map[string]any) ui.Element {
 	known := false
 	for _, choice := range options {
@@ -244,13 +244,10 @@ func (s *Shell) genericSelect(c *ui.Context, name, option, current, label, item 
 	}
 	trigger.ShowChildren()
 	open := selector.Open()
-	// Tab closes the list as the focus leaves the box.
-	focused := ui.Local(trigger, "focused", func() bool { return false })
-	if open && *focused && !trigger.Focused() {
+	if open && trigger.Shortcut(0, ui.KeyTab) {
 		selector.SetOpen(false)
 		open = false
 	}
-	*focused = trigger.Focused()
 	// Down and Up move the highlight round at the ends while the list is open; ui.SelectBase stops at the ends.
 	at := ui.Local(trigger, "at", func() int { return 0 })
 	if open && len(options) > 0 {
@@ -281,6 +278,7 @@ func (s *Shell) genericSelect(c *ui.Context, name, option, current, label, item 
 		// The options past the most height of the list scroll.
 		ui.Scroll(c).FillWidth().MaxHeight(s.metrics.setPopMaxH - s.step("u-2") - s.step("u-2") - 2*s.palette.BorderWidth).Children(func() {
 			for index, choice := range options {
+				s.binder.Name(c, option, choice.Value)
 				row := selector.Item(choice.Value).Height(s.metrics.fieldH).Padding(0, s.metrics.setInputPad, 0, s.metrics.setOptPadStart).Gap(s.metrics.setBtnGap).Radius(s.metrics.setRChip).AlignItems(ui.Center).Cursor(ui.CursorPointer)
 				if row.Highlighted() {
 					*at = index
@@ -392,6 +390,100 @@ func (s *Shell) genericAvatar(c *ui.Context, text string) {
 }
 
 // generated:end genericAvatar
+
+// generated:begin genericDot by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+// genericDot draws the round state dot of a spec surface: its fill from its state, working in the rail color, waiting in the warn color and
+// idle in the edge color, in the tone of state, and returns it.
+func (s *Shell) genericDot(c *ui.Context, state string) ui.Element {
+	fill := s.palette.Edge
+	switch state {
+	case "work":
+		fill = s.palette.Rail
+	case "wait":
+		fill = s.palette.Warn
+	}
+	diameter := s.step("u-3")
+	return ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)
+}
+
+// generated:end genericDot
+
+// generated:begin genericChip by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+// genericChip draws a value chip of a spec surface: its text in a small bordered box on bg4, showing text in the color fg. It is no
+// element.
+func (s *Shell) genericChip(c *ui.Context, text string) {
+	height := s.metrics.setChipH
+	pad := [4]float32{0, s.step("u-4"), 0, s.step("u-4")}
+	ui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setRChip).Background(s.palette.Bg4).Border(s.palette.BorderWidth, s.palette.Rule).Height(height).Center().Children(func() {
+		ui.Text(c, text).SingleLine().FontSize(s.metrics.setTextHelp).FixedLineHeight(height).TextColor(s.palette.Fg)
+	})
+}
+
+// generated:end genericChip
+
+// generated:begin genericProgress by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+// genericProgress draws a progress bar of a spec surface: its fraction filled in the rail color on the line2 track, filled by the share
+// fraction of 0 to 1, or empty while fraction is nil, and returns it.
+func (s *Shell) genericProgress(c *ui.Context, fraction *float64) ui.Element {
+	height, radius := s.step("u-2"), s.step("u-1")
+	bar := ui.Row(c).FillWidth().Height(height).Radius(radius).Background(s.palette.Line2).Role(ui.RoleProgress)
+	share := float32(0)
+	if fraction != nil {
+		share = float32(min(max(*fraction, 0), 1))
+		bar = bar.Range(0, 1, float64(share))
+	}
+	return bar.Children(func() {
+		if share > 0 {
+			ui.Box(c).Grow(share).Height(height).Radius(radius).Background(s.palette.Rail)
+		}
+		ui.Box(c).Grow(1 - share)
+	})
+}
+
+// generated:end genericProgress
+
+// generated:begin genericBadge by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+// genericBadge draws a status pill of a spec surface: its text in a tone color on that tone at its mix, the tones ok, acc, warn, err and
+// neutral, showing text in the color tone, in the tone of tone. It is no element.
+func (s *Shell) genericBadge(c *ui.Context, text, tone string) {
+	fill := faded(s.palette.Fg2, s.chromePercent("set-badge-mix"))
+	switch tone {
+	case "ok":
+		fill = faded(s.palette.Ok, s.chromePercent("set-badge-mix"))
+	case "acc":
+		fill = faded(s.palette.Rail, s.chromePercent("set-badge-mix"))
+	case "warn":
+		fill = faded(s.palette.Warn, s.chromePercent("set-badge-mix"))
+	case "err":
+		fill = faded(s.palette.No, s.chromePercent("set-badge-mix"))
+	case "neutral":
+		fill = faded(s.palette.Fg2, s.chromePercent("set-badge-mix"))
+	}
+	color := s.palette.Fg2
+	switch tone {
+	case "ok":
+		color = s.palette.Ok
+	case "acc":
+		color = s.palette.Rail
+	case "warn":
+		color = s.palette.Warn
+	case "err":
+		color = s.palette.No
+	case "neutral":
+		color = s.palette.Fg2
+	}
+	height := s.metrics.setBadgeH
+	pad := [4]float32{0, s.metrics.setBadgePad, 0, s.metrics.setBadgePad}
+	ui.Box(c).Shrink(0).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setRPill).Background(fill).Height(height).Center().Children(func() {
+		ui.Text(c, text).SingleLine().FontSize(s.metrics.setTextXs).FixedLineHeight(height).TextColor(color)
+	})
+}
+
+// generated:end genericBadge
 
 // generated:begin genericRichText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 

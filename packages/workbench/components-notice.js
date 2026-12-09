@@ -37,7 +37,6 @@ export function noticeTitle(document, title) {
   return node;
 }
 
-
 /** The middot between the parts of a card status line, which assistive technology skips. */
 export function noticeSeparator(document) {
   const separator = document.createElement("span");
@@ -62,40 +61,45 @@ export function toastStackElement(root, { form = "card", spread = false } = {}) 
 // The box of a toast in the card and the deck forms, the line of the line form, the body of a toast and the row of its actions:
 // docs/spec/components/toast.json (docs/spec/notifications.md#toasts).
 // generated:begin toastBox by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
-/** Sets the class of root to the box of a toast in the card and the deck forms: its body, its close control and its bar and returns root. */
-export function toastBoxElement(root) {
+/** Creates the div of the box of a toast in the card and the deck forms: its body, its close control and its bar in the document doc, sets its class and returns it. */
+export function toastBoxElement(doc) {
+  const root = doc.createElement("div");
   root.className = "toast";
   return root;
 }
 // generated:end toastBox
 
 // generated:begin toastLine by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
-/** Sets the class of root to the line of a toast in the line form, in inverted colors: its head, its first action, its close control and its bar and returns root. */
-export function toastLineElement(root) {
+/** Creates the div of the line of a toast in the line form, in inverted colors: its head, its first action, its close control and its bar in the document doc, sets its class and returns it. */
+export function toastLineElement(doc) {
+  const root = doc.createElement("div");
   root.className = "toast-line";
   return root;
 }
 // generated:end toastLine
 
 // generated:begin toastBody by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
-/** Sets the class of root to the body of a toast, which grows: its head, its text and the row of its actions and returns root. */
-export function toastBodyElement(root) {
+/** Creates the div of the body of a toast, which grows: its head, its text and the row of its actions in the document doc, sets its class and returns it. */
+export function toastBodyElement(doc) {
+  const root = doc.createElement("div");
   root.className = "toast__body";
   return root;
 }
 // generated:end toastBody
 
 // generated:begin toastActionRow by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
-/** Sets the class of root to the row of the actions of a toast, below its text and returns root. */
-export function toastActionRowElement(root) {
+/** Creates the div of the row of the actions of a toast, below its text in the document doc, sets its class and returns it. */
+export function toastActionRowElement(doc) {
+  const root = doc.createElement("div");
   root.className = "toast__actions";
   return root;
 }
 // generated:end toastActionRow
 
 // generated:begin toastHead by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
-/** Sets the class of root to the head of a toast: the mark of its kind and its title, at the first line of the title and returns root. */
-export function toastHeadElement(root) {
+/** Creates the div of the head of a toast: the mark of its kind and its title, at the first line of the title in the document doc, sets its class and returns it. */
+export function toastHeadElement(doc) {
+  const root = doc.createElement("div");
   root.className = "toast__head";
   return root;
 }
@@ -365,6 +369,55 @@ export function noticeUnreadDotElement(doc, { kind = null } = {}) {
 }
 // generated:end noticeUnreadDot
 
+// generated:begin noticeClearAllButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the clear-all control of the foot of the notice center, which runs core.notices.clear-all in one line in the document doc, showing text, exposed as the element name. */
+export function noticeClearAllButtonElement(doc, { name, text } = {}) {
+  const el = doc.createElement("button");
+  el.className = "notice-center__clear-all";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end noticeClearAllButton
+
+// generated:begin noticeClearButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the clear control of a group of the notice center, which runs core.notices.clear with its group in one line in the document doc, showing text, exposed as the element name. */
+export function noticeClearButtonElement(doc, { name, text, item = "" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "notice-center__clear";
+  el.type = "button";
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  el.textContent = text;
+  return el;
+}
+// generated:end noticeClearButton
+
+// generated:begin noticeCardAction by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the action of the status line of a card, in brackets, which runs its command in one line in the document doc, showing text, exposed as the element name. */
+export function noticeCardActionElement(doc, { name, text, item = "" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "notice-line__action";
+  el.type = "button";
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  el.textContent = text;
+  return el;
+}
+// generated:end noticeCardAction
+
+// generated:begin noticeCardText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the text of the status line of a card, in one line at the size of the line that ends in an ellipsis where the line cuts it in the document doc, showing text, exposed when name is a string. */
+export function noticeCardTextElement(doc, { name = null, text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-line__text";
+  if (name !== null) el.dataset.expose = name;
+  el.textContent = text;
+  return el;
+}
+// generated:end noticeCardText
+
 /** A button of the notice view that runs its declared command with its parameters, and is named by the element name (docs/spec/exposure.md). */
 export function noticeButton(document, className, label, name, command, params) {
   const node = document.createElement("button");
@@ -378,11 +431,12 @@ export function noticeButton(document, className, label, name, command, params) 
 
 // generated:begin toastAction by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 /** Creates an action of a toast, whose press runs its command and closes the toast in the document doc, showing text, exposed as the element name. */
-export function toastActionElement(doc, { name, text } = {}) {
+export function toastActionElement(doc, { name, text, item = "" } = {}) {
   const el = doc.createElement("button");
   el.className = "toast__action";
   el.type = "button";
   el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
   el.textContent = text;
   return el;
 }
@@ -390,11 +444,12 @@ export function toastActionElement(doc, { name, text } = {}) {
 
 // generated:begin toastClose by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 /** Creates the close control of a toast, which runs core.notices.close in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
-export function toastCloseElement(doc, { name, text, icon = "settings-close" } = {}) {
+export function toastCloseElement(doc, { name, text, icon = "settings-close", item = "" } = {}) {
   const el = doc.createElement("button");
   el.className = "toast__close";
   el.type = "button";
   el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
   el.title = text;
   el.setAttribute("aria-label", text);
   el.innerHTML = designIcon(icon, "design");
@@ -404,11 +459,12 @@ export function toastCloseElement(doc, { name, text, icon = "settings-close" } =
 
 // generated:begin toastLineClose by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 /** Creates the close control of a toast in the line form, in the inverted foregrounds of the line, which runs core.notices.close in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
-export function toastLineCloseElement(doc, { name, text, icon = "settings-close" } = {}) {
+export function toastLineCloseElement(doc, { name, text, icon = "settings-close", item = "" } = {}) {
   const el = doc.createElement("button");
   el.className = "toast-line__close";
   el.type = "button";
   el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
   el.title = text;
   el.setAttribute("aria-label", text);
   el.innerHTML = designIcon(icon, "design");
@@ -449,26 +505,6 @@ export function noticeSideElement(root) {
   return root;
 }
 // generated:end noticeSide
-// generated:begin noticeCardText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
-/** Creates text of a card notice line in the document doc, showing text. */
-export function noticeCardTextElement(doc, { text } = {}) {
-  const el = doc.createElement("span");
-  el.className = "notice-line__text";
-  el.textContent = text;
-  return el;
-}
-// generated:end noticeCardText
-// generated:begin noticeCardAction by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
-/** Creates first action of a card notice line in the document doc, showing text, exposed as the element name. */
-export function noticeCardActionElement(doc, { name, text } = {}) {
-  const el = doc.createElement("button");
-  el.className = "notice-line__action";
-  el.type = "button";
-  el.dataset.expose = name;
-  el.textContent = text;
-  return el;
-}
-// generated:end noticeCardAction
 // generated:begin noticeCardClose by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates close control of a card notice line in the document doc, showing text, exposed as the element name. */
 export function noticeCardCloseElement(doc, { name, text } = {}) {

@@ -80,6 +80,8 @@ fn host(writes: Arc<Mutex<Vec<Value>>>) -> Calls {
                 Ok(Value::Null)
             }
             // The event writer of the workbench delivers its batches through log, which the host answers with null.
+            // The host holds the theme that the workbench sends before a placement and answers null.
+            ("setTheme", _) => Ok(Value::Null),
             ("log", _) => Ok(Value::Null),
             _ => Err(format!("the swatches call no host call {name} {argument}")),
         },

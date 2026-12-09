@@ -2,6 +2,55 @@
   "family": "sidebar",
   "components": [
     {
+      "name": "sidebarHead",
+      "family": "sidebar",
+      "summary": "the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by its sidebar",
+      "element": "name",
+      "role": "status",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "height": "head-h",
+        "padX": "card-head-pad",
+        "gap": "sidebar-head-gap",
+        "align": "center",
+        "fixed": true,
+        "width": "fill",
+        "clip": true,
+        "text": {
+          "color": "fg2"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sidebar-head"
+        }
+      }
+    },
+    {
       "name": "sidebarHeadOrder",
       "family": "sidebar",
       "summary": "the order badge of the head of a window sidebar, the place of its side in sidebarOrder counted from 1, in a box filled with acc-soft",
@@ -77,7 +126,7 @@
     {
       "name": "sidebarHeadLayout",
       "family": "sidebar",
-      "summary": "the layout word of the head of a window sidebar, 탭 or 목록 for the layout of its set, in one line",
+      "summary": "the layout word of the head of a window sidebar, the tab or the list word for the layout of its set, in one line",
       "element": "name",
       "role": null,
       "params": [
@@ -182,15 +231,12 @@
         "fixed": true,
         "width": "fill",
         "padding": [
-          "u-3",
+          "sidebar-section-mt",
           "u-4",
-          "u-1",
+          "sidebar-section-mb",
           "u-4"
         ],
-        "height": {
-          "line": "line-loose-caption",
-          "space": "padding"
-        }
+        "height": {"scale": "sidebar-section-at-base", "line": "sidebar-section-line", "space": "padding"}
       },
       "states": [],
       "behaviors": [],
@@ -226,10 +272,10 @@
         "text": "text"
       },
       "look": {
-        "size": "size-caption",
-        "line": "line-loose-caption",
+        "scale": "sidebar-section-at-base",
+        "line": "sidebar-section-line",
         "mono": true,
-        "weight": "weight-strong",
+        "weight": "sidebar-section-weight",
         "wrap": "ellipsis",
         "color": "fg3"
       },

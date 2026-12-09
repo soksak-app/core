@@ -119,6 +119,7 @@ pub fn send_request(model: &Model, call: &Call) -> Result<Value, String> {
     let id = members
         .get("id")
         .and_then(Value::as_str)
+        // silent: an id that is no text names no surface, and the call is refused below.
         .unwrap_or_default();
     if id != surface {
         return Err(format!(
@@ -129,6 +130,7 @@ pub fn send_request(model: &Model, call: &Call) -> Result<Value, String> {
         "source": surface, "generation": call.generation, "sidecar": sidecar, "surface": surface,
         // default: a send without body sends null, and one without cids continues no input.
         "body": members.get("body").cloned().unwrap_or(Value::Null),
+        // default: a send without body sends null, and one without cids continues no input.
         "cids": members.get("cids").cloned().unwrap_or_else(|| json!([])),
     });
     if let Some(grant) = grant {
@@ -192,6 +194,7 @@ impl ViewSidecars {
         let sidecar = members
             .get("sidecar")
             .and_then(Value::as_str)
+            // silent: a sidecar that is no text is refused below as undeclared.
             .unwrap_or_default();
         if !model
             .view_sidecars(&call.plugin)
@@ -220,7 +223,9 @@ impl ViewSidecars {
     /// unroute forgets the route of the call `runtime.sidecar.on` of call, whose host call failed, so a later subscription sends it
     /// again.
     pub fn unroute(&mut self, call: &Call) {
+        // default: an id that is no text names no route, so nothing is forgotten.
         let id = call.params["id"].as_str().unwrap_or_default();
+        // default: a sidecar that is no text names no route, so nothing is forgotten.
         let sidecar = call.params["sidecar"].as_str().unwrap_or_default();
         self.routes
             .retain(|(surface, generation, routed, routed_id)| {
@@ -244,6 +249,7 @@ impl ViewSidecars {
         self.failures
             .get(id)
             .map(|views| views.iter().cloned().collect())
+            // default: a session with no failures has no views.
             .unwrap_or_default()
     }
 
@@ -357,6 +363,7 @@ impl ViewSidecars {
         self.screens
             .get(session)
             .map(|views| views.iter().cloned().collect())
+            // default: a session with no screen watchers has no views.
             .unwrap_or_default()
     }
 
@@ -382,6 +389,7 @@ impl ViewSidecars {
         let dirty = self
             .delivering
             .remove(&(view.0.clone(), view.1, session.to_string()))
+            // default: a view that is not delivering is not dirty.
             .unwrap_or(false);
         dirty
             && self

@@ -587,9 +587,11 @@ fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
     // The description is one paragraph whose line breaks stay inside it, settingsPageDescription of the spec (F1987-7.27); the
     // gap under the title is its top padding.
     assert_eq!(about.len(), 1);
+    // The element text is the text content of the snapshot rule (exposure.md, item text): each run of white space is one space.
+    // The drawn paragraph keeps the line break.
     assert_eq!(
         (about[0].role, about[0].facts.text.as_deref()),
-        (Some("paragraph"), Some("첫 줄\n둘째 줄"))
+        (Some("paragraph"), Some("첫 줄 둘째 줄"))
     );
     let first = about[0].bounds.expect("the description in the layout");
     assert_eq!(first.origin.y, name.origin.y + name.size.height);
@@ -2093,7 +2095,7 @@ fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
 
 use gpui_kit::Pixels as Points;
 use soksak_workbench_gpuikit::components_controls::{
-    Button, Chip, Choice, ControlsSegmented, ControlsSelect, Toggle,
+    Button, Chip, Choice, ControlsSegmented, ControlsSelect, ControlsToggle,
 };
 
 /// SheetDrawn is the sheet page of the components of this test: the element tree and the texts of the frame.
@@ -2149,12 +2151,12 @@ fn sheet_drawn() -> SheetDrawn {
                     .icon("settings-plus")
                     .icon_only(),
             )
-            .child(Toggle::new(
+            .child(ControlsToggle::new(
                 binder,
                 "core.settings-tab.set",
                 "토글",
                 true,
-                look,
+                look.unframed(),
             ))
             .child(
                 ControlsSegmented::new(
@@ -3469,7 +3471,10 @@ fn the_plain_count_of_a_menu_item_is_settings_menu_count() {
                     "installed".to_string(),
                     "설치됨".to_string(),
                     "settings-look",
-                    Command::new("core.test.noop", serde_json::json!({})),
+                    Command::new(
+                        "core.settings-tab.nav",
+                        serde_json::json!({"page": "installed"}),
+                    ),
                 )
                 .count("3"),
             ],
@@ -3483,6 +3488,7 @@ fn the_plain_count_of_a_menu_item_is_settings_menu_count() {
         div()
             .size_full()
             .flex()
+            .items_start()
             .child(menu(
                 binder,
                 &drawn_pane,
@@ -3683,7 +3689,10 @@ fn the_menu_is_settings_menu_and_scrolls_its_items_in_its_height() {
                     format!("page-{at}"),
                     format!("페이지 {at}"),
                     "chevron",
-                    Command::new("core.test.noop", serde_json::json!({})),
+                    Command::new(
+                        "core.settings-tab.nav",
+                        serde_json::json!({"page": format!("page-{at}")}),
+                    ),
                 )
             })
             .collect();
@@ -3725,7 +3734,10 @@ fn the_menu_item_is_settings_menu_item_with_its_end_at_the_end() {
             "plugin:probe",
             "프로브",
             "chevron",
-            Command::new("core.test.noop", serde_json::json!({})),
+            Command::new(
+                "core.settings-tab.plugin",
+                serde_json::json!({"plugin": "probe"}),
+            ),
         )
         .selected(true)
         .dot();

@@ -185,7 +185,7 @@ test("the four dots of state are dots of the spec at the diameter u-3", () => {
 });
 
 // A dot of an element is exposed in each writer as every named part, and its label is its accessible name and its tooltip, as the title
-// 사용 중 of the dot of the settings menu (docs/spec/settings.md#menu): the page sets the element name as data-expose, the item as data-key
+// the active-state label of the dot of the settings menu (docs/spec/settings.md#menu): the page sets the element name as data-expose, the item as data-key
 // and the label as the aria-label and the title of a span of the role img; mygo gives the box the element name and item through the
 // binder with the role image, the label and the tooltip of the label; gpuikit gives the div the tooltip of the label and records it
 // through Bound with the role img and the label as its text, and keeps no item, as Bound tells the elements of one name apart by their
@@ -264,7 +264,7 @@ test("a dot of an element is exposed by the element name, the item and the label
   assert.ok(writerOf("mygo")(unkeyed).includes("ui.Box(s.binder.Name(c, name, \"\"))"));
 });
 
-// The dot of an enabled plugin of the settings menu is the element core.settings-tab.dot of the role image, labelled 사용 중 by its
+// The dot of an enabled plugin of the settings menu is the element core.settings-tab.dot of the role image, labelled with the active-state label by its
 // caller and keyed by the item plugin:<id> (docs/spec/settings.md#menu).
 test("the dot of the settings menu is a dot of an element of the role image with a label and an item", () => {
   const file = join(REPOSITORY, "docs/spec/components/settings.json");

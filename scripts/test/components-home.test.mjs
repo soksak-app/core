@@ -298,7 +298,7 @@ test("gpuikit draws the path of a row with its tooltip and the meta from the spe
   assert.ok(tokens.includes(rustTokens("HomeRowMeta::new(look.frame)")), "gpuikit draws HomeRowMeta");
 });
 
-// The project list (F1987-6.63): a list box of the element core.home.list labelled 프로젝트, as the design .ln-list (role listbox) and the
+// The project list (F1987-6.63): a list box of the element core.home.list labelled by the projects label, as the design .ln-list (role listbox) and the
 // page draw it: its rows are options that the selection marks. mygo drew a list of RoleList and gpuikit no role; every host now draws
 // the list box of the spec with the rule line, the list radius, the card background and a clip of its rows.
 test("the project list is the list box homeList of the family home, of the declared element core.home.list", () => {

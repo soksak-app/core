@@ -326,7 +326,7 @@
               "level": "error",
               "event": "workbench.record.error",
               "fields": {
-                "where": "plugin tty held",
+                "where": "settings plugin tty",
                 "text": "plugin tty 0.2.0: sidecar @scope/sidecar-probe 0.1.3 waits for the end of its running service 0.1.2"
               }
             },

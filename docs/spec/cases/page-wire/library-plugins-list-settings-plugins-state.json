@@ -10,12 +10,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p2dc34b33-efac-4054-b209-f68f7fa9cd42.1",
+      "example": "pe92789e6-fdba-4d84-b110-2ba44ba132d9.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "2dc34b33-efac-4054-b209-f68f7fa9cd42",
+      "example": "e92789e6-fdba-4d84-b110-2ba44ba132d9",
       "source": "page"
     }
   },
@@ -591,7 +591,7 @@
               "level": "error",
               "event": "workbench.record.error",
               "fields": {
-                "where": "plugin tty held",
+                "where": "settings plugin tty",
                 "text": "plugin tty 0.2.0: sidecar @scope/sidecar-probe 0.1.3 waits for the end of its running service 0.1.2"
               }
             },
@@ -602,7 +602,7 @@
               "level": "error",
               "event": "workbench.record.error",
               "fields": {
-                "where": "plugin plain held",
+                "where": "settings plugin plain",
                 "text": "plugin plain 1.0.0: sidecar @x/plain 0.2.0 waits for the end of its running service unknown"
               }
             }

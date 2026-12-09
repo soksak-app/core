@@ -11,7 +11,7 @@ import { FAMILIES, SPEC_KIND_FILES, repositorySpec, specKindFiles } from "../gen
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const CASES = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/cases/spec-kinds.json"), "utf8"));
 // The kinds of the table of the generic kinds; Each and Switch resolve in the renderer and draw no element of their own.
-const KINDS = ["Card", "Avatar", "Text", "Divider", "ElapsedText", "ChoiceGroup", "Button", "Select", "TextArea", "Each", "Column", "Row", "List", "RichText"];
+const KINDS = ["Card", "Avatar", "Text", "Divider", "ElapsedText", "ChoiceGroup", "Button", "Select", "TextArea", "Each", "Column", "Row", "List", "RichText", "Dot", "Chip", "Progress", "Badge"];
 const RESOLVED = ["Each"];
 const DRAWN = KINDS.filter((kind) => !RESOLVED.includes(kind));
 const files = specKindFiles(repositorySpec());
@@ -217,4 +217,52 @@ test("the suggestion list stands at the caret of its field in mygo", () => {
   assert.match(body(go, "func specSuggestAnchor("), /caret\.X/);
   assert.match(body(go, "func (s *Shell) specField("), /field\.CaretBounds\(\)/);
   assert.match(body(go, "func (s *Shell) specField("), /specSuggestAnchor\(field\.Bounds\(\), caret, drawn\)/);
+});
+
+test("a tone of a text box names its fill and color, and a mix of the tone is the share of its fill at the chrome percent", async () => {
+  const { readSpec } = await import("../generate-components.mjs");
+  const declaration = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
+  const probe = { family: "generic", components: [{ name: "probeTone", kind: "Probe", family: "generic", summary: "a probe", element: null, role: null,
+    params: [{ name: "tone", kind: "tone", mix: "set-badge-mix", tones: { ok: { fill: "ok", color: "ok" } }, default: { fill: "fg2", color: "fg2" } }, { name: "text", kind: "text", default: "" }],
+    parts: { kind: "text", text: "text" }, look: { scale: "text-caption-at-base", wrap: "none", height: "set-badge-h", padding: ["u-0", "set-badge-pad"], radius: "set-r-pill", fill: "tone", color: "tone", align: "center" },
+    states: [], behaviors: [], modifiers: [], targets: { page: { class: "probe-tone" } } }] };
+  const out = readSpec(probe, declaration);
+  const [component] = Array.isArray(out) ? out : out.components;
+  const tone = component.params.find((param) => param.name === "tone");
+  assert.deepEqual(tone.default.fill, { alpha: "set-badge-mix", of: "fg2" });
+  assert.deepEqual(tone.tones.ok, { fill: { alpha: "set-badge-mix", of: "ok" }, color: "ok" });
+  assert.throws(() => readSpec({ ...probe, components: [{ ...probe.components[0], params: [{ ...probe.components[0].params[0], mix: "set-title-h" }, probe.components[0].params[1]] }] }, declaration), /share/);
+});
+
+test("the page, mygo and gpuikit drawers of the Badge fill each tone at its set-badge-mix share", () => {
+  const generic = {
+    page: "packages/workbench/app.css", mygo: "packages/workbench-mygo/src/components_generic.go",
+    gpuikit: "packages/workbench-gpuikit/src/components_generic.rs",
+  };
+  for (const [host, path] of Object.entries(generic)) {
+    const text = readFileSync(join(REPOSITORY, path), "utf8");
+    assert.match(text, /genericBadge/, host);
+    assert.match(text, /set-badge-mix/, host);
+  }
+});
+
+test("the Badge and the Chip set their text to the core font sizes, 11px and 11.5px, on every host", () => {
+  const declaration = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
+  assert.equal(declaration.chrome["set-text-xs"], "11px");
+  assert.equal(declaration.chrome["set-text-help"], "11.5px");
+  const generic = repositorySpec().filter((component) => component.family === "generic");
+  assert.equal(generic.find((component) => component.kind === "Badge").look.size, "set-text-xs");
+  assert.equal(generic.find((component) => component.kind === "Chip").look.size, "set-text-help");
+  const page = readFileSync(join(REPOSITORY, "packages/workbench/app.css"), "utf8");
+  const mygo = readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/components_generic.go"), "utf8");
+  const shell = readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/shell.go"), "utf8");
+  const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components_generic.rs"), "utf8");
+  assert.match(page, /\.spec-badge\{[^}]*font-size:var\(--set-text-xs\)/);
+  assert.match(page, /\.spec-chip\{[^}]*font-size:var\(--set-text-help\)/);
+  assert.match(mygo, /FontSize\(s\.metrics\.setTextXs\)/);
+  assert.match(mygo, /FontSize\(s\.metrics\.setTextHelp\)/);
+  assert.match(shell, /read\("set-text-xs", &m\.setTextXs\)/);
+  assert.match(shell, /read\("set-text-help", &m\.setTextHelp\)/);
+  assert.match(rust, /text_size\(declarations\(\)\.length\("set-text-xs"\)\)/);
+  assert.match(rust, /text_size\(declarations\(\)\.length\("set-text-help"\)\)/);
 });

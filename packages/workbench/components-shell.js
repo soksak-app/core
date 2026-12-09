@@ -182,7 +182,7 @@ export function pickerGroupElement(root, { depth = 0 } = {}) {
 // generated:end pickerGroup
 // generated:begin pickerItem by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates an item of the picker: its icon, its name and its mark at the end of the row, at the depth of its group in the document doc, showing label, exposed as the element name. */
-export function pickerItemElement(doc, { name, key, label, icon, bounds = "0 0 16 16", mark, depth = 0, active = false, highlighted = false, grouped = false } = {}) {
+export function pickerItemElement(doc, { name, key = "", label, icon, bounds = "0 0 16 16", mark, depth = 0, active = false, highlighted = false, grouped = false } = {}) {
   const el = doc.createElement("button");
   el.className = "picker__item";
   el.type = "button";
@@ -241,6 +241,7 @@ export function pickerItem(item, heading, doc, grouped = false) {
   // default: an item without its own element name is a picker item, and a plugin mark is a 16-unit icon, so only an item that passes an
   // icon of another size also gives a viewBox (the default bounds of the factory).
   const b = pickerItemElement(doc, { name: item.expose ?? "core.picker.item", key: item.key, label: item.name, icon: item.svg, bounds: item.viewBox,
+    // default: an item without a heading sits at depth 0.
     mark: item.mark, depth: heading?.depth ?? 0, active: item.active === true, grouped });
   if (heading) b.dataset.group = heading.id;
   return b;

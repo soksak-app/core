@@ -1242,6 +1242,180 @@
           "item": "spec-suggest__row"
         }
       }
+    },
+    {
+      "name": "genericDot",
+      "kind": "Dot",
+      "family": "generic",
+      "summary": "the round state dot of a spec surface: its fill from its state, working in the rail color, waiting in the warn color and idle in the edge color",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "state",
+          "kind": "tone",
+          "tones": {
+            "work": "rail",
+            "wait": "warn"
+          },
+          "default": "edge"
+        }
+      ],
+      "parts": {
+        "kind": "dot"
+      },
+      "look": {
+        "diameter": "u-3",
+        "fill": "state"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "spec-dot"
+        }
+      }
+    },
+    {
+      "name": "genericChip",
+      "kind": "Chip",
+      "family": "generic",
+      "summary": "a value chip of a spec surface: its text in a small bordered box on bg4",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text",
+          "default": ""
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-help",
+        "wrap": "none",
+        "color": "fg",
+        "height": "set-chip-h",
+        "padding": [
+          "u-0",
+          "u-4"
+        ],
+        "radius": "set-r-chip",
+        "fill": "bg4",
+        "border": "rule",
+        "align": "center"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "spec-chip"
+        }
+      }
+    },
+    {
+      "name": "genericProgress",
+      "kind": "Progress",
+      "family": "generic",
+      "summary": "a progress bar of a spec surface: its fraction filled in the rail color on the line2 track",
+      "element": null,
+      "role": "progressbar",
+      "params": [
+        {
+          "name": "fraction",
+          "kind": "fraction"
+        }
+      ],
+      "parts": {
+        "kind": "progress",
+        "fraction": "fraction"
+      },
+      "look": {
+        "height": "u-2",
+        "track": "line2",
+        "fill": "rail"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "spec-progress"
+        }
+      }
+    },
+    {
+      "name": "genericBadge",
+      "kind": "Badge",
+      "family": "generic",
+      "summary": "a status pill of a spec surface: its text in a tone color on that tone at its mix, the tones ok, acc, warn, err and neutral",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text",
+          "default": ""
+        },
+        {
+          "name": "tone",
+          "kind": "tone",
+          "mix": "set-badge-mix",
+          "tones": {
+            "ok": {
+              "fill": "ok",
+              "color": "ok"
+            },
+            "acc": {
+              "fill": "rail",
+              "color": "rail"
+            },
+            "warn": {
+              "fill": "warn",
+              "color": "warn"
+            },
+            "err": {
+              "fill": "no",
+              "color": "no"
+            },
+            "neutral": {
+              "fill": "fg2",
+              "color": "fg2"
+            }
+          },
+          "default": {
+            "fill": "fg2",
+            "color": "fg2"
+          }
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-xs",
+        "wrap": "none",
+        "height": "set-badge-h",
+        "padding": [
+          "u-0",
+          "set-badge-pad"
+        ],
+        "radius": "set-r-pill",
+        "fill": "tone",
+        "color": "tone",
+        "align": "center"
+      },
+      "states": [],
+      "behaviors": [],
+      "modifiers": [],
+      "targets": {
+        "page": {
+          "class": "spec-badge"
+        }
+      }
     }
   ]
 }

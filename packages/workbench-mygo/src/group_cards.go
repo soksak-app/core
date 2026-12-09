@@ -307,11 +307,12 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 				s.drawActivity(c, "core.activity.group", id, activity, icon).MarginEnd(iconGap - m.cardHeadGap)
 			}
 			// The name, groupName of the spec, fills the header outside its buttons and stands at the start of the place of the tab strip,
-			// where the first tab of a content card stands, without its start padding beside the icon of the activity. A press clears the
-			// focus, as it lands on no content card (docs/spec/groups.md#focus), a double press renames the group, and a drag moves the
-			// group card: the buttons take their own presses, so only the name starts the drag, and its release ends it
+			// where the first tab of a content card stands, without its start padding beside the icon of the activity. In the ham stage no room
+			// is left for the name, so it folds with its padding, and the choices and the head buttons keep their places inside the header. A
+			// press clears the focus, as it lands on no content card (docs/spec/groups.md#focus), a double press renames the group, and a drag
+			// moves the group card: the buttons take their own presses, so only the name starts the drag, and its release ends it
 			// (docs/spec/groups.md#headers).
-			s.groupName(c, "core.group.name", "core.card.focus", id, focusParam{}, name, activity != "", func(label ui.Element) {
+			s.groupName(c, "core.group.name", "core.card.focus", id, focusParam{}, name, activity != "", fit.Fit == "ham", func(label ui.Element) {
 				s.renameOnDoubleClick(label, target)
 			}, s.groupHeadInput(id))
 		}

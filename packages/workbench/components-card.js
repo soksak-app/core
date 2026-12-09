@@ -6,7 +6,7 @@ import { designIcon, icon, iconMarkup } from "./icons.js";
 import { CHROME } from "./chrome-metrics.js";
 import { formOverlayToggle } from "./components-form.js";
 import { keyText } from "./settings-components.js";
-import { sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarHeadTitleElement, sidebarStatusElement } from "./components-sidebar.js";
+import { sidebarHeadElement, sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarHeadTitleElement, sidebarStatusElement } from "./components-sidebar.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className = "", text = null) {
@@ -42,8 +42,8 @@ export function cardArticle(place) {
 
 /** The head of a window sidebar card. */
 export function sidebarHead() {
-  const head = element("header", "chrome sidebar-head");
-  head.dataset.expose = "core.sidebar.head";
+  const head = sidebarHeadElement(element("header"), { name: "core.sidebar.head" });
+  head.classList.add("chrome");
   return head;
 }
 
@@ -118,7 +118,7 @@ export function chromeTab({ id, name }) {
   tab.dataset.tabId = id;
   tab.draggable = false;
   mark(tab, "core.tab.select", { tab: id });
-  tab.append(element("span", "tab__name", name), closeTab());
+  tab.append(element("span", "tab__name", name), cardTabCloseElement(tab.ownerDocument, { name: "core.card.tab-close" }));
   tab.title = name;
   return tab;
 }
@@ -142,12 +142,6 @@ export function overlayToggle(label, shown) {
 }
 
 /** The close button of a tab. */
-function closeTab() {
-  const close = element("button", "tab__x", "✕");
-  close.title = "닫기";
-  close.dataset.expose = "core.card.tab-close";
-  return close;
-}
 
 
 /* The window sidebar that is kept while its side is not shown, and the cards of the plane. */
@@ -238,10 +232,10 @@ export function versionMismatch(missing) {
 
 /** The frame of the placeholder of a tab: its reason and its plugin, placed over the slot. */
 export function placeholderFrame(reason, plugin) {
-  const el = element("div");
+  const el = workPlaceholderElement(element("div"));
   el.dataset.pluginPlaceholder = reason;
   el.dataset.plugin = plugin;
-  el.style.cssText = `position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:${CHROME["placeholder-gap"]};color:var(--muted)`;
+  el.style.cssText = "position:absolute;inset:0";
   return el;
 }
 
@@ -257,22 +251,37 @@ export function placeholderLine() {
  * button. The line wraps inside the width of the body; the label of the button stays on one line.
  */
 
+// generated:begin workEmptyState by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+/** Sets the class of root to the empty state over the body of an empty card: a muted line above the add-tab button, the line wrapping out of view when the body is too low and returns root. */
+export function workEmptyStateElement(root) {
+  root.className = "work-empty";
+  return root;
+}
+// generated:end workEmptyState
+
 /** The frame of the empty state, placed over the slot, with its line and its button. */
 export function emptyCardFrame(line, label) {
-  const el = element("div");
+  const el = workEmptyStateElement(element("div"));
   el.dataset.emptyCard = "";
-  el.style.cssText = "position:absolute;inset:0;display:flex;flex-flow:column-reverse wrap;justify-content:center;align-content:flex-start;"
-    + `overflow:hidden;row-gap:calc(1em + ${CHROME["placeholder-gap"]});color:var(--muted)`;
+  el.style.cssText = "position:absolute;inset:0";
   const action = element("div");
   action.style.cssText = "flex:none;width:100%;display:flex;justify-content:center";
   const button = cardButtonElement(document, { name: "core.card.empty-add", label });
   button.style.cssText = "flex:none;white-space:nowrap";
   action.append(button);
   const text = element("p", "", line);
-  text.style.cssText = "flex:none;width:100%;box-sizing:border-box;margin:0;padding:0 var(--u-6);text-align:center";
+  text.style.cssText = "flex:none;width:100%;box-sizing:border-box;margin:0 0 1em;padding:0 var(--u-6);text-align:center";
   el.append(action, text);
   return el;
 }
+
+// generated:begin workPlaceholder by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+/** Sets the class of root to the placeholder of a tab whose plugin is not loaded: its reason line and, under it, the install or enable button when there is one, stacked and centered in the slot the caller places and returns root. */
+export function workPlaceholderElement(root) {
+  root.className = "work-placeholder";
+  return root;
+}
+// generated:end workPlaceholder
 
 /** The action button of a placeholder: install or enable, by its declared command in the plane. */
 export function placeholderAction(label) {
@@ -300,13 +309,14 @@ export function cardStatusTextElement(doc, { text = "" } = {}) {
 
 // generated:begin cardButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Creates the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box in the document doc, showing label, exposed as the element name. */
-export function cardButtonElement(doc, { name, label, title = null, accessible = null, disabled = false, fill = false } = {}) {
+export function cardButtonElement(doc, { name, label, item = "", title = null, accessible = null, disabled = false, fill = false } = {}) {
   const el = doc.createElement("button");
   el.className = "ui-button";
   el.type = "button";
   el.disabled = disabled;
   el.classList.toggle("ui-button--fill", fill);
   el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
   if (title !== null) el.title = title;
   if (accessible !== null) el.setAttribute("aria-label", accessible);
   const labelEl = doc.createElement("span");
@@ -403,27 +413,28 @@ export function planeStageElement(root) {
 /**
  * Creates the name of a group card in its header, which fills the room of the header outside its controls: a press clears the focus, a
  * double press renames the group card and a drag moves it in the document doc, showing text, exposed as the element name, a button that
- * drops its start padding while lead is set.
+ * drops its start padding while lead is set and both its paddings while fold is set.
  */
-export function groupNameElement(doc, { name, text = "", lead = false } = {}) {
+export function groupNameElement(doc, { name, text = "", lead = false, fold = false } = {}) {
   const el = doc.createElement("span");
   el.className = "group__name";
   el.setAttribute("role", "button");
   el.dataset.expose = name;
-  return groupNameDraw(el, { text, lead });
+  return groupNameDraw(el, { text, lead, fold });
 }
 
 /**
  * Shows text in el, the name of a group card in its header, which fills the room of the header outside its controls: a press clears the
- * focus, a double press renames the group card and a drag moves it, as its text and its title, and marks its lead; an option that is absent
- * keeps what el shows. It returns el.
+ * focus, a double press renames the group card and a drag moves it, as its text and its title, and marks its lead and its fold; an option
+ * that is absent keeps what el shows. It returns el.
  */
-export function groupNameDraw(el, { text, lead } = {}) {
+export function groupNameDraw(el, { text, lead, fold } = {}) {
   if (text !== undefined && el.textContent !== text) {
     el.textContent = text;
     el.title = text;
   }
   if (lead !== undefined) el.classList.toggle("group__name--lead", lead);
+  if (fold !== undefined) el.classList.toggle("group__name--fold", fold);
   return el;
 }
 // generated:end groupName
@@ -435,3 +446,21 @@ export function cardToolRowElement(root) {
   return root;
 }
 // generated:end cardToolRow
+
+// generated:begin cardTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the ✕ close mark of a card tab: a button of the small text in the color of the tab, faint at rest and opaque under the pointer in the document doc, showing label, exposed as the element name. */
+export function cardTabCloseElement(doc, { name, label = "✕", item = "", title = "닫기", accessible = "닫기" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "tab__x";
+  el.type = "button";
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  el.title = title;
+  el.setAttribute("aria-label", accessible);
+  const labelEl = doc.createElement("span");
+  labelEl.className = "tab__x__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
+}
+// generated:end cardTabClose

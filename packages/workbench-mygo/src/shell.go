@@ -122,6 +122,10 @@ type metrics struct {
 	// share of the window length left out at each end of a left, right, top or bottom edge (design: .edge, docs/design/settings-projects-plugins.html).
 	sidebarEdgeW, sidebarEdgeInset, sidebarEdgeOffset float32
 	barTabAtBase                                      float32
+	sidebarSectionAtBase                              float32
+	sidebarSectionLine                                float32
+	sidebarSectionMt                                  float32
+	sidebarSectionMb                                  float32
 	barTabFont                                        string
 	barTabRadius                                      float32
 
@@ -134,7 +138,7 @@ type metrics struct {
 	// The radius of the project list of the home (docs/design/settings-projects-plugins.html, .ln-list).
 	homeListR                                                                                                          float32
 	homeRowPadY, homeRowMinH                                                                                           float32
-	homeSearchH, homeSearchR, homeSearchText, homeSearchIcon                                                           float32
+	homeSearchH, homeSearchR, homeSearchText, homeSearchIcon, homeSearchPadStart, homeSearchPadEnd, homeSearchGap      float32
 	homeBrandGap, homeBrandBelow, homeBrandMark, homeNameGap, homeRaGap, homeNameText, setText, setTextHelp, setTextXs float32
 	// The gap of the actions of the debug list and the space below them (.dbg-card__actions), and the width of an action column of
 	// a debug file row (.dbg-row__acts), the gap and the least height of a debug file row (.dbg-row).
@@ -154,6 +158,11 @@ type metrics struct {
 	// The colour of the letter of a mark (mark-fg) and its size (set-text-sm), which the size setting does not change.
 	markFg    string
 	setTextSm float32
+	// The padding of a button of the component set and of its small size, and the opacity of a disabled button (set-btn-pad,
+	// set-btn-sm-pad and set-disabled-opacity), which the generated controlsButton reads.
+	setBtnPad, setBtnSmPad, setDisabledOpacity float32
+	// The gap between the items of the head of the sidebar (sidebar-head-gap), which the generated sidebarHead reads.
+	sidebarHeadGap float32
 	// The lengths of a range of the spec in the chrome metrics of the Slider of the settings, which a generated range reads
 	// (docs/spec/host-parity.md#components-from-one-spec): the height, the radius and the least width of its track, the diameter of its thumb and the
 	// ring inside the edge of the thumb (set-range-h, set-range-r, set-range-min-w, set-range-thumb and set-range-thumb-ring).
@@ -197,6 +206,8 @@ type metrics struct {
 	noticeCenterW, noticeCenterMaxH, noticeGlyph, noticeBadgeMin, noticeBadgeRadius, orderBadgeMin, noticeBadgeOffset float32
 	// The gap of the bar of the debug view, which the generated debugBar reads (dbg-bar-gap).
 	dbgBarGap float32
+	// The gap of the placeholder of a tab whose plugin is not loaded (placeholder-gap), which the generated workPlaceholder reads.
+	placeholderGap float32
 	// The notice panel shadows: the popover (notice-shadow-y, notice-shadow-blur, notice-shadow-alpha) and the drawer (notice-drawer-shadow-*).
 	noticeShadowY, noticeShadowBlur, noticeShadowAlpha                                        float32
 	noticeDrawerShadowX, noticeDrawerShadowY, noticeDrawerShadowBlur, noticeDrawerShadowAlpha float32
@@ -251,6 +262,7 @@ type metrics struct {
 	setStatusR float32
 	// The height and the side padding of a badge, and the corner of a pill (set-badge-h, set-badge-pad and set-r-pill).
 	setBadgeH, setBadgePad, setRPill float32
+	setChipH                         float32
 	// The height of an item of the settings menu (set-menu-item-h).
 	setMenuItemH float32
 	// setControlW is the width of the control column of a settings row and the action column of a plugin row (set-control-w).
@@ -352,6 +364,10 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("project-chip-h", &m.projectChipH)
 	read("project-chip-pad", &m.projectChipPad)
 	read("bar-tab-at-base", &m.barTabAtBase)
+	read("sidebar-section-at-base", &m.sidebarSectionAtBase)
+	read("sidebar-section-line", &m.sidebarSectionLine)
+	read("sidebar-section-mt", &m.sidebarSectionMt)
+	read("sidebar-section-mb", &m.sidebarSectionMb)
 	read("bar-tab-radius", &m.barTabRadius)
 	m.barTabFont = declared.ChromeValue("bar-tab-font")
 	if catalog, err := ReadSettingsCatalog(); err != nil {
@@ -372,6 +388,9 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("home-search-r", &m.homeSearchR)
 	read("home-search-text", &m.homeSearchText)
 	read("home-search-icon", &m.homeSearchIcon)
+	read("home-search-pad-start", &m.homeSearchPadStart)
+	read("home-search-pad-end", &m.homeSearchPadEnd)
+	read("home-search-gap", &m.homeSearchGap)
 	read("home-brand-gap", &m.homeBrandGap)
 	read("home-brand-below", &m.homeBrandBelow)
 	read("home-brand-mark", &m.homeBrandMark)
@@ -415,6 +434,10 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("home-acts-h", &m.homeActsH)
 	read("mark", &m.markSize)
 	read("set-text-sm", &m.setTextSm)
+	read("set-btn-pad", &m.setBtnPad)
+	read("set-btn-sm-pad", &m.setBtnSmPad)
+	read("set-disabled-opacity", &m.setDisabledOpacity)
+	read("sidebar-head-gap", &m.sidebarHeadGap)
 	read("set-range-h", &m.setRangeH)
 	read("set-range-r", &m.setRangeR)
 	read("set-range-min-w", &m.setRangeMinW)
@@ -438,6 +461,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-pop-shadow-blur", &m.setPopShadowBlur)
 	read("set-btn-gap", &m.setBtnGap)
 	read("set-r-chip", &m.setRChip)
+	read("set-chip-h", &m.setChipH)
 	read("set-opt-pad-start", &m.setOptPadStart)
 	read("set-opt-hint-gap", &m.setOptHintGap)
 	read("set-unit-in-pad-start", &m.setUnitInPadStart)
@@ -501,6 +525,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("toast-right", &m.toastRight)
 	read("toast-width", &m.toastWidth)
 	read("toast-gap", &m.toastGap)
+	read("placeholder-gap", &m.placeholderGap)
 	read("toast-pad-top", &m.toastPadTop)
 	read("toast-pad-right", &m.toastPadRight)
 	read("toast-pad-bottom", &m.toastPadBottom)

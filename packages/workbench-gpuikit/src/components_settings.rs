@@ -11,6 +11,7 @@ use crate::{
     components::{FrameLook, Palette, Tipped},
     components_binder::Bound,
     components_cards::CardHeadDot,
+    components_controls::MapPress,
     declarations::declarations,
     settings_controls::{Command, Control},
 };
@@ -396,17 +397,19 @@ pub fn scope_mark(binder: &Rc<Binder>, look: &Look, mark: ScopeMark) -> AnyEleme
                 .named(binder, "core.settings-tab.override")
                 .into_any_element()
         }
-        ScopeMark::Reset { label, press } => controls::Button::new(
+        ScopeMark::Reset { label, press } => controls::ControlsButton::new(
             binder,
             "core.settings-tab.reset",
             format!("{label} 전역 값으로 되돌리기"),
-            *look,
+            label,
+            Some("settings-reset".into()),
+            true,
+            false,
+            false,
+            "ghost",
+            "sm",
+            look.unframed(),
         )
-        .key(label)
-        .variant(controls::Variant::Ghost)
-        .small()
-        .icon("settings-reset")
-        .icon_only()
         .on_press(press)
         .into_any_element(),
         ScopeMark::Global => controls::Badge::new("전역 전용", controls::Tone::Neutral, *look)
@@ -1301,9 +1304,7 @@ impl SettingsHeadFolder {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let id = ElementId::Name(self.name.clone());
         let text = crate::components::accessible(div().id(id), "paragraph", self.text.clone())
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-mono-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .min_w_0()
             .text_size(declarations().length("set-text-xs"))
             .text_color(self.look.palette.muted)
@@ -2457,7 +2458,6 @@ impl RenderOnce for SettingsPluginList {
 
 // generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// SettingsPluginMeta is the meta line of a plugin row, its category, its package or key and its version in the mono font on one line that
 /// the row cuts with an ellipsis, showing text in the color muted. It is no element.
 #[derive(IntoElement)]
@@ -2478,9 +2478,7 @@ impl SettingsPluginMeta {
 impl SettingsPluginMeta {
     fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
-            .stack_font(&crate::components::FontStack::declared(
-                declarations().token("ui-mono-font"),
-            ))
+            .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
             .min_w_0()
             .overflow_hidden()
             .whitespace_nowrap()
@@ -2503,8 +2501,8 @@ impl RenderOnce for SettingsPluginMeta {
 
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-/// SettingsMenuLabel is the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인), showing text in the color muted. It is no
-/// element.
+/// SettingsMenuLabel is the label of a group of the settings menu (the settings, plugins, and plugins-with-settings group names), showing
+/// text in the color muted. It is no element.
 #[derive(IntoElement)]
 pub struct SettingsMenuLabel {
     text: SharedString,
@@ -2632,11 +2630,16 @@ pub fn pane(
 ) -> impl IntoElement {
     scroll.show(&key.into());
     // The pane is SettingsBody of the spec, which scrolls the page at the handle of the tab and draws the bar of gpui_base over it.
+    // SettingsBody is not Styled, so the binder element is a div that takes the room of the pane and holds SettingsBody.
     Bound::new(
         binder.clone(),
         "core.settings-tab.pane",
         div()
-            .size_full()
+            .relative()
+            .flex_grow(1.)
+            .flex_basis(px(0.))
+            .min_w_0()
+            .min_h_0()
             .child(SettingsBody::new(&scroll.handle, pane.parts).children(page)),
     )
     // The status core.settings-tab reports the scroll position of the shown content in points from the top, negative while the
@@ -3042,18 +3045,19 @@ fn move_buttons(
     down: Option<Press>,
 ) -> impl IntoElement {
     let button = |direction: &str, icon: &'static str, title: &str, press: Option<Press>| {
-        let button = controls::Button::new(
+        let button = controls::ControlsButton::new(
             binder,
             "core.settings-tab.order",
             format!("{label} {title}"),
-            *look,
-        )
-        .key(format!("{key}:{direction}"))
-        .variant(controls::Variant::Ghost)
-        .small()
-        .icon(icon)
-        .icon_only()
-        .disabled(press.is_none());
+            format!("{key}:{direction}"),
+            Some(icon.into()),
+            true,
+            press.is_none(),
+            false,
+            "ghost",
+            "sm",
+            look.unframed(),
+        );
         match press {
             Some(press) => button.on_press(press),
             None => button,
@@ -3422,10 +3426,20 @@ pub fn status(
             )
             .when_some(line.action, |row, (label, press)| {
                 row.child(
-                    controls::Button::new(binder, "core.settings-tab.button", label, *look)
-                        .key(SharedString::from(index.to_string()))
-                        .small()
-                        .on_press(press),
+                    controls::ControlsButton::new(
+                        binder,
+                        "core.settings-tab.button",
+                        label,
+                        SharedString::from(index.to_string()),
+                        None,
+                        false,
+                        false,
+                        false,
+                        "secondary",
+                        "sm",
+                        look.unframed(),
+                    )
+                    .on_press(press),
                 )
             });
         Bound::new(binder.clone(), "core.settings-tab.status-row", row).role("listitem")
@@ -3476,21 +3490,35 @@ pub fn setup_status_rows(
                 .when_some(state.summary_icon, |badge, icon| badge.icon(icon)),
         )
         .child(
-            controls::Button::new(binder, "core.settings-tab.setup-check", "다시 확인", *look)
-                .small()
-                .icon("settings-refresh")
-                .on_press(handlers.check.clone()),
+            controls::ControlsButton::new(
+                binder,
+                "core.settings-tab.setup-check",
+                "다시 확인",
+                "",
+                Some("settings-refresh".into()),
+                false,
+                false,
+                false,
+                "secondary",
+                "sm",
+                look.unframed(),
+            )
+            .on_press(handlers.check.clone()),
         )
         .child(
-            controls::Button::new(
+            controls::ControlsButton::new(
                 binder,
                 "core.settings-tab.setup-install-all",
                 "모두 설치",
-                *look,
+                "",
+                None,
+                false,
+                kinds.is_empty(),
+                false,
+                "primary",
+                "sm",
+                look.unframed(),
             )
-            .small()
-            .variant(controls::Variant::Primary)
-            .disabled(kinds.is_empty())
             .on_press(Rc::new(move |window, cx| {
                 install(kinds.clone(), window, cx)
             })),
@@ -3532,10 +3560,20 @@ pub fn setup_status_rows(
                     )
                 }
             };
-            controls::Button::new(binder, name, label, *look)
-                .key(SharedString::from(index.to_string()))
-                .small()
-                .on_press(press)
+            controls::ControlsButton::new(
+                binder,
+                name,
+                label,
+                SharedString::from(index.to_string()),
+                None,
+                false,
+                false,
+                false,
+                "secondary",
+                "sm",
+                look.unframed(),
+            )
+            .on_press(press)
         });
         rows.push(
             setup_row(
@@ -3772,43 +3810,70 @@ fn set_card(binder: &Rc<Binder>, look: &Look, card: SetCard) -> impl IntoElement
                 .gap(d.length("u-4"))
                 .child(controls::Caption::new(line, *look).help())
                 .child(
-                    controls::Button::new(binder, "core.settings-tab.confirm-no", "취소", *look)
-                        .key(id.clone())
-                        .variant(controls::Variant::Ghost)
-                        .small()
-                        .on_press(no),
+                    controls::ControlsButton::new(
+                        binder,
+                        "core.settings-tab.confirm-no",
+                        "취소",
+                        id.clone(),
+                        None,
+                        false,
+                        false,
+                        false,
+                        "ghost",
+                        "sm",
+                        look.unframed(),
+                    )
+                    .on_press(no),
                 )
                 .child(
-                    controls::Button::new(binder, "core.settings-tab.confirm-yes", "삭제", *look)
-                        .key(id.clone())
-                        .variant(controls::Variant::Danger)
-                        .small()
-                        .on_press(yes),
+                    controls::ControlsButton::new(
+                        binder,
+                        "core.settings-tab.confirm-yes",
+                        "삭제",
+                        id.clone(),
+                        None,
+                        false,
+                        false,
+                        false,
+                        "danger",
+                        "sm",
+                        look.unframed(),
+                    )
+                    .on_press(yes),
                 ),
         ),
         None => actions
             .child(
-                controls::Button::new(
+                controls::ControlsButton::new(
                     binder,
                     "core.settings-tab.edit",
                     if card.editing { "완료" } else { "편집" },
-                    *look,
+                    id.clone(),
+                    None,
+                    false,
+                    false,
+                    false,
+                    if card.editing { "primary" } else { "secondary" },
+                    "sm",
+                    look.unframed(),
                 )
-                .key(id.clone())
-                .variant(if card.editing {
-                    controls::Variant::Primary
-                } else {
-                    controls::Variant::Secondary
-                })
-                .small()
                 .on_press(card.edit),
             )
             .child(
-                controls::Button::new(binder, "core.settings-tab.delete", "삭제", *look)
-                    .key(id.clone())
-                    .variant(controls::Variant::Ghost)
-                    .small()
-                    .on_press(card.delete),
+                controls::ControlsButton::new(
+                    binder,
+                    "core.settings-tab.delete",
+                    "삭제",
+                    id.clone(),
+                    None,
+                    false,
+                    false,
+                    false,
+                    "ghost",
+                    "sm",
+                    look.unframed(),
+                )
+                .on_press(card.delete),
             ),
     };
     let row = div()
@@ -3866,9 +3931,20 @@ pub fn set_list(
         .children(cards.into_iter().map(|card| set_card(binder, look, card)))
         .child(
             SettingsSetNew::new(look.unframed()).child(
-                controls::Button::new(binder, "core.settings-tab.create", "새 세트", *look)
-                    .icon("settings-plus")
-                    .on_press(create),
+                controls::ControlsButton::new(
+                    binder,
+                    "core.settings-tab.create",
+                    "새 세트",
+                    "",
+                    Some("settings-plus".into()),
+                    false,
+                    false,
+                    false,
+                    "secondary",
+                    "md",
+                    look.unframed(),
+                )
+                .on_press(create),
             ),
         )
         .when(!marks.is_empty(), |list| {
@@ -4109,11 +4185,20 @@ pub fn set_editor(binder: &Rc<Binder>, look: &Look, editor: SetEditor) -> impl I
                 .flex()
                 .flex_row()
                 .child(
-                    controls::Button::new(binder, "core.settings-tab.edit", "완료", *look)
-                        .key(format!("done:{id}"))
-                        .variant(controls::Variant::Primary)
-                        .small()
-                        .on_press(editor.done),
+                    controls::ControlsButton::new(
+                        binder,
+                        "core.settings-tab.edit",
+                        "완료",
+                        format!("done:{id}"),
+                        None,
+                        false,
+                        false,
+                        false,
+                        "primary",
+                        "sm",
+                        look.unframed(),
+                    )
+                    .on_press(editor.done),
                 )
                 .into_any_element(),
         ))
@@ -4360,11 +4445,31 @@ fn plugin_action(
     busy: bool,
     action: PluginAction,
 ) -> AnyElement {
+    // Each button is small and secondary unless its action names another variant, size or icon.
+    let styled = |element: &str,
+                  label: SharedString,
+                  key: String,
+                  icon: Option<&str>,
+                  variant: &str,
+                  size: &str,
+                  press: Press| {
+        controls::ControlsButton::new(
+            binder,
+            element,
+            label,
+            key,
+            icon.map(|icon| SharedString::from(icon.to_string())),
+            false,
+            busy,
+            false,
+            variant.to_string(),
+            size.to_string(),
+            look.unframed(),
+        )
+        .on_press(press)
+    };
     let button = |element: &str, label: SharedString, key: String, press: Press| {
-        controls::Button::new(binder, element, label, *look)
-            .key(key)
-            .disabled(busy)
-            .on_press(press)
+        styled(element, label, key, None, "secondary", "sm", press)
     };
     match action {
         PluginAction::Install(dependency, press) => button(
@@ -4373,7 +4478,6 @@ fn plugin_action(
             format!("{key}:install-dependency"),
             press,
         )
-        .small()
         .into_any_element(),
         PluginAction::Update(press) => button(
             "core.settings-tab.plugins.action",
@@ -4381,7 +4485,6 @@ fn plugin_action(
             format!("{key}:update"),
             press,
         )
-        .small()
         .into_any_element(),
         PluginAction::Held(label, press) => button(
             "core.settings-tab.plugins.end",
@@ -4389,37 +4492,42 @@ fn plugin_action(
             format!("{key}:end"),
             press,
         )
-        .small()
         .into_any_element(),
-        PluginAction::Switch(on, change) => controls::Toggle::new(
+        PluginAction::Switch(on, change) => controls::ControlsToggle::new(
             binder,
             "core.settings-tab.plugins.switch",
             format!("{name} 사용"),
             on,
-            *look,
+            look.unframed(),
         )
         .key(format!("plugin:{key}"))
         .disabled(busy)
         .on_change(change)
         .into_any_element(),
-        PluginAction::Open(press) => button(
+        PluginAction::Open(press) => controls::ControlsButton::new(
+            binder,
             "core.settings-tab.plugin",
-            format!("{name} 정보와 설정").into(),
+            format!("{name} 정보와 설정"),
             format!("plugin:{key}"),
-            press,
+            Some("settings-right".into()),
+            true,
+            busy,
+            false,
+            "ghost",
+            "sm",
+            look.unframed(),
         )
-        .variant(controls::Variant::Ghost)
-        .small()
-        .icon("settings-right")
-        .icon_only()
+        .on_press(press)
         .into_any_element(),
-        PluginAction::Release(press) => button(
+        PluginAction::Release(press) => styled(
             "core.settings-tab.plugins.app-release",
             "릴리스 페이지".into(),
             key.to_string(),
+            None,
+            "ghost",
+            "md",
             press,
         )
-        .variant(controls::Variant::Ghost)
         .into_any_element(),
         PluginAction::AppUpdate(press) => button(
             "core.settings-tab.plugins.app-update",
@@ -4427,7 +4535,6 @@ fn plugin_action(
             key.to_string(),
             press,
         )
-        .small()
         .into_any_element(),
         PluginAction::Replace(label, press) => button(
             "core.settings-tab.plugins.replace",
@@ -4435,16 +4542,16 @@ fn plugin_action(
             key.to_string(),
             press,
         )
-        .small()
         .into_any_element(),
-        PluginAction::Add(label, press) => button(
+        PluginAction::Add(label, press) => styled(
             "core.settings-tab.plugins.action",
             label,
             format!("{key}:install"),
+            Some("settings-plus"),
+            "primary",
+            "md",
             press,
         )
-        .variant(controls::Variant::Primary)
-        .icon("settings-plus")
         .into_any_element(),
         PluginAction::State(badge) => badge,
     }
@@ -4697,14 +4804,19 @@ pub fn plugin_tool(binder: &Rc<Binder>, look: &Look, tool: PluginTool) -> impl I
         .part(SettingsToolFill)
         .when_some(tool.update_all, |line, (count, press)| {
             line.part(
-                controls::Button::new(
+                controls::ControlsButton::new(
                     binder,
                     "core.settings-tab.plugins.update-all",
                     format!("모두 업데이트 ({count})"),
-                    *look,
+                    "",
+                    None,
+                    false,
+                    busy,
+                    false,
+                    "secondary",
+                    "sm",
+                    look.unframed(),
                 )
-                .small()
-                .disabled(busy)
                 .on_press(press),
             )
         })
@@ -4734,18 +4846,27 @@ pub fn browse_card(
                     .part(controls::Caption::new(caption, *look)),
             )
             .part(
-                controls::Button::new(binder, "core.settings-tab.nav", "찾아보기", *look)
-                    .key("browse")
-                    .variant(controls::Variant::Primary)
-                    .icon("search")
-                    .on_press(browse),
+                controls::ControlsButton::new(
+                    binder,
+                    "core.settings-tab.nav",
+                    "찾아보기",
+                    "browse",
+                    Some("search".into()),
+                    false,
+                    false,
+                    false,
+                    "primary",
+                    "md",
+                    look.unframed(),
+                )
+                .on_press(browse),
             ),
     )
 }
 
 /// find_card draws the card of a search result that names the catalog plugins that are not installed, the design's .set-browse-card
-/// in the measures of browse_card: the line `찾아보기에 <count>개 더 있다` at set-text in weight 700 over the caption of names, and
-/// the secondary sm button core.settings-tab.browse-find 찾아보기에서 보기, which runs browse
+/// in the measures of browse_card: the line of the browse_card title that counts the more matches, at set-text in weight 700 over the caption of names, and
+/// the secondary sm button core.settings-tab.browse-find (its label is the browse-find label), which runs browse
 /// ([search](../../../docs/spec/settings.md#search)).
 pub fn find_card(
     binder: &Rc<Binder>,
@@ -4796,9 +4917,6 @@ pub struct BrowseHead {
 
 // generated:begin settingsBrowseCategory by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
-use crate::components_controls::MapPress as _;
-use gpui_kit::base::TestTextExt as _;
 /// SettingsBrowseCategory draws the category chips of Browse, each a pill with its label and count: the box of the role radiogroup under
 /// the element name name and a radio under the element name choice per choice of options, the one of now checked; item tells the radios of
 /// one group apart, and on_choose gives the press of a radio by its value. The arrows move the focus and choose (the RadioGroup of
@@ -4970,7 +5088,7 @@ impl RenderOnce for SettingsBrowseCategory {
                 .gap(d.length("set-cat-gap"))
                 .px(d.length("set-cat-pad-x"))
                 .rounded(d.length("set-cat-r"))
-                .stack_font(&crate::components::FontStack::declared(d.token("ui-font")))
+                .stack_font(&FontStack::declared(d.token("ui-font")))
                 .text_size(d.length("set-text-sm"))
                 .text_color(ink)
                 .whitespace_nowrap()
@@ -5006,9 +5124,7 @@ impl RenderOnce for SettingsBrowseCategory {
                 .when_some(option.count, |radio, count| {
                     radio.child(
                         div()
-                            .stack_font(&crate::components::FontStack::declared(
-                                d.token("ui-mono-font"),
-                            ))
+                            .stack_font(&FontStack::declared(d.token("ui-mono-font")))
                             .text_size(d.length("set-cat-count-size"))
                             .text_color(count_ink)
                             .child(count.to_string()),
@@ -5119,12 +5235,12 @@ pub fn browse_head(
                     .on_choose(controls::choosing(head.on_maker)),
                 )
                 .child(
-                    controls::Toggle::new(
+                    controls::ControlsToggle::new(
                         binder,
                         "core.settings-tab.browse-hide",
                         "설치한 것 숨기기",
                         head.hide,
-                        *look,
+                        look.unframed(),
                     )
                     .key("hideInstalled")
                     .on_change(head.on_hide),
@@ -5139,13 +5255,19 @@ pub fn browse_head(
 /// browse_more draws the button core.settings-tab.browse-more Show <next> more (sm) under the rows of Browse, which runs more
 /// ([browse](../../../docs/spec/settings.md#browse)).
 pub fn browse_more(binder: &Rc<Binder>, look: &Look, next: usize, more: Press) -> impl IntoElement {
-    controls::Button::new(
+    controls::ControlsButton::new(
         binder,
         "core.settings-tab.browse-more",
         format!("{next}개 더 보기"),
-        *look,
+        "",
+        None,
+        false,
+        false,
+        false,
+        "secondary",
+        "sm",
+        look.unframed(),
     )
-    .small()
     .on_press(more)
 }
 
@@ -5246,28 +5368,39 @@ fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoE
         (false, Some(false)) => ("로그인 안 됨", controls::Tone::Neutral),
         (false, None) => ("-", controls::Tone::Neutral),
     };
-    let button = |name: &str, label: &str, press: Press| {
-        controls::Button::new(binder, name, label.to_string(), *look)
-            .key(id.clone())
-            .on_press(press)
+    let button = |name: &str, label: &str, size: &str, press: Press| {
+        controls::ControlsButton::new(
+            binder,
+            name,
+            label.to_string(),
+            id.clone(),
+            None,
+            false,
+            false,
+            false,
+            "secondary",
+            size.to_string(),
+            look.unframed(),
+        )
+        .on_press(press)
     };
     let session = match (account.running, account.login) {
         (true, _) => Some(button(
             "core.settings-tab.account-login-cancel",
             "취소",
+            "md",
             account.on_cancel,
         )),
-        (false, Some(false)) => Some(
-            button(
-                "core.settings-tab.account-login",
-                "로그인",
-                account.on_login,
-            )
-            .small(),
-        ),
+        (false, Some(false)) => Some(button(
+            "core.settings-tab.account-login",
+            "로그인",
+            "sm",
+            account.on_login,
+        )),
         (false, Some(true)) => Some(button(
             "core.settings-tab.account-logout",
             "로그아웃",
+            "md",
             account.on_logout,
         )),
         (false, None) => None,
@@ -5336,17 +5469,19 @@ fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoE
                 .gap(d.length("u-2"))
                 .children(session)
                 .child(
-                    controls::Button::new(
+                    controls::ControlsButton::new(
                         binder,
                         "core.settings-tab.account-remove",
                         format!("{id} 계정 제거"),
-                        *look,
+                        id.clone(),
+                        Some("settings-close".into()),
+                        true,
+                        false,
+                        false,
+                        "ghost",
+                        "sm",
+                        look.unframed(),
                     )
-                    .key(id.clone())
-                    .variant(controls::Variant::Ghost)
-                    .small()
-                    .icon("settings-close")
-                    .icon_only()
                     .on_press(account.on_remove),
                 ),
         );
@@ -5394,10 +5529,19 @@ pub fn account_new(
     let d = chrome();
     // The error line of the identifier is keyed as mygo keys it and the page sets data-key.
     let item = format!("account-id:{}", form.plugin);
-    let add = controls::Button::new(binder, "core.settings-tab.account-add", "추가", *look)
-        .variant(controls::Variant::Primary)
-        .icon("settings-plus")
-        .disabled(form.add.is_none());
+    let add = controls::ControlsButton::new(
+        binder,
+        "core.settings-tab.account-add",
+        "추가",
+        "",
+        Some("settings-plus".into()),
+        false,
+        form.add.is_none(),
+        false,
+        "primary",
+        "md",
+        look.unframed(),
+    );
     div()
         .flex()
         .flex_col()
@@ -5782,7 +5926,10 @@ impl SettingsBackLink {
             .hover(move |style| style.underline())
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(
                 crate::components::Icon::new(
@@ -5963,14 +6110,24 @@ impl SettingsMenuItem {
         let ring = crate::components::part_focus(&self.look);
         let fg = self.look.palette.fg;
         let hover_background = self.look.palette.bg4;
+        let (hovered, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/hover", self.name).into()),
+            window,
+            cx,
+        );
+        let hover = hovered && !self.selected;
         let mut color = self.look.palette.fg2;
         if self.selected {
+            color = self.look.palette.fg;
+        }
+        if hover {
             color = self.look.palette.fg;
         }
         let icon_hover = (!self.selected).then_some(fg);
         let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
             .cursor_pointer()
+            .on_hover(on_hover)
             .flex()
             .items_center()
             .flex_none()
@@ -5993,7 +6150,10 @@ impl SettingsMenuItem {
             })
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(
                 crate::components::Icon::new(
@@ -6304,7 +6464,6 @@ impl RenderOnce for SettingsStatusList {
 // generated:end settingsStatusList
 // generated:begin settingsFold by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// SettingsFold is the head of a folding section (.set-fold): the chevron that turns down while the box shows, the title on one line, and
 /// at its end the summary while the box is folded and the end parts, showing label in the color fg, which the hover draws the background in
 /// bg4. It is the element of its name with the role button.
@@ -6403,7 +6562,10 @@ impl SettingsFold {
             .hover(move |style| style.bg(hover_background))
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(
                 crate::components::Icon::new(
@@ -6416,9 +6578,7 @@ impl SettingsFold {
             )
             .child(
                 div()
-                    .stack_font(&crate::components::FontStack::declared(
-                        declarations().token("ui-font"),
-                    ))
+                    .stack_font(&FontStack::declared(declarations().token("ui-font")))
                     .min_w_0()
                     .overflow_hidden()
                     .whitespace_nowrap()
@@ -6437,9 +6597,7 @@ impl SettingsFold {
                     .when(!self.expanded && !self.summary.is_empty(), |row| {
                         row.child(
                             div()
-                                .stack_font(&crate::components::FontStack::declared(
-                                    declarations().token("ui-font"),
-                                ))
+                                .stack_font(&FontStack::declared(declarations().token("ui-font")))
                                 .flex_none()
                                 .whitespace_nowrap()
                                 .text_size(declarations().length("set-text-help"))

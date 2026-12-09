@@ -188,8 +188,10 @@ impl Model {
             let opener = caller["surface"]
                 .as_str()
                 .filter(|_| caller["kind"] == "surface")
+                // default: a caller that is no surface opens the modal as core.
                 .unwrap_or("core");
             return self.open_modal(
+                // default: a modal opens only with a plugin, which the checks above require.
                 plugin.unwrap_or_default(),
                 params.get("params"),
                 place,

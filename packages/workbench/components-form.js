@@ -76,18 +76,9 @@ export function formSection(doc, { label = null, titleName = null, description =
     if (box === null) throw new Error(`the folded Section ${label} has no box to fold`);
     if (typeof fold.folded !== "boolean") throw new Error(`the folded Section ${label} shows ${String(fold.folded)}, which is not a boolean`);
     const title = part(doc, "h3", "set-group__name set-group__name--fold");
-    head = part(doc, "button", "set-fold");
-    head.type = "button";
+    // The head is the generated settingsFold element that the caller passes (F1987-8.100); a caller without one draws it here.
+    head = fold.head ?? foldHead(doc, label, fold);
     head.setAttribute("aria-controls", fold.id);
-    head.insertAdjacentHTML("afterbegin", fold.chevron);
-    const end = part(doc, "span", "set-fold__end");
-    if (fold.summary !== null) {
-      const summary = part(doc, "span", "set-fold__summary");
-      summary.append(fold.summary);
-      end.append(summary);
-    }
-    end.append(...fold.end);
-    head.append(part(doc, "span", "set-fold__label", label), end);
     title.append(head);
     el.append(title);
   } else if (label !== null && label !== "") el.append(controlsSectionTitleElement(doc, { name: titleName, text: label }));
@@ -103,6 +94,22 @@ export function formSection(doc, { label = null, titleName = null, description =
   el.append(...after);
   if (fold !== null) setFormFolded(el, fold.folded);
   return { el, head };
+}
+
+/** The head of a folded Section drawn here, for a caller that passes no head: the button with its chevron, label and end. */
+function foldHead(doc, label, fold) {
+  const head = part(doc, "button", "set-fold");
+  head.type = "button";
+  head.insertAdjacentHTML("afterbegin", fold.chevron);
+  const end = part(doc, "span", "set-fold__end");
+  if (fold.summary !== null) {
+    const summary = part(doc, "span", "set-fold__summary");
+    summary.append(fold.summary);
+    end.append(summary);
+  }
+  end.append(...fold.end);
+  head.append(part(doc, "span", "set-fold__label", label), end);
+  return head;
 }
 
 /** Sets the fold of a folded Section: its state, the expanded state of its head and the hidden box (docs/spec/settings.md#controls). */
@@ -170,16 +177,6 @@ export function formOverlayToggle(doc, { label, pressed = false }) {
 // generated:end controlsOverlayToggle
 
 /** Toggle: the switch of the design, a button with the role switch whose aria-checked holds its state. */
-export function formToggle(doc, { now, label, disabled = false }) {
-  const el = part(doc, "button", "set-toggle");
-  el.type = "button";
-  el.setAttribute("role", "switch");
-  el.setAttribute("aria-checked", String(now));
-  el.setAttribute("aria-label", label);
-  el.disabled = disabled;
-  return el;
-}
-
 // generated:begin controlsSegmented by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Creates the segments of a choice in one box of the field height in the document doc: a radio per choice {value, text, icon?, disabled?} of options, now checked. */
 export function formSegmented(doc, { label, options, now, disabled = false, report }) {
@@ -423,12 +420,13 @@ export function controlsNumberElement(root, { name, label = "", disabled = false
 
 // generated:begin controlsStepButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Creates the − or + button of a number stepper, disabled at its bound in the document doc, showing label, exposed as the element name. */
-export function controlsStepButtonElement(doc, { name, label, disabled = false } = {}) {
+export function controlsStepButtonElement(doc, { name, label, item = "", disabled = false } = {}) {
   const el = doc.createElement("button");
   el.className = "set-step";
   el.type = "button";
   el.disabled = disabled;
   el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
   el.textContent = label;
   return el;
 }
@@ -674,6 +672,7 @@ export function formSelect(doc, { label, options, now, disabled = false, report,
   box.disabled = disabled || error !== null;
   const shown = doc.createElement("span");
   shown.className = "set-select__v";
+  // default: a select with no chosen option shows no text.
   shown.textContent = chosen?.text ?? "";
   box.append(shown);
   box.insertAdjacentHTML("beforeend", chevron);
@@ -703,6 +702,7 @@ export function formSelect(doc, { label, options, now, disabled = false, report,
   const highlight = (index) => {
     at = index;
     [...list.children].forEach((each, i) => each.classList.toggle("set-opt--hi", i === index));
+    // silent: a DOM without scrollIntoView only skips the scroll of the list.
     list.children[index].scrollIntoView?.({ block: "nearest" });
   };
   const open = () => {
@@ -818,3 +818,46 @@ export function controlsBoxElement(root, { label = "" } = {}) {
   return root;
 }
 // generated:end controlsBox
+
+// generated:begin controlsButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the button of the component set: a label with an optional icon before it, the variants secondary, primary, ghost and danger, the sizes md and sm, an icon-only square and disabled in the document doc, showing label, exposed as the element name. */
+export function controlsButtonElement(doc, { name, label, item = "", icon = null, variant = "secondary", size = "md", iconOnly = false, disabled = false, selected = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "set-btn";
+  el.type = "button";
+  el.disabled = disabled;
+  el.dataset.variant = variant;
+  el.dataset.size = size;
+  el.classList.toggle("set-btn--iconOnly", iconOnly);
+  el.classList.toggle("set-btn--selected", selected);
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  if (icon) el.insertAdjacentHTML("beforeend", icon);
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set-btn__label";
+  labelEl.textContent = label;
+  if (!iconOnly) el.append(labelEl);
+  if (iconOnly) {
+    el.setAttribute("aria-label", label);
+    el.title = label;
+  }
+  return el;
+}
+// generated:end controlsButton
+// generated:begin controlsToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the switch of a setting: a track of the toggle width and height in edge, and a knob at the start, in the rail track and at the end while checked in the document doc. */
+export function controlsToggleElement(doc, { name, label, now = false, disabled = false } = {}) {
+  const el = doc.createElement("button");
+  el.type = "button";
+  el.className = "set-toggle";
+  el.dataset.expose = name;
+  el.setAttribute("role", "switch");
+  el.setAttribute("aria-checked", String(now));
+  el.setAttribute("aria-label", label);
+  el.disabled = disabled;
+  const knob = doc.createElement("span");
+  knob.className = "set-toggle__knob";
+  el.append(knob);
+  return el;
+}
+// generated:end controlsToggle

@@ -16,7 +16,7 @@ import { causeCids, isCommandCaller } from "./calls.js";
 import { scalarLength } from "./tab-notice.js";
 import { TONES } from "./ui-shapes.js";
 
-export { INTERACTIVE, commandOf, createBinder, valueOf } from "./binder.js";
+export { INTERACTIVE, commandOf, createBinder, labelText, valueOf } from "./binder.js";
 export { surfaceDocumentEntry } from "./surface-document.js";
 export { focusedExposedElement, focusedExposure } from "./focus.js";
 export { DOCUMENT_ACTIONS, DOCUMENT_NAME, observeRegionInsets, regionInsets } from "./document-region.js";
@@ -785,7 +785,9 @@ function checkSettingPage(where, page, core, declared, corePages) {
     if (!isObject(section)) throw new Error(`${pageWhere}: a section must be an object`);
     only(sectionWhere, section, ["id", "label", "description", "items", "rules"]);
     if (typeof section.id !== "string" || !SETTING_ID.test(section.id)) throw new Error(`${sectionWhere}: id must be a lowercase name`);
-    if (typeof section.label !== "string" || scalarLength(section.label) < 1 || scalarLength(section.label) > SETTING_LABEL_MAX) {
+    // default: the label of a section is optional; a section without one draws no group title (docs/spec/settings.md#sidebar-sets).
+    if (section.label !== undefined &&
+        (typeof section.label !== "string" || scalarLength(section.label) < 1 || scalarLength(section.label) > SETTING_LABEL_MAX)) {
       throw new Error(`${sectionWhere}: label must be 1 to ${SETTING_LABEL_MAX} characters`);
     }
     // default: the description of a section is optional (docs/spec/settings.md#declarations).
@@ -2662,6 +2664,7 @@ export function exposureEntries(declared, { place = () => null, inert = () => fa
   const statesOf = (element, role) => {
     const states = {};
     if (role === "heading") {
+      // default: a heading without aria-level takes its level from its h1 to h6 tag.
       const level = Number(element.getAttribute("aria-level") ?? /^h([1-6])$/i.exec(element.tagName)?.[1]);
       if (Number.isInteger(level) && level > 0) states.level = level;
     }

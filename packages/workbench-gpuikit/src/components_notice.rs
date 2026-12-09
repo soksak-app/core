@@ -508,7 +508,6 @@ impl RenderOnce for NoticeEntryText {
 
 // generated:begin noticeTime by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// NoticeTime is the time of an entry of the notice center in one line of the mono font, showing text in the color fg3. A named item is the
 /// element of its name, whose text the commands read; an item without a name is no element.
 #[derive(IntoElement)]
@@ -549,7 +548,7 @@ impl NoticeTime {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("notice-src-size"))
-            .stack_font(&crate::components::FontStack::declared(
+            .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
             .text_color(self.look.palette.fg3)
@@ -574,7 +573,6 @@ impl RenderOnce for NoticeTime {
 
 // generated:begin noticeSource by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
-use crate::components::StackFont as _;
 /// NoticeSource is the source chip of an entry of the notice center: its text in one line of the mono font on its fill, showing text in the
 /// color fg2. A named item is the element of its name, whose text the commands read; an item without a name is no element.
 #[derive(IntoElement)]
@@ -615,7 +613,7 @@ impl NoticeSource {
             .flex_none()
             .whitespace_nowrap()
             .text_size(declarations().length("notice-src-size"))
-            .stack_font(&crate::components::FontStack::declared(
+            .stack_font(&FontStack::declared(
                 declarations().font_stack("mono-system"),
             ))
             .text_color(self.look.palette.fg2)
@@ -856,6 +854,383 @@ impl RenderOnce for NoticeUnreadDot {
 }
 
 // generated:end noticeUnreadDot
+
+// generated:begin noticeClearAllButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeClearAllButton is the clear-all control of the foot of the notice center, which runs core.notices.clear-all in one line, showing
+/// text in the color rail. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct NoticeClearAllButton {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl NoticeClearAllButton {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl NoticeClearAllButton {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.text).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(self.look.palette.rail)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(self.text.clone());
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.text)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for NoticeClearAllButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end noticeClearAllButton
+
+// generated:begin noticeClearButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeClearButton is the clear control of a group of the notice center, which runs core.notices.clear with its group in one line,
+/// showing text in the color fg3. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct NoticeClearButton {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl NoticeClearButton {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            item: item.into(),
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl NoticeClearButton {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-caption-at-base"))
+            .font_weight(FontWeight(declarations().number("notice-title-weight")))
+            .text_color(self.look.palette.fg3)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(self.text.clone());
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .text(self.text)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for NoticeClearButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end noticeClearButton
+
+// generated:begin noticeCardAction by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeCardAction is the action of the status line of a card, in brackets, which runs its command in one line, showing text in the color
+/// focus. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct NoticeCardAction {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl NoticeCardAction {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            item: item.into(),
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl NoticeCardAction {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-small-at-base"))
+            .text_color(self.look.palette.focus)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(self.text.clone());
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .text(self.text)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for NoticeCardAction {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end noticeCardAction
+
+// generated:begin noticeCardText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeCardText is the text of the status line of a card, in one line at the size of the line that ends in an ellipsis where the line
+/// cuts it, showing text in the color muted. A named item is the element of its name, whose text the commands read; an item without a name
+/// is no element.
+#[derive(IntoElement)]
+pub struct NoticeCardText {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl NoticeCardText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let Some((_, name)) = &self.named else {
+            return Vec::new();
+        };
+        let control = crate::settings_controls::Control::new(name.clone(), self.text.clone());
+        vec![control]
+    }
+}
+
+impl NoticeCardText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(self.look.text("text-small-at-base"))
+            .text_color(self.look.palette.muted)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+impl RenderOnce for NoticeCardText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end noticeCardText
 
 /// HeadButton is an icon button of the head of the center: its element name, its label, its notice icon, whether it is disabled, and
 /// the size of a tool of the title bar for an icon that the head draws as the title bar draws it, such as the settings icon.
@@ -1158,139 +1533,6 @@ impl RenderOnce for NoticeSide {
 }
 
 // generated:end noticeSide
-// generated:begin noticeCardText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
-
-/// NoticeCardText is text of a card notice line, showing text in the color muted. It is no element.
-#[derive(IntoElement)]
-pub struct NoticeCardText {
-    text: SharedString,
-    look: FrameLook,
-}
-
-impl NoticeCardText {
-    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
-        Self {
-            text: text.into(),
-            look: look.unframed(),
-        }
-    }
-}
-
-impl NoticeCardText {
-    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        div()
-            .min_w_0()
-            .overflow_hidden()
-            .whitespace_nowrap()
-            .text_ellipsis()
-            .text_color(self.look.palette.muted)
-            .min_w_0()
-            .child(self.text)
-    }
-}
-
-impl RenderOnce for NoticeCardText {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.text.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
-    }
-}
-
-// generated:end noticeCardText
-// generated:begin noticeCardAction by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
-
-/// NoticeCardAction is first action of a card notice line, showing text in the color focus. It is the element of its name with the role
-/// button.
-#[derive(IntoElement)]
-pub struct NoticeCardAction {
-    binder: Rc<Binder>,
-    name: SharedString,
-    text: SharedString,
-    look: FrameLook,
-    press: Option<Press>,
-    commands: crate::settings_controls::Gestures,
-}
-
-impl NoticeCardAction {
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        text: impl Into<SharedString>,
-        look: FrameLook,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            text: text.into(),
-            look: look.unframed(),
-            press: None,
-            commands: crate::settings_controls::Gestures::default(),
-        }
-    }
-
-    pub fn on_press(mut self, press: Press) -> Self {
-        self.press = Some(press);
-        self
-    }
-
-    /// command makes the part run command, whose press the part makes from the command when it draws.
-    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.commands = self
-            .commands
-            .on(crate::settings_controls::Gesture::Press, command);
-        self
-    }
-
-    /// controls returns the control that the part shows for the status walk of the settings tab.
-    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
-        let mut control =
-            crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
-        control.command = self.commands.press().cloned();
-        control.disabled = self.press.is_none() && self.commands.press().is_none();
-        vec![control]
-    }
-}
-
-impl NoticeCardAction {
-    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        if self.press.is_none() {
-            self.press = self
-                .commands
-                .press()
-                .and_then(|command| self.binder.press(command));
-        }
-        let id = ElementId::Name(format!("{}/{}", self.name, self.text).into());
-        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
-        let ring = crate::components::part_focus(&self.look);
-        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
-            .track_focus(&focus)
-            .cursor_pointer()
-            .text_color(self.look.palette.focus)
-            .focus_visible(move |style| style.shadow(ring))
-            .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
-            })
-            .child(self.text.clone());
-        let bound = Bound::new(self.binder, self.name, button)
-            .focus(&focus)
-            .role("button")
-            .text(self.text)
-            .disabled(self.press.is_none());
-        match self.press {
-            Some(press) => bound.on_press(press),
-            None => bound,
-        }
-    }
-}
-
-impl RenderOnce for NoticeCardAction {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.text.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
-    }
-}
-
-// generated:end noticeCardAction
 // generated:begin noticeCardClose by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 /// NoticeCardClose is close control of a card notice line, showing text in the color muted. It is the element of its name with the role
@@ -1362,7 +1604,10 @@ impl NoticeCardClose {
             .text_color(self.look.palette.muted)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
-                button.on_click(move |_, window, cx| press(window, cx))
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
             })
             .child(self.text.clone());
         let bound = Bound::new(self.binder, self.name, button)
@@ -1406,38 +1651,6 @@ pub fn notice_progress(look: &Look, fraction: f32) -> impl IntoElement {
                 .bg(look.palette.rail)
                 .rounded(radius),
         )
-}
-
-/// notice_action draws an action of a notice, a text button named `core.notices.action` with the role `button` in the look of
-/// `notice_button_look` for kind, `Action` in a toast and an entry (`.toast__action`), which runs press when a person or the binder presses it. id is the id of the notice and label the text
-/// of the action.
-pub fn notice_action(
-    binder: &Rc<Binder>,
-    look: &Look,
-    kind: NoticeButton,
-    id: impl Into<SharedString>,
-    label: impl Into<SharedString>,
-    press: Press,
-) -> impl IntoElement {
-    let (id, label): (SharedString, SharedString) = (id.into(), label.into());
-    let drawn = notice_button_look(look, kind);
-    let click = press.clone();
-    let button = Button::new(SharedString::from(format!(
-        "core.notices.action:{id}:{label}"
-    )))
-    .flex_none()
-    .whitespace_nowrap()
-    .cursor_pointer()
-    .text_size(drawn.size)
-    .when_some(drawn.weight, |button, weight| {
-        button.font_weight(FontWeight(weight))
-    })
-    .text_color(drawn.color)
-    .on_click(move |_, window, cx| click(window, cx))
-    .child(label);
-    Bound::new(binder.clone(), "core.notices.action", button)
-        .role("button")
-        .on_press(press)
 }
 
 /// notice_card_line draws the status line of a card for its notice, named `core.card.notice` with the role `status`:
@@ -1575,42 +1788,6 @@ pub fn notice_filters(
         );
     }
     group
-}
-
-/// notice_text_button draws the text button kind of the center in the look of `notice_button_look`, named name with the role `button`
-/// and the params params, which runs press when a person or the binder presses it: the button Clear of a group and the button Clear all
-/// of the foot.
-pub fn notice_text_button(
-    binder: &Rc<Binder>,
-    look: &Look,
-    kind: NoticeButton,
-    name: &str,
-    params: serde_json::Value,
-    label: impl Into<SharedString>,
-    press: Press,
-) -> impl IntoElement {
-    let label: SharedString = label.into();
-    let click = press.clone();
-    let drawn = notice_button_look(look, kind);
-    let button = Button::new(SharedString::from(format!("{name}:{params}")))
-        .flex_none()
-        .whitespace_nowrap()
-        .cursor_pointer()
-        .text_size(drawn.size)
-        .when_some(drawn.weight, |button, weight| {
-            button.font_weight(FontWeight(weight))
-        })
-        .text_color(drawn.color)
-        .when_some(drawn.hover, |button, hover| {
-            button.hover(move |button| button.text_color(hover))
-        })
-        .on_click(move |_, window, cx| click(window, cx))
-        .child(label.clone());
-    Bound::new(binder.clone(), SharedString::from(name.to_string()), button)
-        .role("button")
-        .text(label.to_string())
-        .params(params)
-        .on_press(press)
 }
 
 /// notice_kind_color is the color of the mark of a kind ([notices](../../../docs/spec/notifications.md#notices)): the success,

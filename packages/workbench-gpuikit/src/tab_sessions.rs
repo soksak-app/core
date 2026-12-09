@@ -123,22 +123,26 @@ pub fn attach(
     // default: a lock that a panic of another call poisoned still holds the sessions, which stay valid.
     let known = stored
         .lock()
+        // default: a lock poisoned by a panic still holds sessions that stay valid.
         .unwrap_or_else(|poisoned| poisoned.into_inner())
         .contains_key(surface);
     let mut unread = None;
     if !known {
+        // silent: a failed read is kept in unread and reported by the attach result.
         let sessions = read(calls, surface).unwrap_or_else(|error| {
             unread = Some(error);
             BTreeMap::new()
         });
         stored
             .lock()
+            // default: a lock poisoned by a panic still holds sessions that stay valid.
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .entry(surface.to_string())
             .or_insert(sessions);
     }
     let session = stored
         .lock()
+        // default: a lock poisoned by a panic still holds sessions that stay valid.
         .unwrap_or_else(|poisoned| poisoned.into_inner())
         .get_mut(surface)
         .and_then(|sessions| sessions.remove(document));
@@ -243,6 +247,7 @@ impl TabSessions {
     pub fn written(&mut self, tab: &str) {
         self.stored
             .lock()
+            // default: a lock poisoned by a panic still holds sessions that stay valid.
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .remove(tab);
     }

@@ -21,7 +21,7 @@ use soksak_workbench_gpuikit::{
     components_cards::CardButton,
     components_controls::{
         Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, ControlsSegmented,
-        ControlsSelect, Number, Search, SelectOption, Slider, Text, Toggle, Tone, Variant,
+        ControlsSelect, Number, Search, SelectOption, Slider, Text, ControlsToggle, Tone, Variant,
         button_look, choosing,
     },
     declarations::declarations,
@@ -241,17 +241,27 @@ fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppConte
     let line = (f32::from(text) * d.number("line-height") + 1e-3).floor();
     let frame = f32::from(look().palette.bw);
     let height = 2. * (f32::from(d.length("field-pad-y")) + frame) + line;
-    let label = cx.update(|window, cx| {
-        test_support::begin_frame(window);
-        window.refresh();
-        window.draw(cx).clear(cx);
-        test_support::texts(window)
-            .into_iter()
-            .find(|snapshot| snapshot.text() == "탭 추가")
-            .expect("the label of the button is drawn")
-            .bounds()
+    // The glyphs of the label, shaped at the control text size: the observed text bounds of the button are the bounds of the
+    // whole button, padding included, so they are no measure of the glyphs.
+    let glyphs = cx.update(|window, _| {
+        let style = window.text_style();
+        let text = "탭 추가";
+        let run = gpui_kit::TextRun {
+            len: text.len(),
+            font: style.font(),
+            color: style.color,
+            background_color: None,
+            underline: None,
+            strikethrough: None,
+            letter_spacing: gpui_kit::px(0.),
+        };
+        let size = look().text("text-control-at-base");
+        window
+            .text_system()
+            .shape_line(text.into(), size, &[run], None)
+            .width
     });
-    let width = f32::from(label.size.width) + 2. * (f32::from(d.length("u-6")) + frame);
+    let width = f32::from(glyphs) + 2. * (f32::from(d.length("u-6")) + frame);
     for button in &buttons {
         let (w, h) = size_of(button);
         assert!(
@@ -321,13 +331,13 @@ fn a_toggle_is_a_switch_whose_press_runs_the_other_state(app: &mut TestAppContex
                 })
             };
             vec![
-                Toggle::new(binder, "core.settings-tab.set", "켜기", false, look())
+                ControlsToggle::new(binder, "core.settings-tab.set", "켜기", false, look().unframed())
                     .on_change(change.clone())
                     .into_any_element(),
-                Toggle::new(binder, "core.settings-tab.set", "끄기", true, look())
+                ControlsToggle::new(binder, "core.settings-tab.set", "끄기", true, look().unframed())
                     .on_change(change.clone())
                     .into_any_element(),
-                Toggle::new(binder, "core.settings-tab.set", "막힘", true, look())
+                ControlsToggle::new(binder, "core.settings-tab.set", "막힘", true, look().unframed())
                     .disabled(true)
                     .on_change(change)
                     .into_any_element(),
@@ -339,7 +349,7 @@ fn a_toggle_is_a_switch_whose_press_runs_the_other_state(app: &mut TestAppContex
     assert!(toggles.iter().all(|toggle| toggle.role == Some("switch")));
     assert_eq!(
         size_of(&toggles[0]),
-        (px(sheet("Toggle", "width")), px(sheet("Toggle", "height")))
+        (px(sheet("controlsToggle", "width")), px(sheet("controlsToggle", "height")))
     );
     press(cx, &toggles[0]);
     press(cx, &toggles[1]);
@@ -351,13 +361,13 @@ fn a_toggle_is_a_switch_whose_press_runs_the_other_state(app: &mut TestAppContex
     assert_eq!(facts(&toggles[0]), (Some(String::new()), Some(false)));
     assert_eq!(facts(&toggles[2]), (Some(String::new()), Some(true)));
     let d = declarations();
-    assert_eq!(d.number("set-knob"), sheet("Toggle", "knob-size"));
-    assert_eq!(d.number("set-knob-inset"), sheet("Toggle", "knob-inset"));
+    assert_eq!(d.number("set-knob"), sheet("controlsToggle", "knob-size"));
+    assert_eq!(d.number("set-knob-inset"), sheet("controlsToggle", "knob-inset"));
     assert_eq!(
         d.number("set-toggle-w") - d.number("set-knob") - 2. * d.number("set-knob-inset"),
-        sheet("Toggle", "knob-travel")
+        sheet("controlsToggle", "knob-travel")
     );
-    assert_eq!(d.number("set-r-pill"), sheet("Toggle", "radius"));
+    assert_eq!(d.number("set-r-pill"), sheet("controlsToggle", "radius"));
 }
 
 #[gpui_kit::test]

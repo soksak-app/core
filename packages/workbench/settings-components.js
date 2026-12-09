@@ -5,8 +5,8 @@
 import { isSettingAddress } from "@soksak/plugin-api";
 import { CHROME } from "./chrome-metrics.js";
 import { bind, mark } from "./commands.js";
-import { formBadge, formButton, formCaption, formChip, formChoice, formField, formLink, formHelp, formHelpText, formKeyLine, formSection, formSegmented,
-  formSelect, formText, formToast, formToggle, formValue, controlsNumberElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement,
+import { formBadge, formCaption, formChip, formChoice, formField, formLink, formHelp, formHelpText, formKeyLine, formSection, formSegmented,
+  formSelect, formText, formToast, controlsToggleElement, formValue, controlsButtonElement, controlsNumberElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement,
   controlsStepUnitTextElement, controlsStepValueElement, controlsSliderUnitElement, controlsSliderValueBoxElement, controlsSliderValueElement,
   controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement }
   from "./components-form.js";
@@ -54,7 +54,7 @@ export function section({ id = null, label = null, description = null, rows = nu
   const box = content !== null ? null : card !== null ? [card] : rows.length > 0 ? rows : null;
   // default: a fold without end or summary shows none in its head.
   const { end = [], summary = null } = fold === null ? {} : fold;
-  const shapeFold = fold === null ? null : { folded: fold.folded, chevron: designIcon("chevron-right", "icon"), end, summary, id: `set-fold-${++foldCount}` };
+  const shapeFold = fold === null ? null : { folded: fold.folded, chevron: designIcon("chevron-right", "icon"), end, summary, id: `set-fold-${++foldCount}`, head: settingsFoldElement(document, { name: fold.expose, label, chevron: designIcon("chevron-right", "icon"), expanded: !fold.folded, summary, end }) };
   // The parts before the box stand between the description and the box, as the tool row of Installed (docs/spec/settings.md#installed).
   // The title of a section is the heading core.settings-tab.section-title (docs/spec/settings.md#controls).
   const { el, head } = formSection(document, { label, titleName: "core.settings-tab.section-title", description, before, box, after: content !== null ? [content, ...after] : after, fold: shapeFold });
@@ -71,13 +71,13 @@ export function section({ id = null, label = null, description = null, rows = nu
 
 // generated:begin settingsFold by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the head of a folding section (.set-fold): the chevron that turns down while the box shows, the title on one line, and at its end the summary while the box is folded and the end parts in the document doc, showing label, exposed as the element name. */
-export function settingsFoldElement(doc, { name, label, chevron = "chevron-right", expanded = false, summary, end = [] } = {}) {
+export function settingsFoldElement(doc, { name, label, chevron, expanded = false, summary, end = [] } = {}) {
   const el = doc.createElement("button");
   el.className = "set-fold";
   el.type = "button";
   el.setAttribute("aria-expanded", String(expanded));
   el.dataset.expose = name;
-  el.insertAdjacentHTML("beforeend", designIcon(chevron, "icon"));
+  el.insertAdjacentHTML("beforeend", chevron);
   const labelEl = doc.createElement("span");
   labelEl.className = "set-fold__label";
   labelEl.textContent = label;
@@ -184,7 +184,9 @@ export function chipRow(nodes) {
  */
 export function button({ label, variant = "secondary", size = "md", icon = null, iconOnly = false, disabled = false, command, params = {},
   expose = "core.settings-tab.button", key = null, title = null }) {
-  const el = formButton(document, { label, variant, size, icon: icon === null ? null : designIcon(icon), iconOnly, disabled, title });
+  // The button of the component set: the generated element of controlsButton, whose icon is the markup of the declared icon (F1987-7.114).
+  const el = controlsButtonElement(document, { name: expose, label, variant, size, icon: icon === null ? null : designIcon(icon), iconOnly, disabled });
+  if (title !== null) el.title = title;
   el.dataset.expose = expose;
   if (key !== null) el.dataset.key = key;
   mark(el, command, params);
@@ -214,7 +216,7 @@ export function backLink({ label, command, params = {}, expose = "core.settings-
 export function toggle({ key, now, label, disabled = false, command = "core.settings.change", params = null, scope = "common", valueName = "value",
   expose = "core.settings-tab.set" }) {
   if (typeof now !== "boolean") throw new Error(`the switch ${key} shows ${String(now)}, which is not a boolean`);
-  const el = formToggle(document, { now, label, disabled });
+  const el = controlsToggleElement(document, { name: expose, label, now, disabled });
   el.dataset.expose = expose;
   el.dataset.set = key;
   // default: a command without params takes the item key and scope.
@@ -1260,7 +1262,7 @@ export function settingsPluginMetaElement(doc, { text } = {}) {
 // generated:end settingsPluginMeta
 
 // generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the label of a group of the settings menu (설정, 플러그인, 설정이 있는 플러그인) in the document doc, showing text. */
+/** Creates the label of a group of the settings menu (the settings, plugins, and plugins-with-settings group names) in the document doc, showing text. */
 export function settingsMenuLabelElement(doc, { text } = {}) {
   const el = doc.createElement("p");
   el.className = "set-menu__label";
@@ -1316,11 +1318,12 @@ export function navButton({ label, iconName, expose, command, params = {}, key, 
 
 // generated:begin settingsBackLink by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the back link above the title of a plugin page, the arrow and the name of the page it returns to in the accent, underlined under the pointer (.vs-link, .bl-back) in the document doc, showing label, exposed as the element name. */
-export function settingsBackLinkElement(doc, { name, label, icon = "settings-left" } = {}) {
+export function settingsBackLinkElement(doc, { name, label, item = "", icon = "settings-left" } = {}) {
   const el = doc.createElement("button");
   el.className = "set-back";
   el.type = "button";
   el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
   el.insertAdjacentHTML("beforeend", designIcon(icon, "design"));
   const labelEl = doc.createElement("span");
   labelEl.className = "set-back__label";
@@ -1338,12 +1341,13 @@ export function settingsMenuElement(root) {
 // generated:end settingsMenu
 // generated:begin settingsMenuItem by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates one item of the settings menu (.c-nav-i): its icon, its page name and its end, a badge, a count or a dot; on bg4 in fg under the pointer and bold in fg on acc-soft while it is the shown page in the document doc, showing label, exposed as the element name. */
-export function settingsMenuItemElement(doc, { name, label, icon, selected = false, end = [] } = {}) {
+export function settingsMenuItemElement(doc, { name, label, item = "", icon, selected = false, end = [] } = {}) {
   const el = doc.createElement("button");
   el.className = "set-menu-item";
   el.type = "button";
   el.dataset.on = String(selected);
   el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
   el.insertAdjacentHTML("beforeend", designIcon(icon, "design"));
   const labelEl = doc.createElement("span");
   labelEl.className = "set-menu-item__label";

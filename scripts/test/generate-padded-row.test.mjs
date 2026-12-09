@@ -54,7 +54,7 @@ test("a row of the height of its padding gives that height to a layout of each h
   assert.match(writerOf("mygo")(loose), /return s\.step\("line-loose-caption"\) \+ s\.step\("u-3"\) \+ s\.step\("u-1"\)/);
   assert.match(writerOf("gpuikit")(loose), /look\.step\("line-loose-caption"\) \+ look\.step\("u-3"\) \+ look\.step\("u-1"\)/);
   assert.throws(() => readOne(sampleCaption({ height: { line: "size-caption", space: "padding" } })), /line size-caption is no step line- of the scale/);
-  assert.throws(() => readOne(sampleCaption({ height: { text: "caption", line: "line-loose-caption", space: "padding" } })), /either a text or a line/);
+  assert.throws(() => readOne(sampleCaption({ height: { text: "caption", line: "line-loose-caption", space: "padding" } })), /either a text, a line or a metric/);
 });
 
 test("a row of the width fill fills the width of its container in each host", () => {
