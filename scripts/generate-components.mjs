@@ -424,7 +424,7 @@ export function readSpec(spec, declaration) {
   const kits = new Set();
   const kinds = new Set();
   // The row boxes that a List names, parts of it and no kinds of their own.
-  const rowBoxes = new Set(spec.components.flatMap((component) => (typeof component.parts?.rows === "string" ? [component.parts.rows] : [])));
+  const rowBoxes = new Set(spec.components.flatMap((component) => [component.parts?.rows, component.parts?.scroll].filter((part) => typeof part === "string")));
   return readBars(spec.components.map((component) => {
     const { name } = component;
     if (typeof name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(name)) throw new Error(`${SPEC}: a component has the name ${name}`);
@@ -432,7 +432,8 @@ export function readSpec(spec, declaration) {
     seen.add(name);
     onlyKeys(name, "the component", component, COMPONENT_KEYS);
     // A generic component draws the spec kind of its kind, a name that starts with a capital, once (docs/spec/spec-renderer.md#generic-kinds);
-    // the suggestion list is a part of the TextArea and the row box a part of the List, which draw them, and no kinds of their own.
+    // the suggestion list is a part of the TextArea and the row box and the scroll box parts of the List, which draw them, and no kinds of
+    // their own.
     if ((component.kind !== undefined) !== (component.family === "generic" && component.parts?.kind !== "suggest" && !rowBoxes.has(name))) {
       refuse(name, "names a kind exactly when its family is generic");
     }
@@ -694,9 +695,11 @@ export function readSpec(spec, declaration) {
       // A named row may be labelled by a text parameter, its accessible name in place of its element name (F1987-6.45).
       // A row of rows is the box of the rows of a List: the host draws each row of its window in the row box rows, a row of children of
       // the same family, and scrolls them (docs/spec/spec-renderer.md#windowed-lists).
-      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label", "rows"]);
+      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label", "rows", "scroll"]);
       if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
       if (component.parts.rows !== undefined && (typeof component.parts.rows !== "string" || component.kind !== "List")) refuse(name, "only the row of a List has a row box of its rows");
+      // The scroll box of a List is the column of a scroll parameter that its host draws its rows in (F2117).
+      if (component.parts.scroll !== undefined && (typeof component.parts.scroll !== "string" || component.kind !== "List")) refuse(name, "only the row of a List has a scroll box");
       if (component.parts.placed !== undefined && component.parts.placed !== true) refuse(name, "the part placed is not true");
       // A row of no element name may be a group or a list named by a text parameter, as the box of the rows of a section is named after it;
       // it is no element of the binder, so no command reaches it, and the accessibility tree reads its role and its name (F1987-8.83).

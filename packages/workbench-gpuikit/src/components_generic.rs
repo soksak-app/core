@@ -1608,6 +1608,63 @@ impl RenderOnce for GenericListRow {
 
 // generated:end genericListRow
 
+// generated:begin genericListScroll by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+/// GenericListScroll is the scroll of a list of a spec surface: the rows of its window between the space of the rows before and after it,
+/// in one column that takes the room of its container and scrolls them: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct GenericListScroll {
+    position: gpui_kit::ScrollHandle,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl GenericListScroll {
+    /// new returns the scroll of a list of a spec surface: the rows of its window between the space of the rows before and after it, in one column that takes the room of its container and scrolls them.
+    pub fn new(position: &gpui_kit::ScrollHandle) -> Self {
+        Self {
+            position: position.clone(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for GenericListScroll {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for GenericListScroll {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .relative()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
+            .child(
+                div()
+                    .id("genericListScroll")
+                    .size_full()
+                    .overflow_y_scroll()
+                    .track_scroll(&self.position)
+                    .flex()
+                    .flex_col()
+                    .children(self.children),
+            )
+            .child(gpui_kit::base::Scrollbar::vertical(&self.position))
+    }
+}
+
+// generated:end genericListScroll
+
 // generated:begin genericSuggest by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 /// GenericSuggest draws the suggestion list of a text area of a spec surface: a row per suggestion, drawn by the item of its suggest, the

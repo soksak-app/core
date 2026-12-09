@@ -116,7 +116,7 @@ test("a TextArea is at least one row high and grows to its maxRows on every writ
 
 test("a List draws the rows of its window through the list of its host in the generated list box, a row box around each row", () => {
   const list = repositorySpec().find((component) => component.kind === "List");
-  assert.deepEqual(list.parts, { kind: "row", children: "children", rows: "genericListRow" });
+  assert.deepEqual(list.parts, { kind: "row", children: "children", rows: "genericListRow", scroll: "genericListScroll" });
   assert.match(files[SPEC_KIND_FILES.page],
     /"List": \(doc, n, children, ctx\) => specList\(ctx, n, genericListElement\(specRoot\(doc, n\), \{ layout: specTextOr\(n, "layout", "column"\) \}\), children, \(\) => genericListRowElement\(specRoot\(doc, n\)\)\),/);
   assert.match(files[SPEC_KIND_FILES.mygo],

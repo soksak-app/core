@@ -1095,7 +1095,8 @@
       "parts": {
         "kind": "row",
         "children": "children",
-        "rows": "genericListRow"
+        "rows": "genericListRow",
+        "scroll": "genericListScroll"
       },
       "look": {
         "direction": "column"
@@ -1147,6 +1148,39 @@
       "targets": {
         "page": {
           "class": "spec-list__row"
+        }
+      }
+    },
+    {
+      "name": "genericListScroll",
+      "family": "generic",
+      "summary": "the scroll of a list of a spec surface: the rows of its window between the space of the rows before and after it, in one column that takes the room of its container and scrolls them",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "position",
+          "kind": "scroll"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "grow": true,
+        "scroll": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "spec-list__scroll"
         }
       }
     },

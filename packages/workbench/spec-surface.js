@@ -5,7 +5,7 @@
 // generated factories of the page draw (spec-kinds.js). The mygo workbench holds the same structure in spec_surface.go.
 import { UI_CAPS, UiRefusal, applyUiMessageUndoable, newUiSurface, uiSurfaceBytes } from "@soksak/plugin-api/ui-protocol";
 import { provideSpecContexts } from "./spec-kinds.js";
-import { genericColumnElement } from "./components-generic.js";
+import { genericListScrollElement } from "./components-generic.js";
 
 /** The kind of the empty row that stands for a row of the window that core does not hold. */
 export const SPEC_EMPTY_ROW = "ListEmptyRow";
@@ -1080,7 +1080,8 @@ export function specList(ctx, n, box, children, row) {
   const after = Math.max(length - from - count, 0) * kept.row;
   box.style.marginTop = `${before}px`;
   box.style.marginBottom = `${after}px`;
-  const scroller = genericColumnElement(doc.createElement("div"), { fill: true, scroll: "y" });
+  // The rows scroll in the generated scroll box of the list.
+  const scroller = genericListScrollElement(doc.createElement("div"));
   scroller.append(box);
   const report = () => ctx.listView(n, specListMeasure({ from, count, length, top: scroller.scrollTop, viewport: scroller.clientHeight,
     content: scroller.scrollHeight, before, after }), scroller.scrollTop);

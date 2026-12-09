@@ -2632,6 +2632,7 @@ pub fn spec_list(
     if changed || !list.scroll.is_empty() {
         window.request_animation_frame();
     }
+    // The rows scroll in the generated scroll box of the list, keyed by the list, which keeps its position in the scroll of the list.
     div()
         .id(ElementId::Name(id.into()))
         .flex()
@@ -2639,10 +2640,11 @@ pub fn spec_list(
         .flex_1()
         .min_w_0()
         .min_h_0()
-        .overflow_y_scroll()
-        .track_scroll(&scroll)
-        .child(div().flex_none().h(px(before)))
-        .child(list_box(rows))
-        .child(div().flex_none().h(px(after)))
+        .child(
+            crate::components_generic::GenericListScroll::new(&scroll)
+                .child(div().flex_none().h(px(before)))
+                .child(list_box(rows))
+                .child(div().flex_none().h(px(after))),
+        )
         .into_any_element()
 }

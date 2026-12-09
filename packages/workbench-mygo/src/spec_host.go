@@ -765,14 +765,15 @@ func (s *Shell) specList(c *ui.Context, n SpecDrawn, box func(rows func()), row 
 	kept.from, kept.count, kept.length = specCount(n, "from"), len(n.Children), specCount(n, "length")
 	kept.before = float32(kept.from) * kept.row
 	kept.after = float32(max(kept.length-kept.from-kept.count, 0)) * kept.row
-	scroller := ui.Scroll(c).Grow(1).Shrink(1).MinWidth(0).MinHeight(0).TrackScroll(&kept.scroll).Children(func() {
+	// The rows scroll in the generated scroll box of the list, which keeps its position in the scroll of the list.
+	s.genericListScroll(c, func() {
 		ui.Box(c).Height(kept.before).Shrink(0)
 		box(rows)
 		ui.Box(c).Height(kept.after).Shrink(0)
-	})
-	// The view of the last frame, from the scroll that the container wrote and the geometry that it drew; a list of no last frame has
-	// no bounds and shows its drawn rows.
-	viewport := scroller.LayoutBounds().H
+	}, &kept.scroll)
+	// The view of the last frame, from the scroll that the container wrote and the geometry that it drew, its bounds in the committed
+	// frame; a list of no last frame has no bounds and shows its drawn rows.
+	viewport := kept.scroll.Bounds(c).H
 	last.Viewport, last.Content = viewport, scrolled+viewport
 	view := specListMeasure(last)
 	if viewport == 0 {

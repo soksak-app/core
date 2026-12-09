@@ -548,6 +548,16 @@ func (s *Shell) genericListRow(c *ui.Context, children func()) {
 
 // generated:end genericListRow
 
+// generated:begin genericListScroll by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
+
+// genericListScroll draws the scroll of a list of a spec surface: the rows of its window between the space of the rows before and after it,
+// in one column that takes the room of its container and scrolls them: a row of no element name, and children draws its items.
+func (s *Shell) genericListScroll(c *ui.Context, children func(), position *ui.ScrollState) {
+	ui.Scroll(c).TrackScroll(position).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Children(children)
+}
+
+// generated:end genericListScroll
+
 // generated:begin genericSuggest by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 // genericSuggest draws the suggestion list of a text area of a spec surface: a row per suggestion, drawn by the item of its suggest, the
