@@ -125,3 +125,11 @@ test("the head of Browse is settingsBrowseHead with its lines and cells on the p
   for (const name of ["Head", "Top", "Search", "Sort", "Sub", "Count"]) assert.match(plugins, new RegExp(`settingsBrowse${name}Element\\(document\\.createElement\\("div"\\)\\)`));
   assert.ok(!plugins.includes("controlLine(") && !plugins.includes("plugBrowseHead("), "the page keeps a hand line of Browse");
 });
+
+test("the folder caption of the project scope is the paragraph settingsHeadFolder, and no hand function or rule draws it", () => {
+  generated("settingsHeadFolder", ".set-folder");
+  const caption = parts.settingsHeadFolderElement(document, { name: "core.settings-tab.folder", text: "a/b-c d" });
+  assert.equal(caption.textContent, "a/b-c d");
+  assert.equal(caption.querySelectorAll("wbr").length, 3);
+  assert.doesNotMatch(read("packages/workbench/settings-components.js"), /function folderCaption\b/);
+});

@@ -151,3 +151,14 @@ test("the head of Browse is settingsBrowseHead with its lines and cells in mygo 
   }
   assert.match(read("packages/workbench-mygo/src/settings_plugin_pages.go"), /browseHead: true/);
 });
+
+test("the folder caption of the project scope is the caption settingsHeadFolder in mygo and gpuikit, and its path breaks by the spec", () => {
+  hosts("settingsHeadFolder");
+  assert.match(handOf(GO), /s\.settingsHeadFolder\(c, "core\.settings-tab\.folder", model\.folder\)/);
+  assert.doesNotMatch(GO, /drawSettingsFolder/);
+  assert.match(handOf(RUST), /SettingsHeadFolder::new\(binder, "core\.settings-tab\.folder", folder, pane\.parts\)/);
+  assert.doesNotMatch(handOf(RUST), /test_text\(folder\.clone\(\)\)/);
+  const spec = JSON.parse(read("docs/spec/components/settings.json")).components.find((component) => component.name === "settingsHeadFolder");
+  assert.equal(spec?.look?.breaks, "path");
+  assert.equal(spec?.element, "name");
+});
