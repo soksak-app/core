@@ -1,0 +1,47 @@
+//! The numbers that the geometry of the grid writes into JSON: a number that JSON cannot carry is refused with its path, never
+//! written as null ([rules](../../../docs/spec/hosts.md#rules)).
+
+use std::collections::HashMap;
+
+use soksak_workbench_gpuikit::layout::geometry::{Cell, Plane, dividers};
+
+/// card returns the card id between the columns c0 and c1 of the one row.
+fn card(id: &str, c0: usize, c1: usize) -> Cell {
+    Cell {
+        id: id.to_string(),
+        c0,
+        c1,
+        r0: 0,
+        r1: 1,
+        fixed: false,
+        data: None,
+        width: None,
+        height: None,
+    }
+}
+
+#[test]
+fn a_divider_refuses_a_number_json_cannot_carry_with_its_path() {
+    let cards = [card("a", 0, 1), card("b", 1, 2)];
+    let frames = HashMap::new();
+    let plane = |width: f64| Plane {
+        xs: &[0., 0.5, 1.],
+        ys: &[0., 1.],
+        cards: &cards,
+        width,
+        height: 600.,
+        gap: 8.,
+        min_width: 100.,
+        min_height: 100.,
+        frames: &frames,
+        unit: None,
+        at: None,
+    };
+    let drawn = dividers(&plane(800.), 8.).expect("the dividers of a finite plane");
+    assert_eq!(drawn.len(), 1, "two cards side by side break on one line");
+    assert_eq!(
+        dividers(&plane(f64::NAN), 8.),
+        Err("dividers[0].x is NaN, which JSON cannot carry".to_string()),
+        "a divider whose position JSON cannot carry is refused, not written as null"
+    );
+}
