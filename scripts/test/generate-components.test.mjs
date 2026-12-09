@@ -1277,7 +1277,7 @@ test("controlsButton takes an item key on every host", () => {
 test("a mygo press with no command runs no command", () => {
   const source = read("packages/workbench-mygo/src/binder.go");
   const press = source.slice(source.indexOf("func (b *Binder) Press("), source.indexOf("// PressWith is Press"));
-  assert.match(press, /if command != "" \{\n\t\t\tb\.run\(command, params\)\n\t\t\}/);
+  assert.match(press, /if command != "" \{\n\t\t\tif read, ok := params\.\(func\(\) map\[string\]any\); ok \{/);
   assert.doesNotMatch(press, /^\t\tb\.run\(command, params\)$/m);
 });
 
@@ -1300,7 +1300,7 @@ test("the settings buttons draw through controlsButton", () => {
   assert.match(source, /s\.settingsButton\(c, &SettingsControl\{Name: "core\.settings-tab\.undo"/);
   assert.match(source, /s\.settingsButton\(c, row\.action\)/);
   assert.match(source, /s\.settingsButton\(c, &SettingsControl\{Name: "core\.settings-tab\.reopen"/);
-  assert.equal(source.match(/s\.drawButton\(c,/g)?.length, 1);
+  assert.equal(source.match(/s\.drawButton\(c,/g), null);
 });
 
 // The secret set button submits the typed text of its field at the press, so drawControl draws every button through settingsButton, and

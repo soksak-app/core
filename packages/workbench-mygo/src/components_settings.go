@@ -217,7 +217,7 @@ func (s *Shell) drawLabelArea(c *ui.Context, name, description string, pane sett
 func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	switch control.kind {
 	case controlButton:
-		s.drawButton(c, control, pane)
+		s.settingsButton(c, control)
 	case controlSwatch:
 		s.drawSwatch(c, control, pane)
 	case controlSwitch:
@@ -356,70 +356,11 @@ func (s *Shell) settingsButton(c *ui.Context, control *SettingsControl) {
 	if control.Command != nil {
 		command, params = control.Command.Name, control.Command.Params
 	}
+	if control.draftValue {
+		params = func() map[string]any { return s.draftParams(control) }
+	}
 	s.controlsButton(c, control.Name, command, control.Label, control.item(), control.Icon, params, control.iconOnly, control.Disabled,
 		control.On != nil && *control.On, variant, size)
-}
-
-// drawButton draws a button, the .ui-button of packages/workbench/app.css. A button that is on has the fill of a chosen chip.
-func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane settingsPane) {
-	on := control.On != nil && *control.On
-	// A disabled button takes no press and stands at the disabled opacity of the settings (.set-btn:disabled); one without a command is
-	// an element that binds no command.
-	var button ui.Element
-	if control.Command == nil {
-		button = s.exposedBox(c, control.Name, "", control.item()).Row().Role(ui.RoleButton)
-	} else if control.draftValue {
-		button = s.binder.PressWith(c, control.Name, control.Command.Name, control.item(), func() map[string]any { return s.draftParams(control) })
-	} else {
-		button = s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
-	}
-	if control.Disabled {
-		button.Disabled(true).DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-disabled-opacity", ""))).Cursor(ui.CursorNotAllowed)
-	}
-	look := s.buttonLook(control.variant, control.Primary, control.small, pane)
-	// A Button is as high as a field unless it is small, and an explicit height of its own wins (.c-btn with height ctl-h).
-	if !control.small {
-		look.Height = pane.fieldH
-	}
-	if on {
-		look.Fill = faded(s.palette.Fg, s.metrics.chipSelMix)
-	}
-	ink := paintButton(button, look)
-	// The button holds the font and the text size of its label, as .set-btn declares font-family ui-font, so a button outside the settings
-	// tab, such as the open button of the closed hint, draws its label in the UI font, and the label that the element tree folds into the
-	// button reports the size it is drawn at.
-	button.Font(s.settingsFont()).FontSize(look.Text).FontWeight(int(look.Weight))
-	// A button with an icon holds its label in a row, so its text is the name the frame reads and the name of the button is not set twice.
-	if control.Icon == "" {
-		button.Label(control.Label)
-	}
-	if control.title != "" {
-		// The title of the button shows as its tip, as the title attribute of the button does (docs/spec/settings.md#pages).
-		button.Tooltip(control.title)
-	}
-	if control.iconOnly {
-		// The square icon button (.set-btn--icon): as wide as it is high, with its label as its tip and its accessible name
-		// (docs/spec/settings.md#controls).
-		side := pane.fieldH
-		if control.small {
-			side = pane.buttonSmH
-		}
-		button.Label(control.Label).Size(side, side).Shrink(0).Padding(0).Justify(ui.Center).Tooltip(control.Label).Children(func() {
-			ui.Icon(c, s.designIcon(control.Icon)).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(ink)
-		})
-		return
-	}
-	button.Children(func() {
-		if control.Icon == "" {
-			ui.Text(c, control.Label).FontSize(look.Text).FontWeight(int(look.Weight)).TextColor(ink)
-			return
-		}
-		// The button icon is the icon of the set menu size, drawn before the label with the gap of the button (docs/spec/settings.md#controls).
-		ui.Row(c).AlignItems(ui.Center).Gap(pane.btnGap).Children(func() {
-			ui.Icon(c, s.designIcon(control.Icon)).Size(pane.menuIcon, pane.menuIcon).Shrink(0).TextColor(ink)
-			ui.Text(c, control.Label).FontSize(look.Text).FontWeight(int(look.Weight)).TextColor(ink)
-		})
-	})
 }
 
 // SwatchColors is the color of each part of a theme swatch, the .set-theme of the Theme of the component set

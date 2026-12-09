@@ -56,7 +56,11 @@ func (b *Binder) Press(c *ui.Context, name, command, item string, params any) ui
 			b.pointer.Click(name)
 		}
 		if command != "" {
-			b.run(command, params)
+			if read, ok := params.(func() map[string]any); ok {
+				b.run(command, read())
+			} else {
+				b.run(command, params)
+			}
 		}
 	}), name)
 }
