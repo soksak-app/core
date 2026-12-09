@@ -117,8 +117,8 @@ const RANGE_THUMB_KEYS = Object.freeze(["diameter", "ring", "color", "ringColor"
 /** The types of a field: the type of the input of the page. */
 const FIELD_TYPES = Object.freeze(["text", "number"]);
 // The look of a field over the look of a text: its height (the line of a text step and twice a space step), its border, its background
-// and its radius, and the color of its placeholder.
-const FIELD_LOOK_KEYS = Object.freeze(["height", "border", "background", "radius", "placeholder"]);
+// and its radius, the color of its placeholder, and the end of the line that its text keeps to, as the value box of a slider (F1987-6.12).
+const FIELD_LOOK_KEYS = Object.freeze(["height", "border", "background", "radius", "placeholder", "align"]);
 // The text look of a field: its font, its size, its weight, its color and its structure; a field is one line, so it takes no wrap, no line
 // and no box.
 const FIELD_TEXT_KEYS = Object.freeze(["font", "size", "weight", "color", "mono", ...STRUCTURE_KEYS]);
@@ -531,12 +531,13 @@ export function readSpec(spec, declaration) {
       if (component.states.length > 0) refuse(name, "a dot has no state");
     } else if (kind === "field") {
       // A field draws its text look, its height, its border, its background, its radius and the color of its placeholder.
-      const { height, border, background, radius, placeholder, ...rest } = component.look;
+      const { height, border, background, radius, placeholder, align, ...rest } = component.look;
       onlyKeys(name, "the look", component.look, [...FIELD_TEXT_KEYS, ...FIELD_LOOK_KEYS]);
       look("the look", rest);
       if (height !== undefined) textHeight(height);
       for (const [key, value] of [["border", border], ["background", background], ["placeholder", placeholder]]) if (value !== undefined) color(`the look ${key}`, value);
       if (radius !== undefined && !(steps.has(radius) && radius.startsWith("r-"))) refuse(name, `the look radius ${radius} is no step r- of the scale`);
+      if (align !== undefined && align !== "end") refuse(name, `the look align ${align} is not end`);
     } else if (kind === "range") {
       // A range draws a track of a height step u-, a radius step r- and a least width step w-, in a color, filled in a color up to the
       // value, and a thumb of a diameter step u- with a ring of a step u- inside its edge; the cursor over it is the pointer.
