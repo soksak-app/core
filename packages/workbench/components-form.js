@@ -271,7 +271,8 @@ export function formRow(doc, { label = "", description = null, meta = null, lead
   if (indent) el.classList.add("set-row--indent");
   const head = part(doc, "div", "set-row__label");
   head.append(part(doc, "span", "set-row__name", label), ...badges);
-  if (description) head.append(typeof description === "string" ? part(doc, "p", "set-caption set-caption--help", description) : description);
+  // A text description is the paragraph controlsRowDescription of the spec; an element stands as it is.
+  if (description) head.append(typeof description === "string" ? controlsRowDescriptionElement(doc, { text: description }) : description);
   if (meta) head.append(part(doc, "p", "set-plugin-meta", meta));
   if (lead === null) el.append(head);
   else {
@@ -555,3 +556,13 @@ export function controlsSectionDescriptionElement(doc, { text } = {}) {
   return el;
 }
 // generated:end controlsSectionDescription
+
+// generated:begin controlsRowDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the description of a Row of the component set under its label, one paragraph of help text that wraps within the label column in the document doc, showing text. */
+export function controlsRowDescriptionElement(doc, { text } = {}) {
+  const el = doc.createElement("p");
+  el.className = "set-row__desc";
+  el.textContent = text;
+  return el;
+}
+// generated:end controlsRowDescription

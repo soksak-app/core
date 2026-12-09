@@ -245,14 +245,12 @@ fn label_area(pane: &SettingsPane, name: &str, description: &str) -> impl IntoEl
                     .test_text(shown(name)),
             )
         })
+        // The description of a row is the paragraph ControlsRowDescription of the spec, the .c-desc of the design.
         .when(!description.is_empty(), |area| {
-            area.child(
-                div()
-                    .text_size(pane.text_help)
-                    .text_color(pane.fg3)
-                    .child(shown(description))
-                    .test_text(shown(description)),
-            )
+            area.child(controls::ControlsRowDescription::new(
+                shown(description),
+                pane.parts,
+            ))
         })
 }
 

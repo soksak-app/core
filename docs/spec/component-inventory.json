@@ -7914,7 +7914,7 @@
       "name": "settingsRowDescription",
       "family": "settings",
       "summary": "the help text of a row under its name",
-      "spec": null,
+      "spec": "controlsRowDescription",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -7929,24 +7929,20 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/settings.css",
-          "symbol": ".set-caption--help"
-        },
-        {
           "file": "packages/workbench/components-form.js",
-          "symbol": "formRow"
+          "symbol": "controlsRowDescriptionElement"
         }
       ],
       "mygo": [
         {
-          "file": "packages/workbench-mygo/src/components_settings.go",
-          "symbol": "drawLabelArea"
+          "file": "packages/workbench-mygo/src/components_controls.go",
+          "symbol": "controlsRowDescription"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_settings.rs",
-          "symbol": "label_area"
+          "file": "packages/workbench-gpuikit/src/components_controls.rs",
+          "symbol": "ControlsRowDescription"
         }
       ]
     },

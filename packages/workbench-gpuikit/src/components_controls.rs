@@ -3069,3 +3069,41 @@ impl RenderOnce for ControlsSectionDescription {
 }
 
 // generated:end controlsSectionDescription
+
+// generated:begin controlsRowDescription by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsRowDescription is the description of a Row of the component set under its label, one paragraph of help text that wraps within
+/// the label column, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct ControlsRowDescription {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl ControlsRowDescription {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl ControlsRowDescription {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .text_size(declarations().length("set-text-help"))
+            .text_color(self.look.palette.muted)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for ControlsRowDescription {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end controlsRowDescription
