@@ -1526,7 +1526,7 @@
       "name": "noticeCardText",
       "family": "notice",
       "summary": "text of a card notice line",
-      "spec": null,
+      "spec": "noticeCardText",
       "design": [],
       "page": [
         {
@@ -1535,19 +1535,19 @@
         },
         {
           "file": "packages/workbench/components-notice.js",
-          "symbol": "noticeText"
+          "symbol": "noticeCardTextElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_notice.go",
-          "symbol": "noticeCardTitle"
+          "symbol": "noticeCardText"
         }
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/cards.rs",
-          "symbol": "notice_line"
+          "file": "packages/workbench-gpuikit/src/components_notice.rs",
+          "symbol": "NoticeCardText"
         }
       ]
     },

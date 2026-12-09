@@ -428,6 +428,22 @@
       "states": [],
       "behaviors": ["press"],
       "targets": { "page": { "class": "notice-line__action" } }
+    },
+    {
+      "name": "noticeCardText",
+      "family": "notice",
+      "summary": "the text of the status line of a card, in one line at the size of the line that ends in an ellipsis where the line cuts it",
+      "element": "name",
+      "role": null,
+      "params": [
+        { "name": "name", "kind": "element", "optional": true },
+        { "name": "text", "kind": "text" }
+      ],
+      "parts": { "kind": "text", "text": "text" },
+      "look": { "scale": "text-small-at-base", "wrap": "ellipsis", "color": "muted" },
+      "states": [],
+      "behaviors": [],
+      "targets": { "page": { "class": "notice-line__text" } }
     }
   ]
 }

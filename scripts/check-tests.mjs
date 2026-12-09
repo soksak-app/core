@@ -693,7 +693,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "scripts/test/generate-components.test.mjs", id: "the spec reader takes weight, scale, wrap, mono, a box and the page tag, and refuses their wrong values" },
-      { file: "scripts/test/generate-components.test.mjs", id: "the spec declares the nine text pieces of the notice center in the family notice" },
+      { file: "scripts/test/generate-components.test.mjs", id: "the spec declares the ten text pieces of the notice center in the family notice" },
       { file: "scripts/test/generate-components.test.mjs", id: "the page factories of the notice pieces draw the tags of the hand-written factories with the class of each piece" },
       { file: "scripts/test/generate-components.test.mjs", id: "the page rules of the notice pieces draw the values of the .notice-center rules" },
       { file: "scripts/test/generate-components.test.mjs", id: "the mygo writer draws the notice pieces with the builder chains of the hand-written helpers" },

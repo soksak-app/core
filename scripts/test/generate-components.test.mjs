@@ -577,9 +577,10 @@ const NOTICE_PIECES = [
   ["noticeFootText", "span", "notice-center__foot-text", { "font-size": "var(--text-caption)", color: "var(--muted)" }],
   ["noticeEmptyText", "span", "notice-center__empty-text", { "font-size": "var(--text-caption)", color: "var(--muted)" }],
   ["noticeQuietLabel", "span", "notice-center__quiet-label", { "font-size": "var(--text-caption)", color: "var(--fg2)" }],
+  ["noticeCardText", "span", "notice-line__text", { "font-size": "var(--text-small)", color: "var(--muted)" }],
 ];
 
-test("the spec declares the nine text pieces of the notice center in the family notice", () => {
+test("the spec declares the ten text pieces of the notice center in the family notice", () => {
   // The unread dot of an entry is a dot of the family, no text piece (F1987-6.8).
   const notice = repositorySpec().filter((component) => component.family === "notice" && component.parts.kind === "text");
   assert.deepEqual(notice.map((component) => component.name), NOTICE_PIECES.map(([name]) => name));

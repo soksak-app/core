@@ -21,7 +21,7 @@ use crate::{
     },
     components_chrome::ChromeBarAdd,
     components_errors::toast_close,
-    components_notice::{NoticeCardAction, notice_card_line, notice_icon},
+    components_notice::{NoticeCardAction, NoticeCardText, notice_card_line, notice_icon},
     components_plane::plane_element,
     components_sidebar::{
         SetCalls, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarNoSet,
@@ -860,10 +860,7 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
     }
     let mut tail = Vec::new();
     if !entry.text.is_empty() {
-        tail.push(
-            CardStatusText::new(entry.text.clone(), p.muted, draw.look.unframed())
-                .into_any_element(),
-        );
+        tail.push(NoticeCardText::new(entry.text.clone(), draw.frame).into_any_element());
     }
     // The line shows the first action only.
     if let Some(action) = entry.actions.first() {

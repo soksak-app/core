@@ -901,7 +901,9 @@ button.notice-center__clear-all:focus-visible{outline:var(--bw) solid var(--rail
 .notice-line[data-kind="success"] .notice-line__dot { background: var(--ok); }
 .notice-line[data-kind="warning"] .notice-line__dot { background: var(--warn); }
 .notice-line[data-kind="error"] .notice-line__dot { background: var(--no); }
-.notice-line__text { color: var(--muted); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* generated:begin noticeCardText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-line__text{font-size:var(--text-small);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+/* generated:end noticeCardText */
 /* generated:begin noticeCardAction by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 button.notice-line__action{font-size:var(--text-small);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--focus);cursor:pointer}
 button.notice-line__action:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}

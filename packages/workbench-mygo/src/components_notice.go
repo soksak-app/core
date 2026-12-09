@@ -227,6 +227,20 @@ func (s *Shell) noticeCardAction(c *ui.Context, name, command, text, item string
 
 // generated:end noticeCardAction
 
+// generated:begin noticeCardText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeCardText draws the text of the status line of a card, in one line at the size of the line that ends in an ellipsis where the line
+// cuts it, showing text in the color muted. A nonempty name exposes the item as the element of that name, whose text the commands read.
+func (s *Shell) noticeCardText(c *ui.Context, name, text string) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, "")
+	}
+	ui.Text(at, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textSmall()).TextColor(s.palette.Muted)
+}
+
+// generated:end noticeCardText
+
 // generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
 // noticeEmptyText draws the text of the empty state of the notice center in one line, showing text in the color muted. A nonempty name
