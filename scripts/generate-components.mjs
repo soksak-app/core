@@ -100,6 +100,17 @@ export const paddingSides = (padding) => {
   return [top, right, bottom, left];
 };
 
+/**
+ * The steps whose sum is the height of a row of the height of its padding (F1987-6.46): the line of its text step, the top side and the
+ * bottom side of its padding, u-0 left out; undefined for any other row. Each writer gives this height under the name of the component
+ * plus Height (page --<name>-height, mygo <name>Height, gpuikit <name>_height), and a layout reads it in place of a number of its own.
+ */
+export const paddedHeight = (look) => {
+  if (look.height?.space !== "padding") return undefined;
+  const [top, , bottom] = paddingSides(look.padding);
+  return [`line-${look.height.text}`, ...[top, bottom].filter((side) => side !== "u-0")];
+};
+
 // A flag is a boolean parameter that a state reads: the flag checked of a radio (F1987-6.4). A tone is a value of a few names, each of
 // which names a theme token, and the default token for any other value: the kind of a notice, the state of a member (F1987-6.8).
 // A choice is a value of a few names that a modifier reads (F1987 S4). A depth is a whole number of levels, 0 when the caller gives none,
@@ -751,7 +762,8 @@ export function readSpec(spec, declaration) {
     if (kind === "row" || kind === "radios") {
       const value = component.look;
       onlyKeys(name, "the look", value, ROW_LOOK_KEYS);
-      structure("the look", value);
+      // A row of the width fill fills the width of its container, as the caption of a section fills the width of its set (F1987-6.46).
+      structure("the look", value.width === "fill" && kind === "row" ? { ...value, width: undefined } : value);
       if (value.direction !== undefined && value.direction !== "column") refuse(name, `the look direction ${value.direction} is not column`);
       if (value.columns !== undefined) {
         if (!Array.isArray(value.columns) || value.columns.length === 0) refuse(name, "the look columns holds no track");
@@ -774,9 +786,19 @@ export function readSpec(spec, declaration) {
         refuse(name, `the look radius ${value.radius} is no step r- of the scale and no chrome metric`);
       }
       for (const key of ["padX", "gap"]) if (value[key] !== undefined) metric(name, key, value[key]);
-      // A height is a chrome metric, or the line of a text step and twice a space step, u-0 for none (heightOf of scale.js).
+      // A height is a chrome metric, or the line of a text step and twice a space step, u-0 for none (heightOf of scale.js), or the line of
+      // a text step between the top and the bottom side of the padding of the row (space padding), which the height of the component gives
+      // a layout of each host (F1987-6.46).
       if (typeof value.height === "string") metric(name, "height", value.height);
-      else if (value.height !== undefined) textHeight(value.height);
+      else if (value.height?.space === "padding") {
+        onlyKeys(name, "the look height", value.height, ["text", "space"]);
+        if (!steps.has(`line-${value.height.text}`)) refuse(name, `the look height text ${value.height.text} is no text step of the scale`);
+        if (kind !== "row") refuse(name, "the look height of the padding needs a row");
+        if (value.padding === undefined) refuse(name, "the look height of the padding needs a padding");
+        if (paddingSides(value.padding).some((side) => side !== "u-0" && !(steps.has(side) && side.startsWith("u-")))) {
+          refuse(name, "the look height of the padding needs a padding of steps u- of the scale");
+        }
+      } else if (value.height !== undefined) textHeight(value.height);
       if (value.align !== undefined && value.align !== "center") refuse(name, `the look align ${value.align} is not center`);
       if (value.fixed !== undefined && value.fixed !== true) refuse(name, "the look fixed is not true");
       if (value.frame !== undefined && value.frame !== true) refuse(name, "the look frame is not true");
@@ -2126,7 +2148,9 @@ function pageRules(component) {
     if (look.align === "center") out.push("align-items:center");
     if (look.gap !== undefined) out.push(`gap:${pageLength(look.gap)}`);
     if (look.fixed === true) out.push("flex:0 0 auto");
+    const padded = paddedHeight(look);
     if (typeof look.height === "string") out.push(`height:var(--${look.height})`);
+    else if (padded !== undefined) out.push(`height:var(--${kebab(component.name)}-height)`, "box-sizing:border-box");
     else if (look.height !== undefined) {
       out.push(look.height.space === "u-0" ? `height:var(--line-${look.height.text})` : `height:calc(var(--line-${look.height.text}) + var(--${look.height.space}) + var(--${look.height.space}))`);
     }
@@ -2155,7 +2179,9 @@ function pageRules(component) {
     const states = flagStates(component).map((state) => `${selector}${FLAG_STATES[state.state].selector}{${[
       ...(state.look.background === undefined ? [] : [`background:${cssColor(state.look.background)}`]),
       ...(state.look.border === undefined ? [] : [`border:var(--bw) solid ${cssColor(state.look.border)}`])].join(";")}}`);
-    return [`${selector}{${out.join(";")}}`, ...frame, ...focus, ...states].join("\n");
+    // The height of the padding is a property of the root, which a rule of a layout reads too.
+    const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((step) => `var(--${step})`).join(" + ")})}`];
+    return [...root, `${selector}{${out.join(";")}}`, ...frame, ...focus, ...states].join("\n");
   }
   return pageTextRules(component);
 }
@@ -2340,7 +2366,13 @@ function goStructure(look, frame = false, depth = "depth") {
   if (look.indent !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}float32(${depth})*${goLength(look.indent, frame)}`;
   if (look.padding !== undefined && look.fill === undefined) chain += `.Padding(${sides.join(", ")})`;
   // The widths of a box are those of the box, which the method draws around the text.
-  if (look.fill === undefined) for (const key of WIDTH_KEYS) if (look[key] !== undefined) chain += `.${key[0].toUpperCase()}${key.slice(1)}(${goLength(look[key], frame)})`;
+  if (look.fill === undefined) {
+    for (const key of WIDTH_KEYS) {
+      // The width fill of a row fills the width of its container.
+      if (key === "width" && look.width === "fill") chain += ".FillWidth()";
+      else if (look[key] !== undefined) chain += `.${key[0].toUpperCase()}${key.slice(1)}(${goLength(look[key], frame)})`;
+    }
+  }
   return chain;
 }
 
@@ -2775,6 +2807,9 @@ function goRow(component) {
   if (look.fixed === true) chain += ".Shrink(0)";
   if (look.padX !== undefined) chain += `.Padding(0, ${length(look.padX)}, 0, ${length(look.padX)})`;
   chain += goStructure(look, look.frame === true);
+  // A row of the height of its padding has the height that its method gives a layout (F1987-6.46).
+  const padded = paddedHeight(look);
+  if (padded !== undefined) chain += `.Height(s.${component.name}Height())`;
   if (look.align === "center") chain += ".AlignItems(ui.Center)";
   if (look.gap !== undefined) chain += `.Gap(${length(look.gap)})`;
   if (look.background !== undefined) chain += `.Background(${goColor(component, look.background)})`;
@@ -2802,11 +2837,17 @@ function goRow(component) {
   chain += framed.length > 0 ? `\n\trow.Children(${component.parts.children})` : `.Children(${component.parts.children})`;
   const comment = bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${component.parts.children} draws its items.`
     : `${component.name} draws ${component.summary} as the element ${component.element}${component.parts.label === undefined ? ", which is also its label" : ` labelled by ${component.parts.label}`}${item === undefined ? "" : ` of the item ${item.name}`}: a row${paramsOf(component, "size").length > 0 ? " of the size width by height" : ""}${look.borderTop === undefined ? "" : ` whose top line has the width ${look.borderTop.width}`}, and ${component.parts.children} draws its items.`;
+  const height = padded === undefined ? [] : ["",
+    ...commentLines("//", `${component.name}Height is the height of ${component.summary}: the line of the text step ${look.height.text} between the top and the bottom side of its padding, which a layout reads.`),
+    `func (s *Shell) ${component.name}Height() float32 {`,
+    `	return ${padded.map((step) => length(step)).join(" + ")}`,
+    "}"];
   return [
     ...commentLines("//", comment),
     `func (s *Shell) ${component.name}(${goParams(params)}) {`,
     `	${chain}`,
     "}",
+    ...height,
   ].join("\n");
 }
 
@@ -3282,7 +3323,11 @@ function rustStructure(look, metric = (name) => `declarations().length(${JSON.st
       else if (side !== "u-0") calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${step(side)})`);
     });
   }
-  for (const [key, call] of [["width", "w"], ["minWidth", "min_w"], ["maxWidth", "max_w"]]) if (look[key] !== undefined) calls.push(`.${call}(${step(look[key])})`);
+  for (const [key, call] of [["width", "w"], ["minWidth", "min_w"], ["maxWidth", "max_w"]]) {
+    // The width fill of a row fills the width of its container.
+    if (key === "width" && look.width === "fill") calls.push(".w_full()");
+    else if (look[key] !== undefined) calls.push(`.${call}(${step(look[key])})`);
+  }
   return calls;
 }
 
@@ -4376,6 +4421,10 @@ function rustRow(component) {
   if (look.padX !== undefined) calls.push(`.px(${rowLength(look.padX)})`);
   if (look.gap !== undefined) calls.push(`.gap(${rowLength(look.gap)})`);
   calls.push(...rustStructure(look));
+  // A row of the height of its padding has the height that its function gives a layout (F1987-6.46).
+  const padded = paddedHeight(look);
+  const heightFn = `${rustSnake(component.name)}_height`;
+  if (padded !== undefined) calls.push(`.h(${heightFn}(&self.look))`);
   if (look.background !== undefined) calls.push(`.bg(${rustColor(component, look.background, "p")})`);
   if (look.borderTop !== undefined) calls.push(`.border_t(self.${rustSnake(look.borderTop.width)})`, `.border_color(${rustColor(component, look.borderTop.color, "p")})`);
   if (look.border !== undefined) {
@@ -4459,6 +4508,13 @@ function rustRow(component) {
         ...rustBoundRow(component, element, label)]),
     "    }",
     "}",
+    // The height of a row of the height of its padding at the look of the row: the look of the frame, or that look at the frame factor 1.
+    ...(padded === undefined ? [] : ["",
+      ...rustDoc("", `${heightFn} is the height of ${component.summary}: the line of the text step ${look.height.text} between the top and the bottom side of its padding, which a layout reads.`),
+      `pub fn ${heightFn}(look: &FrameLook) -> Pixels {`,
+      ...(look.frame === true ? [] : ["    let look = look.unframed();"]),
+      `    ${padded.map((step) => `look.step(${JSON.stringify(step)})`).join(" + ")}`,
+      "}"]),
   ].join("\n");
 }
 
