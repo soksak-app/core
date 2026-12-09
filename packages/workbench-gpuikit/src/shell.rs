@@ -2165,6 +2165,8 @@ pub struct Fields {
     pub settings_numbers: HashMap<String, FieldState>,
     /// settings_texts holds the field of each Text item of the settings pages that the tab showed, by its key.
     pub settings_texts: HashMap<String, FieldState>,
+    /// settings_searches holds the field of each Search item of the plugin pages that the tab showed, by its command.
+    pub settings_searches: HashMap<String, FieldState>,
     /// settings_secrets holds the masked field of each secret Text item of the settings pages that the tab showed, by its key.
     pub settings_secrets: HashMap<String, FieldState>,
     /// account_ids holds the identifier field of the row New account of each plugin that declares accounts, by its plugin.
@@ -2299,6 +2301,22 @@ impl Draw<'_> {
             params[field] = json!(text.as_ref());
             let ran = shell.update(cx, |shell, cx| {
                 shell.perform(command, &params, cx);
+                cx.notify();
+            });
+            if let Err(error) = ran {
+                panic!("{command}: the shell of a drawn element is gone: {error}");
+            }
+        })
+    }
+
+    /// query returns the handler that runs command, a command of a plugin, with the text that it gets as `{query}` on the shell and
+    /// draws the window again; an error of the command shows as a toast of the window.
+    pub fn query(&self, command: String) -> Text {
+        let shell = self.shell.clone();
+        Rc::new(move |text: SharedString, _, cx: &mut App| {
+            let params = json!({"query": text.as_ref()});
+            let ran = shell.update(cx, |shell, cx| {
+                shell.perform(&command, &params, cx);
                 cx.notify();
             });
             if let Err(error) = ran {
@@ -2604,6 +2622,7 @@ impl Shell {
                 ),
                 settings_numbers: HashMap::new(),
                 settings_texts: HashMap::new(),
+                settings_searches: HashMap::new(),
                 settings_secrets: HashMap::new(),
                 account_ids: HashMap::new(),
                 set_title: FieldState::new(window, cx),
@@ -6138,7 +6157,20 @@ impl Shell {
     /// ([command parameters](../../../docs/spec/exposure.md#command-parameters)). A command that calls the host changes the model
     /// when the host answers.
     pub fn perform(&mut self, command: &str, params: &Value, cx: &mut Context<Self>) {
-        if let Some(refusal) = declarations().params_refusal(command, params) {
+        // A command of a plugin, which an element of a plugin page runs, is checked by the schema that its plugin declares.
+        let refusal = match (
+            declarations().is_command(command),
+            self.model.command_schema(command),
+        ) {
+            (false, Some(schema)) => match params {
+                Value::Object(members) => {
+                    soksak_host::command_params::command_params_refusal(command, &schema, members)
+                }
+                _ => Some(format!("command.run for {command} requires params")),
+            },
+            _ => declarations().params_refusal(command, params),
+        };
+        if let Some(refusal) = refusal {
             self.model.fail(command, refusal);
             return;
         }
@@ -6152,6 +6184,51 @@ impl Shell {
             self.read_secrets(cx);
         }
         self.tell_following(cx);
+    }
+
+    /// run_view_command runs command, which no runner of the window knows, as a command of a plugin from an element of the window:
+    /// a command that a view of the window registered goes to the view that the visible surfaces choose through the host call
+    /// `exposureForward` without an origin, as a request of the window itself, and a refusal of the view shows at the command; any
+    /// other command is refused as unregistered ([relay](../../../docs/spec/exposure.md#relay)).
+    fn run_view_command(
+        &mut self,
+        command: &str,
+        params: &Value,
+        cx: &mut Context<Self>,
+    ) -> Result<(), String> {
+        let visible: Vec<String> = self
+            .held
+            .surfaces
+            .iter()
+            .filter(|placed| placed["visible"] == true)
+            .filter_map(|placed| placed["id"].as_str().map(str::to_string))
+            .collect();
+        let request = json!({"name": command, "params": params});
+        let surface = match self.model.forward_target("command.run", &request, &visible) {
+            Ok(Some(surface)) => surface,
+            Ok(None) => return Err(commands::unregistered(command)),
+            Err(refusal) => return Err(refusal.message),
+        };
+        let argument = view_exposure::start(&surface, "command.run", &request);
+        let calls = self.calls.clone();
+        let place = command.to_string();
+        cx.spawn(async move |shell, cx| {
+            let answer = cx
+                .background_executor()
+                .spawn(async move { calls("exposureForward", argument) })
+                .await;
+            shell
+                .update(cx, |shell, cx| {
+                    if let Err(refusal) = view_exposure::forwarded(answer) {
+                        shell.model.fail(&place, refusal.message);
+                        cx.notify();
+                    }
+                })
+                // default: an update fails only for a shell that ended, whose window closed with its views.
+                .unwrap_or_default();
+        })
+        .detach();
+        Ok(())
     }
 
     /// run_session runs the command command of an owned session with params for the calling surface caller: the model checks it and
@@ -6447,7 +6524,7 @@ impl Shell {
             return Ok(None);
         }
         let shell = match commands::runner(command) {
-            None => return Err(commands::unregistered(command)),
+            None => return self.run_view_command(command, params, cx).map(|()| None),
             Some(Runner::Shell(shell)) => shell,
             Some(Runner::Text) => {
                 let before = self.model.layout_write();
@@ -8476,6 +8553,12 @@ impl Render for Shell {
                 self.fields
                     .settings_texts
                     .entry(key)
+                    .or_insert_with(|| FieldState::new(window, cx));
+            }
+            for command in settings_tab_view::search_commands(model) {
+                self.fields
+                    .settings_searches
+                    .entry(command)
                     .or_insert_with(|| FieldState::new(window, cx));
             }
             for key in settings_tab_view::text_keys(model, true) {

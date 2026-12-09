@@ -360,6 +360,22 @@ pub fn text_keys(model: &Model, secret: bool) -> Vec<String> {
         .collect()
 }
 
+/// search_commands returns the command of each Search item of the shown plugin page, which keys its field.
+pub fn search_commands(model: &Model) -> Vec<String> {
+    let shown = shown_page(model);
+    if shown.plugin.is_none() {
+        return Vec::new();
+    }
+    shown
+        .sections
+        .iter()
+        // default: a section without items holds none.
+        .flat_map(|section| section["items"].as_array().cloned().unwrap_or_default())
+        .filter(|item| item["component"] == "Search")
+        .filter_map(|item| item["command"].as_str().map(str::to_string))
+        .collect()
+}
+
 /// ShownPage is the page that the settings tab shows: the declaration of a core page, or the plugin of a plugin page with the sections
 /// of every settings page that it declares, in their order; prefix is the text before the key of each item in the setting key, empty
 /// for a core page and `<plugin id>.` for a plugin page, and global tells a core page declared with the scope `global`.
@@ -1139,6 +1155,23 @@ fn item_row(
         .on_change(Rc::new(move |_, window, cx| press(window, cx)));
         return Some(
             settings_row(look, name, description, switch, None::<Caption>).into_any_element(),
+        );
+    }
+    // A Search of a plugin page is its own field, the element core.settings-tab.item-search keyed by its command, whose typed text
+    // runs the command of the plugin with `{query}`; the menu search field is the core one ([controls](../../../docs/spec/settings.md#controls)).
+    if text(&item["component"]) == "Search" && !prefix.is_empty() {
+        let command = text(&item["command"]).to_string();
+        let field = draw.fields.settings_searches.get(&command)?.state();
+        let search = Search::new(
+            draw.binder,
+            "core.settings-tab.item-search",
+            field,
+            draw.look,
+        )
+        .key(command.clone())
+        .on_query(draw.query(command));
+        return Some(
+            settings_row(look, name, description, search, None::<Caption>).into_any_element(),
         );
     }
     if key.is_empty() {
