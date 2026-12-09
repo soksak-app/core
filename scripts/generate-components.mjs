@@ -104,8 +104,14 @@ export const paddingSides = (padding) => {
 // which names a theme token, and the default token for any other value: the kind of a notice, the state of a member (F1987-6.8).
 // A choice is a value of a few names that a modifier reads (F1987 S4).
 const PARAM_KINDS = Object.freeze(["element", "text", "color", "size", "length", "children", "flag", "tone", "choice"]);
-// A dot is a round mark of state of one diameter, filled with a token, a color parameter or a tone (F1987-6.8).
-const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot"]);
+// A dot is a round mark of state of one diameter, filled with a token, a color parameter or a tone (F1987-6.8). A field is one line of
+// text that the person types, of the type text or number, whose value the caller keeps (F1987 kinds).
+const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "field"]);
+/** The types of a field: the type of the input of the page. */
+const FIELD_TYPES = Object.freeze(["text", "number"]);
+// The look of a field over the look of a text: its height (the line of a text step and twice a space step), its border, its background
+// and its radius, and the color of its placeholder.
+const FIELD_LOOK_KEYS = Object.freeze(["height", "border", "background", "radius", "placeholder"]);
 const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "color", "underline", "weight", "scale", "mono", ...STRUCTURE_KEYS]);
 /** The wraps of a text look: one line that does not shrink, lines that wrap, and one line cut at its end or at its start. */
 const WRAPS = Object.freeze(["none", "wrap", "ellipsis", "elide-start"]);
@@ -138,7 +144,7 @@ const STATES = Object.freeze(["hover", "checked", "expanded", "disabled", "activ
 const FLAG_STATES = Object.freeze({
   checked: { mark: (flag) => `el.setAttribute("aria-checked", String(${flag}));`, selector: '[aria-checked="true"]', mygo: (flag) => `.Checked(${flag})`, button: true },
   expanded: { mark: (flag) => `el.setAttribute("aria-expanded", String(${flag}));`, selector: '[aria-expanded="true"]', mygo: (flag) => `.Expanded(${flag})`, button: true },
-  disabled: { mark: (flag) => `el.disabled = ${flag};`, selector: ":disabled", mygo: (flag) => `.Disabled(${flag})`, button: true },
+  disabled: { mark: (flag) => `el.disabled = ${flag};`, selector: ":disabled", mygo: (flag) => `.Disabled(${flag})`, button: true, field: true },
   active: { mark: (flag) => `el.toggleAttribute("data-active", ${flag});`, selector: "[data-active]", mygo: () => "", button: false },
   highlighted: { mark: (flag) => `el.toggleAttribute("data-highlighted", ${flag});`, selector: "[data-highlighted]", mygo: () => "", button: false },
 });
@@ -183,7 +189,8 @@ const boxed = (component) => modifies(component, "height") || modifies(component
 const modifierHovers = (component) => overLooks(component).filter((each) => each.hover !== undefined);
 const BEHAVIORS = Object.freeze(["press"]);
 // A radio is a button that one of its row checks (F1987-6.4).
-const ROLES = Object.freeze([null, "button", "group", "radio", "heading", "paragraph"]);
+// A textbox is a field (F1987 kinds).
+const ROLES = Object.freeze([null, "button", "group", "radio", "heading", "paragraph", "textbox"]);
 const TARGET_NAMES = Object.freeze(["page", "mygo", "gpuikit"]);
 const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "role", "level", "params", "parts", "look", "states", "modifiers", "behaviors",
   "targets"]);
@@ -289,6 +296,8 @@ export function readSpec(spec, declaration) {
     if (kind === "text" || kind === "button") {
       onlyKeys(name, "the part", component.parts, ["kind", "text"]);
       if (params.get(component.parts.text)?.kind !== "text") refuse(name, `its part shows ${component.parts.text}, which is no text parameter`);
+    } else if (kind === "field") {
+      onlyKeys(name, "the part", component.parts, ["kind", "value", "type", "placeholder"]);
     } else if (kind === "row") {
       onlyKeys(name, "the part", component.parts, ["kind", "children"]);
       if (params.get(component.parts.children)?.kind !== "children") refuse(name, `its row holds ${component.parts.children}, which is no children parameter`);
@@ -431,6 +440,8 @@ export function readSpec(spec, declaration) {
       if (params.get(fill)?.kind !== "tone") color("the look", fill);
       if (component.role !== null) refuse(name, "a dot has no role");
       if (component.states.length > 0) refuse(name, "a dot has no state");
+    } else if (kind === "field") {
+      onlyKeys(name, "the look", component.look, [...LOOK_KEYS, ...FIELD_LOOK_KEYS]);
     } else look("the look", component.look, kind === "text");
     // A tone is read by the fill of a dot.
     for (const param of paramsOf(component, "tone")) {
@@ -444,7 +455,7 @@ export function readSpec(spec, declaration) {
       look(`the state ${state.state}`, rest);
       if (background !== undefined) color(`the state ${state.state} background`, background);
       if (border !== undefined) color(`the state ${state.state} border`, border);
-      if ((background !== undefined || border !== undefined) && kind !== "button") {
+      if ((background !== undefined || border !== undefined) && kind !== "button" && kind !== "field") {
         refuse(name, `the state ${state.state} draws a background or a border only on a button part`);
       }
     }
@@ -459,7 +470,7 @@ export function readSpec(spec, declaration) {
       if (flagOf(component, state.state) === undefined) refuse(name, `the state ${state.state} needs the flag parameter ${state.state}`);
       const setters = paramsOf(component, "flag").filter((param) => (param.state ?? param.name) === state.state);
       if (setters.length > 1) refuse(name, `the state ${state.state} has the two flag parameters ${setters.map((param) => param.name).join(" and ")}`);
-      if (FLAG_STATES[state.state].button && kind !== "button") refuse(name, `the state ${state.state} needs a button part`);
+      if (FLAG_STATES[state.state].button && kind !== "button" && !(kind === "field" && FLAG_STATES[state.state].field)) refuse(name, `the state ${state.state} needs a button part`);
       for (const key of Object.keys(state.look)) {
         if (!OVER_KEYS.includes(key)) refuse(name, `the state ${state.state} draws only color, weight, background and border`);
       }
@@ -480,10 +491,10 @@ export function readSpec(spec, declaration) {
       look(where, rest);
       if (background !== undefined) color(`${where} background`, background);
       if (border !== undefined) color(`${where} border`, border);
-      if ((background !== undefined || border !== undefined) && kind !== "button") refuse(name, `${where} draws a background or a border only on a button part`);
+      if ((background !== undefined || border !== undefined) && kind !== "button" && kind !== "field") refuse(name, `${where} draws a background or a border only on a button part`);
       // The sizes of a modifier are steps of the scale only: a text size step, a height of a text step and a space step, the space steps
       // of the padding and a width step.
-      if (SIZE_KEYS.some((key) => modifier.look[key] !== undefined) && kind !== "button") refuse(name, `${where} draws a size only on a button part`);
+      if (SIZE_KEYS.some((key) => modifier.look[key] !== undefined) && kind !== "button" && kind !== "field") refuse(name, `${where} draws a size only on a button part`);
       if (size !== undefined) {
         if (!(typeof size === "string" && steps.has(size) && size.startsWith("size-"))) refuse(name, `${where} size ${size} is no step size- of the scale`);
         // The line of the part follows the size of the modifier, so it is a multiple of the size and no step of its own.
@@ -498,7 +509,7 @@ export function readSpec(spec, declaration) {
       }
       if (square !== undefined && square !== true) refuse(name, `${where} square is not true`);
       if (modifier.hover !== undefined) {
-        if (kind !== "button") refuse(name, `${where} draws a hover only on a button part`);
+        if (kind !== "button" && kind !== "field") refuse(name, `${where} draws a hover only on a button part`);
         onlyKeys(name, `${where} hover`, modifier.hover, HOVER_KEYS);
         for (const key of HOVER_KEYS) if (modifier.hover[key] !== undefined) color(`${where} hover ${key}`, modifier.hover[key]);
       }
@@ -548,6 +559,7 @@ function pageFactory(component) {
   if (component.parts.kind === "row") return pageRowFactory(component);
   if (component.parts.kind === "space") return pageSpaceFactory(component);
   if (component.parts.kind === "dot") return pageDotFactory(component);
+  if (component.parts.kind === "field") return pageFieldFactory(component);
   if (component.targets.page.kit !== undefined) return pageKitFactory(component);
   return pageTextFactory(component);
 }
@@ -734,11 +746,22 @@ function pageColor(component, value) {
   return param.default === undefined ? null : `var(--${param.default})`;
 }
 
+/** The factory of a field on the page: an input of its type that shows the value. */
+function pageFieldFactory(component) {
+  return "";
+}
+
+/** The rules of a field on the page. */
+function pageFieldRules(component) {
+  return "";
+}
+
 /** The rules of a component on the page, one per line as app.css writes them. */
 function pageRules(component) {
   const selector = `.${component.targets.page.class}`;
   if (component.parts.kind === "space") return `${selector}{flex:1 1 auto}`;
   if (component.parts.kind === "dot") return pageDotRules(component);
+  if (component.parts.kind === "field") return pageFieldRules(component);
   if (component.parts.kind === "row") {
     const look = component.look;
     const track = (value) => (value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
@@ -923,11 +946,17 @@ function goParams(params) {
   return groups.map(({ names, type }) => `${names.join(", ")} ${type}`).join(", ");
 }
 
+/** The draw method of a field: a text input of the value that the caller keeps. */
+function goField(component) {
+  return "";
+}
+
 /** The Go code of a component of mygo, by its part. */
 function goMethod(component) {
   if (component.parts.kind === "row") return goRow(component);
   if (component.parts.kind === "space") return goSpace(component);
   if (component.parts.kind === "dot") return goDot(component);
+  if (component.parts.kind === "field") return goField(component);
   return goTextMethod(component);
 }
 
@@ -1258,11 +1287,17 @@ function rustStructure(look) {
 /** Lines of a Rust documentation comment of at most 140 columns at indent. */
 const rustDoc = (indent, text) => commentLines(`${indent}///`, text);
 
+/** The component of a field: the input of the state that the caller keeps, in the frame of the look. */
+function rustFieldComponent(component) {
+  return "";
+}
+
 /** The component of gpuikit, by its part. */
 function rustComponent(component) {
   if (component.parts.kind === "row") return rustRow(component);
   if (component.parts.kind === "space") return rustSpace(component);
   if (component.parts.kind === "dot") return rustDot(component);
+  if (component.parts.kind === "field") return rustFieldComponent(component);
   return rustTextComponent(component);
 }
 
@@ -1710,6 +1745,11 @@ function pluginProperty(param) {
     + `  set ${param.name}(value) { this.setAttribute(${attr}, value); }`;
 }
 
+/** The statements of the draw method of a field element: the page factory of the field. */
+function pluginFieldDraw(component) {
+  return [];
+}
+
 /** The statements of the draw method of an element: the part of the page factory, with the press of a button. */
 function pluginDraw(component) {
   const factory = `${PLUGIN_SHAPES[component.family]}.${component.name}Element`;
@@ -1718,6 +1758,7 @@ function pluginDraw(component) {
     const tone = toneOf(component);
     return [`    return ${factory}(doc${tone === undefined ? "" : `, this.${tone.name}`});`];
   }
+  if (component.parts.kind === "field") return pluginFieldDraw(component);
   if (component.parts.kind === "row") {
     // A row holds the children of the element in its slot.
     return [`    const root = ${factory}(doc.createElement("div"));`, `    root.append(doc.createElement("slot"));`, "    return root;"];
