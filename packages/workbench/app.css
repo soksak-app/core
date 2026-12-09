@@ -19,10 +19,7 @@
   --text-control:calc(var(--size) * var(--text-control-at-base) / var(--text-base));
   --text-small:calc(var(--size) * var(--text-small-at-base) / var(--text-base));
   --text-caption:calc(var(--size) * var(--text-caption-at-base) / var(--text-base));
-  --order-badge-font-size:calc(var(--size) * var(--order-badge-at-base) / var(--text-base));
   --sidebar-head-font-size:calc(var(--size) * var(--sidebar-head-at-base) / var(--text-base));
-  --sidebar-head-desc-font-size:calc(var(--size) * var(--sidebar-head-desc-at-base) / var(--text-base));
-  --sidebar-section-font-size:calc(var(--size) * var(--sidebar-section-at-base) / var(--text-base));
   --bar-tab-font-size:calc(var(--size) * var(--bar-tab-at-base) / var(--text-base));
   --card-tab-font-size:calc(var(--size) * var(--card-tab-at-base) / var(--text-base));
   --letter-spacing:0;
@@ -302,7 +299,10 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* A group card that holds the focused card mixes the focus color into the color of its frame by the share --group-focus, which the
    plane sets to group-focus-fade to the power of the levels up to it (docs/spec/groups.md#focus). Only the color of the frame line
    changes, so the mark adds no line, also at the seam. */
-:root[data-focus-ind=border] .group[data-focus]::after{border-color:color-mix(in srgb,var(--focus) var(--group-focus),var(--edge))}
+:root[data-focus-ind=border] .group[data-focus]:not([data-owned=true])::after{border-color:color-mix(in srgb,var(--focus) var(--group-focus),var(--edge))}
+/* The frame of an owned group is rail at every level, frame of groupLook, and the mark of the focus does not color it
+   (docs/spec/groups.md#drawing). */
+.group[data-owned=true]::after{border-color:var(--rail)}
 /* The rename field of a group takes the place of the name: its text starts where the text of the name started in the size of the name,
    and it grows over the place of the name (docs/spec/groups.md#headers). */
 .group__rename{flex:1 1 0px;min-width:0;font-size:var(--text-small);margin-left:calc(var(--tab-pad-x) - var(--bw) - var(--bar-tab-root-pad))}
@@ -360,7 +360,10 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    column and draws its own line over them, so the edge of the plane is one line on each side. */
 :root[data-seam=line] .group{border-radius:0}
 :root[data-seam=line] .group::after{border-width:0}
-:root[data-seam=line][data-focus-ind=border] .group[data-focus]{
+/* An owned group colors the line around it in rail at the seam, as a mark does, and the mark of the focus does not color it
+   (docs/spec/groups.md#drawing). */
+:root[data-seam=line] .group[data-owned=true]{outline:var(--bw) solid var(--rail)}
+:root[data-seam=line][data-focus-ind=border] .group[data-focus]:not([data-owned=true]){
   outline-width:var(--bw);outline-style:solid;outline-color:color-mix(in srgb,var(--focus) var(--group-focus),var(--edge))}
 :root[data-seam=line] .stage{margin-top:calc(0px - var(--bw))}
 :root[data-seam=line] .project-column + .work > .stage{margin-left:calc(0px - var(--bw))}
@@ -536,7 +539,9 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .status{display:flex;align-items:center;padding:0 var(--u-4);font-size:var(--text-caption);
   border-top:var(--bw) solid var(--edge);color:var(--muted);
   overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.status__text{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* generated:begin cardStatusText by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.status__text{font-size:var(--text-caption);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* generated:end cardStatusText */
 /* The state of the surface and the error of the tab shrink with the row and cut their text with an ellipsis, so an error stays on the
    one line of the row; the whole text is the tooltip of the element. An ellipsis needs a block container, so the spinner is an inline block. */
 .surface-status{display:block;flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -909,25 +914,38 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 .card:hover > .sidebar-head > .sidebar-head__fold,.card:focus-within > .sidebar-head > .sidebar-head__fold{display:grid}
 /* The head row of a window sidebar: the position of its side, the name and the layout badge of its set, and the × at the right. */
 .sidebar-head{display:flex;align-items:center;gap:var(--sidebar-head-gap);height:var(--head-h);padding:0 var(--card-head-pad);font-family:var(--sidebar-head-font-stack);font-size:var(--sidebar-head-font-size);font-weight:var(--sidebar-head-weight);color:var(--fg2);white-space:nowrap;overflow:hidden}
-.sidebar-head__order{display:inline-grid;place-items:center;box-sizing:border-box;min-width:var(--order-badge-min);height:var(--order-badge-min);padding:0 var(--order-badge-pad);border-radius:var(--order-badge-radius);background:var(--acc-soft);color:var(--fg);font-family:var(--order-badge-font-stack);font-size:var(--order-badge-font-size);font-weight:var(--order-badge-weight);flex:none}
+/* generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.sidebar-head__order{font-family:var(--font-mono);font-size:var(--size-caption);font-weight:var(--weight-strong);flex:none;white-space:nowrap;padding:0 var(--u-2);min-width:var(--order-badge-min);display:inline-block;height:var(--order-badge-min);line-height:var(--order-badge-min);text-align:center;border-radius:var(--r-3);background:var(--acc-soft);color:var(--fg)}
+/* generated:end sidebarHeadOrder */
 .sidebar-head__spacer{flex:1 1 auto}
-.sidebar-head__layout{font-size:var(--sidebar-head-desc-font-size);color:var(--fg3)}
+/* generated:begin sidebarHeadTitle by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.sidebar-head__name{font-family:var(--font-mono);font-size:var(--size-small);font-weight:var(--weight-strong);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg2)}
+/* generated:end sidebarHeadTitle */
+/* generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.sidebar-head__layout{font-family:var(--font-mono);font-size:var(--size-control);font-weight:var(--weight-strong);flex:none;white-space:nowrap;color:var(--fg3)}
+/* generated:end sidebarHeadLayout */
+/* generated:begin sidebarNoSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.sidebar-none{font-family:var(--font-mono);font-size:var(--size-small);padding:var(--u-3) var(--u-4);color:var(--fg3)}
+/* generated:end sidebarNoSet */
+/* generated:begin sidebarSectionHeader by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+:root{--sidebar-section-header-height:calc(var(--line-caption) + var(--u-3) + var(--u-1))}
+.set__head{display:flex;align-items:center;gap:var(--u-3);flex:0 0 auto;height:var(--sidebar-section-header-height);box-sizing:border-box;padding:var(--u-3) var(--u-4) var(--u-1) var(--u-4);width:var(--fill)}
+/* generated:end sidebarSectionHeader */
+/* generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.set__name{font-family:var(--font-mono);font-size:var(--size-caption);font-weight:var(--weight-strong);line-height:var(--line-caption);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg3)}
+/* generated:end sidebarSectionName */
 .sidebar-head > .sidebar-head__fold{margin-left:0}
 .sidebar-head__fold svg{width:var(--card-icon);height:var(--card-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}
 .card-sidebar__status{display:flex;align-items:center;gap:var(--sidebar-status-gap);height:var(--foot-h);flex:0 0 var(--foot-h);box-sizing:border-box;
   padding:0 var(--u-4);border-top:var(--bw) solid var(--edge);font-size:var(--text-caption);color:var(--muted);
   white-space:nowrap;overflow:hidden}
 /* The head has the height of the card head, so the bottom line of the first sidebar head and the bottom line of the neighboring card head lie in one line. */
-.set__head,.set__tab{display:flex;align-items:center;gap:var(--section-head-gap);height:var(--head-h);flex:0 0 var(--head-h);box-sizing:border-box;padding:0 var(--section-head-pad);
+.set__tab{display:flex;align-items:center;gap:var(--section-head-gap);height:var(--head-h);flex:0 0 var(--head-h);box-sizing:border-box;padding:0 var(--section-head-pad);
   border:0;background:color-mix(in srgb,var(--fg) var(--section-head-mix),var(--card));color:var(--fg);
   font:var(--section-head-weight) var(--section-head-text)/var(--line-height) var(--ui-font);letter-spacing:0;text-align:left;cursor:pointer}
 /* The head line is an inner shadow, so the content box of the head is the same in every state and the name does not move. The bottom line is always present,
 */
-/* The caption of a section in a list set is the design text line .sb-sec: mono, 10.5 px at the base size, weight 600, fg3, margin 6px 0 2px
-   around one line at the body line height 1.5, with no band and no rule. */
-.set__head{width:var(--fill);height:auto;flex:0 0 auto;padding:var(--sidebar-section-mt) var(--section-head-pad) var(--sidebar-section-mb);background:none;box-shadow:none;cursor:default;font-family:var(--sidebar-section-font-stack);font-size:var(--sidebar-section-font-size);font-weight:var(--sidebar-section-weight);line-height:var(--sidebar-section-line);color:var(--fg3)}
 .set__tab:hover{background:color-mix(in srgb,var(--fg) var(--section-head-hover-mix),var(--card))}
-.set__name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* The tab strip of a tab layout is a row of chips that wraps; each chip keeps the design metrics of the sidebar tabs (docs/design/settings-projects-plugins.html,
    .sb-tabs and .sb-tab). */
 .set__tabs{display:flex;flex-wrap:wrap;gap:var(--u-2);margin-bottom:var(--sidebar-tabs-mb)}
@@ -944,7 +962,7 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 .set__section:not([data-height=fill]) > .set__body{flex:0 1 var(--section-height);height:var(--section-height)}
 /* Fill sections share the height that the other sections leave, and keep their caption, when they declare one, and the minimum section height. */
 .set__section[data-height=fill]:not([hidden]){flex:1 1 0;min-height:var(--section-min-h);display:flex;flex-direction:column}
-.set__section[data-height=fill][data-caption]:not([hidden]){min-height:calc(var(--sidebar-section-mt) + var(--sidebar-section-font-size) * var(--sidebar-section-line) + var(--sidebar-section-mb) + var(--section-min-h))}
+.set__section[data-height=fill][data-caption]:not([hidden]){min-height:calc(var(--sidebar-section-header-height) + var(--section-min-h))}
 .set__section[data-height=fill] > .set__body{flex:1 1 auto}
 /* A horizontal list divides the section width within the same height and scrolls each body. */
 .set[data-orientation=horizontal][data-layout=list]{flex-direction:row;min-width:0}

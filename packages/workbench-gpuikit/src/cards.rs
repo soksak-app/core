@@ -11,9 +11,10 @@ use crate::{
     card_badge,
     card_sidebars::DrawnSides,
     components_cards::{
-        CardHead, CardTab, Frame, GroupColors, GroupHead, GroupPresses, HeadPresses, HeadTool,
-        NativeView, OverlayToggle, SideColumn, card_body, card_frame, card_place, card_status,
-        card_status_row, dragged, group_card, group_focus_color, sided, stage, status_note,
+        CardHead, CardStatusText, CardTab, Frame, GroupColors, GroupHead, GroupPresses,
+        HeadPresses, HeadTool, NativeView, OverlayToggle, SideColumn, card_body, card_frame,
+        card_place, card_status, card_status_row, dragged, group_card, group_focus_color, sided,
+        stage,
     },
     components_chrome::ChromeBarAdd,
     components_controls::WorkbenchButton,
@@ -23,8 +24,8 @@ use crate::{
         Axis as PlaneAxis, Boundary, divider, drop_preview, focus_mark, plane_element, rule,
     },
     components_sidebar::{
-        SetCalls, SidebarLook, card_surface, head_badge, head_fold_absent, head_number,
-        head_spacer, head_title, set_header, sidebar_set,
+        SetCalls, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarNoSet,
+        card_surface, head_fold_absent, head_spacer, set_header, sidebar_set,
     },
     components_spaces::{SpaceRow, space_row_height},
     components_tabs::{BarTab, TabClose, TabKind},
@@ -164,8 +165,12 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
         None => {}
         Some(Err(error)) => {
             parts.push(
-                status_note(&draw.look, format!("{}: {error}", project.title), p.no)
-                    .into_any_element(),
+                CardStatusText::new(
+                    format!("{}: {error}", project.title),
+                    p.no,
+                    draw.look.unframed(),
+                )
+                .into_any_element(),
             );
         }
         Some(Ok(tree)) => {
@@ -286,8 +291,12 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                             .map(|stretch| plane_divider(draw, stretch, &at).into_any_element()),
                     ),
                     Err(error) => parts.push(
-                        status_note(&draw.look, format!("{}: {error}", project.title), p.no)
-                            .into_any_element(),
+                        CardStatusText::new(
+                            format!("{}: {error}", project.title),
+                            p.no,
+                            draw.look.unframed(),
+                        )
+                        .into_any_element(),
                     ),
                 }
             }
@@ -397,10 +406,10 @@ fn window_sidebar(
             draw.binder,
             &look,
             [
-                Some(head_number(head.number, &look, look.text).into_any_element()),
-                Some(head_title(head.title, &look).into_any_element()),
+                Some(SidebarHeadOrder::new(head.number.to_string(), draw.frame).into_any_element()),
+                Some(SidebarHeadTitle::new(head.title, draw.frame).into_any_element()),
                 head.badge
-                    .map(|badge| head_badge(badge, &look).into_any_element()),
+                    .map(|badge| SidebarHeadLayout::new(badge, draw.frame).into_any_element()),
                 Some(head_spacer().into_any_element()),
                 Some(fold.into_any_element()),
             ]
@@ -408,7 +417,7 @@ fn window_sidebar(
             .flatten(),
         )
         .into_any_element(),
-        Err(error) => status_note(&draw.look, error, p.no).into_any_element(),
+        Err(error) => CardStatusText::new(error, p.no, draw.look.unframed()).into_any_element(),
     };
     card_surface(
         draw.binder,
@@ -421,6 +430,9 @@ fn window_sidebar(
     )
     .into_any_element()
 }
+
+/// NO_SET is the text of a window sidebar of no set, which names where a set is chosen.
+const NO_SET: &str = "세트 없음 — 설정 › 작업 공간에서 고른다";
 
 /// section_set draws the set of the sections of sidebar in a set area of (width, room) with the native views of its section
 /// surfaces and the presses that select its tabs ([sections](../../../docs/spec/plugins.md#sections)).
@@ -439,6 +451,7 @@ fn section_set(
             json!({"sidebar": sidebar.sidebar, "section": section}),
         )
     };
+    let empty = || SidebarNoSet::new(NO_SET, draw.frame).into_any_element();
     sidebar_set(
         draw.binder,
         look,
@@ -448,6 +461,7 @@ fn section_set(
         SetCalls {
             seat: &seat,
             select: &select,
+            empty: &empty,
         },
     )
 }
@@ -763,7 +777,10 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
     }
     let mut tail = Vec::new();
     if !entry.text.is_empty() {
-        tail.push(status_note(&draw.look, entry.text.clone(), p.muted).into_any_element());
+        tail.push(
+            CardStatusText::new(entry.text.clone(), p.muted, draw.look.unframed())
+                .into_any_element(),
+        );
     }
     // The line shows the first action only.
     if let Some(action) = entry.actions.first() {
@@ -1268,6 +1285,13 @@ pub fn group_focus(tree: &GroupTree, focused: Option<&str>, id: &str) -> Option<
 /// with the edge line and the radius of the theme, no frame at the seam. A group card that holds the focused card of the shown space
 /// marks its frame line with the focus color faded for each level up to it while `focusInd` is `border`, also at the seam. A press of
 /// the group card or of its name clears the focus, since a group card takes no focus ([focus](../../../docs/spec/groups.md#focus)).
+/// group_owned reports whether a plugin owns the group card id of tree, whose frame is then rail
+/// ([drawing](../../../docs/spec/groups.md#drawing)). No group of this tree records an owner yet: the owner record of the owned groups
+/// (F1973) gives it from the box of the group.
+fn group_owned(_tree: &GroupTree, _id: &str) -> bool {
+    false
+}
+
 fn group(
     draw: &Draw,
     tree: &GroupTree,
@@ -1286,17 +1310,20 @@ fn group(
         .and_then(|space| space["layout"]["focusedId"].as_str());
     let focus = group_focus(tree, focused, id);
     let marked = draw.model.applied("focusInd").0 == "border";
+    // default: a group card of the tree has a level.
+    let level = tree.level(id).unwrap_or_default() as i32 + 1;
+    let owned = group_owned(tree, id);
+    let colors = GroupColors::level(&draw.look, level, seam, owned);
+    // The frame of an owned group is rail, which the mark of the focus does not color
+    // ([drawing](../../../docs/spec/groups.md#drawing)).
     let frame = Frame {
         border,
         radius: if seam { px(0.) } else { p.r },
         color: match focus {
-            Some(depth) if marked => group_focus_color(&p, depth),
-            _ => p.edge,
+            Some(depth) if marked && !owned => group_focus_color(&p, depth),
+            _ => colors.frame,
         },
     };
-    // default: a group card of the tree has a level.
-    let level = tree.level(id).unwrap_or_default() as i32 + 1;
-    let colors = GroupColors::level(&draw.look, level, seam);
     let blur = || draw.press("core.card.focus", json!({ "card": null }));
     let head = GroupHead::new(
         draw.binder,

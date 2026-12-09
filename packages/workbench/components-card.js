@@ -6,6 +6,7 @@ import { designIcon, icon, iconMarkup } from "./icons.js";
 import { CHROME } from "./chrome-metrics.js";
 import { formOverlayToggle } from "./components-form.js";
 import { keyText } from "./settings-components.js";
+import { sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarHeadTitleElement } from "./components-sidebar.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className = "", text = null) {
@@ -145,11 +146,6 @@ function closeTab() {
   return close;
 }
 
-/** The text of the status line of a content card, which the card paints by its state. */
-export function statusText() {
-  return element("span", "status__text");
-}
-
 
 /* The window sidebar that is kept while its side is not shown, and the cards of the plane. */
 
@@ -165,9 +161,9 @@ export function keptSidebar(side) {
 /** The four parts of the head of a window sidebar: the order, the name, the layout badge and the spacer. */
 export function sidebarHeadParts() {
   return [
-    element("span", "sidebar-head__order"),
-    element("span", "sidebar-head__name"),
-    element("span", "sidebar-head__layout"),
+    sidebarHeadOrderElement(document),
+    sidebarHeadTitleElement(document),
+    sidebarHeadLayoutElement(document),
     element("span", "sidebar-head__spacer"),
   ];
 }
@@ -293,3 +289,13 @@ export function cardHeadDotElement(doc) {
   return el;
 }
 // generated:end cardHeadDot
+
+// generated:begin cardStatusText by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the text of the status line of a card, in one line at the caption size that ends in an ellipsis where the line cuts it in the document doc, showing text. */
+export function cardStatusTextElement(doc, { text = "" } = {}) {
+  const el = doc.createElement("span");
+  el.className = "status__text";
+  el.textContent = text;
+  return el;
+}
+// generated:end cardStatusText

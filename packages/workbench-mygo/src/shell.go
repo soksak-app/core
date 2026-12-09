@@ -112,7 +112,7 @@ type metrics struct {
 	space1, space2, space3, space4,
 	fieldPadY,
 	lineHeight, lineHeightTight, projectColumnW, projectColumnGap, projectColumnPad, projectTabH, projectTabPad, projectTabXInset, projectTabAddH,
-	statusbarText, barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, statusbarPad, statusbarGap, barGap, barXPad, barXOpacity, textControlAtBase, textCaptionAtBase, orderBadgeAtBase, sidebarHeadAtBase, sidebarHeadDescAtBase, sidebarSectionAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
+	statusbarText, barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, statusbarPad, statusbarGap, barGap, barXPad, barXOpacity, textControlAtBase, textCaptionAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
 	projectChipH, projectChipPad               float32
 	spaceStripPad, spaceStripPadY, spaceTabPad float32
 	// sidebarEdgeW is the strip width of a hidden side's edge; sidebarEdgeInset is its gap from the window side; sidebarEdgeOffset is the
@@ -172,7 +172,7 @@ type metrics struct {
 	// The declared shadow of a toast (toast-shadow-y and toast-shadow-blur; toast-shadow-opacity is a chrome number).
 	toastShadowY, toastShadowBlur float32
 	// noticeCenterW, noticeCenterMaxH, noticeGlyph and noticeDotSize are the sizes of the notice center (notice-center-w and the others of workbench.json).
-	noticeCenterW, noticeCenterMaxH, noticeGlyph, noticeBadgeMin, noticeBadgeRadius float32
+	noticeCenterW, noticeCenterMaxH, noticeGlyph, noticeBadgeMin, noticeBadgeRadius, orderBadgeMin float32
 	// The notice panel shadows: the popover (notice-shadow-y, notice-shadow-blur, notice-shadow-alpha) and the drawer (notice-drawer-shadow-*).
 	noticeShadowY, noticeShadowBlur, noticeShadowAlpha                                        float32
 	noticeDrawerShadowX, noticeDrawerShadowY, noticeDrawerShadowBlur, noticeDrawerShadowAlpha float32
@@ -278,10 +278,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("bar-tab-x-opacity", &m.barXOpacity)
 	read("text-control-at-base", &m.textControlAtBase)
 	read("text-caption-at-base", &m.textCaptionAtBase)
-	read("order-badge-at-base", &m.orderBadgeAtBase)
-	read("sidebar-head-at-base", &m.sidebarHeadAtBase)
-	read("sidebar-head-desc-at-base", &m.sidebarHeadDescAtBase)
-	read("sidebar-section-at-base", &m.sidebarSectionAtBase)
 	read("dbg-card-w", &m.debugW)
 	share, ok := declared.HeightMetric("set-card-max-h")
 	if !ok {
@@ -439,6 +435,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-center-max-h", &m.noticeCenterMaxH)
 	read("notice-glyph", &m.noticeGlyph)
 	read("notice-badge-min", &m.noticeBadgeMin)
+	read("order-badge-min", &m.orderBadgeMin)
 	read("notice-badge-radius", &m.noticeBadgeRadius)
 	read("notice-shadow-y", &m.noticeShadowY)
 	read("notice-shadow-blur", &m.noticeShadowBlur)
@@ -963,13 +960,10 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	s.registry.Status("core.toasts", func() any {
 		return ToastState{Toasts: s.errors.ToastStatuses(), ListOpen: s.errors.toastListOpen}
 	})
-	s.sidebars, err = NewSidebars(SidebarsOptions{Declared: options.Declared, Registry: s.registry, Binder: s.binder,
-		Look:           func() (float32, float32) { return s.palette.BorderWidth, s.textCaption() },
-		OrderText:      s.textOrder,
-		HeadText:       func() (float32, float32) { return s.textSidebarHead(), s.textSidebarHeadDesc() },
-		SectionCapText: s.textSidebarSection,
-		Palette:        func() Palette { return s.palette },
-		Environment:    options.Environment, Installed: installed, Changed: s.settle, Seat: s.drawSectionSeat,
+	s.sidebars, err = NewSidebars(SidebarsOptions{Shell: s, Declared: options.Declared, Registry: s.registry, Binder: s.binder,
+		Look:        func() (float32, float32) { return s.palette.BorderWidth, s.textCaption() },
+		Palette:     func() Palette { return s.palette },
+		Environment: options.Environment, Installed: installed, Changed: s.settle, Seat: s.drawSectionSeat,
 		Progress: s.sectionProgress, Plugin: s.missingPluginLine, Notices: s.errors})
 	if err != nil {
 		return nil, err

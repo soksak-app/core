@@ -71,7 +71,7 @@ const MATRIX = [
     "scripts/component-coverage.mjs",
     "scripts/check-hosts-same.mjs",
     "scripts/mygo-path.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-picker.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-rule.test.mjs", "scripts/test/generate-test-text.test.mjs", "scripts/test/generate-bars.test.mjs", "scripts/test/select-adoption.test.mjs", "scripts/test/generate-toast-more.test.mjs", "scripts/test/generate-toast-parts.test.mjs", "scripts/test/generate-toast-bar.test.mjs", "scripts/test/generate-toast-box.test.mjs", "scripts/test/generate-toast-line-close.test.mjs", "scripts/test/toast-focus-hold.test.mjs", "scripts/test/debug-select.test.mjs", "scripts/test/components-home.test.mjs", "scripts/test/generate-list.test.mjs", "scripts/test/generate-text-box.test.mjs", "scripts/test/generate-reveal.test.mjs", "scripts/test/generate-fill-width.test.mjs", "scripts/test/generate-row-wrap.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/generate-access.test.mjs", "scripts/test/generate-components.test.mjs", "scripts/test/menu-metric-steps.test.mjs", "scripts/test/component-coverage.test.mjs", "scripts/test/generate-structure.test.mjs", "scripts/test/generate-text.test.mjs", "scripts/test/generate-binding.test.mjs", "scripts/test/generate-kit.test.mjs", "scripts/test/generate-flag.test.mjs", "scripts/test/generate-into.test.mjs", "scripts/test/generate-modifier-text.test.mjs", "scripts/test/generate-dot.test.mjs", "scripts/test/generate-icon.test.mjs", "scripts/test/generate-progress.test.mjs", "scripts/test/generate-badge.test.mjs", "scripts/test/generate-chip.test.mjs", "scripts/test/generate-picker.test.mjs", "scripts/test/generate-brand.test.mjs", "scripts/test/mygo-path.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs", "scripts/test/generate-range.test.mjs", "scripts/test/generate-assembly.test.mjs", "scripts/test/generate-select.test.mjs", "scripts/test/generate-title.test.mjs", "scripts/test/generate-rule.test.mjs", "scripts/test/generate-test-text.test.mjs", "scripts/test/generate-bars.test.mjs", "scripts/test/select-adoption.test.mjs", "scripts/test/generate-toast-more.test.mjs", "scripts/test/generate-toast-parts.test.mjs", "scripts/test/generate-toast-bar.test.mjs", "scripts/test/generate-toast-box.test.mjs", "scripts/test/generate-toast-line-close.test.mjs", "scripts/test/toast-focus-hold.test.mjs", "scripts/test/debug-select.test.mjs", "scripts/test/components-home.test.mjs", "scripts/test/generate-list.test.mjs", "scripts/test/generate-text-box.test.mjs", "scripts/test/generate-reveal.test.mjs", "scripts/test/generate-fill-width.test.mjs", "scripts/test/generate-row-wrap.test.mjs", "scripts/test/generate-named-row.test.mjs", "scripts/test/generate-padded-row.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("file watch candidate table", "js-ts", ["scripts/watch-candidates.mjs"], ["scripts/test/watch-candidates.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
@@ -152,6 +152,7 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
     "packages/soksak/scripts/workspace-copy.mjs",
   ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/break-copy-cleanup.test.mjs"], { sharedTests: true }),
   lane("component check", "js-ts", ["scripts/check-components.mjs"], ["scripts/test/check-components.test.mjs"], { sharedTests: true }),
+  lane("card and sidebar parts of the component inventory", "declaration", ["docs/spec/component-inventory.json"], ["scripts/test/components-card.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("component check Go reader", "go", ["scripts/go-syntax.go"], ["scripts/test/check-components.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("Rust syntax reader", "rust", ["scripts/rust-syntax/src/main.rs", "scripts/rust-syntax/src/parity.rs"], ["scripts/test/check-components.test.mjs", "scripts/test/platform/linux/system/purego-bindings.test.mjs", "scripts/test/parity-readers.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("parity check", "js-ts", ["scripts/check-parity.mjs", "scripts/parity/facts-js.mjs", "scripts/parity/facts.mjs"], ["scripts/test/check-parity.test.mjs", "scripts/test/parity-readers.test.mjs"], { sharedTests: true }),
@@ -1498,6 +1499,125 @@ const FEATURE_LINKS = [
       { file: "scripts/test/component-coverage.test.mjs", id: "every part that a plugin draws has its custom element in the plugin binding" },
     ],
     expected: "Every design part of docs/spec/component-inventory.json is drawn by the page, mygo, gpuikit and the plugin kit that copies the page controls only inside the generated block of its component of docs/spec/components/<family>.json.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.47",
+    implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"sidebarSectionName\"," }],
+    tests: [
+      { file: "scripts/test/components-card.test.mjs", id: "the caption of a section is the generated sidebarSectionHeader, whose height the layout of each workbench reads" },
+      { file: "scripts/test/components-card.test.mjs", id: "the name of a section in its caption is the generated sidebarSectionName in the three workbenches" },
+      { file: "packages/workbench/test/section-caption.test.mjs", id: "a list section draws its caption row only when it declares caption" },
+      { file: "packages/workbench/test/plane-sidebar-head.test.mjs", id: "the section caption is the design text line without a band or a rule" },
+      { file: "packages/workbench-mygo/tests/sidebar_screen_test.go", id: "TestTheSectionCaptionIsALineOfWholePoints" },
+      { file: "packages/workbench-gpuikit/tests/components_sidebar_test.rs", id: "a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_headers" },
+    ],
+    expected: "The caption of a section in a list set is the generated sidebarSectionHeader, a list item named by its section on every host, the page included, that holds the generated sidebarSectionName: the padding u-3 u-4 u-1 u-4 around one line of line-caption, 24 high at the base size, and the name in size-caption of the mono font at weight-strong in fg3. The layout of the set reads the generated height: the page min-height of a captioned fill section, mygo SidebarMetrics.SectionCapH set by DrawSidebar and gpuikit SidebarLook.section_cap_h.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.46",
+    implementation: [{ file: "scripts/generate-components.mjs", symbol: "export const paddedHeight = (look) => {" }],
+    tests: [
+      { file: "scripts/test/generate-padded-row.test.mjs", id: "a row of the height of its padding gives that height to a layout of each host" },
+      { file: "scripts/test/generate-padded-row.test.mjs", id: "a row of the width fill fills the width of its container in each host" },
+      { file: "scripts/test/generate-padded-row.test.mjs", id: "the height of the padding needs a row with a padding of space steps" },
+    ],
+    expected: "A row of the components spec takes the width fill and the height of its padding, the line of a text step between the top and the bottom side of its padding: the page sets --<name>-height on the root and draws the row at it with box-sizing border-box, mygo draws the row at the method <name>Height of the shell and gpuikit at the function <name>_height of the look, which a layout of each host reads in place of a number of its own.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.45",
+    implementation: [{ file: "scripts/generate-components.mjs", symbol: "function goRow(component) {" }],
+    tests: [
+      { file: "scripts/test/generate-named-row.test.mjs", id: "the reader takes an item on a named text, which mygo binds the text with and gpuikit keys the text of a role by" },
+      { file: "scripts/test/generate-named-row.test.mjs", id: "a named row takes an item, a label and the role listitem or status, which each writer draws" },
+      { file: "scripts/test/generate-named-row.test.mjs", id: "the roles listitem and status belong to a named row, and the label of a row is a text parameter" },
+    ],
+    expected: "The components spec takes an item on a named text, which mygo binds the text with and gpuikit keys its id by, and a named row of an item, a label text parameter and the role group, listitem or status: the page sets the role listitem or status on the row, mygo names the row with the item and labels it by the label with ui.RoleListItem or ui.RoleStatus, and gpuikit keys the row by the item and records the role and the label through Bound and the accessibility tree.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.44",
+    implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"sidebarNoSet\"," }],
+    tests: [
+      { file: "scripts/test/components-card.test.mjs", id: "a window sidebar of no set shows the generated sidebarNoSet in the three workbenches" },
+      { file: "packages/workbench/test/window-sidebar-unset.test.mjs", id: "core.sidebars reports a window sidebar that shows no set with its rectangle and a null set" },
+      { file: "packages/workbench-mygo/tests/shell_sidebars_test.go", id: "TestCoreSidebarsReportsAWindowSidebarThatShowsNoSet" },
+      { file: "packages/workbench-gpuikit/tests/window_sidebars_test.rs", id: "a_window_sidebar_without_a_set_shows_where_a_set_is_chosen" },
+    ],
+    expected: "A window sidebar of no set keeps the order badge and the side name in its head, shows no layout word, and shows in its set area the generated sidebarNoSet of docs/spec/components/sidebar.json, 세트 없음 — 설정 › 작업 공간에서 고른다 in size-small of the mono font in fg3 with the padding u-3 u-4, in the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.43",
+    implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"cardHeadBadge\"," }],
+    tests: [
+      { file: "scripts/test/components-card.test.mjs", id: "the badge of a card head is a placement of controlsBadge, the Badge of the view kit" },
+    ],
+    expected: "The badge of the owner on a card head is a placement of controlsBadge, the Badge of the view kit of docs/spec/groups.md: its inventory part names controlsBadge and draws no component of its own.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.42",
+    implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"sidebarHeadOrder\"," }],
+    tests: [
+      { file: "scripts/test/components-card.test.mjs", id: "the order badge of a window sidebar head is the generated sidebarHeadOrder in the three workbenches" },
+    ],
+    expected: "The order badge of a window sidebar head is the component sidebarHeadOrder of docs/spec/components/sidebar.json, one line of size-caption in the mono font and weight-strong in fg on acc-soft in a box of at least order-badge-min with the padding u-2 and the radius r-3, no element, drawn inside its generated block by the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.41",
+    implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"cardStatusText\"," }],
+    tests: [
+      { file: "scripts/test/components-card.test.mjs", id: "the text of a card status line is the generated cardStatusText in the three workbenches" },
+    ],
+    expected: "The text of a card status line is the component cardStatusText of docs/spec/components/card.json, one line at the scale text-caption-at-base in the color that the line gives it that ends in an ellipsis where the line cuts it, drawn inside its generated block by the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-6.40",
+    implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"sidebarHeadTitle\"," }],
+    tests: [
+      { file: "scripts/test/components-card.test.mjs", id: "the title of a window sidebar head is the generated sidebarHeadTitle in the three workbenches" },
+    ],
+    expected: "The title of a window sidebar head is the component sidebarHeadTitle of docs/spec/components/sidebar.json, one line of size-small in the mono font and weight-strong in fg2 that ends in an ellipsis where the head cuts it, drawn inside its generated block by the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-3-3",
+    implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"sidebarHeadLayout\"," }],
+    tests: [
+      { file: "scripts/test/components-card.test.mjs", id: "the layout word of a window sidebar head is the generated sidebarHeadLayout in the three workbenches" },
+    ],
+    expected: "The layout word of a window sidebar head is the component sidebarHeadLayout of docs/spec/components/sidebar.json, one line of size-control in the mono font and weight-strong in fg3, drawn inside its generated block by the page, mygo and gpuikit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-3-2",
+    implementation: [
+      { file: "packages/workbench/group-look.js", symbol: "frame: owned ? colors.rail : colors.edge," },
+      { file: "packages/workbench/app.css", symbol: ".group[data-owned=true]::after{border-color:var(--rail)}" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "if owned || d == nil || s.settings.Value(\"focusInd\") == \"corner\" {" },
+      { file: "packages/workbench-gpuikit/src/components_cards.rs", symbol: "frame: if owned { tokens.rail } else { tokens.edge }," },
+    ],
+    tests: [
+      { file: "packages/workbench/test/group-look.test.mjs", id: "group look: ${kase.name}" },
+      { file: "packages/workbench-mygo/tests/group_look_test.go", id: "TestGroupLookCases" },
+      { file: "packages/workbench-gpuikit/tests/group_look_test.rs", id: "colors_of_the_case" },
+    ],
+    expected: "The frame of an owned group is rail at every level and at the seam in the page, mygo and gpuikit, by the shared cases of docs/spec/cases/group-look.json, and the mark of the focus does not color it.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1987-3.1",
+    implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"cardHeadBadge\"," }],
+    tests: [
+      { file: "scripts/test/components-card.test.mjs", id: "the badge that the owner puts on a card head is a part of the card family drawn by the head of the canvas" },
+      { file: "scripts/test/components-card.test.mjs", id: "the status lines of a card and a card sidebar take no design from the status bar of the window of the canvas" },
+    ],
+    expected: "The inventory names the badge of the owner on a card head as the card part cardHeadBadge drawn by the canvas head, and the status lines of a card and a card sidebar name no canvas design, as the canvas .status is the status bar of the window.",
     levels: ["unit"],
   },
   {
@@ -4152,7 +4272,7 @@ const FEATURE_LINKS = [
   {
     id: "F1217-18-9-17-1",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "metrics.SectionCapColor, metrics.SectionTabText, metrics.TabBg = palette.Fg3, palette.Fg2, palette.Bg4" },
+      { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "metrics.SectionTabText, metrics.TabBg = palette.Fg2, palette.Bg4" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/sidebar_section_tab_colour_test.go", id: "TestTheUnselectedSectionTabLabelIsDrawnInFg2" },
@@ -6691,7 +6811,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1290-14-4p",
-    implementation: [{ file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func sectionHeader" }, { file: "packages/workbench/app.css", symbol: ".set__head{" }],
+    implementation: [{ file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func (s *Shell) sidebarSectionHeader(" }, { file: "packages/workbench/app.css", symbol: ".set__head{" }],
     tests: [
       { file: "packages/workbench-mygo/tests/sidebar_screen_test.go", id: "TestTheSectionCaptionIsATextLineWithoutABand" },
       { file: "packages/workbench/test/plane-sidebar-head.test.mjs", id: "the section caption is the design text line without a band or a rule" },
@@ -7632,8 +7752,8 @@ const FEATURE_LINKS = [
   {
     id: "F970",
     implementation: [
-      { file: "packages/workbench/group-look.js", symbol: "export function groupLook(colors, level, { seam, fade })" },
-      { file: "packages/workbench-mygo/src/components_palette.go", symbol: "func (p Palette) GroupLook(level int, fade float64) GroupLook {" },
+      { file: "packages/workbench/group-look.js", symbol: "export function groupLook(colors, level, { seam, fade, owned })" },
+      { file: "packages/workbench-mygo/src/components_palette.go", symbol: "func (p Palette) GroupLook(level int, fade float64, owned bool) GroupLook {" },
       { file: "packages/workbench/workbench.json", symbol: "\"group-fill-fade\": \".6\"," },
     ],
     tests: [
@@ -7650,7 +7770,7 @@ const FEATURE_LINKS = [
     id: "F937-17",
     implementation: [
       { file: "packages/workbench/group-look.js", symbol: "line: seam ? colors.rule : colors.edge" },
-      { file: "packages/workbench-mygo/src/components_palette.go", symbol: "return GroupLook{Head: p.Card, Line: line, Body: body}" },
+      { file: "packages/workbench-mygo/src/components_palette.go", symbol: "return GroupLook{Head: p.Card, Line: line, Body: body, Frame: frame}" },
     ],
     tests: [
       { file: "packages/workbench/test/group-look.test.mjs", id: "group look: ${kase.name}" },
@@ -8280,7 +8400,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/group-tree.js", symbol: "reframe()" },
       { file: "packages/workbench/group-tree.js", symbol: "fullscreen(id, area)" },
       { file: "packages/workbench/group-tree.js", symbol: "drawnRules(rules)" },
-      { file: "packages/workbench/settings.js", symbol: "export const currentGroupLook = (level) =>" },
+      { file: "packages/workbench/settings.js", symbol: "export const currentGroupLook = (level, owned = false) =>" },
       { file: "packages/workbench/group-cards.js", symbol: "export function drawGroupCards(planeEl, tree, rects, { head, fullscreen, focused, renaming, renameField })" },
       { file: "packages/workbench/plane.js", symbol: "export function drawnCardRects()" },
       { file: "packages/workbench/card-tools.js", symbol: "export function updateCardTools(toolbar, { canClose, canSplitX, canSplitY, canGroupX, canGroupY, leads, leader, fullscreen, owned = null })" },
@@ -21754,7 +21874,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F408",
-    implementation: [{ file: "packages/workbench/app.css", symbol: "min-height:calc(var(--sidebar-section-mt) + var(--sidebar-section-font-size) * var(--sidebar-section-line) + var(--sidebar-section-mb) + var(--section-min-h))" }],
+    implementation: [{ file: "packages/workbench/app.css", symbol: "min-height:calc(var(--sidebar-section-header-height) + var(--section-min-h))" }],
     tests: [{ file: "packages/workbench/test/card-sidebars.test.mjs", id: "a section with an integer height gives way when the sidebar is short, and a fill section keeps its head and minimum height" }],
     expected: "A section with an integer height gives way when the sidebar is shorter.",
     levels: ["unit"],

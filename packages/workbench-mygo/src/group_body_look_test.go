@@ -18,7 +18,7 @@ func TestTheGroupCardBodyLookIsTheBodyOfItsLevelWithTheCardRadius(t *testing.T) 
 	}
 	const level, fade = 2, 0.5
 	look := groupBodyLook(palette, level, fade)
-	if want := palette.GroupLook(level, fade).Body; look.fill != want {
+	if want := palette.GroupLook(level, fade, false).Body; look.fill != want {
 		t.Fatalf("the group body fill is %v, want the body of its level %v", look.fill, want)
 	}
 	if want := palette.CardRadius(); look.radius != want {

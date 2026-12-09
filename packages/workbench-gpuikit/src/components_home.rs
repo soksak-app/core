@@ -433,8 +433,8 @@ pub fn home_actions(
 // generated:begin homeList by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
 /// HomeList is the project list of the home, a list box whose options are the project rows, with the group titles and the lines that stand
-/// in for the rows: a row of its size in card whose top line has the width , recorded as the element of its name with the role listbox. Its
-/// children are its items.
+/// in for the rows: a row in card, recorded as the element of its name with the role listbox and the label label. Its children are its
+/// items.
 #[derive(IntoElement)]
 pub struct HomeList {
     binder: Rc<Binder>,
@@ -493,7 +493,9 @@ impl RenderOnce for HomeList {
             .border_color(p.rule)
             .rounded(d.length("home-list-r"))
             .children(self.children);
-        Bound::new(self.binder, self.name, row).role("listbox")
+        Bound::new(self.binder, self.name, row)
+            .role("listbox")
+            .text(self.label)
     }
 }
 

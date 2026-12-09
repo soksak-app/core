@@ -8,7 +8,8 @@ use std::rc::Rc;
 
 use gpui_kit::{
     AnyElement, App, Bounds, BoxShadow, ElementId, FontWeight, Hsla, InteractiveElement,
-    IntoElement, ParentElement, Pixels, SharedString, StatefulInteractiveElement, Styled, Window,
+    IntoElement, ParentElement, Pixels, RenderOnce, SharedString, StatefulInteractiveElement,
+    Styled, Window,
     base::{Button, Tab, Tabs},
     div, point, px,
 };
@@ -44,35 +45,10 @@ pub struct SidebarLook {
     pub head_h: f32,
     pub sidebar_head_gap: f32,
     pub card_head_pad: f32,
-    /// order_min, order_pad and order_radius are the box, the side padding and the radius of the order badge (`order-badge-*`), and
-    /// order_text, order_weight and order_font its text.
-    pub order_min: f32,
-    pub order_pad: f32,
-    pub order_radius: f32,
-    pub order_text: f32,
-    pub order_weight: f32,
-    pub order_font: FontStack,
-    pub order_bg: Hsla,
-    /// head_text and head_desc are the sizes of the name and of the layout badge of a head, head_weight and head_font their weight and
-    /// font, and head_name_color and head_desc_color their colors.
-    pub head_text: f32,
-    pub head_desc: f32,
-    pub head_weight: f32,
-    pub head_font: FontStack,
-    pub head_name_color: Hsla,
-    pub head_desc_color: Hsla,
-    /// The caption of a section (`sidebar-section-*`): its size, its margins above and below, its line height as a share of the size,
-    /// its weight, its font and its color.
-    pub section_cap_text: f32,
-    pub section_cap_top: f32,
-    pub section_cap_bottom: f32,
-    pub section_cap_line: f32,
-    pub section_cap_weight: f32,
-    pub section_cap_font: FontStack,
-    pub section_cap_color: Hsla,
-    /// section_head_gap and section_head_pad are the gap and the side padding of a section header (`section-head-*`).
-    pub section_head_gap: f32,
-    pub section_head_pad: f32,
+    /// frame is the look that the generated parts of a sidebar draw with, and section_cap_h the height of the caption of a section,
+    /// the generated `sidebar_section_header_height`, which the layout of a set reads.
+    pub frame: FrameLook,
+    pub section_cap_h: f32,
     /// section_min_h is the least height of the body of a fill section (`section-min-h`).
     pub section_min_h: f32,
     /// The chips of a tabs set (`sidebar-tab-*`, `tab-gap`, `sidebar-tabs-mb`): the text size and font, the padding, the radius, the
@@ -139,35 +115,14 @@ impl SidebarLook {
         let text =
             |at_base: &str| look.size * declared.number(at_base) / declared.number("text-base");
         let mono = FontStack::declared(declared.font_stack("mono-system"));
-        let font = |name: &str| FontStack::declared(declared.font_stack(declared.token(name)));
         let palette = &look.palette;
         let radius_small = f32::from(look.radius_small());
         Self {
             head_h: length("head-h"),
             sidebar_head_gap: length("sidebar-head-gap"),
             card_head_pad: length("card-head-pad"),
-            order_min: length("order-badge-min"),
-            order_pad: length("order-badge-pad"),
-            order_radius: length("order-badge-radius"),
-            order_text: text("order-badge-at-base"),
-            order_weight: declared.number("order-badge-weight"),
-            order_font: font("order-badge-font"),
-            order_bg: palette.acc_soft.into(),
-            head_text: text("sidebar-head-at-base"),
-            head_desc: text("sidebar-head-desc-at-base"),
-            head_weight: declared.number("sidebar-head-weight"),
-            head_font: font("sidebar-head-font"),
-            head_name_color: palette.fg2.into(),
-            head_desc_color: palette.fg3.into(),
-            section_cap_text: text("sidebar-section-at-base"),
-            section_cap_top: length("sidebar-section-mt"),
-            section_cap_bottom: length("sidebar-section-mb"),
-            section_cap_line: declared.number("sidebar-section-line"),
-            section_cap_weight: declared.number("sidebar-section-weight"),
-            section_cap_font: font("sidebar-section-font"),
-            section_cap_color: palette.fg3.into(),
-            section_head_gap: length("section-head-gap"),
-            section_head_pad: length("section-head-pad"),
+            frame: *look,
+            section_cap_h: f32::from(sidebar_section_header_height(look)),
             section_min_h: length("section-min-h"),
             tab_text: length("sidebar-tab-text"),
             tab_font: mono,
@@ -380,69 +335,10 @@ pub fn hidden_section_tab(
         .on_press(press)
 }
 
-/// section_header draws the caption row of the section name, the design text line `.sb-sec`: its margins around one line, with no
-/// band and no rule (element `core.sidebar.section.header`, a list item named by the section).
-pub fn section_header(
-    binder: &Rc<Binder>,
-    name: impl Into<SharedString>,
-    look: &SidebarLook,
-    children: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    let name: SharedString = name.into();
-    Bound::new(
-        binder.clone(),
-        "core.sidebar.section.header",
-        div()
-            .flex()
-            .flex_row()
-            .w_full()
-            .h(px(section_cap_h(look)))
-            .justify_start()
-            .items_center()
-            .gap(px(look.section_head_gap))
-            .pt(px(look.section_cap_top))
-            .pb(px(look.section_cap_bottom))
-            .px(px(look.section_head_pad))
-            .children(children),
-    )
-    .role("listitem")
-    .text(name)
-}
-
 /// line_box returns the height of a line of the text size size at the line height multiple: its whole points, as a line box of the
 /// page takes them ([settings](../../../docs/spec/settings.md)).
 pub fn line_box(size: f32, multiple: f32) -> f32 {
     (size * multiple + 1e-3).floor()
-}
-
-/// section_cap_h is the height of the caption row of a section: its line and its margins.
-pub fn section_cap_h(look: &SidebarLook) -> f32 {
-    look.section_cap_top
-        + line_box(look.section_cap_text, look.section_cap_line)
-        + look.section_cap_bottom
-}
-
-/// section_title draws the name of a section in its header on one line (element `core.sidebar.section.name`).
-pub fn section_title(
-    binder: &Rc<Binder>,
-    name: impl Into<SharedString>,
-    look: &SidebarLook,
-) -> impl IntoElement {
-    let name: SharedString = name.into();
-    Bound::new(
-        binder.clone(),
-        "core.sidebar.section.name",
-        div()
-            .min_w_0()
-            .truncate()
-            .text_size(px(look.section_cap_text))
-            .line_height(px(line_box(look.section_cap_text, look.section_cap_line)))
-            .stack_font(&look.section_cap_font)
-            .font_weight(FontWeight(look.section_cap_weight))
-            .text_color(look.section_cap_color)
-            .child(name.clone()),
-    )
-    .text(name)
 }
 
 /// seat_box draws the box of the body of a section, the seat of its section surface, in its size.
@@ -836,55 +732,338 @@ pub fn set_header(
     .role("status")
 }
 
-/// head_number draws the place of a sidebar in the set of the window, counted from 1, as the order badge of the design: the text in
-/// color on the soft accent box of the declared minimum size, padding and radius.
-pub fn head_number(number: usize, look: &SidebarLook, color: Hsla) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .justify_center()
-        .flex_shrink_0()
-        .bg(look.order_bg)
-        .rounded(px(look.order_radius))
-        .min_w(px(look.order_min))
-        .h(px(look.order_min))
-        .px(px(look.order_pad))
-        .child(
-            div()
-                .whitespace_nowrap()
-                .text_size(px(look.order_text))
-                .font_weight(FontWeight(look.order_weight))
-                .stack_font(&look.order_font)
-                .text_color(color)
-                .child(SharedString::from(number.to_string())),
-        )
+// generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarHeadOrder is the order badge of the head of a window sidebar, the place of its side in sidebarOrder counted from 1, in a box
+/// filled with acc-soft, showing text in the color fg. It is no element.
+#[derive(IntoElement)]
+pub struct SidebarHeadOrder {
+    text: SharedString,
+    look: FrameLook,
 }
 
-/// head_title draws the title of a sidebar in its head at its text width: it shrinks with an ellipsis only when the head is too
-/// narrow and does not grow, so the free space of the head stays for the spacer.
-pub fn head_title(name: impl Into<SharedString>, look: &SidebarLook) -> impl IntoElement {
-    div()
-        .min_w_0()
-        .flex_shrink(1.)
-        .truncate()
-        .text_size(px(look.head_text))
-        .font_weight(FontWeight(look.head_weight))
-        .stack_font(&look.head_font)
-        .text_color(look.head_name_color)
-        .child(name.into())
+impl SidebarHeadOrder {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
 }
 
-/// head_badge draws the layout word of a sidebar in its head.
-pub fn head_badge(badge: impl Into<SharedString>, look: &SidebarLook) -> impl IntoElement {
-    div()
-        .whitespace_nowrap()
-        .text_size(px(look.head_desc))
-        .font_weight(FontWeight(look.head_weight))
-        .stack_font(&look.head_font)
-        .text_color(look.head_desc_color)
-        .child(badge.into())
+impl SidebarHeadOrder {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.step("size-caption"))
+            .font_weight(self.look.weight("weight-strong"))
+            .stack_font(&FontStack::declared(
+                declarations().font_stack("mono-system"),
+            ))
+            .text_color(self.look.palette.fg)
+            .pr(self.look.step("u-2"))
+            .pl(self.look.step("u-2"))
+            .min_w(declarations().length("order-badge-min"))
+            .h(declarations().length("order-badge-min"))
+            .line_height(declarations().length("order-badge-min"))
+            .flex()
+            .justify_center()
+            .rounded(self.look.step("r-3"))
+            .bg(self.look.palette.acc_soft)
+            .child(self.text)
+    }
 }
+
+impl RenderOnce for SidebarHeadOrder {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end sidebarHeadOrder
+
+// generated:begin sidebarHeadTitle by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarHeadTitle is the title of the head of a window sidebar, the title of its set or the name of its side, in one line that ends in an
+/// ellipsis where the head cuts it, showing text in the color fg2. It is no element.
+#[derive(IntoElement)]
+pub struct SidebarHeadTitle {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SidebarHeadTitle {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SidebarHeadTitle {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(self.look.step("size-small"))
+            .font_weight(self.look.weight("weight-strong"))
+            .stack_font(&FontStack::declared(
+                declarations().font_stack("mono-system"),
+            ))
+            .text_color(self.look.palette.fg2)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SidebarHeadTitle {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end sidebarHeadTitle
+
+// generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarHeadLayout is the layout word of the head of a window sidebar, 탭 or 목록 for the layout of its set, in one line, showing text in
+/// the color fg3. A named item is the element of its name, whose text the commands read; an item without a name is no element.
+#[derive(IntoElement)]
+pub struct SidebarHeadLayout {
+    named: Option<(Rc<Binder>, SharedString)>,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SidebarHeadLayout {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+}
+
+impl SidebarHeadLayout {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.step("size-control"))
+            .font_weight(self.look.weight("weight-strong"))
+            .stack_font(&FontStack::declared(
+                declarations().font_stack("mono-system"),
+            ))
+            .text_color(self.look.palette.fg3)
+            .child(self.text.clone());
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
+    }
+}
+
+impl RenderOnce for SidebarHeadLayout {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end sidebarHeadLayout
+
+// generated:begin sidebarNoSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarNoSet is the text that a window sidebar of no set shows in place of its sections, which names where a set is chosen, showing text
+/// in the color fg3. It is no element.
+#[derive(IntoElement)]
+pub struct SidebarNoSet {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SidebarNoSet {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SidebarNoSet {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .text_size(self.look.step("size-small"))
+            .stack_font(&FontStack::declared(
+                declarations().font_stack("mono-system"),
+            ))
+            .text_color(self.look.palette.fg3)
+            .pt(self.look.step("u-3"))
+            .pr(self.look.step("u-4"))
+            .pb(self.look.step("u-3"))
+            .pl(self.look.step("u-4"))
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SidebarNoSet {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end sidebarNoSet
+
+// generated:begin sidebarSectionHeader by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarSectionHeader is the caption of a section in a list set, a list item named by its section: one line of its name between the
+/// margins of the caption, with no band and no rule: a row, recorded as the element of its name keyed by its item with the role listitem
+/// and the label label. Its children are its items.
+#[derive(IntoElement)]
+pub struct SidebarSectionHeader {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SidebarSectionHeader {
+    /// new returns the caption of a section in a list set, a list item named by its section: one line of its name between the margins of the caption, with no band and no rule of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            item: item.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SidebarSectionHeader {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SidebarSectionHeader {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let row = crate::components::accessible(div().id(id), "listitem", self.label.clone())
+            .flex()
+            .items_center()
+            .flex_none()
+            .gap(self.look.step("u-3"))
+            .pt(self.look.step("u-3"))
+            .pr(self.look.step("u-4"))
+            .pb(self.look.step("u-1"))
+            .pl(self.look.step("u-4"))
+            .w_full()
+            .h(sidebar_section_header_height(&self.look))
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .role("listitem")
+            .text(self.label)
+    }
+}
+
+/// sidebar_section_header_height is the height of the caption of a section in a list set, a list item named by its section: one line of its
+/// name between the margins of the caption, with no band and no rule: the line of the text step caption between the top and the bottom side
+/// of its padding, which a layout reads.
+pub fn sidebar_section_header_height(look: &FrameLook) -> Pixels {
+    let look = look.unframed();
+    look.step("line-caption") + look.step("u-3") + look.step("u-1")
+}
+
+// generated:end sidebarSectionHeader
+
+// generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarSectionName is the name of a section in its caption, in one line that ends in an ellipsis where the caption cuts it, showing text
+/// in the color fg3. It is the element of its name.
+#[derive(IntoElement)]
+pub struct SidebarSectionName {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SidebarSectionName {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SidebarSectionName {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let text = div()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(self.look.step("size-caption"))
+            .line_height(self.look.step("line-caption"))
+            .font_weight(self.look.weight("weight-strong"))
+            .stack_font(&FontStack::declared(
+                declarations().font_stack("mono-system"),
+            ))
+            .text_color(self.look.palette.fg3)
+            .child(self.text.clone());
+        Bound::new(self.binder, self.name, text).text(self.text)
+    }
+}
+
+impl RenderOnce for SidebarSectionName {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end sidebarSectionName
 
 /// head_spacer takes the free space of a head before its fold control, as the design `.sp` does.
 pub fn head_spacer() -> impl IntoElement {
@@ -1003,7 +1182,7 @@ pub fn sidebar_edge_absent(binder: &Rc<Binder>, press: Press) -> impl IntoElemen
 /// caption_h is the height of the caption of section in a list set: the caption row when the section declares it and none otherwise.
 pub fn caption_h(section: &DrawnSection, look: &SidebarLook) -> f32 {
     if section.section.caption {
-        section_cap_h(look)
+        look.section_cap_h
     } else {
         0.
     }
@@ -1058,22 +1237,34 @@ pub fn section_heights(sections: &[DrawnSection], look: &SidebarLook, room: f32)
 pub struct SetCalls<'a> {
     pub seat: &'a dyn Fn(&str) -> AnyElement,
     pub select: &'a dyn Fn(&str) -> Press,
+    /// empty draws what a window sidebar of no set shows in place of its sections
+    /// ([sidebar head and edge](../../../docs/spec/external-sidebars.md#sidebar-head-and-edge)).
+    pub empty: &'a dyn Fn() -> AnyElement,
 }
 
 /// section_caption draws the caption of section in a list set when it declares one, its name as the design text line `.sb-sec`.
 fn section_caption(
     binder: &Rc<Binder>,
+    sidebar: &str,
     section: &DrawnSection,
     look: &SidebarLook,
 ) -> Option<AnyElement> {
     let name = section.section.name.clone();
+    let item = format!("{sidebar}/{}", section.section.id);
     section.section.caption.then(|| {
-        section_header(
+        SidebarSectionHeader::new(
             binder,
+            "core.sidebar.section.header",
             name.clone(),
-            look,
-            [section_title(binder, name, look)],
+            item,
+            look.frame,
         )
+        .child(SidebarSectionName::new(
+            binder,
+            "core.sidebar.section.name",
+            name,
+            look.frame,
+        ))
         .into_any_element()
     })
 }
@@ -1102,7 +1293,11 @@ pub fn sidebar_set(
                 binder.clone(),
                 SET_RECT,
                 sidebar.sidebar.clone(),
-                sidebar_plain_set(width.max(0.), room.max(0.), Vec::<AnyElement>::new()),
+                sidebar_plain_set(
+                    width.max(0.),
+                    room.max(0.),
+                    sidebar.window.then(|| (calls.empty)()),
+                ),
             )
             .into_any_element()
         });
@@ -1111,60 +1306,63 @@ pub fn sidebar_set(
         return Some(folded_set(binder, sidebar, calls.select).into_any_element());
     }
     let (width, room) = (width.max(0.), room.max(0.));
-    let content =
-        match (sidebar.tabs(), sidebar.orientation()) {
-            (true, _) => tabs_set(binder, look, sidebar, (width, room), rail, &calls),
-            (false, "horizontal") => {
-                let share = match sidebar.sections.len() {
-                    0 => 0.,
-                    count => width / count as f32,
-                };
-                section_row(
-                    width,
-                    room,
-                    sidebar.sections.iter().map(|section| {
-                        let body = room - caption_h(section, look);
-                        section_column_wide(
+    let content = match (sidebar.tabs(), sidebar.orientation()) {
+        (true, _) => tabs_set(binder, look, sidebar, (width, room), rail, &calls),
+        (false, "horizontal") => {
+            let share = match sidebar.sections.len() {
+                0 => 0.,
+                count => width / count as f32,
+            };
+            section_row(
+                width,
+                room,
+                sidebar.sections.iter().map(|section| {
+                    let body = room - caption_h(section, look);
+                    section_column_wide(
+                        binder,
+                        section.section.name.clone(),
+                        share,
+                        section_caption(binder, &sidebar.sidebar, section, look)
+                            .into_iter()
+                            .chain([seat_box(
+                                share,
+                                body.max(0.),
+                                [(calls.seat)(&section.surface_id)],
+                            )
+                            .into_any_element()]),
+                    )
+                }),
+            )
+            .into_any_element()
+        }
+        (false, _) => {
+            let heights = section_heights(&sidebar.sections, look, room);
+            list_column(
+                SharedString::from(format!("core.sidebar/{}", sidebar.sidebar)),
+                width,
+                room,
+                sidebar
+                    .sections
+                    .iter()
+                    .zip(heights)
+                    .map(|(section, height)| {
+                        section_column(
                             binder,
                             section.section.name.clone(),
-                            share,
-                            section_caption(binder, section, look)
+                            section_caption(binder, &sidebar.sidebar, section, look)
                                 .into_iter()
                                 .chain([seat_box(
-                                    share,
-                                    body.max(0.),
+                                    width,
+                                    height,
                                     [(calls.seat)(&section.surface_id)],
                                 )
                                 .into_any_element()]),
                         )
                     }),
-                )
-                .into_any_element()
-            }
-            (false, _) => {
-                let heights = section_heights(&sidebar.sections, look, room);
-                list_column(
-                    SharedString::from(format!("core.sidebar/{}", sidebar.sidebar)),
-                    width,
-                    room,
-                    sidebar
-                        .sections
-                        .iter()
-                        .zip(heights)
-                        .map(|(section, height)| {
-                            section_column(
-                                binder,
-                                section.section.name.clone(),
-                                section_caption(binder, section, look).into_iter().chain([
-                                    seat_box(width, height, [(calls.seat)(&section.surface_id)])
-                                        .into_any_element(),
-                                ]),
-                            )
-                        }),
-                )
-                .into_any_element()
-            }
-        };
+            )
+            .into_any_element()
+        }
+    };
     Some(
         sidebar_named_set(binder, width, room, SetInsets::default(), [content])
             .measure(sidebar.sidebar.clone())

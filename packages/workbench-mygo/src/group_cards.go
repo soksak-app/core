@@ -78,6 +78,12 @@ func (s *Shell) drawGroupCard(c *ui.Context, id string, rect layout.Rect, inset 
 	}
 }
 
+// groupOwned reports whether a plugin owns the group card id, whose frame is then rail (docs/spec/groups.md#drawing). No group of this
+// tree records an owner yet: the owner record of the owned groups (F1973) gives it from the box of the group.
+func (s *Shell) groupOwned(id string) bool {
+	return false
+}
+
 // groupFocus is the number of levels from the focused content card up to the group card id that holds it, 1 for the group card that
 // holds it directly, or nil when the focused card stands outside id (docs/spec/groups.md#focus).
 func (s *Shell) groupFocus(id string) *int {

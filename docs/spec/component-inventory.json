@@ -1558,8 +1558,8 @@
       ],
       "gpuikit": [
         {
-          "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "status_note"
+          "file": "packages/workbench-gpuikit/src/cards.rs",
+          "symbol": "notice_line"
         }
       ]
     },
@@ -2410,6 +2410,22 @@
       ]
     },
     {
+      "name": "cardHeadBadge",
+      "family": "card",
+      "summary": "the badge that the owner of the group of a card puts on its head, at the end of the head after the tabs and the toggles and before the tools: a placement of controlsBadge, the Badge of the view kit (docs/spec/groups.md), which F2012 places",
+      "spec": "controlsBadge",
+      "design": [
+        {
+          "file": "canvas/Terminals.dc.html",
+          "line": 1091,
+          "selector": ".chead .set-badge"
+        }
+      ],
+      "page": [],
+      "mygo": [],
+      "gpuikit": []
+    },
+    {
       "name": "cardHeadButton",
       "family": "card",
       "summary": "an icon button of a card or group head: ≡ tab list, space apps, ⋯ tools, and each card tool (split, group, fullscreen, side, leader...)",
@@ -2835,13 +2851,7 @@
       "family": "card",
       "summary": "the status line (foot) of a content card: surface state, then the status text (the notice line inside it is the notice family's)",
       "spec": null,
-      "design": [
-        {
-          "file": "canvas/Components.dc.html",
-          "line": 1052,
-          "selector": ".status"
-        }
-      ],
+      "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
@@ -2893,7 +2903,7 @@
       "name": "cardStatusText",
       "family": "card",
       "summary": "the text of a card status line (tab footer text and the folded side note)",
-      "spec": null,
+      "spec": "cardStatusText",
       "design": [],
       "page": [
         {
@@ -2902,19 +2912,19 @@
         },
         {
           "file": "packages/workbench/components-card.js",
-          "symbol": "statusText"
+          "symbol": "cardStatusTextElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_cards.go",
-          "symbol": "statusNote"
+          "symbol": "cardStatusText"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_cards.rs",
-          "symbol": "status_note"
+          "symbol": "CardStatusText"
         }
       ]
     },
@@ -2990,7 +3000,7 @@
         },
         {
           "file": "packages/workbench/app.css",
-          "symbol": ":root[data-focus-ind=border] .group[data-focus]::after"
+          "symbol": ":root[data-focus-ind=border] .group[data-focus]:not([data-owned=true])::after"
         },
         {
           "file": "packages/workbench/components-cards.js",
@@ -3804,7 +3814,7 @@
       "name": "sidebarHeadOrder",
       "family": "sidebar",
       "summary": "the order badge in a sidebar head: the place of the side in the sidebar order, counted from 1",
-      "spec": null,
+      "spec": "sidebarHeadOrder",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3818,20 +3828,20 @@
           "symbol": ".sidebar-head__order"
         },
         {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "sidebarHeadParts"
+          "file": "packages/workbench/components-sidebar.js",
+          "symbol": "sidebarHeadOrderElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "headNumber"
+          "symbol": "sidebarHeadOrder"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "head_number"
+          "symbol": "SidebarHeadOrder"
         }
       ]
     },
@@ -3839,7 +3849,7 @@
       "name": "sidebarHeadTitle",
       "family": "sidebar",
       "summary": "the name in a sidebar head: the set title, or the side name when no set is chosen",
-      "spec": null,
+      "spec": "sidebarHeadTitle",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3850,23 +3860,23 @@
       "page": [
         {
           "file": "packages/workbench/app.css",
-          "symbol": ".sidebar-head"
+          "symbol": ".sidebar-head__name"
         },
         {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "sidebarHeadParts"
+          "file": "packages/workbench/components-sidebar.js",
+          "symbol": "sidebarHeadTitleElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "headTitle"
+          "symbol": "sidebarHeadTitle"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "head_title"
+          "symbol": "SidebarHeadTitle"
         }
       ]
     },
@@ -3874,7 +3884,7 @@
       "name": "sidebarHeadLayout",
       "family": "sidebar",
       "summary": "the layout word in a sidebar head: 탭 or 목록 for the layout of the set",
-      "spec": null,
+      "spec": "sidebarHeadLayout",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3886,18 +3896,22 @@
         {
           "file": "packages/workbench/app.css",
           "symbol": ".sidebar-head__layout"
+        },
+        {
+          "file": "packages/workbench/components-sidebar.js",
+          "symbol": "sidebarHeadLayoutElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "headBadge"
+          "symbol": "sidebarHeadLayout"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "head_badge"
+          "symbol": "SidebarHeadLayout"
         }
       ]
     },
@@ -4041,8 +4055,8 @@
     {
       "name": "sidebarSectionHeader",
       "family": "sidebar",
-      "summary": "the caption of a section in a list set: one mono text line with its name, no band and no rule",
-      "spec": null,
+      "summary": "the caption of a section in a list set: one row of its name between the margins of the caption, with no band and no rule, a list item named by its section",
+      "spec": "sidebarSectionHeader",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -4061,32 +4075,68 @@
           "symbol": ".set__head"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".set__name"
-        },
-        {
           "file": "packages/workbench/components-sidebar.js",
-          "symbol": "setHeader"
+          "symbol": "sidebarSectionHeaderElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "sectionHeader"
+          "symbol": "sidebarSectionHeader"
         },
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "sectionTitle"
+          "symbol": "sidebarSectionHeaderHeight"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "section_header"
+          "symbol": "SidebarSectionHeader"
         },
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "section_title"
+          "symbol": "sidebar_section_header_height"
+        }
+      ]
+    },
+    {
+      "name": "sidebarSectionName",
+      "family": "sidebar",
+      "summary": "the name of a section in its caption: one mono line of the caption step that ends in an ellipsis where the caption cuts it",
+      "spec": "sidebarSectionName",
+      "design": [
+        {
+          "file": "docs/design/settings-projects-plugins.html",
+          "line": 163,
+          "selector": ".sb-sec"
+        },
+        {
+          "file": "canvas/Main.dc.html",
+          "line": 1071,
+          "selector": ".cap"
+        }
+      ],
+      "page": [
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".set__name"
+        },
+        {
+          "file": "packages/workbench/components-sidebar.js",
+          "symbol": "sidebarSectionNameElement"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_sidebar.go",
+          "symbol": "sidebarSectionName"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
+          "symbol": "SidebarSectionName"
         }
       ]
     },
@@ -4210,13 +4260,7 @@
       "family": "sidebar",
       "summary": "the status line at the bottom of a card sidebar: its status text (or, in place of it, the sidebar notice)",
       "spec": null,
-      "design": [
-        {
-          "file": "canvas/Main.dc.html",
-          "line": 1052,
-          "selector": ".status"
-        }
-      ],
+      "design": [],
       "page": [
         {
           "file": "packages/workbench/app.css",
@@ -4467,8 +4511,8 @@
     {
       "name": "sidebarNoSet",
       "family": "sidebar",
-      "summary": "the placeholder text of a sidebar that has no set chosen",
-      "spec": null,
+      "summary": "the text that a window sidebar of no set shows in place of its sections, which names where a set is chosen",
+      "spec": "sidebarNoSet",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -4476,9 +4520,28 @@
           "selector": ".sb-none"
         }
       ],
-      "page": [],
-      "mygo": [],
-      "gpuikit": []
+      "page": [
+        {
+          "file": "packages/workbench/components-sidebar.js",
+          "symbol": "sidebarNoSetElement"
+        },
+        {
+          "file": "packages/workbench/app.css",
+          "symbol": ".sidebar-none"
+        }
+      ],
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_sidebar.go",
+          "symbol": "sidebarNoSet"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
+          "symbol": "SidebarNoSet"
+        }
+      ]
     },
     {
       "name": "chromeBar",

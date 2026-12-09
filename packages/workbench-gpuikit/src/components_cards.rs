@@ -775,17 +775,48 @@ pub fn card_status_row(
     .role("status")
 }
 
-/// status_note draws a text of a card status line in color, in the caption size on one line, cut with an ellipsis at the end of its
-/// room.
-pub fn status_note(look: &Look, text: impl Into<SharedString>, color: Rgba) -> impl IntoElement {
-    div()
-        .min_w_0()
-        .flex_shrink(1.)
-        .truncate()
-        .text_size(look.text("text-caption-at-base"))
-        .text_color(color)
-        .child(text.into())
+// generated:begin cardStatusText by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// CardStatusText is the text of the status line of a card, in one line at the caption size that ends in an ellipsis where the line cuts
+/// it, showing text in the color color. It is no element.
+#[derive(IntoElement)]
+pub struct CardStatusText {
+    text: SharedString,
+    color: Rgba,
+    look: FrameLook,
 }
+
+impl CardStatusText {
+    pub fn new(text: impl Into<SharedString>, color: Rgba, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            color,
+            look: look.unframed(),
+        }
+    }
+}
+
+impl CardStatusText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(self.color)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for CardStatusText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end cardStatusText
 
 /// card_status draws the content of the status line of a card: the status text in color and, before it, the failed state of the
 /// surface of the shown tab when failed holds that tab and the press of its control: the state label Surface error in color, whose reason
@@ -805,7 +836,7 @@ pub fn card_status(
             .flex_row()
             .items_center()
             .gap(declarations().length("u-4"))
-            .child(status_note(look, "표면 오류", color))
+            .child(CardStatusText::new("표면 오류", color, look.unframed()))
             .child(
                 WorkbenchButton::new(binder, "core.tab.reload", "다시 불러오기", *look)
                     .key(tab.to_string())
@@ -819,34 +850,37 @@ pub fn card_status(
         .min_w_0()
         .gap(declarations().length("u-4"))
         .children(failure)
-        .child(status_note(look, status, color))
+        .child(CardStatusText::new(status, color, look.unframed()))
 }
 
-/// GroupTokens are the tokens of a theme and mode that the colors of a group card follow: the stage bg, the card, the edge and the
-/// rule.
+/// GroupTokens are the tokens of a theme and mode that the colors of a group card follow: the stage bg, the card, the edge, the rule
+/// and the rail.
 #[derive(Clone, Copy, Debug)]
 pub struct GroupTokens {
     pub bg: Rgba,
     pub card: Rgba,
     pub edge: Rgba,
     pub rule: Rgba,
+    pub rail: Rgba,
 }
 
-/// GroupColors are the colors of a group card at its level (`groupLook` of `group-look.js`): its header, the line under its header
-/// and its body.
+/// GroupColors are the colors of a group card at its level (`groupLook` of `group-look.js`): its header, the line under its header,
+/// its body and the line of its frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GroupColors {
     pub head: Rgba,
     pub line: Rgba,
     pub body: Rgba,
+    pub frame: Rgba,
 }
 
 impl GroupColors {
     /// of returns the colors of a group card whose members stand on level, from tokens, whether the cards share one line (seam) and
     /// the chrome value `group-fill-fade` (fade) ([drawing](../../../docs/spec/groups.md#drawing)): the header in card, as the head of
     /// a content card; the line under it in edge with a gap and in rule at the seam; the body bg mixed into card by fade to the power
-    /// of level, each channel of eight bits rounded, as the shared cases of `docs/spec/cases/group-look.json` state.
-    pub fn of(tokens: GroupTokens, level: i32, seam: bool, fade: f64) -> GroupColors {
+    /// of level, each channel of eight bits rounded, as the shared cases of `docs/spec/cases/group-look.json` state; the frame in rail
+    /// for a group that a plugin owns (owned) and in edge otherwise, so an owned group stands apart from a group of the person.
+    pub fn of(tokens: GroupTokens, level: i32, seam: bool, fade: f64, owned: bool) -> GroupColors {
         let share = fade.powi(level);
         let eight = |channel: f32| (f64::from(channel) * 255.).round();
         let channel =
@@ -861,24 +895,27 @@ impl GroupColors {
                 b: channel(bg.b, card.b),
                 a: 1.,
             },
+            frame: if owned { tokens.rail } else { tokens.edge },
         }
     }
 
-    /// level returns the colors of a group card whose members stand on level in the colors of look, with the chrome value
-    /// `group-fill-fade`.
-    pub fn level(look: &Look, level: i32, seam: bool) -> GroupColors {
+    /// level returns the colors of a group card whose members stand on level in the colors of look, owned when a plugin owns it, with
+    /// the chrome value `group-fill-fade`.
+    pub fn level(look: &Look, level: i32, seam: bool, owned: bool) -> GroupColors {
         let p = look.palette;
         let tokens = GroupTokens {
             bg: p.bg,
             card: p.card,
             edge: p.edge,
             rule: p.rule,
+            rail: p.rail,
         };
         GroupColors::of(
             tokens,
             level,
             seam,
             f64::from(declarations().number("group-fill-fade")),
+            owned,
         )
     }
 }
@@ -1804,7 +1841,11 @@ impl SideColumn {
                 .overflow_hidden()
                 .border_t(p.bw)
                 .border_color(p.edge)
-                .child(status_note(&self.look, self.status.clone(), p.muted)),
+                .child(CardStatusText::new(
+                    self.status.clone(),
+                    p.muted,
+                    self.look.unframed(),
+                )),
         )
         .role("status")
         .text(self.status.to_string())

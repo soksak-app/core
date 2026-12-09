@@ -45,7 +45,7 @@ Toast나 status line의 notice를 닫으면 그 자리에서 빠지고 알림 �
 
 ## 카드 상태줄
 
-Card의 content footer([탭 알림](plugins.ko.md#탭-알림))는 그 card의 어느 tab이든 가장 최근의 닫히지 않은 notice를 보인다. 닫히지 않은 notice가 없으면 활성 tab의 footer 글을 보인다. Notice 줄은 `● <title> · <text> · [<action>] · ×`로 읽힌다. 점은 kind의 아이콘이다. 줄은 첫 action만 보인다. Notice가 활성 tab이 아닌 tab에서 왔으면 title 앞에 tab 이름이 붙는다. `warning`이나 `error` 줄은 배경을 그 kind의 옅은 tone으로 칠한다. 이 줄은 parameter `card`를 가진 element `core.card.notice`이고, 닫기 control은 `core.notices.close {id}`를 실행한다. `core.grid`는 각 card마다 `notice`(보이는 notice의 `id`, `kind`, `title`, 없으면 `null`)를 `status`(보이는 footer 글, notice가 보이는 동안은 `null`)와 함께 보고한다.
+Card의 content footer([탭 알림](plugins.ko.md#탭-알림))는 그 card의 어느 tab이든 가장 최근의 닫히지 않은 notice를 보인다. 닫히지 않은 notice가 없으면 활성 tab의 footer 글을 보인다. footer 글은 [card 묶음](components/card.json)의 부품 `cardStatusText`다: caption 크기 `text-caption-at-base`로 줄이 주는 색에 그리는 한 줄이며, 줄이 자르는 곳에서 말줄임표로 끝난다. Notice 줄은 `● <title> · <text> · [<action>] · ×`로 읽힌다. 점은 kind의 아이콘이다. 줄은 첫 action만 보인다. Notice가 활성 tab이 아닌 tab에서 왔으면 title 앞에 tab 이름이 붙는다. `warning`이나 `error` 줄은 배경을 그 kind의 옅은 tone으로 칠한다. 이 줄은 parameter `card`를 가진 element `core.card.notice`이고, 닫기 control은 `core.notices.close {id}`를 실행한다. `core.grid`는 각 card마다 `notice`(보이는 notice의 `id`, `kind`, `title`, 없으면 `null`)를 `status`(보이는 footer 글, notice가 보이는 동안은 `null`)와 함께 보고한다.
 
 ## Sidebar notice
 

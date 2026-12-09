@@ -69,8 +69,7 @@ func (s *Shell) drawHomeButtons(c *ui.Context) {
 // generated:begin homeList by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
 // homeList draws the project list of the home, a list box whose options are the project rows, with the group titles and the lines that
-// stand in for the rows as the element name, which is also its label: a row of the size width by height whose top line has the width
-// undefined, and rows draws its items.
+// stand in for the rows as the element name labelled by label: a row, and rows draws its items.
 func (s *Shell) homeList(c *ui.Context, name, label string, rows func()) {
 	ui.Column(s.binder.Name(c, name, "")).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(s.metrics.homeListR).Clip().Role(ui.RoleListBox).Label(label).Children(rows)
 }
