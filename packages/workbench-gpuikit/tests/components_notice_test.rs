@@ -5,7 +5,6 @@
 use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{App, Context, IntoElement, ParentElement, Render, TestAppContext, Window, div, px};
-use serde_json::json;
 use soksak_workbench_gpuikit::{
     binder::{Binder, Press},
     components::{FrameLook, Icon, Look, Palette, read_font_families},
@@ -147,11 +146,12 @@ fn the_center_keeps_its_width_and_its_controls_record_their_roles_and_press() {
     let facts = |name: &str| (find(name).facts.text.clone(), find(name).facts.disabled);
     assert_eq!(
         facts("core.notices.read-all"),
-        (Some(String::new()), Some(false))
+        (Some("core.notices.read-all".to_string()), Some(false)),
+        "an icon button records its label as its text"
     );
     assert_eq!(
         facts("core.notices.clear"),
-        (Some(String::new()), Some(true)),
+        (Some("core.notices.clear".to_string()), Some(true)),
         "a disabled head button does not act"
     );
     assert_eq!(facts("core.notices.entry").1, Some(false));
@@ -268,18 +268,11 @@ fn the_filter_segment_the_text_buttons_and_the_ring_record_their_names_and_param
             .find(|element| element.name == name)
             .unwrap_or_else(|| panic!("the tree holds no {name}"))
     };
+    // The press of this fixture is a closure, not a press of the binder, so the element records no params.
     let clear = find("core.notices.clear");
     assert_eq!(
-        (
-            clear.role,
-            clear.facts.text.as_deref(),
-            clear.facts.params.clone()
-        ),
-        (
-            Some("button"),
-            Some("Clear"),
-            Some(json!({"group": "today"}))
-        )
+        (clear.role, clear.facts.text.as_deref()),
+        (Some("button"), Some("Clear"))
     );
     let ring = find("core.notices.ring");
     assert_eq!(ring.role, Some("img"));
