@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{Bounds, IntoElement, Pixels, Point, SharedString, Size, px};
+use gpui_kit::{Bounds, IntoElement, ParentElement, Pixels, Point, SharedString, Size, Styled, px};
 use serde_json::{Value, json};
 
 use crate::{

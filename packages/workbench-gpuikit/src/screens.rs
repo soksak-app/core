@@ -6,7 +6,7 @@ use std::{collections::HashMap, rc::Rc};
 
 use std::time::Instant;
 
-use gpui_kit::{App, FocusHandle, IntoElement, Pixels, SharedString, Window};
+use gpui_kit::{App, FocusHandle, IntoElement, ParentElement, Pixels, SharedString, Window};
 use jiff::ZonedDateTime;
 use serde_json::json;
 
