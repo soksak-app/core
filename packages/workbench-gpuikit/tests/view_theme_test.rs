@@ -141,7 +141,7 @@ fn expected(scheme: &str) -> Map<String, Value> {
 }
 
 #[test]
-fn the_workbench_sends_the_34_theme_tokens_before_the_first_placement_of_a_view() {
+fn the_workbench_sends_every_theme_token_before_the_first_placement_of_a_view() {
     let mut app = TestAppContext::single();
     let (_shell, _cx, record) = open(&mut app, model());
     let calls = names(&record);
@@ -165,7 +165,8 @@ fn the_workbench_sends_the_34_theme_tokens_before_the_first_placement_of_a_view(
     let tokens = sent["tokens"].as_object().expect("the tokens of the theme");
     let mut names: Vec<&str> = tokens.keys().map(String::as_str).collect();
     names.sort_unstable();
-    assert_eq!(names.len(), 34);
+    // Every token that themeTokens declares, 35 since --fg2-inv (0366f47046, F1987-7.51).
+    assert_eq!(names.len(), 35);
     assert_eq!(names, declared);
     for (name, value) in expected("dark") {
         if tokens.contains_key(&name) {
