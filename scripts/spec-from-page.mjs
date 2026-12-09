@@ -446,13 +446,16 @@ function bodyOf(text, symbol, at = null) {
 function creatorsOf(base, files) {
   const found = [];
   const b = escape(base);
-  const classText = `["'\`]${b}(\\s[^"'\`]*)?["'\`]`;
+  // The class may stand anywhere in the class list of the element.
+  const classText = `["'\`](?:[^"'\`]*\\s)?${b}(\\s[^"'\`]*)?["'\`]`;
   const patterns = [
     // const v = part(doc, "tag", "base", text), element("tag", "base", text), or a return of one, whose class may be an expression that
     // holds the class
     new RegExp(`(?:(?:const|let) (\\w+) = |return |\\b)(?:part|element)\\((?:doc, )?"(\\w+)", (?:"\\w+", )?[^,]*?${classText}[^,]*?(?:, ([^)]+))?\\)`),
     // v.className = "base"
     new RegExp(`(\\w+)\\.className = ${classText}`),
+    // const v = helper(document, "base", …), a helper of the page that creates an element of the class it takes (helperTag)
+    new RegExp(`(?:(?:const|let) (\\w+) = |return |\\b)([a-z]\\w*)\\((?:doc(?:ument)?, )?${classText}`),
   ];
   for (const [file, text] of files) {
     const lines = text.split("\n");
@@ -467,7 +470,12 @@ function creatorsOf(base, files) {
         let tag = match[2] ?? null;
         let textArg = match[4] ?? null;
         if (textArg === "null") textArg = null;
-        if (pattern === patterns[1]) {
+        if (pattern === patterns[2]) {
+          // The helper's tag is the element it creates; its class is a parameter that it sets as className.
+          tag = helperTag(match[2], files);
+          if (tag === null) continue;
+          textArg = null;
+        } else if (pattern === patterns[1]) {
           tag = new RegExp(`${escape(match[1])} = (?:document|doc)\\.createElement\\("(\\w+)"\\)`).exec(body?.text ?? "")?.[1] ?? null;
           textArg = new RegExp(`${escape(match[1])}\\.textContent = (\\w+)`).exec(body?.text ?? "")?.[1] ?? null;
         }
@@ -480,11 +488,24 @@ function creatorsOf(base, files) {
           indent = own;
           if (/\bfor \(|\.forEach\(|\.map\(/.test(lines[at])) inLoop = true;
         }
-        found.push({ file, fn, variable: match[1], tag, text: textArg, args, body: body?.text ?? "", inLoop });
+        const helper = pattern === patterns[2] ? match[2] : null;
+        found.push({ file, fn, variable: match[1], tag, text: textArg, args, body: body?.text ?? "", inLoop, helper });
       }
     });
   }
   return found;
+}
+
+/** The tag of the element that the page function fn creates with a class it takes as className, or null. */
+function helperTag(fn, files) {
+  if (["part", "element"].includes(fn)) return null;
+  for (const text of files.values()) {
+    const body = bodyOf(text, fn);
+    if (body === null) continue;
+    if (!/\.className = (?!["'`])\w+/.test(body.text)) return null;
+    return /createElement\("(\w+)"\)|element\("(\w+)"/.exec(body.text)?.slice(1).find(Boolean) ?? null;
+  }
+  return null;
 }
 
 const TAG_ROLES = Object.freeze({ p: "paragraph", button: "button", a: "link", h1: "heading", h2: "heading", h3: "heading", h4: "heading", input: "textbox" });
@@ -508,6 +529,13 @@ function pageFacts(base, part, files) {
   const creatorFns = new Set(creators.map((creator) => creator.fn).filter(Boolean));
   for (const creator of creators) {
     facts.tag ??= creator.tag;
+    // A helper that makes the element names it for the exposure and binds its command in its own body.
+    const helper = creator.helper ? [...files.values()].map((text) => bodyOf(text, creator.helper)).find((body) => body !== null) : null;
+    if (helper) {
+      if (/\.dataset\.expose = /.test(helper.text)) facts.element = true;
+      if (/\.textContent = /.test(helper.text)) facts.text = true;
+      if (/\bbind\(/.test(helper.text)) facts.events.push(`click (${creator.file}: ${creator.helper})`);
+    }
     if (creator.text !== null) facts.text = true;
     facts.sources.push(`${creator.file}: ${creator.fn}`);
   }
@@ -761,7 +789,10 @@ export function convertPart(name, read = readRepo) {
   const uses = [];
   for (const selector of inner) {
     if (selector === `.${base}` || selector.startsWith(`.${base}--`)) continue;
-    const plain = /^\.([\w-]+)$/.exec(selector)?.[1];
+    // A rule that names the class of the part in a context, a state or a holder is read by rulesOf with the rules of the class; a tag before
+    // a plain class names that class.
+    if (new RegExp(`\\.${escape(base)}(?![\\w-])`).test(selector)) continue;
+    const plain = /^(?:[a-z]+)?\.([\w-]+)$/.exec(selector)?.[1];
     if (plain === undefined) {
       todo.push({ kind: "conditional", where: selector, what: "inner rule", why: "a rule of a holder or a context over an inner element" });
       continue;
@@ -831,6 +862,11 @@ export function convertPart(name, read = readRepo) {
   } else {
     params.push({ name: "text", kind: "text" });
     parts.text = "text";
+    // A button of the role button whose press the page binds carries the press, which the generator binds to its command.
+    if (kind === "button" && role === "button" && facts.events.some((event) => event.startsWith("click "))) {
+      behaviors = ["press"];
+      for (let index = todo.length - 1; index >= 0; index -= 1) if (todo[index].kind === "gesture") todo.splice(index, 1);
+    }
   }
   // The nested parts, in the child format of the generator: each text of its own text parameter, and the children of the caller in a
   // slot after them. The generator nests parts in a button only, so a nested part of another kind is a todo of the generator.
