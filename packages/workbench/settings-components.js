@@ -56,7 +56,7 @@ export function section({ id = null, label = null, description = null, rows = nu
   const box = content !== null ? null : card !== null ? [card] : rows.length > 0 ? rows : null;
   // default: a fold without end or summary shows none in its head.
   const { end = [], summary = null } = fold === null ? {} : fold;
-  const shapeFold = fold === null ? null : { folded: fold.folded, chevron: designIcon("chevron-right", "icon"), end, summary, id: `set-fold-${++foldCount}`, head: settingsFoldElement(document, { name: fold.expose, label, chevron: designIcon("chevron-right", "icon"), expanded: !fold.folded, summary, end }) };
+  const shapeFold = fold === null ? null : { folded: fold.folded, chevron: designIcon("chevron-right", "icon"), end, summary, id: `set-fold-${++foldCount}`, name: fold.expose };
   // The parts before the box stand between the description and the box, as the tool row of Installed (docs/spec/settings.md#installed).
   // The title of a section is the heading core.settings-tab.section-title (docs/spec/settings.md#controls).
   const { el, head } = formSection(document, { label, titleName: "core.settings-tab.section-title", description, before, box, after: content !== null ? [content, ...after] : after, fold: shapeFold });
@@ -70,30 +70,6 @@ export function section({ id = null, label = null, description = null, rows = nu
   }
   return el;
 }
-
-// generated:begin settingsFold by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the head of a folding section (.set-fold): the chevron that turns down while the box shows, the title on one line, and at its end the summary while the box is folded and the end parts in the document doc, showing label, exposed as the element name. */
-export function settingsFoldElement(doc, { name, label, chevron, expanded = false, summary, end = [] } = {}) {
-  const el = doc.createElement("button");
-  el.className = "set-fold";
-  el.type = "button";
-  el.setAttribute("aria-expanded", String(expanded));
-  el.dataset.expose = name;
-  el.insertAdjacentHTML("beforeend", chevron);
-  const labelEl = doc.createElement("span");
-  labelEl.className = "set-fold__label";
-  labelEl.textContent = label;
-  el.append(labelEl);
-  const endEl = doc.createElement("span");
-  endEl.className = "set-fold__end";
-  const summaryEl = doc.createElement("span");
-  summaryEl.className = "set-fold__summary";
-  summaryEl.textContent = summary;
-  endEl.append(summaryEl, ...end);
-  el.append(endEl);
-  return el;
-}
-// generated:end settingsFold
 
 /** The count of the folded sections of the page, which names the box that the head of each one controls. */
 let foldCount = 0;
@@ -602,21 +578,17 @@ function orderLabel(key, labels, item) {
  * label and the buttons ↑ and ↓. labels maps an item to its name.
  */
 export function order({ key, now, labels, disabled = false, command = "core.settings.change", scope = "common" }) {
-  const card = element("div", "set-order");
-  const list = element("ol", "set-order__list");
-  list.setAttribute("aria-label", "순서");
+  // The box is settingsOrderList of the spec and each row settingsOrderRow (F1987-31.03).
+  const list = settingsOrderListElement(document.createElement("ol"), { label: "순서" });
   list.dataset.key = key;
   now.forEach((item, index) => {
     const label = orderLabel(key, labels, item);
-    const row = element("li", "set-order-row");
+    const row = settingsOrderRowElement(document.createElement("li"), { name: "core.settings-tab.order-row", number: String(index + 1), label,
+      moves: moveButtons({ key, now, index, label, disabled, command, scope }) });
     row.dataset.key = `${key}:${item}`;
-    const buttons = element("span", "set-order__buttons");
-    buttons.append(...moveButtons({ key, now, index, label, disabled, command, scope }));
-    row.append(element("span", "set-order__n", String(index + 1)), element("span", "set-order__l", label), buttons);
     list.append(row);
   });
-  card.append(list);
-  return card;
+  return list;
 }
 
 // generated:begin settingsSideList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
@@ -658,7 +630,7 @@ export function sideList({ key, label, now, labels, disabled = false, command = 
 
 /** OrderRow: an Order card as one row of a list of rows, such as a search result, which carries key as data-row, so a change of key draws it again. */
 export function orderRow(key, card) {
-  const block = element("div", "set-order-block");
+  const block = settingsOrderBlockElement(document.createElement("div"));
   block.dataset.row = key;
   block.append(card);
   return block;
@@ -716,6 +688,76 @@ export function settingsStatusListElement(root, { label = "" } = {}) {
   return root;
 }
 // generated:end settingsStatusList
+// generated:begin settingsStatusRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to one row of a Status (.integ-row): the badge column set-status-badge-w wide, the label over the path in the mono font, which take the rest of the line, and the action, the parts of the caller, at its end, on the background color; the path is the tooltip of the row, a group labelled by title and returns root. */
+export function settingsStatusRowElement(root, { badge = [], children = [], name, title = "", path = "" } = {}) {
+  root.className = "set-status__row";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "listitem");
+  if (title !== "") root.setAttribute("aria-label", title);
+  if (path !== "") root.title = path;
+  const doc = root.ownerDocument;
+  const badgeEl = doc.createElement("div");
+  badgeEl.className = "set-status__row__badge";
+  badgeEl.append(...badge);
+  const bodyEl = doc.createElement("div");
+  bodyEl.className = "set-status__row__body";
+  const titleEl = doc.createElement("span");
+  titleEl.className = "set-status__row__title";
+  titleEl.textContent = title;
+  const pathEl = doc.createElement("span");
+  pathEl.className = "set-status__row__path";
+  pathEl.textContent = path;
+  bodyEl.append(titleEl, pathEl);
+  root.append(badgeEl, bodyEl, ...children);
+  return root;
+}
+// generated:end settingsStatusRow
+// generated:begin settingsOrderRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to one row of an Order (.c-order-row): its number in the mono font, its label that fills the row with its marks, its buttons up and down side by side, and the further controls of the caller, u-4 apart, a group labelled by label and returns root. */
+export function settingsOrderRowElement(root, { number, marks = [], moves = [], children = [], name, label = "" } = {}) {
+  root.className = "set-order-row";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "listitem");
+  if (label !== "") root.setAttribute("aria-label", label);
+  const doc = root.ownerDocument;
+  const nEl = doc.createElement("div");
+  nEl.className = "set-order-row__n";
+  const numberEl = doc.createElement("span");
+  numberEl.className = "set-order-row__number";
+  numberEl.textContent = number;
+  nEl.append(numberEl);
+  const nameEl = doc.createElement("div");
+  nameEl.className = "set-order-row__name";
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set-order-row__label";
+  labelEl.textContent = label;
+  nameEl.append(labelEl, ...marks);
+  const movesEl = doc.createElement("div");
+  movesEl.className = "set-order-row__moves";
+  movesEl.append(...moves);
+  root.append(nEl, nameEl, movesEl, ...children);
+  return root;
+}
+// generated:end settingsOrderRow
+// generated:begin settingsOrderList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the box of the rows of an Order (.c-order): its rows one under the other in the edge border and the set-r corner on the background color, the rule line between two, a list named label, and returns root. */
+export function settingsOrderListElement(root, { label = "" } = {}) {
+  root.className = "set-order";
+  if (label !== "") {
+    root.setAttribute("role", "list");
+    root.setAttribute("aria-label", label);
+  }
+  return root;
+}
+// generated:end settingsOrderList
+// generated:begin settingsOrderBlock by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Sets the class of root to the block of an Order (.set-order-block): the box of the rows over the line under it, such as the shortcut line, u-4 apart and returns root. */
+export function settingsOrderBlockElement(root) {
+  root.className = "set-order-block";
+  return root;
+}
+// generated:end settingsOrderBlock
 
 /**
  * Status: one row per part with its badge, its title over its path and its action at the end (docs/spec/settings.md#status), in a list
@@ -726,19 +768,15 @@ export function status({ rows, label = "" }) {
   // the element core.settings-tab.status-row (F1987-8.83).
   const list = settingsStatusListElement(document.createElement("div"), { label });
   for (const part of rows) {
-    const row = element("div", "set-status__row");
-    row.setAttribute("role", "listitem");
-    row.dataset.expose = "core.settings-tab.status-row";
-    row.dataset.key = part.key;
-    const body = element("div", "");
-    const path = element("div", "set-status__p", part.path);
-    path.title = part.path;
-    body.append(element("div", "set-status__l", part.title), path);
-    row.append(badge(part.badge), body);
+    // The row is settingsStatusRow of the spec: the badge column, the title over the path, which is its tooltip, and the action (F1987-31.01).
+    const action = [];
     if (part.action) {
       const { label, command, params = {}, expose: actionExpose, variant = "secondary" } = part.action;
-      row.append(button({ label, variant, size: "sm", command, params, expose: actionExpose, key: part.key }));
+      action.push(button({ label, variant, size: "sm", command, params, expose: actionExpose, key: part.key }));
     }
+    const row = settingsStatusRowElement(document.createElement("div"), { name: "core.settings-tab.status-row", title: part.title, path: part.path,
+      badge: [badge(part.badge)], children: action });
+    row.dataset.key = part.key;
     list.append(row);
   }
   return list;

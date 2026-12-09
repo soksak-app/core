@@ -242,9 +242,12 @@ test("Section draws the title and description outside the box and the rows in on
     fold: { folded: false, command: "probe.fold", params: { id: "tools" }, expose: "probe.fold", end: [count], summary: ui.Caption({ text: "12개" }) } });
   const title = folded.children[0];
   assert.equal(title.tagName, "H3");
-  assert.equal(title.className, "set-group__name set-group__name--fold");
+  // The title is settingsFoldTitle and the box stands in settingsFoldBox of the spec, which shows it while the section is open.
+  assert.equal(title.className, "set-fold-title");
   const head = title.querySelector(".set-fold");
-  const box = folded.querySelector(".set-box");
+  const box = folded.querySelector(".set-fold-box");
+  assert.equal(box.firstElementChild.className, "set-box");
+  assert.equal(box.dataset.open, "true");
   assert.equal(head.tagName, "BUTTON");
   assert.equal(head.getAttribute("aria-expanded"), "true");
   assert.equal(head.getAttribute("aria-controls"), box.id);
@@ -261,13 +264,15 @@ test("Section draws the title and description outside the box and the rows in on
   ui.setFolded(folded, true);
   assert.equal(folded.dataset.folded, "true");
   assert.equal(head.getAttribute("aria-expanded"), "false");
+  assert.equal(box.dataset.open, "false");
   click(window, head);
   assert.deepEqual(runs.at(-1), { name: "probe.fold", params: { id: "tools", folded: false } });
   // The rule of the stylesheet hides the box of a folded section only, and the head shows the summary only while folded.
-  assert.match(UI_STYLE, /\.set-group\[data-folded="true"\] > \.set-box \{\n {2}display: none;/);
+  assert.match(UI_STYLE, /\.set-fold-box \{[^}]*display: none;/);
+  assert.match(UI_STYLE, /\.set-fold-box\[data-open="true"\] \{\n {2}display: flex;/);
   assert.match(UI_STYLE, /button\.set-fold\[aria-expanded="true"\] \.set-fold__summary \{\n {2}display: none;/);
   const other = ui.Section({ label: "둘째", rows: [ui.Row({ label: "x" })], fold: { folded: true, command: "probe.fold", expose: "probe.fold" } });
-  assert.notEqual(other.querySelector(".set-box").id, box.id, "two folded sections control the same box id");
+  assert.notEqual(other.querySelector(".set-fold-box").id, box.id, "two folded sections control the same box id");
   assert.equal(other.querySelector(".set-fold").getAttribute("aria-expanded"), "false");
   assert.throws(() => ui.Section({ rows: [row], fold: { folded: false, command: "probe.fold", expose: "probe.fold" } }), /a folded Section has a title/);
   assert.throws(() => ui.Section({ label: "x", rows: [row], content: row }), /one of rows, a card or a content/);

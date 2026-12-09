@@ -204,7 +204,8 @@ test("Text of an address shows its error line under the field and runs no comman
   assert.equal(line.textContent, "http:// 또는 https:// 로 시작");
   assert.equal(input.value, "ftp://x", "the field drops the typed text");
   assert.equal(input.getAttribute("aria-invalid"), "true");
-  assert.deepEqual([style(line).fontSize, style(line).marginTop], ["var(--set-text-help)", "var(--u-2)"]);
+  // The line stands u-2 under the field (margin-top of .c-help); jsdom reads no shorthand of a var(), so the rule is read as declared.
+  assert.deepEqual([style(line).fontSize, declared(".set-help", "margin")], ["var(--set-text-help)", "var(--u-2) 0 0 0"]);
   assert.equal(shownValue("home"), before, "an invalid address was stored");
   assert.throws(() => sc.text({ key: "home", kind: "mail" }), /text kind mail of home is not text, address or secret/);
 });
@@ -334,7 +335,7 @@ test("Order draws one row per item with ↑ and ↓ that write the whole order",
   // The order is one card, and its rows are the list of the card; the caller places the card (docs/spec/settings.md#order-rows).
   assert.equal(list.classList.contains("set-order"), true);
   const rows = [...list.querySelectorAll(".set-order-row")];
-  assert.deepEqual(rows.map((row) => row.querySelector(".set-order__l").textContent), ["왼쪽", "오른쪽", "위", "아래"]);
+  assert.deepEqual(rows.map((row) => row.querySelector(".set-order-row__label").textContent), ["왼쪽", "오른쪽", "위", "아래"]);
   assert.equal(style(rows[0]).height, "var(--set-order-row-h)");
   const [up, down] = rows[1].querySelectorAll("button");
   assert.deepEqual([up.getAttribute("aria-label"), down.getAttribute("aria-label")], ["오른쪽 위로", "오른쪽 아래로"]);
@@ -365,8 +366,12 @@ test("Status draws one row per part with the badge column, the title over the pa
   assert.equal(style(list).overflow, "hidden");
   const row = list.firstChild;
   assert.deepEqual([...list.children].map((each) => each.dataset.expose), ["core.settings-tab.status-row", "core.settings-tab.status-row"]);
-  assert.equal(style(row).gridTemplateColumns, "var(--set-status-badge-w) minmax(0, 1fr) auto");
-  assert.equal(row.querySelector(".set-status__p").textContent, "~/.claude.json");
+  // The columns of .integ-row (78px, minmax(0,1fr), auto) are the parts of settingsStatusRow: the badge column of set-status-badge-w,
+  // the body that takes the rest of the line and shrinks to nothing, and the action at its own width.
+  assert.equal(style(row).display, "flex");
+  assert.equal(style(row.querySelector(".set-status__row__badge")).width, "var(--set-status-badge-w)");
+  assert.deepEqual([declared(".set-status__row__body", "flex"), declared(".set-status__row__body", "min-width")], ["1 1 0", "0"]);
+  assert.equal(row.querySelector(".set-status__row__path").textContent, "~/.claude.json");
   const fix = row.querySelector("button");
   assert.deepEqual([fix.textContent, fix.dataset.expose, fix.dataset.size === "sm"], ["고치기", "core.settings-tab.setup-install", true]);
 });

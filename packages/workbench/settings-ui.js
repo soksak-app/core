@@ -524,7 +524,8 @@ function patchRows(keys, changed) {
     for (const shown of [...root.querySelectorAll(`[data-row="${CSS.escape(name)}"]`)]) {
       const next = rowsFor(name, shown);
       if (next === null) return false;
-      shown.replaceWith(...next);
+      // The key of a sub row names its grid row inside the line settingsRowBranch, which the new rows replace as a whole.
+      (shown.parentElement?.classList.contains("set-row-branch") ? shown.parentElement : shown).replaceWith(...next);
     }
   }
   // The scope control counts the overrides of the page, so its segment is drawn again (docs/spec/settings.md#page-head).

@@ -142,9 +142,9 @@ test("Section, Row, Caption, Toast and KeyLine of the kit draw the components of
       fold: { folded, command: "core.fixture.run", expose: "core.fixture.part", end: [sc.badge({ text: "12" })], summary: sc.caption("12개") } });
     const kit = ui.Section({ label: "도구", rows: [ui.Row({ label: "a" })],
       fold: { folded, ...RUN, end: [ui.Badge({ text: "12" })], summary: ui.Caption({ text: "12개" }) } });
-    // Each document names the box of a fold for itself, and the head of each fold controls its own box.
+    // Each document names the box of a fold for itself, and the head of each fold controls its own box, settingsFoldBox.
     for (const section of [core, kit]) {
-      const box = section.querySelector(".set-box");
+      const box = section.querySelector(".set-fold-box");
       assert.equal(section.querySelector(".set-fold").getAttribute("aria-controls"), box.id);
       section.querySelector(".set-fold").setAttribute("aria-controls", "box");
       box.id = "box";

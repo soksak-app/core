@@ -1656,6 +1656,14 @@
           "kind": "item"
         },
         {
+          "name": "tip",
+          "kind": "text",
+          "optional": true,
+          "into": [
+            "title"
+          ]
+        },
+        {
           "name": "icon",
           "kind": "icon",
           "optional": true
@@ -2148,7 +2156,7 @@
       "look": {
         "align": "center",
         "gap": "u-2",
-        "padding": [
+        "margin": [
           "u-2",
           "u-0",
           "u-0",

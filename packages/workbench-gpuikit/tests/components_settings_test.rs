@@ -262,7 +262,6 @@ fn the_rows_of_the_component_sheet_stand_in_the_order_of_the_sheet_with_a_wide_c
                 &description,
                 rows,
                 Vec::<AnyElement>::new(),
-                true,
             ))
             .into_any_element()
     });
@@ -326,7 +325,6 @@ fn a_row_is_the_row_height_high_and_its_control_ends_the_control_column() {
                 "",
                 rows.map(|row| (false, row)),
                 Vec::<AnyElement>::new(),
-                true,
             ))
             .into_any_element()
     });
@@ -376,7 +374,6 @@ fn a_sub_row_starts_at_the_sub_row_padding() {
                 "",
                 rows,
                 Vec::<AnyElement>::new(),
-                true,
             ))
             .into_any_element()
     });
@@ -624,7 +621,6 @@ fn the_title_of_a_section_is_the_heading_core_settings_tab_section_title() {
                 "보이는 값.",
                 [(false, div().h(px(20.)))],
                 Vec::<AnyElement>::new(),
-                true,
             ))
             .into_any_element()
     });
@@ -1174,6 +1170,7 @@ fn an_order_row_puts_the_line_space_2_under_the_card() {
         div()
             .w(px(600.))
             .child(order_row(
+                &look(),
                 Control {
                     binder: binder.clone(),
                     name: "card".into(),
@@ -3184,7 +3181,6 @@ fn tab_page(binder: &Rc<Binder>) -> AnyElement {
         "",
         [(false, row()), (true, row())],
         Vec::<AnyElement>::new(),
-        true,
     );
     let foot = foot(&pane, "저장됨", Some(toast(binder, &pane, "바꿈", div())));
     div()
@@ -3437,7 +3433,6 @@ fn the_note_under_the_box_of_a_section_stands_set_desc_after_gap_below_the_box()
                 "",
                 [(false, div().h(px(20.)))],
                 [SettingsSectionNote::new(note, pane.parts)],
-                true,
             ))
             .into_any_element()
     });
@@ -3586,7 +3581,6 @@ fn the_box_of_a_section_is_a_group_named_after_the_section(app: &mut TestAppCont
                     "",
                     [(false, row)],
                     Vec::<AnyElement>::new(),
-                    true,
                 ))
                 .into_any_element()
         }),
@@ -3819,7 +3813,6 @@ fn two_sections_without_a_title_are_two_groups(app: &mut TestAppContext) {
                     "",
                     [(false, row())],
                     Vec::<AnyElement>::new(),
-                    false,
                 ))
                 .child(section(
                     binder,
@@ -3829,7 +3822,6 @@ fn two_sections_without_a_title_are_two_groups(app: &mut TestAppContext) {
                     "",
                     [(false, row())],
                     Vec::<AnyElement>::new(),
-                    true,
                 ))
                 .into_any_element()
         }),

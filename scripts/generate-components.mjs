@@ -3045,6 +3045,10 @@ const childrenOf = (component) => (component.parts.kind === "button" || (compone
 
 /** The nested parts of a row, or undefined for a row of a children parameter (F1987-18.00). */
 const rowChildren = (component) => (component.parts.kind === "row" && Array.isArray(component.parts.children) ? component.parts.children : undefined);
+// A spec node gives its children as one list, which a row of nested parts lays in its trailing slot, the children parameter children;
+// another slot of such a row, as the badge column of a Status row, takes no part of a spec node (F1987-31.01).
+const specSlotless = (component, name) => rowChildren(component) !== undefined && name !== "children"
+  && component.params.some((param) => param.name === name && param.kind === "children");
 
 /** Every child of a list at every depth: each nested row is followed by its own children. */
 const eachChild = (list) => (list ?? []).flatMap((child) => [child, ...(child.kind === "row" ? eachChild(child.children) : [])]);
@@ -3586,9 +3590,10 @@ function pageRowFactory(component) {
   const choices = rowChoices(component);
   // A row of nested parts takes the texts, the icons and the children of its parts, the parts of the caller none by default (F1987-18.00).
   const list = rowChildren(component);
-  const shown = list === undefined ? [] : component.params.filter((param) => (param.kind === "text" && param.name !== label) || ["icon", "svg", "children"].includes(param.kind))
-    .map((param) => (param.kind === "children" ? `${param.name} = []` : param.name));
   const rowTitle = component.element === null ? undefined : intoOf(component, "title");
+  // A text that a text child draws and that is also the tooltip of the row is one option, empty by default (F1987-31.01).
+  const shown = list === undefined ? [] : component.params.filter((param) => ((param.kind === "text" && param.name !== label) || ["icon", "svg", "children"].includes(param.kind))
+    && param.name !== rowTitle?.name).map((param) => (param.kind === "children" ? `${param.name} = []` : param.name));
   const options = [...shown, ...(listbox ? [component.element, label] : []), ...(labelled ? [component.element] : []), ...(named || labelled ? [`${label} = ""`] : []), ...(rowTitle === undefined ? [] : [`${rowTitle.name} = ""`]), ...flags.map((flag) => `${flag.name} = false`),
     ...depths.map((param) => `${param.name} = 0`), ...choices.map((param) => `${param.name} = ${JSON.stringify(param.default)}`)];
   // A modifier of a flag marks root by a class and a modifier of a choice by a data attribute, which the rules of the modifier read.
@@ -12663,6 +12668,7 @@ export function goSpecArg(component, name, type) {
   // The blocks of a text of runs are read from the value of the prop by the reader generated with the component (F1987-6.96).
   if (type === `[]${component.name}Block`) return `${component.name}Blocks(n.Props[${prop}])`;
   // A row that wraps at a basis takes each item apart; a spec node gives its children as one item.
+  if ((type === "func()" || type === "...func()") && specSlotless(component, name)) return "func() {}";
   if (type === "func()" || type === "...func()") return "children";
   if (type === "[]RadioChoice") return `specChoices(n, ${prop})`;
   if (type === "*string") return `specNow(n, ${prop})`;
@@ -12809,6 +12815,7 @@ function rustSpecBuilder(component, method, name, type) {
   if (method === "on_step") return null;
   // A slot child names its builder after its children parameter, which takes one part (F1987-7.38).
   const param = component.params.find((each) => each.name === rustCamel(name)) ?? component.params.find((each) => each.kind === "children" && rustSnake(each.name) === method);
+  if (param?.kind === "children" && specSlotless(component, param.name)) return null;
   // A slot of children takes the children of the node in one box, as the count of the bell.
   if (param?.kind === "children") return { call: `.${method}(gpui_kit::div().children(children))` };
   // A value of a builder of a flag, as the disabled of a toggle, is the flag of the node.
@@ -12916,6 +12923,8 @@ export function pageSpecArg(component, name) {
   }
   if (param.kind === "item") return "n.item";
   // A slot of children takes the children of the node together, as the count of the bell.
+  // A row of nested parts appends the parts of its slots itself, the children of the node in its trailing slot (F1987-31.01).
+  if (param.kind === "children" && rowChildren(component) !== undefined) return specSlotless(component, name) ? "[]" : "children";
   if (param.kind === "children") return "specSlot(doc, children)";
   if (param.kind === "flag" && typeof param.context === "string") return `(specFlag(n, ${prop}) || specContext(n, ${JSON.stringify(param.context)}))`;
   if (param.kind === "flag") return `specFlag(n, ${prop})`;
@@ -12959,7 +12968,8 @@ function pageSpecCall(component) {
   if (component.parts.kind === "row" && component.parts.rows !== undefined) {
     return `specList(ctx, n, ${call}, children, () => ${component.parts.rows}Element(specRoot(doc, n)))`;
   }
-  if (component.parts.kind === "row") return `specParent(${call}, children)`;
+  if (component.parts.kind === "row" && rowChildren(component) === undefined) return `specParent(${call}, children)`;
+  if (component.parts.kind === "row") return call;
   // A field of a suggestion list shows the suggestions of its surface in it (docs/spec/spec-renderer.md#generic-kinds).
   if (component.parts.kind === "field" && component.parts.suggest !== undefined) {
     return `specSuggest(ctx, n, ${call}, (rows, mark, pick, hover) => ${component.parts.suggest}Element(doc, { name: specSuggestName(n), rows, mark, pick, hover }))`;

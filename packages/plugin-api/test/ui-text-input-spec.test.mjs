@@ -22,14 +22,15 @@ function handField(doc, { now = "", secret = false, rows = null, placeholder = n
   input.spellcheck = false;
   input.autocomplete = "off";
   if (placeholder !== null) input.placeholder = placeholder;
-  if (maxLength !== null) input.maxLength = maxLength;
+  // The field holds its text to maxLength characters by cutAtLength, which the test stands in for by a mark (docs/spec/text-limits.md#unit).
+  if (maxLength !== null) input.dataset.cut = String(maxLength);
   if (label !== null) input.setAttribute("aria-label", label);
   input.disabled = disabled;
   return input;
 }
 
 const facts = (el) => ({ tag: el.tagName, className: el.className, type: el.type, rows: el.rows ?? null, value: el.value, spellcheck: el.spellcheck,
-  autocomplete: el.autocomplete, placeholder: el.placeholder, maxLength: el.maxLength, label: el.getAttribute("aria-label"), disabled: el.disabled });
+  autocomplete: el.autocomplete, placeholder: el.placeholder, maxLength: el.dataset.cut, label: el.getAttribute("aria-label"), disabled: el.disabled });
 
 test("the components spec holds the field of Text: set-input that fills its row, mono and invalid modifiers, the hover border and disabled", () => {
   const field = fieldOf();
@@ -46,7 +47,7 @@ test("the components spec holds the field of Text: set-input that fills its row,
 test("the kit factory of the spec draws the field that the hand-written formField drew", async () => {
   const field = fieldOf();
   assert.ok(field !== undefined, "no component of the spec has the kit factory formField");
-  const source = `${writer("page", "js")(field)}\nfunction fitLines() {}`;
+  const source = `${writer("page", "js")(field)}\nfunction fitLines() {}\nfunction cutAtLength(el, n) { el.dataset.cut = String(n); }`;
   const { formField } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
   const { document } = new JSDOM("<!doctype html><body></body>").window;
   for (const options of [{ now: "a" }, { now: "", secret: true, label: "토큰" }, { now: "x", mono: true, maxLength: 40, placeholder: "주소" },
