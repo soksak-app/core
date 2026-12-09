@@ -270,6 +270,17 @@ pub fn accessible(
     element.test_support().role(role).aria_label(label)
 }
 
+/// accessible_disabled is accessible with the disabled state of the accessibility tree: the node of a disabled element carries the
+/// Disabled flag that `aria_disabled` sets on the div (gpui-pre `div.rs`), so the queries of the tests read it as disabled.
+pub fn accessible_disabled(
+    element: Stateful<Div>,
+    role: &str,
+    label: impl Into<SharedString>,
+    disabled: bool,
+) -> ObservedElement<Stateful<Div>> {
+    accessible(element, role, label).aria_disabled(disabled)
+}
+
 /// progressbar gives element, the div of a generated progress bar, the role `ProgressIndicator` with the range 0 to 1 and share as its
 /// numeric value, none while the share is not known, and observes it for the accessibility queries of the tests, as `Progress` of
 /// gpui-base does on its div ([components from one spec](../../../docs/spec/host-parity.md#components-from-one-spec)).
