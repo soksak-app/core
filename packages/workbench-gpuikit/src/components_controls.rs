@@ -2961,6 +2961,8 @@ pub struct ControlsTextInput {
     invalid: bool,
     disabled: bool,
     look: FrameLook,
+    key: SharedString,
+    value: Option<crate::binder::Value>,
 }
 
 impl ControlsTextInput {
@@ -2983,7 +2985,21 @@ impl ControlsTextInput {
             invalid,
             disabled,
             look,
+            key: SharedString::default(),
+            value: None,
         }
+    }
+
+    /// key sets the key of the item, which names the field among the fields of its element name.
+    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = key.into();
+        self
+    }
+
+    /// on_value sets the hook that the binder runs when a command sets the value of the element, while the field is not disabled.
+    pub fn on_value(mut self, value: crate::binder::Value) -> Self {
+        self.value = Some(value);
+        self
     }
 }
 
@@ -2993,7 +3009,7 @@ impl RenderOnce for ControlsTextInput {
         if self.secret {
             let state = self.state.clone();
             window.use_keyed_state(
-                gpui_kit::ElementId::Name(format!("{}/masked", self.name).into()),
+                gpui_kit::ElementId::Name(format!("{}/{}/masked", self.name, self.key).into()),
                 cx,
                 move |window, cx| state.update(cx, |state, cx| state.set_masked(true, window, cx)),
             );
@@ -3010,7 +3026,7 @@ impl RenderOnce for ControlsTextInput {
         }
         let ring = crate::components::edge_ring(ring, declarations().length("set-focus-ring"));
         let (hovered, on_hover) = crate::components::hovered(
-            gpui_kit::ElementId::Name(format!("{}/hover", self.name).into()),
+            gpui_kit::ElementId::Name(format!("{}/{}/hover", self.name, self.key).into()),
             window,
             cx,
         );
@@ -3034,7 +3050,9 @@ impl RenderOnce for ControlsTextInput {
             border = self.look.palette.no;
         }
         let field = div()
-            .id(gpui_kit::ElementId::Name(self.name.clone()))
+            .id(gpui_kit::ElementId::Name(
+                format!("{}/{}", self.name, self.key).into(),
+            ))
             .flex()
             .items_center()
             .h(declarations().length("field-h"))
@@ -3074,10 +3092,14 @@ impl RenderOnce for ControlsTextInput {
             .when(focused, |field| field.shadow(ring))
             .on_hover(on_hover)
             .child(gpui_kit::base::input::Input::new(&self.state));
-        Bound::new(self.binder, self.name, field)
+        let bound = Bound::new(self.binder, self.name, field)
             .role("textbox")
             .focus(&focus)
-            .disabled(self.disabled)
+            .disabled(self.disabled);
+        match self.value {
+            Some(value) if !disabled => bound.on_value(value),
+            _ => bound,
+        }
     }
 }
 

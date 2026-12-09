@@ -3669,11 +3669,11 @@ function rustFieldComponent(component) {
   const mixed = [look.color, look.background, look.border, look.placeholder, ...component.states.flatMap((state) => Object.values(state.look)),
     ...(component.modifiers ?? []).flatMap((modifier) => Object.values(modifier.look))].some((value) => value !== null && typeof value === "object");
   const fields = ["binder: Rc<Binder>", `${element.name}: SharedString`, `state: ${input}`, ...colors.map((name) => `${name}: Rgba`),
-    ...flags.map((name) => `${name}: bool`), ...choices.map((name) => `${name}: SharedString`), "look: FrameLook"];
+    ...flags.map((name) => `${name}: bool`), ...choices.map((name) => `${name}: SharedString`), "look: FrameLook", "key: SharedString", "value: Option<crate::binder::Value>"];
   const args = ["binder: &Rc<Binder>", `${element.name}: impl Into<SharedString>`, `state: &${input}`, ...colors.map((name) => `${name}: Rgba`),
     ...flags.map((name) => `${name}: bool`), ...choices.map((name) => `${name}: impl Into<SharedString>`), "look: FrameLook"];
   const values = ["binder: binder.clone()", `${element.name}: ${element.name}.into()`, "state: state.clone()", ...colors, ...flags,
-    ...choices.map((name) => `${name}: ${name}.into()`), "look"];
+    ...choices.map((name) => `${name}: ${name}.into()`), "look", "key: SharedString::default()", "value: None"];
   const lines = [
     ...rustDoc("", `${type} is ${component.summary}, a text input of the state that the caller keeps, which holds the typed text and the placeholder, in the color ${colorWords(look.color)}. It is the element of its ${element.name} with the role textbox.`),
     "#[derive(IntoElement)]",
@@ -3687,6 +3687,13 @@ function rustFieldComponent(component) {
     ...values.map((value) => `            ${value},`),
     "        }",
     "    }",
+    "",
+    // The key of the item names the hover, the mask and the frame of a field among the fields of one element name (F1987-7.76).
+    ...rustDoc("    ", "key sets the key of the item, which names the field among the fields of its element name."),
+    "    pub fn key(mut self, key: impl Into<SharedString>) -> Self {", "        self.key = key.into();", "        self", "    }",
+    "",
+    ...rustDoc("    ", "on_value sets the hook that the binder runs when a command sets the value of the element, while the field is not disabled."),
+    "    pub fn on_value(mut self, value: crate::binder::Value) -> Self {", "        self.value = Some(value);", "        self", "    }",
     "}",
     "",
     `impl RenderOnce for ${type} {`,
@@ -3695,7 +3702,7 @@ function rustFieldComponent(component) {
     "        let focus = gpui_kit::Focusable::focus_handle(&self.state, cx);",
     // A secret field masks its line, which the state takes once, when the window first draws the field, as a set draws it again (F1987-6.39).
     ...(component.parts.secret === undefined ? [] : [`        if self.${component.parts.secret} {`, "            let state = self.state.clone();",
-      "            window.use_keyed_state(", `                gpui_kit::ElementId::Name(format!("{}/masked", self.${element.name}).into()),`, "                cx,",
+      "            window.use_keyed_state(", `                gpui_kit::ElementId::Name(format!("{}/{}/masked", self.${element.name}, self.key).into()),`, "                cx,",
       "                move |window, cx| state.update(cx, |state, cx| state.set_masked(true, window, cx)),", "            );", "        }"]),
     // A field of no border is bare in the row that holds it, which draws its focus (F1987-6.12); its hover still reads the focus.
     ...(bare && hover === undefined ? [] : ["        let focused = focus.is_focused(window);"]),
@@ -3711,7 +3718,7 @@ function rustFieldComponent(component) {
   // The color of the text: the look, and the color of each modifier and each state of a flag that the caller chooses.
   // The frame keeps whether the pointer is over it, and the hover draws while no focus, no modifier and no state of a flag holds.
   if (hover !== undefined) {
-    lines.push("        let (hovered, on_hover) = crate::components::hovered(", `            gpui_kit::ElementId::Name(format!("{}/hover", self.${element.name}).into()),`,
+    lines.push("        let (hovered, on_hover) = crate::components::hovered(", `            gpui_kit::ElementId::Name(format!("{}/{}/hover", self.${element.name}, self.key).into()),`,
       "            window,", "            cx,", "        );");
     const terms = ["hovered", "!focused", ...hoverHolds(component, hover).map((each) => (each.rust.includes(" == ") ? each.rust.replace(" == ", " != ") : `!${each.rust}`))];
     const one = `        let hover = ${terms.join(" && ")};`;
@@ -3748,7 +3755,7 @@ function rustFieldComponent(component) {
     lines.push(`        let ${over.length > 0 ? "mut " : ""}${name} = ${look[key] === undefined ? "crate::components::transparent()" : paint(look[key])};`);
     for (const each of over) lines.push(`        if ${each.rust} {`, `            ${name} = ${paint(each.look[key])};`, "        }");
   }
-  lines.push("        let field = div()", ...(hover === undefined ? [] : [`            .id(gpui_kit::ElementId::Name(self.${element.name}.clone()))`]),
+  lines.push("        let field = div()", ...(hover === undefined ? [] : ["            .id(gpui_kit::ElementId::Name(", `                format!("{}/{}", self.${element.name}, self.key).into(),`, "            ))"]),
     "            .flex()", "            .items_center()");
   if (typeof look.height === "string") lines.push(`            .h(${fieldLength(look.height)})`);
   else if (look.height !== undefined) {
@@ -3784,8 +3791,9 @@ function rustFieldComponent(component) {
   }
   lines.push(...(bare ? [] : rustWhen("focused", "field", [".shadow(ring)"])), ...(hover === undefined ? [] : ["            .on_hover(on_hover)"]),
     "            .child(gpui_kit::base::input::Input::new(&self.state));",
-    `        Bound::new(self.binder, self.${element.name}, field)`, '            .role("textbox")', "            .focus(&focus)",
-    ...(disabled === undefined ? [] : [`            .disabled(self.${flagOf(component, "disabled").name})`]), "    }", "}");
+    `        let bound = Bound::new(self.binder, self.${element.name}, field)`, '            .role("textbox")', `            .focus(&focus)${disabled === undefined ? ";" : ""}`,
+    ...(disabled === undefined ? [] : [`            .disabled(self.${flagOf(component, "disabled").name});`]),
+    "        match self.value {", `            Some(value)${disabled === undefined ? "" : " if !disabled"} => bound.on_value(value),`, "            _ => bound,", "        }", "    }", "}");
   return lines.join("\n");
 }
 
