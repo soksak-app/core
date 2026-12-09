@@ -793,8 +793,7 @@ impl RenderOnce for ChromeAct {
         );
         let size = self.look.length("act-icon");
         let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
-        let button = div()
-            .id(id)
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
             .flex()
             .flex_none()
@@ -889,8 +888,8 @@ impl RenderOnce for ChromeSwitch {
         );
         let size = self.look.length("act-icon");
         let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
-        let button = div()
-            .id(id)
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .aria_toggled(crate::components::toggled(self.pressed))
             .track_focus(&focus)
             .flex()
             .flex_none()

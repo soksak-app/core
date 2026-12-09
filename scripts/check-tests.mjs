@@ -680,6 +680,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/icons.js", symbol: "export function declaredIcon(name) {" },
       { file: "packages/workbench-mygo/src/declarations.go", symbol: "type DeclaredIcon struct {" },
       { file: "packages/workbench-gpuikit/src/declarations.rs", symbol: "pub fn declared_icon(&self, name: &str) -> DeclaredIcon<'_> {" },
+      { file: "packages/workbench-gpuikit/src/components.rs", symbol: "pub fn accessible(" },
       { file: "scripts/generate-components.mjs", symbol: "export function readSpec(spec, declaration) {" },
     ],
     tests: [

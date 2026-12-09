@@ -323,8 +323,7 @@ impl RenderOnce for StatusButton {
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
         let fg = self.look.palette.fg;
-        let button = div()
-            .id(id)
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
             .track_focus(&focus)
             .flex_none()
             .whitespace_nowrap()
@@ -457,7 +456,7 @@ impl RenderOnce for StatusBar {
             .children(self.children);
         Bound::new(self.binder, self.name, bar).role("group")
     }
-}`.replace("let bar = div()", "let row = div()").replace("Bound::new(self.binder, self.name, bar)", "Bound::new(self.binder, self.name, row)");
+}`.replace("let bar = div()", 'let id = ElementId::Name(self.name.clone());\n        let row = crate::components::accessible(div().id(id), "group", self.name.clone())').replace("Bound::new(self.binder, self.name, bar)", "Bound::new(self.binder, self.name, row)");
   assert.equal(rustTokens(block("statusBar")), rustTokens(hand));
   assert.equal(rustTokens(block("statusSpacer")), rustTokens(`#[derive(IntoElement)]
 pub struct StatusSpacer;

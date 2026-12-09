@@ -96,7 +96,7 @@ test("direction column stacks the items of a row, and the reader refuses another
   assert.match(css(stack), /^\.sample-row\{display:flex;flex-direction:column;gap:var\(--u-2\)\}$/);
   assert.match(go(stack), /ui\.Column\(s\.binder\.Name\(c, name, ""\)\)\.Gap\(s\.step\("u-2"\)\)/);
   assert.doesNotMatch(go(stack), /ui\.Row\(/);
-  assert.match(rust(stack), /div\(\)\s*\.flex\(\)\s*\.flex_col\(\)\s*\.gap\(self\.look\.step\("u-2"\)\)/);
+  assert.match(rust(stack), /accessible\(div\(\)\.id\(id\), "group", self\.name\.clone\(\)\)\s*\.flex\(\)\s*\.flex_col\(\)\s*\.gap\(self\.look\.step\("u-2"\)\)/);
 });
 
 // ---- grid columns --------------------------------------------------------------------------------------------------------------------
@@ -372,7 +372,7 @@ test("gpuikit gives a press part a focus handle of the window and draws the focu
   assert.ok(button.includes("fnrender(self,window:&mutWindow,cx:&mutApp)->implIntoElement{"), button);
   assert.ok(button.includes('letid=ElementId::Name(format!("{}/{}",self.name,self.label).into());'), button);
   assert.ok(button.includes("letfocus=crate::components::part_focus_handle(id.clone(),true,window,cx);letring=crate::components::part_focus(&self.look);"), button);
-  assert.ok(button.includes("letbutton=div().id(id).track_focus(&focus)"), button);
+  assert.ok(button.includes('letbutton=crate::components::accessible(div().id(id),"button",self.label.clone()).track_focus(&focus)'), button);
   assert.ok(button.includes(".focus_visible(move|style|style.shadow(ring))"), button);
   assert.ok(button.includes('Bound::new(self.binder,self.name,button).focus(&focus).role("button")'), button);
   // A disabled button is no stop of the keys, as the page and mygo pass over a disabled button.
@@ -384,7 +384,7 @@ test("gpuikit draws the focus of the parts on a row of the look focusWithin whil
   assert.ok(within.includes("fnrender(self,window:&mutWindow,cx:&mutApp)->implIntoElement{"), within);
   assert.ok(within.includes("letid=ElementId::Name(self.name.clone());letfocus=crate::components::part_focus_handle(id.clone(),false,window,cx);"), within);
   assert.ok(within.includes("letwithin=focus.contains_focused(window,cx)&&!focus.is_focused(window);"), within);
-  assert.ok(within.includes("letrow=div().id(id).track_focus(&focus).flex()"), within);
+  assert.ok(within.includes('letrow=crate::components::accessible(div().id(id),"group",self.name.clone()).track_focus(&focus).flex()'), within);
   assert.ok(within.includes(".when(within,|row|{row.shadow(crate::components::part_focus(&self.look))})"), within);
   assert.ok(!squeezed(rust(read(row({})))).includes("part_focus"), rust(read(row({}))));
 });

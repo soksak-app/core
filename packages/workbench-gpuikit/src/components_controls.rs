@@ -2625,8 +2625,7 @@ impl RenderOnce for ControlsLink {
         let id = ElementId::Name(format!("{}/{}", self.name, self.text).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
-        let link = div()
-            .id(id)
+        let link = crate::components::accessible(div().id(id), "link", self.text.clone())
             .track_focus(&focus)
             .tipped(self.url.clone(), self.look.look())
             .min_w_0()

@@ -10,10 +10,12 @@ use std::{
 };
 
 use gpui_kit::{
-    App, AppContext, AssetSource, BoxShadow, Context, ElementId, FocusHandle, FontFallbacks,
-    FontWeight, Hsla, IntoElement, ParentElement, Pixels, Render, RenderOnce, Rgba, SharedString,
-    StatefulInteractiveElement, Styled, Window,
-    base::{TestTextExt, Tooltip as TooltipBase, TypographyTokens},
+    App, AppContext, AssetSource, BoxShadow, Context, Div, ElementId, FocusHandle, FontFallbacks,
+    FontWeight, Hsla, IntoElement, ParentElement, Pixels, Render, RenderOnce, Rgba, Role,
+    SharedString, Stateful, StatefulInteractiveElement, Styled, Toggled, Window,
+    base::{
+        ObservedElement, TestSupportExt, TestTextExt, Tooltip as TooltipBase, TypographyTokens,
+    },
     img, point, px, svg,
 };
 use svgtypes::FontFamily;
@@ -212,6 +214,35 @@ impl Look {
         let declared = declarations();
         px(self.size * declared.number(at_base) / declared.number("text-base"))
     }
+}
+
+/// accessible gives element, the div of a generated part of an element name, the role of the accessibility tree that `Bound` records
+/// as role and label as its accessible name, and observes it for the accessibility queries of the tests, as a `Button` of gpui-base
+/// sets its role and its label on its div: GPUI reads the accessibility tree from the div and not from `Bound`
+/// ([accessibility](../../../docs/spec/host-parity.md#components-from-one-spec)). The reader of the spec takes no other role, so another
+/// is the unknown role of the tree.
+pub fn accessible(
+    element: Stateful<Div>,
+    role: &str,
+    label: impl Into<SharedString>,
+) -> ObservedElement<Stateful<Div>> {
+    let role = match role {
+        "button" => Role::Button,
+        "link" => Role::Link,
+        "radio" => Role::RadioButton,
+        "radiogroup" => Role::RadioGroup,
+        "group" => Role::Group,
+        "img" => Role::Image,
+        "heading" => Role::Heading,
+        "paragraph" => Role::Paragraph,
+        _ => Role::Unknown,
+    };
+    element.test_support().role(role).aria_label(label)
+}
+
+/// toggled returns the toggled state of the accessibility tree of a pressed or a checked flag of a generated part.
+pub fn toggled(on: bool) -> Toggled {
+    if on { Toggled::True } else { Toggled::False }
 }
 
 /// part_focus returns the one focus of a generated part in look (`docs/spec/cases/part-focus.json`), the values of the focus of a

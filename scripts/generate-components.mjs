@@ -1590,6 +1590,29 @@ function rustStructure(look) {
 const rustDoc = (indent, text) => commentLines(`${indent}///`, text);
 
 /** The component of gpuikit, by its part. */
+/** The role that Bound records for a role of the spec: img for image, as the page names it. */
+const boundRole = (role) => (role === "image" ? "img" : role);
+
+/**
+ * The lines that start the div of a part of an element name and a role in gpuikit, local = accessible of components.rs over the div of the
+ * id id, with the role that Bound records and the accessible name label, and the facts that Bound records as states of the accessibility
+ * tree; GPUI reads the accessibility tree from the div and not from Bound, as a Button of gpui-base sets them on its div (docs/spec/
+ * host-parity.md#components-from-one-spec). calls are the further calls of the chain at 12 columns, which the lines give at the indent of
+ * the chain: 12 after a head of one line, and 8 after a head whose arguments the formatter puts one a line.
+ */
+function rustAccessibleLines(component, local, label, calls) {
+  const facts = [...flagStates(component).filter((state) => state.state === "pressed" || state.state === "checked")
+    .map((state) => `.aria_toggled(crate::components::toggled(self.${flagOf(component, state.state).name}))`),
+  ...flagStates(component).filter((state) => state.state === "expanded").map((state) => `.aria_expanded(self.${flagOf(component, state.state).name})`),
+  ...(component.role === "heading" ? [`.aria_level(${component.level})`] : [])];
+  const role = JSON.stringify(boundRole(component.role));
+  const head = `        let ${local} = crate::components::accessible(div().id(id), ${role}, ${label})`;
+  // The formatter keeps the arguments of a call on its line while they fit in 60 columns and the line in 100.
+  if (head.length <= 100 && `div().id(id), ${role}, ${label}`.length <= 60) return [head, ...facts.map((call) => `            ${call}`), ...calls];
+  return [`        let ${local} = crate::components::accessible(`, "            div().id(id),", `            ${role},`, `            ${label},`, "        )",
+    ...facts.map((call) => `        ${call}`), ...calls.map((line) => line.slice(4))];
+}
+
 function rustComponent(component) {
   if (component.parts.kind === "row") return rustRow(component);
   if (component.parts.kind === "space") return rustSpace(component);
@@ -1677,8 +1700,8 @@ function rustIconComponent(component) {
   }
   lines.push(`        let size = ${length(icon.size)};`,
     `        let icon = crate::components::Icon::new(self.${component.parts.icon}, size, color).drawn(${JSON.stringify(icon.stroke)});`,
-    "        let button = div()", "            .id(id)", "            .track_focus(&focus)", "            .flex()", "            .flex_none()",
-    "            .items_center()", "            .justify_center()",
+    ...rustAccessibleLines(component, "button", `self.${text.name}.clone()`, ["            .track_focus(&focus)", "            .flex()",
+      "            .flex_none()", "            .items_center()", "            .justify_center()"]),
     ...(icon.width === undefined ? [] : [`            .w(${length(icon.width)})`, `            .h(${length(icon.height)})`]),
     ...(radius === undefined ? [] : [`            .rounded(${THEME_RADII.includes(radius) ? "self.look.radius_small()" : `self.look.step(${JSON.stringify(radius)})`})`]),
     `            .tipped(self.${text.name}.clone(), self.look.look())`,
@@ -1725,7 +1748,8 @@ function rustRow(component) {
     "children: Vec::new()"];
   // A row of focusWithin keeps a focus handle of the window under its element name, which holds the focus of its items.
   const focused = look.focusWithin === true;
-  const calls = [...(focused ? [".id(id)", ".track_focus(&focus)"] : []), ".flex()"];
+  // A row of an element name is accessible of its id, which gives the div its id; a row of no element name and a focus is no case.
+  const calls = [...(focused ? [...(bare ? [".id(id)"] : []), ".track_focus(&focus)"] : []), ".flex()"];
   if (look.direction === "column") calls.push(".flex_col()");
   if (look.align === "center") calls.push(".items_center()");
   if (look.fixed === true) calls.push(".flex_none()");
@@ -1803,7 +1827,8 @@ function rustRow(component) {
     ...(calls.some((call) => call.includes("p.")) ? ["        let p = self.look.palette;"] : []),
     // A row of no element name is its div, which the render returns as it is.
     ...(bare ? ["        div()", ...calls.map((call) => `            ${call}`)]
-      : ["        let row = div()", ...calls.map((call) => `            ${call}`),
+      : [...(focused ? [] : [`        let id = ElementId::Name(self.${element}.clone());`]),
+        ...rustAccessibleLines(component, "row", `self.${element}.clone()`, calls.map((call) => `            ${call}`)),
         `        Bound::new(self.binder, self.${element}, row).role(${JSON.stringify(component.role)})`]),
     "    }",
     "}",
@@ -1855,8 +1880,9 @@ function rustDot(component) {
   if (component.element === null) lines.push("        div().flex_none().size(diameter).rounded_full().bg(fill)");
   else {
     // The label is also the tooltip of the dot, as the title of the page; a tooltip needs an element id.
-    lines.push("        let dot = div()", `            .id(ElementId::Name(self.${component.element}.clone()))`, "            .flex_none()",
-      "            .size(diameter)", "            .rounded_full()", "            .bg(fill)", `            .tipped(self.${label}.clone(), self.look.look());`,
+    lines.push(`        let id = ElementId::Name(self.${component.element}.clone());`,
+      ...rustAccessibleLines(component, "dot", `self.${label}.clone()`, ["            .flex_none()", "            .size(diameter)", "            .rounded_full()",
+        "            .bg(fill)", `            .tipped(self.${label}.clone(), self.look.look());`]),
       `        Bound::new(self.binder, self.${component.element}, dot)`, '            .role("img")', `            .text(self.${label})`);
   }
   lines.push("    }", "}");
@@ -1995,10 +2021,19 @@ function rustTextComponent(component) {
     const stack = rustStack(each.look);
     if (stack !== undefined) lines.push(`        let ${each.id}_stack = FontStack::declared(${stack});`);
   }
-  lines.push(bare ? "        div()" : `        let ${local} = div()`);
-  if (press) lines.push("            .id(id)", "            .track_focus(&focus)");
+  // A part of a role is accessible of its id, as GPUI gives a role only to an element of an id: a press part of its press id, whether it
+  // has a name or not, and a text of a fixed element name of the id of its name; a text of an optional name gives its role in the arm of its
+  // name, and a text of no element name has no id and no role.
+  const accessible = component.role !== null && (press || (!bare && !named));
+  if (accessible && !press) lines.push(`        let id = ElementId::Name(self.${element.name}.clone());`);
+  const head = accessible ? rustAccessibleLines(component, local, `self.${text.name}.clone()`, []) : [bare ? "        div()" : `        let ${local} = div()`];
+  // A head whose arguments the formatter puts one a line sets the chain at the indent of the let.
+  const broken = head[0].endsWith("accessible(");
+  lines.push(...head);
+  const chainStart = lines.length;
+  if (press) lines.push(...(accessible ? [] : ["            .id(id)"]), "            .track_focus(&focus)");
   // A title is the tooltip of the element in the look of the frame; a tooltip needs an id, which a text takes from its element name.
-  else if (title !== undefined) lines.push(`            .id(ElementId::Name(self.${element.name}.clone()))`);
+  else if (title !== undefined && !accessible) lines.push(`            .id(ElementId::Name(self.${element.name}.clone()))`);
   if (title !== undefined) lines.push(`            .tipped(self.${title.name}.clone(), self.look.look())`);
   lines.push(...rustLook(component, look, "            "));
   // A part with a state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
@@ -2069,11 +2104,22 @@ function rustTextComponent(component) {
     lines.push("            .when_some(self.press.clone(), |button, press| {", "                button.on_click(move |_, window, cx| press(window, cx))", "            })");
   }
   lines.push(bare ? `            .child(self.${text.name})` : `            .child(self.${text.name}.clone());`);
-  if (named) {
+  if (broken) lines.splice(chainStart, lines.length - chainStart, ...lines.slice(chainStart).map((line) => line.slice(4)));
+  if (named && !press && component.role !== null) {
+    // A named item of a role is accessible of the id of its name in the arm of its name, as GPUI gives a role only to an element of an id.
+    const args = [`${local}.id(ElementId::Name(name.clone()))`, JSON.stringify(boundRole(component.role)), `self.${text.name}.clone()`];
+    const one = `                let ${local} = crate::components::accessible(${args.join(", ")});`;
+    lines.push("        match self.named {", "            Some((binder, name)) => {",
+      ...(one.length <= 100 && args.join(", ").length <= 60 ? [one]
+        : [`                let ${local} = crate::components::accessible(`, ...args.map((arg) => `                    ${arg},`), "                );"]),
+      ...(component.role === "heading" ? [`                let ${local} = ${local}.aria_level(${component.level});`] : []),
+      `                Bound::new(binder, name, ${local})`, ...(press ? ["                    .focus(&focus)"] : []),
+      ...(component.role === "heading" ? ['                    .role("heading")', `                    .level(${component.level})`] : []),
+      ...(component.role === "paragraph" ? ['                    .role("paragraph")'] : []), `                    .text(self.${text.name})`,
+      "                    .into_any_element()", "            }", `            None => ${local}.into_any_element(),`, "        }");
+  } else if (named) {
     lines.push("        match self.named {", `            Some((binder, name)) => Bound::new(binder, name, ${local})`, ...(press ? ["                .focus(&focus)"] : []),
-      ...(component.role === "heading" ? ['                .role("heading")', `                .level(${component.level})`] : []),
-      ...(component.role === "paragraph" ? ['                .role("paragraph")'] : []), `                .text(self.${text.name})`,
-      "                .into_any_element(),", `            None => ${local}.into_any_element(),`, "        }");
+      `                .text(self.${text.name})`, "                .into_any_element(),", `            None => ${local}.into_any_element(),`, "        }");
   } else if (!bare) {
     const bound = `Bound::new(self.binder, self.${element.name}, ${local})`;
     const calls = [...(press ? [".focus(&focus)"] : []), ...(component.role !== null ? [`.role(${JSON.stringify(component.role)})`] : []),
