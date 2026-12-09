@@ -481,10 +481,12 @@ type syncRequestWire struct {
 	Declarations []json.RawMessage      `json:"declarations"`
 }
 
+// syncSurfaceWire is a surface of a sync request as the page sends it; a surface without raise carries 0
+// (docs/spec/native-surfaces.md).
 type syncSurfaceWire struct {
 	ID          string             `json:"id"`
 	Layer       int                `json:"layer"`
-	Raise       float64            `json:"raise"`
+	Raise       float64            `json:"raise,omitempty"`
 	Visible     bool               `json:"visible"`
 	Dim         bool               `json:"dim"`
 	Plugin      string             `json:"plugin"`
