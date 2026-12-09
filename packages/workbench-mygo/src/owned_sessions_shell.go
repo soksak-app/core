@@ -192,6 +192,24 @@ func (s *Shell) registerOwnedSessions() {
 			answer(map[string]string{"session": value.Session}, nil)
 		})
 	})
+	type secretsParam struct {
+		Session string          `json:"session"`
+		Secrets json.RawMessage `json:"secrets"`
+	}
+	s.registry.CommandLaterOnSurface("core.session.secrets", func(raw json.RawMessage, surface string, answer func(any, error)) {
+		value, err := params[secretsParam](raw)
+		if err != nil {
+			answer(nil, fmt.Errorf("core.session.secrets: %w", err))
+			return
+		}
+		s.addSessionSecrets(surface, value.Session, value.Secrets, func(err error) {
+			if err != nil {
+				answer(nil, err)
+				return
+			}
+			answer(map[string]any{}, nil)
+		})
+	})
 	type resizeParam struct {
 		Session string `json:"session"`
 		Size    Size   `json:"size"`
@@ -462,4 +480,49 @@ func (s *Shell) layoutPluginOf(surface string) string {
 		}
 	}
 	return ""
+}
+
+// addSessionSecrets runs core.session.secrets for the caller surface: the consumer of secret settings adds them to the environment of a
+// deferred session that has not started, also of a session that another surface owns (docs/spec/plugins.md#owned-sessions). The refusals
+// come in the order of the form, the session and each setting, before any keychain read; the shell then reads each value itself, and a
+// setting without a stored value sends nothing. The variables go in one env message under the owner surface; no answer or error holds a
+// value.
+func (s *Shell) addSessionSecrets(surface, session string, raw json.RawMessage, answer func(error)) {
+	secrets, err := sessionSecrets(raw)
+	if err != nil {
+		answer(err)
+		return
+	}
+	if _, err := s.owned.unstarted(session); err != nil {
+		answer(err)
+		return
+	}
+	for _, secret := range secrets {
+		if err := s.secretConsumed(secret.Plugin, secret.Key, surface); err != nil {
+			answer(err)
+			return
+		}
+	}
+	env := make([]map[string]string, 0, len(secrets))
+	var next func(index int)
+	next = func(index int) {
+		if index == len(secrets) {
+			s.owned.addEnv(session, env, answer)
+			return
+		}
+		secret := secrets[index]
+		s.secretStored(secret.Plugin, secret.Key, func(value string, found bool, err error) {
+			if err != nil {
+				answer(err)
+				return
+			}
+			if !found {
+				answer(fmt.Errorf("secret %s.%s has no stored value for variable %s", secret.Plugin, secret.Key, secret.Name))
+				return
+			}
+			env = append(env, map[string]string{"name": secret.Name, "value": value})
+			next(index + 1)
+		})
+	}
+	next(0)
 }

@@ -474,10 +474,14 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/workbench/owned-sessions.js", symbol: "export async function addSessionSecrets({ session, secrets }, surface, settings) {" },
       { file: "packages/workbench/settings-secret.js", symbol: "async function stored({ plugin, key }) {" },
+      { file: "packages/workbench-mygo/src/owned_sessions_shell.go", symbol: "func (s *Shell) addSessionSecrets(surface, session string, raw json.RawMessage, answer func(error)) {" },
+      { file: "packages/workbench-mygo/src/owned_sessions.go", symbol: "func sessionSecrets(raw json.RawMessage) ([]sessionSecret, error) {" },
     ],
     tests: [
       { file: "packages/workbench/test/owned-sessions-secrets.test.mjs", id: "core.session.secrets refuses, in its order, before any keychain read and any sidecar request, and sends the read values in one env message under the owner" },
       { file: "packages/workbench/test/owned-sessions.test.mjs", id: "core.session.secrets refuses a session that is not open" },
+      { file: "packages/workbench-mygo/tests/owned_session_secrets_test.go", id: "TestSessionSecretsRefusesInItsOrderBeforeAnyReadOrRequest" },
+      { file: "packages/workbench-mygo/tests/owned_session_secrets_test.go", id: "TestSessionSecretsSendsTheReadValuesInOneEnvMessageUnderTheOwner" },
     ],
     expected: "core.session.secrets refuses the form, the session and each setting in that order before any keychain read and any sidecar request, reads each value in the core, sends the variables in one env message under the owner surface, answers {}, and no other call holds a value.",
     levels: ["unit"],

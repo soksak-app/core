@@ -100,35 +100,58 @@ func (s *Shell) registerSecretCommands(hostCall secretCall) {
 			answer(nil, fmt.Errorf("core.settings.secret.read: %w", err))
 			return
 		}
-		definition, err := s.secretDefinition(p.Plugin, p.Key)
-		if err != nil {
+		if err := s.secretConsumed(p.Plugin, p.Key, surface); err != nil {
 			answer(nil, err)
 			return
 		}
-		if s.surfacePlugin(surface) != definition.Consumer {
-			answer(nil, fmt.Errorf("secret %s.%s is read by %s only", p.Plugin, p.Key, definition.Consumer))
-			return
-		}
-		call("secretGet", map[string]string{"plugin": p.Plugin, "key": p.Key}, func(answered any, err error) {
-			if err != nil {
-				answer(nil, fmt.Errorf("secret %s.%s: %w", p.Plugin, p.Key, err))
-				return
-			}
-			var stored secretValue
-			if err := jsonRoundTrip(answered, &stored); err != nil {
-				answer(nil, fmt.Errorf("secret %s.%s: %w", p.Plugin, p.Key, err))
-				return
-			}
-			if !stored.Found {
-				s.secretStates[p.Plugin+"."+p.Key] = "unset"
+		s.secretStored(p.Plugin, p.Key, func(value string, found bool, err error) {
+			switch {
+			case err != nil:
+				answer(nil, err)
+			case !found:
 				answer(map[string]any{"value": nil}, nil)
-				return
+			default:
+				answer(map[string]any{"value": value}, nil)
 			}
-			s.secretStates[p.Plugin+"."+p.Key] = "set"
-			answer(map[string]any{"value": stored.Value}, nil)
 		})
 	})
 	s.registry.Status("core.settings.secret", func() any { return maps.Clone(s.secretStates) })
+}
+
+// secretConsumed refuses a key that is not a declared secret setting, and a caller surface whose plugin is not the consumer of the setting,
+// before the keychain is called.
+func (s *Shell) secretConsumed(plugin, key, surface string) error {
+	definition, err := s.secretDefinition(plugin, key)
+	if err != nil {
+		return err
+	}
+	if s.surfacePlugin(surface) != definition.Consumer {
+		return fmt.Errorf("secret %s.%s is read by %s only", plugin, key, definition.Consumer)
+	}
+	return nil
+}
+
+// secretStored reads the stored value of a declared key for its consumer, which secretConsumed checked, and records the stored state of the
+// key; found is false when the keychain holds no item. core.settings.secret.read returns the value, and core.session.secrets sends it only
+// to the sidecar of a session.
+func (s *Shell) secretStored(plugin, key string, answer func(value string, found bool, err error)) {
+	s.secretHostCall("secretGet", map[string]string{"plugin": plugin, "key": key}, func(answered any, err error) {
+		if err != nil {
+			answer("", false, fmt.Errorf("secret %s.%s: %w", plugin, key, err))
+			return
+		}
+		var stored secretValue
+		if err := jsonRoundTrip(answered, &stored); err != nil {
+			answer("", false, fmt.Errorf("secret %s.%s: %w", plugin, key, err))
+			return
+		}
+		if stored.Found {
+			s.secretStates[plugin+"."+key] = "set"
+		} else {
+			s.secretStates[plugin+"."+key] = "unset"
+		}
+		answer(stored.Value, stored.Found, nil)
+	})
 }
 
 // jsonRoundTrip decodes the JSON form of value into target, so that a host answer of a struct and of a map read the same way.

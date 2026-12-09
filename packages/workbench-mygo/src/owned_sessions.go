@@ -566,6 +566,80 @@ func (o *OwnedSessions) Start(caller, session string, answer func(error)) {
 	})
 }
 
+// sessionSecret is an item of core.session.secrets: the variable Name of the session environment and the secret setting Plugin.Key whose
+// stored value it takes.
+type sessionSecret struct {
+	Name, Plugin, Key string
+}
+
+// sessionSecrets checks the secrets of core.session.secrets before any request: a non-empty array of {name, plugin, key}, each name a
+// variable name of the session environment that no earlier item gives, and plugin and key non-empty texts. A refusal names the variable
+// and never a value. The checks are those of checkSecrets in packages/workbench/owned-sessions.js, in the same order and with the same
+// texts (docs/spec/plugins.md#owned-sessions).
+func sessionSecrets(raw json.RawMessage) ([]sessionSecret, error) {
+	var items []any
+	if len(raw) == 0 || json.Unmarshal(raw, &items) != nil || len(items) == 0 {
+		return nil, errors.New("core.session.secrets secrets must be a non-empty array of {name, plugin, key}")
+	}
+	secrets := make([]sessionSecret, 0, len(items))
+	names := map[string]bool{}
+	for index, item := range items {
+		object, isObject := item.(map[string]any)
+		name, named := object["name"].(string)
+		if !isObject || !named || name == "" || strings.ContainsAny(name, "=\x00") {
+			return nil, fmt.Errorf("core.session.secrets secrets[%d] name must be a non-empty text without = or NUL", index)
+		}
+		var unknown []string
+		for key := range object {
+			if key != "name" && key != "plugin" && key != "key" {
+				unknown = append(unknown, key)
+			}
+		}
+		if len(unknown) > 0 {
+			sort.Strings(unknown)
+			return nil, fmt.Errorf("core.session.secrets secrets[%d] has unknown member %s", index, unknown[0])
+		}
+		plugin, _ := object["plugin"].(string) // silent: a plugin that is not a text is the empty text, which the next check refuses.
+		key, _ := object["key"].(string)       // silent: a key that is not a text is the empty text, which the next check refuses.
+		if plugin == "" || key == "" {
+			return nil, fmt.Errorf("core.session.secrets secrets[%d] plugin and key must be non-empty texts", index)
+		}
+		if names[name] {
+			return nil, fmt.Errorf("core.session.secrets secret %s is given twice", name)
+		}
+		names[name] = true
+		secrets = append(secrets, sessionSecret{Name: name, Plugin: plugin, Key: key})
+	}
+	return secrets, nil
+}
+
+// unstarted returns the open session of session while it may still take variables: opened deferred and not started.
+func (o *OwnedSessions) unstarted(session string) (*OwnedSession, error) {
+	current := o.sessions[session]
+	if current == nil {
+		return nil, fmt.Errorf("session %s is not open", session)
+	}
+	if !current.Deferred {
+		return nil, fmt.Errorf("session %s is not deferred", session)
+	}
+	if current.Started {
+		return nil, fmt.Errorf("session %s has started", session)
+	}
+	return current, nil
+}
+
+// addEnv sends env, the variables that core.session.secrets read, to the sidecar of session in one env message under its owner, whatever
+// surface asked (docs/spec/persistent-services.md#owned-session-messages). The session is judged again, because the reads waited for the
+// keychain: a start or an end during the reads sends nothing.
+func (o *OwnedSessions) addEnv(session string, env []map[string]string, answer func(error)) {
+	current, err := o.unstarted(session)
+	if err != nil {
+		answer(err)
+		return
+	}
+	o.named(current, map[string]any{"operation": "env", "session": session, "env": env}, answer)
+}
+
 // End ends session. Only its owner may end it.
 func (o *OwnedSessions) End(caller, session string, answer func(error)) {
 	current, err := o.authorized(caller, session, true)
