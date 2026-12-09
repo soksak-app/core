@@ -1721,7 +1721,10 @@ export function readSpec(spec, declaration) {
       // reveal names the flags that show the row and the group whose hover shows it: the class of the holder on the page and the group of
       // gpuikit, whose hover mygo takes as the parameter hovered (F1987-6.67).
       if (value.reveal !== undefined) {
-        onlyKeys(name, "the look reveal", value.reveal, ["flags", "hover"]);
+        onlyKeys(name, "the look reveal", value.reveal, ["flags", "hover", "leave"]);
+        // leave: the row takes no place until it shows, as the fold of a sidebar head outside a hovered card (F1987-25.12).
+        if (value.reveal.leave !== undefined && value.reveal.leave !== true) refuse(name, "the look reveal leave is not true");
+        if (value.reveal.leave === true && value.columns !== undefined) refuse(name, "a row of reveal that leaves is a flex row, not a grid");
         if (!Array.isArray(value.reveal.flags) || value.reveal.flags.length === 0 || value.reveal.hover === undefined) refuse(name, "the look reveal needs flags and hover");
         for (const [at, flag] of value.reveal.flags.entries()) {
           if (params.get(flag)?.kind !== "flag") refuse(name, `the look reveal flag ${flag} is no flag parameter`);
@@ -6296,9 +6299,10 @@ function pagePartRules(component) {
     states.push(...bounds);
     // A row of reveal is at no opacity until a flag of it or the hover of the holder of its group shows it (F1987-6.67).
     const { reveal } = look;
-    if (reveal !== undefined) out.push("opacity:0");
+    // A row of reveal that leaves takes no place until it shows (F1987-25.12).
+    if (reveal !== undefined) out.push(reveal.leave === true ? "display:none" : "opacity:0");
     const shown = reveal === undefined ? []
-      : [`${[...reveal.flags.map((flag) => `${selector}[data-${flag}="true"]`), `.${reveal.hover}:hover ${selector}`].join(",")}{opacity:1}`];
+      : [`${[...reveal.flags.map((flag) => `${selector}[data-${flag}="true"]`), `.${reveal.hover}:hover ${selector}`].join(",")}{${reveal.leave === true ? "display:flex" : "opacity:1"}}`];
     // The height of the padding is a property of the root, which a rule of a layout reads too.
     const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((step) => `var(--${step})`).join(" + ")})}`];
     // A modifier of a row draws the alignment of its items, its growth and its scroll on y over the look.
@@ -7373,7 +7377,7 @@ function goRow(component) {
   const placed = component.parts.placed === true;
   const end = placed ? "return " : "";
   // A row of reveal is at no opacity until a flag of it or the hover of its group shows it; it keeps its place.
-  if (reveal !== undefined) chain += `\n\tif !(${[...reveal.flags, "hovered"].join(" || ")}) {\n\t\trow.Opacity(0)\n\t}`;
+  if (reveal !== undefined) chain += `\n\tif !(${[...reveal.flags, "hovered"].join(" || ")}) {\n\t\trow.${reveal.leave === true ? "Hidden(true)" : "Opacity(0)"}\n\t}`;
   if (framed.length > 0 || reveal !== undefined || breakpoints.length > 0 || modified.length > 0 || bounded.length > 0 || (rowHover !== undefined && !focused)) chain += `\n\t${end}row.Children(${children})`;
   else if (placed && focused) chain += `\n\treturn row.Children(${children})`;
   else chain = `${end}${chain}.Children(${children})`;
@@ -9946,8 +9950,11 @@ function rustRow(component) {
   // A row of reveal is at no opacity until a flag of it or the hover of its group shows it (F1987-6.67).
   if (look.reveal !== undefined) {
     // rustfmt breaks a chain wider than 60 characters, the hover on its own line.
-    const hover = `.group_hover(${JSON.stringify(look.reveal.hover)}, |style| style.opacity(1.))`;
-    const shown = `row.opacity(0.)${hover}`.length <= 60 ? [`    row.opacity(0.)${hover}`] : ["    row.opacity(0.)", `        ${hover}`];
+    // A row that leaves takes no place, display none, until the hover of its group shows it as a flex row (F1987-25.12).
+    const leave = look.reveal.leave === true;
+    const hover = `.group_hover(${JSON.stringify(look.reveal.hover)}, |style| style.${leave ? "flex()" : "opacity(1.)"})`;
+    const rest = leave ? "row.hidden()" : "row.opacity(0.)";
+    const shown = `${rest}${hover}`.length <= 60 ? [`    ${rest}${hover}`] : [`    ${rest}`, `        ${hover}`];
     calls.push(`.when(!(${look.reveal.flags.map((flag) => `self.${rustSnake(flag)}`).join(" || ")}), |row| {`, ...shown, "})");
   }
   // Below each breakpoint the row stacks its items or changes its gap; a canvas over the row measures its width and keeps, in a state of
