@@ -48,10 +48,51 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("settingsPageDescription".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPageDescription::new(spec_text(n, "text"), look).named(&binder, n.expose.clone()).into_any_element()) as SpecDrawer });
     kinds.insert("settingsMenuLabel".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsMenuLabel::new(spec_text(n, "text"), look).into_any_element()) as SpecDrawer });
     kinds.insert("settingsMenuDot".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsMenuDot::new(&binder, n.expose.clone(), spec_text(n, "label"), look).into_any_element()) as SpecDrawer });
-    kinds.insert("statusBar".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_bars::StatusBar::new(&binder, n.expose.clone(), spec_size(n, "size"), spec_length(n, "topLine", look.palette.bw), look).children(children).into_any_element()) as SpecDrawer });
-    kinds.insert("statusText".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_bars::StatusText::new(spec_text(n, "text"), spec_color(&look, n, "color", "fg"), look).named(&binder, n.expose.clone()).into_any_element()) as SpecDrawer });
-    kinds.insert("statusButton".into(), { let (binder, press) = (binder.clone(), press.clone()); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_bars::StatusButton::new(&binder, n.expose.clone(), spec_text(n, "label"), spec_color(&look, n, "color", "fg2"), look).on_press(spec_press(&press, n, "press")).into_any_element()) as SpecDrawer });
+    kinds.insert("statusBar".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_bars::StatusBar::new(&binder, n.expose.clone(), spec_size(n, "size"), spec_length_or(n, "topLine", look.palette.bw), look).children(children).into_any_element()) as SpecDrawer });
+    kinds.insert("statusText".into(), { let binder = binder.clone(); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_bars::StatusText::new(spec_text(n, "text"), spec_color(&look, n, "color"), look).named(&binder, n.expose.clone()).into_any_element()) as SpecDrawer });
+    kinds.insert("statusButton".into(), { let (binder, press) = (binder.clone(), press.clone()); Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_bars::StatusButton::new(&binder, n.expose.clone(), spec_text(n, "label"), spec_color_or(&look, n, "color", "fg2"), look).on_press(spec_press(&press, n, "press")).into_any_element()) as SpecDrawer });
     kinds.insert("statusSpacer".into(), { Rc::new(move |_n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_bars::StatusSpacer.into_any_element()) as SpecDrawer });
     kinds.insert("statusDot".into(), { Rc::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_bars::StatusDot::new(spec_text_or(n, "state", "edge"), look).into_any_element()) as SpecDrawer });
     kinds
+}
+
+/// generated_spec_props is the props of each generated component that a spec node of its kind must hold or that name a theme token:
+/// a param without a default is required, and a color prop names a theme token (docs/spec/spec-renderer.md).
+#[rustfmt::skip]
+pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
+    let mut props: BTreeMap<&'static str, Vec<SpecProp>> = BTreeMap::new();
+    props.insert("controlsLink", vec![SpecProp { name: "text", kind: "text", required: true }, SpecProp { name: "url", kind: "text", required: true }]);
+    props.insert("controlsValue", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("controlsSegmented", vec![SpecProp { name: "options", kind: "options", required: true }]);
+    props.insert("controlsOverlayToggle", vec![SpecProp { name: "label", kind: "text", required: true }]);
+    props.insert("controlsSelect", vec![SpecProp { name: "options", kind: "options", required: true }]);
+    props.insert("debugCaption", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("debugNote", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("chromeBrand", vec![SpecProp { name: "label", kind: "text", required: true }, SpecProp { name: "icon", kind: "icon", required: true }]);
+    props.insert("chromeAct", vec![SpecProp { name: "label", kind: "text", required: true }, SpecProp { name: "icon", kind: "icon", required: true }]);
+    props.insert("chromeSwitch", vec![SpecProp { name: "label", kind: "text", required: true }, SpecProp { name: "icon", kind: "icon", required: true }]);
+    props.insert("chromeBellCount", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("chromeSettingsChipOpen", vec![SpecProp { name: "label", kind: "text", required: true }, SpecProp { name: "icon", kind: "icon", required: true }]);
+    props.insert("chromeSettingsChipClose", vec![SpecProp { name: "label", kind: "text", required: true }, SpecProp { name: "icon", kind: "icon", required: true }]);
+    props.insert("chromeBarAdd", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("pickerGroup", vec![SpecProp { name: "depth", kind: "depth", required: true }]);
+    props.insert("pickerItem", vec![SpecProp { name: "label", kind: "text", required: true }, SpecProp { name: "icon", kind: "svg", required: true }, SpecProp { name: "mark", kind: "text", required: true }, SpecProp { name: "depth", kind: "depth", required: true }]);
+    props.insert("noticeHeading", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("noticeGroupName", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("noticeEntryTitle", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("noticeEntryText", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("noticeTime", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("noticeSource", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("noticeFootText", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("noticeEmptyText", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("noticeQuietLabel", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("noticeProgressBar", vec![SpecProp { name: "fraction", kind: "fraction", required: true }]);
+    props.insert("settingsPageTitle", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("settingsPageDescription", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("settingsMenuLabel", vec![SpecProp { name: "text", kind: "text", required: true }]);
+    props.insert("settingsMenuDot", vec![SpecProp { name: "label", kind: "text", required: true }]);
+    props.insert("statusBar", vec![SpecProp { name: "size", kind: "size", required: true }]);
+    props.insert("statusText", vec![SpecProp { name: "color", kind: "color", required: true }]);
+    props.insert("statusButton", vec![SpecProp { name: "label", kind: "text", required: true }, SpecProp { name: "color", kind: "color", required: false }]);
+    props
 }

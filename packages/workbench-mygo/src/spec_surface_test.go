@@ -20,8 +20,8 @@ import (
 // specRoom is a surface spec of a conversation: a status text bound to the state, one bound by when, a list of entries whose rows are
 // drawn by the case of their speaker, and a composer that commits on Enter.
 const specRoom = `{"kind": "Column", "children": [
-  {"kind": "statusText", "expose": "room.title", "props": {"text": {"format": "{name} 보기", "values": {"name": "/name"}}}},
-  {"kind": "statusText", "when": {"not": {"empty": "/notice"}}, "props": {"text": "/notice"}},
+  {"kind": "statusText", "expose": "room.title", "props": {"color": "fg", "text": {"format": "{name} 보기", "values": {"name": "/name"}}}},
+  {"kind": "statusText", "when": {"not": {"empty": "/notice"}}, "props": {"color": "fg", "text": "/notice"}},
   {"kind": "List", "id": "lines",
     "item": {"kind": "Switch", "on": "item:/speaker",
       "cases": {"owner": {"kind": "roomBubble", "props": {"owner": true, "text": "item:/text"}}},
@@ -174,7 +174,7 @@ func TestSpecSurfaceCountsRefusalsAndKeepsTheLastTree(t *testing.T) {
 }
 
 func TestSpecSurfaceRefusesMoreNodesThanTheCap(t *testing.T) {
-	children := strings.TrimSuffix(strings.Repeat(`{"kind": "statusText"},`, 10), ",")
+	children := strings.TrimSuffix(strings.Repeat(`{"kind": "statusText", "props": {"color": "fg"}},`, 10), ",")
 	surface, err := NewSpecSurface("p", "s", json.RawMessage(`{"kind": "List", "id": "l", "item": {"kind": "Row", "children": [`+children+`]}}`), sok.DefaultUICaps)
 	if err != nil {
 		t.Fatal(err)
@@ -198,7 +198,7 @@ func TestSpecSurfaceRefusesMoreNodesThanTheCap(t *testing.T) {
 }
 
 func TestSpecSurfaceUndoesEveryMessageOfAFrameOverTheNodeCap(t *testing.T) {
-	children := strings.TrimSuffix(strings.Repeat(`{"kind": "statusText"},`, 10), ",")
+	children := strings.TrimSuffix(strings.Repeat(`{"kind": "statusText", "props": {"color": "fg"}},`, 10), ",")
 	surface, err := NewSpecSurface("p", "s", json.RawMessage(`{"kind": "List", "id": "l", "item": {"kind": "Row", "children": [`+children+`]}}`), sok.DefaultUICaps)
 	if err != nil {
 		t.Fatal(err)
@@ -431,12 +431,12 @@ func TestSpecDispatcherDrawsRegisteredKindsAndRecordsGaps(t *testing.T) {
 // specShapes reads the node shapes of the protocol (docs/spec/plugin-ui.md#surface-spec): format with its values and escaped braces,
 // the text of a number and a boolean, eq of two JSON values, in of an array read from the state, and a Switch on a boolean and a number.
 const specShapes = `{"kind": "Column", "children": [
-  {"kind": "statusText", "expose": "a", "props": {"text": {"format": "{{{n}}} {on}{none}", "values": {"n": "/n", "on": "/on", "none": "/missing"}}}},
-  {"kind": "statusText", "expose": "b", "when": {"eq": ["/pair", {"x": 1, "y": [2]}]}},
-  {"kind": "statusText", "expose": "c", "when": {"in": ["/pick", "/picks"]}},
-  {"kind": "Switch", "on": "/on", "cases": {"true": {"kind": "statusText", "expose": "d"}}},
-  {"kind": "Switch", "on": "/n", "cases": {"1.5": {"kind": "statusText", "expose": "e"}}},
-  {"kind": "statusText", "expose": "f", "props": {"text": {"format": "{v}", "values": {"v": "/v"}}}}
+  {"kind": "statusText", "expose": "a", "props": {"color": "fg", "text": {"format": "{{{n}}} {on}{none}", "values": {"n": "/n", "on": "/on", "none": "/missing"}}}},
+  {"kind": "statusText", "expose": "b", "when": {"eq": ["/pair", {"x": 1, "y": [2]}]}, "props": {"color": "fg"}},
+  {"kind": "statusText", "expose": "c", "when": {"in": ["/pick", "/picks"]}, "props": {"color": "fg"}},
+  {"kind": "Switch", "on": "/on", "cases": {"true": {"kind": "statusText", "expose": "d", "props": {"color": "fg"}}}},
+  {"kind": "Switch", "on": "/n", "cases": {"1.5": {"kind": "statusText", "expose": "e", "props": {"color": "fg"}}}},
+  {"kind": "statusText", "expose": "f", "props": {"color": "fg", "text": {"format": "{v}", "values": {"v": "/v"}}}}
 ]}`
 
 func shapesState(revision int64, v any) json.RawMessage {
@@ -447,11 +447,11 @@ func shapesState(revision int64, v any) json.RawMessage {
 
 func TestSpecSurfaceReadsTheNodeShapesOfTheProtocol(t *testing.T) {
 	for spec, want := range map[string]string{
-		`{"kind": "Column", "children": [{"kind": "statusText", "events": {}}]}`:                               "ui tab-1: node at /children/0 has no member events",
-		`{"kind": "Column", "children": [{"kind": "statusText", "when": {"eq": ["/a", 1], "ne": ["/a", 2]}}]}`: "ui tab-1: when at /children/0 must be one of eq, ne, in, empty, not",
-		`{"kind": "Column", "children": [{"kind": "statusText", "when": {"gt": ["/a", 1]}}]}`:                  "ui tab-1: when at /children/0 must be one of eq, ne, in, empty, not",
-		`{"kind": "statusText", "props": {"text": {"format": "{who}", "values": {}}}}`:                         "ui tab-1: format at /props/text names no value who",
-		`{"kind": "statusText", "props": {"text": {"format": "{who", "values": {"who": "/a"}}}}`:               "ui tab-1: format at /props/text has an unclosed brace",
+		`{"kind": "Column", "children": [{"kind": "statusText", "events": {}, "props": {"color": "fg"}}]}`:                               "ui tab-1: node at /children/0 has no member events",
+		`{"kind": "Column", "children": [{"kind": "statusText", "when": {"eq": ["/a", 1], "ne": ["/a", 2]}, "props": {"color": "fg"}}]}`: "ui tab-1: when at /children/0 must be one of eq, ne, in, empty, not",
+		`{"kind": "Column", "children": [{"kind": "statusText", "when": {"gt": ["/a", 1]}, "props": {"color": "fg"}}]}`:                  "ui tab-1: when at /children/0 must be one of eq, ne, in, empty, not",
+		`{"kind": "statusText", "props": {"color": "fg", "text": {"format": "{who}", "values": {}}}}`:                                    "ui tab-1: format at /props/text names no value who",
+		`{"kind": "statusText", "props": {"color": "fg", "text": {"format": "{who", "values": {"who": "/a"}}}}`:                          "ui tab-1: format at /props/text has an unclosed brace",
 	} {
 		if _, err := NewSpecSurface("p", "tab-1", json.RawMessage(spec), sok.DefaultUICaps); err == nil || err.Error() != want {
 			t.Errorf("spec %s: error %v, want %q", spec, err, want)
@@ -484,5 +484,59 @@ func TestSpecSurfaceReadsTheNodeShapesOfTheProtocol(t *testing.T) {
 	want := []string{"ui tab-1: format at /children/5/props/text value v is not a text, number, boolean or null"}
 	if problems := surface.Problems(); !reflect.DeepEqual(problems, want) {
 		t.Errorf("problems %v, want %v", problems, want)
+	}
+}
+
+// A prop whose component param has no default is required, and a color prop names a theme token: the mount refuses a node that misses a
+// required prop or names an unknown token with its JSON pointer, and a token read from the state that is unknown refuses the apply, with
+// no color in its place.
+func TestSpecSurfaceRefusesAMissingPropAndAnUnknownColorToken(t *testing.T) {
+	for spec, want := range map[string]string{
+		`{"kind": "Column", "children": [{"kind": "statusText", "props": {"text": "x"}}]}`: "ui tab-1: node statusText at /children/0 misses the prop color",
+		`{"kind": "Column", "children": [{"kind": "statusBar", "expose": "b"}]}`:           "ui tab-1: node statusBar at /children/0 misses the prop size",
+		`{"kind": "statusText", "props": {"color": "purple"}}`:                             "ui tab-1: color purple at /props/color is no theme token",
+		`{"kind": "statusButton", "props": {"label": "go", "color": "purple"}}`:            "ui tab-1: color purple at /props/color is no theme token",
+	} {
+		if _, err := NewSpecSurface("p", "tab-1", json.RawMessage(spec), sok.DefaultUICaps); err == nil || err.Error() != want {
+			t.Errorf("spec %s: error %v, want %q", spec, err, want)
+		}
+	}
+	surface, err := NewSpecSurface("p", "tab-1", json.RawMessage(`{"kind": "statusText", "expose": "t", "props": {"color": "/tone"}}`), sok.DefaultUICaps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	state := func(revision int64, tone string) json.RawMessage {
+		encoded, _ := json.Marshal(map[string]any{"surface": "tab-1", "revision": revision, "state": map[string]any{"tone": tone}, "lists": map[string]wireWindow{}})
+		return encoded
+	}
+	var answers []string
+	offer(surface, "ui.state", state(1, "purple"), &answers)
+	frame := surface.Frame()
+	want := "ui tab-1: color purple at /props/color is no theme token"
+	if frame.Applied || !reflect.DeepEqual(frame.Refused, []string{want}) || !reflect.DeepEqual(answers, []string{want}) || surface.Revision() != 0 {
+		t.Fatalf("frame %+v answers %v revision %d", frame, answers, surface.Revision())
+	}
+	if refused := SpecLoadOf([]*SpecSurface{surface})[0].Refused; refused["shape"] != 1 {
+		t.Fatalf("refused %v", refused)
+	}
+	answers = nil
+	offer(surface, "ui.state", state(1, "fg2"), &answers)
+	if frame := surface.Frame(); !frame.Applied || !reflect.DeepEqual(answers, []string{"applied"}) {
+		t.Fatalf("frame %+v answers %v", frame, answers)
+	}
+	if tone := surface.Tree()[0].Props["color"]; tone != "fg2" {
+		t.Fatalf("color %v", tone)
+	}
+}
+
+// The maxBytes of the ui.surfaces declaration of a surface is the cap of bytes of its state, below the cap stateBytes.
+func TestSpecSurfaceReadsTheMaxBytesOfItsDeclaration(t *testing.T) {
+	surface := newSpecRoom(t)
+	surface.SetMaxBytes(44)
+	var answers []string
+	offer(surface, "ui.state", roomState(1, "kept", 0), &answers)
+	offer(surface, "ui.state", roomState(2, "too-big", 0), &answers)
+	if frame := surface.Frame(); !reflect.DeepEqual(frame.Refused, []string{"ui tab-1: state of 45 bytes exceeds 44"}) {
+		t.Fatalf("frame %+v answers %v", frame, answers)
 	}
 }

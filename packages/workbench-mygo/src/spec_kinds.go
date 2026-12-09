@@ -113,13 +113,13 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.settingsMenuDot(c, n.Expose, specText(n, "label"), n.Item)
 	}
 	kinds["statusBar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.statusBar(c, n.Expose, specAxis(n, "size", 0), specAxis(n, "size", 1), specLength(n, "topLine", s.palette.BorderWidth), children)
+		s.statusBar(c, n.Expose, specAxis(n, "size", 0), specAxis(n, "size", 1), specLengthOr(n, "topLine", s.palette.BorderWidth), children)
 	}
 	kinds["statusText"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.statusText(c, n.Expose, specText(n, "text"), specColor(s, n, "color", "fg"))
+		s.statusText(c, n.Expose, specText(n, "text"), specColor(s, n, "color"))
 	}
 	kinds["statusButton"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.statusButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specParams(n, "press"), specColor(s, n, "color", "fg2"))
+		s.statusButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specParams(n, "press"), specColorOr(s, n, "color", "fg2"))
 	}
 	kinds["statusSpacer"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		statusSpacer(c)
@@ -128,4 +128,44 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.statusDot(c, specTextOr(n, "state", "edge"))
 	}
 	return kinds
+}
+
+// generatedSpecProps is the props of each generated component that a spec node of its kind must hold or that name a theme token: a
+// param without a default is required, and a color prop names a theme token (docs/spec/spec-renderer.md).
+func generatedSpecProps() map[string][]SpecProp {
+	props := map[string][]SpecProp{}
+	props["controlsLink"] = []SpecProp{{Name: "text", Kind: "text", Required: true}, {Name: "url", Kind: "text", Required: true}}
+	props["controlsValue"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["controlsSegmented"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
+	props["controlsOverlayToggle"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["controlsSelect"] = []SpecProp{{Name: "options", Kind: "options", Required: true}}
+	props["debugCaption"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["debugNote"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["chromeBrand"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
+	props["chromeAct"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
+	props["chromeSwitch"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
+	props["chromeBellCount"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["chromeSettingsChipOpen"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
+	props["chromeSettingsChipClose"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
+	props["chromeBarAdd"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["pickerGroup"] = []SpecProp{{Name: "depth", Kind: "depth", Required: true}}
+	props["pickerItem"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "svg", Required: true}, {Name: "mark", Kind: "text", Required: true}, {Name: "depth", Kind: "depth", Required: true}}
+	props["noticeHeading"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeGroupName"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeEntryTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeEntryText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeTime"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeSource"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeFootText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeEmptyText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeQuietLabel"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["noticeProgressBar"] = []SpecProp{{Name: "fraction", Kind: "fraction", Required: true}}
+	props["settingsPageTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsPageDescription"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsMenuLabel"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsMenuDot"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["statusBar"] = []SpecProp{{Name: "size", Kind: "size", Required: true}}
+	props["statusText"] = []SpecProp{{Name: "color", Kind: "color", Required: true}}
+	props["statusButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "color", Kind: "color"}}
+	return props
 }
