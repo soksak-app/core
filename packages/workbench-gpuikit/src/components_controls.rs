@@ -150,6 +150,7 @@ impl RenderOnce for Button {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         // The button is ControlsButton of the spec (docs/spec/components/controls.json), its title its tip; an icon-only button is the
         // IconButton of the spec.
+        // default: a button without a title shows no tip, as ControlsButton draws none for an empty tip.
         let tip = self.title.unwrap_or_default();
         let button = ControlsButton::new(
             &self.binder,
