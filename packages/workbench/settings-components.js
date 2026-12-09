@@ -8,7 +8,7 @@ import { bind, mark } from "./commands.js";
 import { formBadge, formCaption, formChip, formChoice, formField, formLink, formHelp, formHelpText, formKeyLine, formSection, formSegmented,
   formSelect, formText, formToast, controlsToggleElement, formValue, controlsButtonElement, controlsNumberElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement,
   controlsStepUnitTextElement, controlsStepValueElement, controlsSliderUnitElement, controlsSliderValueBoxElement, controlsSliderValueElement,
-  controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement }
+  controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement, BUTTON_VARIANTS, BUTTON_SIZES }
   from "./components-form.js";
 import { setupStatusElement } from "./components-home.js";
 import { designIcon, icon } from "./icons.js";
@@ -184,6 +184,9 @@ export function chipRow(nodes) {
  */
 export function button({ label, variant = "secondary", size = "md", icon = null, iconOnly = false, disabled = false, command, params = {},
   expose = "core.settings-tab.button", key = null, title = null }) {
+  // The values of the choices of controlsButton: a value outside them is refused before the element is made, as formButton refuses it.
+  if (!BUTTON_VARIANTS.includes(variant)) throw new Error(`button variant ${variant} is not one of ${BUTTON_VARIANTS.join(", ")}`);
+  if (!BUTTON_SIZES.includes(size)) throw new Error(`button size ${size} is not one of ${BUTTON_SIZES.join(", ")}`);
   // The button of the component set: the generated element of controlsButton, whose icon is the markup of the declared icon (F1987-7.114).
   const el = controlsButtonElement(document, { name: expose, label, variant, size, icon: icon === null ? null : designIcon(icon), iconOnly, disabled });
   if (title !== null) el.title = title;
