@@ -371,12 +371,17 @@ func (h *Host) ProjectRemoveAnswer(answerJSON json.RawMessage) error {
 	return h.removals.Answer(answer.ID, answer.Allowed)
 }
 
-func (h *Host) FolderChoose(ctx context.Context) (string, error) {
+func (h *Host) FolderChoose(ctx context.Context) (*string, error) {
 	s, err := h.surface(ctx)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	return h.folderPath(ctx, s, "프로젝트 폴더 선택")
+	// A cancelled dialog answers null, as on every host (docs/spec/host-calls.json).
+	path, err := h.folderPath(ctx, s, "프로젝트 폴더 선택")
+	if err != nil || path == "" {
+		return nil, err
+	}
+	return &path, nil
 }
 
 type CreateProject struct {

@@ -197,7 +197,11 @@ export function rustAnswer(type) {
   return option ? [kind(option[1]), true] : [kind(inner), false];
 }
 
-/** The kind of an answer of a Go return list, `error` or `(T, error)`, with `any` for a JSON value. */
+/**
+ * The kind of an answer of a Go return list, `error` or `(T, error)`, with `any` for a JSON value. A pointer answers null when it is
+ * nil, so it is the nullable form; goNullable tells it.
+ */
+export const goNullable = (results) => /^\(\s*\*/.test(results.trim());
 export function goAnswer(results) {
   const type = results.replace(/^\(/, "").replace(/,\s*error\)$/, "").trim();
   if (type === "error" || type === "") return "null";
@@ -249,7 +253,7 @@ export function goHostMethods(sources) {
   for (const source of sources) {
     for (const [, name, params, results] of source.matchAll(/^func \(h \*Host\) ([A-Z]\w*)\(([^)]*)\)\s*(.*?)\s*\{$/gm)) {
       const names = params.split(",").map((param) => param.trim().split(" ")[0]).filter((param) => param && param !== "ctx");
-      methods.set(name, { count: names.length, answer: goAnswer(results) });
+      methods.set(name, { count: names.length, answer: goAnswer(results), nullable: goNullable(results) });
     }
   }
   return methods;
@@ -291,6 +295,10 @@ export function bindingFailures(rows, sources) {
       // takes no argument exactly when the table sends none.
       if ((method.count === 0) !== (want.length === 0)) failures.push(`packages/host/go/src: Host.${pascal(row.name)} takes ${method.count} arguments, where the table sends ${want.length}`);
       if (!fits(method.answer, row.answer)) failures.push(`packages/host/go/src: Host.${pascal(row.name)} answers ${method.answer}, where the table answers ${row.answer}`);
+      // A JSON value carries null as a value, so only a typed answer tells its nullability.
+      if (method.answer !== "any" && method.answer !== "null" && method.nullable !== (row.nullable === true)) {
+        failures.push(`packages/host/go/src: Host.${pascal(row.name)} answers ${method.nullable ? "" : "no "}null, where the table answers ${row.nullable ? "" : "no "}null`);
+      }
     }
     for (const [file, entries] of runtimes) {
       const sent = entries.get(row.name);
@@ -305,6 +313,42 @@ export function bindingFailures(rows, sources) {
   return failures;
 }
 
+/** The methods of the cases of the switch of runNative, the calls that the Go host serves to the document of a surface. */
+export function goNativeMethods(bindings) {
+  const start = bindings.indexOf("\nfunc runNative(");
+  if (start < 0) throw new Error("packages/host/go/src/bindings.go has no runNative");
+  const body = bindings.slice(start, bindings.indexOf("\n}\n", start));
+  return [...body.matchAll(/^\tcase ("[^\n]*"):$/gm)].flatMap((match) => [...match[1].matchAll(/"(\w+)"/g)].map((name) => name[1]));
+}
+
+/** The names of the surface wire of a Rust runtime, the keys of the entries of its surfaceWire function. */
+export function runtimeSurfaceWire(source, file) {
+  const start = source.indexOf("function surfaceWire(");
+  if (start < 0) throw new Error(`${file} has no surfaceWire`);
+  const body = source.slice(start, source.indexOf("\n}\n", start));
+  return [...body.matchAll(/^ {4}(?:\["|request\(")([a-z]\w*)"/gm)].map((match) => match[1]);
+}
+
+/**
+ * The failures of the surface wire against the rows of the set surface: the calls that the surface runtime of each Rust host sends and
+ * the calls that the Go host serves to the document of a surface are those rows, no more and no fewer, so a surface document of every
+ * host sends and is served the same calls.
+ */
+export function surfaceWireFailures(rows, sources) {
+  const want = granted(rows, "surface").map((row) => row.name).sort();
+  const failures = [];
+  const compare = (where, have) => {
+    const extra = have.filter((name) => !want.includes(name));
+    const missing = want.filter((name) => !have.includes(name));
+    if (extra.length) failures.push(`${where} has ${extra.join(", ")}, which no surface row of ${HOST_CALLS_TABLE} names`);
+    if (missing.length) failures.push(`${where} lacks ${missing.join(", ")} of the surface rows of ${HOST_CALLS_TABLE}`);
+  };
+  const lower = (name) => name.charAt(0).toLowerCase() + name.slice(1);
+  compare("packages/host/go/src/bindings.go: runNative", goNativeMethods(sources.goBindings).map(lower).sort());
+  for (const [file, text] of Object.entries(sources.runtimes)) compare(`${file}: surfaceWire`, runtimeSurfaceWire(text, file).sort());
+  return failures;
+}
+
 /** The sources that the checks read from root. */
 export function repositorySources(root = ROOT) {
   const read = (path) => readFileSync(join(root, path), "utf8");
@@ -314,6 +358,7 @@ export function repositorySources(root = ROOT) {
     table: read(HOST_CALLS_TABLE),
     tauriBindings: read("packages/host/tauriv2/src/bindings.rs"),
     gpuikitBindings: read("packages/host/gpuikit/src/platform/darwin/bindings.rs"),
+    goBindings: read(`${goDir}/bindings.go`),
     goHost: readdirSync(join(root, goDir)).filter((file) => file.endsWith(".go") && !file.endsWith("_test.go")).map((file) => read(`${goDir}/${file}`)),
     runtimes: Object.fromEntries(["apps/tauriv2/runtime/index.js", "apps/gpuikit/runtime/index.js"].map((file) => [file, read(file)])),
   };
@@ -327,7 +372,7 @@ export function hostCallFailures(root = ROOT) {
   for (const [file, text] of blockOutputs(rows, sources.read)) {
     if (text !== sources.read(file)) failures.push(`${file}: a generated block hostCalls differs from ${HOST_CALLS_TABLE}; run node scripts/host-calls.mjs --write`);
   }
-  return [...failures, ...bindingFailures(rows, sources)];
+  return [...failures, ...bindingFailures(rows, sources), ...surfaceWireFailures(rows, sources)];
 }
 
 if (isProgram(import.meta.url)) {

@@ -151,20 +151,20 @@ func AccountHomeRemove(configDir, plugin, id string) error {
 }
 
 // AccountRun runs an account program of a plugin in the window of the page (docs/spec/native-surfaces.md#account-runs). It answers
-// the exit of the program, and the ProgramEnd of a run that a cancel or the end of the window ended.
-func (h *Host) AccountRun(ctx context.Context, reqJSON json.RawMessage) (ProgramRunReply, error) {
+// the exit of the program, and null for a run that a cancel or the end of the window ended before its exit.
+func (h *Host) AccountRun(ctx context.Context, reqJSON json.RawMessage) (*ProgramRunReply, error) {
 	req, err := argument[AccountRunRequest]("request", reqJSON)
 	if err != nil {
-		return ProgramRunReply{}, err
+		return nil, err
 	}
 	s, err := h.surface(ctx)
 	if err != nil {
-		return ProgramRunReply{}, err
+		return nil, err
 	}
 	owner := map[string]any{"plugin": req.Plugin, "run": req.Run, "name": req.Name}
-	refuse := func(err error) (ProgramRunReply, error) {
+	refuse := func(err error) (*ProgramRunReply, error) {
 		EmitHost(LevelError, "host.program.refused", map[string]any{"plugin": req.Plugin, "run": req.Run, "name": req.Name, "reason": err.Error()})
-		return ProgramRunReply{}, err
+		return nil, err
 	}
 	if req.Run == 0 {
 		return refuse(fmt.Errorf("program run: run must be a positive integer"))

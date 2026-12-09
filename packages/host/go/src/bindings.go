@@ -746,11 +746,15 @@ func runNative(s *Surfaces, viewID uint64, call nativeCall) (any, error) {
 			return nil, err
 		}
 		return s.Theme(), nil
-	case "Motion":
-		if err := nativeArgs(call); err != nil {
+	case "ExposureReply":
+		var req ExposureReplyRequest
+		if err := nativeArgs(call, nativeArg{"request", &req}); err != nil {
 			return nil, err
 		}
-		return map[string]any{"reduce": s.ReduceMotion()}, nil
+		if s == nil {
+			return nil, fmt.Errorf("the document has no window")
+		}
+		return nil, s.surfaceExposureReply(viewID, req)
 	case "SidecarSend":
 		var body json.RawMessage
 		var cids []string
@@ -761,12 +765,6 @@ func runNative(s *Surfaces, viewID uint64, call nativeCall) (any, error) {
 			return nil, fmt.Errorf("view sidecar sends require their original source generation")
 		}
 		return nil, s.windowSidecarSend(context.Background(), key, id, body, cids)
-	case "CompositionDeclare":
-		var req CompositionDeclareRequest
-		if err := nativeArgs(call, nativeArg{"request", &req}); err != nil {
-			return nil, err
-		}
-		return nil, s.declareComposition(viewID, req)
 	case "CompositionPlace":
 		var req CompositionPlaceRequest
 		if err := nativeArgs(call, nativeArg{"request", &req}); err != nil {
@@ -797,7 +795,7 @@ func runNative(s *Surfaces, viewID uint64, call nativeCall) (any, error) {
 			return nil, err
 		}
 		return DocumentCaptureReply{ID: id}, nil
-	case "DocumentAttach", "DocumentLoad", "DocumentZoom", "DocumentGo", "DocumentPost", "DocumentDetach", "DocumentSubscribe", "DocumentUnsubscribe":
+	case "DocumentAttach", "DocumentLoad", "DocumentZoom", "DocumentGo", "DocumentDetach", "DocumentSubscribe", "DocumentUnsubscribe":
 		var req DocumentRequest
 		if err := nativeArgs(call, nativeArg{"request", &req}); err != nil {
 			return nil, err
@@ -811,8 +809,6 @@ func runNative(s *Surfaces, viewID uint64, call nativeCall) (any, error) {
 			return nil, s.zoomDocument(viewID, req)
 		case "DocumentGo":
 			return s.goDocument(viewID, req)
-		case "DocumentPost":
-			return nil, s.postDocument(viewID, req)
 		case "DocumentSubscribe":
 			handle, err := s.subscribeDocument(viewID, req)
 			return DocumentSubscription{Handle: handle}, err

@@ -335,6 +335,7 @@ function surfaceWire(surface) {
   const request = (name, command) => [name, { command, arguments: (value) => ({ request: value }) }];
   return Object.fromEntries([
     ["theme", { command: "theme", arguments: () => ({}) }],
+    request("log", "log"),
     ["sidecarSend", { command: "sidecar_send", arguments: (sidecar, from, body, cids) => ({ sidecar, surface: from, body, cids }) }],
     request("exposureRegister", "exposure_register"),
     ["exposureReply", { command: "exposure_reply", arguments: (reply) => ({ request: JSON.stringify({ ...reply, ...(surface ? { surface } : {}) }) }) }],
@@ -343,6 +344,7 @@ function surfaceWire(surface) {
     request("documentZoom", "document_zoom"),
     request("documentGo", "document_go"),
     request("documentBoxes", "document_boxes"),
+    request("documentCapture", "document_capture"),
     request("documentDetach", "document_detach"),
     request("documentSubscribe", "document_subscribe"),
     request("documentUnsubscribe", "document_unsubscribe"),
@@ -352,8 +354,8 @@ function surfaceWire(surface) {
     ["imageText", { command: "image_text", arguments: (value, text) => ({ request: value, text }) }],
     request("imageDetach", "image_detach"),
     request("compositionPlace", "composition_place"),
-    ["modalContent", { command: "overlay_content", arguments: (id, instance) => ({ id, instance }) }],
-    ["modalReady", { command: "overlay_ready", arguments: (id, instance) => ({ id, instance }) }],
+    ["modalContent", { command: "modal_content", arguments: (id, instance) => ({ id, instance }) }],
+    ["modalReady", { command: "modal_ready", arguments: (id, instance) => ({ id, instance }) }],
     ["overlayPick", { command: "overlay_pick", arguments: (id, instance, key, value) => ({ id, instance, key, value }) }],
   ]);
 }
@@ -368,7 +370,7 @@ export const page = (() => {
       if (!entry) throw new Error(`unknown surface call: ${name}`);
       return invoke(entry.command, entry.arguments(...args));
     },
-    log: (request) => invoke("log", { request }),
+    log: (request) => invoke(wire.log.command, wire.log.arguments(request)),
     listen: (event, fn) => listen(event, fn),
   });
   const call = calls.call;

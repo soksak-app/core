@@ -1186,8 +1186,53 @@ pub fn reply_target(window: &str, request: &Value) -> Result<String, String> {
 
 /// Delivers the response text of a document to the request that waits for it. The text is relayed as received and is
 /// read only to choose the document that sent the response.
+/// The main page replies to a request of the host, and the document of a surface replies to a request forwarded to it
+/// (docs/spec/exposure.md#relay); the host identifies the caller by its webview.
 pub fn reply(webview: &Webview, request: String) -> Result<(), String> {
-    workbench_reply(&main_page(webview)?, request)
+    let window = webview.window();
+    if webview.label() == window.label() {
+        return workbench_reply(&window, request);
+    }
+    let text = RawValue::from_string(request)
+        .map_err(|error| format!("exposure reply is not JSON: {error}"))?;
+    let routing: Value = serde_json::from_str(text.get()).map_err(|error| error.to_string())?;
+    let surface = surface_reply_caller(window.label(), webview.label(), &routing)?;
+    if !crate::surfaces::surface_attached(&window, &surface)? {
+        // The requests of a removed surface have already ended with 1003, so a late reply is discarded and left as an
+        // observation (docs/spec/exposure.md).
+        let id = routing
+            .get("id")
+            .and_then(Value::as_u64)
+            .ok_or("exposure reply has no id")?;
+        crate::application_log::log_info("exposure", removed_surface_reply(id, &surface));
+        return Ok(());
+    }
+    window
+        .state::<Exposure>()
+        .relay
+        .reply(webview.label(), &text)
+}
+
+/// The surface of the document of the webview labelled caller in the window labelled window that sent the reply request:
+/// the webview of a surface replies for its own surface, with or without `surface` in the reply, and any other webview
+/// that is not the main page is refused.
+pub fn surface_reply_caller(window: &str, caller: &str, request: &Value) -> Result<String, String> {
+    let Some(surface) = caller
+        .strip_prefix(&format!("surface-{window}-"))
+        .filter(|surface| !surface.is_empty())
+    else {
+        return Err(format!(
+            "exposure reply must come from the main webview or a surface of {window}, not {caller}"
+        ));
+    };
+    match request.get("surface") {
+        None => Ok(surface.to_string()),
+        Some(Value::String(named)) if named == surface => Ok(surface.to_string()),
+        Some(Value::String(named)) if !named.is_empty() => Err(format!(
+            "surface caller {surface:?} cannot reply for {named:?}"
+        )),
+        Some(_) => Err("exposure reply surface must be a nonempty string".into()),
+    }
 }
 
 /// Delivers the response text of a document of window to the request that waits for it: the reply of the main page, or of

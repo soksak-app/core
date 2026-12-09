@@ -36,6 +36,7 @@ use soksak_host::workspace;
 /// scripts/host-calls.mjs writes the names from the rows of the set surface of the host call table (docs/spec/host-calls.json).
 pub(crate) const SURFACE_COMMANDS: &[&str] = &[
     // generated:begin hostCalls surface
+    "log",
     "theme",
     "exposure_reply",
     "exposure_register",
@@ -55,8 +56,8 @@ pub(crate) const SURFACE_COMMANDS: &[&str] = &[
     "document_subscribe",
     "document_unsubscribe",
     "sidecar_send",
-    "overlay_content",
-    "overlay_ready",
+    "modal_content",
+    "modal_ready",
     "overlay_pick",
     // generated:end hostCalls surface
 ];
@@ -376,7 +377,7 @@ fn overlay_place(window: Window, request: Argument<PlaceRequest>) -> Result<Rect
 
 /// Returns the content that a modal document draws. It does not need the main thread.
 #[tauri::command]
-async fn overlay_content(
+async fn modal_content(
     window: Window,
     id: Argument<String>,
     instance: Argument<u64>,
@@ -398,7 +399,7 @@ fn overlay_update(window: Window, request: Argument<UpdateRequest>) -> Result<()
 
 /// Receives the render completion of a modal document and shows the modal webview.
 #[tauri::command]
-fn overlay_ready(
+fn modal_ready(
     window: Window,
     id: Argument<String>,
     instance: Argument<u64>,

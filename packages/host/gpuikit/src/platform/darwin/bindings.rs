@@ -362,7 +362,7 @@ fn dispatch(
             let request: PlaceRequest = argument(method, "request", body)?;
             json!(modals::place(window, request)?)
         }
-        "overlay_content" => {
+        "modal_content" => {
             let id: String = argument(method, "id", body)?;
             let instance: u64 = argument(method, "instance", body)?;
             json!(modals::content(window, id, instance)?)
@@ -372,7 +372,7 @@ fn dispatch(
             modals::update(window, request)?;
             Value::Null
         }
-        "overlay_ready" => {
+        "modal_ready" => {
             let id: String = argument(method, "id", body)?;
             let instance: u64 = argument(method, "instance", body)?;
             modals::ready(window, id, instance)?;

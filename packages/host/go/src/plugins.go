@@ -308,8 +308,8 @@ func (p *Plugins) SetStarter(request PluginsStarterRequest) (*sok.StarterJob, er
 }
 
 // PluginsState is the pluginsState call of the page.
-func (h *Host) PluginsState() (*sok.PluginsState, error) {
-	return h.plugins.State()
+func (h *Host) PluginsState() (sok.PluginsState, error) {
+	return answered(h.plugins.State())
 }
 
 // PluginsRun is the pluginsRun call of the page.
@@ -331,12 +331,12 @@ func (h *Host) PluginsUseRegistry(requestJSON json.RawMessage) (any, error) {
 }
 
 // PluginsStarter is the pluginsStarter call of the page.
-func (h *Host) PluginsStarter(requestJSON json.RawMessage) (*sok.StarterJob, error) {
+func (h *Host) PluginsStarter(requestJSON json.RawMessage) (sok.StarterJob, error) {
 	request, err := argument[PluginsStarterRequest]("request", requestJSON)
 	if err != nil {
-		return nil, err
+		return sok.StarterJob{}, err
 	}
-	return h.plugins.SetStarter(request)
+	return answered(h.plugins.SetStarter(request))
 }
 
 // notifySidecars sends sidecars-changed to every window (docs/spec/installation.md).

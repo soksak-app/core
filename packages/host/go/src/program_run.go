@@ -674,28 +674,28 @@ func refuseProgramRun(surface string, view programView, name string, err error) 
 // ProgramRun runs the declared program of a view call (docs/spec/native-surfaces.md#program-runs). It answers the exit of the program.
 // A run that the view process, the surface, the window or a cancel ends answers the ProgramEnd of its end, which the main page
 // does not send as a reply, because the view call has already ended.
-func (h *Host) ProgramRun(ctx context.Context, reqJSON json.RawMessage) (ProgramRunReply, error) {
+func (h *Host) ProgramRun(ctx context.Context, reqJSON json.RawMessage) (*ProgramRunReply, error) {
 	req, err := argument[ProgramRunRequest]("request", reqJSON)
 	if err != nil {
-		return ProgramRunReply{}, err
+		return nil, err
 	}
 	s, err := h.surface(ctx)
 	if err != nil {
-		return ProgramRunReply{}, err
+		return nil, err
 	}
 	view, err := mainThreadResult(func() (programView, error) { return s.programView(req.Surface) })
 	if err != nil {
-		return ProgramRunReply{}, refuseProgramRun(req.Surface, programView{}, req.Name, err)
+		return nil, refuseProgramRun(req.Surface, programView{}, req.Name, err)
 	}
 	spec, err := checkProgramRun(view.programs, view.plugin, req.Name, req.Args, view.project)
 	if err != nil {
-		return ProgramRunReply{}, refuseProgramRun(req.Surface, view, req.Name, err)
+		return nil, refuseProgramRun(req.Surface, view, req.Name, err)
 	}
 	// The run belongs to the window and ends with the surface, the view or the window, not with the call that started it.
 	runContext, cancel := context.WithCancelCause(context.Background())
 	defer cancel(nil)
 	if err := s.programs.begin(req.Surface, req.ID, cancel); err != nil {
-		return ProgramRunReply{}, refuseProgramRun(req.Surface, view, req.Name, err)
+		return nil, refuseProgramRun(req.Surface, view, req.Name, err)
 	}
 	defer s.programs.finish(programRunKey{surface: req.Surface, id: req.ID})
 	return s.executeProgramRun(runContext, map[string]any{"plugin": view.plugin, "surface": req.Surface, "name": req.Name}, view.plugin, req.Name, spec)
@@ -703,7 +703,7 @@ func (h *Host) ProgramRun(ctx context.Context, reqJSON json.RawMessage) (Program
 
 // executeProgramRun starts the checked run spec of a declared program of plugin, writes its events with the fields owner, which
 // name the plugin, the surface or the account run and the declared name, and answers the exit of the program.
-func (s *Surfaces) executeProgramRun(runContext context.Context, owner map[string]any, plugin, name string, spec programRunSpec) (ProgramRunReply, error) {
+func (s *Surfaces) executeProgramRun(runContext context.Context, owner map[string]any, plugin, name string, spec programRunSpec) (*ProgramRunReply, error) {
 	fields := func(more map[string]any) map[string]any {
 		out := map[string]any{}
 		for key, value := range owner {
@@ -716,7 +716,7 @@ func (s *Surfaces) executeProgramRun(runContext context.Context, owner map[strin
 	}
 	environment, err := s.sidecars.environment()
 	if err != nil {
-		return ProgramRunReply{}, fmt.Errorf("program %s: environment: %w", name, err)
+		return nil, fmt.Errorf("program %s: environment: %w", name, err)
 	}
 	// A program of the form plugin:<path> resolves in the installed version folder of the plugin, which the view folder uses.
 	folder := ""
@@ -724,7 +724,7 @@ func (s *Surfaces) executeProgramRun(runContext context.Context, owner map[strin
 		folder, err = PluginFolder(s.sidecars.configDir, plugin)
 		if err != nil {
 			EmitHost(LevelError, "host.program.failed", fields(map[string]any{"reason": err.Error()}))
-			return ProgramRunReply{}, err
+			return nil, err
 		}
 	}
 	outcome, err := RunProgram(runContext, ProgramRun{
@@ -746,12 +746,13 @@ func (s *Surfaces) executeProgramRun(runContext context.Context, owner map[strin
 	}
 	if err != nil {
 		EmitHost(LevelError, "host.program.failed", fields(map[string]any{"reason": err.Error()}))
-		return ProgramRunReply{}, err
+		return nil, err
 	}
 	if outcome.Result != "exited" {
-		return ProgramRunReply{}, ProgramEnd(outcome.Result)
+		// A run that ended before its exit answers null: its view call has already ended (docs/spec/native-surfaces.md#program-runs).
+		return nil, nil
 	}
-	return ProgramRunReply{
+	return &ProgramRunReply{
 		Code: outcome.Code, Stdout: outcome.Stdout, Stderr: outcome.Stderr,
 		Truncated: ProgramTruncated{Stdout: outcome.StdoutTruncated, Stderr: outcome.StderrTruncated},
 	}, nil

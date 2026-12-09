@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use serde_json::value::RawValue;
 use serde_json::{Value, json};
-use soksak_host::exposure::{Relay, reply_target};
+use soksak_host::exposure::{Relay, reply_target, surface_reply_caller};
 
 /// The response text that a document sends.
 fn raw(value: &Value) -> Box<RawValue> {
@@ -77,4 +77,28 @@ fn reply_of_a_removed_surface_is_an_observation() {
         soksak_host::exposure::removed_surface_reply(7228, "tab-4sswjb"),
         r#"exposure reply 7228 of removed surface "tab-4sswjb" arrived after its request ended"#
     );
+}
+
+// A surface document replies to a request forwarded to it, as on the Go host: the host takes the surface from the webview
+// that called, accepts a reply that names that surface or none, and refuses any other webview (docs/spec/exposure.md#relay).
+#[test]
+fn a_surface_document_replies_for_its_own_surface_only() {
+    let reply = json!({"id": 4, "result": null});
+    assert_eq!(
+        surface_reply_caller("main", "surface-main-tab-1", &reply).unwrap(),
+        "tab-1"
+    );
+    let named = json!({"id": 5, "surface": "tab-1", "result": null});
+    assert_eq!(
+        surface_reply_caller("main", "surface-main-tab-1", &named).unwrap(),
+        "tab-1"
+    );
+    let other = json!({"id": 6, "surface": "tab-2", "result": null});
+    assert!(surface_reply_caller("main", "surface-main-tab-1", &other).is_err());
+    assert!(surface_reply_caller("main", "overlay-main", &reply).is_err());
+    assert!(surface_reply_caller("main", "surface-second-tab-1", &reply).is_err());
+    for scope in [json!(null), json!(""), json!(1)] {
+        let invalid = json!({"id": 7, "surface": scope});
+        assert!(surface_reply_caller("main", "surface-main-tab-1", &invalid).is_err());
+    }
 }

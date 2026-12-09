@@ -189,6 +189,7 @@ export const clipboard = createClipboardBridge((name, payload) => host.call(name
 /* The methods that a document of a surface calls, by the name its events carry (docs/spec/logging.md#entrances). */
 const SURFACE_METHOD = {
   // generated:begin hostCalls surface
+  log: "Log",
   theme: "Theme",
   exposureReply: "ExposureReply",
   exposureRegister: "ExposureRegister",
@@ -222,7 +223,7 @@ export const page = (() => {
       if (!method) throw new Error(`unknown surface call: ${name}`);
       return window.__soksakNative.call(method, args);
     },
-    log: (request) => window.__soksakNative.call("Log", [request]),
+    log: (request) => window.__soksakNative.call(SURFACE_METHOD.log, [request]),
     listen,
   });
   const call = calls.call;

@@ -489,6 +489,12 @@ func (h *Host) ExposureReply(ctx context.Context, reqJSON json.RawMessage) error
 	if err != nil {
 		return err
 	}
+	return s.exposureReply(uint64(s.window.ID()), req)
+}
+
+// exposureReply receives the reply that the document of the web view viewID sent to one request: the main document replies without
+// surface, and the document of a surface, through runNative, replies with its own surface (docs/spec/exposure.md#relay).
+func (s *Surfaces) exposureReply(viewID uint64, req ExposureReplyRequest) error {
 	surface, err := ReplySurface(req.Surface)
 	if err != nil {
 		return err
@@ -499,9 +505,12 @@ func (h *Host) ExposureReply(ctx context.Context, reqJSON json.RawMessage) error
 	}
 	EmitHost(LevelDebug, "host.trace.exposure.reply", map[string]any{"id": req.ID, "from": from})
 	if surface == "" {
-		return h.relay.Resolve(req.ID, relayTarget{owner: s}, ExposureResult{Result: req.Result, Error: req.Error})
+		if s.window == nil || viewID != uint64(s.window.ID()) {
+			return fmt.Errorf("exposure reply %d without surface comes from a document that is not the main document", req.ID)
+		}
+		return s.host.relay.Resolve(req.ID, relayTarget{owner: s}, ExposureResult{Result: req.Result, Error: req.Error})
 	}
-	if err := s.authorizeSurface(uint64(s.window.ID()), surface); err != nil {
+	if err := s.authorizeSurface(viewID, surface); err != nil {
 		return err
 	}
 	s.mu.Lock()
@@ -513,7 +522,25 @@ func (h *Host) ExposureReply(ctx context.Context, reqJSON json.RawMessage) error
 		LogInfo("exposure", RemovedSurfaceReply(req.ID, surface))
 		return nil
 	}
-	return h.relay.Resolve(req.ID, relayTarget{owner: s, surface: surface}, ExposureResult{Result: req.Result, Error: req.Error})
+	return s.host.relay.Resolve(req.ID, relayTarget{owner: s, surface: surface}, ExposureResult{Result: req.Result, Error: req.Error})
+}
+
+// surfaceExposureReply receives the reply that the document of the surface web view viewID sent to a request forwarded to it. The
+// host identifies the surface by the web view, so a reply without surface answers for that surface, and a web view that is no
+// surface is refused, as on the Rust hosts (docs/spec/exposure.md#relay).
+func (s *Surfaces) surfaceExposureReply(viewID uint64, req ExposureReplyRequest) error {
+	caller := s.surfaceOf(viewID)
+	if caller == "" {
+		return fmt.Errorf("exposure reply %d must come from the main web view or a surface of the window", req.ID)
+	}
+	if len(req.Surface) == 0 {
+		named, err := json.Marshal(caller)
+		if err != nil {
+			return err
+		}
+		req.Surface = named
+	}
+	return s.exposureReply(viewID, req)
 }
 
 // RemovedSurfaceReply is the observation line of a late reply that a removed surface sent.
@@ -863,7 +890,6 @@ func (s *Surfaces) restartPage(cause string) error {
 	}
 }
 
-// exposureReply receives the reply that a surface page sent to a forwarded request.
 // surfacesClosed announces the unregistration of removed surfaces to the main page and ends the requests sent to those surfaces.
 func (s *Surfaces) surfacesClosed(ids []string) {
 	if len(ids) == 0 {

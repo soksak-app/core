@@ -71,12 +71,25 @@ type AppUpdateStaged struct {
 var appUpdateStaging sync.Mutex
 
 // AppUpdateState is the page's appUpdateState call.
-func (h *Host) AppUpdateState(ctx context.Context) (*sok.AppUpdateState, error) {
+func (h *Host) AppUpdateState(ctx context.Context) (sok.AppUpdateState, error) {
 	key, err := appUpdateKey()
 	if err != nil {
-		return nil, err
+		return sok.AppUpdateState{}, err
 	}
-	return ReadAppUpdateState(h.configDir, sok.CoreVersion, key)
+	return answered(ReadAppUpdateState(h.configDir, sok.CoreVersion, key))
+}
+
+// answered is the value of an answer that is never null (docs/spec/host-calls.json): a read that gives no value is an error, not a
+// null answer.
+func answered[T any](value *T, err error) (T, error) {
+	var zero T
+	if err != nil {
+		return zero, err
+	}
+	if value == nil {
+		return zero, fmt.Errorf("the host has no %T to answer", zero)
+	}
+	return *value, nil
 }
 
 // AppUpdateStage is the page's appUpdateStage call: it downloads, checks and extracts the release of the candidate.

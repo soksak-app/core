@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -190,7 +191,16 @@ func send(handler func(json.RawMessage) error) HostCall {
 }
 
 func readOf[T any](handler func(context.Context) (T, error)) HostCall {
-	return func(ctx context.Context, _ json.RawMessage) (any, error) { return handler(ctx) }
+	return func(ctx context.Context, _ json.RawMessage) (any, error) { return answerValue(handler(ctx)) }
+}
+
+// answerValue is the answer of a host call: a nil pointer, the null answer of a nullable call (docs/spec/host-calls.json), is the
+// nil value, so a caller that tests the answer against nil reads null as the page reads it.
+func answerValue[T any](value T, err error) (any, error) {
+	if pointer := reflect.ValueOf(value); pointer.Kind() == reflect.Pointer && pointer.IsNil() {
+		return nil, err
+	}
+	return value, err
 }
 
 func actOf(handler func(context.Context) error) HostCall {
@@ -198,7 +208,9 @@ func actOf(handler func(context.Context) error) HostCall {
 }
 
 func answerOf[T any](handler func(context.Context, json.RawMessage) (T, error)) HostCall {
-	return func(ctx context.Context, argument json.RawMessage) (any, error) { return handler(ctx, argument) }
+	return func(ctx context.Context, argument json.RawMessage) (any, error) {
+		return answerValue(handler(ctx, argument))
+	}
 }
 
 func doneOf(handler func(context.Context, json.RawMessage) error) HostCall {
