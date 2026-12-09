@@ -501,6 +501,30 @@ group의 status 항목은 snapshot 시점의 값 `value`, 또는 읽기 실패�
 
 표면 페이지의 페이지 인터페이스는 `page.exposure`이며 `register(kind, name)`, 전달된 요청마다 `fn({id, method, params})`를 호출하는 `onRequest(fn)`, `reply(id, payload)`로 구성된다. 메인 페이지는 `host.on("exposure-request", fn)`, `host.on("exposure-registered", fn)`, 그리고 위 호출을 담은 `host.call(...)`을 사용한다. `surface`가 없는 응답은 창의 메인 문서 요청에 대한 답이고, `surface`가 있는 응답은 그 표면 문서 요청에 대한 답이며 비어 있지 않은 문자열로 표면을 가리킨다. `surface`가 `null`, 빈 값, 문자열이 아니면 메인 문서 응답으로 처리하지 않고 오류로 거부한다.
 
+### Workbench requests
+
+host는 이 endpoint method들을 창의 workbench에 전달하고(`exposure-request`, 또는 main page가 없는 host에서는 workbench의 호출), workbench가 답한다. 이 표는 [workbench conformance](host-parity.ko.md#workbench-conformance) rule 5의 request의 출처다. 각 workbench의 parity facts([parity facts](host-parity.ko.md#parity-facts))가 그것이 답하는 method를 이름한다. workbench가 답하는데 표에 없는 endpoint method는 계약이 정하지 않은 사실이고, workbench가 답하지 않는 row는 그 workbench의 gap이다(``Requests: `<method>` ``). diagnostics method는 diagnostics build에서만 row다([diagnostic builds](endpoint.ko.md#진단-빌드)).
+
+| Method | Stated in |
+| --- | --- |
+| `command.run` | [메서드](#메서드) |
+| `element.act` | [메서드](#메서드) |
+| `element.rect` | [메서드](#메서드) |
+| `exposure.list` | [메서드](#메서드) |
+| `exposure.snapshot` | [창 snapshot](#창-snapshot) |
+| `status.get` | [메서드](#메서드) |
+| `status.unwatch` | [메서드](#메서드) |
+| `status.watch` | [메서드](#메서드) |
+| `surface.window` | [메서드](#메서드) |
+| `diagnostics.drag` | [diagnostic builds](endpoint.ko.md#진단-빌드) |
+| `diagnostics.fixture` | [diagnostic builds](endpoint.ko.md#진단-빌드) |
+| `diagnostics.layout.fail` | [diagnostic builds](endpoint.ko.md#진단-빌드) |
+| `diagnostics.page.calls` | [diagnostic builds](endpoint.ko.md#진단-빌드) |
+| `diagnostics.page.request` | [diagnostic builds](endpoint.ko.md#진단-빌드) |
+| `diagnostics.surface.held` | [diagnostic builds](endpoint.ko.md#진단-빌드) |
+| `diagnostics.surface.hold` | [diagnostic builds](endpoint.ko.md#진단-빌드) |
+| `diagnostics.transcript` | [diagnostic builds](endpoint.ko.md#진단-빌드) |
+
 ## 오류
 
 | 코드 | 의미 |

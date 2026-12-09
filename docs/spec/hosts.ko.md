@@ -886,6 +886,69 @@ macOS 애플리케이션 bundle build target 네 개는 새 bundle을 대상 bun
 | mygo | `packages/workbench-mygo` | Go | `mygo` |
 | gpuikit | `packages/workbench-gpuikit` | Rust | `gpuikit` |
 
+### Window event names
+
+이 표는 창의 workbench가 받는 각 event를 정하며, [workbench conformance](host-parity.ko.md#workbench-conformance) rule 5의 창 event의 출처다. `host` event는 host가 이름으로 창에 보내는 host event이고, `sidecar` event는 workbench가 직접 읽는 `sidecar-message` body의 member `event`다([background session](persistent-services.ko.md#background-session-messages), [owned session](persistent-services.ko.md#소유-세션-메시지)). `reads`는 명세가 그 창의 workbench만 만드는 효과를 정하므로 모든 workbench가 그 event를 읽는다는 뜻이고, `may read`는 workbench가 그 event를 읽거나 다른 방법으로 그 효과를 만든다는 뜻이다. 예를 들어 workbench는 appearance를 application을 통해 따를 수 있다. 각 workbench의 parity facts([parity facts](host-parity.ko.md#parity-facts))가 그것이 읽는 event를 이름한다. workbench가 읽는데 표에 없는 event는 계약이 정하지 않은 사실이고, workbench가 읽지 않는 `reads` row는 그 workbench의 gap이다(``Events: `<kind> <name>` ``). 마지막 칸이 명시 없음인 row는 명세가 아직 정하지 않은 event이며, F2107이 정한다.
+
+| Event | Kind | Workbench | Stated in |
+| --- | --- | --- | --- |
+| `appearance` | host | may read | [hosts](hosts.ko.md) |
+| `debug-log-changed` | host | reads | [host-contract](host-contract.ko.md) |
+| `debug-save-done` | host | reads | [debug](debug.ko.md) |
+| `debug-save-progress` | host | reads | [debug](debug.ko.md) |
+| `diagnostics-surface-released` | host | reads | [endpoint](endpoint.ko.md) |
+| `diagnostics-tick` | host | may read | [exposure](exposure.ko.md) |
+| `document-capture` | host | reads | [native-surfaces](native-surfaces.ko.md) |
+| `document-message` | host | reads | [native-surfaces](native-surfaces.ko.md) |
+| `document-state` | host | reads | [native-surfaces](native-surfaces.ko.md) |
+| `document-stream` | host | reads | [native-surfaces](native-surfaces.ko.md) |
+| `exposure-registered` | host | reads | [native-surfaces](native-surfaces.ko.md) |
+| `exposure-request` | host | reads | [hosts](hosts.ko.md) |
+| `files-dropped` | host | reads | [native-surfaces](native-surfaces.ko.md) |
+| `image-detach-ended` | host | reads | [diagnostics](diagnostics.ko.md) |
+| `image-event` | host | reads | [native-surfaces](native-surfaces.ko.md) |
+| `log-policy` | host | reads | [hosts](hosts.ko.md) |
+| `memory-pressure` | host | reads | [hosts](hosts.ko.md) |
+| `menu-command` | host | reads | 명시 없음 (F2107) |
+| `motion` | host | may read | [endpoint](endpoint.ko.md) |
+| `notification-activated` | host | reads | 명시 없음 (F2107) |
+| `notification-posted` | host | reads | 명시 없음 (F2107) |
+| `notification-state` | host | reads | 명시 없음 (F2107) |
+| `overlay-pick` | host | may read | 명시 없음 (F2107) |
+| `page-reload` | host | may read | [hosts](hosts.ko.md) |
+| `plugins-changed` | host | reads | [hosts](hosts.ko.md) |
+| `plugins-folders-changed` | host | reads | [diagnostics](diagnostics.ko.md) |
+| `project-activate` | host | may read | [projects](projects.ko.md) |
+| `project-activity` | host | reads | [persistent-services](persistent-services.ko.md) |
+| `project-clone` | host | reads | [native-host](native-host.ko.md) |
+| `project-close-request` | host | reads | [hosts](hosts.ko.md) |
+| `project-remove-request` | host | reads | 명시 없음 (F2107) |
+| `setup-changed` | host | reads | [cli](cli.ko.md) |
+| `sidecar-failure` | host | reads | [native-surfaces](native-surfaces.ko.md) |
+| `sidecar-message` | host | reads | [native-surfaces](native-surfaces.ko.md) |
+| `sidecars-changed` | host | reads | [installation](installation.ko.md) |
+| `surface-input` | host | may read | 명시 없음 (F2107) |
+| `surface-pressed` | host | reads | [exposure](exposure.ko.md) |
+| `theme` | host | may read | [native-surfaces](native-surfaces.ko.md) |
+| `view-call` | host | reads | [hosts](hosts.ko.md) |
+| `view-presentation-abandoned` | host | reads | [native-surfaces](native-surfaces.ko.md) |
+| `view-process-ended` | host | reads | [hosts](hosts.ko.md) |
+| `view-reply` | host | reads | [hosts](hosts.ko.md) |
+| `view-responsiveness` | host | reads | [native-surfaces](native-surfaces.ko.md) |
+| `view-source-ended` | host | may read | [native-surfaces](native-surfaces.ko.md) |
+| `view-source-registered` | host | may read | [native-surfaces](native-surfaces.ko.md) |
+| `view-stopped` | host | reads | [hosts](hosts.ko.md) |
+| `window-active` | host | reads | [cli](cli.ko.md) |
+| `window-responder` | host | reads | [hosts](hosts.ko.md) |
+| `workspace-changed` | host | reads | [host-contract](host-contract.ko.md) |
+| `activity` | sidecar | reads | [persistent-services](persistent-services.ko.md) |
+| `connection` | sidecar | reads | [persistent-services](persistent-services.ko.md) |
+| `program.state` | sidecar | reads | [persistent-services](persistent-services.ko.md) |
+| `screen` | sidecar | reads | [persistent-services](persistent-services.ko.md) |
+| `session.ended` | sidecar | reads | [persistent-services](persistent-services.ko.md) |
+| `session.program` | sidecar | reads | [persistent-services](persistent-services.ko.md) |
+| `session.screen` | sidecar | reads | [persistent-services](persistent-services.ko.md) |
+
 ## mygo host
 
 mygo host는 framework mygo 위의 세 번째 host다. workbench를 native UI로 그리므로 window는 main page 없이 실행된다. 이 절은 mygo host를 기술하며, [기능 상태](../features.ko.md)가 그 구현과 그것이 요구하는 Wails host와 Tauri host의 각 변경을 기록한다. [Performance goals](#performance-goals)가 그 비용의 상한을 둔다.
