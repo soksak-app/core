@@ -319,8 +319,12 @@ pub fn holds_view_entries(
     served: &[(String, String, String)],
     surface: &str,
 ) -> bool {
-    let _ = served;
-    registrations.iter().any(|entry| entry.surface == surface)
+    registrations.iter().any(|entry| {
+        entry.surface == surface
+            && !served.iter().any(|(spec, _, name)| {
+                spec == surface && entry.kind == "status" && *name == entry.name
+            })
+    })
 }
 
 /// Registration is an entry that the view of a surface registered: the generation of its document, the kind and the name.

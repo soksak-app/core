@@ -4178,11 +4178,11 @@ impl Shell {
                 .filter_map(|tab| tab["tab"].as_str())
                 .filter(|tab| {
                     self.held.surfaces.iter().any(|placed| placed["id"] == *tab)
-                        && self
-                            .model
-                            .registrations
-                            .iter()
-                            .any(|entry| entry.surface == *tab)
+                        && view_calls::holds_view_entries(
+                            &self.model.registrations,
+                            &self.model.served,
+                            tab,
+                        )
                 })
                 .map(|tab| {
                     let argument = view_exposure::start(tab, "exposure.snapshot", &json!({}));
@@ -4264,10 +4264,9 @@ impl Shell {
             if chosen.as_deref().is_some_and(|chosen| chosen != name) {
                 continue;
             }
-            let registered = model
-                .registrations
-                .iter()
-                .any(|entry| entry.surface == name);
+            // A spec surface has no view, so the statuses of its service alone ask no document of it.
+            let registered =
+                view_calls::holds_view_entries(&model.registrations, &model.served, name);
             if surface["state"] == "loaded" && registered {
                 let argument = view_exposure::forward(name, id, "exposure.snapshot", &json!({}));
                 forwards.push((groups.len(), argument));

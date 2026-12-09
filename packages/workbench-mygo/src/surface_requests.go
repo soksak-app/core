@@ -321,6 +321,18 @@ func (r *Registry) EntriesOf(surface string) []string {
 	return entries
 }
 
+// ViewEntriesOf returns the entries of surface that its own view registered, in sorted order: the entries of EntriesOf without the
+// statuses that a service registered there with served. A spec surface has no view, so a window snapshot asks no document of a
+// surface without such entries (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+func (r *Registry) ViewEntriesOf(surface string) []string {
+	entries := r.EntriesOf(surface)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return slices.DeleteFunc(entries, func(key string) bool {
+		return slices.ContainsFunc(r.surfaces.served[surface], func(entry servedEntry) bool { return entry.key == key })
+	})
+}
+
 // ownersOf returns the surfaces that registered the entry, in registration order.
 func (r *Registry) ownersOf(kind, name string) []string {
 	r.mu.Lock()

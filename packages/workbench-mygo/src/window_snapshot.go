@@ -261,8 +261,8 @@ func snapshotText(text string) string {
 	return joined
 }
 
-// surfaceGroups adds the group of each surface to groups in turn: a surface that is unloaded or registered nothing has no entries, a
-// surface whose document ends before it answers has the error 1003, and another failure of a surface fails the snapshot.
+// surfaceGroups adds the group of each surface to groups in turn: a surface that is unloaded or whose view registered nothing has no
+// entries, a surface whose document ends before it answers has the error 1003, and another failure of a surface fails the snapshot.
 func (r *Registry) surfaceGroups(origin uint64, surfaces []SnapshotSurface, groups []snapshotGroup, done func(groups []snapshotGroup, err error)) {
 	if len(surfaces) == 0 {
 		done(groups, nil)
@@ -274,7 +274,7 @@ func (r *Registry) surfaceGroups(origin uint64, surfaces []SnapshotSurface, grou
 	empty := func() {
 		group["status"], group["commands"], group["element"] = []any{}, []any{}, []any{}
 	}
-	if surface.State == "unloaded" || len(r.EntriesOf(surface.Surface)) == 0 {
+	if surface.State == "unloaded" || len(r.ViewEntriesOf(surface.Surface)) == 0 {
 		empty()
 		r.surfaceGroups(origin, rest, append(groups, group), done)
 		return
