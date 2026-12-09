@@ -405,6 +405,17 @@ lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scrip
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F2110",
+    implementation: [
+      { file: "scripts/check-parity.mjs", symbol: "export function auditMembers(facts, members) {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-parity.test.mjs", id: "a plugin.json member that the table lacks fails, and a dotted field names its first member" },
+    ],
+    expected: "Each plugin.json member that a workbench reads is a row of the manifest table, exposes and settings among them, and check-parity fails for a member the table lacks.",
+    levels: ["unit"],
+  },
+  {
     id: "F2006",
     implementation: [
       { file: "packages/workbench-mygo/src/sidebar_screen.go", symbol: "func (m SidebarMetrics) captionH(section SidebarSection) float32 {" },
