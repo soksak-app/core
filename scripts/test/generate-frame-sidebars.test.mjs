@@ -17,6 +17,8 @@ const CARD = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/card
 const SIDEBAR = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/sidebar.json"), "utf8"));
 const write = (target, comment) => TARGETS.find((each) => each.target === target && each.comment === comment).write;
 const side = SIDEBAR.components.find((each) => each.name === "sidebarCard");
+// The parts that the flag folded of the side holds, whose holder rules read that flag (F1987-54.02).
+const held = ["sidebarSet", "sidebarStatus"].map((name) => SIDEBAR.components.find((each) => each.name === name));
 // The frame of the spec without the look sidebars, whatever the repository gives it.
 const bare = () => {
   const component = structuredClone(CARD.components.find((each) => each.name === "cardFrame"));
@@ -24,7 +26,7 @@ const bare = () => {
   return component;
 };
 const withLook = (look) => ({ ...bare(), look: { ...bare().look, ...look } });
-const read = (component) => readSpec({ components: [side, component] }, DECLARATION)[1];
+const read = (component) => readSpec({ components: [side, component, ...held] }, DECLARATION)[1];
 
 test("a frame takes the look sidebars of a component of the spec and refuses another name", () => {
   assert.doesNotThrow(() => read(withLook({ sidebars: "sidebarCard" })));

@@ -342,7 +342,7 @@ export const generatedSpecKinds = () => ({
   "sidebarLineHold": (doc, n, children, ctx) => specParent(sidebarLineHoldElement(doc), children),
   "sidebarTabsBox": (doc, n, children, ctx) => specParent(sidebarTabsBoxElement(doc, { size: null }), children),
   "sidebarSet": (doc, n, children, ctx) => specParent(sidebarSetElement(doc, { size: null }), children),
-  "sidebarCard": (doc, n, children, ctx) => specParent(sidebarCardElement(doc, { side: specTextOr(n, "side", "left") }), children),
+  "sidebarCard": (doc, n, children, ctx) => specParent(sidebarCardElement(doc, { folded: specFlag(n, "folded"), side: specTextOr(n, "side", "left") }), children),
   "sidebarEdge": (doc, n, children, ctx) => specParent(sidebarEdgeElement(doc, { side: specTextOr(n, "side", "left") }), children),
   "sidebarEdgeButton": (doc, n, children, ctx) => sidebarEdgeButtonElement(doc, { name: n.expose, label: specText(n, "label"), icon: specText(n, "icon"), item: n.item }),
   "sidebarSection": (doc, n, children, ctx) => specParent(sidebarSectionElement(doc, { name: n.expose, label: specText(n, "label"), size: null }), children),

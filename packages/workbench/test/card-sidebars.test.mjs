@@ -71,9 +71,12 @@ test("a folded sidebar keeps its divider visible", async () => {
   const { readFile } = await import("node:fs/promises");
   const css = await readFile(new URL("../app.css", import.meta.url), "utf8");
   for (const side of model.SIDEBAR_SIDES) {
-    const dom = new JSDOM(`<style>${css}</style><div class="card" data-sidebar-${side}="folded"><aside class="card-sidebar" data-side="${side}"><div class="set"></div><div class="card-sidebar__grip" data-side-of="${side}"></div></aside></div>`);
+    // The body of a folded side is the generated sidebarCard folded, which plane.js marks by sidebarCardApply, and its set and its
+    // status line are hidden by their holder rules (docs/spec/components/sidebar.json).
+    const dom = new JSDOM(`<style>${css}</style><div class="card" data-sidebar-${side}="folded"><aside class="card-sidebar card-sidebar--folded" data-side="${side}"><div class="set"></div><footer class="card-sidebar__status"></footer><div class="card-sidebar__grip" data-side-of="${side}"></div></aside></div>`);
     try {
       assert.equal(dom.window.getComputedStyle(dom.window.document.querySelector(".set")).display, "none");
+      assert.equal(dom.window.getComputedStyle(dom.window.document.querySelector(".card-sidebar__status")).display, "none", `folded ${side} status line is shown`);
       assert.notEqual(dom.window.getComputedStyle(dom.window.document.querySelector(".card-sidebar__grip")).display, "none",
         `folded ${side} divider is hidden`);
     } finally { dom.window.close(); }

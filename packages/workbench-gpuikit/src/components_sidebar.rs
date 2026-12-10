@@ -1096,6 +1096,7 @@ pub struct SidebarStatus {
     label: SharedString,
     item: SharedString,
     top_line: Pixels,
+    insidebarcardfolded: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
@@ -1108,6 +1109,7 @@ impl SidebarStatus {
         label: impl Into<SharedString>,
         item: impl Into<SharedString>,
         top_line: Pixels,
+        insidebarcardfolded: bool,
         look: FrameLook,
     ) -> Self {
         Self {
@@ -1116,6 +1118,7 @@ impl SidebarStatus {
             label: label.into(),
             item: item.into(),
             top_line,
+            insidebarcardfolded,
             look: look.unframed(),
             children: Vec::new(),
         }
@@ -1164,6 +1167,7 @@ impl RenderOnce for SidebarStatus {
             .w_full()
             .border_t(self.top_line)
             .border_color(p.edge)
+            .when(self.insidebarcardfolded, |row| row.hidden())
             .children(self.children);
         Bound::new(self.binder, self.name, row)
             .item(self.item.clone())
@@ -1363,6 +1367,7 @@ impl RenderOnce for SidebarGrip {
 /// children are its items.
 #[derive(IntoElement)]
 pub struct SidebarCard {
+    folded: bool,
     side: SharedString,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
@@ -1370,8 +1375,9 @@ pub struct SidebarCard {
 
 impl SidebarCard {
     /// new returns the body of a card sidebar, the side inside a content card that holds its set, its status line and its grip: a clipped column on the card color that fills the place of the side, with its line on the inner edge of its side.
-    pub fn new(side: impl Into<SharedString>, look: FrameLook) -> Self {
+    pub fn new(folded: bool, side: impl Into<SharedString>, look: FrameLook) -> Self {
         Self {
+            folded,
             side: crate::components::choice_or(
                 "sidebarCard",
                 "side",
@@ -2364,6 +2370,7 @@ fn tabs_set(
         false,
         false,
         false,
+        false,
         look.frame,
     )
         .children([strip].into_iter().chain(sections))
@@ -2768,6 +2775,7 @@ pub struct SidebarSet {
     insidebarcardsideright: bool,
     insidebarcardsidetop: bool,
     insidebarcardsidebottom: bool,
+    insidebarcardfolded: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
@@ -2783,6 +2791,7 @@ impl SidebarSet {
         insidebarcardsideright: bool,
         insidebarcardsidetop: bool,
         insidebarcardsidebottom: bool,
+        insidebarcardfolded: bool,
         look: FrameLook,
     ) -> Self {
         Self {
@@ -2791,6 +2800,7 @@ impl SidebarSet {
             insidebarcardsideright,
             insidebarcardsidetop,
             insidebarcardsidebottom,
+            insidebarcardfolded,
             look: look.unframed(),
             children: Vec::new(),
         }
@@ -2852,6 +2862,7 @@ impl RenderOnce for SidebarSet {
             .when(self.insidebarcardsidebottom, |row| {
                 row.mt(self.look.length("divider"))
             })
+            .when(self.insidebarcardfolded, |row| row.hidden())
             .children(self.children)
     }
 }

@@ -150,14 +150,15 @@ export function sidebarGripDraw(el, { side, folded = false, title = "" } = {}) {
 
 // generated:begin sidebarCard by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 /** Creates the aside of the body of a card sidebar, the side inside a content card that holds its set, its status line and its grip: a clipped column on the card color that fills the place of the side, with its line on the inner edge of its side in the document doc and returns it. */
-export function sidebarCardElement(doc, { side = "left" } = {}) {
+export function sidebarCardElement(doc, { folded = false, side = "left" } = {}) {
   if (!["left","right","top","bottom"].includes(side)) throw new Error(`sidebarCard side ${side} is not one of left, right, top, bottom`);
-  return sidebarCardApply(doc.createElement("aside"), { side });
+  return sidebarCardApply(doc.createElement("aside"), { folded, side });
 }
 
 /** Sets the class and the attributes of sidebarCard on root, an element that the caller holds, and returns root. */
-export function sidebarCardApply(root, { side = "left" } = {}) {
+export function sidebarCardApply(root, { folded = false, side = "left" } = {}) {
   root.className = "card-sidebar";
+  root.classList.toggle("card-sidebar--folded", folded);
   root.dataset.side = side;
   return root;
 }

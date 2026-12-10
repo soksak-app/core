@@ -524,7 +524,17 @@
           "class": "card-sidebar__status",
           "tag": "footer"
         }
-      }
+      },
+      "holders": [
+        {
+          "holder": "sidebarCard",
+          "flag": "folded",
+          "direct": true,
+          "look": {
+            "hidden": true
+          }
+        }
+      ]
     },
     {
       "name": "sidebarTabStrip",
@@ -805,6 +815,14 @@
               "u-0"
             ]
           }
+        },
+        {
+          "holder": "sidebarCard",
+          "flag": "folded",
+          "direct": true,
+          "look": {
+            "hidden": true
+          }
         }
       ]
     },
@@ -893,6 +911,10 @@
             "bottom"
           ],
           "default": "left"
+        },
+        {
+          "name": "folded",
+          "kind": "flag"
         }
       ],
       "parts": {

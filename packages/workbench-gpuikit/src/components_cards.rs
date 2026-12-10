@@ -2758,6 +2758,8 @@ impl SideColumn {
             label,
             format!("{}:{}", self.card, self.side),
             p.bw,
+            // The status line is drawn for an open side; a folded side draws none (SideColumn), so the line passes no fold.
+            false,
             self.look.unframed(),
         )
         .part(part)
@@ -2811,6 +2813,7 @@ impl RenderOnce for SideColumn {
                 self.side == "right",
                 self.side == "top",
                 self.side == "bottom",
+                false,
                 self.look.unframed(),
             )
             .children(content)
@@ -2845,7 +2848,7 @@ impl RenderOnce for SideColumn {
                 size(wanted.clamp(limits.0, limits.1), window, cx);
             })
             .child(
-                crate::components_sidebar::SidebarCard::new(self.side, self.look.unframed())
+                crate::components_sidebar::SidebarCard::new(self.folded, self.side, self.look.unframed())
                     .children(set)
                     .children(status)
                     .children(hidden)

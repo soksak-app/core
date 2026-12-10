@@ -678,7 +678,12 @@ export function holderMark(holder, flag, value) {
  */
 function holdersOf(components) {
   const byName = new Map(components.map((component) => [component.name, component]));
-  return components.map((component) => {
+  // A flag of a holder that the holder rules of a held part read is a holding flag: the holder marks it on the page (F1987-54.02).
+  const holdingOf = (component) => (component.params ?? []).map((param) => (param.kind === "flag"
+    && components.some((other) => (other.holders ?? []).some((entry) => entry.holder === component.name && entry.flag === param.name))
+    ? { ...param, holding: true } : param));
+  return components.map((plain) => {
+    const component = { ...plain, params: holdingOf(plain) };
     if (component.holders === undefined) return component;
     const { name } = component;
     if (!Array.isArray(component.holders) || component.holders.length === 0) refuse(name, "the holders are no list of holder rules");
@@ -895,7 +900,7 @@ export function readSpec(spec, declaration) {
       // A param of a generic kind may read the prop of another name, as the prop size of a Text, whose param would take the name of a
       // variable that a writer declares (docs/spec/spec-renderer.md#generic-kinds).
       const keys = component.family === "generic" ? [...paramKeys, "prop"] : paramKeys;
-      onlyKeys(name, `the parameter ${param.name}`, param, param.held === true ? [...keys, "held"] : keys);
+      onlyKeys(name, `the parameter ${param.name}`, param, [...keys, ...(param.held === true ? ["held"] : []), ...(param.holding === true ? ["holding"] : [])]);
       if (param.prop !== undefined && !/^[a-z][A-Za-z]*$/.test(param.prop)) refuse(name, `the parameter ${param.name} reads the prop ${param.prop}`);
       // A context flag is a flag of the holder of the part, as the owner of the bubble of a mention: a caller passes the flag of its holder
       // in the same parameter in every host (F1987-6.87). A context of a name is set too where a holder in a spec surface provides that
@@ -3447,6 +3452,9 @@ export function readSpec(spec, declaration) {
         for (const key of HOVER_KEYS) if (modifier.hover[key] !== undefined) color(`${where} hover ${key}`, modifier.hover[key]);
       }
     }
+    // A flag of a holder is read by the holder rules of the parts that it holds in that flag, as a folded side hides its set and its
+    // status line (F1987-54.02).
+    const holding = (param) => spec.components.some((other) => (other.holders ?? []).some((entry) => entry.holder === name && entry.flag === param.name));
     const modified = (param) => (component.modifiers ?? []).some((modifier) => modifier.modifier === param.name);
     for (const param of paramsOf(component, "flag")) {
       const states = [...component.states, ...(component.parts.item?.states ?? [])];
@@ -3458,7 +3466,7 @@ export function readSpec(spec, declaration) {
       // The secret flag of a field masks its line (F1987-6.39).
       const secret = kind === "field" && component.parts.secret === param.name;
       if (secret && (stated || modified(param))) refuse(name, `the flag parameter ${param.name} masks the field and is read by no state and no modifier`);
-      if (!stated && !modified(param) && !revealed && !secret && !(kind === "mark" && component.parts.turn === param.name) && !(kind === "chip" && component.parts.on === param.name) && !(kind === "countdown" && component.parts.hold === param.name)
+      if (!stated && !modified(param) && !holding(param) && !revealed && !secret && !(kind === "mark" && component.parts.turn === param.name) && !(kind === "chip" && component.parts.on === param.name) && !(kind === "countdown" && component.parts.hold === param.name)
         && !(kind === "stack" && component.parts.spread === param.name) && !(kind === "seam" && [component.parts.grip, component.parts.held, component.parts.fold].includes(param.name))
         && !(kind === "handle" && [component.parts.lead, component.parts.fold].includes(param.name)) && component.follow !== param.name) {
         refuse(name, `the flag parameter ${param.name} is read by no state, no modifier and no reveal`);
@@ -4621,7 +4629,10 @@ function pageRowFactory(component) {
   const pressItem = pressedRow ? paramsOf(component, "item")[0]?.name : undefined;
   if (pressItem !== undefined) options.splice(options.indexOf(component.element) + 1, 0, `${pressItem} = ""`);
   // A modifier of a flag marks root by a class and a modifier of a choice by a data attribute, which the rules of the modifier read.
-  const flagModifiers = flags.filter((flag) => (component.modifiers ?? []).some((each) => each.modifier === flag.name));
+  // A flag that a modifier of the row reads, or that the holder rules of the parts it holds read, marks root by its class (F1987-54.02).
+  // A holding flag that a state reads is marked by its state already, which the holder condition names (holderMark).
+  const stated = (flag) => component.states.some((state) => (flag.state ?? flag.name) === state.state && Object.hasOwn(FLAG_STATES, state.state));
+  const flagModifiers = flags.filter((flag) => (component.modifiers ?? []).some((each) => each.modifier === flag.name) || (flag.holding === true && !stated(flag)));
   // A row creates its element from the document doc, of the tag of its page target or a div, so a caller draws no element of its own; Apply
   // sets the same classes and attributes on an element that the caller already holds, as a template of a card names its rows (F1987-36.08).
   const tag = component.targets.page.tag ?? "div";

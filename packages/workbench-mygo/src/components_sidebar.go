@@ -210,8 +210,12 @@ func (s *Shell) sidebarSectionHeaderHeight() float32 {
 // sidebarStatus draws the status line at the bottom of a card sidebar, a status named by its sidebar: one line foot-h high under its top
 // line that holds the status text of the sidebar or, in place of it, the sidebar notice as the element name labelled by label of the item
 // item: a row whose top line has the width topLine, and children draws its items.
-func (s *Shell) sidebarStatus(c *ui.Context, name, label, item string, topLine float32, children func()) {
-	ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.footH).Shrink(0).Padding(0, s.step("u-4"), 0, s.step("u-4")).FillWidth().AlignItems(ui.Center).Gap(s.step("u-3")).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Edge).Role(ui.RoleStatus).Label(label).Children(children)
+func (s *Shell) sidebarStatus(c *ui.Context, name, label, item string, topLine float32, children func(), insidebarcardfolded bool) {
+	row := ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.footH).Shrink(0).Padding(0, s.step("u-4"), 0, s.step("u-4")).FillWidth().AlignItems(ui.Center).Gap(s.step("u-3")).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Edge).Role(ui.RoleStatus).Label(label)
+	if insidebarcardfolded {
+		row.Hidden(true)
+	}
+	row.Children(children)
 }
 
 // generated:end sidebarStatus
@@ -267,7 +271,7 @@ func (s *Shell) sidebarGrip(c *ui.Context, side ui.Rect, name, command, key, edg
 // sidebarCard draws the body of a card sidebar, the side inside a content card that holds its set, its status line and its grip: a clipped
 // column on the card color that fills the place of the side, with its line on the inner edge of its side: a row of no element name, and
 // children draws its items. It returns the row, which its caller places.
-func (s *Shell) sidebarCard(c *ui.Context, children func(), side string) ui.Element {
+func (s *Shell) sidebarCard(c *ui.Context, children func(), folded bool, side string) ui.Element {
 	side = s.choiceOr("sidebarCard", "side", side, "left", "left", "right", "top", "bottom")
 	row := ui.Column(c).FillHeight().FillWidth().Background(s.palette.Card).BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Edge).Clip()
 	if side == "right" {
@@ -506,7 +510,7 @@ func (s *Shell) sidebarTabsBox(c *ui.Context, width, height float32, children fu
 // sidebarSet draws the set of a sidebar, a column in its size: a tabs set holds its tab strip at the content height and then the section of
 // the selected tab, which fills the rest, and a list set holds its sections in order: a row of no element name, and children draws its
 // items.
-func (s *Shell) sidebarSet(c *ui.Context, width, height float32, children func(), insidebarcardsideleft, insidebarcardsideright, insidebarcardsidetop, insidebarcardsidebottom bool) {
+func (s *Shell) sidebarSet(c *ui.Context, width, height float32, children func(), insidebarcardsideleft, insidebarcardsideright, insidebarcardsidetop, insidebarcardsidebottom, insidebarcardfolded bool) {
 	row := sizeAxes(ui.Column(c), width, height)
 	if insidebarcardsideleft {
 		row.Margin(0, float32(s.options.Declared.ChromeNumber("divider", "px")), 0, 0)
@@ -519,6 +523,9 @@ func (s *Shell) sidebarSet(c *ui.Context, width, height float32, children func()
 	}
 	if insidebarcardsidebottom {
 		row.Margin(float32(s.options.Declared.ChromeNumber("divider", "px")), 0, 0, 0)
+	}
+	if insidebarcardfolded {
+		row.Hidden(true)
 	}
 	row.Children(children)
 }

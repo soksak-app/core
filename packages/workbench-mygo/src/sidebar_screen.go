@@ -273,7 +273,7 @@ func (s *Shell) DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, m
 		if named {
 			s.sidebarSet(c, setWidth, setRoom, func() {
 				sidebarNamedSet(c, binder, frame, setWidth, setRoom).Children(sections)
-			}, frame.CardSide == "left", frame.CardSide == "right", frame.CardSide == "top", frame.CardSide == "bottom")
+			}, frame.CardSide == "left", frame.CardSide == "right", frame.CardSide == "top", frame.CardSide == "bottom", false)
 		} else {
 			sidebarPlainSet(c, width, room).Children(sections)
 		}
@@ -432,7 +432,7 @@ func (s *Shell) drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFram
 				s.drawSidebarSeat(c, frame, section, layout.Rect{Y: float64(top), W: float64(width), H: float64(room - top)}, seat)
 			})
 		}
-	}, false, false, false, false)
+	}, false, false, false, false, false)
 }
 
 // tabChipHeight is the height of a section tab chip: one line of its text between its vertical padding.
@@ -452,6 +452,7 @@ func (s *Shell) drawSidebarStatus(c *ui.Context, binder *Binder, frame SidebarFr
 	if frame.Notice != nil {
 		label = frame.Notice.title
 	}
+	// The status line of an open side; a folded side keeps it without a place (HideSidebar), so the line passes no fold.
 	s.sidebarStatus(c, cardStatusName, label, frame.Sidebar, metrics.BorderWidth, func() {
 		if frame.Notice != nil {
 			// The line stands in sidebarLineHold of the spec, as on the page and in gpuikit (docs/spec/components/sidebar.json).
@@ -461,7 +462,7 @@ func (s *Shell) drawSidebarStatus(c *ui.Context, binder *Binder, frame SidebarFr
 			return
 		}
 		s.cardStatusText(c, frame.Status, s.palette.Muted)
-	})
+	}, false)
 }
 
 // drawSidebarHead draws the head row at the top of a window sidebar: the place of the side in sidebarOrder as the text of the head, the
