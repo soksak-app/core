@@ -423,7 +423,7 @@ const SPACE_LOOK_KEYS = Object.freeze(["grow"]);
 // A flag modifier may also bound the size of the row, ROW_BOUND_KEYS (F1987-8.67).
 // sides names the sides of the border of the look that the row draws under the modifier in place of the sides of the look, as the
 // column of the project tabs at the right draws its line on its left edge (F1987-34.16).
-const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "scroll", "background", "border", "dashed", "sides", "opacity", "strike", "padEnd", "flow", ...ROW_BOUND_KEYS]);
+const ROW_MODIFIER_KEYS = Object.freeze(["align", "grow", "scroll", "background", "border", "dashed", "sides", "opacity", "strike", "padEnd", "padStart", "flow", ...ROW_BOUND_KEYS]);
 // The look of a divider: the text scale and the color of its label, the fill of its two lines and the gap between a line and the label
 // (F1987-6.98).
 const DIVIDER_LOOK_KEYS = Object.freeze(["scale", "color", "fill", "gap"]);
@@ -2867,8 +2867,9 @@ export function readSpec(spec, declaration) {
         }
         if (modifier.look.dashed !== undefined && modifier.look.dashed !== true) refuse(name, `${where} dashed is not true`);
         // opacity, a chrome ratio, fades the row; strike strikes its text through in a color; padEnd, a chrome metric, is its end padding,
-        // as a chip of a missing plugin and a removable chip draw (F1987-25.24).
-        for (const key of ["opacity", "padEnd"]) {
+        // as a chip of a missing plugin and a removable chip draw (F1987-25.24); padStart is its start padding over the padding of every
+        // breakpoint, as a sub row starts further in at every width (F1987-31.16).
+        for (const key of ["opacity", "padEnd", "padStart"]) {
           const metricName = modifier.look[key];
           if (metricName !== undefined && (typeof metricName !== "string" || steps.has(metricName) || !Object.hasOwn(chrome, metricName))) refuse(name, `${where} ${key} ${metricName} is no chrome metric`);
         }
@@ -8404,7 +8405,7 @@ function pagePartRules(component) {
       dashed: () => "border-style:dashed",
       // The sides of a modifier draw the line of the look on those sides alone.
       sides: () => `border-width:${BORDER_SIDES.map((side) => (value.includes(side) ? "var(--bw)" : "0")).join(" ")};border-style:${look.border?.style ?? "solid"}${look.border === undefined ? "" : `;border-color:${cssColor(look.border.color)}`}`,
-      opacity: () => `opacity:var(--${value})`, padEnd: () => `padding-right:var(--${value})`,
+      opacity: () => `opacity:var(--${value})`, padEnd: () => `padding-right:var(--${value})`, padStart: () => `padding-left:var(--${value})`,
       strike: () => `text-decoration:line-through;text-decoration-color:${pageColor(component, value)}` })[key]?.() ?? rowCss[key][String(value)];
     const modified = rowModifiers(component).map((each) => `${selector}${each.page}{${Object.entries(each.look).map(([key, value]) => rowCssOf(key, value)).join(";")}}`);
     // The line between two items is the top line of each item after the first, which the page draws in the box of the item.
@@ -9567,7 +9568,7 @@ function goRow(component) {
         ...(each.look.opacity === undefined ? [] : [`.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(each.look.opacity)}, "")))`]),
         ...(each.look.strike === undefined ? [] : [`.Strikethrough().DecorationColor(${goColor(component, each.look.strike)})`]),
         ...(each.look.padEnd === undefined ? [] : [`.PaddingEnd(${goLength(each.look.padEnd, look.frame === true)})`])];
-      chain += `\n\tif ${each.go} {\n\t\trow${calls.join("")}\n\t}`;
+      if (calls.length > 0) chain += `\n\tif ${each.go} {\n\t\trow${calls.join("")}\n\t}`;
     }
   }
   // The hover of a framed row draws its border while the row is not disabled, before the focus of a field, which draws over it (F1987-7.84).
@@ -9603,6 +9604,10 @@ function goRow(component) {
   const ranges = breakpointRanges(look).map((range) => ({ ...range, calls: goBreakpointCalls({ ...range.look, items: undefined }, look.frame === true) }));
   if (ranges.some((range) => range.calls.length > 0)) {
     chain += `\n\t${ranges.map((range) => `if width > 0 && width < s.step(${JSON.stringify(range.below)}) {${range.calls.length === 0 ? "" : `\n\t\trow${range.calls.join("")}`}\n\t}`).join(" else ")}`;
+  }
+  // The start padding of a modifier draws over the padding of every range (F1987-31.16).
+  for (const each of rowModifiers(component).filter((one) => one.look.padStart !== undefined)) {
+    chain += `\n\tif ${each.go} {\n\t\trow.PaddingStart(${goLength(each.look.padStart, look.frame === true)})\n\t}`;
   }
   // The box of the drawn frame tells whether the width crossed a breakpoint since the frame that the build read; a crossing asks the
   // context for one more frame, which builds the row on its new side, and a width on the same side asks nothing, so no frame follows
@@ -12749,6 +12754,12 @@ function rustRow(component) {
   const breakpoints = look.breakpoints ?? [];
   // Each range of the breakpoints draws over the look while the width is in it, one call a line (F1987-31.09).
   calls.push(...rustBreakpointWhens(look, rowLength));
+  // The start padding of a modifier draws over the padding of every range (F1987-31.16).
+  for (const each of rowModifiers(component).filter((one) => one.look.padStart !== undefined)) {
+    const args = `${each.rust}, |row| row.pl(${rowLength(each.look.padStart)})`;
+    if (args.length <= 60) calls.push(`.when(${args})`);
+    else calls.push(`.when(${each.rust}, |row| {`, ...rustRowBlock([`.pl(${rowLength(each.look.padStart)})`]), "})");
+  }
   if (breakpoints.length > 0) {
     calls.push(".relative()", ".child(", "    gpui_kit::canvas(", "        move |bounds, _, cx| {", "            let width = bounds.size.width;",
       "            let next = steps", "                .iter()", "                .filter(|step| width > gpui_kit::px(0.) && width < **step)", "                .count();",

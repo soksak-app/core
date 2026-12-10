@@ -799,16 +799,16 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.settingsOrderRow(c, n.Expose, n.Item, specText(n, "number"), specText(n, "label"), func() {}, func() {}, children)
 	}
 	kinds["settingsRowPad"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.settingsRowPad(c, children)
+		s.settingsRowPad(c, children, specFlag(n, "sub"))
 	}
 	kinds["settingsRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.settingsRow(c, func() {}, func() {}, children)
+		s.settingsRow(c, func() {}, func() {}, children, specFlag(n, "sub"))
 	}
 	kinds["settingsRowLead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsRowLead(c, func() {}, func() {}, children)
 	}
 	kinds["settingsRowWide"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.settingsRowWide(c, func() {}, func() {}, func() {}, children)
+		s.settingsRowWide(c, func() {}, func() {}, func() {}, children, specFlag(n, "sub"))
 	}
 	kinds["settingsRowBranch"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsRowBranch(c, children)

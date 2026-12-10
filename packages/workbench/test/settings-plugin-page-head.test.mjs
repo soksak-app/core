@@ -51,7 +51,7 @@ test("the info card of an installed plugin holds the rows 사용 and 제거 in o
   const card = infoCard(item, null);
   const box = card.querySelector(":scope > .set-box");
   assert.ok(box, "the info rows stand in no box");
-  const rows = [...box.querySelectorAll(":scope > .set-row-pad > .set-row")];
+  const rows = [...box.querySelectorAll(":scope > .set-row")];
   assert.deepEqual(rows.map((el) => el.querySelector(".set-row__name")?.textContent), ["사용", "제거"]);
   assert.equal(card.textContent.includes("Fixture card."), false, "the card draws the description again");
   const [, removal] = rows;

@@ -5,7 +5,7 @@ import { THEMES, debugOn, missingPluginValue, pluginsOfCategory, schemeOf } from
 import declaration from "./workbench.json" with { type: "json" };
 import * as set from "./settings-components.js";
 import { badge, button as componentButton, toggle } from "./settings-components.js";
-import { TONES } from "./components-form.js";
+import { formRowOf, TONES } from "./components-form.js";
 import { editable, row, scopeMarks } from "./settings-controls.js";
 import { setupControlElement, setupFileElement } from "./components-home.js";
 import { lookPreviewBox, setupActions, themeGridOf } from "./components-pages.js";
@@ -391,7 +391,7 @@ function itemParts(item) {
     extras: [...(stored ? scopeMarks(item.key, item.label, labels, item.unit) : []), ...marks],
   });
   // The component names the row inside its line, as its key does.
-  el.firstElementChild.dataset.component = item.component;
+  formRowOf(el).dataset.component = item.component;
   return { before: [], rows: [el], after: [] };
 }
 

@@ -222,7 +222,8 @@ test("settingsRow, settingsRowControl and settingsTab are drawn from the spec in
 // One width decides both the layout of a settings row and its padding, the width of the box, as the container query of the design
 // .c-card does (F1987-31.15, docs/spec/settings.md#rows). Each host measures the box that a part fills: the page asks the container of
 // its holder, mygo and gpuikit the box of the part. A holder that changed its padding at a breakpoint left the row inside it a width
-// smaller by that padding, so in a 490px box the row went narrow while the padding stayed wide.
+// smaller by that padding, so in a 490px box the row went narrow while the padding stayed wide. The row carries its padding, and a sub
+// row starts set-row-sub-pad inside the box at every width, 36 as the design .c-row.sub (F1987-31.16).
 test("in a box 490px wide a settings row takes its layout and its padding from the same range", async () => {
   const { scaleOf } = await import("../../packages/workbench/scale.js");
   const declared = JSON.parse(read("packages/workbench/workbench.json"));
@@ -233,28 +234,32 @@ test("in a box 490px wide a settings row takes its layout and its padding from t
   const named = (name) => components.find((component) => component.name === name);
   // The range of a part at a width: the count of its breakpoints that the width is below.
   const range = (component, width) => (component.look.breakpoints ?? []).filter((breakpoint) => width < px(breakpoint.below)).length;
-  const sides = (padding = []) => [padding[1] ?? padding[0] ?? "u-0", padding[3] ?? padding[1] ?? padding[0] ?? "u-0"];
-  // The horizontal padding of a part in the range of a width: its own padding, then the padding of each breakpoint it is below.
-  const padX = (component, width) => {
-    let padding = component.look.padding;
-    for (const breakpoint of component.look.breakpoints ?? []) if (width < px(breakpoint.below) && breakpoint.look.padding) padding = breakpoint.look.padding;
-    return sides(padding).reduce((sum, side) => sum + (side === undefined ? 0 : px(side) || 0), 0);
+  // The padding of a part at a width: its own padding, then the padding of each breakpoint the width is below; a sub row then takes the
+  // start padding of its modifier sub over every range.
+  const padding = (component, width, sub = false) => {
+    let sides = component.look.padding ?? ["u-0"];
+    for (const breakpoint of component.look.breakpoints ?? []) if (width < px(breakpoint.below) && breakpoint.look.padding) sides = breakpoint.look.padding;
+    const [top, right = top, bottom = top, left = right] = sides.map(px);
+    const start = (component.modifiers ?? []).find((modifier) => modifier.modifier === "sub")?.look.padStart;
+    return { top, right, bottom, left: sub && start !== undefined ? px(start) : left };
   };
-  const box = 490;
-  for (const holderName of ["settingsRowPad", "settingsRowBranch"]) {
-    const holder = named(holderName);
-    if (holder === undefined) continue;
-    const padded = (holder.look.breakpoints ?? []).some((breakpoint) => breakpoint.look.padding !== undefined);
-    for (const rowName of ["settingsRow", "settingsRowWide"]) {
-      const row = named(rowName);
-      const inner = box - padX(holder, box);
-      if (padded) assert.equal(range(row, inner), range(holder, box), `${rowName} in ${holderName} at ${box}px: the row is in range ${range(row, inner)} of ${inner}px, its padding in range ${range(holder, box)} of the box`);
-    }
-  }
-  // The row that carries its own padding decides both by its own width, the box.
+  // The holder of a sub row adds no padding and no breakpoint, so the row inside it is as wide as the box.
+  const branch = named("settingsRowBranch");
+  assert.equal(branch.look.padding, undefined, "settingsRowBranch pads its row");
+  assert.equal(branch.look.breakpoints, undefined, "settingsRowBranch has breakpoints of its own");
   for (const rowName of ["settingsRow", "settingsRowWide"]) {
     const row = named(rowName);
     assert.ok(row.look.padding !== undefined && row.look.breakpoints.some((breakpoint) => breakpoint.look.padding !== undefined), `${rowName} owns its padding`);
-    assert.equal(range(row, box), 0, `${rowName} at ${box}px, above bp-row-narrow, is wide`);
+    for (const [box, narrow] of [[490, 0], [470, 1]]) {
+      assert.equal(range(row, box), narrow, `${rowName} at ${box}px is in range ${range(row, box)}`);
+      const wide = padding(row, box);
+      assert.equal(wide.left, narrow === 0 ? px("set-row-pad-x") : px("u-6"), `${rowName} at ${box}px starts ${wide.left}px in`);
+      assert.equal(padding(row, box, true).left, 36, `the sub ${rowName} at ${box}px starts ${padding(row, box, true).left}px in, not at 36 as .c-row.sub`);
+    }
   }
+  // No host puts a row of the spec in settingsRowPad: the page returns the row, mygo draws it unpadded when it pads itself, and gpuikit
+  // pads only a Line of its own kind.
+  assert.doesNotMatch(read("packages/workbench/components-form.js").match(/export function formRow\([\s\S]*?\n}\n/)[0], /settingsRowPadElement/);
+  assert.match(handOf(GO), /if row\.padsItself\(\) \{\n\t\t\ts\.drawSettingsRow\(c, row, inner\)/);
+  assert.match(handOf(RUST), /Line::Row\(row\) => row,/);
 });

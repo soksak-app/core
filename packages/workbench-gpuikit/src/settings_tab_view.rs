@@ -19,7 +19,7 @@ use crate::{
     },
     components_home::{HomeLook, mark},
     components_settings::{
-        Account, BackLink, BrowseHead, KeyPair, MenuGroup, MenuItem, NewAccount, OrderItem,
+        Account, BackLink, BrowseHead, KeyPair, Line, MenuGroup, MenuItem, NewAccount, OrderItem,
         PageHead, PluginRow, PluginTool, PreviewCard, PreviewLook, PreviewTone, ScopeMark, SetCard,
         SetEditor, SettingsBrowseColumn, SettingsPane, SettingsPluginActions, SettingsPluginNeed,
         SettingsPluginNeedName, SettingsPluginNeeds, SettingsPluginRemoval, SettingsSectionNote,
@@ -139,26 +139,29 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         .map(|item| {
             (
                 false,
-                contribution_line(draw.binder, &draw.look, contributions::line(item))
-                    .into_any_element(),
+                Line::own(contribution_line(
+                    draw.binder,
+                    &draw.look,
+                    contributions::line(item),
+                )),
             )
         })
-        .chain(shown.plugin.iter().flat_map(|(plugin, _)| {
-            plugin_info(draw, &look, &plugin.id)
-                .into_iter()
-                .map(|(sub, row)| (sub, row.into_any_element()))
-        }))
+        .chain(
+            shown
+                .plugin
+                .iter()
+                .flat_map(|(plugin, _)| plugin_info(draw, &look, &plugin.id)),
+        )
         .chain(shown.plugin.as_ref().map(|(plugin, _)| {
             (
                 false,
-                settings_row(
+                Line::row(settings_row(
                     &look,
                     "제거",
                     "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다.",
                     plugin_removal(draw, &look, &plugin.id),
                     Vec::<Caption>::new(),
-                )
-                .into_any_element(),
+                )),
             )
         }))
         .collect();
@@ -194,7 +197,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
                 "플러그인이 선언한 설정.",
                 [(
                     false,
-                    Caption::new("이 플러그인에는 설정이 없다.", draw.look),
+                    Line::own(Caption::new("이 플러그인에는 설정이 없다.", draw.look)),
                 )],
                 None::<Caption>,
             )
@@ -220,7 +223,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
                 "plugin-sections",
                 "섹션",
                 "이 플러그인이 사이드바에 제공하는 섹션.",
-                [(false, value_chips(draw.binder, draw.look, chips))],
+                [(false, Line::own(value_chips(draw.binder, draw.look, chips)))],
                 None::<Caption>,
             )
             .into_any_element(),
@@ -648,7 +651,6 @@ fn page_section(
     declared: &Value,
     prefix: &str,
 ) -> impl IntoElement {
-    let row = |item: &Value| item_row(draw, look, item, prefix);
     // A section of an Order is the side list of a sidebar group in the box of the section, with the line under the box
     // ([order rows](../../../docs/spec/settings.md#order-rows)).
     if let Some(item) = declared["items"]
@@ -687,7 +689,7 @@ fn page_section(
             text(&declared["id"]),
             "",
             "",
-            Vec::<(bool, Caption)>::new(),
+            Vec::<(bool, Line)>::new(),
             Some(look_preview(
                 &preview,
                 text(&declared["label"]).to_string(),
@@ -708,7 +710,7 @@ fn page_section(
             text(&declared["id"]),
             text(&declared["label"]),
             text(&declared["description"]),
-            Vec::<(bool, Caption)>::new(),
+            Vec::<(bool, Line)>::new(),
             Some(sets(draw)),
         )
         .into_any_element();
@@ -727,7 +729,7 @@ fn page_section(
             text(&declared["id"]),
             text(&declared["label"]),
             text(&declared["description"]),
-            Vec::<(bool, Caption)>::new(),
+            Vec::<(bool, Line)>::new(),
             Some(browse_page(draw, head, list)),
         )
         .into_any_element();
@@ -741,7 +743,7 @@ fn page_section(
             text(&declared["id"]),
             text(&declared["label"]),
             text(&declared["description"]),
-            Vec::<(bool, Caption)>::new(),
+            Vec::<(bool, Line)>::new(),
             Some(installed_page(draw, head, list)),
         )
         .into_any_element();
@@ -756,20 +758,23 @@ fn page_section(
                     // ([agents](../../../docs/spec/settings.md#agents)).
                     "AccountList" => {
                         account_lists(draw, look, item, draw.model.account_plugins(), true)
-                            .into_iter()
-                            .map(|(sub, row)| (sub, row.into_any_element()))
-                            .collect::<Vec<_>>()
                     }
                     // The SetupStatus of the agents page draws the setup parts that the window read last
                     // ([agents](../../../docs/spec/settings.md#agents)).
                     "SetupStatus" => setup_rows(draw, look, item)
                         .into_iter()
-                        .map(|row| (false, row.into_any_element()))
+                        .map(|row| (false, Line::row(row)))
                         .collect(),
-                    _ => row(item)
-                        .map(|row| (item.get("dependsOn").is_some(), row.into_any_element()))
-                        .into_iter()
-                        .collect(),
+                    // The row of an item that depends on a switch is a sub row, drawn with the sub pane.
+                    _ => item_row(
+                        draw,
+                        &look.sub(item.get("dependsOn").is_some()),
+                        item,
+                        prefix,
+                    )
+                    .map(|row| (item.get("dependsOn").is_some(), Line::row(row)))
+                    .into_iter()
+                    .collect(),
                 })
                 .collect()
         })
@@ -1692,19 +1697,15 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
                         );
                         return Some((
                             false,
-                            result_row(
+                            Line::own(result_row(
                                 look,
                                 &row.group,
                                 order_row(&draw.look, card, None::<Caption>),
-                            )
-                            .into_any_element(),
+                            )),
                         ));
                     }
                     let drawn = item_row(draw, look, &row.item, &prefix)?;
-                    Some((
-                        false,
-                        result_row(look, &row.group, drawn).into_any_element(),
-                    ))
+                    Some((false, Line::row(result_row(look, &row.group, drawn))))
                 })
                 .collect();
             section(
@@ -1739,7 +1740,7 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
                 "plugins",
                 "설치된 플러그인",
                 "",
-                Vec::<(bool, Caption)>::new(),
+                Vec::<(bool, Line)>::new(),
                 Some(plugin_list(draw.binder, &draw.look, Vec::new(), rows)),
             )
             .into_any_element(),
@@ -2153,7 +2154,7 @@ fn account_lists(
     item: &Value,
     plugins: Vec<String>,
     headed: bool,
-) -> Vec<(bool, impl IntoElement)> {
+) -> Vec<(bool, Line)> {
     let model = draw.model;
     let command = |position: usize| match item["commands"][position].as_str() {
         Some(command) => command,
@@ -2237,7 +2238,7 @@ fn account_lists(
                 Err(error) => {
                     return (
                         false,
-                        wide_row(
+                        Line::row(wide_row(
                             look,
                             name,
                             "",
@@ -2248,8 +2249,7 @@ fn account_lists(
                                 error,
                             ),
                             Vec::<Caption>::new(),
-                        )
-                        .into_any_element(),
+                        )),
                     );
                 }
             };
@@ -2309,7 +2309,7 @@ fn account_lists(
             );
             (
                 false,
-                wide_row(look, name, "", list, Vec::<Caption>::new()).into_any_element(),
+                Line::row(wide_row(look, name, "", list, Vec::<Caption>::new())),
             )
         })
         .collect()
@@ -2771,7 +2771,7 @@ fn tone(name: &str) -> Tone {
 /// each contribution, and in one line the badge Development build of an installed version newer than the release, the switch, the button
 /// `Update to <latest>` and the action of a held operation; then one row Requires for each missing required plugin with its install
 /// button. While a plugin operation runs, every action is disabled ([plugin page](../../../docs/spec/settings.md#plugin-page)).
-fn plugin_info(draw: &Draw, look: &SettingsPane, id: &str) -> Vec<(bool, impl IntoElement)> {
+fn plugin_info(draw: &Draw, look: &SettingsPane, id: &str) -> Vec<(bool, Line)> {
     let rows = draw.model.plugin_rows();
     let Some(row) = rows.iter().find(|row| row["id"] == id) else {
         return Vec::new();
@@ -2867,14 +2867,13 @@ fn plugin_info(draw: &Draw, look: &SettingsPane, id: &str) -> Vec<(bool, impl In
     }
     let mut info = vec![(
         false,
-        settings_row(
+        Line::row(settings_row(
             look,
             "사용",
             &meta.join(" · "),
             actions,
             Vec::<Caption>::new(),
-        )
-        .into_any_element(),
+        )),
     )];
     for need in row["needs"].as_array().into_iter().flatten() {
         let need = text(need);
@@ -2892,13 +2891,12 @@ fn plugin_info(draw: &Draw, look: &SettingsPane, id: &str) -> Vec<(bool, impl In
         .variant(Variant::Primary);
         info.push((
             false,
-            warn_row(
+            Line::row(warn_row(
                 look,
                 "필요",
                 &format!("필요한 {name}({need}) 플러그인이 설치되어 있지 않다."),
                 install,
-            )
-            .into_any_element(),
+            )),
         ));
     }
     info
@@ -2982,16 +2980,18 @@ fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl I
             draw.press("core.plugins.install", json!({"plugin": page.id})),
         )
         .busy(busy);
-    let mut rows = vec![(
-        false,
-        plugin_row(draw.binder, &draw.look, card).into_any_element(),
-    )];
+    let mut rows = vec![(false, Line::own(plugin_row(draw.binder, &draw.look, card)))];
     let value = |text: String| Caption::new(text, draw.look);
     for (label, shown) in page.info.iter().take(4) {
         rows.push((
             false,
-            settings_row(look, label, "", value(shown.clone()), Vec::<Caption>::new())
-                .into_any_element(),
+            Line::row(settings_row(
+                look,
+                label,
+                "",
+                value(shown.clone()),
+                Vec::<Caption>::new(),
+            )),
         ));
     }
     // The row Requires is one wrapping line of the names with their badges, the .pl-v of the design, not a column.
@@ -3020,13 +3020,18 @@ fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl I
     };
     rows.push((
         false,
-        settings_row(look, "필요", "", needs, Vec::<Caption>::new()).into_any_element(),
+        Line::row(settings_row(look, "필요", "", needs, Vec::<Caption>::new())),
     ));
     for (label, shown) in page.info.iter().skip(4) {
         rows.push((
             false,
-            settings_row(look, label, "", value(shown.clone()), Vec::<Caption>::new())
-                .into_any_element(),
+            Line::row(settings_row(
+                look,
+                label,
+                "",
+                value(shown.clone()),
+                Vec::<Caption>::new(),
+            )),
         ));
     }
     let body = section(

@@ -14,10 +14,10 @@ use soksak_workbench_gpuikit::{
     components::{Palette, read_font_families},
     components_binder::Root,
     components_settings::{
-        BackLink, KeyPair, MenuGroup, MenuItem, PageHead, PaneScroll, PreviewCard, PreviewLook,
-        PreviewTone, SettingsPane, SettingsPluginNeed, SettingsPluginNeedName, SettingsPluginNeeds,
-        foot, key_line, look_preview, main_column, menu, page_head, pane as settings_pane, section,
-        settings_row, settings_tab, toast, wide_row,
+        BackLink, KeyPair, Line, MenuGroup, MenuItem, PageHead, PaneScroll, PreviewCard,
+        PreviewLook, PreviewTone, SettingsPane, SettingsPluginNeed, SettingsPluginNeedName,
+        SettingsPluginNeeds, foot, key_line, look_preview, main_column, menu, page_head,
+        pane as settings_pane, section, settings_row, settings_tab, toast, wide_row,
     },
     declarations::declarations,
     settings_controls::Command,
@@ -251,7 +251,7 @@ fn the_rows_of_the_component_sheet_stand_in_the_order_of_the_sheet_with_a_wide_c
             } else {
                 settings_row(&pane, label, "", control, None::<AnyElement>).into_any_element()
             };
-            (false, row)
+            (false, Line::row(row))
         });
         div()
             .w_full()
@@ -324,7 +324,7 @@ fn a_row_is_the_row_height_high_and_its_control_ends_the_control_column() {
                 "plain",
                 "",
                 "",
-                rows.map(|row| (false, row)),
+                rows.map(|row| (false, Line::row(row))),
                 Vec::<AnyElement>::new(),
             ))
             .into_any_element()
@@ -363,7 +363,7 @@ fn a_sub_row_starts_at_the_sub_row_padding() {
                 width: 40.,
                 height: 10.,
             };
-            (sub, control)
+            (sub, Line::own(control))
         });
         div()
             .w(px(600.))
@@ -620,7 +620,7 @@ fn the_title_of_a_section_is_the_heading_core_settings_tab_section_title() {
                 "theme",
                 "테마",
                 "보이는 값.",
-                [(false, div().h(px(20.)))],
+                [(false, Line::own(div().h(px(20.))))],
                 Vec::<AnyElement>::new(),
             ))
             .into_any_element()
@@ -3182,7 +3182,7 @@ fn tab_page(binder: &Rc<Binder>) -> AnyElement {
         "rows",
         "",
         "",
-        [(false, row()), (true, row())],
+        [(false, Line::own(row())), (true, Line::own(row()))],
         Vec::<AnyElement>::new(),
     );
     let foot = foot(&pane, "저장됨", Some(toast(binder, &pane, "바꿈", div())));
@@ -3434,7 +3434,7 @@ fn the_note_under_the_box_of_a_section_stands_set_desc_after_gap_below_the_box()
                 "untitled",
                 "",
                 "",
-                [(false, div().h(px(20.)))],
+                [(false, Line::own(div().h(px(20.))))],
                 [SettingsSectionNote::new(note, pane.parts)],
             ))
             .into_any_element()
@@ -3582,7 +3582,7 @@ fn the_box_of_a_section_is_a_group_named_after_the_section(app: &mut TestAppCont
                     "look",
                     "모양",
                     "",
-                    [(false, row)],
+                    [(false, Line::row(row))],
                     Vec::<AnyElement>::new(),
                 ))
                 .into_any_element()
@@ -3814,7 +3814,7 @@ fn two_sections_without_a_title_are_two_groups(app: &mut TestAppContext) {
                     "first",
                     "",
                     "",
-                    [(false, row())],
+                    [(false, Line::row(row()))],
                     Vec::<AnyElement>::new(),
                 ))
                 .child(section(
@@ -3823,7 +3823,7 @@ fn two_sections_without_a_title_are_two_groups(app: &mut TestAppContext) {
                     "second",
                     "",
                     "",
-                    [(false, row())],
+                    [(false, Line::row(row()))],
                     Vec::<AnyElement>::new(),
                 ))
                 .into_any_element()

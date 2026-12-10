@@ -126,7 +126,7 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 				ui.Text(c, row.warn).FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Warn)
 			})
 		})
-	}, func() {})
+	}, func() {}, row.indent)
 }
 
 // drawRowLabel draws the label of a row in the label area of settingsRow: the name, controlsRowName, and the description,
@@ -220,7 +220,7 @@ func (s *Shell) drawWideRow(c *ui.Context, row settingsRow, pane settingsPane) {
 				}
 			})
 		}
-	}, func() {}, func() {})
+	}, func() {}, func() {}, row.indent)
 }
 
 // drawPluginLead draws the lead of a row of Installed (.set-plugin-row__lead): the Mark of the plugin (docs/spec/projects.md#mark), then
@@ -1421,13 +1421,41 @@ func (s *Shell) drawBareRows(c *ui.Context, rows []settingsRow, pane, inner sett
 // the line above the row down to the middle of the row, set-row-sub-branch-x inside the row, and turns toward the row in a corner of
 // set-row-sub-branch-r, set-row-sub-branch-w wide (docs/spec/settings.md#dependency-and-validation-rules).
 func (s *Shell) drawBoxRow(c *ui.Context, row settingsRow, pane, inner settingsPane) {
-	// A sub row stands in the line settingsRowBranch of the spec, which draws its branch and its start.
+	// settingsRow and settingsRowWide carry the padding of a row themselves, so the width of the box decides both their layout and their
+	// padding, and a sub row of them starts set-row-sub-pad in at every width; a row of its own kind stands in settingsRowPad, the
+	// padding of a row, which a narrow box makes smaller.
+	draw := func() {
+		if row.padsItself() {
+			s.drawSettingsRow(c, row, inner)
+			return
+		}
+		s.settingsRowPad(c, func() { s.drawSettingsRow(c, row, inner) }, row.indent)
+	}
+	// A sub row stands in the line settingsRowBranch of the spec, which draws its branch.
 	if row.indent {
-		s.settingsRowBranch(c, func() { s.drawSettingsRow(c, row, inner) })
+		s.settingsRowBranch(c, draw)
 		return
 	}
-	// Another row stands in settingsRowPad, the padding of a row, which a narrow box makes smaller.
-	s.settingsRowPad(c, func() { s.drawSettingsRow(c, row, inner) })
+	draw()
+}
+
+// padsItself says that drawSettingsRow draws the row as settingsRow or settingsRowWide of the spec, which carry the padding of a row;
+// a search crumb stands above its row at its own look, as the page draws it beside the row.
+func (row settingsRow) padsItself() bool {
+	if row.side || row.card || row.tool || row.browse || row.browseHead || row.status {
+		return false
+	}
+	if row.wide {
+		return true
+	}
+	if len(row.controls) > 0 && row.controls[0].kind == controlCaption && !row.needs {
+		return false
+	}
+	// A setup row is settingsRow of the spec in the line of its part.
+	if row.list && len(row.controls) == 1 && row.controls[0].kind == controlSetup {
+		return true
+	}
+	return !row.sections && !row.list && row.plugin == ""
 }
 
 // drawSetCard draws a sidebar set as the card of the design's .set-row (settings-36 page 3), the .set-set of the web tab: on the
@@ -2045,7 +2073,7 @@ func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane setti
 			if row.action != nil {
 				s.settingsButton(c, row.action)
 			}
-		}, func() {})
+		}, func() {}, false)
 	})
 }
 
@@ -2461,15 +2489,20 @@ func (s *Shell) groupChoicesWidth(c *ui.Context, id string) float32 {
 
 // generated:begin settingsRowPad by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-// settingsRowPad draws the line of a row in the box of its section (.c-row in .c-card): the row inside the padding of a row, which a narrow
-// box makes smaller: a row of no element name, and children draws its items.
-func (s *Shell) settingsRowPad(c *ui.Context, children func()) {
+// settingsRowPad draws the line of a row of its own kind in the box of its section (.c-row in .c-card), such as a caption row, a list row
+// or a plugin card: the row inside the padding of a row, which a narrow box makes smaller; settingsRow and settingsRowWide carry this
+// padding themselves; a sub row of its own kind starts set-row-sub-pad inside the box: a row of no element name, and children draws its
+// items.
+func (s *Shell) settingsRowPad(c *ui.Context, children func(), sub bool) {
 	row := ui.Column(c).Padding(s.metrics.setRowPadY, s.metrics.setRowPadX, s.metrics.setRowPadY, s.metrics.setRowPadX).FillWidth()
 	width := row.LayoutBounds().W
 	if width > 0 && width < s.step("bp-row-stack") {
 		row.Padding(s.step("u-4"), s.step("u-6"), s.step("u-4"), s.step("u-6"))
 	} else if width > 0 && width < s.step("bp-row-narrow") {
 		row.Padding(s.step("u-2"), s.step("u-6"), s.step("u-2"), s.step("u-6"))
+	}
+	if sub {
+		row.PaddingStart(s.metrics.setRowSubPad)
 	}
 	row.Draw(func(_ *ui.Painter, box ui.Rect) {
 		for _, step := range []float32{s.step("bp-row-narrow"), s.step("bp-row-stack")} {
@@ -2488,14 +2521,19 @@ func (s *Shell) settingsRowPad(c *ui.Context, children func()) {
 
 // settingsRow draws a settings row (.c-row): the label area, the name with its description or settingsRowLead, and the control column
 // set-control-w wide at its end (.c-ctl), with the control and the scope marks that wrap at its end; a narrow row gives its label a share
-// of the row and its control the rest, and a narrower one stacks them: a row of no element name, and each nested part draws its items.
-func (s *Shell) settingsRow(c *ui.Context, label, control, children func()) {
-	row := ui.Row(c).MinHeight(s.metrics.setRowH).FillWidth().AlignItems(ui.Center).Gap(s.metrics.setRowGap)
+// of the row and its control the rest, and a narrower one stacks them; a sub row (.c-row.sub) starts set-row-sub-pad inside the box at
+// every width; the row carries the padding of .c-row, so the width of its box decides both its layout and its padding: a row of no element
+// name, and each nested part draws its items.
+func (s *Shell) settingsRow(c *ui.Context, label, control, children func(), sub bool) {
+	row := ui.Row(c).MinHeight(s.metrics.setRowH).Padding(s.metrics.setRowPadY, s.metrics.setRowPadX, s.metrics.setRowPadY, s.metrics.setRowPadX).FillWidth().AlignItems(ui.Center).Gap(s.metrics.setRowGap)
 	width := row.LayoutBounds().W
 	if width > 0 && width < s.step("bp-row-stack") {
-		row.Column().AlignItems(ui.Stretch).Gap(s.step("u-2")).MinHeight(0)
+		row.Column().AlignItems(ui.Stretch).Gap(s.step("u-2")).Padding(s.step("u-4"), s.step("u-6"), s.step("u-4"), s.step("u-6")).MinHeight(0)
 	} else if width > 0 && width < s.step("bp-row-narrow") {
-		row.Gap(s.step("u-6")).MinHeight(0)
+		row.Gap(s.step("u-6")).Padding(s.step("u-2"), s.step("u-6"), s.step("u-2"), s.step("u-6")).MinHeight(0)
+	}
+	if sub {
+		row.PaddingStart(s.metrics.setRowSubPad)
 	}
 	row.Draw(func(_ *ui.Painter, box ui.Rect) {
 		for _, step := range []float32{s.step("bp-row-narrow"), s.step("bp-row-stack")} {
@@ -2555,15 +2593,22 @@ func (s *Shell) settingsRowLead(c *ui.Context, lead, label, children func()) {
 // generated:begin settingsRowWide by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsRowWide draws a wide settings row (.c-row.wide): the name with its description over the control, which takes the whole row, and
-// the scope marks that wrap after it: a row of no element name, and each nested part draws its items.
-func (s *Shell) settingsRowWide(c *ui.Context, label, control, marks, children func()) {
-	row := ui.Column(c).MinHeight(s.metrics.setRowH).FillWidth().Gap(s.step("u-4"))
+// the scope marks that wrap after it; a sub row (.c-row.sub) starts set-row-sub-pad inside the box at every width; the row carries the
+// padding of .c-row, so the width of its box decides both its layout and its padding: a row of no element name, and each nested part draws
+// its items.
+func (s *Shell) settingsRowWide(c *ui.Context, label, control, marks, children func(), sub bool) {
+	row := ui.Column(c).MinHeight(s.metrics.setRowH).Padding(s.metrics.setRowPadY, s.metrics.setRowPadX, s.metrics.setRowPadY, s.metrics.setRowPadX).FillWidth().Gap(s.step("u-4"))
 	width := row.LayoutBounds().W
-	if width > 0 && width < s.step("bp-row-narrow") {
-		row.Gap(s.step("u-2")).MinHeight(0)
+	if width > 0 && width < s.step("bp-row-stack") {
+		row.Gap(s.step("u-2")).Padding(s.step("u-4"), s.step("u-6"), s.step("u-4"), s.step("u-6")).MinHeight(0)
+	} else if width > 0 && width < s.step("bp-row-narrow") {
+		row.Gap(s.step("u-2")).Padding(s.step("u-2"), s.step("u-6"), s.step("u-2"), s.step("u-6")).MinHeight(0)
+	}
+	if sub {
+		row.PaddingStart(s.metrics.setRowSubPad)
 	}
 	row.Draw(func(_ *ui.Painter, box ui.Rect) {
-		for _, step := range []float32{s.step("bp-row-narrow")} {
+		for _, step := range []float32{s.step("bp-row-narrow"), s.step("bp-row-stack")} {
 			if (width > 0 && width < step) != (box.W > 0 && box.W < step) {
 				c.Invalidate()
 				return
@@ -2588,24 +2633,11 @@ func (s *Shell) settingsRowWide(c *ui.Context, label, control, marks, children f
 
 // generated:begin settingsRowBranch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-// settingsRowBranch draws the line of a sub row in the box of its section (.c-row.sub): it starts set-row-sub-pad inside the box, and a
-// branch line in edge runs from the line above the row down to its middle and turns toward the row: a row of no element name, and children
-// draws its items.
+// settingsRowBranch draws the line of a sub row in the box of its section (.c-row.sub): the row, which carries its padding and starts
+// set-row-sub-pad inside the box, and a branch line in edge from the line above the row down to its middle, which turns toward the row: a
+// row of no element name, and children draws its items.
 func (s *Shell) settingsRowBranch(c *ui.Context, children func()) {
-	row := ui.Column(c).Padding(s.metrics.setRowPadY, s.metrics.setRowPadX, s.metrics.setRowPadY, s.metrics.setRowSubPad).FillWidth()
-	width := row.LayoutBounds().W
-	if width > 0 && width < s.step("bp-row-narrow") {
-		row.Padding(s.step("u-2"), s.step("u-6"), s.step("u-2"), s.metrics.setRowSubPad)
-	}
-	row.Draw(func(_ *ui.Painter, box ui.Rect) {
-		for _, step := range []float32{s.step("bp-row-narrow")} {
-			if (width > 0 && width < step) != (box.W > 0 && box.W < step) {
-				c.Invalidate()
-				return
-			}
-		}
-	})
-	row.Children(func() {
+	ui.Column(c).FillWidth().Children(func() {
 		ui.Box(c).Absolute().Left(s.metrics.setRowSubBranchX).Top(-s.palette.BorderWidth).BottomPercent(50).Width(s.metrics.setRowSubBranchW).BorderWidth(0, 0, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(0, 0, 0, s.metrics.setRowSubBranchR)
 		children()
 	})

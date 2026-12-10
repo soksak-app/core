@@ -188,7 +188,7 @@ pub fn setup_row(
     let file = file.into();
     // The row is SettingsRow of the spec, placed by its file among its siblings: the label parts, and the state over the file and the
     // action in its control column, which follows the breakpoints of a narrow box.
-    let mut row = SettingsRow::new(file.clone(), pane.parts);
+    let mut row = SettingsRow::new(file.clone(), false, pane.parts);
     for part in label {
         row = row.label(part);
     }

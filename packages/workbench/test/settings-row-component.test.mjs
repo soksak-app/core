@@ -81,8 +81,8 @@ test("every row of a core page has a label cell with the name and a control colu
 });
 
 test("a row without a label keeps an empty label cell and its control in the control column", () => {
-  // The row stands in its line, settingsRowPad, which holds it alone.
-  const el = row({ label: "", control: document.createElement("input"), key: "probe" }).firstElementChild;
+  // The row is settingsRow itself, which carries its padding.
+  const el = row({ label: "", control: document.createElement("input"), key: "probe" });
   assert.equal(el.dataset.row, "probe");
   assert.equal(el.firstElementChild.className, "set-row__label");
   assert.equal(el.querySelector(".set-row__name").textContent, "");

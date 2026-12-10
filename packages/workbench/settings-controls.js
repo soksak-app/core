@@ -1,7 +1,7 @@
 // The standard control set of the settings tab (docs/spec/settings.md#controls). Each form has one control, every control runs a declared
 // command through the shared binder (commands.js), and every control and every reset, chip and badge of a row follows the scope rule
 // (docs/spec/settings.md#scope-of-a-control).
-import { formRow } from "./components-form.js";
+import { formRow, formRowOf } from "./components-form.js";
 import { appliedChip, badge, button as componentButton, segmented, select } from "./settings-components.js";
 import { isOverridden, global, projectSelected, projectTitle, state, writeScope } from "./settings-state.js";
 import { scopedValue } from "./settings.js";
@@ -28,8 +28,8 @@ export function row({ label = "", description = null, meta = null, lead = null, 
   // (docs/spec/settings.md#plugin-page). A description is a text under the name, the .c-desc help caption of the design, or an element
   // that the row draws in its place; meta is the line of a plugin row under its name (.pl-meta of the settings design).
   const el = formRow(document, { label, description, meta, lead, control, wide, indent, extras, badges });
-  // The key names the row inside its line, settingsRowPad or settingsRowBranch.
-  if (key !== null) el.firstElementChild.dataset.row = key;
+  // The key names the row, which stands alone or inside its settingsRowBranch.
+  if (key !== null) formRowOf(el).dataset.row = key;
   return el;
 }
 
