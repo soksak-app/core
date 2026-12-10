@@ -27,7 +27,10 @@ test("the status bar draws one plugin icon and activity for each layer", () => {
     ["editor-b", "failed"],
     ["terminal-c", "attention"],
   ]);
-  assert.deepEqual(icons.map((icon) => icon.getAttribute("aria-label")), ["응답 대기 Browser", "실패 Editor", "응답 대기 Terminal"]);
+  // The button is named by the name of its activity and its title, the names of docs/spec/activity.md#drawing: running is 실행 중.
+  assert.deepEqual(icons.map((icon) => icon.getAttribute("aria-label")), ["실행 중 Browser", "실패 Editor", "응답 대기 Terminal"]);
+  // The icon of the activity stands immediately before the title, as in every holder of an activity (docs/spec/activity.md#drawing).
+  assert.deepEqual(icons.map((icon) => icon.querySelector(".statusbar__layer__label").previousElementSibling?.dataset.expose), Array(3).fill("core.activity.layer"));
   assert.deepEqual(icons.map((icon) => icon.dataset.command), ["core.layer.show", "core.layer.hide", "core.layer.show"]);
   assert.deepEqual(icons.map((icon) => icon.querySelector("[data-plugin-icon]")?.innerHTML), layers.map((layer) => layer.icon));
 });
