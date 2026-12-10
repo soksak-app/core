@@ -1250,3 +1250,14 @@ test("a modifier of a text cuts it to one line by its wrap on every host", () =>
   assert.match(rustText, /\.when\(self\.elide, \|text\| \{?\s*text\.min_w_0\(\)\s*\.overflow_hidden\(\)\s*\.whitespace_nowrap\(\)\s*\.text_ellipsis_start\(\)/, rustText);
   assert.throws(() => read({ ...path, modifiers: [{ modifier: "elide", look: { wrap: "wrap" } }] }), /the modifier elide wrap wrap is no wrap that cuts a text to one line/);
 });
+
+// A row of a size parameter has the size that its caller measures on every host: mygo and gpuikit size the row by it, and the page sets
+// it inline on the element, each axis in px, an axis of null left to the layout, as the sections of a set take their heights (F1987-35.34).
+test("the page sets the size parameter of a row inline, each given axis in px", () => {
+  const sized = row({});
+  sized.params = [...sized.params, { name: "size", kind: "size" }];
+  const js = page(read(sized));
+  assert.match(js, /export function sampleRowApply\(root, \{[^}]*size = null[^}]*\} = \{\}\)/);
+  assert.match(js, /if \(size !== null && size\[0\] !== null\) root\.style\.width = `\$\{size\[0\]\}px`;/);
+  assert.match(js, /if \(size !== null && size\[1\] !== null\) root\.style\.height = `\$\{size\[1\]\}px`;/);
+});
