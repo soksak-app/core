@@ -246,7 +246,11 @@ impl Bound {
     pub fn command(mut self, command: impl Into<SharedString>) -> Self {
         let command = command.into();
         if !declarations().is_command(&command) {
-            panic!("command {command} is not declared");
+            // An undeclared command, as a spec of a plugin may name, leaves the element without a command.
+            return crate::components::fell_back(
+                format!("command {command} is not declared"),
+                self,
+            );
         }
         self.command = Some(command);
         self
@@ -279,10 +283,11 @@ impl Bound {
     /// in the layout holds its parts as children, so a part of an element in the layout, or a part in the layout, stops the build.
     pub fn part(mut self, part: Bound) -> Self {
         if self.child.is_some() || part.child.is_some() {
-            panic!(
+            let text = format!(
                 "{}: the part {} is recorded only out of the layout",
                 self.name, part.name
             );
+            return crate::components::fell_back(text, self);
         }
         self.parts.push(part);
         self
@@ -456,7 +461,8 @@ impl Element for Bound {
 /// declared returns name when the declaration holds it as an element name and stops the build with the name otherwise.
 fn declared(name: SharedString) -> SharedString {
     if !declarations().is_element(&name) {
-        panic!("element name {name} is not declared");
+        // An undeclared name, as a spec of a plugin may give, keeps its name and queues its error.
+        return crate::components::fell_back(format!("element name {name} is not declared"), name);
     }
     name
 }

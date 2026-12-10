@@ -480,6 +480,7 @@ impl Model {
             .iter()
             .map(|(_, tool, ..)| *tool)
             .find(|tool| *tool == key)
+            // invariant: every caller passes a key that it took from MENUS.
             .expect("the key of a tool menu is a key of MENUS");
         let items = self
             .plugins
@@ -1692,11 +1693,12 @@ impl Model {
         let frame = applied.frame()?;
         let lengths = picker_lengths(frame.size, f32::from(frame.palette.r), frame.frame);
         let number = |name: &str| {
-            f64::from(f32::from(
-                *lengths
-                    .get(name)
-                    .unwrap_or_else(|| panic!("the picker has no length {name}")),
-            ))
+            f64::from(f32::from(*lengths.get(name).unwrap_or_else(|| {
+                crate::components::fell_back(
+                    format!("the picker has no length {name}"),
+                    &gpui_kit::px(0.),
+                )
+            })))
         };
         let icon = f64::from(f32::from(palette.bw)) + number("outerPad") + number("pad");
         let cell = number(if picker.groups.is_empty() {
@@ -1832,6 +1834,7 @@ fn layer_keys(draw: &Draw) -> Vec<(String, Press)> {
                 )
         })
         .map(|row| {
+            // invariant: the built-in shortcuts.json, whose keys a test presses.
             let key = keystroke(&row.command, &row.key, MAC_KEYS).expect("shortcuts.json");
             let params = row.params.clone().map_or_else(|| json!({}), Value::Object);
             (key, draw.press(row.command.as_str(), params))

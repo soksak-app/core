@@ -697,6 +697,7 @@ impl Model {
             // The links passed the check of their stored form, so each place names a side and each plugin link a plugin.
             let side = |side: &str| match side_name(side) {
                 Ok(side) => side,
+                // invariant: the links passed the check of their stored form before they reach here.
                 Err(error) => panic!("link {link}: {error}"),
             };
             match place.strip_prefix("window-") {

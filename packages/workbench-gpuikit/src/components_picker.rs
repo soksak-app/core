@@ -67,7 +67,10 @@ pub fn picker_lengths(size: f32, radius: f32, frame: f32) -> HashMap<&'static st
         .iter()
         .map(|(name, step)| {
             let value = steps.get(*step).unwrap_or_else(|| {
-                panic!("the scale has no step {step} of the picker length {name}")
+                crate::components::fell_back(
+                    format!("the scale has no step {step} of the picker length {name}"),
+                    &0.,
+                )
             });
             (*name, px(value * frame))
         })
@@ -95,10 +98,12 @@ impl Lengths {
     }
 
     fn get(&self, name: &str) -> Pixels {
-        *self
-            .0
-            .get(name)
-            .unwrap_or_else(|| panic!("the picker has no length {name}"))
+        *self.0.get(name).unwrap_or_else(|| {
+            crate::components::fell_back(
+                format!("the picker has no length {name}"),
+                &gpui_kit::px(0.),
+            )
+        })
     }
 }
 
@@ -199,7 +204,13 @@ fn run_key(
     let Some((_, press)) = keys.iter().find(|(key, _)| {
         let key = match Keystroke::parse_with_os(key, os) {
             Ok(key) => key,
-            Err(error) => panic!("the key {key} of the layer: {error}"),
+            // A key that does not parse matches no press.
+            Err(error) => {
+                return crate::components::fell_back(
+                    format!("the key {key} of the layer: {error}"),
+                    false,
+                );
+            }
         };
         key.modifiers == pressed.modifiers && key.key == pressed.key
     }) else {

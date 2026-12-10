@@ -3450,7 +3450,10 @@ pub fn status(
 fn badge_tone(tone: &str) -> controls::Tone {
     match controls::Tone::named(tone) {
         Some(named) => named,
-        None => panic!("a setup badge has no tone {tone:?}"),
+        None => crate::components::fell_back(
+            format!("a setup badge has no tone {tone:?}"),
+            controls::Tone::Neutral,
+        ),
     }
 }
 

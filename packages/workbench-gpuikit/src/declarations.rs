@@ -122,6 +122,7 @@ pub fn declarations() -> &'static Declarations {
     DECLARATIONS.get_or_init(
         || match Declarations::parse(EXPOSURE, SHORTCUTS, WORKBENCH) {
             Ok(declarations) => declarations,
+            // invariant: the built-in declarations, which a test parses; a failure is a defect of the build.
             Err(error) => panic!("{error}"),
         },
     )

@@ -1445,6 +1445,22 @@ impl Model {
         }))
     }
 
+    /// drawn_look returns the look that a frame draws: the applied look, or, when a stored setting gives no look that draws (a text
+    /// that is no text, an unknown mode or theme), the look of the declared defaults in the dark scheme, whose error is queued once,
+    /// so a bad stored setting never stops a frame. None while the system appearance of the mode system is not known yet.
+    pub fn drawn_look(&self) -> Option<Applied> {
+        let error = match self.look() {
+            Ok(Some(applied)) => match applied.palette() {
+                Ok(_) => return Some(applied),
+                Err(error) => error,
+            },
+            Ok(None) => return None,
+            Err(error) => error,
+        };
+        crate::components::draw_error(format!("the applied look: {error}"));
+        Some(default_look())
+    }
+
     /// take_appearance takes the appearance of the system that the host reports as `{mode}`, `dark` or `light`, and refuses a value of
     /// another form with that value.
     pub fn take_appearance(&mut self, reported: &Value) -> Result<(), String> {
@@ -2425,7 +2441,10 @@ fn press_key(draw: &Draw) -> impl Fn(&Keystroke, bool, &mut Window, &mut App) ->
             cx.notify();
             true
         });
-        ran.expect("the shell of the drawn window is gone")
+        ran.unwrap_or_else(|error| {
+            shell_gone(format!("the shell of the drawn window is gone: {error}"));
+            false
+        })
     }
 }
 
@@ -2446,7 +2465,7 @@ fn press_frame(draw: &Draw) -> impl Fn(Point<Pixels>, &mut Window, &mut App) + '
             cx.notify();
         });
         if let Err(error) = ran {
-            panic!("the shell of the drawn window is gone: {error}");
+            shell_gone(format!("the shell of the drawn window is gone: {error}"));
         }
     }
 }
@@ -2462,7 +2481,7 @@ fn release_pointer(draw: &Draw) -> impl Fn(Point<Pixels>, bool, &mut Window, &mu
             cx.notify();
         });
         if let Err(error) = ran {
-            panic!("the shell of the drawn window is gone: {error}");
+            shell_gone(format!("the shell of the drawn window is gone: {error}"));
         }
     }
 }
@@ -2660,7 +2679,9 @@ fn running(shell: WeakEntity<Shell>, command: &str, params: Value) -> Press {
             cx.notify();
         });
         if let Err(error) = ran {
-            panic!("{name}: the shell of a drawn element is gone: {error}");
+            shell_gone(format!(
+                "{name}: the shell of a drawn element is gone: {error}"
+            ));
         }
     })
 }
@@ -2727,7 +2748,9 @@ impl Draw<'_> {
                 }
             });
             if let Err(error) = ran {
-                panic!("core.tab.menu: the shell of a drawn element is gone: {error}");
+                shell_gone(format!(
+                    "core.tab.menu: the shell of a drawn element is gone: {error}"
+                ));
             }
         })
     }
@@ -2742,7 +2765,9 @@ impl Draw<'_> {
                 cx.notify();
             });
             if let Err(error) = ran {
-                panic!("core.drag: the shell of a drawn element is gone: {error}");
+                shell_gone(format!(
+                    "core.drag: the shell of a drawn element is gone: {error}"
+                ));
             }
         })
     }
@@ -2753,7 +2778,9 @@ impl Draw<'_> {
         Rc::new(move |drag, from, _, cx: &mut App| {
             let ran = shell.update(cx, |shell, cx| shell.divider_hold(drag, from, cx));
             if let Err(error) = ran {
-                panic!("core.divider: the shell of a drawn element is gone: {error}");
+                shell_gone(format!(
+                    "core.divider: the shell of a drawn element is gone: {error}"
+                ));
             }
         })
     }
@@ -2767,19 +2794,25 @@ impl Draw<'_> {
             along: Rc::new(move |at, _, cx: &mut App| {
                 let ran = along.update(cx, |shell, cx| shell.divider_to(at, cx));
                 if let Err(error) = ran {
-                    panic!("core.divider: the shell of a drawn element is gone: {error}");
+                    shell_gone(format!(
+                        "core.divider: the shell of a drawn element is gone: {error}"
+                    ));
                 }
             }),
             to: Rc::new(move |x, y, _, cx: &mut App| {
                 let ran = moving.update(cx, |shell, cx| shell.drag_to(x, y, cx));
                 if let Err(error) = ran {
-                    panic!("core.drag: the shell of a drawn element is gone: {error}");
+                    shell_gone(format!(
+                        "core.drag: the shell of a drawn element is gone: {error}"
+                    ));
                 }
             }),
             release: Rc::new(move |dropped, _, cx: &mut App| {
                 let ran = released.update(cx, |shell, cx| shell.drag_release(dropped, cx));
                 if let Err(error) = ran {
-                    panic!("core.drag: the shell of a drawn element is gone: {error}");
+                    shell_gone(format!(
+                        "core.drag: the shell of a drawn element is gone: {error}"
+                    ));
                 }
             }),
         }
@@ -2797,7 +2830,9 @@ impl Draw<'_> {
                 cx.notify();
             });
             if let Err(error) = ran {
-                panic!("{command}: the shell of a drawn element is gone: {error}");
+                shell_gone(format!(
+                    "{command}: the shell of a drawn element is gone: {error}"
+                ));
             }
         })
     }
@@ -2813,7 +2848,9 @@ impl Draw<'_> {
                 cx.notify();
             });
             if let Err(error) = ran {
-                panic!("{command}: the shell of a drawn element is gone: {error}");
+                shell_gone(format!(
+                    "{command}: the shell of a drawn element is gone: {error}"
+                ));
             }
         })
     }
@@ -2835,7 +2872,9 @@ impl Draw<'_> {
                 cx.notify();
             });
             if let Err(error) = ran {
-                panic!("{command}: the shell of a drawn element is gone: {error}");
+                shell_gone(format!(
+                    "{command}: the shell of a drawn element is gone: {error}"
+                ));
             }
         })
     }
@@ -2850,7 +2889,9 @@ impl Draw<'_> {
                 cx.notify();
             });
             if let Err(error) = ran {
-                panic!("card {id}: the shell of a drawn card is gone: {error}");
+                shell_gone(format!(
+                    "card {id}: the shell of a drawn card is gone: {error}"
+                ));
             }
         })
     }
@@ -2873,7 +2914,9 @@ impl Draw<'_> {
                 }
             });
             if let Err(error) = ran {
-                panic!("core.rename.commit: the shell of a drawn element is gone: {error}");
+                shell_gone(format!(
+                    "core.rename.commit: the shell of a drawn element is gone: {error}"
+                ));
             }
         })
     }
@@ -4321,9 +4364,10 @@ impl Shell {
             self.surfaces.clone(),
             Rc::new(move |cx: &mut App| cx.notify(shell)),
         );
-        let Some(applied) = self.model.look().expect("the applied look") else {
+        let Some(applied) = self.model.drawn_look() else {
             return root.into_any_element();
         };
+        // invariant: drawn_look returns a look whose palette reads, and frame and content read only that palette.
         let frame = applied.frame().expect("the applied theme");
         let look = applied.content().expect("the applied theme");
         let covered = self.model.keyboard_modal().is_some();
@@ -11562,7 +11606,9 @@ impl Shell {
                     cx.notify();
                 });
                 if let Err(error) = ran {
-                    panic!("{expose}: the shell of a drawn spec element is gone: {error}");
+                    shell_gone(format!(
+                        "{expose}: the shell of a drawn spec element is gone: {error}"
+                    ));
                 }
             },
         );
@@ -11724,8 +11770,8 @@ impl Render for Shell {
         // The spec surfaces apply their messages once per frame, before the frame draws their trees with the generated components.
         let spec_look = self
             .model
-            .look()
-            .expect("the applied look")
+            .drawn_look()
+            // invariant: drawn_look returns a look whose palette reads.
             .map(|applied| applied.frame().expect("the applied theme"));
         // The clock of the window counts the elapsed texts of this frame: none drawn stops its timer.
         crate::spec_surface::spec_clock_frame(window, cx);
@@ -11739,7 +11785,7 @@ impl Render for Shell {
         let model = &self.model;
         // A window whose look is not known yet, because its mode is system and the host has not reported the appearance yet, draws
         // nothing, as the page applies no theme before the appearance read.
-        let Some(applied) = model.look().expect("the applied look") else {
+        let Some(applied) = model.drawn_look() else {
             return Root::new(self.binder.clone()).surfaces(self.surfaces.clone());
         };
         let screen = match (model.screen(), model.opened()) {
@@ -11790,7 +11836,12 @@ impl Render for Shell {
                 // The plugins are those that declare accounts, so their row New account is read.
                 let (id, _) = match model.new_account(&plugin) {
                     Ok(fields) => fields,
-                    Err(error) => panic!("the row New account of {plugin}: {error}"),
+                    Err(error) => {
+                        crate::components::draw_error(format!(
+                            "the row New account of {plugin}: {error}"
+                        ));
+                        continue;
+                    }
                 };
                 let field = self
                     .fields
@@ -11823,6 +11874,7 @@ impl Render for Shell {
             (None, true) => self.rename_seeded = false,
             _ => {}
         }
+        // invariant: drawn_look returns a look whose palette reads, and frame, content and page read only that palette.
         let frame = applied.frame().expect("the applied theme");
         let look = applied.content().expect("the applied theme");
         let draw = Draw {
@@ -11852,6 +11904,7 @@ impl Render for Shell {
             .part(chrome_bar(&draw, width));
         // The settings tab and the project home draw with the look of a page, at no text size factor.
         let page = Draw {
+            // invariant: drawn_look returns a look whose palette reads, and page reads only that palette.
             look: applied.page().expect("the applied theme"),
             shell: draw.shell.clone(),
             ..draw
@@ -11958,5 +12011,29 @@ impl Render for Shell {
         Root::new(self.binder.clone())
             .surfaces(self.surfaces.clone())
             .part(root)
+    }
+}
+
+/// shell_gone queues the error of a handler of a drawn element whose shell the window released before the event reached it, once per
+/// text, and the handler then does nothing: an event that arrives while a window closes never stops the application.
+pub fn shell_gone(text: String) {
+    crate::components::draw_error(text);
+}
+
+/// default_look returns the look of the declared defaults of the settings in the dark scheme, the look that a window draws when its
+/// stored settings give none.
+pub fn default_look() -> Applied {
+    let d = declarations();
+    let text = |key: &str, fallback: &str| d.default(key).as_str().unwrap_or(fallback).to_string();
+    let number = |key: &str, fallback: f64| d.default(key).as_f64().unwrap_or(fallback) as f32;
+    Applied {
+        theme: text("theme", "midnight"),
+        mode: "dark".to_string(),
+        scheme: "dark".to_string(),
+        text_size: number("textSize", 1.),
+        gap: number("gap", 12.),
+        radius: number("radius", 10.),
+        font: text("font", "sans-system"),
+        size: number("size", 13.),
     }
 }

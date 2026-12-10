@@ -24,7 +24,10 @@ pub fn activity_color(palette: &Palette, activity: &str) -> Rgba {
         "failed" => palette.fail,
         "running" => palette.rail,
         "idle" => palette.muted,
-        other => panic!("workbench.json declares no activity {other}"),
+        other => crate::components::fell_back(
+            format!("workbench.json declares no activity {other}"),
+            palette.muted,
+        ),
     }
 }
 
@@ -36,7 +39,10 @@ pub fn activity_mark(text: Pixels) -> (Pixels, Pixels) {
         let token = declared.token(name);
         match token.strip_suffix("em").map(str::parse::<f32>) {
             Some(Ok(share)) => share,
-            _ => panic!("workbench.json: chrome token {name} is {token:?}, not a share in em"),
+            _ => crate::components::fell_back(
+                format!("workbench.json: chrome token {name} is {token:?}, not a share in em"),
+                if name == "activity-icon-em" { 1. } else { 0. },
+            ),
         }
     };
     (text * em("activity-icon-em"), text * em("activity-gap-em"))

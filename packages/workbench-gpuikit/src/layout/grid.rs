@@ -1562,6 +1562,7 @@ impl Grid {
             .iter()
             .map(|card| {
                 let Item::Card(leaf) = self.arena.get(self.leaves[&card.id]) else {
+                    // invariant: the leaves index names only card items of the arena.
                     unreachable!()
                 };
                 let mut leaf = leaf.clone();
@@ -1774,6 +1775,7 @@ impl Grid {
                 .iter()
                 .map(|&i| {
                     let Item::Card(card) = self.arena.get(kids[i].node) else {
+                        // invariant: the leaves index names only card items of the arena.
                         unreachable!()
                     };
                     let was = before[&card.id];

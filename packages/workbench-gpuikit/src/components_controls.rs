@@ -162,7 +162,11 @@ impl Button {
 impl RenderOnce for Button {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         if self.icon_only && self.icon.is_none() {
-            panic!("the icon-only button {} names no icon", self.label);
+            // An icon-only button without an icon shows its label.
+            self.icon_only = crate::components::fell_back(
+                format!("the icon-only button {} names no icon", self.label),
+                false,
+            );
         }
         // The button is ControlsButton of the spec (docs/spec/components/controls.json); the tip of an icon-only button is its label,
         // which the part gives it, and another button shows its title as its tip.
@@ -411,7 +415,11 @@ impl RenderOnce for Badge {
             )
             .text(label)
             .into_any_element(),
-            (None, Some(_)) => panic!("the badge {label} takes a press without a name"),
+            // A press without a name has no element to run from, so the badge draws without it.
+            (None, Some(_)) => crate::components::fell_back(
+                format!("the badge {label} takes a press without a name"),
+                pill(div(), measures, color, self.icon, label).into_any_element(),
+            ),
             (None, None) => pill(div(), measures, color, self.icon, label).into_any_element(),
         }
     }
@@ -1177,9 +1185,25 @@ impl Number {
         look: Look,
     ) -> Self {
         let name: SharedString = name.into();
-        if min >= max || value < min || value > max {
-            panic!("the stepper {name} has the value {value} outside the range {min} to {max}");
-        }
+        // A stored value outside the range, or a range that holds no value, draws clamped into a range of at least one step.
+        let max = if min >= max {
+            crate::components::fell_back(
+                format!("the stepper {name} has the range {min} to {max}"),
+                min + 1,
+            )
+        } else {
+            max
+        };
+        let value = if value < min || value > max {
+            crate::components::fell_back(
+                format!(
+                    "the stepper {name} has the value {value} outside the range {min} to {max}"
+                ),
+                value.clamp(min, max),
+            )
+        } else {
+            value
+        };
         Self {
             binder: binder.clone(),
             name,
@@ -1213,10 +1237,11 @@ impl Number {
     /// step sets the distance of one step; a step that is not positive is refused.
     pub fn step(mut self, step: i64) -> Self {
         if step <= 0 {
-            panic!(
+            let text = format!(
                 "the stepper {} has the step {step}, not a positive step",
                 self.name
             );
+            return crate::components::fell_back(text, self);
         }
         self.step = step;
         self
@@ -1357,11 +1382,19 @@ impl Slider {
     ) -> Self {
         let name: SharedString = name.into();
         let unit: SharedString = unit.into();
+        // A stored value outside the range, a range that holds no value or a step that is not positive draws clamped to a range of at
+        // least one step and the step 1.
         if min >= max || value < min || value > max || step <= 0 || unit.is_empty() {
-            panic!(
-                "the slider {name} has the value {value} in the range {min} to {max} with the step {step} and the unit {unit:?}"
+            crate::components::fell_back(
+                format!(
+                    "the slider {name} has the value {value} in the range {min} to {max} with the step {step} and the unit {unit:?}"
+                ),
+                (),
             );
         }
+        let max = max.max(min + 1);
+        let value = value.clamp(min, max);
+        let step = step.max(1);
         Self {
             binder: binder.clone(),
             name,

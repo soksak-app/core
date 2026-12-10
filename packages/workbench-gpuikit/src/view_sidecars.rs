@@ -477,7 +477,11 @@ pub fn screen_event(
         return None;
     }
     // The place of an error is the event under the name of core, with its session when the body names one.
-    let place_of = |session: &str| format!("core.session.screen {session}").trim_end().to_string();
+    let place_of = |session: &str| {
+        format!("core.session.screen {session}")
+            .trim_end()
+            .to_string()
+    };
     let Some(session) = body["session"]
         .as_str()
         .filter(|session| !session.is_empty())

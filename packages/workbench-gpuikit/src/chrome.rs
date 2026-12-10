@@ -108,9 +108,14 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
     if screen == Screen::Work {
         for (side, name, title) in SIDES {
             let (value, scope) = model.applied(side);
-            let Some(on) = value.as_bool() else {
-                panic!("the applied setting {side} of the {scope} scope is no boolean: {value}")
-            };
+            let on = value.as_bool().unwrap_or_else(|| {
+                crate::components::fell_back(
+                    format!(
+                        "the applied setting {side} of the {scope} scope is no boolean: {value}"
+                    ),
+                    false,
+                )
+            });
             bar = bar.tool(
                 ChromeSwitch::new(
                     draw.binder,
