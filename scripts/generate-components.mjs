@@ -4770,11 +4770,22 @@ function rustMark(component) {
       "                )",
       "                .into_any_element()",
       "        };"]),
+      // The div of a named mark gets the role of the accessibility tree that its Bound records, as every part of an element and a role
+      // does. A named mark has no text of a label, so its accessible name is empty, as on the page and in mygo.
       "        match self.named {",
-      "            Some((binder, name)) => Bound::new(binder, name, div().flex_none().child(mark))",
+      "            Some((binder, name)) => {",
+      `                let id = ElementId::Name(${item === undefined ? "name.clone()" : `format!("{}/{}", name, self.${item}).into()`});`,
+      "                Bound::new(",
+      "                    binder,",
+      "                    name,",
+      `                    crate::components::accessible(div().id(id), ${JSON.stringify(boundRole(component.role))}, "")`,
+      "                        .flex_none()",
+      "                        .child(mark),",
+      "                )",
       ...(item === undefined ? [] : [`                .item(self.${item}.clone())`]),
       `                .role(${JSON.stringify(boundRole(component.role))})`,
-      "                .into_any_element(),",
+      "                .into_any_element()",
+      "            }",
       "            None => mark,",
       "        }");
   } else if (turn === undefined) lines.push("        div().flex_none().child(icon)");

@@ -921,10 +921,19 @@ impl RenderOnce for NoticeEntryMark {
                 .into_any_element()
         };
         match self.named {
-            Some((binder, name)) => Bound::new(binder, name, div().flex_none().child(mark))
+            Some((binder, name)) => {
+                let id = ElementId::Name(format!("{}/{}", name, self.item).into());
+                Bound::new(
+                    binder,
+                    name,
+                    crate::components::accessible(div().id(id), "img", "")
+                        .flex_none()
+                        .child(mark),
+                )
                 .item(self.item.clone())
                 .role("img")
-                .into_any_element(),
+                .into_any_element()
+            }
             None => mark,
         }
     }
