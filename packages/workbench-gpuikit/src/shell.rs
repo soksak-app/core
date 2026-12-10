@@ -631,9 +631,9 @@ pub struct Model {
     /// ([writers](../../../docs/spec/logging.md#writers)).
     pub events: Vec<crate::events::Event>,
     pub(crate) next_failure: u64,
-    /// shown_last holds the text of the last occurrence that each place showed, so a show of the same text while it shows is a redraw
-    /// of that occurrence ([notices](../../../docs/spec/notifications.md#notices)).
-    shown_last: HashMap<String, String>,
+    /// shown_last holds, by origin, the place and the text of the last occurrence that the origin showed, so a show of the same text
+    /// is a redraw of that occurrence ([notices](../../../docs/spec/notifications.md#notices)).
+    shown_last: HashMap<String, (String, String)>,
     /// missing_sidebars holds the missing-plugin warnings and errors that each sidebar shows ([crate::sidebar_missing]).
     pub missing_sidebars: crate::sidebar_missing::Missing,
 }
@@ -2063,29 +2063,37 @@ impl Model {
     /// record and changes no notice, so a redraw that the change of a notice starts ends after one pass
     /// ([notices](../../../docs/spec/notifications.md#notices)).
     pub fn fail(&mut self, place: &str, text: String) {
-        if self.redraws(place, &text) {
+        self.fail_from(place, place, text);
+    }
+
+    /// fail_from fails as fail does for the origin origin of place, one of several origins that show their errors at one place, such
+    /// as the refusal of the origin of each tab beside the failure of the placement at `surface placement`.
+    pub(crate) fn fail_from(&mut self, place: &str, origin: &str, text: String) {
+        if self.redraws(origin, &text) {
             return;
         }
         self.record_error(place, &text);
-        self.show_failure(place, text);
+        self.show_failure_from(place, origin, text);
     }
 
-    /// redraws returns whether the error text of place is the text that place showed last and has not withdrawn; a close of its
-    /// toast leaves a redraw closed ([notices](../../../docs/spec/notifications.md#notices)).
-    fn redraws(&self, place: &str, text: &str) -> bool {
-        self.shown_last.get(place).map(String::as_str) == Some(text)
+    /// redraws returns whether text is the text that origin showed last and has not withdrawn; a close of its toast leaves a redraw
+    /// closed ([notices](../../../docs/spec/notifications.md#notices)).
+    fn redraws(&self, origin: &str, text: &str) -> bool {
+        self.shown_last
+            .get(origin)
+            .is_some_and(|(_, last)| last == text)
     }
 
-    /// withdraw_place removes the errors of place, whose origin recovered, so its next occurrence shows again.
+    /// withdraw_place removes the errors of place, whose origins recovered, so their next occurrences show again.
     pub(crate) fn withdraw_place(&mut self, place: &str) {
         self.failures.retain(|failure| failure.place != place);
-        self.shown_last.remove(place);
+        self.recovered(place);
     }
 
-    /// recovered tells that the operation of place succeeded and keeps its shown error, so its next error is a new occurrence and
-    /// no redraw.
+    /// recovered tells that the operation of place succeeded and keeps its shown errors, so the next error of each of its origins is
+    /// a new occurrence and no redraw.
     pub(crate) fn recovered(&mut self, place: &str) {
-        self.shown_last.remove(place);
+        self.shown_last.retain(|_, (shown, _)| shown != place);
     }
 
     /// app_update_failed shows the failure of a step of `core.app.update` as the error of the core update row of Installed, `<version>
@@ -2143,10 +2151,16 @@ impl Model {
     /// show_failure adds the error text of place to the errors that the window shows without a record: a failure of the event writer
     /// cannot leave through the writer.
     pub(crate) fn show_failure(&mut self, place: &str, text: String) {
-        if self.redraws(place, &text) {
+        self.show_failure_from(place, place, text);
+    }
+
+    /// show_failure_from shows the error text of the origin origin of place without a record, as show_failure does.
+    fn show_failure_from(&mut self, place: &str, origin: &str, text: String) {
+        if self.redraws(origin, &text) {
             return;
         }
-        self.shown_last.insert(place.to_string(), text.clone());
+        self.shown_last
+            .insert(origin.to_string(), (place.to_string(), text.clone()));
         self.next_failure += 1;
         let notice = self.note_error(&text);
         // An error that shows again keeps its toast, or the lack of one; a new showing takes a toast unless the center is open
@@ -2185,7 +2199,7 @@ impl Model {
         self.failures.retain(|failure| !gone(failure));
         for place in places {
             if !self.failures.iter().any(|failure| failure.place == place) {
-                self.shown_last.remove(&place);
+                self.recovered(&place);
             }
         }
         // A notice that another error of the window still shows stays shown and unread; it is withdrawn with its last error.
@@ -5047,8 +5061,13 @@ impl Shell {
         let mut reloads = Vec::new();
         let (work, held): (PlacementWork, Option<Held>) = match built {
             Some(built) => {
+                // The refusal of the origin of each tab is an origin of its own beside the failure of the placement.
                 for refusal in &built.refusals {
-                    self.model.fail("surface placement", refusal.clone());
+                    self.model.fail_from(
+                        "surface placement",
+                        &format!("surface placement refusal {refusal}"),
+                        refusal.clone(),
+                    );
                 }
                 // The session file of a tab whose restore begins is read before the view of its new surface attaches a region.
                 for tab in self.model.memory_placing(&built.held) {
