@@ -58,6 +58,14 @@ type PluginManifest struct {
 	Surface any \`json:"surface"\`
 }
 
+func token(name string) int {
+	switch name {
+	case "bg":
+		return 1
+	}
+	return 0
+}
+
 func (s *Shell) card() { ui.Box() }
 `;
 
@@ -87,6 +95,14 @@ fn read(members: &Map<String, Value>, request: &Request, manifest: &Value) {
     if request.method.as_str() == "surface.window" {}
     let _ = manifest["surface"].clone();
     let _ = loaded.exposes.get("commands");
+}
+
+// A function of a name that takes no payload is no event handler, so its arms name no host event.
+fn token(look: &Look, name: &str) -> u8 {
+    match name {
+        "bg" => 1,
+        _ => 0,
+    }
 }
 
 impl Card {

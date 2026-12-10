@@ -7,6 +7,6 @@
     {"name": "Text, Search and the number box", "page": ".set-input:focus", "form": "border"},
     {"name": "an open Select", "page": ".set-select[aria-expanded=\"true\"]", "form": "border"},
     {"name": "a stepper", "page": ".set-stepper:focus-within", "form": "border"},
-    {"name": "a Slider", "page": ".set-range:focus-visible", "form": "outline"}
+    {"name": "a Slider", "page": "input.set-range:focus-visible", "form": "outline"}
   ]
 }

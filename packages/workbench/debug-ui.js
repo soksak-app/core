@@ -13,7 +13,7 @@ import { MODAL_KEY } from "./card.js";
 import { designIcon } from "./icons.js";
 import { registry } from "./exposure.js";
 import { hideError, showError } from "./shown-errors.js";
-import { debugButton, debugCard, debugLine, debugNoteElement, debugRow, debugPathElement, debugFileActionsElement, debugFileSpaceElement, debugScrim, debugTimelineRowElement } from "./components-debug.js";
+import { debugButton, debugCard, debugLineElement, debugProgressBarElement, debugProgressTextElement, debugNoteElement, debugRow, debugPathElement, debugFileActionsElement, debugFileSpaceElement, debugScrim, debugTimelineRowElement } from "./components-debug.js";
 import { newestFirst } from "./debug-order.js";
 import { viewingOf } from "./debug-viewing.js";
 import { CHANNELS, CLEAR_FILTER, CONTEXT_ROWS, HOLD_LIMIT, PAGE_ROWS, compareRows, eventLine, isEventFile, keyOf, LAYERS, LEVELS, mergeRows, queryOf, rowId } from "./debug-timeline.js";
@@ -190,10 +190,9 @@ function draw() {
   progress.hidden = !writing;
   card.querySelector('[data-key="save-all"]').disabled = operation?.action === "save-all" && operation.state === "running";
   if (writing) {
-    const bar = progress.querySelector("progress");
-    bar.max = Math.max(1, operation.total);
-    bar.value = operation.written;
-    progress.querySelector(".dbg-card__progress-text").textContent = `${megabytes(operation.written)} / ${megabytes(operation.total)} MB`;
+    const bar = debugProgressBarElement(document, operation.written / Math.max(1, operation.total));
+    bar.dataset.expose = "core.debug.progress";
+    progress.replaceChildren(bar, debugProgressTextElement(document, { text: `${megabytes(operation.written)} / ${megabytes(operation.total)} MB` }));
   }
   overlay.update(card);
   const rect = cardRect();
@@ -224,12 +223,10 @@ function drawTimeline() {
     const around = debugButton(`context:${index}`, "core.debug.timeline.context", "주변", "core.debug.timeline.context", { row: index });
     around.setAttribute("aria-label", "행 주변 보기");
     // A row is keyed by its number, as core.debug.timeline.select names it, mygo keys it and gpuikit records the item (F2117).
-    const el = debugLine("core.debug.timeline.row");
-    el.dataset.key = String(index);
     // A row that is only context is indented by two spaces, as `sok debug query` prints it.
     const isContext = timeline.context.has(rowId(row));
-    el.dataset.context = String(isContext);
-    el.textContent = (isContext ? "  " : "") + eventLine(row.event);
+    const el = debugLineElement(document, { name: "core.debug.timeline.row", text: (isContext ? "  " : "") + eventLine(row.event), context: isContext, selected });
+    el.dataset.key = String(index);
     pick.append(choose, around, el);
     timelineRows.appendChild(pick);
   });
@@ -246,17 +243,15 @@ function drawState() {
   if (compare.parentElement !== place) place.replaceChildren(compare);
   stateDiffs.textContent = "";
   for (const [index, { path, a, b }] of stateShown.differences.entries()) {
-    const el = debugLine("core.debug.state.difference");
-    el.dataset.key = String(index);
     // default: a path that exists in only one of the compared files has no value in the other, shown as the Korean text for "none" in parentheses.
-    el.textContent = `${path}: ${a ?? "(없음)"} -> ${b ?? "(없음)"}`;
+    const el = debugLineElement(document, { name: "core.debug.state.difference", text: `${path}: ${a ?? "(없음)"} -> ${b ?? "(없음)"}` });
+    el.dataset.key = String(index);
     stateDiffs.appendChild(el);
   }
   stateTree.textContent = "";
   for (const [index, { depth, key, value, size }] of stateShown.lines.entries()) {
-    const el = debugLine("core.debug.state.line");
+    const el = debugLineElement(document, { name: "core.debug.state.line", text: `${"  ".repeat(depth)}${key}${value === null ? ` ${size}` : `: ${value}`}` });
     el.dataset.key = String(index);
-    el.textContent = `${"  ".repeat(depth)}${key}${value === null ? ` ${size}` : `: ${value}`}`;
     stateTree.appendChild(el);
   }
 }

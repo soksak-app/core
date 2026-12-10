@@ -254,6 +254,7 @@ pub fn home_frame(
 pub struct HomeScreen {
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
+    scroll: Option<gpui_kit::ScrollHandle>,
 }
 
 impl HomeScreen {
@@ -262,6 +263,7 @@ impl HomeScreen {
         Self {
             look: look.unframed(),
             children: Vec::new(),
+            scroll: None,
         }
     }
 
@@ -269,6 +271,12 @@ impl HomeScreen {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// scrolled_by makes the row scroll by the scroll handle scroll of its caller, which the rows inside it scroll into view.
+    pub fn scrolled_by(mut self, scroll: &gpui_kit::ScrollHandle) -> Self {
+        self.scroll = Some(scroll.clone());
         self
     }
 }
@@ -291,6 +299,7 @@ impl RenderOnce for HomeScreen {
             .min_w_0()
             .min_h_0()
             .overflow_y_scroll()
+            .when_some(self.scroll.clone(), |row, scroll| row.track_scroll(&scroll))
             .bg(p.bg1)
             .children(self.children)
     }
@@ -469,7 +478,7 @@ impl RenderOnce for HomeLogo {
             format!("brand-text-{}", self.look.palette.mode),
             size,
         )
-        .ok();
+        .ok(); // silent: a declaration that cannot draw the icon draws none
         crate::components::accessible(
             div().id(gpui_kit::ElementId::Name(self.label.clone())),
             "img",

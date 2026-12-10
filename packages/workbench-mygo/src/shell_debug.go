@@ -487,7 +487,7 @@ func (s *Shell) openDebug(answer func(any, error)) {
 		answer(nil, err)
 		return
 	}
-	s.settingsTab.open = false
+	s.settingsState.open = false
 	*d = debugViewState{open: true, tasks: d.tasks, tokens: d.tokens, errors: d.errors}
 	s.options.Invalidate()
 	s.calls.Call("debugRecord", map[string]any{"workbench": s.debugStatuses()}, func(value any, err error) {

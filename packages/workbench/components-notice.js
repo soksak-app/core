@@ -1,41 +1,6 @@
 // The components of the notice view (F1290-13): each one builds or fills one object of the center, the toasts or the bell. notice-view.js
 // composes them and sets their state, so the view creates no element of its own.
-import { bind } from "./commands.js";
-import { designIcon, icon } from "./icons.js";
-
-/** The status line of a card notice: its element with the kind and the notice id; its parts are appended by the view (docs/spec/notifications.md#card-status-line). */
-export function noticeLine(document, notice) {
-  const line = document.createElement("div");
-  line.className = "notice-line";
-  line.dataset.notice = notice.id;
-  line.dataset.kind = notice.kind;
-  line.dataset.expose = "core.card.notice";
-  line.setAttribute("role", notice.kind === "error" ? "alert" : "status");
-  return line;
-}
-
-/** The dot of a card status line, which marks its kind. */
-export function noticeDot(document) {
-  const dot = document.createElement("span");
-  dot.className = "notice-line__dot";
-  return dot;
-}
-
-/** The tab name of a card status line, shown when the notice comes from a tab that is not the active tab of its card. */
-export function noticeTab(document, name) {
-  const tab = document.createElement("span");
-  tab.className = "notice-line__tab";
-  tab.textContent = name;
-  return tab;
-}
-
-/** The title of a card status line. */
-export function noticeTitle(document, title) {
-  const node = document.createElement("span");
-  node.className = "notice-line__title";
-  node.textContent = title;
-  return node;
-}
+import { designIcon } from "./icons.js";
 
 /** The middot between the parts of a card status line, which assistive technology skips. */
 export function noticeSeparator(document) {
@@ -175,19 +140,30 @@ export function toastBarElement(doc, { left, time, held = false } = {}) {
 }
 // generated:end toastBar
 
-/** The notice center, the section of the popover or the drawer form; the view sets its state and its position (docs/spec/notifications.md#notice-center). */
-export function noticeCenter(document) {
-  const node = document.createElement("section");
-  node.className = "notice-center";
-  return node;
+// generated:begin noticePanel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the section of the panel of the notice center: a popover under the bell or a drawer at the right edge below the title bar, which scrolls its head, filters, groups and foot, a group labelled by label in the document doc and returns it. */
+export function noticePanelElement(doc, { name, label = "", style = "popover" } = {}) {
+  return noticePanelApply(doc.createElement("section"), { name, label, style });
 }
 
-/** The head of the notice center: its title and its icon buttons. */
-export function noticeCenterHead(document) {
-  const node = document.createElement("header");
-  node.className = "notice-center__head";
-  return node;
+/** Sets the class and the attributes of noticePanel on root, an element that the caller holds, and returns root. */
+export function noticePanelApply(root, { name, label = "", style = "popover" } = {}) {
+  root.className = "notice-center";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "group");
+  if (label !== "") root.setAttribute("aria-label", label);
+  root.dataset.style = style;
+  return root;
 }
+/** Places el, an element of noticePanel, at the lengths below, room in px by style, and returns el. */
+export function noticePanelPlace(el, { below, room, style = "popover" } = {}) {
+  el.style.top = `${below}px`;
+  el.style.height = style === "drawer" ? `${room}px` : "";
+  el.style.right = style === "drawer" ? "0px" : "var(--toast-right)";
+  el.style.maxHeight = style === "drawer" ? "" : `min(var(--notice-center-max-h), ${room}px)`;
+  return el;
+}
+// generated:end noticePanel
 
 // generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the title of the head of the notice center in one line in the document doc, showing text, exposed when name is a string. */
@@ -200,19 +176,6 @@ export function noticeHeadingElement(doc, { name = null, text } = {}) {
 }
 // generated:end noticeHeading
 
-/** The row of the filter buttons of the notice center. */
-export function noticeCenterFilters(document) {
-  const node = document.createElement("div");
-  node.className = "notice-center__filters";
-  return node;
-}
-
-/** The spacer that pushes the quiet switch of the filter row to its end. */
-export function noticeCenterSpacer(document) {
-  const node = document.createElement("span");
-  node.className = "notice-center__spacer";
-  return node;
-}
 
 // generated:begin noticeQuietLabel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the label of the quiet switch of the notice center in one line in the document doc, showing text, exposed when name is a string. */
@@ -239,13 +202,6 @@ export function noticeCenterGroup(document) {
   return node;
 }
 
-/** The label of a group of the notice center, which holds the group name and its clear button. */
-export function noticeCenterLabel(document) {
-  const node = document.createElement("div");
-  node.className = "notice-center__label";
-  return node;
-}
-
 // generated:begin noticeGroupName by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the name of a group of the notice center in one line in the document doc, showing text, exposed when name is a string. */
 export function noticeGroupNameElement(doc, { name = null, text } = {}) {
@@ -256,13 +212,6 @@ export function noticeGroupNameElement(doc, { name = null, text } = {}) {
   return el;
 }
 // generated:end noticeGroupName
-
-/** The foot of the notice center: its retention text and its clear-all button. */
-export function noticeCenterFoot(document) {
-  const node = document.createElement("footer");
-  node.className = "notice-center__foot";
-  return node;
-}
 
 // generated:begin noticeFootText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the rule of the lifetime of the entries in the foot of the notice center, which wraps in the document doc, showing text, exposed when name is a string. */
@@ -275,18 +224,6 @@ export function noticeFootTextElement(doc, { name = null, text } = {}) {
 }
 // generated:end noticeFootText
 
-/** The empty state of the notice list: its mark and its text. */
-export function noticeCenterEmpty(document) {
-  const node = document.createElement("div");
-  node.className = "notice-center__empty";
-  return node;
-}
-
-/** The bell mark of the empty state of the notice list. */
-export function noticeCenterEmptyMark(document) {
-  return document.createElement("span");
-}
-
 // generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the text of the empty state of the notice center in one line in the document doc, showing text, exposed when name is a string. */
 export function noticeEmptyTextElement(doc, { name = null, text } = {}) {
@@ -298,26 +235,38 @@ export function noticeEmptyTextElement(doc, { name = null, text } = {}) {
 }
 // generated:end noticeEmptyText
 
-/** One entry of the notice center; the view sets its kind, id and read state. */
-export function noticeCenterEntry(document) {
-  const node = document.createElement("div");
-  node.className = "notice-center__entry";
-  return node;
+// generated:begin noticeEntry by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the div of one entry of the notice center, one press target: its mark, its body and its side column under a rule, on bg while it is shown, a group labelled by label in the document doc and returns it. */
+export function noticeEntryElement(doc, { name, item = "", label = "", shown = false, reveal = false } = {}) {
+  return noticeEntryApply(doc.createElement("div"), { name, item, label, shown, reveal });
 }
 
-/** The kind mark of an entry of the notice center, which carries the icon of its kind. */
-export function noticeCenterMark(document) {
-  const node = document.createElement("span");
-  node.className = "notice-center__mark";
-  return node;
+/** Sets the class and the attributes of noticeEntry on root, an element that the caller holds, and returns root. */
+export function noticeEntryApply(root, { name, item = "", label = "", shown = false, reveal = false } = {}) {
+  root.className = "notice-center__entry";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "button");
+  if (label !== "") root.setAttribute("aria-label", label);
+  root.tabIndex = 0;
+  if (item !== "") root.dataset.key = item;
+  if (reveal) queueMicrotask(() => root.scrollIntoView({ block: "nearest" }));
+  root.classList.toggle("notice-center__entry--shown", shown);
+  return root;
+}
+// generated:end noticeEntry
+
+// generated:begin noticeEntryBody by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the div of the body of an entry of the notice center: its title, its text, its progress, its meta line and its actions in the document doc and returns it. */
+export function noticeEntryBodyElement(doc) {
+  return noticeEntryBodyApply(doc.createElement("div"));
 }
 
-/** The body of an entry of the notice center: its title, its text, its progress, its meta line and its actions. */
-export function noticeCenterBody(document) {
-  const node = document.createElement("div");
-  node.className = "notice-center__body";
-  return node;
+/** Sets the class and the attributes of noticeEntryBody on root, an element that the caller holds, and returns root. */
+export function noticeEntryBodyApply(root) {
+  root.className = "notice-center__body";
+  return root;
 }
+// generated:end noticeEntryBody
 
 // generated:begin noticeEntryTitle by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the title of an entry of the notice center, which wraps in the document doc, showing text, exposed when name is a string. */
@@ -394,6 +343,235 @@ export function noticeUnreadDotElement(doc, { kind = null } = {}) {
 }
 // generated:end noticeUnreadDot
 
+// generated:begin noticeEntryMark by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the mark of the kind of an entry of the notice center, whose ring turns while a progress entry runs in the document doc, drawing the declared icon icon in the tone of kind, which turns while turning is set, exposed while name is given. */
+export function noticeEntryMarkElement(doc, { name = null, item = "", icon, kind = null, turning = false } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-center__mark";
+  if (kind !== null) el.dataset.kind = kind;
+  if (turning) el.dataset.turning = "";
+  if (name !== null) {
+    el.dataset.expose = name;
+    el.setAttribute("role", "img");
+    if (item !== "") el.dataset.key = item;
+  }
+  el.innerHTML = designIcon(icon, "icon");
+  return el;
+}
+// generated:end noticeEntryMark
+
+// generated:begin noticeEmpty by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the div of the empty state of the list of the notice center: its bell above the text of the filter in the document doc and returns it. */
+export function noticeEmptyElement(doc) {
+  return noticeEmptyApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of noticeEmpty on root, an element that the caller holds, and returns root. */
+export function noticeEmptyApply(root) {
+  root.className = "notice-center__empty";
+  return root;
+}
+// generated:end noticeEmpty
+
+// generated:begin noticeEmptyBell by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the bell of the empty state of the notice center in the document doc: icon is the markup of the declared icon bell at the stroke icon. */
+export function noticeEmptyBellElement(doc, { icon }) {
+  const el = doc.createElement("span");
+  el.className = "notice-center__empty-mark";
+  el.setAttribute("aria-hidden", "true");
+  el.innerHTML = icon;
+  return el;
+}
+// generated:end noticeEmptyBell
+
+// generated:begin noticeFoot by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the div of the foot of the notice center below a rule: its text and its clear-all button at the two ends in the document doc and returns it. */
+export function noticeFootElement(doc) {
+  return noticeFootApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of noticeFoot on root, an element that the caller holds, and returns root. */
+export function noticeFootApply(root) {
+  root.className = "notice-center__foot";
+  return root;
+}
+// generated:end noticeFoot
+
+// generated:begin noticeHead by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the div of the head of the notice center: its title, its quiet switch and its icon buttons in the document doc and returns it. */
+export function noticeHeadElement(doc) {
+  return noticeHeadApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of noticeHead on root, an element that the caller holds, and returns root. */
+export function noticeHeadApply(root) {
+  root.className = "notice-center__head";
+  return root;
+}
+// generated:end noticeHead
+
+// generated:begin noticeGroupLabel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the div of the label row of a group of the notice center: its name and its clear control at the two ends in the document doc and returns it. */
+export function noticeGroupLabelElement(doc) {
+  return noticeGroupLabelApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of noticeGroupLabel on root, an element that the caller holds, and returns root. */
+export function noticeGroupLabelApply(root) {
+  root.className = "notice-center__label";
+  return root;
+}
+// generated:end noticeGroupLabel
+
+// generated:begin noticeCardTitle by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the title or the tab name of a card status line in one line in the document doc, showing text. */
+export function noticeCardTitleElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-line__title";
+  el.textContent = text;
+  return el;
+}
+// generated:end noticeCardTitle
+
+// generated:begin noticeSpacer by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the empty space that takes the free width of a row of the notice center in the document doc. */
+export function noticeSpacerElement(doc) {
+  const el = doc.createElement("span");
+  el.className = "notice-center__spacer";
+  return el;
+}
+// generated:end noticeSpacer
+
+// generated:begin noticeGroup by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the div of a group of the notice center: its label row above its entries in the document doc and returns it. */
+export function noticeGroupElement(doc) {
+  return noticeGroupApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of noticeGroup on root, an element that the caller holds, and returns root. */
+export function noticeGroupApply(root) {
+  root.className = "notice-center__group";
+  return root;
+}
+// generated:end noticeGroup
+
+// generated:begin noticeCardMark by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the dot of the kind of a card status line in the document doc, in the tone of kind. */
+export function noticeCardMarkElement(doc, { kind = null } = {}) {
+  const el = doc.createElement("span");
+  el.className = "notice-line__dot";
+  if (kind !== null) el.dataset.kind = kind;
+  return el;
+}
+// generated:end noticeCardMark
+
+// generated:begin noticeHeadButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates an icon button of the head of the notice center, named by its label in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
+export function noticeHeadButtonElement(doc, { name, text, icon, disabled = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "notice-center__head-button";
+  el.type = "button";
+  el.disabled = disabled;
+  el.dataset.expose = name;
+  el.title = text;
+  el.setAttribute("aria-label", text);
+  el.innerHTML = designIcon(icon, "icon");
+  return el;
+}
+// generated:end noticeHeadButton
+
+// generated:begin noticeHeadGear by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the settings gear of the head of the notice center, at the size of the title bar gear in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
+export function noticeHeadGearElement(doc, { name, text, icon = "settings" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "notice-center__gear";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.title = text;
+  el.setAttribute("aria-label", text);
+  el.innerHTML = designIcon(icon, "icon");
+  return el;
+}
+// generated:end noticeHeadGear
+
+// generated:begin noticeFilters by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the div of the filter row of the notice center above a rule: its filters, a space, the quiet label and switch in the document doc and returns it. */
+export function noticeFiltersElement(doc) {
+  return noticeFiltersApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of noticeFilters on root, an element that the caller holds, and returns root. */
+export function noticeFiltersApply(root) {
+  root.className = "notice-center__filters";
+  return root;
+}
+// generated:end noticeFilters
+
+// generated:begin noticeFilter by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the filters of the notice center, a radio for each filter with the count of its entries in the document doc: a radio per choice {value, text, icon?, disabled?} of options, now checked. */
+export function noticeFilterElement(doc, { name, choice, label, options, now, report }) {
+  const box = doc.createElement("span");
+  box.className = "notice-center__filter-group";
+  box.setAttribute("role", "radiogroup");
+  box.dataset.expose = name;
+  if (typeof label === "string") box.setAttribute("aria-label", label);
+  // A now that is no value of the choices and an empty list are reported once, and the group is then disabled with no radio checked.
+  const known = options.some((choice) => choice.value === now);
+  const error = options.length === 0 ? "noticeFilter: the options are empty"
+    : now !== undefined && !known ? `noticeFilter: now ${now} is no value of the options` : null;
+  if (error !== null) report(error);
+  const off = error !== null;
+  // A choice of its own field disabled is drawn disabled and takes no stop of the keys (F1987-17.01).
+  const stop = known && error === null ? now : options.find((choice) => choice.disabled !== true)?.value;
+  const segments = options.map(({ value, text, icon, disabled }) => {
+    const el = doc.createElement("button");
+    el.type = "button";
+    el.className = "notice-center__filter-group__b";
+    el.setAttribute("role", "radio");
+    el.setAttribute("aria-checked", String(error === null && value === now));
+    el.tabIndex = value === stop ? 0 : -1;
+    el.disabled = off || disabled === true;
+    el.dataset.expose = choice;
+    if (icon !== undefined) el.insertAdjacentHTML("afterbegin", icon);
+    el.append(text);
+    box.append(el);
+    return { value, el };
+  });
+  // The arrows move the focus to the previous or the next radio, round at the ends, and Home and End to the first and the last; the
+  // moved focus chooses its radio by its press.
+  box.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const live = segments.filter(({ el }) => !el.disabled);
+    const at = live.findIndex(({ el }) => el === event.target);
+    const to = { ArrowLeft: at - 1, ArrowUp: at - 1, ArrowRight: at + 1, ArrowDown: at + 1, Home: 0, End: live.length - 1 }[event.key];
+    if (at < 0 || to === undefined) return;
+    event.preventDefault();
+    const next = live[(to + live.length) % live.length].el;
+    for (const { el } of segments) el.tabIndex = el === next ? 0 : -1;
+    next.focus();
+    if (next.getAttribute("aria-checked") !== "true") next.click();
+  });
+  return { box, segments };
+}
+// generated:end noticeFilter
+
+// generated:begin noticeCardLine by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the div of the status line of a card that shows its newest notice: its mark, its title, its text, its first action and its close control, tinted in the tone of a warning or an error, a group labelled by label in the document doc and returns it. */
+export function noticeCardLineElement(doc, { name, label = "", tone = "plain" } = {}) {
+  return noticeCardLineApply(doc.createElement("div"), { name, label, tone });
+}
+
+/** Sets the class and the attributes of noticeCardLine on root, an element that the caller holds, and returns root. */
+export function noticeCardLineApply(root, { name, label = "", tone = "plain" } = {}) {
+  root.className = "notice-line";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "status");
+  if (label !== "") root.setAttribute("aria-label", label);
+  root.dataset.tone = tone;
+  return root;
+}
+// generated:end noticeCardLine
+
 // generated:begin noticeClearAllButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the clear-all control of the foot of the notice center, which runs core.notices.clear-all in one line in the document doc, showing text, exposed as the element name. */
 export function noticeClearAllButtonElement(doc, { name, text } = {}) {
@@ -406,20 +584,6 @@ export function noticeClearAllButtonElement(doc, { name, text } = {}) {
 }
 // generated:end noticeClearAllButton
 
-// generated:begin noticeCenterFilter by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
-/** Creates one filter choice of the notice center (전체 n, 오류·경고 n, 진행 중 n), a text radio whose chosen one is fg at the strong weight in the document doc, showing text, exposed as the element name. */
-export function noticeCenterFilterElement(doc, { name, text, item = "", checked = false } = {}) {
-  const el = doc.createElement("button");
-  el.className = "notice-center__filter";
-  el.type = "button";
-  el.setAttribute("role", "radio");
-  el.setAttribute("aria-checked", String(checked));
-  el.dataset.expose = name;
-  if (item !== "") el.dataset.key = item;
-  el.textContent = text;
-  return el;
-}
-// generated:end noticeCenterFilter
 // generated:begin noticeClearButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the clear control of a group of the notice center, which runs core.notices.clear with its group in one line in the document doc, showing text, exposed as the element name. */
 export function noticeClearButtonElement(doc, { name, text, item = "" } = {}) {
@@ -456,17 +620,6 @@ export function noticeCardTextElement(doc, { name = null, text } = {}) {
   return el;
 }
 // generated:end noticeCardText
-
-/** A button of the notice view that runs its declared command with its parameters, and is named by the element name (docs/spec/exposure.md). */
-export function noticeButton(document, className, label, name, command, params) {
-  const node = document.createElement("button");
-  node.type = "button";
-  if (className) node.className = className;
-  if (label !== undefined) node.textContent = label;
-  node.dataset.expose = name;
-  bind(node, command, params);
-  return node;
-}
 
 // generated:begin toastAction by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 /** Creates an action of a toast, whose press runs its command and closes the toast in the document doc, showing text, exposed as the element name. */
@@ -570,9 +723,4 @@ export function noticeCardCloseElement(doc, { name, text } = {}) {
   return el;
 }
 // generated:end noticeCardClose
-
-/** Fills a node with the icon of a name. */
-export function setIcon(node, name) {
-  node.innerHTML = icon(name);
-}
 

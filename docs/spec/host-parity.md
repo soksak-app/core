@@ -213,7 +213,7 @@ The person sets five tokens: the gutter, the radius `r`, the text size, the font
 | icon box | `iconBoxOf`: the icon size, a text step, and twice a space step, or the icon alone (`u-0`), rounded to the nearest whole pixel, a half up; an icon has no line | a fold button 18 (`lead`, `u-1`), a card button 22 (`lead`, `u-2`) |
 | mix `mix-1` … `mix-5` | the percent of a `color-mix` of two theme colors | 8, 15, 25, 40, 55 |
 | alpha `alpha-1` … `alpha-7` | the alpha of a theme color over what is below it, the opacity of a disabled field (`alpha-5`) and of a step of a Stepper at its bound (`alpha-7`, `.c-step:disabled` of the design); a later step keeps the names of the earlier ones | .08, .15, .25, .45, .5, .7, .35 |
-| weight `weight-regular`, `weight-strong` | the weight of a text | 400, 600 |
+| weight `weight-regular`, `weight-medium`, `weight-strong` | the weight of a text | 400, 550, 600 |
 | ratio `ratio-<name>` | a named ratio that is no length, such as the offset of a sidebar edge; `ratio` of the scale declares each name | — |
 | width `w-<role>`, breakpoint `bp-<role>` | a length of a role, not a space: the width of a menu, a control or a measure, and the container width at which a layout changes; `width` and `breakpoint` of the scale declare each role, each a multiple of `roleStep` (4) units, 8px, and another is refused; `designWidth` of the scale declares a width that the design draws exactly where a width of the role step would change the drawn control, as the step of a Stepper (26, `.c-step` of the design) and the value box of a Slider (76, `.c-num-w`), a `w-<role>` outside the role step whose name no width of the role step takes; it does not follow the text size | declared by the families |
 

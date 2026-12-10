@@ -96,7 +96,7 @@ test("the page draws a range as an input of the type range with its bounds, its 
 test("the page draws the track, the fill and the thumb of a range, its disabled state and the focus of a part by the keys", () => {
   assert.deepEqual(write("page", "css")(read(range())).split("\n"), [
     "input.sample-range{flex:1 1 auto;min-width:var(--w-action);height:var(--u-2);margin:0;border-radius:var(--r-4);background-color:var(--edge);"
-      + "background-image:linear-gradient(var(--rail), var(--rail));background-repeat:no-repeat;background-size:var(--fill-to) 100%;cursor:pointer;appearance:none}",
+      + "background-image:linear-gradient(var(--rail), var(--rail));background-repeat:no-repeat;background-size:var(--fill-to) var(--fill);cursor:pointer;appearance:none}",
     "input.sample-range::-webkit-slider-thumb{width:var(--u-6);height:var(--u-6);border:var(--u-1) solid var(--bg1);border-radius:var(--circle);"
       + "background:var(--rail);box-shadow:0 0 0 var(--bw) var(--rail);-webkit-appearance:none}",
     "input.sample-range:disabled{opacity:var(--alpha-4);cursor:not-allowed}",

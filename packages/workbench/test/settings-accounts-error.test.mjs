@@ -58,8 +58,10 @@ test("a failed status run shows its text as the error of its account row in the 
   const text = "account personal: account-status exited with 1: codex: command not found";
   const rows = [...document.querySelectorAll('[data-expose="core.settings-tab.account"]')];
   assert.deepEqual(rows.map((row) => row.dataset.account), ["work", "personal"]);
-  assert.equal(rows[1].querySelector(".set-help--err")?.textContent, text, "the row of the failed account shows no error");
-  assert.equal(rows[0].querySelector(".set-help--err"), null, "the row of the account that read its state shows an error");
+  // The error line is the generated controlsHelpLine: shown, with an error text part, which no warn tone marks.
+  const error = (row) => row.querySelector('.set-help[data-shown="true"] .set-help__text:not(.set-help__text--warn)');
+  assert.equal(error(rows[1])?.textContent, text, "the row of the failed account shows no error");
+  assert.equal(error(rows[0]), null, "the row of the account that read its state shows an error");
   assert.deepEqual(shown, [], "the row draws the error in the inline form, and no toast is shown for it");
   await wire.finish();
 });

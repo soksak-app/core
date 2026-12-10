@@ -5,17 +5,16 @@
 use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{App, Context, IntoElement, ParentElement, Render, TestAppContext, Window, div, px};
-use serde_json::json;
 use soksak_workbench_gpuikit::{
     binder::{Binder, Press},
     components::{FrameLook, Icon, Look, Palette, read_font_families},
     components_binder::Root,
+    components_controls::Choice,
     components_notice::{
-        FilterChoice, HeadButton, NoticeButtonLook, NoticeClearButton, NoticeEntryTitle,
-        NoticeFilterLook, NoticeHeading, NoticeLine, NoticeMeta, NoticeSource, NoticeUnreadDot,
-        Section, notice_bar, notice_button_look, notice_card_line, notice_column, notice_entry,
-        notice_filter_look, notice_filters, notice_head_button, notice_icon, notice_kind_color,
-        notice_line, notice_panel, notice_ring, notice_scroll,
+        NoticeButtonLook, NoticeCardLine, NoticeClearButton, NoticeEntry, NoticeEntryBody,
+        NoticeEntryMark, NoticeEntryTitle, NoticeFilter, NoticeHead, NoticeHeadButton,
+        NoticeHeadGear, NoticeHeading, NoticeLine, NoticeMeta, NoticePanel, NoticeSource,
+        NoticeUnreadDot, notice_button_look, notice_icon, notice_line,
     },
     declarations::declarations,
 };
@@ -52,58 +51,53 @@ impl Render for Notices {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let binder = &self.binder;
         let look = look();
-        let head = |name: &'static str, disabled: bool| HeadButton {
-            name: name.into(),
-            label: name.into(),
-            icon: "notice-read".into(),
-            disabled,
-            tool: None,
+        let head = |name: &'static str, disabled: bool| {
+            NoticeHeadButton::new(binder, name, name, "notice-read", disabled, frame(&look))
         };
         Root::new(binder.clone())
-            .child(notice_panel(
-                binder,
-                &look,
-                false,
-                px(30.),
-                px(600.),
-                notice_scroll([div()
-                    .child(notice_bar(
-                        &look,
-                        Section::Head,
-                        [div()
-                            .child(NoticeHeading::new("Notices", frame(&look)))
-                            .child(notice_head_button(
-                                binder,
-                                &look,
-                                head("core.notices.read-all", false),
-                                self.press("read"),
-                            ))
-                            .child(notice_head_button(
-                                binder,
-                                &look,
-                                head("core.notices.clear", true),
-                                self.press("clear"),
-                            ))],
-                    ))
-                    .child(notice_entry(
+            .child(
+                NoticePanel::new(
+                    binder,
+                    "core.notices.panel",
+                    "Notices",
+                    px(30.),
+                    px(600.),
+                    "popover",
+                    frame(&look),
+                )
+                .part(
+                    NoticeHead::new(frame(&look)).children([div()
+                        .child(NoticeHeading::new("Notices", frame(&look)))
+                        .child(head("core.notices.read-all", false).on_press(self.press("read")))
+                        .child(head("core.notices.clear", true).on_press(self.press("clear")))]),
+                )
+                .part(
+                    NoticeEntry::new(
                         binder,
-                        &look,
+                        "core.notices.entry",
                         "n1",
+                        "The build ended.",
                         false,
-                        Some(NoticeUnreadDot::new("info", frame(&look))),
-                        self.press("entry"),
-                        notice_column([NoticeEntryTitle::new("The build ended.", frame(&look))]),
-                    ))]),
-                None,
-            ))
-            .child(notice_card_line(
+                        false,
+                        frame(&look),
+                    )
+                    .on_press(self.press("entry"))
+                    .part(div())
+                    .part(
+                        NoticeEntryBody::new(frame(&look))
+                            .part(NoticeEntryTitle::new("The build ended.", frame(&look))),
+                    )
+                    .part(div())
+                    .part(NoticeUnreadDot::new("info", frame(&look))),
+                ),
+            )
+            .child(NoticeCardLine::new(
                 binder,
-                &look,
+                "core.card.notice",
                 "a",
-                Some(look.palette.warn),
                 "The disk is almost full.",
-                div(),
-                Vec::new(),
+                "warning",
+                frame(&look),
             ))
     }
 }
@@ -130,10 +124,9 @@ fn the_center_keeps_its_width_and_its_controls_record_their_roles_and_press() {
     let bounds = panel.bounds.expect("the panel has no bounds");
     assert_eq!(bounds.size.width, declared.length("notice-center-w"));
     assert_eq!(bounds.origin.y, px(30.));
-    assert_eq!(
-        bounds.size.height,
-        declared.length("notice-center-max-h").min(px(600.))
-    );
+    // The popover fits its parts, at most notice-center-max-h and the room below its top high.
+    assert!(bounds.size.height > px(0.));
+    assert!(bounds.size.height <= declared.length("notice-center-max-h").min(px(600.)));
 
     let line = find("core.card.notice");
     assert_eq!(line.role, Some("status"));
@@ -159,11 +152,12 @@ fn the_center_keeps_its_width_and_its_controls_record_their_roles_and_press() {
     let facts = |name: &str| (find(name).facts.text.clone(), find(name).facts.disabled);
     assert_eq!(
         facts("core.notices.read-all"),
-        (Some(String::new()), Some(false))
+        (Some("core.notices.read-all".to_string()), Some(false)),
+        "an icon button records its label as its text"
     );
     assert_eq!(
         facts("core.notices.clear"),
-        (Some(String::new()), Some(true)),
+        (Some("core.notices.clear".to_string()), Some(true)),
         "a disabled head button does not act"
     );
     assert_eq!(facts("core.notices.entry").1, Some(false));
@@ -186,18 +180,32 @@ impl Render for Bar {
             let log = self.log.clone();
             Rc::new(move |_: &mut Window, _: &mut App| log.borrow_mut().push(entry))
         };
-        let choice = |filter: &'static str, text: &'static str| FilterChoice {
-            filter: filter.into(),
+        let choice = |value: &'static str, text: &'static str| Choice {
+            value: value.into(),
             text: text.into(),
-            press: press(filter),
+            icon: None,
+            count: None,
+            disabled: false,
         };
+        let log = self.log.clone();
         Root::new(binder.clone())
-            .child(notice_filters(
-                binder,
-                &look,
-                vec![choice("all", "All 2"), choice("problems", "Problems 1")],
-                "problems",
-            ))
+            .child(
+                NoticeFilter::new(
+                    binder,
+                    "core.notices.filters",
+                    "core.notices.filter",
+                    vec![choice("all", "All 2"), choice("problems", "Problems 1")],
+                    frame(&look),
+                )
+                .label("거르기")
+                .item("filter")
+                .now("problems")
+                .on_choose(move |value| {
+                    let (log, entry) =
+                        (log.clone(), if value == "all" { "all" } else { "problems" });
+                    Rc::new(move |_: &mut Window, _: &mut App| log.borrow_mut().push(entry))
+                }),
+            )
             .child(
                 NoticeClearButton::new(
                     binder,
@@ -208,19 +216,20 @@ impl Render for Bar {
                 )
                 .on_press(press("clear")),
             )
-            .child(notice_head_button(
-                binder,
-                &look,
-                HeadButton {
-                    name: "core.notices.settings".into(),
-                    label: "Settings".into(),
-                    icon: "settings".into(),
-                    disabled: false,
-                    tool: Some(px(16.)),
-                },
-                press("settings"),
-            ))
-            .child(notice_ring(binder, &look, "n1", false))
+            .child(
+                NoticeHeadGear::new(
+                    binder,
+                    "core.notices.settings",
+                    "Settings",
+                    "settings",
+                    frame(&look),
+                )
+                .on_press(press("settings")),
+            )
+            .child(
+                NoticeEntryMark::new("n1", "notice-progress", "progress", true, frame(&look))
+                    .named(binder, "core.notices.ring"),
+            )
             .child(NoticeMeta::new(frame(&look)).child(NoticeSource::new("build", frame(&look))))
     }
 }
@@ -245,46 +254,31 @@ fn the_filter_segment_the_text_buttons_and_the_ring_record_their_names_and_param
         .collect();
     let facts: Vec<_> = filters
         .iter()
-        .map(|element| {
-            (
-                element.role,
-                element.facts.text.clone(),
-                element.facts.params.clone(),
-            )
-        })
+        .map(|element| (element.role, element.facts.text.clone()))
         .collect();
     assert_eq!(
         facts,
         [
-            (
-                Some("radio"),
-                Some("All 2".to_string()),
-                Some(json!({"filter": "all"}))
-            ),
-            (
-                Some("radio"),
-                Some("Problems 1".to_string()),
-                Some(json!({"filter": "problems"}))
-            ),
+            (Some("radio"), Some("All 2".to_string())),
+            (Some("radio"), Some("Problems 1".to_string())),
         ]
+    );
+    assert_eq!(
+        tree.iter()
+            .find(|element| element.name == "core.notices.filters")
+            .map(|element| element.role),
+        Some(Some("radiogroup"))
     );
     let find = |name: &str| {
         tree.iter()
             .find(|element| element.name == name)
             .unwrap_or_else(|| panic!("the tree holds no {name}"))
     };
+    // The press of this fixture is a closure, not a press of the binder, so the element records no params.
     let clear = find("core.notices.clear");
     assert_eq!(
-        (
-            clear.role,
-            clear.facts.text.as_deref(),
-            clear.facts.params.clone()
-        ),
-        (
-            Some("button"),
-            Some("Clear"),
-            Some(json!({"group": "today"}))
-        )
+        (clear.role, clear.facts.text.as_deref()),
+        (Some("button"), Some("Clear"))
     );
     let ring = find("core.notices.ring");
     assert_eq!(ring.role, Some("img"));
@@ -315,28 +309,6 @@ fn a_notice_icon_is_the_declared_icon_on_the_box_24_with_the_icon_stroke() {
     }
 }
 
-/// The filters of the center draw the look of the page rule `.notice-center__filters button` (`packages/workbench/app.css`): no box
-/// around the group, no fill and no inset, and each choice without a fill, muted, the checked one in fg at weight 600. No design file
-/// draws the notice filters, so the page is the reference (F2011-3).
-#[test]
-fn the_notice_filters_draw_the_look_of_the_page() {
-    let look = look();
-    let p = look.palette;
-    for (on, ink, weight) in [(true, p.fg, Some(600.)), (false, p.muted, None)] {
-        assert_eq!(
-            notice_filter_look(&look, on),
-            NoticeFilterLook {
-                group_fill: None,
-                group_inset: px(0.),
-                fill: None,
-                ink,
-                weight,
-            },
-            "on {on}"
-        );
-    }
-}
-
 /// The center draws the lines and the text buttons of the page (`packages/workbench/app.css`, F2011-4): the border of its panel in
 /// line2 (`.notice-center`) and a line in rule under the filter row and above each entry and the foot (`.notice-center__filters`,
 /// `.notice-center__entry`, `.notice-center__foot`).
@@ -352,17 +324,4 @@ fn the_notice_lines_draw_the_look_of_the_page() {
     ] {
         assert_eq!(notice_line(&look, line), Some(color), "{line:?}");
     }
-}
-
-/// The mark of a kind draws its color token: success, warning and error in their tokens, and info and progress, the turning ring
-/// included, in the rail accent ([notices](../../../docs/spec/notifications.md#notices),
-/// [host contract](../../../docs/spec/host-contract.md)).
-#[test]
-fn the_mark_of_each_kind_draws_its_token_and_info_and_progress_the_rail() {
-    let p = look().palette;
-    assert_eq!(notice_kind_color(&p, "success"), p.ok);
-    assert_eq!(notice_kind_color(&p, "warning"), p.warn);
-    assert_eq!(notice_kind_color(&p, "error"), p.no);
-    assert_eq!(notice_kind_color(&p, "info"), p.rail);
-    assert_eq!(notice_kind_color(&p, "progress"), p.rail);
 }

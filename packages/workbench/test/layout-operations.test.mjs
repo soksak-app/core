@@ -1369,7 +1369,7 @@ const appliedNode = (node) => {
   return node.card;
 };
 
-// contract: layout.apply.group-by-the-library
+// contract: layout.apply.group-by-the-library, group-apply.every-case
 test("an apply with group stores the tree of the shared cases, built with the operations of the layout library", { timeout: 10000 }, async () => {
   const { cases } = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/group-apply.json", import.meta.url), "utf8"));
   const TABS = { t1: "tab-aaaaa1", t2: "tab-aaaaa2", t3: "tab-aaaaa3" };

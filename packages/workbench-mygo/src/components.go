@@ -18,6 +18,11 @@ func surfaceSlot(c *ui.Context, id string, children func()) {
 	ui.Box(c.Key(SurfaceSlot{ID: id})).FillWidth().FillHeight().Role(ui.RoleGroup).Children(children)
 }
 
+// placedSlot holds the surface id absolutely at x and y, in w by h, as surfaceSlot holds it in a card: a layer seats a spec surface in it.
+func placedSlot(c *ui.Context, id string, x, y, w, h float32, children func()) {
+	ui.Box(c.Key(SurfaceSlot{ID: id})).Absolute().Left(x).Top(y).Size(w, h).Role(ui.RoleGroup).Children(children)
+}
+
 // placedView draws a native view absolutely at x and y, in w by h: the dialog surface and the views behind a dialog use it.
 func placedView(c *ui.Context, view, key uintptr, x, y, w, h float32) {
 	ui.NativeView(c, view, key).Absolute().Left(x).Top(y).Size(w, h)

@@ -57,14 +57,13 @@ func (s *Shell) drawNoticeCenter(c *ui.Context, width, height float32) {
 			shown = append(shown, toast)
 		}
 	}
-	noticePanel(c, s, s.noticeCenterStyle() == "drawer", top, body, func() {
-		noticeScroll(c, s, func() {
-			s.drawNoticeHead(c)
-			s.drawNoticeFilters(c, counts)
-			s.drawNoticeGroups(c, shown)
-			s.drawNoticeFoot(c)
-		})
-	})
+	// The panel scrolls its parts: a popover under the bell or a drawer at the right edge of the body below the title bar.
+	s.noticePanel(c, "core.notices.panel", "알림", func() {
+		s.drawNoticeHead(c)
+		s.drawNoticeFilters(c, counts)
+		s.drawNoticeGroups(c, shown)
+		s.drawNoticeFoot(c)
+	}, top, body, s.noticeCenterStyle())
 	s.errors.revealShown = false
 }
 
@@ -78,36 +77,31 @@ func (s *Shell) noticeCenterStyle() string {
 
 // drawNoticeHead draws the title Notifications, the core.notices.read-all button, the settings button core.notices.settings and the close control core.notices.close.
 func (s *Shell) drawNoticeHead(c *ui.Context) {
-	m := s.metrics
-	noticeBar(c, s, m.noticeHeadPad, func() {
+	s.noticeHead(c, func() {
 		s.noticeHeading(c, "", "알림")
 		noticeSpacer(c)
 		// The read-all control is an icon of the head, named by its label.
 		// read-all is disabled while no notice is unread, as the design states (disabled:!unread).
 		// silent: the read-all control enables on the unread count alone; the problem flag is read by the bell and the notice status.
 		unread, _ := s.errors.UnreadNotices()
-		readAll := s.binder.Press(c, "core.notices.read-all", "core.notices.read-all", "", nil)
-		noticeHeadButton(c, s, readAll, "모두 읽음으로", unread == 0, func() {
-			noticeReadIcon(c, s)
-		})
-		// The gear is the icon switch of the title bar gear, so every gear of the window has one size and stroke.
-		s.drawAct(c, s.binder.Press(c, "core.notices.settings", "core.settings-tab.nav", "", map[string]any{"page": "behavior", "group": "notices"}), "알림 설정", "settings", false, 1)
-		close := s.binder.Press(c, "core.notices.toggle", "core.notices.toggle", "", nil)
-		noticeHeadButton(c, s, close, "닫기", false, func() {
-			noticeCloseIcon(c, s, s.toastCloseColor(close.Hovered()))
-		})
+		s.noticeHeadButton(c, "core.notices.read-all", "core.notices.read-all", "모두 읽음으로", "notice-read", nil, unread == 0)
+		// The gear is the generated gear of the head at the size of the title bar gear.
+		s.noticeHeadGear(c, "core.notices.settings", "core.settings-tab.nav", "알림 설정", "settings", map[string]any{"page": "behavior", "group": "notices"})
+		s.noticeHeadButton(c, "core.notices.toggle", "core.notices.toggle", "알림 센터 닫기", "close", nil, false)
 	})
 }
 
 // drawNoticeFilters draws the filter segment with the count of each filter; the selected filter is marked.
 func (s *Shell) drawNoticeFilters(c *ui.Context, counts map[string]int) {
 	// The filters form a radio group, and the switch Quiet stands at the right end of the row (docs/spec/notifications.md#notice-center).
-	noticeFilterRow(c, s, func() {
-		// Each filter is the generated noticeCenterFilter, a text radio checked while it is the filter of the center.
+	s.noticeFilters(c, func() {
+		options := make([]RadioChoice, 0, len(noticeFilters))
 		for _, filter := range noticeFilters {
-			label := fmt.Sprintf("%s %d", noticeFilterLabel[filter], counts[filter])
-			s.noticeCenterFilter(c, "core.notices.filter", "core.notices.filter", label, filter, map[string]any{"filter": filter}, filter == s.errors.noticeFilter)
+			options = append(options, RadioChoice{Value: filter, Text: fmt.Sprintf("%s %d", noticeFilterLabel[filter], counts[filter])})
 		}
+		now := s.errors.noticeFilter
+		s.noticeFilter(c, "core.notices.filters", "core.notices.filter", "거르기", "filter", options, &now, "core.notices.filter",
+			func(value string) map[string]any { return map[string]any{"filter": value} })
 		noticeSpacer(c)
 		// The switch core.notices.quiet runs core.settings.set with the patch of quietToasts.
 		// silent: the settings store checks that quietToasts is a boolean, as a switch of the declaration.
@@ -137,10 +131,9 @@ func (s *Shell) drawNoticeGroups(c *ui.Context, shown []*errorToast) {
 		order = append([]string{"progress"}, order...)
 	}
 	for _, group := range order {
-		noticeColumn(c, s, func() {
-			noticeBar(c, s, s.metrics.noticeGroupPad, func() {
+		s.noticeGroup(c, func() {
+			s.noticeGroupLabel(c, func() {
 				s.noticeGroupName(c, "", groupLabel(group))
-				noticeSpacer(c)
 				if group != "progress" {
 					s.noticeClearButton(c, "core.notices.clear", "core.notices.clear", "지우기", group, map[string]any{"group": group})
 				}
@@ -156,7 +149,10 @@ func (s *Shell) drawNoticeGroups(c *ui.Context, shown []*errorToast) {
 		if s.errors.noticeFilter != "all" {
 			text = "해당하는 알림이 없다"
 		}
-		noticeEmpty(c, s, text)
+		s.noticeEmpty(c, func() {
+			s.noticeEmptyBell(c)
+			s.noticeEmptyText(c, "", text)
+		})
 	}
 }
 
@@ -171,69 +167,56 @@ func groupLabel(group string) string {
 // drawNoticeEntry draws one entry: its icon, title with count, text, progress, source chip, time, actions and the unread dot. A press
 // reads the entry, and a press on a card entry also focuses its card.
 func (s *Shell) drawNoticeEntry(c *ui.Context, toast *errorToast) {
-	m := s.metrics
 	steps := []PressStep{{Command: "core.notices.read", Params: map[string]any{"id": toast.id}}}
 	if toast.source.Kind == "card" {
 		steps = append(steps, PressStep{Command: "core.card.focus", Params: map[string]any{"card": toast.source.Card}})
 	}
-	color := s.noticeKindColor(toast.kind)
 	shown := toast.id == s.errors.shownNotice
-	// The ring is a sibling of the press target, not a child of it: an element that holds an image hides the image from the element tree
-	// (a leaf role), so the ring of a progress notice is drawn over the entry as a pass-through element with its own name.
-	noticeEntryBox(c, func() {
-		entry := s.binder.PressAll(c, "core.notices.entry", toast.id, steps...)
-		if shown && s.errors.revealShown {
-			entry.ScrollIntoView()
+	// The entry is one press target that keeps its parts in the element tree: the mark of its kind, its body and its side column, and
+	// the unread dot at its corner. The shown entry scrolls into view once after core.notices.show.
+	s.noticeEntry(c, "core.notices.entry", toast.id, displayTitle(toast), steps, func() {
+		// The ring of a progress entry carries its element name, which the check of the turning ring samples (core.notices.ring).
+		ringName := ""
+		if toast.kind == "progress" {
+			ringName = "core.notices.ring"
 		}
-		noticeEntry(c, s, entry, shown, func() {
-			// The room of the icon, which stands over the entry as its sibling (see the holder above).
-			noticeIconRoom(c, s)
-			noticeColumn(c, s, func() {
-				s.noticeEntryTitle(c, "", displayTitle(toast))
-				if toast.text != "" {
-					s.noticeEntryText(c, "", toast.text)
-				}
-				if toast.kind == "progress" {
-					s.drawNoticeProgress(c, toast)
-				}
-				s.noticeMeta(c, func() {
-					s.noticeSource(c, "", sourceChip(toast.source))
-				})
-				// The page draws the row of the actions of every entry, also an empty one, which keeps its top margin.
-				s.noticeEntryActions(c, func() {
-					for _, action := range toast.actions {
-						if !s.binder.Declares(action.Command) {
-							continue
-						}
-						s.toastAction(c, "core.notices.action", action.Command, action.Label, toast.id, action.Params)
-					}
-				})
+		ring := s.noticeEntryMark(c, ringName, toast.id, s.toastMarkIcon(toast.kind), toast.kind, toast.kind == "progress")
+		// An icon is an image of the element tree only with a label, so the ring of a progress entry is labeled with its group.
+		if toast.kind == "progress" {
+			ring.Label(groupLabel(toast.kind))
+		}
+		s.noticeEntryBody(c, func() {
+			s.noticeEntryTitle(c, "", displayTitle(toast))
+			if toast.text != "" {
+				s.noticeEntryText(c, "", toast.text)
+			}
+			if toast.kind == "progress" {
+				s.drawNoticeProgress(c, toast)
+			}
+			s.noticeMeta(c, func() {
+				s.noticeSource(c, "", sourceChip(toast.source))
 			})
-			// The side column holds the time and, except for a progress entry, the close control of the entry.
-			s.noticeSide(c, func() {
-				s.noticeTime(c, "", toast.at.Local().Format("15:04"))
-				if toast.kind != "progress" {
-					remove := s.binder.Press(c, "core.notices.close", "core.notices.close", toast.id, map[string]any{"id": toast.id})
-					noticeRemove(c, s, remove, displayTitle(toast)+" 지우기")
+			// The page draws the row of the actions of every entry, also an empty one, which keeps its top margin.
+			s.noticeEntryActions(c, func() {
+				for _, action := range toast.actions {
+					if !s.binder.Declares(action.Command) {
+						continue
+					}
+					s.toastAction(c, "core.notices.action", action.Command, action.Label, toast.id, action.Params)
 				}
 			})
 		})
-		// The ring of a progress entry carries its element name, which the check of the turning ring samples (core.notices.ring).
-		iconContext := c
-		if toast.kind == "progress" {
-			iconContext = s.binder.Name(c, "core.notices.ring", toast.id)
+		// The side column holds the time and, except for a progress entry, the close control of the entry.
+		s.noticeSide(c, func() {
+			s.noticeTime(c, "", toast.at.Local().Format("15:04"))
+			if toast.kind != "progress" {
+				s.toastClose(c, "core.notices.close", "core.notices.close", displayTitle(toast)+" 지우기", "settings-close", toast.id, map[string]any{"id": toast.id})
+			}
+		})
+		if !toast.read {
+			s.noticeUnreadDot(c, toast.kind)
 		}
-		ring := s.noticeIcon(iconContext, toast.kind, m.noticeGlyph, color)
-		// An icon is an image of the element tree only with a label, so the ring of a progress entry is labeled with its group.
-		if toast.kind == "progress" {
-			ring = ring.Role(ui.RoleImage).Label(groupLabel(toast.kind))
-		}
-		ring.Absolute().Left(m.noticeItemPad[3]).Top(m.noticeItemPad[0]).PassThrough()
-	})
-	if !toast.read {
-		// The spec has no field of a place yet, so the entry places its unread dot by hand.
-		s.noticeUnreadDot(c, toast.kind).Absolute().Left(m.noticeDotLeft).Top(m.noticeDotTop)
-	}
+	}, shown, shown && s.errors.revealShown)
 }
 
 // sourceChip is the chip of an entry's source: the tab label of a card, the plugin, Settings or soksak (packages/workbench/notice-view.js).
@@ -256,7 +239,7 @@ func (s *Shell) drawNoticeProgress(c *ui.Context, toast *errorToast) {
 
 // drawNoticeFoot draws the rule of the lifetime of the entries and the core.notices.clear-all button.
 func (s *Shell) drawNoticeFoot(c *ui.Context) {
-	noticeFootRow(c, s, func() {
+	s.noticeFoot(c, func() {
 		s.noticeFootText(c, "", noticeFootText)
 		s.noticeClearAllButton(c, "core.notices.clear-all", "core.notices.clear-all", "모두 지우기", nil)
 	})
@@ -318,8 +301,6 @@ func (s *Shell) reduceMotionOverride() *bool {
 // drawCardNotice draws the status line of card for its notice toast: the icon of its kind, the tab name when the notice comes from another
 // tab, the title and text, the first action and the close control (docs/spec/notifications.md#notices).
 func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData, toast *errorToast) {
-	m := s.metrics
-	color := s.noticeKindColor(toast.kind)
 	title := toast.title
 	if active := data.ActiveTab(); active != nil && toast.source.Tab != "" && toast.source.Tab != active.ID {
 		for _, tab := range data.Tabs {
@@ -328,16 +309,23 @@ func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData
 			}
 		}
 	}
-	head := title
+	s.drawNoticeLine(c, card, title, toast)
+}
+
+// drawNoticeLine draws the notice line of toast keyed by item, the card or the sidebar whose status line shows it: the generated
+// noticeCardLine with the mark of its kind, head, the text, the first action and the close control (docs/spec/notifications.md#card-status-line).
+func (s *Shell) drawNoticeLine(c *ui.Context, item, head string, toast *errorToast) {
+	title := head
 	if toast.text != "" {
 		title += " · " + toast.text
 	}
-	line := noticeCardLine(c, s, card, title, color, toast.kind == "warning" || toast.kind == "error")
-	// The pointer over the line and the keyboard focus in it hold the timer of its notice (docs/spec/notifications.md#places).
-	s.errors.HoldAt(toast.id, "line", line.Hovered() || line.FocusWithin())
-	line.Children(func() {
-		s.noticeIcon(c, toast.kind, m.noticeGlyph, color)
-		noticeCardTitle(c, s, head)
+	tone := "plain"
+	if toast.kind == "warning" || toast.kind == "error" {
+		tone = toast.kind
+	}
+	line := s.noticeCardLine(c, "core.card.notice", item, title, func() {
+		s.noticeCardMark(c, toast.kind)
+		s.noticeCardTitle(c, head)
 		// The text of the line follows its title after the middot of the page (.notice-line__text).
 		if toast.text != "" {
 			s.noticeCardText(c, "", " · "+toast.text)
@@ -347,5 +335,7 @@ func (s *Shell) drawCardNotice(c *ui.Context, card string, data *layout.CardData
 			s.noticeCardAction(c, "core.notices.action", action.Command, action.Label, toast.id, action.Params)
 		}
 		s.noticeCardClose(c, "core.notices.close", "core.notices.close", "×", map[string]any{"id": toast.id})
-	})
+	}, tone)
+	// The pointer over the line and the keyboard focus in it hold the timer of its notice (docs/spec/notifications.md#places).
+	s.errors.HoldAt(toast.id, "line", line.Hovered() || line.FocusWithin())
 }

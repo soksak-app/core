@@ -41,7 +41,7 @@ test("a declared page draws its sections in order with their boundary labels", (
 
 test("each item is a row with the control of its component", () => {
   const [look, work] = declaredPage(page);
-  const rows = [...look.querySelectorAll(":scope > .set-box > .set-row")];
+  const rows = [...look.querySelectorAll(":scope > .set-box > .set-row-pad > :is(.set-row, .set-row-wide)")];
   assert.deepEqual(rows.map((el) => el.dataset.row), ["mode", "font", "gap", "size", "theme"]);
   assert.deepEqual(rows.map((el) => el.dataset.component), ["Segmented", "Select", "Slider", "Number", "Theme"]);
   const [mode, font, gap, size, theme] = rows;
@@ -50,7 +50,7 @@ test("each item is a row with the control of its component", () => {
   const range = gap.querySelector('input[type="range"]');
   assert.deepEqual([range.min, range.max, range.step], ["0", "32", "1"]);
   assert.ok(size.querySelector('[data-expose="core.settings-tab.stepper"]'), "the Number item has no stepper");
-  assert.ok(theme.classList.contains("set-row--wide"), "the Theme item does not take the whole row");
+  assert.ok(theme.classList.contains("set-row-wide"), "the Theme item does not take the whole row");
   // The Theme item draws the Theme of the component set, the one drawing of a theme swatch (docs/spec/settings.md#controls).
   assert.ok(theme.querySelector(".set-themes .set-theme .set-theme__label"), "the Theme item has no swatch grid of the component set");
   const dim = work.querySelector(".set-row");
@@ -95,7 +95,7 @@ test("a page of every component of the set draws each item with its component", 
     { component: "Status", label: "연동", source: "probe.status", commands: ["core.setup.check"] },
   ];
   const [section] = sheet.declaredPage({ id: "sheet", label: "시트", sections: [{ id: "all", label: "전부", items }] });
-  const rows = [...section.querySelectorAll(":scope > .set-box > .set-row")];
+  const rows = [...section.querySelectorAll(":scope > .set-box > .set-row-pad > :is(.set-row, .set-row-wide)")];
   assert.deepEqual(rows.map((el) => el.dataset.component), items.map((item) => item.component));
   const part = (index, selector) => rows[index].querySelector(selector);
   assert.ok(part(0, '.set-btn[data-variant="primary"]'), "Button");
@@ -109,7 +109,7 @@ test("a page of every component of the set draws each item with its component", 
   assert.deepEqual([...rows[8].querySelectorAll(".set-badge")].map((el) => el.dataset.tone), ["ok", "warn"]);
   assert.equal(part(9, ".set-chip").textContent, "DOM");
   assert.equal(rows[10].querySelectorAll(".set-order-row").length, 4);
-  assert.ok(rows[10].classList.contains("set-row--wide"), "Order does not take the whole row");
+  assert.ok(rows[10].classList.contains("set-row-wide"), "Order does not take the whole row");
   assert.ok(part(11, ".set-themes .set-theme"), "Theme");
   assert.equal(part(12, ".set-status__row .set-badge").textContent, "다름");
   assert.equal(part(12, ".set-status__row button").dataset.command, "core.setup.check");
@@ -130,17 +130,18 @@ const warnPage = (warnIf) => ({
 test("a choice whose shown value equals warnIf draws its warning line under the control", () => {
   const shown = shownValue("mode");
   const other = shown === "dark" ? "light" : "dark";
-  const warned = declaredPage(warnPage(shown))[0].querySelectorAll(".set-help--warn");
+  // The line is the generated controlsHelpLine, whose text part takes the warn tone (set-help__text--warn).
+  const warned = declaredPage(warnPage(shown))[0].querySelectorAll(".set-help__text--warn");
   assert.equal(warned.length, 1, `the shown value ${shown} draws ${warned.length} warning lines`);
   assert.equal(warned[0].textContent, "모든 member가 확인 없이 명령을 실행한다.");
-  assert.equal(declaredPage(warnPage(other))[0].querySelectorAll(".set-help--warn").length, 0, "another value draws a warning line");
+  assert.equal(declaredPage(warnPage(other))[0].querySelectorAll(".set-help__text--warn").length, 0, "another value draws a warning line");
 });
 
 // A Text item of kind secret draws the secret row of its plugin: the masked field, the buttons and the stored state of its key
 // (docs/spec/settings.md#secret-settings). The key of a command is the key without its plugin.
 test("a Text item of kind secret draws the secret row of its plugin", () => {
   const [section] = sheet.declaredPage({ id: "sheet", label: "시트", sections: [{ id: "keys", label: "키", items: [{ component: "Text", key: "tty.token", kind: "secret", label: "토큰" }] }] });
-  const row = section.querySelector(":scope > .set-box > .set-row");
+  const row = section.querySelector(":scope > .set-box > .set-row-pad > :is(.set-row, .set-row-wide)");
   assert.equal(row.dataset.component, "Text");
   const input = row.querySelector('[data-expose="core.settings-tab.secret"]');
   assert.equal(input.type, "password", "the secret field is not masked");
@@ -157,7 +158,7 @@ test("a secret row is disabled with the refusal of a platform without a keychain
   const draw = () => {
     const [section] = sheet.declaredPage({ id: "sheet", label: "시트", sections: [{ id: "keys", label: "키",
       items: [{ component: "Text", key: "tty.token", kind: "secret", label: "토큰", description: "API 토큰." }] }] });
-    return section.querySelector(":scope > .set-box > .set-row");
+    return section.querySelector(":scope > .set-box > .set-row-pad > :is(.set-row, .set-row-wide)");
   };
   const controls = (row) => [row.querySelector('[data-expose="core.settings-tab.secret"]'), ...row.querySelectorAll("button")];
   const description = (row) => row.querySelector(".set-row__label").textContent;

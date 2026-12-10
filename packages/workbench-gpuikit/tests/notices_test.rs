@@ -816,6 +816,49 @@ fn the_grid_reports_the_notice_of_each_card_in_place_of_its_status() {
     );
 }
 
+/// The notice line of a card stands in cardLineHold of the spec across the status line, as the page draws `.card__line-hold` in the
+/// foot (flex 0 0 auto, the full width): the line starts at the side padding u-4 of the status line, is `notice-line-h` high, stands in
+/// the middle of the status line and ends inside its padding (docs/spec/notifications.md#card-status-line).
+#[gpui_kit::test]
+fn the_card_notice_line_stands_in_its_holder_as_on_the_page(app: &mut TestAppContext) {
+    let mut window = open(app, Ok(Value::Null), model());
+    window.perform(
+        "core.notices.add",
+        json!({"card": "a", "kind": "warning", "title": "Build waits", "text": "confirm"}),
+    );
+    let tree = window.binder.tree();
+    let bounds = |name: &str| {
+        tree.iter()
+            .find(|element| element.name == name && element.item == "a")
+            .and_then(|element| element.bounds)
+            .unwrap_or_else(|| panic!("{name} of a is not drawn"))
+    };
+    let (status, line) = (bounds("core.card.status"), bounds("core.card.notice"));
+    let d = soksak_workbench_gpuikit::declarations::declarations();
+    let pad = f32::from(d.length("u-4"));
+    let near = |a: f32, b: f32, what: &str| assert!((a - b).abs() <= 0.5, "{what}: {a} is not {b}");
+    near(
+        f32::from(line.size.height),
+        f32::from(d.length("notice-line-h")),
+        "the line height",
+    );
+    near(
+        f32::from(line.origin.x),
+        f32::from(status.origin.x) + pad,
+        "the start of the line",
+    );
+    // The status line draws its top border, so the middle of its content lies half a border width below the middle of its box.
+    assert!(
+        (f32::from(line.center().y) - f32::from(status.center().y)).abs() <= 1.,
+        "the line stands in the middle of the status line"
+    );
+    assert!(
+        f32::from(line.origin.x + line.size.width)
+            <= f32::from(status.origin.x + status.size.width) - pad + 0.5,
+        "the line ends inside the padding of the status line"
+    );
+}
+
 #[gpui_kit::test]
 fn the_window_draws_a_card_notice_on_its_status_line_and_as_a_toast(app: &mut TestAppContext) {
     let mut window = open(app, Ok(Value::Null), model());

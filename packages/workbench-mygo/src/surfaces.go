@@ -704,6 +704,9 @@ type surfaceLine struct {
 	visible bool
 	dim     bool
 	box     layout.Rect
+	// layer and raise order the host of the surface among the hosts of the window, so a raise of a layer is a change of its line.
+	layer int
+	raise int
 }
 
 // surfaceLines moves each surface that the frame seats to its box, and returns the lines of the surfaces.
@@ -718,7 +721,8 @@ func (s *Shell) surfaceLines() []surfaceLine {
 		if visible {
 			held.box = box
 		}
-		lines = append(lines, surfaceLine{held: held, unit: s.units[held.tab.Plugin], visible: visible, dim: visible && s.surfaceDimmed(id), box: held.box})
+		lines = append(lines, surfaceLine{held: held, unit: s.units[held.tab.Plugin], visible: visible, dim: visible && s.surfaceDimmed(id), box: held.box,
+			layer: s.seatLayer(held), raise: s.layerRaise(s.tabOfSurface(id))})
 	}
 	return lines
 }

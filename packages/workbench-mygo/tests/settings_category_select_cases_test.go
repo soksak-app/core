@@ -55,6 +55,11 @@ func TestEachSharedCategorySelectCaseListsItsChoicesAndShowsItsText(t *testing.T
 		plugins := enabledPlugins(ids...)
 		plugins.core = "1.0.0"
 		f := startCategoryShell(t, &storedHost{installed: string(installed), plugins: plugins, common: c.Common})
+		// The plugin page is content of the settings tab, which a window without the tab refuses
+		// (docs/spec/settings.md#opening-and-closing).
+		if err := f.runQuiet("core.settings.open", map[string]any{}); err != nil {
+			t.Fatalf("%s: the settings tab did not open: %v", c.Name, err)
+		}
 		// A setting without a value records the error that asks for a choice, so the frames are drawn without the check of settle.
 		if err := f.runQuiet("core.settings-tab.plugin", map[string]any{"plugin": "acme"}); err != nil {
 			t.Fatalf("%s: the plugin page of acme did not open: %v", c.Name, err)

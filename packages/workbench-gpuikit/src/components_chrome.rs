@@ -1596,6 +1596,10 @@ impl RenderOnce for PickerHead {
 /// name. Its children are its items.
 #[derive(IntoElement)]
 pub struct PickerGroup {
+    binder: Rc<Binder>,
+    group: SharedString,
+    label: SharedString,
+    plane: Option<SharedString>,
     depth: u32,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
@@ -1603,8 +1607,19 @@ pub struct PickerGroup {
 
 impl PickerGroup {
     /// new returns the heading of a group of the picker, the map of its plane and its name at the depth of the group.
-    pub fn new(depth: u32, look: FrameLook) -> Self {
+    pub fn new(
+        binder: &Rc<Binder>,
+        group: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        plane: Option<SharedString>,
+        depth: u32,
+        look: FrameLook,
+    ) -> Self {
         Self {
+            binder: binder.clone(),
+            group: group.into(),
+            label: label.into(),
+            plane,
             depth,
             look,
             children: Vec::new(),
@@ -1636,6 +1651,45 @@ impl RenderOnce for PickerGroup {
             .pb(self.look.step("u-2"))
             .pl(self.look.step("u-4") + self.look.step("u-6") * self.depth as f32)
             .w_full()
+            .child(
+                Bound::new(
+                    self.binder.clone(),
+                    "core.picker.group-icon",
+                    div()
+                        .w(self.look.step("u-12"))
+                        .h(self.look.step("size-lead"))
+                        .flex_shrink_0()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .when_some(self.plane.clone(), |slot, path| {
+                            slot.child(
+                                svg()
+                                    .path(path)
+                                    .w(self.look.step("u-12"))
+                                    .h(self.look.step("size-lead"))
+                                    .text_color(self.look.palette.muted),
+                            )
+                        }),
+                )
+                .item(self.group.clone()),
+            )
+            .child(
+                Bound::new(
+                    self.binder.clone(),
+                    "core.picker.group-name",
+                    div()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
+                        .text_size(self.look.step("size-small"))
+                        .text_color(self.look.palette.muted)
+                        .child(self.label.clone()),
+                )
+                .item(self.group.clone())
+                .text(self.label.clone()),
+            )
             .children(self.children)
     }
 }
@@ -1852,18 +1906,23 @@ impl RenderOnce for PickerItem {
 // generated:end pickerItem
 // generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
-/// ClosedHint is the box of the closed settings hint at the bottom right of the work screen: its text and its reopen button: a row of no
-/// element name. Its children are its items.
+/// ClosedHint is the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work
+/// screen: its text and its reopen button: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct ClosedHint {
+    text: SharedString,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl ClosedHint {
-    /// new returns the box of the closed settings hint at the bottom right of the work screen: its text and its reopen button.
-    pub fn new(look: FrameLook) -> Self {
+    /// LEVEL is the level of LAYERS of the part: its holder adds the siblings in the order of their LEVEL.
+    pub const LEVEL: u8 = 3;
+
+    /// new returns the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work screen: its text and its reopen button.
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
         Self {
+            text: text.into(),
             look: look.unframed(),
             children: Vec::new(),
         }
@@ -1902,6 +1961,9 @@ impl RenderOnce for ClosedHint {
             .border_l(p.bw)
             .border_color(p.line2)
             .rounded(self.look.step("r-1"))
+            .absolute()
+            .bottom(self.look.step("u-8"))
+            .right(self.look.step("u-8"))
             .shadow(vec![gpui_kit::BoxShadow {
                 color: gpui_kit::black().opacity(d.number("closed-hint-shadow-opacity")),
                 offset: gpui_kit::point(gpui_kit::px(0.), self.look.length("closed-hint-shadow-y")),
@@ -1909,6 +1971,14 @@ impl RenderOnce for ClosedHint {
                 spread_radius: gpui_kit::px(0.),
                 inset: false,
             }])
+            .child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(declarations().length("set-text-sm"))
+                    .text_color(self.look.palette.fg2)
+                    .child(self.text.clone()),
+            )
             .children(self.children)
     }
 }

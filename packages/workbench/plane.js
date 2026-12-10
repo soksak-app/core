@@ -49,6 +49,7 @@ import { emitEvent } from "./page-log.js";
 import { formBadge, TONES } from "./components-form.js";
 import shortcutTable from "./shortcuts.json" with { type: "json" };
 import * as parts from "./components-card.js";
+import { sidebarFoldElement, sidebarFoldHoldElement, sidebarHeadApply } from "./components-sidebar.js";
 import { trace } from "./performance.js";
 import { onPluginOperations, pluginOperations } from "./installed-plugins.js";
 import { setSurfaceStatus, setTabError, surfaceErrorText } from "./surface-status.js";
@@ -343,21 +344,27 @@ function updateCard(el, card, rect) {
     }
     // The head row shows the position of the side in sidebarOrder counted from 1, the name and the layout badge of its set, and the ×
     // that turns the sidebar off (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-    chrome.classList.add("sidebar-head");
-    if (!chrome.querySelector(".sidebar-head__order")) {
-      chrome.replaceChildren(...parts.sidebarHeadParts());
+    const head = el.querySelector(":scope > .sidebar-head");
+    // The head is named by its side in every host (sidebarHead of docs/spec/components/sidebar.json).
+    const headLabel = `${SIDE_NAMES[side]} 창 사이드바`;
+    if (head.getAttribute("aria-label") !== headLabel) sidebarHeadApply(head, { name: "core.sidebar.head", label: headLabel });
+    if (!head.querySelector(".sidebar-head__order")) {
+      head.replaceChildren(...parts.sidebarHeadParts());
     }
-    setText(chrome.querySelector(".sidebar-head__order"), String(value("sidebarOrder").indexOf(side) + 1));
-    setText(chrome.querySelector(".sidebar-head__name"), set ? set.title : SIDE_NAMES[side]);
-    setText(chrome.querySelector(".sidebar-head__layout"), set ? (set.layout === "tabs" ? "탭" : "목록") : "");
+    setText(head.querySelector(".sidebar-head__order"), String(value("sidebarOrder").indexOf(side) + 1));
+    setText(head.querySelector(".sidebar-head__name"), set ? set.title : SIDE_NAMES[side]);
+    setText(head.querySelector(".sidebar-head__layout"), set ? (set.layout === "tabs" ? "탭" : "목록") : "");
     // The × of the head turns this sidebar off. It is shown while the pointer is over the sidebar or the sidebar has focus (CSS).
-    let fold = chrome.querySelector(":scope > .sidebar-head__fold");
-    if (!fold || fold.dataset.side !== side) {
-      fold?.remove();
-      fold = parts.sidebarFold({ side, title: `${SIDE_NAMES[side]} 창 사이드바 숨기기`, iconName: FOLD_ICONS[side] });
+    // The × is sidebarFold of the spec in sidebarFoldHold, which shows it while the pointer is over the card or the focus is in it.
+    let fold = head.querySelector(":scope > .sidebar-head__fold-hold > .sidebar-head__fold");
+    if (!fold || fold.dataset.key !== side) {
+      fold?.parentElement.remove();
+      fold = sidebarFoldElement(document, { name: "core.sidebar.fold", label: `${SIDE_NAMES[side]} 창 사이드바 숨기기`, icon: FOLD_ICONS[side], item: side });
       // The fold writes the scope that the applied value of the side comes from (docs/spec/settings.md#scope-of-a-control).
       bind(fold, "core.settings.change", () => ({ key: side, value: false, scope: appliedPatch(side, false).scope }));
-      chrome.appendChild(fold);
+      const hold = sidebarFoldHoldElement(document);
+      hold.appendChild(fold);
+      head.appendChild(hold);
     }
     return;
   }
@@ -392,7 +399,7 @@ function updateCard(el, card, rect) {
   }
   let strip = chrome.querySelector(".chrome__tabs");
   if (!strip) {
-    strip = parts.cardTabStripApply(document.createElement("div"));
+    strip = parts.cardTabStripElement(document);
     ham.after(strip);                                 // Arranged in the order ≡, tab list, tools
   }
   let acts = chrome.querySelector(".chrome__acts");
@@ -552,10 +559,11 @@ function cardStatusText(card, tabs, folded) {
 function paintFoot(statusText, card, text) {
   const foot = statusText.parentElement;
   const notice = notificationStore().lineOf(card.id);
-  const line = foot.querySelector(":scope > .notice-line");
+  // The line stands in cardLineHold of the spec, as in mygo and gpuikit (docs/spec/components/card.json).
+  const line = foot.querySelector(":scope > .card__line-hold > .notice-line");
   if (notice === null) {
     line?.release();
-    line?.remove();
+    line?.parentElement.remove();
     statusText.hidden = false;
     setText(statusText, text);
     return;
@@ -563,11 +571,13 @@ function paintFoot(statusText, card, text) {
   statusText.hidden = true;
   if (line?.dataset.notice === notice.id) return;
   line?.release();
-  line?.remove();
+  line?.parentElement.remove();
   const noticeLine = cardNoticeLine(document, notificationStore(), notice, lineTabName(card.id, notice));
   // The notice line is keyed by its card, as mygo keys it and gpuikit records the item (F2117).
   noticeLine.dataset.key = card.id;
-  foot.append(noticeLine);
+  const hold = parts.cardLineHoldElement(document);
+  hold.append(noticeLine);
+  foot.append(hold);
 }
 
 /** The label of the tab of a notice that is not the active tab of its card, or null for the active tab and for a notice of no tab. */
@@ -1881,30 +1891,36 @@ function fitGroupHead(head) {
   // The icon of an activity stands before the name, so the name takes its width and the gap of the header with it.
   const icon = head.querySelector(":scope > .activity");
   const lead = icon ? icon.getBoundingClientRect().width + edges.gap : 0;
-  // The choices of the owner stand in every stage, so they take their width and the head gap from the room of the name, as the elements
-  // that lead it do (docs/spec/groups.md#owned-groups).
+  // The choices of the owner take their width and the head gap from the room of the name, as the elements that lead it do, and fold
+  // into the ⋯ menu when the grab width of the name and ⋯ no longer fit beside them (docs/spec/groups.md#owned-groups); they are
+  // measured shown.
   const choices = head.querySelector(':scope > [data-expose="core.group.choices"]');
-  const offered = choices ? choices.getBoundingClientRect().width + edges.gap : 0;
+  if (choices) choices.hidden = false;
+  const offered = choices ? choices.getBoundingClientRect().width : 0;
   // The padding of the header is card-head-pad plus the border of a card on each side, none at the seam, the padding of groupHead; both
   // are read from the declared metrics, so the fold reads no computed style (docs/spec/groups.md#drawing).
   const padding = parseFloat(CHROME["card-head-pad"]) + (seam() === "line" ? 0 : borderWidth());
-  foldHead(head, { ...edges, lead: offered, tabWidths: [lead + name], tabGap: 0, paddingLeft: padding, paddingRight: padding });
+  const fit = foldHead(head, { ...edges, lead: 0, choicesWidth: offered, tabWidths: [lead + name], tabGap: 0, paddingLeft: padding, paddingRight: padding });
+  if (choices) choices.hidden = fit.choices === "menu";
   // In the ham stage no room is left for the name: it folds with its padding, and the choices and the head buttons keep their places.
   parts.groupNameDraw(nameEl, { fold: head.dataset.fit === "ham" });
 }
 
 /**
- * Writes the stage of fitHead to the head row. The edges are the inputs of fitHead from chromeEdges, which holds the declared metrics and
+ * Writes the stage of fitHead to the head row and returns it. The edges are the inputs of fitHead from chromeEdges, which holds the declared metrics and
  * the measured rects; the side margins and the gaps are the declared values, so they cannot diverge from the stylesheet.
  */
 function foldHead(row, edges) {
   const mark = leaderMark(row.querySelector(".chrome__acts"));
-  const { fit, tools, overlays } = fitHead({ ...edges, peek: PEEK, minTab: MIN_TAB, grab: GRAB });
+  const stage = fitHead({ ...edges, peek: PEEK, minTab: MIN_TAB, grab: GRAB });
+  const { fit, tools, overlays, choices } = stage;
   row.dataset.fit = fit;
   row.dataset.tools = tools;
   row.dataset.overlays = overlays;
+  row.dataset.choices = choices;
   if (mark && tools === "menu") row.dataset.mark = "leader";
   else delete row.dataset.mark;
+  return stage;
 }
 
 /** The pressed leader button of the tool row acts, the leader mark, or null on a card that does not lead. */
@@ -2660,7 +2676,11 @@ export function openCardTools(id) {
     ? [...holder.querySelectorAll(":scope > .chrome > .chrome__overlays > .set-overlay-toggle")] : [];
   const overlayItems = toggles.map((b, index) => ({ key: `overlay-${index}`, name: b.title, mark: "", svg: "",
     active: b.getAttribute("aria-pressed") === "true" }));
-  const items = [...overlayItems, ...[...acts.querySelectorAll(".chrome__act")].filter((b) => !b.disabled && !b.hidden && !kept.includes(b)).map((b) => ({
+  // A group header that folded the choices of its owner lists them first, the stored choice pressed (docs/spec/groups.md#owned-groups).
+  const owned = group && holder.dataset.choices === "menu" ? ownedGroup(id).owned : null;
+  const choiceItems = (owned?.choices ?? []).map((choice) => ({ key: `choice-${choice}`, name: choice, mark: "", svg: "",
+    active: choice === owned.choice }));
+  const items = [...choiceItems, ...overlayItems, ...[...acts.querySelectorAll(".chrome__act")].filter((b) => !b.disabled && !b.hidden && !kept.includes(b)).map((b) => ({
     // A sidebar button has no data-do and points to a side with data-side.
     key: b.classList.contains("chrome__side") ? `side-${b.dataset.side}` : b.dataset.do,
     name: b.title,
@@ -2672,6 +2692,8 @@ export function openCardTools(id) {
   focusOn(group ? tree.focusable(id) : id);
   settle();
   openLayer(anchor, "카드 도구", items, (key) => {
+    // The item of a folded choice runs core.group.choice, as its segment does.
+    if (key.startsWith("choice-")) return run("core.group.choice", { group: id, choice: key.slice(7) });
     // The item of a folded toggle runs the command of the toggle with its parameters.
     if (key.startsWith("overlay-")) return run("core.tab.overlay", JSON.parse(toggles[Number(key.slice(8))].dataset.params));
     if (key.startsWith("side-")) return run("core.card.sidebar.toggle", { card: id, side: key.slice(5) });
@@ -2745,7 +2767,7 @@ export function openSpaceApps(id) {
     const sx = 16 / grid.width;
     const sy = 10 / grid.height;
     return `<rect x="${(r.x * sx).toFixed(2)}" y="${(r.y * sy).toFixed(2)}" width="${(r.w * sx).toFixed(2)}" ` +
-      `height="${(r.h * sy).toFixed(2)}" rx=".6" data-own="${card.id === own}"/>`;
+      `height="${(r.h * sy).toFixed(2)}" rx=".6" fill="${card.id === own ? "currentColor" : "none"}"/>`;
   }).join("");
   const groups = slicedCards(grid.toJSON().root).map(({ card: cardId, depth }, index) => {
     const card = grid.card(cardId);

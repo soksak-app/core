@@ -793,3 +793,24 @@ func TestDebugTextOpensAtItsRenderedTailAndDoesNotPinLaterScroll(t *testing.T) {
 		t.Fatalf("a later frame pinned text back to its tail: user=%v next=%v", moved, got)
 	}
 }
+
+// A command that moves the focus off the open select of the compared state file closes its list
+// (docs/spec/components/controls.json controlsSelect).
+func TestAFocusCommandClosesTheOpenStateSelect(t *testing.T) {
+	f, _ := debugShell(t)
+	f.do("core.debug.state", map[string]string{"path": "logs/state-a.json"})
+	f.settle()
+	offered := func() int { return strings.Count(strings.Join(f.tester.Texts(), "\n"), "비교 안 함") }
+	pressPositional(t, f.tester, "core.debug.state.with", 0)
+	f.settle()
+	// The box shows the empty choice 비교 안 함, and the open list offers it once more.
+	if offered() != 2 {
+		t.Fatalf("the press did not open the list: %q", f.tester.Texts())
+	}
+	f.run("core.focus.set", map[string]any{"name": "core.debug.state.list"})
+	f.tester.Frame()
+	f.settle()
+	if offered() != 1 {
+		t.Fatalf("the focus command left the list open: %q", f.tester.Texts())
+	}
+}

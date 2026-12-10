@@ -11,6 +11,7 @@ import (
 // TestEachSharedSidebarDefaultsCaseGivesItsEffectiveLists runs the shared cases of the effective default sidebar sets and links
 // (docs/spec/cases/sidebar-defaults.json, docs/spec/plugins.md#default-sidebar-sets): the sidebars of the environment declaration stand
 // beside the defaults of the loaded plugins, each replacing only the default of the same id or the same {place, plugin}.
+// contract: sidebar-defaults.every-case
 func TestEachSharedSidebarDefaultsCaseGivesItsEffectiveLists(t *testing.T) {
 	text, err := os.ReadFile("../../../docs/spec/cases/sidebar-defaults.json")
 	if err != nil {

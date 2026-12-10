@@ -25,7 +25,9 @@ use crate::{
     },
     components_sidebar::SidebarStatus,
     declarations::declarations,
-    layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
+    layout::head::{
+        ChoicesFit, HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold, fold_with_choices,
+    },
     plane_drag::{DividerDrag, DividerHold, HeaderDrag, HeaderHold},
     settings_controls::{Command, Gesture, Gestures},
     surfaces::{Slot, SurfaceSlots},
@@ -113,6 +115,7 @@ fn head_button(
                 tip.unwrap_or_default(),
                 icon,
                 key,
+                // default: a button that names no pressed state is not pressed.
                 pressed.unwrap_or(false),
                 !enabled,
                 head_dot_look(look),
@@ -273,6 +276,7 @@ impl CardHead {
                     .as_ref()
                     .map_or(0., |(text, _)| badge_width(text, window) + gap),
             overlays_width: overlays_width(&self.overlays, window),
+            choices_width: 0.,
             gap,
             tools_width: tools_width(&self.look, &self.tools),
             more_width: button,
@@ -288,7 +292,6 @@ impl CardHead {
 
 impl RenderOnce for CardHead {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let d = declarations();
         // The strip keeps its scroll position across frames in the window, under the key of the card.
         let strip = window
             .use_keyed_state(
@@ -338,19 +341,8 @@ impl RenderOnce for CardHead {
             .map(|(side_key, tool)| head_tool(&binder, side_key, tool, look, true))
             .collect();
         let tools = tool_parts(&binder, &key, look, self.tools, tools_fit);
-        let row = div()
-            .w(self.size.0)
-            .h(self.size.1)
-            .flex_shrink_0()
-            .flex()
-            .flex_row()
-            .items_center()
-            .px(d.length("card-head-pad"))
-            .gap(d.length("card-head-gap"))
-            .overflow_hidden()
-            .border_b(look.palette.bw)
-            .border_color(self.line)
-            .child(CardHeadDot::new(head_dot_look(look)))
+        // The row is cardHead of the spec, with its dot first.
+        let row = card_head_row(look, self.size.0, self.size.1, self.line)
             .child(button(
                 ("core.card.space-apps", "core.space.apps"),
                 "card-tabs",
@@ -1282,10 +1274,205 @@ impl SpaceTabClose {
 }
 
 // generated:end spaceTabClose
+// generated:begin cardHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// card_head_row returns the head row of a content card of width by height in the colors of look: a row with the padding card-head-pad and
+/// the gap card-head-gap, clipped, with its line under it in line, the line of its seam, and the dot CardHeadDot first; CardHead adds its
+/// buttons and tabs.
+pub fn card_head_row(look: Look, width: Pixels, height: Pixels, line: Rgba) -> Div {
+    let d = declarations();
+    div()
+        .w(width)
+        .h(height)
+        .flex_shrink_0()
+        .flex()
+        .flex_row()
+        .items_center()
+        .px(d.length("card-head-pad"))
+        .gap(d.length("card-head-gap"))
+        .overflow_hidden()
+        .border_b(look.palette.bw)
+        .border_color(line)
+        .child(CardHeadDot::new(head_dot_look(look)))
+}
+
+// generated:end cardHead
+
+// generated:begin groupCard by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// GroupTokens are the tokens of a theme and mode that the colors of a group card follow: the stage bg, the card, the edge, the rule
+/// and the rail.
+#[derive(Clone, Copy, Debug)]
+pub struct GroupTokens {
+    pub bg: Rgba,
+    pub card: Rgba,
+    pub edge: Rgba,
+    pub rule: Rgba,
+    pub rail: Rgba,
+}
+
+/// GroupColors are the colors of a group card at its level (`groupLook` of the page): its header, the line under its header, its body
+/// and the line of its frame.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GroupColors {
+    pub head: Rgba,
+    pub line: Rgba,
+    pub body: Rgba,
+    pub frame: Rgba,
+}
+
+impl GroupColors {
+    /// of returns the colors of the frame and the body of a group card whose members stand on level, from tokens, whether the cards share
+    /// one line (seam) and the chrome value group-fill-fade (fade): the header in card; the line under it in edge with a gap and in rule at
+    /// the seam; the body bg mixed into card by fade to the power of level, each channel of eight bits rounded, as the shared cases of
+    /// `docs/spec/cases/group-look.json` state; the frame in rail for a group that a plugin owns (owned) and in edge otherwise.
+    pub fn of(tokens: GroupTokens, level: i32, seam: bool, fade: f64, owned: bool) -> GroupColors {
+        let share = fade.powi(level);
+        let eight = |channel: f32| (f64::from(channel) * 255.).round();
+        let channel =
+            |a: f32, b: f32| ((eight(a) * share + eight(b) * (1. - share)).round() / 255.) as f32;
+        let (bg, card) = (tokens.bg, tokens.card);
+        GroupColors {
+            head: tokens.card,
+            line: if seam { tokens.rule } else { tokens.edge },
+            body: Rgba {
+                r: channel(bg.r, card.r),
+                g: channel(bg.g, card.g),
+                b: channel(bg.b, card.b),
+                a: 1.,
+            },
+            frame: if owned { tokens.rail } else { tokens.edge },
+        }
+    }
+
+    /// level returns the colors of a group card whose members stand on level in the colors of look, owned when a plugin owns it, with
+    /// the chrome value group-fill-fade.
+    pub fn level(look: &Look, level: i32, seam: bool, owned: bool) -> GroupColors {
+        let p = look.palette;
+        let tokens = GroupTokens {
+            bg: p.bg,
+            card: p.card,
+            edge: p.edge,
+            rule: p.rule,
+            rail: p.rail,
+        };
+        GroupColors::of(
+            tokens,
+            level,
+            seam,
+            f64::from(declarations().number("group-fill-fade")),
+            owned,
+        )
+    }
+}
+
+/// group_focus_color returns the color of the frame line of a group card that holds the focused card depth levels below it, 1 for the group
+/// card that holds the card directly: focus mixed into edge by the chrome value group-focus-fade to the power of depth.
+pub fn group_focus_color(palette: &Palette, depth: usize) -> Rgba {
+    let fade = declarations().number("group-focus-fade");
+    // default: a depth beyond i32 fades as the deepest depth.
+    let depth = i32::try_from(depth).unwrap_or(i32::MAX);
+    mix(palette.focus, fade.powi(depth), palette.edge)
+}
+
+/// group_card draws the frame and the body of a group card key at its rectangle rect in the stage, the element `core.group` with the role
+/// `group`, which runs press when the binder presses it: its body in the body color of colors, clipped to the radius of frame, with its
+/// header at its top, and its frame over the body. At the seam it draws no frame of its own, except the mark of the focus, which colors the
+/// line of the plane around it. The element reports for key `focus`, the number of levels from the focused card up to the group card, or
+/// null.
+pub fn group_card(
+    binder: &Rc<Binder>,
+    look: &Look,
+    (key, rect): (SharedString, Bounds<Pixels>),
+    press: Press,
+    (colors, frame): (GroupColors, Frame),
+    focus: Option<usize>,
+    header: impl IntoElement,
+) -> impl IntoElement {
+    let (width, height) = (rect.size.width, rect.size.height);
+    let framed = frame.border > Pixels::ZERO || frame.color != look.palette.edge;
+    div()
+        .absolute()
+        .left(rect.origin.x)
+        .top(rect.origin.y)
+        .w(width)
+        .h(height)
+        .child(
+            Bound::new(
+                binder.clone(),
+                "core.group",
+                div()
+                    .relative()
+                    .size_full()
+                    .child(
+                        div()
+                            .size_full()
+                            .rounded(frame.radius)
+                            .overflow_hidden()
+                            .bg(colors.body)
+                            .child(header),
+                    )
+                    .when(framed, |card| {
+                        card.child(group_frame(look, frame, px(0.), px(0.), width, height))
+                    }),
+            )
+            .role("group")
+            .on_press(press)
+            .report(key, json!({ "focus": focus })),
+        )
+}
+
+/// group_frame draws the frame of a group card at left and top in its parent, width by height, over the header, so the line runs
+/// around the whole card. With a border, frame draws the border and the radius of a card; at the seam the card has no border of its
+/// own, and the frame draws the line of the theme border width one line outside the rectangle, square, so the mark of the focus
+/// colors that line.
+pub fn group_frame(
+    look: &Look,
+    frame: Frame,
+    left: Pixels,
+    top: Pixels,
+    width: Pixels,
+    height: Pixels,
+) -> impl IntoElement {
+    let line = look.palette.bw;
+    let seam = frame.border == Pixels::ZERO;
+    div()
+        .absolute()
+        .when(seam, |outline| {
+            outline
+                .left(left - line)
+                .top(top - line)
+                .w(width + line * 2.)
+                .h(height + line * 2.)
+                .border(line)
+        })
+        .when(!seam, |outline| {
+            outline
+                .left(left)
+                .top(top)
+                .w(width)
+                .h(height)
+                .border(frame.border)
+                .rounded(frame.radius)
+        })
+        .border_color(frame.color)
+}
+
+// generated:end groupCard
+
 // generated:begin cardTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
-/// TabMenu is the handler that a right click on a tab button runs with the point of the click in the window.
-pub type TabMenu = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;
+/// TabMenu is the handler that a right click on a tab button runs with the point of the click in the window. It is a type of the component
+/// set, so the component file exports no alias of a GPUI type (F1987-37.06).
+#[derive(Clone)]
+pub struct TabMenu(Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>);
+
+impl TabMenu {
+    /// new returns the handler that runs menu with the point of the click in the window.
+    pub fn new(menu: impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static) -> Self {
+        Self(Rc::new(menu))
+    }
+}
 
 /// CardTab is a tab of a card head: the whole tab is the button `core.card.tab`, which shows the tab, with its name in card-tab-at-base
 /// inside the padding tab-pad-y and tab-pad-x, cut at tab-max-w, and the close control CardTabClose after the name; it shows its whole name
@@ -1490,7 +1677,7 @@ impl RenderOnce for CardTab {
             .when_some(self.menu, |tab, menu| {
                 tab.on_mouse_down(MouseButton::Right, move |event, window, cx| {
                     cx.stop_propagation();
-                    menu(event.position, window, cx)
+                    (menu.0)(event.position, window, cx)
                 })
             })
             .when_some(self.activity, |tab, activity| {
@@ -1701,132 +1888,6 @@ pub fn card_status(
         .child(CardStatusText::new(status, color, look.unframed()))
 }
 
-/// GroupTokens are the tokens of a theme and mode that the colors of a group card follow: the stage bg, the card, the edge, the rule
-/// and the rail.
-#[derive(Clone, Copy, Debug)]
-pub struct GroupTokens {
-    pub bg: Rgba,
-    pub card: Rgba,
-    pub edge: Rgba,
-    pub rule: Rgba,
-    pub rail: Rgba,
-}
-
-/// GroupColors are the colors of a group card at its level (`groupLook` of `group-look.js`): its header, the line under its header,
-/// its body and the line of its frame.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct GroupColors {
-    pub head: Rgba,
-    pub line: Rgba,
-    pub body: Rgba,
-    pub frame: Rgba,
-}
-
-impl GroupColors {
-    /// of returns the colors of a group card whose members stand on level, from tokens, whether the cards share one line (seam) and
-    /// the chrome value `group-fill-fade` (fade) ([drawing](../../../docs/spec/groups.md#drawing)): the header in card, as the head of
-    /// a content card; the line under it in edge with a gap and in rule at the seam; the body bg mixed into card by fade to the power
-    /// of level, each channel of eight bits rounded, as the shared cases of `docs/spec/cases/group-look.json` state; the frame in rail
-    /// for a group that a plugin owns (owned) and in edge otherwise, so an owned group stands apart from a group of the person.
-    pub fn of(tokens: GroupTokens, level: i32, seam: bool, fade: f64, owned: bool) -> GroupColors {
-        let share = fade.powi(level);
-        let eight = |channel: f32| (f64::from(channel) * 255.).round();
-        let channel =
-            |a: f32, b: f32| ((eight(a) * share + eight(b) * (1. - share)).round() / 255.) as f32;
-        let (bg, card) = (tokens.bg, tokens.card);
-        GroupColors {
-            head: card,
-            line: if seam { tokens.rule } else { tokens.edge },
-            body: Rgba {
-                r: channel(bg.r, card.r),
-                g: channel(bg.g, card.g),
-                b: channel(bg.b, card.b),
-                a: 1.,
-            },
-            frame: if owned { tokens.rail } else { tokens.edge },
-        }
-    }
-
-    /// level returns the colors of a group card whose members stand on level in the colors of look, owned when a plugin owns it, with
-    /// the chrome value `group-fill-fade`.
-    pub fn level(look: &Look, level: i32, seam: bool, owned: bool) -> GroupColors {
-        let p = look.palette;
-        let tokens = GroupTokens {
-            bg: p.bg,
-            card: p.card,
-            edge: p.edge,
-            rule: p.rule,
-            rail: p.rail,
-        };
-        GroupColors::of(
-            tokens,
-            level,
-            seam,
-            f64::from(declarations().number("group-fill-fade")),
-            owned,
-        )
-    }
-}
-
-/// group_focus_color returns the color of the frame line of a group card that holds the focused card depth levels below it, 1 for
-/// the group card that holds the card directly: the focus color mixed into edge by the chrome value `group-focus-fade` to the power
-/// of depth ([focus](../../../docs/spec/groups.md#focus)).
-pub fn group_focus_color(palette: &Palette, depth: usize) -> Rgba {
-    let fade = declarations().number("group-focus-fade");
-    // default: a depth beyond i32 fades as the deepest depth.
-    let depth = i32::try_from(depth).unwrap_or(i32::MAX);
-    mix(palette.focus, fade.powi(depth), palette.edge)
-}
-
-/// group_card draws the group card key at its rectangle rect in the stage, the element `core.group` with the role `group`, which runs
-/// press when the binder presses it: its body in the body color of colors, clipped to the radius of frame, with its header at its
-/// top, and its frame over the body, so the line runs around the whole card and over the ends of the header. At the seam it draws no
-/// frame of its own, except the mark of the focus, which colors the line of the plane around it. The element reports for key `focus`,
-/// the number of levels from the focused card up to the group card, or null for a group card that holds no focused card, as the
-/// page marks the frame with `data-focus`. The body has no pointer handler, so a press on a card inside the group card runs the
-/// handler of that card ([drawing](../../../docs/spec/groups.md#drawing), [focus](../../../docs/spec/groups.md#focus)).
-pub fn group_card(
-    binder: &Rc<Binder>,
-    look: &Look,
-    (key, rect): (SharedString, Bounds<Pixels>),
-    press: Press,
-    (colors, frame): (GroupColors, Frame),
-    focus: Option<usize>,
-    header: impl IntoElement,
-) -> impl IntoElement {
-    let (width, height) = (rect.size.width, rect.size.height);
-    let framed = frame.border > Pixels::ZERO || frame.color != look.palette.edge;
-    div()
-        .absolute()
-        .left(rect.origin.x)
-        .top(rect.origin.y)
-        .w(width)
-        .h(height)
-        .child(
-            Bound::new(
-                binder.clone(),
-                "core.group",
-                div()
-                    .relative()
-                    .size_full()
-                    .child(
-                        div()
-                            .size_full()
-                            .rounded(frame.radius)
-                            .overflow_hidden()
-                            .bg(colors.body)
-                            .child(header),
-                    )
-                    .when(framed, |card| {
-                        card.child(group_frame(look, frame, px(0.), px(0.), width, height))
-                    }),
-            )
-            .role("group")
-            .on_press(press)
-            .report(key, json!({ "focus": focus })),
-        )
-}
-
 /// GroupPresses are the presses of a group header that run no head tool and no gesture of its name: ⋯.
 pub struct GroupPresses {
     pub tools: Press,
@@ -1981,21 +2042,20 @@ impl GroupHeader {
             self.look.palette.bw
         };
         let pad = f64::from(f32::from(declarations().length("card-head-pad") + border));
-        // The choices of the owner stand in every stage, so they take their width and the head gap from the room of the name, as the
-        // elements that lead it do ([owned groups](../../../docs/spec/groups.md#owned-groups)).
-        let lead = match &self.choices {
-            Some(offered) => {
-                f64::from(f32::from(choices_width(&self.look, offered, window)))
-                    + points("card-head-gap")
-            }
+        // The choices of the owner take their width and the head gap from the room of the name, as the elements that lead it do,
+        // and fold into the ⋯ menu when the grab width of the name and ⋯ no longer fit beside them
+        // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+        let choices_width = match &self.choices {
+            Some(offered) => f64::from(f32::from(choices_width(&self.look, offered, window))),
             None => 0.,
         };
         HeadWidths {
             width: f64::from(f32::from(self.size.0)),
             padding_left: pad,
             padding_right: pad,
-            lead,
+            lead: 0.,
             overlays_width: 0.,
+            choices_width,
             gap: points("card-head-gap"),
             tools_width: tools_width(&self.look, &self.tools),
             more_width: points("card-button"),
@@ -2012,13 +2072,14 @@ impl GroupHeader {
 impl RenderOnce for GroupHeader {
     fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
-        let (tabs_fit, tools_fit, _) = fold(&self.widths(window));
+        let (tabs_fit, tools_fit, _, choices_fit) = fold_with_choices(&self.widths(window));
         // In the ham stage the name folds with its padding, so the choices and the head buttons keep their places
         // (docs/spec/groups.md#headers).
         let folded = tabs_fit == TabsFit::Ham;
         let look = self.look;
         let mut acts = head_acts(&self.tools, tools_fit);
         acts.insert("tools".into(), json!(tools_fit.name()));
+        acts.insert("choices".into(), json!(choices_fit.name()));
         let size = look.text("text-small-at-base");
         let (icon, gap) = activity_mark(size);
         let activity = self.activity.map(|activity| {
@@ -2062,30 +2123,33 @@ impl RenderOnce for GroupHeader {
             look,
             self.presses.tools,
         );
-        let choices = self.choices.map(|offered| {
-            let choices = offered
-                .choices
-                .into_iter()
-                .map(|choice| Choice {
-                    value: choice.clone(),
-                    text: choice,
-                    icon: None,
-                    count: None,
-                    disabled: false,
-                })
-                .collect();
-            ControlsSegmented::new(
-                &self.binder,
-                "core.group.choices",
-                "core.group.choice",
-                choices,
-                look.unframed(),
-            )
-            .item(self.key.clone())
-            .now(offered.choice)
-            .label("배치")
-            .on_choose(choosing(offered.choose))
-        });
+        let choices = self
+            .choices
+            .filter(|_| choices_fit == ChoicesFit::Bar)
+            .map(|offered| {
+                let choices = offered
+                    .choices
+                    .into_iter()
+                    .map(|choice| Choice {
+                        value: choice.clone(),
+                        text: choice,
+                        icon: None,
+                        count: None,
+                        disabled: false,
+                    })
+                    .collect();
+                ControlsSegmented::new(
+                    &self.binder,
+                    "core.group.choices",
+                    "core.group.choice",
+                    choices,
+                    look.unframed(),
+                )
+                .item(self.key.clone())
+                .now(offered.choice)
+                .label("배치")
+                .on_choose(choosing(offered.choose))
+            });
         let tools = tool_parts(&self.binder, &self.key, look, self.tools, tools_fit);
         // The header reports for its group card the state of each tool, as the head of a content card reports its acts.
         self.binder.report(
@@ -2110,42 +2174,6 @@ impl RenderOnce for GroupHeader {
         .child(more);
         div().w(self.size.0).flex_none().child(row)
     }
-}
-
-/// group_frame draws the frame of a group card at left and top in its parent, width by height, over the header, so the line runs
-/// around the whole card. With a border, frame draws the border and the radius of a card; at the seam the card has no border of its
-/// own, and the frame draws the line of the theme border width one line outside the rectangle, square, so the mark of the focus
-/// colors that line.
-pub fn group_frame(
-    look: &Look,
-    frame: Frame,
-    left: Pixels,
-    top: Pixels,
-    width: Pixels,
-    height: Pixels,
-) -> impl IntoElement {
-    let line = look.palette.bw;
-    let seam = frame.border == Pixels::ZERO;
-    div()
-        .absolute()
-        .when(seam, |outline| {
-            outline
-                .left(left - line)
-                .top(top - line)
-                .w(width + line * 2.)
-                .h(height + line * 2.)
-                .border(line)
-        })
-        .when(!seam, |outline| {
-            outline
-                .left(left)
-                .top(top)
-                .w(width)
-                .h(height)
-                .border(frame.border)
-                .rounded(frame.radius)
-        })
-        .border_color(frame.color)
 }
 
 /// StageDrag holds the handlers of the drag of a group header over the stage
@@ -3926,6 +3954,11 @@ impl RenderOnce for CardHeadButton {
                 },
                 self.look.look(),
             )
+            .when(self.disabled, |button| {
+                button
+                    .opacity(declarations().number("disabled-opacity"))
+                    .cursor_not_allowed()
+            })
             .when(self.disabled, |button| {
                 button
                     .opacity(declarations().number("disabled-opacity"))

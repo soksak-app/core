@@ -3,7 +3,7 @@
 // modules compose these components. A component carries its element name, and a command is bound by the module that owns it.
 import { planeDropPreviewElement, planeFocusMarkElement, planeGutterElement, planeRailElement, planeStageElement, spaceRowApply } from "./components-card.js";
 import { projectRowApply } from "./components-home.js";
-import { declaredIcon, designIcon, iconMarkup } from "./icons.js";
+import { designIcon, iconMarkup } from "./icons.js";
 
 /** Creates an element with a class and a text, in the document that owns the picker or the page. */
 function element(tag, className = "", text = null, doc = document) {
@@ -70,6 +70,19 @@ export function plane(doc = document) {
   return el;
 }
 
+// generated:begin settingsTab by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the settings tab surface: the menu column and the main column side by side on bg1, in the UI font at set-text and the line height of the chrome in the document doc and returns it. */
+export function settingsTabElement(doc) {
+  return settingsTabApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsTab on root, an element that the caller holds, and returns root. */
+export function settingsTabApply(root) {
+  root.className = "settings-tab";
+  return root;
+}
+// generated:end settingsTab
+
 /**
  * The work area: the settings tab, mounted while the tab is in front, and the work screen with the hint of a closed settings tab, the space
  * tabs (the planes of one project), the stage with the plane, and the project tabs at the bottom (settings projectTabs = bottom). When the
@@ -77,10 +90,11 @@ export function plane(doc = document) {
  */
 export function workArea(doc = document) {
   const area = part("div", "workarea", "workarea", {}, doc);
-  const settingsTab = part("section", "settingsTab", "settings-tab", { "aria-label": "설정" }, doc);
+  // The settings tab is settingsTab of the spec (docs/spec/settings.md#pages).
+  const settingsTab = settingsTabApply(part("section", "settingsTab", null, { "aria-label": "설정" }, doc));
   settingsTab.hidden = true;
   const work = part("div", "work", "work", {}, doc);
-  const hint = closedHintApply(part("div", "closedHint", null, {}, doc));
+  const hint = part("div", "closedHint", null, {}, doc);
   hint.hidden = true;
   const stage = planeStageElement(part("main", null, null, {}, doc));
   stage.append(part("div", "sidebarEdges", "sidebar-edges", {}, doc), plane(doc));
@@ -176,14 +190,27 @@ export function pickerHeadElement(doc, { text } = {}) {
 // generated:end pickerHead
 // generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the div of the heading of a group of the picker, the map of its plane and its name at the depth of the group in the document doc and returns it. */
-export function pickerGroupElement(doc, { depth = 0 } = {}) {
-  return pickerGroupApply(doc.createElement("div"), { depth });
+export function pickerGroupElement(doc, { group = "", plane, bounds = "0 0 16 10", label, children = [], depth = 0 } = {}) {
+  return pickerGroupApply(doc.createElement("div"), { group, plane, bounds, label, children, depth });
 }
 
 /** Sets the class and the attributes of pickerGroup on root, an element that the caller holds, and returns root. */
-export function pickerGroupApply(root, { depth = 0 } = {}) {
+export function pickerGroupApply(root, { group = "", plane, bounds = "0 0 16 10", label, children = [], depth = 0 } = {}) {
   root.className = "picker__group";
   root.style.setProperty("--depth", String(depth));
+  const doc = root.ownerDocument;
+  const planeEl = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+  planeEl.setAttribute("viewBox", bounds);
+  planeEl.setAttribute("aria-hidden", "true");
+  planeEl.dataset.expose = "core.picker.group-icon";
+  planeEl.dataset.key = group;
+  planeEl.innerHTML = plane;
+  const labelEl = doc.createElement("span");
+  labelEl.className = "picker__group__label";
+  labelEl.dataset.expose = "core.picker.group-name";
+  labelEl.dataset.key = group;
+  labelEl.textContent = label;
+  root.append(planeEl, labelEl, ...children);
   return root;
 }
 // generated:end pickerGroup
@@ -218,29 +245,22 @@ export function pickerItemElement(doc, { name, key = "", label, icon, bounds = "
 }
 // generated:end pickerItem
 // generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
-/** Creates the div of the box of the closed settings hint at the bottom right of the work screen: its text and its reopen button in the document doc and returns it. */
-export function closedHintElement(doc) {
-  return closedHintApply(doc.createElement("div"));
+/** Creates the div of the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work screen: its text and its reopen button in the document doc and returns it. */
+export function closedHintElement(doc, { text, children = [] } = {}) {
+  return closedHintApply(doc.createElement("div"), { text, children });
 }
 
 /** Sets the class and the attributes of closedHint on root, an element that the caller holds, and returns root. */
-export function closedHintApply(root) {
+export function closedHintApply(root, { text, children = [] } = {}) {
   root.className = "closed-hint";
+  const doc = root.ownerDocument;
+  const textEl = doc.createElement("span");
+  textEl.className = "closed-hint__text";
+  textEl.textContent = text;
+  root.append(textEl, ...children);
   return root;
 }
 // generated:end closedHint
-
-/** The heading of a picker group: its icon and its name, at the depth of the group (pickerGroupElement of the spec). */
-export function pickerGroup(heading, doc) {
-  const title = pickerGroupApply(element("div", "", null, doc), { depth: heading.depth });
-  title.dataset.group = heading.id;
-  title.innerHTML = `<svg data-expose="core.picker.group-icon" data-key="" viewBox="0 0 16 10" aria-hidden="true">${heading.map}</svg>` +
-    '<span class="picker__group-name" data-expose="core.picker.group-name" data-key=""></span>';
-  // The icon and the name are keyed by the group, as mygo keys them Exposed{Name, Item} and gpuikit records the item (F2117).
-  for (const part of title.querySelectorAll("[data-key]")) part.dataset.key = heading.id;
-  title.querySelector(".picker__group-name").textContent = heading.name;
-  return title;
-}
 
 /**
  * One item of a picker: its icon, its name and its mark, the item pickerItemElement of the spec at the depth of its heading. The item is

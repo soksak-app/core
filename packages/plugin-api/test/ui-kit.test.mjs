@@ -228,8 +228,10 @@ test("Badge draws its tones, and Chip draws the missing form and the remove butt
 
 test("Section draws the title and description outside the box and the rows in one box, and its fold toggles the box from the whole head", () => {
   const { window, ui, runs } = kit();
+  // A row stands in its line, settingsRowPad, which holds the padding of a row in the box.
   const row = ui.Row({ label: "모델", description: "답하는 모델", control: ui.Badge({ text: "기본" }) });
-  assert.equal(row.className, "set-row");
+  assert.equal(row.className, "set-row-pad");
+  assert.equal(row.firstElementChild.className, "set-row");
   assert.equal(row.querySelector(".set-row__name").textContent, "모델");
   // The description of a row is the paragraph controlsRowDescription of the spec (F1987-7.32).
   assert.equal(row.querySelector(".set-row__label > p.set-row__desc").textContent, "답하는 모델");
@@ -394,10 +396,10 @@ test("Choice draws the text, the description and the small Button of a choice, p
   assert.equal(other.querySelector(".set-caption"), null);
   // Every rule whose selector list holds selector, as a selector stands in a list such as the font of the controls and in its own rule.
   const rule = (selector) => {
-    // A selector may hold a reset rule and its look rule, so every rule of the selector is read.
-    const parts = UI_STYLE.split(`\n${selector} {\n`).slice(1);
-    assert.ok(parts.length > 0, `the kit has no rule ${selector}`);
-    return parts.map((part) => part.slice(0, part.indexOf("\n}"))).join("\n");
+    const bodies = [...UI_STYLE.matchAll(/\n([^\n{}]+(?:,\n[^\n{}]+)*) \{\n([^}]*)\n\}/g)]
+      .filter((match) => match[1].split(",\n").includes(selector)).map((match) => `\n${match[2]}`);
+    assert.ok(bodies.length > 0, `the kit has no rule ${selector}`);
+    return bodies.join("\n");
   };
   assert.match(rule(".set-choice__body"), /flex: 1 1 0;[\s\S]*min-width: 0;/);
   assert.match(rule(".set-choice__text"), /overflow-wrap: anywhere;/);
@@ -430,10 +432,10 @@ test("Value draws a read-only value of a row in the text color at the size of th
   assert.equal(mono.className, "set-value set-value--mono");
   // Every rule whose selector list holds selector, as a selector stands in a list such as the font of the controls and in its own rule.
   const rule = (selector) => {
-    // A selector may hold a reset rule and its look rule, so every rule of the selector is read.
-    const parts = UI_STYLE.split(`\n${selector} {\n`).slice(1);
-    assert.ok(parts.length > 0, `the kit has no rule ${selector}`);
-    return parts.map((part) => part.slice(0, part.indexOf("\n}"))).join("\n");
+    const bodies = [...UI_STYLE.matchAll(/\n([^\n{}]+(?:,\n[^\n{}]+)*) \{\n([^}]*)\n\}/g)]
+      .filter((match) => match[1].split(",\n").includes(selector)).map((match) => `\n${match[2]}`);
+    assert.ok(bodies.length > 0, `the kit has no rule ${selector}`);
+    return bodies.join("\n");
   };
   for (const declaration of ["color: var(--fg);", "font-size: var(--set-text);", "min-width: 0;"]) assert.ok(rule(".set-value").includes(declaration), declaration);
   assert.match(rule(".set-value"), /overflow: hidden;\n {2}text-overflow: ellipsis;\n {2}white-space: nowrap;/);

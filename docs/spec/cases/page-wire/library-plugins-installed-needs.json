@@ -337,7 +337,7 @@
               "level": "error",
               "event": "workbench.record.error",
               "fields": {
-                "where": "plugin plain held",
+                "where": "settings plugin plain",
                 "text": "plugin plain 1.0.0: sidecar @x/plain 0.2.0 waits for the end of its running service unknown"
               }
             }

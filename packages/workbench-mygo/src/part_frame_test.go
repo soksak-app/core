@@ -10,6 +10,7 @@ import (
 // A part follows the frame factor only when its look is of the frame (docs/spec/host-parity.md#structure-fields): the generator writes
 // a step of a part of the frame as s.frameLength(s.step(..)) and a step of a part without it as s.step(..), and each is the length that
 // the case docs/spec/cases/part-frame.json gives at the text size, the radius and the frame factor of a case, as gpuikit reads it.
+// contract: part-frame.every-case
 func TestAPartWithoutTheFrameDrawsEachStepAtNoFrameFactor(t *testing.T) {
 	text, err := os.ReadFile("../../../docs/spec/cases/part-frame.json")
 	if err != nil {

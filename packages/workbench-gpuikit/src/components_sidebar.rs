@@ -11,12 +11,14 @@ use gpui_kit::{
     IntoElement, ParentElement, Pixels, RenderOnce, SharedString, StatefulInteractiveElement,
     Styled, Window,
     base::{Button, Tab},
-    div, point, px,
+    div, point,
+    prelude::FluentBuilder,
+    px,
 };
 
 use crate::{
     binder::{Binder, Press},
-    components::{FontStack, FrameLook, StackFont},
+    components::{FontStack, FrameLook, StackFont, Tipped},
     components_binder::{Bound, Measured},
     declarations::declarations,
     sidebar_sections::{DrawnSection, DrawnSidebar, SET_RECT, height_of},
@@ -178,7 +180,9 @@ pub fn card_surface(
     Bound::new(
         binder.clone(),
         "core.card",
+        // The card is the group whose hover shows the fold of its head (sidebarFoldHold of the spec).
         div()
+            .group("card")
             .absolute()
             .left(rect.origin.x + px(inset))
             .top(rect.origin.y + px(inset))
@@ -445,84 +449,6 @@ pub fn set_tabs(
         .children(children)
 }
 
-/// section_tab draws the chip of a section of a tabs set (element `core.sidebar.section.tab`): the chip background, and for the
-/// selected chip the accent at the chip share with its ring (the design `.sb-tab.on`); an unselected chip under the pointer takes the
-/// hover fill. rail is the accent of the sidebar. A press runs press.
-pub fn section_tab(
-    binder: &Rc<Binder>,
-    id: impl Into<ElementId>,
-    name: impl Into<SharedString>,
-    selected: bool,
-    rail: Hsla,
-    look: &SidebarLook,
-    press: Press,
-) -> impl IntoElement {
-    let name = name.into();
-    let (color, weight) = if selected {
-        (look.text, 600.)
-    } else {
-        (look.section_tab_text, look.section_head_weight)
-    };
-    let mut tab = Tab::new(id)
-        .selected(selected)
-        .accessibility_label(name.clone())
-        .flex_shrink_0()
-        .py(px(look.tab_pad_y))
-        .px(px(look.tab_pad_x))
-        .rounded(px(look.tab_radius))
-        .bg(look.tab_bg)
-        .on_click(pressed(&press));
-    if selected {
-        tab = tab
-            .bg(faded(rail, look.chip_on_mix))
-            .shadow(vec![BoxShadow {
-                color: faded(rail, look.tab_ring_mix),
-                offset: point(px(0.), px(0.)),
-                blur_radius: px(0.),
-                spread_radius: px(look.tab_ring_w),
-                inset: true,
-            }]);
-    } else {
-        let hover = faded(look.text, look.section_head_hover_mix);
-        tab = tab.hover(move |style| style.bg(hover));
-    }
-    Bound::new(
-        binder.clone(),
-        "core.sidebar.section.tab",
-        tab.child(set_tab_label(name.clone(), color, weight, look)),
-    )
-    .role("tab")
-    .text(name)
-    .disabled(false)
-    .on_press(press)
-}
-
-/// set_tab_missing draws the chip of a section id that the frame does not load, at the opacity of a missing chip with its name struck
-/// through.
-pub fn set_tab_missing(
-    id: impl Into<SharedString>,
-    look: &SidebarLook,
-    color: Hsla,
-) -> impl IntoElement {
-    div()
-        .flex_shrink_0()
-        .py(px(look.tab_pad_y))
-        .px(px(look.tab_pad_x))
-        .rounded(px(look.tab_radius))
-        .bg(look.tab_bg)
-        .opacity(look.tab_miss_opacity)
-        .child(
-            div()
-                .whitespace_nowrap()
-                .line_through()
-                .text_size(px(look.tab_text))
-                .line_height(px(line_box(look.tab_text, look.section_head_line)))
-                .stack_font(&look.tab_font)
-                .text_color(color)
-                .child(id.into()),
-        )
-}
-
 /// set_section draws the column of the selected section name of a tabs set, in which its body is drawn (element
 /// `core.sidebar.section`, a group named by the section): below the strip, a fill section takes the rest of the set and a section of
 /// a height has that height, or the rest of the set when it is shorter ([sections](../../../docs/spec/plugins.md#sections)).
@@ -547,23 +473,6 @@ pub fn set_section(
     .text(name)
 }
 
-/// set_tab_label draws the name of a section chip in color and weight, one line of the text of the chip.
-pub fn set_tab_label(
-    name: impl Into<SharedString>,
-    color: Hsla,
-    weight: f32,
-    look: &SidebarLook,
-) -> impl IntoElement {
-    div()
-        .whitespace_nowrap()
-        .text_size(px(look.tab_text))
-        .line_height(px(line_box(look.tab_text, look.section_head_line)))
-        .stack_font(&look.tab_font)
-        .font_weight(FontWeight(weight))
-        .text_color(color)
-        .child(name.into())
-}
-
 /// CARD_STATUS_NAME is the element name of the status line of a card sidebar; a window sidebar has no status line
 /// ([sidebar head and edge](../../../docs/spec/external-sidebars.md#sidebar-head-and-edge)).
 pub const CARD_STATUS_NAME: &str = "core.card.sidebar.status";
@@ -582,127 +491,6 @@ pub fn status_text(
         .text_size(px(look.status_text))
         .text_color(color)
         .child(text.into())
-}
-
-/// SidebarNotice is the notice that the status line of a sidebar shows in place of its status: its title and text, its first action
-/// and the press of its close control, and its kind, which gives its line its role ([sidebar notice](../../../docs/spec/notifications.md#sidebar-notice)).
-pub struct SidebarNotice {
-    pub id: SharedString,
-    pub kind: SharedString,
-    pub title: SharedString,
-    pub text: SharedString,
-    pub action: Option<(SharedString, Press)>,
-    pub close: Press,
-}
-
-/// sidebar_notice_line draws a notice in the status line of a sidebar: the mark and the title with the text in the warning color, the
-/// first action (element `core.notices.action`) and the close control (element `core.notices.close`). The line is the element
-/// `core.card.notice` keyed by item, the sidebar that it stands in, as the page keys it (F1987-15.11).
-pub fn sidebar_notice_line(
-    binder: &Rc<Binder>,
-    notice: &SidebarNotice,
-    item: impl Into<SharedString>,
-    look: &SidebarLook,
-) -> impl IntoElement {
-    let mut label = notice.title.to_string();
-    if !notice.text.is_empty() {
-        label.push_str(" · ");
-        label.push_str(&notice.text);
-    }
-    let text = label.clone();
-    let size = px(look.status_text);
-    let action = notice.action.as_ref().map(|(text, press)| {
-        Bound::new(
-            binder.clone(),
-            "core.notices.action",
-            Button::new(ElementId::Name(
-                format!("notice-action-{}", notice.id).into(),
-            ))
-            .on_click(pressed(press))
-            .child(
-                div()
-                    .whitespace_nowrap()
-                    .text_size(size)
-                    .text_color(look.text)
-                    .child(text.clone()),
-            ),
-        )
-        .role("button")
-        .text(text.clone())
-        .disabled(false)
-        .on_press(press.clone())
-    });
-    let line = div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(px(look.status_gap))
-        .min_w_0()
-        .flex_grow_1()
-        .child(
-            div()
-                .whitespace_nowrap()
-                .text_size(size)
-                .text_color(look.warn)
-                .child("●"),
-        )
-        .child(status_text(label, look, look.warn))
-        .children(action)
-        .child(
-            Bound::new(
-                binder.clone(),
-                "core.notices.close",
-                Button::new(ElementId::Name(
-                    format!("notice-close-{}", notice.id).into(),
-                ))
-                .accessibility_label("닫기")
-                .on_click(pressed(&notice.close))
-                .child(
-                    div()
-                        .whitespace_nowrap()
-                        .text_size(size)
-                        .text_color(look.text)
-                        .child("×"),
-                ),
-            )
-            .role("button")
-            .text("×")
-            .disabled(false)
-            .on_press(notice.close.clone()),
-        );
-    // The line is an alert for an error notice and a status otherwise, as the page's noticeLine gives it (F1987-15.12).
-    Bound::new(binder.clone(), "core.card.notice", line)
-        .item(item)
-        .role(if notice.kind.as_ref() == "error" {
-            "alert"
-        } else {
-            "status"
-        })
-        .text(text)
-}
-
-/// set_header draws the head row of a window sidebar, the design `.sb-h`, head-h high with no line below it (element
-/// `core.sidebar.head`).
-pub fn set_header(
-    binder: &Rc<Binder>,
-    look: &SidebarLook,
-    children: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    Bound::new(
-        binder.clone(),
-        "core.sidebar.head",
-        div()
-            .flex()
-            .flex_row()
-            .w_full()
-            .h(px(look.head_h))
-            .flex_shrink_0()
-            .items_center()
-            .gap(px(look.sidebar_head_gap))
-            .px(px(look.card_head_pad))
-            .children(children),
-    )
-    .role("status")
 }
 
 // generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
@@ -868,6 +656,185 @@ impl RenderOnce for SidebarHeadLayout {
 }
 
 // generated:end sidebarHeadLayout
+// generated:begin sidebarFoldHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarFoldHold is the holder of the fold control of the head of a window sidebar, which takes no place until the pointer is over the
+/// sidebar card or the keyboard focus is in it, keyed by its side: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SidebarFoldHold {
+    item: SharedString,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SidebarFoldHold {
+    /// new returns the holder of the fold control of the head of a window sidebar, which takes no place until the pointer is over the sidebar card or the keyboard focus is in it, keyed by its side.
+    pub fn new(item: impl Into<SharedString>, _look: FrameLook) -> Self {
+        Self {
+            item: item.into(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SidebarFoldHold {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SidebarFoldHold {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let focus = crate::components::part_focus_handle(
+            ElementId::Name(format!("sidebarFoldHold/{}", self.item).into()),
+            false,
+            window,
+            cx,
+        );
+        let within = focus.contains_focused(window, cx);
+        div()
+            .track_focus(&focus)
+            .flex()
+            .items_center()
+            .flex_none()
+            .when(!(within), |row| {
+                row.hidden().group_hover("card", |style| style.flex())
+            })
+            .children(self.children)
+    }
+}
+
+// generated:end sidebarFoldHold
+// generated:begin sidebarFold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarFold is the fold control of the head of a window sidebar, the × at the end of the head that turns its side off, keyed by its
+/// side: the declared icon icon at the named stroke icon in the color muted, which the hover draws in fg and the background in inset. It is
+/// the element of its name with the role button, and label is its name and its tooltip.
+#[derive(IntoElement)]
+pub struct SidebarFold {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl SidebarFold {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            icon: icon.into(),
+            item: item.into(),
+            look,
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl RenderOnce for SidebarFold {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/{}/hover", self.name, self.item).into()),
+            window,
+            cx,
+        );
+        let color = if hover {
+            self.look.palette.fg
+        } else {
+            self.look.palette.muted
+        };
+        let background = crate::components::mix(
+            self.look.palette.fg,
+            declarations().share("inset-mix"),
+            crate::components::transparent(),
+        );
+        let size = self.look.length("card-icon");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("icon");
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.length("fold-button"))
+            .h(self.look.length("fold-button"))
+            .rounded(self.look.step("r-2"))
+            .tipped(self.label.clone(), self.look.look())
+            .when(hover, |button| button.bg(background))
+            .on_hover(on_hover)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end sidebarFold
 
 // generated:begin sidebarNoSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
@@ -1199,47 +1166,158 @@ impl RenderOnce for SidebarTabStrip {
 }
 
 // generated:end sidebarTabStrip
+// generated:begin sidebarTab by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
-/// head_spacer takes the free space of a head before its fold control, as the design `.sp` does.
-pub fn head_spacer() -> impl IntoElement {
-    div().flex_grow_1()
+/// SidebarTab is a tab of a set of the tab layout (.sb-tab): the name of its section in mono on bg4, on chip-on in fg with the rail ring
+/// while it is selected, and dimmed and struck through while its plugin is missing, showing label in the color fg2. It is the element of
+/// its name with the role tab.
+#[derive(IntoElement)]
+pub struct SidebarTab {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    item: SharedString,
+    selected: bool,
+    missing: bool,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
 }
 
-/// head_fold draws the fold control of the head of a window sidebar (element `core.sidebar.fold`): a button of the fold size with
-/// the fold radius, whose icon slot takes the fold icon size, and the hover fill under the pointer. title is its accessible name.
-pub fn head_fold(
-    binder: &Rc<Binder>,
-    id: impl Into<ElementId>,
-    title: impl Into<SharedString>,
-    look: &SidebarLook,
-    press: Press,
-    icon: impl IntoElement,
-) -> impl IntoElement {
-    let hover = faded(look.text, look.fold_hover_mix);
-    Bound::new(
-        binder.clone(),
-        "core.sidebar.fold",
-        Button::new(id)
-            .accessibility_label(title)
-            .flex_shrink_0()
-            .size(px(look.fold_button))
-            .rounded(px(look.fold_radius))
-            .hover(move |style| style.bg(hover))
-            .on_click(pressed(&press))
-            .child(div().size(px(look.fold_icon)).child(icon)),
-    )
-    .role("button")
-    .text("")
-    .disabled(false)
-    .on_press(press)
+impl SidebarTab {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        selected: bool,
+        missing: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            item: item.into(),
+            selected,
+            missing,
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
 }
 
-/// head_fold_absent is the fold control of a head that the pointer and the focus are not on, which the head keeps out of its layout.
-pub fn head_fold_absent(binder: &Rc<Binder>, press: Press) -> impl IntoElement {
-    Bound::absent(binder.clone(), "core.sidebar.fold")
-        .role("button")
-        .on_press(press)
+impl SidebarTab {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let button = crate::components::accessible(div().id(id), "tab", self.label.clone())
+            .aria_selected(self.selected)
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .items_center()
+            .flex_none()
+            .text_color(self.look.palette.fg2)
+            .pt(declarations().length("sidebar-tab-pad-y"))
+            .pr(declarations().length("sidebar-tab-pad-x"))
+            .pb(declarations().length("sidebar-tab-pad-y"))
+            .pl(declarations().length("sidebar-tab-pad-x"))
+            .rounded(declarations().length("sidebar-tab-r"))
+            .bg(self.look.palette.bg4)
+            .when(self.selected, |button| {
+                button
+                    .text_color(self.look.palette.fg)
+                    .bg(self.look.alpha(self.look.palette.rail, "alpha-3"))
+                    .font_weight(self.look.weight("weight-strong"))
+                    .shadow(vec![gpui_kit::BoxShadow {
+                        color: crate::components::mix(
+                            self.look.palette.rail,
+                            declarations().share("set-tab-ring-mix"),
+                            crate::components::transparent(),
+                        )
+                        .into(),
+                        offset: gpui_kit::point(gpui_kit::px(0.), gpui_kit::px(0.)),
+                        blur_radius: gpui_kit::px(0.),
+                        spread_radius: self.look.palette.bw,
+                        inset: true,
+                    }])
+            })
+            .when(self.missing, |button| {
+                button
+                    .opacity(declarations().number("sidebar-tab-miss-opacity"))
+                    .line_through()
+            })
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(
+                div()
+                    .stack_font(&FontStack::declared(declarations().token("ui-mono-font")))
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(declarations().length("sidebar-tab-text"))
+                    .line_height(self.look.line_up(
+                        declarations().length("sidebar-tab-text"),
+                        "sidebar-section-line",
+                    ))
+                    .child(self.label.clone()),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("tab")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
 }
+
+impl RenderOnce for SidebarTab {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end sidebarTab
 
 /// sidebar_edge_button draws the button at the edge of a hidden side in its place (element `core.sidebar.edge`), the design `.edge`:
 /// the card background and the line2 border, the focus border on the soft accent under the pointer, and the plus icon with the side
@@ -1443,7 +1521,7 @@ pub fn sidebar_set(
     }
     let (width, room) = (width.max(0.), room.max(0.));
     let content = match (sidebar.tabs(), sidebar.orientation()) {
-        (true, _) => tabs_set(binder, look, sidebar, (width, room), rail, &calls),
+        (true, _) => tabs_set(binder, look, sidebar, (width, room), &calls),
         (false, "horizontal") => {
             let share = match sidebar.sections.len() {
                 0 => 0.,
@@ -1520,7 +1598,6 @@ fn tabs_set(
     look: &SidebarLook,
     sidebar: &DrawnSidebar,
     (width, room): (f32, f32),
-    rail: Hsla,
     calls: &SetCalls,
 ) -> AnyElement {
     let loaded = |id: &str| {
@@ -1530,19 +1607,29 @@ fn tabs_set(
             .find(|section| section.section.id == id)
     };
     let chips = sidebar.order.iter().map(|id| match loaded(id) {
-        Some(section) => section_tab(
+        Some(section) => SidebarTab::new(
             binder,
-            SharedString::from(format!("{}/{id}", sidebar.sidebar)),
+            "core.sidebar.section.tab",
             section.section.name.clone(),
+            format!("{}/{id}", sidebar.sidebar),
             sidebar.tab.as_deref() == Some(id.as_str()),
-            rail,
-            look,
-            (calls.select)(id),
+            false,
+            look.frame,
         )
+        .on_press((calls.select)(id))
         .into_any_element(),
         // A tab of a missing section is dimmed and its name struck through; it selects nothing
         // ([missing plugins](../../../docs/spec/plugins.md#missing-plugins)).
-        None => set_tab_missing(id.clone(), look, look.text_muted).into_any_element(),
+        None => SidebarTab::new(
+            binder,
+            "core.sidebar.section.tab",
+            id.clone(),
+            format!("{}/{id}", sidebar.sidebar),
+            false,
+            true,
+            look.frame,
+        )
+        .into_any_element(),
     });
     // The generated strip is the Tabs of gpui-base (behavior roving), which moves the focus among its chips with the arrows, Home and End.
     let strip = div()
@@ -1609,8 +1696,8 @@ fn folded_set(
 // generated:begin sidebarHead by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 /// SidebarHead is the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its
-/// set and the fold control in one line that is cut at its end, named by its sidebar: a row, recorded as the element of its name keyed by
-/// its item with the role status and the label label. Its children are its items.
+/// set and the fold control in one line that is cut at its end, named by its side as <side> 창 사이드바 in every host: a row, recorded as the
+/// element of its name keyed by its item with the role status and the label label. Its children are its items.
 #[derive(IntoElement)]
 pub struct SidebarHead {
     binder: Rc<Binder>,
@@ -1622,7 +1709,7 @@ pub struct SidebarHead {
 }
 
 impl SidebarHead {
-    /// new returns the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by its sidebar of the element name name.
+    /// new returns the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by its side as <side> 창 사이드바 in every host of the element name name.
     pub fn new(
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,

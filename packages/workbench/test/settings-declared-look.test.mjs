@@ -4,7 +4,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { ROW_WIDTH_RULES } from "../chrome-metrics.js";
 import { openSettingsTab, startSettingsTab } from "./support/settings-tab-window.mjs";
 
 const chrome = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8")).chrome;
@@ -52,20 +51,19 @@ test("the settings tab draws its text in the UI font and an address in the mono 
 test("a section is the bordered box of the design with a line between its rows", () => {
   const card = section.querySelector(":scope > .set-box");
   assert.ok(card, "the section draws no box");
-  const rows = [...card.children];
-  assert.equal(rows.length, 2);
-  assert.ok(rows.every((el) => el.classList.contains("set-row")), "the box holds only the rows");
+  // Each row stands in its line, settingsRowPad, which holds the padding of a row (.c-row).
+  const lines = [...card.children];
+  assert.equal(lines.length, 2);
+  assert.ok(lines.every((el) => el.classList.contains("set-row-pad") && el.firstElementChild.classList.contains("set-row")), "the box holds only the rows");
   // .c-card{border:1px solid var(--line);border-radius:10px;background:var(--bg2)}
   assert.equal(declared(".set-box", "border"), "var(--bw) solid var(--rule)");
   assert.deepEqual([declared(".set-box", "border-radius"), declared(".set-box", "background")], ["var(--set-box-r)", "var(--card)"]);
   assert.equal(chrome["set-box-r"], "10px");
-  // .c-row{padding:10px 14px;gap:16px;border-top:1px solid var(--line)} and .c-row:first-child{border-top:0}
-  const [first, second] = rows.map(style);
-  assert.deepEqual(sides(second, "padding"), ["var(--set-row-pad-y)", "var(--set-row-pad-x)", "var(--set-row-pad-y)", "var(--set-row-pad-x)"]);
-  assert.equal(second.columnGap, "var(--set-row-gap)");
-  assert.equal(second.borderTopStyle, "solid");
-  assert.deepEqual([declared(".set-box > .set-row", "border-top-width"), declared(".set-box > .set-row", "border-top-color")], ["var(--bw)", "var(--rule)"]);
-  assert.equal(first.borderTopStyle, "none");
+  // .c-row{padding:10px 14px;gap:16px;border-top:1px solid var(--line)} and .c-row:first-child{border-top:0}: the box draws the line
+  // between two of its items (controlsBox between).
+  assert.equal(declared(".set-row-pad", "padding"), "var(--set-row-pad-y) var(--set-row-pad-x)");
+  assert.equal(style(lines[0].firstElementChild).gap, "var(--set-row-gap)");
+  assert.ok(readFileSync(new URL("../settings.css", import.meta.url), "utf8").includes(".set-box>*+*{border-top:var(--bw) solid var(--rule)}"));
   assert.deepEqual(["set-row-pad-y", "set-row-pad-x", "set-row-gap"].map((name) => chrome[name]), ["10px", "14px", "16px"]);
   // .c-grp{margin-bottom:22px}, .c-grp-t{font-size:12px;font-weight:650;margin:0 0 2px 2px}, .c-grp-d{font-size:11.5px;margin:0 0 8px 2px}
   // The section is settingsSection of the spec, whose margin is one shorthand, which jsdom keeps only in the rule.
@@ -100,7 +98,7 @@ test("the row of an item that depends on a switch is the sub row of the design w
     ] }] });
   tab.replaceChildren(subSection);
   const [parent, sub] = subSection.querySelector(":scope > .set-box").children;
-  assert.equal(style(parent).paddingLeft, "var(--set-row-pad-x)");
+  assert.ok(parent.classList.contains("set-row-pad"), `the row stands in ${parent.className}`);
   // The sub row stands in the line settingsRowBranch of the spec, which starts it set-row-sub-pad inside the box and draws its branch.
   assert.ok(sub.classList.contains("set-row-branch"), `the sub row stands in ${sub.className}`);
   assert.equal(declared(".set-row-branch", "padding"), "var(--set-row-pad-y) var(--set-row-pad-x) var(--set-row-pad-y) var(--set-row-sub-pad)");
@@ -111,7 +109,7 @@ test("the row of an item that depends on a switch is the sub row of the design w
     "var(--bw) solid var(--edge)", "var(--bw) solid var(--edge)", "var(--set-row-sub-branch-r)",
   ]);
   // A narrow box keeps the start of the sub row, so the branch line stays before its label (docs/spec/settings.md#rows).
-  assert.match(ROW_WIDTH_RULES, /\.set-box > \.set-row-branch \{\s*padding: var\(--u-2\) var\(--u-6\) var\(--u-2\) var\(--set-row-sub-pad\);\s*\}/);
+  assert.ok(readFileSync(new URL("../settings.css", import.meta.url), "utf8").includes("@container (width < 480px){.set-row-branch{padding:var(--u-2) var(--u-6) var(--u-2) var(--set-row-sub-pad)}}"));
   assert.deepEqual(["set-row-sub-pad", "set-row-sub-branch-x", "set-row-sub-branch-w", "set-row-sub-branch-r"].map((name) => chrome[name]),
     ["36px", "20px", "9px", "5px"]);
 });
@@ -143,9 +141,9 @@ test("the foot draws the declared ok icon in the ok tone before the line of savi
   const expected = ctx.document.createElementNS("http://www.w3.org/2000/svg", "svg");
   expected.innerHTML = icons["badge-ok"].svg;
   assert.equal(mark.querySelector("svg")?.innerHTML, expected.innerHTML);
-  // .c-foot .ico{color:var(--ok)}: the ok token of the applied theme, the token of the design's ok Badge (.t-ok{--t:var(--ok)}).
+  // .c-foot .ico{color:var(--ok)}: the ok token of the applied theme, the color of the ok tone of the generated controlsBadge.
   assert.equal(declared(".set-foot__ok", "color"), "var(--ok)");
-  assert.equal(declared('.set-badge[data-tone="ok"]', "--tone"), "var(--ok)");
+  assert.equal(declared('.set-badge[data-tone="ok"]', "color"), "var(--ok)");
   assert.equal(declared(".set-dot", "background"), "var(--ok)");
   // The design's ok is #4cc38a in dark and #17784c in light; the applied theme sets --ok on the root.
   for (const [mode, ok] of [["dark", "#4cc38a"], ["light", "#17784c"]]) {

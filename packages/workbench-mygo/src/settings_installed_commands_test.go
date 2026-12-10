@@ -46,7 +46,7 @@ func installedCommandsModel(t *testing.T, head, list []any) *settingsModel {
 		`"tty":{"version":"1.0.0","path":"plugins/tty/1.0.0","enabled":false,"sidecars":{}}},"sidecars":{}}`
 	state := `{"core":"0.0.8","registry":"file:///registry/index.json","index":` + index + `,"installed":` + installed +
 		`,"folders":2,"firstRun":false,"starter":null,"held":[{"plugin":"tty","action":"update","version":"2.0.0","error":"held","sidecars":[]}]}`
-	s := &Shell{settings: store, settingsTab: newSettingsTab()}
+	s := &Shell{settings: store, settingsState: newSettingsTab()}
 	// The held operation shows its error through the error display, which writes each line to the log of the test.
 	s.errors = NewShownErrors(func(line string) { t.Log(line) })
 	s.pluginOperations = NewPluginOperations(nil, nil, func() []LoadedPlugin { return nil }, func() map[string]bool { return nil },

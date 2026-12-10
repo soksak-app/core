@@ -56,28 +56,6 @@ func (s *Shell) groupHeadTools(id string) []headTool {
 		Title: names["group-menu"], Icon: "card-close"}, true))
 }
 
-// drawGroupCard draws the group card id whose rectangle is rect as one container (docs/spec/groups.md#drawing): its body filled with the
-// color of the level of its members, its header, the band of head-h at the top of the rectangle (docs/spec/groups.md#drawn-rectangles),
-// and its frame, the border and the radius of a card on the rectangle, drawn over the header so the line runs around the whole card and
-// the header keeps the rounded corners. The cards inside it draw over the rest of the rectangle, one gap inside the frame.
-func (s *Shell) drawGroupCard(c *ui.Context, id string, rect layout.Rect, inset float32) {
-	record, _ := s.planes.Group(id) // silent: drawWork draws a group card of the tree.
-	head, _ := s.groupHeadRect(id)  // silent: a group card has a header.
-	// The frame lets the pointer through to the plane, whose press clears the focus (docs/spec/groups.md#focus).
-	card := s.binder.Press(c, "core.group", "core.card.focus", id, focusParam{})
-	s.anchored("core.group/"+id, card)
-	groupBody(card.FocusRing(false).Role(ui.RoleGroup).Label(record.Name).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).
-		Size(float32(rect.W), float32(rect.H)), groupBodyLook(s.palette, s.planes.Level(id)+1, s.metrics.groupFillFade)).PassThrough()
-	s.groupHeadBox(c, head, inset, func() { s.drawGroupHead(c, id, record.Name, float32(head.W), float32(head.H)) })
-	s.groupFrame(c, id, rect, inset)
-	// At the seam the frame has no border, and its line is the line of the plane around it; the mark of the focus colors that line, as
-	// the focus ring of a content card does. A nested group card and the focused card draw later, so the innermost mark owns a line that
-	// several marked boxes end on (docs/spec/groups.md#drawing).
-	if s.palette.Seam() && s.frameColor(id) != s.palette.Edge {
-		s.groupSeamFrame(c, id, rect, inset)
-	}
-}
-
 // groupOwned reports whether a plugin owns the group card id, whose frame is then rail (docs/spec/groups.md#drawing). No group of this
 // tree records an owner yet: the owner record of the owned groups (F1973) gives it from the box of the group.
 func (s *Shell) groupOwned(id string) bool {
@@ -271,13 +249,10 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 	kept := keptTools(tools)
 	// The line of the frame runs over the ends of the header, so its content starts the head padding inside the line, as in a card head.
 	pad := m.cardHeadPad + s.palette.CardBorder()
-	// The choices of the owner stand in every stage, so they take their width and the head gap from the room of the name, as the
-	// elements that lead it do (docs/spec/groups.md#owned-groups).
-	var lead float32
-	if offered := s.groupChoicesWidth(c, id); offered > 0 {
-		lead = offered + m.cardHeadGap
-	}
-	fit := layout.FitHead(layout.Head{Width: float64(width), PaddingLeft: float64(pad), PaddingRight: float64(pad), Lead: float64(lead),
+	// The choices of the owner take their width and the head gap from the room of the name, as the elements that lead it do, and fold
+	// into the ⋯ menu when the grab width of the name and ⋯ no longer fit beside them, so the header never runs past its card
+	// (docs/spec/groups.md#owned-groups).
+	fit := layout.FitHead(layout.Head{Width: float64(width), PaddingLeft: float64(pad), PaddingRight: float64(pad), ChoicesWidth: float64(s.groupChoicesWidth(c, id)),
 		Gap: float64(m.cardHeadGap), ToolsWidth: float64(group), MoreWidth: float64(m.cardButton), KeptWidth: float64(s.keptWidth(kept)),
 		TabWidths: []float64{float64(nameWidth)}, TabGap: float64(m.cardTabsGap), Peek: float64(m.tabPeekW), MinTab: float64(m.tabMinW),
 		Grab: float64(m.tabGrabW)})
@@ -319,7 +294,9 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 			}, s.groupHeadInput(id))
 		}
 		// The choices of the owner stand after the name, before the buttons (docs/spec/groups.md#owned-groups).
-		s.drawGroupChoices(c, id)
+		if fit.Choices == "bar" {
+			s.drawGroupChoices(c, id)
+		}
 		if fit.Tools != "bar" {
 			s.drawKeptTools(c, id, kept)
 			s.anchored("core.card.tools/"+id, s.cardHeadButton(c, "core.card.tools", "core.card.tools", "카드 도구", "", "card-more", id, cardParam{Card: id}, false, false))

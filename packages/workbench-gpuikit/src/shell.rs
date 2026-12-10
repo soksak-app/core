@@ -85,7 +85,7 @@ use crate::{
     settings_plugins::{PluginPage, PluginSetting},
     settings_sets, settings_tab_state, settings_tab_view, settings_values,
     shortcuts::window_rows,
-    spec_host::{SPEC_CALLS, SpecHost, SpecInput, SpecLayer, SpecPush, spec_layer_part},
+    spec_host::{SpecHost, SpecInput, SpecLayer, SpecPush, spec_layer_part},
     spec_surface::{SpecDispatcher, SpecPress, SpecReply},
     status_watches::{self, Owner, StatusWatch, StatusWatches},
     surfaces::SurfaceSlots,
@@ -2552,6 +2552,8 @@ pub struct Fields {
     pub debug_scroll: ScrollHandle,
     /// toast_scroll keeps the offset of the toast stack, which starts at the newest toast (ToastStack).
     pub toast_scroll: ScrollHandle,
+    /// notice_scroll keeps the offset of the notice center, which its shown entry scrolls into view (NoticePanel, NoticeEntry).
+    pub notice_scroll: ScrollHandle,
     /// debug_filter holds the text fields of the filter of the debug timeline, in the order of FIELDS.
     pub debug_filter: Vec<FieldState>,
 }
@@ -2709,7 +2711,7 @@ impl Draw<'_> {
     /// its right click runs nothing ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
     pub fn tab_menu(&self, tab: &str) -> TabMenu {
         let (shell, tab) = (self.shell.clone(), tab.to_string());
-        Rc::new(move |at: Point<Pixels>, _: &mut Window, cx: &mut App| {
+        TabMenu::new(move |at: Point<Pixels>, _: &mut Window, cx: &mut App| {
             let ran = shell.update(cx, |shell, cx| {
                 let items = shell.model.memory_reasons(&tab).is_ok_and(|reasons| {
                     !reasons
@@ -3228,6 +3230,7 @@ impl Shell {
                 settings_scroll: PaneScroll::default(),
                 debug_scroll: ScrollHandle::new(),
                 toast_scroll: ScrollHandle::new(),
+                notice_scroll: ScrollHandle::new(),
                 debug_filter: debug_timeline::FIELDS
                     .iter()
                     .map(|(_, _, placeholder)| {
@@ -6088,7 +6091,7 @@ impl Shell {
         } else {
             call
         };
-        if SPEC_CALLS.contains(&call.command.as_str()) {
+        if view_calls::route(&call.command) == Route::Spec {
             self.spec_call(call, cx);
             cx.notify();
             return;
@@ -6545,6 +6548,8 @@ impl Shell {
                 Err(error) => Err(view_calls::failed(error)),
             },
             Route::Refused(error) => Err(view_calls::failed(error)),
+            // The spec calls were served above, before the refusals of a surface kind.
+            Route::Spec => unreachable!("the spec host serves {} above", call.command),
         };
         self.send_view_reply(&call, &answer, cx);
     }
@@ -10140,9 +10145,28 @@ impl Shell {
     ) -> Result<Value, String> {
         let before = self.model.layout_write();
         let answer = match checked {
-            Checked::Card => self
-                .model
-                .card_command(command, params, &self.binder, self.plane),
+            Checked::Card => {
+                let value = self
+                    .model
+                    .card_command(command, params, &self.binder, self.plane)?;
+                // The pick of a folded choice of a group header asks the owner as a press of its segment does
+                // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+                match value.get("groupChoice") {
+                    Some(choice) => {
+                        match self.model.choice_command(
+                            "core.group.choice",
+                            choice,
+                            &self.caller,
+                        )? {
+                            Asked::Stored => cx.notify(),
+                            Asked::Kept => {}
+                            Asked::Ask { owner, data } => self.ask_owner(owner, data, cx),
+                        }
+                        Ok(Value::Null)
+                    }
+                    None => Ok(value),
+                }
+            }
             Checked::Layout => {
                 self.model
                     .layout_command(command, params, &self.caller, &self.binder, self.plane)
@@ -11588,13 +11612,13 @@ impl Shell {
         drawn
     }
 
-    /// spec_press runs the event of the element expose in the row item of a spec surface on the service of its plugin, with the
+    /// spec_press runs the event slot of the element expose in the row item of a spec surface on the service of its plugin, with the
     /// chosen value of a select under params.value. An inert surface runs nothing and records `workbench.ui.inert`.
     fn spec_press(
         &mut self,
         expose: &str,
         item: &str,
-        event: &str,
+        slot: &str,
         chosen: Option<String>,
         cx: &mut Context<Self>,
     ) {
@@ -11611,7 +11635,7 @@ impl Shell {
         // A text widget reports its text and its keys as events of its own; a commit by Enter clears the draft once it ran.
         // A row of the suggestion list runs its suggest command, whose answer becomes the draft and the caret.
         let (call, clear, suggest) =
-            match self.spec.input(&id, expose, item, event, chosen.as_deref()) {
+            match self.spec.input(&id, expose, item, slot, chosen.as_deref()) {
                 Some(SpecInput::Commit(call, clear)) => (Some(call), clear, false),
                 Some(SpecInput::Suggest(call)) => (Some(call), false, true),
                 Some(SpecInput::Drafted | SpecInput::Kept) => {
@@ -11622,7 +11646,7 @@ impl Shell {
                 None => (
                     self.spec
                         .surface_mut(&id)
-                        .and_then(|surface| surface.press(expose, item, event)),
+                        .and_then(|surface| surface.press(expose, item, slot)),
                     false,
                     false,
                 ),
@@ -11632,7 +11656,7 @@ impl Shell {
             return;
         };
         // default: only a select carries a chosen value; a report of a text widget carries its text, which is no chosen value.
-        let chosen = chosen.filter(|_| event == "select");
+        let chosen = chosen.filter(|_| slot == "select");
         // The event runs on the view of the service of the plugin, which registered the command, with the drawn revision.
         let Some((service, _)) = self
             .model
@@ -11704,6 +11728,10 @@ impl Render for Shell {
         // The statuses follow each frame: the work deferred here runs after GPUI has drawn the frame, when the binder holds its tree
         // and its reports.
         cx.defer_in(window, |shell, _, cx| shell.publish(cx));
+        // A part that fell back on a missing token in the last frame queued its error, which the log records once.
+        for error in crate::components::take_draw_errors() {
+            self.model.record_error("draw", &error);
+        }
         self.model.window_view.take(window);
         self.give_back_focus(window, cx);
         // The text fields of the filter of the debug timeline show the filter, except the field that the person types in.

@@ -209,6 +209,10 @@
     "test": "node --test --experimental-test-module-mocks 'test/**/*.test.mjs'"
   },
   "specFiles": [
+    "docs/spec/components/home.json",
+    "docs/spec/cases/settings-focus.json",
+    "docs/spec/cases/settings-plugin-preview.json",
+    "docs/spec/cases/spec-kinds.json",
     "docs/spec/cases/accent-foreground.json",
     "docs/spec/cases/component-sheet/plugin.json",
     "docs/spec/cases/activity.json",

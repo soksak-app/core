@@ -189,7 +189,7 @@ func (s *Shell) homeEntryHint(c *ui.Context, text string) {
 // homeEntryValue draws the typed path or git address of the row that stands in for the rows, in the mono font, which wraps anywhere so the
 // whole value stays readable, showing text in the color fg2. It is no element.
 func (s *Shell) homeEntryValue(c *ui.Context, text string) {
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).TextColor(s.palette.Fg2)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setText).FixedLineHeight(lineBox(s.metrics.setText, s.metrics.lineHeight)).TextColor(s.palette.Fg2)
 }
 
 // generated:end homeEntryValue
@@ -814,7 +814,7 @@ func (s *Shell) setupControl(c *ui.Context, items func()) {
 // setupFile draws the file of a setup part under its state, muted at the small text, which wraps anywhere, showing text in the color muted.
 // It is no element.
 func (s *Shell) setupFile(c *ui.Context, text string) {
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).FontSize(s.textSmall()).TextColor(s.palette.Muted)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.textSmall()).TextColor(s.palette.Muted)
 }
 
 // generated:end setupFile

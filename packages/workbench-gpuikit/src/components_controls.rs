@@ -315,11 +315,13 @@ impl RenderOnce for Badge {
             .iter()
             .find(|(_, tone)| *tone == self.tone)
             .map(|(name, _)| *name)
+            // default: a tone outside the named tones draws as the neutral badge.
             .unwrap_or("neutral");
         let badge = ControlsBadge::new(
             "",
             self.text,
             tone,
+            // default: a badge without a tip shows no tooltip.
             self.tip.unwrap_or_default(),
             self.icon,
             self.in_chip,
@@ -1306,6 +1308,7 @@ impl RenderOnce for Slider {
         // The parts of the box are the components controlsSliderValueBox, controlsSliderValue and controlsSliderUnit of
         // docs/spec/components/controls.json; Slider only composes them and runs the change. The keys Up and Down of the value run the
         // value one step away inside the range, as the arrows of an input of the type number on the page do.
+        // default: a step starts from the dragged value while a drag runs and from the value otherwise.
         let stepped = shown.unwrap_or(value);
         let on_step: crate::components::Step = {
             let (enter, step, min, max) = (enter.clone(), self.step, self.min, self.max);
@@ -2042,6 +2045,11 @@ impl RenderOnce for ControlsSelect {
             let state = state.read(cx);
             (state.open, state.at, state.trigger, state.focus.clone())
         };
+        // The list closes as the focus leaves the box, as by Tab, Shift+Tab or a command; a choice gives the focus back to the box.
+        let open = open && focus.is_focused(window);
+        if !open && state.read(cx).open {
+            state.update(cx, |state, _| state.open = false);
+        }
         let count = self.options.len();
         // The list opens with the checked option highlighted, else the first.
         let set_open: Change<bool> = Rc::new({
@@ -2180,15 +2188,6 @@ impl RenderOnce for ControlsSelect {
             .when(!off, |face| {
                 let press = press.clone();
                 face.on_click(move |_, window, cx| press(window, cx))
-            })
-            // Tab closes the list as the focus leaves the box.
-            .on_key_down({
-                let set_open = set_open.clone();
-                move |event: &KeyDownEvent, window, cx| {
-                    if open && event.keystroke.key == "tab" {
-                        set_open(false, window, cx);
-                    }
-                }
             })
             .child(select)
             .on_prepaint({
@@ -2605,7 +2604,13 @@ impl RenderOnce for ControlsBox {
             .border_l(p.bw)
             .border_color(p.rule)
             .rounded(self.look.length("set-box-r"))
-            .children(self.children)
+            .children(self.children.into_iter().enumerate().map(|(at, child)| {
+                div()
+                    .flex()
+                    .flex_col()
+                    .when(at > 0, |cell| cell.border_t(p.bw).border_color(p.rule))
+                    .child(child)
+            }))
     }
 }
 
@@ -5428,12 +5433,15 @@ impl ParentElement for ControlsHelpLine {
 
 impl RenderOnce for ControlsHelpLine {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
         let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let row = crate::components::accessible(div().id(id), "status", self.name.clone())
             .flex()
             .items_center()
             .gap(self.look.step("u-2"))
             .mt(self.look.step("u-2"))
+            .text_size(self.look.length("set-text-help"))
+            .line_height(gpui_kit::relative(d.number("set-help-line")))
             .when(!(self.shown), |row| row.hidden())
             .children(self.children);
         Bound::new(self.binder, self.name, row)

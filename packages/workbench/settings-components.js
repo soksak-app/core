@@ -6,17 +6,16 @@ import { isSettingAddress } from "@soksak/plugin-api";
 import { CHROME } from "./chrome-metrics.js";
 import { bind, mark } from "./commands.js";
 import { formBadge, formCaption, formChip, formChoice, formField, formLink, formHelp, formHelpText, formKeyLine, formSection, formSegmented,
-  formSelect, formText, formToast, controlsToggleElement, formValue, formButton, controlsNumberElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement,
+  formSelect, formText, formToast, controlsToggleElement, formValue, controlsButtonElement, controlsNumberElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement,
   controlsStepUnitTextElement, controlsStepValueElement, controlsSliderUnitElement, controlsSliderValueBoxElement, controlsSliderValueElement,
   controlsSliderElement, controlsSliderRangeElement, controlsAppliedMarkElement,
-  controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement }
+  controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement, foldSummaryText, BUTTON_VARIANTS, BUTTON_SIZES }
   from "./components-form.js";
 import { projectMarkElement, setupStatusElement } from "./components-home.js";
 import { designIcon, icon } from "./icons.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
 import { showError } from "./shown-errors.js";
-import { keyText, MAC_KEYS, shortcutText, shortcutTextOf } from "./key-text.js";
-export { keyText, MAC_KEYS, shortcutText, shortcutTextOf };
+import shortcutTable from "./shortcuts.json" with { type: "json" };
 
 /** Creates an element with a class and a text. */
 function element(tag, className, text = null) {
@@ -79,13 +78,11 @@ export function toast({ text }) {
 }
 
 /**
- * The content of the hint of a closed settings tab: its text and the open settings button with the gear icon, which runs core.settings.open
- * (docs/spec/settings.md#opening-and-closing).
+ * The reopen button of the hint of a closed settings tab: the open settings button with the gear icon, which runs core.settings.open
+ * (docs/spec/settings.md#opening-and-closing); closedHintElement of the spec draws the hint around it.
  */
-export function closedHintContent() {
-  const text = element("span", "closed-hint__text", "설정이 닫혀 있다");
-  const open = button({ label: "설정 열기", variant: "primary", size: "sm", icon: "settings", command: "core.settings.open", expose: "core.settings-tab.reopen" });
-  return [text, open];
+export function closedHintOpen() {
+  return button({ label: "설정 열기", variant: "primary", size: "sm", icon: "settings", command: "core.settings.open", expose: "core.settings-tab.reopen" });
 }
 
 /**
@@ -154,9 +151,9 @@ export function chipRow(nodes) {
  */
 export function button({ label, variant = "secondary", size = "md", icon = null, iconOnly = false, disabled = false, command, params = {},
   expose = "core.settings-tab.button", key = null, title = null }) {
-  // The button of the component set: formButton, the generated element of controlsButton that refuses a variant or a size outside the
-  // spec, whose icon is the markup of the declared icon (F1987-7.114).
-  const el = formButton(document, { label, variant, size, icon: icon === null ? null : designIcon(icon), iconOnly, disabled, title });
+  // The button of the component set: the generated element of controlsButton, whose icon is the markup of the declared icon (F1987-7.114).
+  const el = controlsButtonElement(document, { name: expose, label, variant, size, icon: icon === null ? null : designIcon(icon), iconOnly, disabled });
+  if (title !== null) el.title = title;
   el.dataset.expose = expose;
   if (key !== null) el.dataset.key = key;
   mark(el, command, params);
@@ -496,6 +493,70 @@ export function slider({ key, now, min, max, step, unit, label = "", disabled = 
   boxWrap.append(box, controlsSliderUnitElement(document, { text: unit }));
   wrap.append(range, boxWrap);
   return wrap;
+}
+
+// The key text of each platform (docs/spec/exposure.md#keyboard-shortcuts): the modifiers in their display order with their text, the
+// text after each modifier, and the text of the named keys of shortcuts.json. The key text is a fixed table of the keys that shortcuts.json
+// uses; a key outside it is an error. On Linux and Windows cmd and ctrl are both the Control key.
+const MAC_KEY_TEXT = {
+  modifiers: [["ctrl", "⌃"], ["opt", "⌥"], ["shift", "⇧"], ["cmd", "⌘"]],
+  after: "",
+  keys: { Backspace: "⌫", Enter: "↩", Escape: "⎋", Tab: "⇥", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" },
+};
+const NAMED_KEY_TEXT = {
+  modifiers: [["cmd", "Ctrl"], ["ctrl", "Ctrl"], ["opt", "Alt"], ["shift", "Shift"]],
+  after: "+",
+  keys: { Backspace: "Backspace", Enter: "Enter", Escape: "Escape", Tab: "Tab", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" },
+};
+
+/**
+ * Whether the page shows the macOS key text. navigator.platform names the platform of the web view or the browser that delivers the keys of
+ * the page, and a value that begins with Mac is macOS; the page receives no other fact of its platform (docs/spec/exposure.md#keyboard-shortcuts).
+ */
+export const MAC_KEYS = navigator.platform.startsWith("Mac");
+
+/**
+ * The key text of the shortcuts.json entry whose command is name, such as ⌘F on macOS and Ctrl+F elsewhere, or null while its key is empty
+ * (docs/spec/settings.md#controls). table is the shortcut declaration, shortcuts.json by default, and mac selects the macOS key text.
+ */
+export function shortcutText(name, table = shortcutTable, mac = MAC_KEYS) {
+  const entries = table.shortcuts.filter((entry) => entry.command === name);
+  if (entries.length === 0) throw new Error(`the shortcut ${name} has no entry in shortcuts.json`);
+  const keys = [...new Set(entries.map((entry) => entry.key))];
+  if (keys.length > 1) throw new Error(`the shortcut ${name} has ${keys.length} keys in shortcuts.json: ${keys.join(", ")}`);
+  return keyText(name, keys[0], mac);
+}
+
+/**
+ * The key text of the shortcuts.json entry whose command is name and whose params hold param with value, such as ⌘B for core.sidebar.toggle
+ * with side left on macOS, or null while its key is empty. table is the shortcut declaration, shortcuts.json by default, and mac selects
+ * the macOS key text.
+ */
+export function shortcutTextOf(name, param, value, table = shortcutTable, mac = MAC_KEYS) {
+  const entries = table.shortcuts.filter((entry) => entry.command === name && entry.params?.[param] === value);
+  if (entries.length !== 1) throw new Error(`the shortcut ${name} with ${param} ${value} has ${entries.length} entries in shortcuts.json, not one`);
+  return keyText(name, entries[0].key, mac);
+}
+
+/**
+ * The key text of shortcut, a key in the form of shortcuts.json that name names in errors, or null when shortcut is empty. mac selects the
+ * macOS key text, and the Linux and Windows key text otherwise.
+ */
+export function keyText(name, shortcut, mac = MAC_KEYS) {
+  if (shortcut === "") return null;
+  const table = mac ? MAC_KEY_TEXT : NAMED_KEY_TEXT;
+  const parts = shortcut.split("+");
+  const key = parts.pop();
+  for (const part of parts) {
+    if (!table.modifiers.some(([modifier]) => modifier === part)) throw new Error(`the shortcut ${name} has the modifier ${part}, which has no key text`);
+  }
+  if (!mac && parts.includes("cmd") && parts.includes("ctrl")) {
+    throw new Error(`the shortcut ${name} has cmd and ctrl, which are both the Control key on Linux and Windows`);
+  }
+  const modifiers = table.modifiers.filter(([modifier]) => parts.includes(modifier)).map(([, text]) => `${text}${table.after}`).join("");
+  if (key.length === 1) return `${modifiers}${key.toUpperCase()}`;
+  if (!Object.hasOwn(table.keys, key)) throw new Error(`the shortcut ${name} has the key ${key}, which has no key text`);
+  return `${modifiers}${table.keys[key]}`;
 }
 
 /**

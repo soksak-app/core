@@ -356,7 +356,7 @@ func (s *Shell) placeLayer(value layerPlaceParam) (any, error) {
 			if err := s.markLayer(entry, &mark); err != nil {
 				return nil, err
 			}
-			s.options.Invalidate()
+			s.settle()
 		}
 		return map[string]any{"tab": entry.tab.ID, "frame": mark.Frame}, nil
 	}
@@ -797,7 +797,9 @@ func (s *Shell) showLayer(value tabParam, shown bool) (any, error) {
 		if err := s.markLayer(entry, &layout.LayerMark{Frame: entry.frame, Shown: shown}); err != nil {
 			return nil, err
 		}
-		s.options.Invalidate()
+		// The settle stores the mark and gives the memory saver and the background the shown tabs, as a place does: a hidden layer is a
+		// hidden tab (docs/spec/plugins.md#layers).
+		s.settle()
 	}
 	return map[string]any{"tab": entry.tab.ID, "shown": shown}, nil
 }
@@ -899,6 +901,11 @@ func (s *Shell) drawLayerSeats(c *ui.Context) {
 		s.holdSurface(surface)
 		s.surfaces.drawn[seated.tab.ID] = box
 		s.holdSurface(seated)
+		// A spec surface has no view: the window draws its tree with the generated components in the frame of the layer.
+		if s.spec != nil && s.spec.surfaces[seated.tab.ID] != nil {
+			placedSlot(c, seated.tab.ID, float32(box.X), float32(box.Y), float32(box.W), float32(box.H), func() { s.drawSpec(c, seated.tab.ID) })
+			continue
+		}
 		if view, key, ok := s.options.Element(seated.tab.ID); ok {
 			placedView(c, view, key, float32(box.X), float32(box.Y), float32(box.W), float32(box.H))
 		}

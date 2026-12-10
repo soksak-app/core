@@ -247,8 +247,14 @@ func (f *tabShell) headerOverlaps(id string) ([]string, any) {
 			choices = node.Bounds
 		}
 	}
-	if header.W == 0 || choices.W == 0 {
-		f.t.Fatalf("the header %v of %s draws the choices %v", header, id, choices)
+	if header.W == 0 {
+		f.t.Fatalf("%s draws no header", id)
+	}
+	// A header too narrow for the grab width of the name and ⋯ beside the choices folds them into the ⋯ menu, so its buttons need only
+	// stay inside the header (docs/spec/groups.md#owned-groups).
+	folded := choices.W == 0
+	if folded {
+		choices = ui.Rect{X: header.X, Y: header.Y}
 	}
 	var out []string
 	var names []string
@@ -272,7 +278,20 @@ func (f *tabShell) headerOverlaps(id string) ([]string, any) {
 		}
 	}
 	walk(tree)
-	return out, strings.Join(names, ",")
+	// A group card has no acts in core.grid, so the stage is read from the header: the menu stage draws the button 카드 도구 of the
+	// card, the bar stage draws the buttons in a row without it (docs/spec/groups.md#owned-groups).
+	for _, node := range exposedNodesOf(tree, "core.card.tools") {
+		if node.Key.(workbench.Exposed).Item == id && node.Bounds.W > 0 {
+			if folded {
+				return out, "folded"
+			}
+			return out, "menu"
+		}
+	}
+	if folded {
+		f.t.Fatalf("the header %v of %s folds its choices without the ⋯ button", header, id)
+	}
+	return out, "bar"
 }
 
 // contract: layout.group-choice.fold
@@ -290,7 +309,7 @@ func TestTheHeaderFitOfAnOwnedGroupCountsItsChoices(t *testing.T) {
 		t.Fatal(err)
 	}
 	// From a window in which the header holds the choices and its head buttons in one row to one in which it folds them, every head
-	// button stands after the choices and inside the header (docs/spec/groups.md#owned-groups).
+	// button stands after the choices and inside the header, and a header too narrow for them folds them into ⋯ (docs/spec/groups.md#owned-groups).
 	// host-contract.md:2557 (layout.group-choice.fold) promises the fold only for a header that holds the name and the head buttons in one
 	// row but not the choices beside them. So the overlap is checked while the header is at least as wide as the choices with the head
 	// gap that leads the name, the head gap before ⋯, the ⋯ button and the two paddings of the header, as the fit counts them
@@ -316,7 +335,7 @@ func TestTheHeaderFitOfAnOwnedGroupCountsItsChoices(t *testing.T) {
 			t.Fatalf("at the window width %v the header in the stage %v draws %v", width, stage, out)
 		}
 	}
-	if len(stages) < 2 {
-		t.Fatalf("the widths reach the stages %v, want the header to fold", stages)
+	if !stages["bar"] || !stages["menu"] || !stages["folded"] {
+		t.Fatalf("the widths reach the stages %v, not bar, menu and folded", stages)
 	}
 }

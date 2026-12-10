@@ -14,6 +14,8 @@ const files = (extension) => readdirSync(here).filter((name) => name.endsWith(ex
 // The selectors are written as the stylesheets write them (a button of the class, as settings.css and app.css name it). The member palette of a
 // Card stands on the hue `no` (the red error token) for its index 5, as docs/spec/spec-renderer.md states, and the spec badge of the err tone is a
 // badge of the design as the set badge is.
+// It also reads the help error of a field (the icon and the text of its help line) and the row that confirms a removal (design lines 90,
+// 182, 196, 203, 256 and 452).
 const NOT_ERRORS = new Set([
   "button.tab__x:hover",
   ".tab__x:hover",
@@ -77,7 +79,7 @@ test("the toast stack floats above the status bar at the bottom right of the win
     assert.equal(holder.bottom, "calc(var(--statusbar-h) + var(--toast-bottom) - var(--toast-shadow-blur))");
     assert.equal(holder.right, "calc(var(--toast-right) - var(--toast-shadow-blur))");
     assert.equal(holder.getPropertyValue("flex-direction"), "column-reverse");
-    assert.equal(holder.getPropertyValue("max-height"), "calc(100vh * var(--toast-stack-share) + 2 * var(--toast-shadow-blur))");
+    assert.equal(holder.getPropertyValue("max-height"), "calc(var(--viewport-h) * var(--toast-stack-share) + var(--toast-shadow-blur) + var(--toast-shadow-blur))");
     assert.equal(holder.getPropertyValue("overflow-y"), "auto");
     // The line lies at the center right above the status bar, and its open list is toasts of the same stack above it.
     const line = style('.toasts[data-form="line"]');

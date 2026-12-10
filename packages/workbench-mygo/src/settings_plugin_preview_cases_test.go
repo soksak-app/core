@@ -54,8 +54,8 @@ func previewCaseShell(t *testing.T, page string) (*previewCaseFile, *Shell) {
 	if err != nil {
 		t.Fatalf("the settings store is refused: %v", err)
 	}
-	s := &Shell{settings: store, settingsTab: newSettingsTab(), contributions: NewContributions()}
-	s.settingsTab.page = page
+	s := &Shell{settings: store, settingsState: newSettingsTab(), contributions: NewContributions()}
+	s.settingsState.page = page
 	s.pluginOperations = NewPluginOperations(nil, nil, func() []LoadedPlugin { return nil }, func() map[string]bool { return nil },
 		func() map[string]string { return nil }, func() {})
 	s.pluginOperations.state = &PluginsState{}
@@ -144,8 +144,8 @@ func TestEachSharedPreviewCaseShowsThePageBeforeInstallation(t *testing.T) {
 	for _, c := range file.Pages {
 		t.Run(c.Name, func(t *testing.T) {
 			_, s := previewCaseShell(t, "plugin")
-			s.settingsTab.chosen = c.Plugin
-			s.settingsTab.back = "browse"
+			s.settingsState.chosen = c.Plugin
+			s.settingsState.back = "browse"
 			b := previewBuilder()
 			if err := s.buildPluginTab(b); err != nil {
 				t.Fatalf("the page of %s is refused: %v", c.Plugin, err)

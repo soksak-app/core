@@ -28,8 +28,8 @@ export function row({ label = "", description = null, meta = null, lead = null, 
   // (docs/spec/settings.md#plugin-page). A description is a text under the name, the .c-desc help caption of the design, or an element
   // that the row draws in its place; meta is the line of a plugin row under its name (.pl-meta of the settings design).
   const el = formRow(document, { label, description, meta, lead, control, wide, indent, extras, badges });
-  // The key names the grid row, also inside the line of a sub row.
-  if (key !== null) (indent ? el.firstElementChild : el).dataset.row = key;
+  // The key names the row inside its line, settingsRowPad or settingsRowBranch.
+  if (key !== null) el.firstElementChild.dataset.row = key;
   return el;
 }
 

@@ -268,7 +268,7 @@ func (s *Shell) installedState() (PluginsStatus, bool, []pluginEntry, error) {
 // 3 update-all, 4 release, 5 app-update and 6 replace (docs/spec/settings.md#special-components).
 func (s *Shell) pluginHeadRows(b *settingsBuilder, commands []string) ([]settingsRow, error) {
 	searchCommand, filterCommand := commands[0], commands[1]
-	w := &s.settingsTab
+	w := &s.settingsState
 	_, busy, entries, err := s.installedState()
 	if err != nil {
 		return nil, err
@@ -310,7 +310,7 @@ func (s *Shell) pluginHeadRows(b *settingsBuilder, commands []string) ([]setting
 // (docs/spec/settings.md#special-components).
 func (s *Shell) installedListRows(b *settingsBuilder, commands []string) ([]settingsRow, error) {
 	rowCommands := rowCommandsOf(commands)
-	w := &s.settingsTab
+	w := &s.settingsState
 	status, busy, entries, err := s.installedState()
 	if err != nil {
 		return nil, err
@@ -507,7 +507,7 @@ func (s *Shell) buildBrowse(b *settingsBuilder) error {
 // browseBase returns the catalog rows in the chosen order and the rows that the search, the maker and the switch keep. The chip counts
 // read these rows, so a chosen category does not change them (docs/spec/settings.md#plugins).
 func (s *Shell) browseBase() (catalog, base []PluginRow) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	query := strings.ToLower(strings.TrimSpace(w.browse.query))
 	catalog = slices.Clone(s.pluginRowsOf(s.pluginOperations.Status()))
 	sortBrowseCatalog(catalog, w.browse.sort)
@@ -529,7 +529,7 @@ func (s *Shell) browseBase() (catalog, base []PluginRow) {
 // browseMatches returns the catalog rows of Browse in the chosen order, the rows that the search, the maker, the switch and the chip
 // keep, and the rows that show (docs/spec/settings.md#browse).
 func (s *Shell) browseMatches() (catalog, matched, shown []PluginRow) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	catalog, base := s.browseBase()
 	for _, row := range base {
 		if browseCategoryMatches(w.browse.category, row) {
@@ -569,7 +569,7 @@ func browseCategoryCounts(rows []PluginRow, choices []string) map[string]int {
 // browseHeadRows are the rows of the BrowseHead item: the search, the segment of the maker, the sort, the switch and the count line. Its
 // one declared command is the command of the head (docs/spec/settings.md#special-components).
 func (s *Shell) browseHeadRows(b *settingsBuilder, commands []string) []settingsRow {
-	w := &s.settingsTab
+	w := &s.settingsState
 	browse := commands[0]
 	// silent: the count line counts the matched rows, so the rows of the first page that browseMatches also returns are not used here.
 	catalog, matched, _ := s.browseMatches()
@@ -846,7 +846,7 @@ func previewMeta(row PluginRow) string {
 // Card sidebar (docs/spec/settings.md#plugin-page). The info card follows the state of the plugin: an uninstalled plugin offers its
 // installation, and an installed plugin its switch, its update, its missing dependencies and its removal.
 func (s *Shell) buildPluginTab(b *settingsBuilder) error {
-	w := &s.settingsTab
+	w := &s.settingsState
 	status := s.pluginOperations.Status()
 	var item *PluginRow
 	rows := s.pluginRowsOf(status)
@@ -1009,7 +1009,7 @@ func (s *Shell) contributionRows(b *settingsBuilder, plugin string) ([]settingsR
 
 // removalRow is the row Remove of the info card: its description, the button Remove… and, while the removal is asked, the buttons Cancel and Remove.
 func (s *Shell) removalRow(b *settingsBuilder, plugin string) settingsRow {
-	w := &s.settingsTab
+	w := &s.settingsState
 	row := settingsRow{name: "제거", description: "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다.", removal: true}
 	// The removal buttons are small buttons of the design: the remove button and its confirmation are danger buttons, and the cancel button is a ghost button.
 	if w.confirm.kind == "plugin" && w.confirm.id == plugin {

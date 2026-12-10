@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
+const read = (name) => readFileSync(new URL(`../../packages/workbench/${name}`, import.meta.url), "utf8");
 
 test("mountSurfaceNow mounts a spec composition with the spec host before it requires a view composition", () => {
   const text = read("surface-modules.js");
@@ -17,7 +17,11 @@ test("mountSurfaceNow mounts a spec composition with the spec host before it req
 
 test("a call ui.* of a view goes to the spec host, and the end of the view process of a service makes its spec surfaces inert", () => {
   const text = read("surface-modules.js");
-  assert.match(text, /SPEC_CALLS\.has\(event\.command\)\) return specHost\(\)\.call\(event\.command, event\.params, surface\.pluginId, isServiceSurface\(surface\.surfaceId\), push\)/);
+  assert.match(text, /const specCall = \(command, params\) => specHost\(\)\.call\(command, params, surface\.pluginId, isServiceSurface\(surface\.surfaceId\), push\);/);
+  assert.match(text, /return answerViewCall\(event, \{ \.\.\.receivedOptions, specCall \}\);/);
+  // The router of the view calls routes each call ui.* to specCall (docs/spec/native-surfaces.md#view-call-names).
+  const router = readFileSync(new URL("../../packages/plugin-api/view-answer.js", import.meta.url), "utf8");
+  assert.match(router, /case "ui\.on":\n    case "ui\.state":\n    case "ui\.patch":\n    case "ui\.rows\.reply":\n    case "ui\.scroll":\n[^\n]*\n      return specCall\(command, params\);/);
   assert.match(text, /if \(isServiceSurface\(surface\.surfaceId\)\) specHost\(\)\.serviceEnded\(surface\.pluginId\);/);
 });
 

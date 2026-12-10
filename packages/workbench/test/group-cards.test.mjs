@@ -113,9 +113,8 @@ test("a group card is one container at its drawn rectangle with the fill of its 
   assert.equal(group.dataset.expose, "core.group");
   assert.equal(group.hidden, false);
   near(placed(group), tree.rect("card-4"), "the frame of card-4");
-  const probe = document.createElement("i");
-  probe.style.background = currentGroupLook(1).body;
-  assert.equal(group.style.background, probe.style.background, "the frame is filled with the body of level 1");
+  // The fill is the color parameter body of groupCard, which the page gives as the custom property of the frame.
+  assert.equal(group.style.getPropertyValue("--group-body"), currentGroupLook(1).body, "the frame is filled with the body of level 1");
   const header = group.querySelector('[data-expose="core.group.header"]');
   assert.ok(header, "the group card has its header");
   // The colors of groupHead are its color parameters, which the page gives as the custom properties of the header (F1987-40.02).

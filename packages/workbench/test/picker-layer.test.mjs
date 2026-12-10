@@ -18,8 +18,10 @@ test("a grouped picker draws headings that take no press and counts only the ite
   assert.deepEqual(keys, ["a:t1", "b:t2", "b:t3"]);
   assert.deepEqual(marked, [["a:t1", 0], ["b:t2", 1], ["b:t3", 2]]);
   const headings = [...el.querySelectorAll(".picker__group")];
-  assert.deepEqual(headings.map((h) => [h.dataset.group, h.dataset.key, h.style.getPropertyValue("--depth"), h.textContent]),
-    [["a", undefined, "0", "카드 1"], ["b", undefined, "1", "카드 2"]]);
+  // The heading is pickerGroup of the spec: its map and its name are keyed by the group, and the row itself takes no key.
+  const keyOf = (h, name) => h.querySelector(`[data-expose="${name}"]`).dataset.key;
+  assert.deepEqual(headings.map((h) => [keyOf(h, "core.picker.group-icon"), keyOf(h, "core.picker.group-name"), h.dataset.key, h.style.getPropertyValue("--depth"), h.textContent]),
+    [["a", "a", undefined, "0", "카드 1"], ["b", "b", undefined, "1", "카드 2"]]);
   assert.equal(headings[0].querySelector("svg").innerHTML, '<rect x="0" y="0" width="5" height="10"></rect>');
   assert.deepEqual(pickerItems(el), [
     { key: "a:t1", name: "터미널", active: true, group: "a", icon: true },

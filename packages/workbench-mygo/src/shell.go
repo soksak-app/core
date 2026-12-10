@@ -183,7 +183,7 @@ type metrics struct {
 	// (docs/spec/components/controls.json): the height, the gap, the end padding of a removable chip and the side of its button.
 	setChipH, setChipGap, setChipRmPad, setChipX float32
 	// The line of a sub row in the box of its section, which the generated settingsRowBranch reads (docs/spec/components/settings.json):
-	// its paddings and the start, the width and the corner of its branch line.
+	// its paddings (set-row-pad-x and set-row-pad-y, above) and the start, the width and the corner of its branch line.
 	setRowSubPad, setRowSubBranchX, setRowSubBranchW, setRowSubBranchR float32
 	// The lengths of the Select of the component set, which the generated controlsSelect reads (docs/spec/components/controls.json): the
 	// start padding of its box, the radius, the most height, the gap from the box, the room from the edge of the window and the shadow of
@@ -227,8 +227,10 @@ type metrics struct {
 	// notice-icon-box, notice-seg-h, notice-dot-top and notice-dot-left).
 	noticeRadius, noticeRadiusSm, noticeIconBox, noticeSegH, noticeDotTop, noticeDotLeft float32
 	// The paddings of the sections of the center, top, right, bottom and left (notice-head-pad, notice-bar-pad, notice-group-pad,
-	// notice-item-pad, notice-foot-pad, notice-empty-pad and notice-filter-pad).
-	noticeHeadPad, noticeBarPad, noticeGroupPad, noticeItemPad, noticeFootPad, noticeEmptyPad, noticeFilterPad [4]float32
+	// notice-item-pad, notice-foot-pad and notice-empty-pad).
+	noticeHeadPad, noticeBarPad, noticeGroupPad, noticeItemPad, noticeFootPad, noticeEmptyPad [4]float32
+	// noticeFilterPad is the side padding of a filter of the center (notice-filter-pad).
+	noticeFilterPad float32
 	// The texts of the center: the size of its title and of the time and source of an entry, and the radius of the source chip
 	// (notice-title-size, notice-src-size and notice-radius-xs).
 	noticeTitleSize, noticeSrcSize, noticeRadiusXs float32
@@ -481,8 +483,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("set-chip-gap", &m.setChipGap)
 	read("set-chip-rm-pad", &m.setChipRmPad)
 	read("set-chip-x", &m.setChipX)
-	read("set-row-pad-y", &m.setRowPadY)
-	read("set-row-pad-x", &m.setRowPadX)
 	read("set-row-sub-pad", &m.setRowSubPad)
 	read("set-row-sub-branch-x", &m.setRowSubBranchX)
 	read("set-row-sub-branch-w", &m.setRowSubBranchW)
@@ -874,7 +874,7 @@ type Shell struct {
 	installed     []InstalledPlugin
 
 	settings    *SettingsStore
-	settingsTab settingsTab
+	settingsState settingsTab
 	// dialog is the open dialog surface of the window, or nil (docs/spec/plugins.md#dialogs).
 	dialog *dialogSurface
 	// modals are the modals of the window, the shown one first and then the waiting ones, modalCount counts the modals that the
@@ -1147,7 +1147,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.settingsTab = newSettingsTab()
+	s.settingsState = newSettingsTab()
 	var definitions []SettingDefinition
 	if s.plugins, definitions, err = readLoadedPlugins(installed, options.Environment); err != nil {
 		return nil, err

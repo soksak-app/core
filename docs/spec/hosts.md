@@ -937,6 +937,9 @@ The table states each event that the workbench of a window receives, and it is t
 | `surface-input` | host | may read | not stated (F2107) |
 | `surface-pressed` | host | reads | [exposure](exposure.md) |
 | `theme` | host | may read | [native-surfaces](native-surfaces.md) |
+| `top-layer-drawn` | host | may read | [native-surfaces](native-surfaces.md) |
+| `top-layer-pick` | host | may read | [native-surfaces](native-surfaces.md) |
+| `top-layer-ready` | host | may read | [native-surfaces](native-surfaces.md) |
 | `view-call` | host | reads | [hosts](hosts.md) |
 | `view-presentation-abandoned` | host | reads | [native-surfaces](native-surfaces.md) |
 | `view-process-ended` | host | reads | [hosts](hosts.md) |
@@ -1297,6 +1300,8 @@ Answered objections:
 ### gpuikit component set
 
 The component set of the gpuikit workbench holds one component for each object that the contract names: the controls, the frame components and the special components of the settings tab ([controls](settings.md#controls)) with the measures of `form-components-sheet.json`, and the objects of the screens of [workbench](#workbench), which the element names of `exposure.json` name, with the measures and tokens of `workbench.json` (`chrome`, `cardTools`, `icons`, `plainControls`, `themes`). A component has the name that the contract gives its object, so the comparison of the component sheet finds each component through the contract and no test reads another workbench. A component has no condition on the system: a value that differs by system, such as the key text of a shortcut, comes from the platform interface of the host library.
+
+A read of a scale step or a chrome token of `workbench.json` that the declarations do not hold, or hold in another form, never stops a frame: it returns the neutral value of its kind, 0 for a length, a step and a number, transparent for a color, the empty text for a text and 1 for an opacity, and queues its error once per text, which the shell records as `workbench.record.error` at the place `draw` when it draws the next frame.
 
 A font of `workbench.json` is a font stack, a CSS font-family list such as the chrome token `ui-mono-font` or the stack of a declared font. GPUI takes one family name and the fallback families of `Font.fallbacks`: its text system resolves the family by its exact name, draws with a fallback stack of its own when no face of that name exists, and reads `Font.fallbacks` only for the characters for which the family has no glyph (gpui-pre 0.3.15: `resolve_font_uncached` of `text_system.rs`, `load_family` of `cosmic_text_system.rs`). One reader of the component set, `FontStack` of `src/components`, reads a stack with the font-family parser of `svgtypes`. A generic family takes the family of the default typography of `gpui-base` (`TypographyTokens`): `monospace` and `ui-monospace` its mono family, which it names for each platform, and `sans-serif`, `ui-sans-serif`, `system-ui`, `-apple-system` and `BlinkMacSystemFont` its sans family `.SystemUIFont`, which the text system of each platform resolves to its system UI font; a generic family that GPUI does not resolve, such as `serif`, is an error of the declaration. An element takes as its family the first family of the stack that the text system holds and as its fallbacks the held families after it, so it draws each character in the family that CSS takes for it. The text system lists its families only through the application, while a component builds its elements without the application, so the shell of a window reads the families on the thread of the window when it makes the window (`read_font_families`), before a component draws, and a component that draws before that read stops with an error.
 

@@ -179,7 +179,23 @@ func TestAModalOfASpecSurfaceIsRefused(t *testing.T) {
 
 // A layer seats the tab of its plugin as a card does, so the window draws the spec tree of a spec tab placed as a layer.
 func TestASpecTabPlacedAsALayerDrawsItsTree(t *testing.T) {
-	w := newServiceWindowOf(t, &surfaceHost{}, specPresentedDocument(t, t.TempDir(), `["tab", "layer"]`))
+	// The layer operations are layout operations, which the shell registers with its tab ports, as the tab overlay window gives them.
+	stored := &surfaceHost{}
+	timers := &clock{}
+	stored.tabs = func(shell *workbench.Shell) workbench.TabPorts {
+		return workbench.TabPorts{
+			Plugins:        func() []workbench.ShellPlugin { return nil },
+			Surfaces:       workbench.SurfacesOf(shell),
+			Enabled:        func() bool { return false },
+			Delay:          func() int { return 120 },
+			PluginSettings: func(string) map[string]any { return nil },
+			Commit:         func(answer func(error)) { answer(nil) },
+			Emit:           func(string, string, map[string]any) {},
+			Now:            func() int64 { return timers.now },
+			After:          timers.after,
+		}
+	}
+	w := newServiceWindowOf(t, stored, specPresentedDocument(t, t.TempDir(), `["tab", "layer"]`))
 	tab := pluginTab(t, w.f, "boxprobe")
 	if err := w.f.runQuiet("core.layer.place", map[string]any{"tab": tab}); err != nil {
 		t.Fatal(err)

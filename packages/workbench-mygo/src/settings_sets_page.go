@@ -25,7 +25,7 @@ func (s *Shell) buildSets(b *settingsBuilder) error {
 // setListRows are the rows of the SetList item: one row per set with the editor of the edited set under it, the button New set and the
 // override row of the scope.
 func (s *Shell) setListRows(b *settingsBuilder) ([]settingsRow, error) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	scope := s.controlScope("sets")
 	sets, err := s.settings.Sets(scope)
 	if err != nil {
@@ -62,7 +62,7 @@ func (s *Shell) setListRows(b *settingsBuilder) ([]settingsRow, error) {
 
 // setRow is the row of one set: its name, its layout, the sides and windows that use it, its section chips and its buttons.
 func (s *Shell) setRow(b *settingsBuilder, set StoredSet, links []StoredLink, scope string) (settingsRow, error) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	name := set.Title
 	if name == "" {
 		name = "(이름 없음)"
