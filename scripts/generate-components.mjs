@@ -1372,8 +1372,14 @@ export function readSpec(spec, declaration) {
     } else if (kind === "icon") {
       // The icon of an icon part is fixed by its look, so it takes no parameter; or a table of the spec chooses it by the value of its one
       // choice parameter, the same table on every host, as the mark of a notice draws notice-<kind> (F1987-12.18).
-      onlyKeys(name, "the part", component.parts, ["kind", "icon", "icons", "turn", "label", "text"]);
+      onlyKeys(name, "the part", component.parts, ["kind", "icon", "icons", "turn", "label", "text", "bare"]);
       const { icon: choice, icons, turn, label, text } = component.parts;
+      // bare: the icon is the svg itself, of any markup its caller gives, with the stroke of the look when the markup names none, as the
+      // view component kit returns Icon(name) and DesignIcon(name) (F1987-60.06); it has no table, no name and no turn.
+      if (component.parts.bare !== undefined) {
+        if (component.parts.bare !== true) refuse(name, "the part bare of an icon is true");
+        if (choice !== undefined || turn !== undefined || component.element !== null) refuse(name, "a bare icon has no table, no turn and no element name");
+      }
       // A named icon is the image of its element name and its item, which its label names and tips, at the share of the look size of the
       // text of its holder, as the icon of an activity (F1987-34.37).
       const named = component.element !== null;
@@ -1393,7 +1399,9 @@ export function readSpec(spec, declaration) {
       }
       if (choice === undefined) {
         if (icons !== undefined) refuse(name, "an icon table needs the choice parameter icon that reads it");
-        if (component.params.length > 0) refuse(name, "an icon has no parameter");
+        // A bare icon reads the one icon parameter icon, the declared icon its caller names (F1987-60.06).
+        const bareParams = component.parts.bare === true && component.params.length === 1 && component.params[0].name === "icon" && component.params[0].kind === "icon";
+        if (component.params.length > 0 && !bareParams) refuse(name, component.parts.bare === true ? "a bare icon reads the one icon parameter icon" : "an icon has no parameter");
       } else {
         const param = params.get(choice);
         if (param?.kind !== "choice") refuse(name, `its icon table reads ${choice}, which is no choice parameter`);
@@ -2864,7 +2872,8 @@ export function readSpec(spec, declaration) {
       const share = (key, token) => { if (!/^\d*\.?\d+em$/.test(declaration.chrome?.[token] ?? "")) refuse(name, `the look ${key} ${token} is no chrome share in em`); };
       const table = component.parts.icon !== undefined;
       if (table && icon !== undefined) refuse(name, "an icon of a table has no look icon");
-      if (!table && !Object.hasOwn(declaration.icons ?? {}, icon ?? "")) refuse(name, `the look icon ${icon} is no declared icon`);
+      if (!table && component.parts.bare !== true && !Object.hasOwn(declaration.icons ?? {}, icon ?? "")) refuse(name, `the look icon ${icon} is no declared icon`);
+      if (component.parts.bare === true && icon !== undefined) refuse(name, "a bare icon has no look icon: its caller gives the markup");
       if (!Object.hasOwn(declaration.iconStrokes ?? {}, stroke ?? "")) refuse(name, `the look stroke ${stroke} is no named stroke of iconStrokes`);
       if (typeof size !== "string") refuse(name, "the look of an icon needs a size");
       if (shared) {
@@ -3082,7 +3091,7 @@ export function readSpec(spec, declaration) {
     }
     // An icon parameter names a declared icon and is drawn by the icon of a button part.
     for (const param of paramsOf(component, "icon")) {
-      if (component.parts.icon !== param.name && !partChildren(component).some((child) => child.kind === "icon" && child.icon === param.name)) {
+      if (component.parts.icon !== param.name && component.parts.bare !== true && !partChildren(component).some((child) => child.kind === "icon" && child.icon === param.name)) {
         refuse(name, `the icon parameter ${param.name} is drawn by no part`);
       }
       if (param.default !== undefined && !Object.hasOwn(declaration.icons ?? {}, param.default)) refuse(name, `the icon parameter ${param.name} defaults to ${param.default}, which is no declared icon`);
@@ -9160,6 +9169,19 @@ function pageIconPartFactory(component) {
       "}",
     ].join("\n");
   }
+  // A bare icon is the element of its markup, the svg of the class of the part (F1987-60.06).
+  if (component.parts.bare === true) {
+    return [
+      `/** Creates ${component.summary} in the document doc: the svg of the markup icon with the class of the part, which it returns. */`,
+      `export function ${component.name}Element(doc, { icon }) {`,
+      `  const holder = doc.createElement("template");`,
+      "  holder.innerHTML = icon;",
+      "  const svg = holder.content.firstElementChild;",
+      `  svg.classList.add(${JSON.stringify(component.targets.page.class)});`,
+      "  return svg;",
+      "}",
+    ].join("\n");
+  }
   return [
     `/** Creates ${component.summary} in the document doc: icon is the markup of the declared icon ${icon} at the stroke ${stroke}. */`,
     `export function ${component.name}Element(doc, { icon }) {`,
@@ -9198,6 +9220,11 @@ function pageIconPartRules(component) {
       `${selector} > svg{width:var(--fill);height:var(--fill)}`,
       ...holders.map(([holder, { text, gap }]) => `.${holder} ${selector}{--activity-text:var(--${text});--activity-holder-gap:var(--${gap})}`),
       ...overLooks(component).map((each) => `${selector}${each.page}{${pageOver(component, each.look)}}`)].join("\n");
+  }
+  // A bare icon is the svg: its box is the size, and a markup that names no stroke takes the paint of the look stroke (F1987-60.06).
+  if (component.parts.bare === true) {
+    return [`${selector}{flex:none;width:${pageLength(size)};height:${pageLength(size)}}`,
+      `${selector}:not([stroke-width]){fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-${component.look.stroke});stroke-linecap:round;stroke-linejoin:round}`].join("\n");
   }
   // inline-flex keeps an icon in the line of a text that follows it, as the mark before the title of a toast; in a row it is a flex item.
   return [`${selector}{display:inline-flex;flex:none;width:${pageLength(size)};height:${pageLength(size)};color:${cssColor(color)}}`,
@@ -11856,6 +11883,14 @@ function goIconPart(component) {
           `\tif ${choice} == ${JSON.stringify(component.parts.turn.value)} && !effectiveReduceMotion(s.reduceMotionOverride(), c.Preferences().ReduceMotion) {`,
           `\t\tdrawn.Rotate(drawn.Loop(${JSON.stringify(component.name)}, s.metrics.${goName(component.parts.turn.period)}, ui.Linear) * 360)`,
           "\t}", "\treturn drawn"]),
+      "}",
+    ].join("\n");
+  }
+  if (component.parts.bare === true) {
+    return [
+      ...commentLines("//", `${component.name} draws ${component.summary}: the declared icon icon at the stroke ${stroke}, and returns it.`),
+      `func (s *Shell) ${component.name}(c *ui.Context, icon string) ui.Element {`,
+      `\treturn ui.Icon(c, s.declaredIcon(icon, ${JSON.stringify(stroke)})).Size(${goLength(size)}, ${goLength(size)}).Shrink(0).TextColor(${goColor(component, color)})`,
       "}",
     ].join("\n");
   }
@@ -15450,6 +15485,31 @@ function rustIconPart(component) {
   const length = rustLength(size, (name) => `declarations().length(${JSON.stringify(name)})`);
   const choice = component.parts.icon;
   if (component.element !== null) return rustNamedIcon(component);
+  if (component.parts.bare === true) {
+    return [
+      ...rustDoc("", `${type} is ${component.summary}: the declared icon of its icon at the stroke ${stroke}.`),
+      "#[derive(IntoElement)]",
+      `pub struct ${type} {`,
+      "    look: FrameLook,",
+      "    icon: SharedString,",
+      "}",
+      "",
+      `impl ${type} {`,
+      "    pub fn new(look: FrameLook, icon: impl Into<SharedString>) -> Self {",
+      "        Self { look, icon: icon.into() }",
+      "    }",
+      "}",
+      "",
+      `impl RenderOnce for ${type} {`,
+      "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+      `        let size = ${length};`,
+      `        let color = ${rustColor(component, color)};`,
+      "        let icon = crate::components::Icon::new(self.icon, size, color);",
+      `        div().flex_none().size(size).child(icon.drawn(${JSON.stringify(stroke)}))`,
+      "    }",
+      "}",
+    ].join("\n");
+  }
   if (choice !== undefined) {
     // The table of the spec chooses the icon of the value, and each modifier of the choice colors it (F1987-12.18).
     const values = Object.entries(component.parts.icons);
@@ -16290,6 +16350,7 @@ function pluginDraw(component) {
   if (component.parts.kind === "icon" && component.parts.icon !== undefined) {
     return [`    return ${factory}(doc, { ${component.parts.icon}: this.${component.parts.icon}, iconOf: (name, stroke) => this.iconOf(name, stroke) });`];
   }
+  if (component.parts.kind === "icon" && component.parts.bare === true) return [`    return ${factory}(doc, { icon: this.iconOf(this.icon, ${JSON.stringify(component.look.stroke)}) });`];
   if (component.parts.kind === "icon") return [`    return ${factory}(doc, { icon: this.iconOf(${JSON.stringify(component.look.icon)}, ${JSON.stringify(component.look.stroke)}) });`];
   // A dot passes every parameter by its name in one object, as its page factory takes them: a tone, or an element name, a label and an
   // item.

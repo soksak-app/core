@@ -422,22 +422,6 @@ button.set-menu-item:focus-visible{outline:var(--bw) solid var(--rail);outline-o
 .set-surface,.set-surface *{box-sizing:border-box}
 /* generated:end settingsSurface */
 
-/* A standalone icon: a context icon carries no style of its own, so it takes the stroke of the core icons; a design icon keeps the paint
-   and the named stroke that designIcon writes on it, as the settings draw it. */
-.set-icon {
-  flex: none;
-  width: var(--set-menu-icon);
-  height: var(--set-menu-icon);
-}
-
-.set-icon:not([stroke-width]) {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: var(--icon-stroke-icon);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 /* generated:begin controlsOverlayToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 button.set-overlay-toggle{font:inherit;letter-spacing:inherit;display:flex;align-items:center;padding:0 var(--u-4);border:var(--bw) solid var(--edge);background:var(--bg);border-radius:var(--r-2);height:var(--card-button);box-sizing:border-box;color:var(--fg);cursor:pointer}
 .set-overlay-toggle__label{font-size:var(--text-small);flex:none;white-space:nowrap}
@@ -591,6 +575,11 @@ input.set-num-box:disabled{cursor:not-allowed}
 .set-search-icon{display:inline-flex;flex:none;width:var(--set-menu-icon);height:var(--set-menu-icon);color:var(--muted)}
 .set-search-icon > svg{width:var(--fill);height:var(--fill)}
 /* generated:end controlsSearchIcon */
+
+/* generated:begin controlsIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-icon{flex:none;width:var(--set-menu-icon);height:var(--set-menu-icon)}
+.set-icon:not([stroke-width]){fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}
+/* generated:end controlsIcon */
 
 /* generated:begin controlsSearchField by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 input.set-search-input{box-sizing:border-box;font:inherit;letter-spacing:inherit;font-family:var(--ui-font);font-size:var(--set-text);width:var(--fill);min-width:0;border:0;background:none;color:var(--fg)}

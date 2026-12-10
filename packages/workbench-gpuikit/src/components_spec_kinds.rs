@@ -54,6 +54,7 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("controlsSliderUnit".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_controls::ControlsSliderUnit::new(spec_text(n, "text"), look).into_any_element()) });
     kinds.insert("controlsSearchBox".into(), { let binder = binder.clone(); SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_controls::ControlsSearchBox::new(&binder, n.expose.clone(), n.item.clone(), spec_text(n, "label"), look).children(children).into_any_element()) });
     kinds.insert("controlsSearchIcon".into(), { SpecDrawer::new(move |_n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_controls::ControlsSearchIcon::new(look).into_any_element()) });
+    kinds.insert("controlsIcon".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_controls::ControlsIcon::new(look, spec_text(n, "icon")).into_any_element()) });
     kinds.insert("controlsSearchField".into(), { let (binder, press) = (binder.clone(), press.clone()); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, window: &mut Window, cx: &mut App| crate::components_controls::ControlsSearchField::new(&binder, n.expose.clone(), &spec_input(&press, n, "placeholder", window, cx), look).key(spec_text(n, "key")).label(spec_text(n, "label")).into_any_element()) });
     kinds.insert("controlsSearchKey".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_controls::ControlsSearchKey::new(look).children(children).into_any_element()) });
     kinds.insert("controlsSearchKeyText".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_controls::ControlsSearchKeyText::new(spec_text(n, "text"), look).into_any_element()) });
@@ -394,6 +395,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("controlsSliderValueBox", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("controlsSliderUnit", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("controlsSearchBox", vec![SpecProp { name: "label", kind: "text", required: true }]);
+    props.insert("controlsIcon", vec![SpecProp { name: "icon", kind: "icon", required: true }]);
     props.insert("controlsSearchKeyText", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("controlsButton", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("controlsToggle", vec![SpecProp { name: "label", kind: "text", required: true }]);

@@ -842,6 +842,16 @@ func (s *Shell) controlsSearchIcon(c *ui.Context) ui.Element {
 
 // generated:end controlsSearchIcon
 
+// generated:begin controlsIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+// controlsIcon draws the bare icon a view of the component kit draws, the svg of its markup: the declared icon icon at the stroke icon, and
+// returns it.
+func (s *Shell) controlsIcon(c *ui.Context, icon string) ui.Element {
+	return ui.Icon(c, s.declaredIcon(icon, "icon")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(s.palette.Fg)
+}
+
+// generated:end controlsIcon
+
 // generated:begin controlsSearchField by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 // controlsSearchField draws the text of a search, bare in its box between the icon and the key hint, a text input of now in the color fg.

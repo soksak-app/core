@@ -5001,6 +5001,36 @@ impl RenderOnce for ControlsSearchIcon {
 
 // generated:end controlsSearchIcon
 
+// generated:begin controlsIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsIcon is the bare icon a view of the component kit draws, the svg of its markup: the declared icon of its icon at the stroke
+/// icon.
+#[derive(IntoElement)]
+pub struct ControlsIcon {
+    look: FrameLook,
+    icon: SharedString,
+}
+
+impl ControlsIcon {
+    pub fn new(look: FrameLook, icon: impl Into<SharedString>) -> Self {
+        Self {
+            look,
+            icon: icon.into(),
+        }
+    }
+}
+
+impl RenderOnce for ControlsIcon {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let size = declarations().length("set-menu-icon");
+        let color = self.look.palette.fg;
+        let icon = crate::components::Icon::new(self.icon, size, color);
+        div().flex_none().size(size).child(icon.drawn("icon"))
+    }
+}
+
+// generated:end controlsIcon
+
 // generated:begin controlsSearchField by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 
 /// ControlsSearchField is the text of a search, bare in its box between the icon and the key hint, a text input of the state that the

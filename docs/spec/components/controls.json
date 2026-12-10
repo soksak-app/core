@@ -1528,6 +1528,35 @@
       }
     },
     {
+      "name": "controlsIcon",
+      "family": "controls",
+      "summary": "the bare icon a view of the component kit draws, the svg of its markup",
+      "element": null,
+      "role": null,
+      "behaviors": [],
+      "params": [
+        {
+          "name": "icon",
+          "kind": "icon"
+        }
+      ],
+      "parts": {
+        "kind": "icon",
+        "bare": true
+      },
+      "look": {
+        "stroke": "icon",
+        "size": "set-menu-icon",
+        "color": "fg"
+      },
+      "states": [],
+      "targets": {
+        "page": {
+          "class": "set-icon"
+        }
+      }
+    },
+    {
       "name": "controlsSearchField",
       "family": "controls",
       "summary": "the text of a search, bare in its box between the icon and the key hint",

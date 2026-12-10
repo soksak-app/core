@@ -833,6 +833,17 @@ ELEMENTS.set("sok-controls-search-icon", (Base) => class extends Base {
 });
 // generated:end controlsSearchIcon
 
+// generated:begin controlsIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-icon>: the bare icon a view of the component kit draws, the svg of its markup. */
+ELEMENTS.set("sok-controls-icon", (Base) => class extends Base {
+  static observedAttributes = [];
+  static required = [];
+  draw(doc) {
+    return shapes.controlsIconElement(doc, { icon: this.iconOf(this.icon, "icon") });
+  }
+});
+// generated:end controlsIcon
+
 // generated:begin controlsSearchField by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** <sok-controls-search-field>: the text of a search, bare in its box between the icon and the key hint. */
 ELEMENTS.set("sok-controls-search-field", (Base) => class extends Base {
