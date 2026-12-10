@@ -184,6 +184,9 @@ export function dialogBackdropApply(root) {
   return root;
 }
 // generated:end dialogBackdrop
+// generated:begin documentRoot by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+// documentRoot is the document of a workbench window, the root that holds every other part: the document of the page itself, whose rules the stylesheet holds; it has no factory.
+// generated:end documentRoot
 // generated:begin dialogSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /**
  * Creates the seat of a plugin dialog or a modal surface, the content of the window below the title bar over every other surface in the

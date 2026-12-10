@@ -830,6 +830,32 @@
       }
     },
     {
+      "name": "documentRoot",
+      "family": "menu",
+      "summary": "the document of a workbench window, the root that holds every other part",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "document"
+      },
+      "look": {
+        "scheme": "dark",
+        "fill": "bg",
+        "color": "fg",
+        "line": "line-height",
+        "focus": "focus",
+        "ring": "focus-outline"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "document-root"
+        }
+      }
+    },
+    {
       "name": "dialogSeat",
       "family": "menu",
       "summary": "the seat of a plugin dialog or a modal surface, the content of the window below the title bar over every other surface",

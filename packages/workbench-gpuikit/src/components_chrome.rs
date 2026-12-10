@@ -233,22 +233,15 @@ impl ParentElement for WindowRoot {
 
 impl RenderOnce for WindowRoot {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let p = self.look.palette;
         // GPUI sends a key to the elements on the path of the focus, so the root holds the keyboard while no element holds it.
         if let Some((focus, _)) = &self.keys
             && window.focused(cx).is_none()
         {
             window.focus(focus, cx);
         }
-        div()
-            .flex()
-            .flex_col()
+        document_root(&self.look, &self.font)
             .w(self.size.0)
             .h(self.size.1)
-            .overflow_hidden()
-            .bg(p.bg)
-            .text_color(p.fg)
-            .stack_font(&self.font)
             // The window holds the selection of its selectable texts (F1987-8.61): the text selection layer of gpui-base, and the copy
             // key that gpui_kit::init binds in the key context Root, which copies the selected text, as the Root of gpui-base does.
             .key_context("Root")
@@ -1616,6 +1609,21 @@ impl RenderOnce for DialogBackdrop {
 }
 
 // generated:end dialogBackdrop
+// generated:begin documentRoot by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// document_root returns the document of a workbench window, the root that holds every other part: a column in bg with the text in fg in
+/// the font stack font of the font setting, which clips what leaves it; the caller gives it its size and its children.
+pub fn document_root(look: &FrameLook, font: &FontStack) -> gpui_kit::Div {
+    div()
+        .flex()
+        .flex_col()
+        .overflow_hidden()
+        .bg(look.palette.bg)
+        .text_color(look.palette.fg)
+        .stack_font(font)
+}
+
+// generated:end documentRoot
 // generated:begin dialogSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// DIALOG_SEAT_LAYER is the layer of the seat of a plugin dialog or a modal surface, the content of the window below the title bar over

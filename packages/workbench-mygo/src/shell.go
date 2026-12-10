@@ -1575,16 +1575,12 @@ func (s *Shell) View(c *ui.Context) {
 	width, height := c.Size()
 	s.followSize(width, height)
 	theme := *c.Theme()
-	theme.Background = s.palette.Bg
-	theme.Text = s.palette.Fg
 	theme.TextMuted = s.palette.Muted
 	theme.Border = s.palette.Edge
 	theme.Danger = s.palette.No
 	theme.FontSize = theme.Rem(1) * float32(s.text.Frame())
-	theme.Font = s.fontFamily()
-	// The outline of button:focus-visible of the page: inside the edge, in the focus color.
-	outline := s.options.Declared.ChromeNumber("focus-outline", "px")
-	theme.Focus, theme.FocusRingWidth, theme.FocusRingOffset = s.palette.Focus, float32(outline), -float32(outline)
+	// The colors, the font and the focus ring of the document, as the page draws button:focus-visible: inside the edge, in the focus color.
+	s.documentRootTheme(&theme)
 	c.SetTheme(&theme)
 	contentHeight := max(0, height-s.chromeHeight()-s.statusBarHeight())
 	s.settingsForFrame(c, width, contentHeight)

@@ -196,11 +196,30 @@ func (s *Shell) chromeSwitch(c *ui.Context, name, command, label, icon string, p
 
 // generated:end chromeSwitch
 
-// drawWindowRoot draws the root of the window: the column that holds the chrome, the cards and the status bar, with the background
-// and text colour of the palette, and the watched element of the binder.
+// drawWindowRoot draws the root of the window: the document documentRoot that holds the chrome, the cards and the status bar, as the
+// watched element of the binder.
 func (s *Shell) drawWindowRoot(c *ui.Context, width, height float32) ui.Element {
-	return s.binder.Watched(ui.Column(c).Size(width, height).Background(s.palette.Bg).TextColor(s.palette.Fg).KeepAll().Clip())
+	return s.binder.Watched(s.documentRoot(c, width, height))
 }
+
+// generated:begin documentRoot by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// documentRoot draws the document of a workbench window, the root that holds every other part: the column of width by height in bg with the
+// text in fg, which keeps every word whole and clips what leaves it.
+func (s *Shell) documentRoot(c *ui.Context, width, height float32) ui.Element {
+	return ui.Column(c).Size(width, height).Background(s.palette.Bg).TextColor(s.palette.Fg).KeepAll().Clip()
+}
+
+// documentRootTheme sets on theme the colors of the document of a workbench window, the root that holds every other part, bg and fg, the
+// font stack of the font setting, and the focus ring of a control that the keyboard focuses: focus-outline wide in focus, inside the edge
+// of the control.
+func (s *Shell) documentRootTheme(theme *ui.Theme) {
+	theme.Background, theme.Text, theme.Font = s.palette.Bg, s.palette.Fg, s.fontFamily()
+	outline := float32(s.options.Declared.ChromeNumber("focus-outline", "px"))
+	theme.Focus, theme.FocusRingWidth, theme.FocusRingOffset = s.palette.Focus, outline, -outline
+}
+
+// generated:end documentRoot
 
 // actColor is the colour of the icon or text of a switch of the title bar: fg2 at rest, and fg when hovered. The on state does not
 // change the colour: in the design cascade .c-btn.ghost (docs/design/settings-projects-plugins.html line 180) comes after .tb-tg[aria-pressed=true]

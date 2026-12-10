@@ -1290,7 +1290,8 @@
         "rows": [
           "head-h",
           "foot-h"
-        ]
+        ],
+        "focusLevel": "divider"
       },
       "states": [],
       "behaviors": [],
