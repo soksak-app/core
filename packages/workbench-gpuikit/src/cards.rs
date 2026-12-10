@@ -253,8 +253,10 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
     let gap = draw.applied.gap;
     let seam = gap == 0.;
     let edge = PlaneStage::new(px(gap), head_dot_look(draw.look));
-    let share = if seam { p.bw } else { px(0.) };
-    let height = height + share;
+    // At the seam the stage lies on the bottom line of the space bar and, while the project column stands at the left of the work
+    // screen, on its right line; the generated share of planeStage gives each side, and the stage is that much larger (F1987-62.02).
+    let share = PlaneStage::share(seam, p.bw, crate::chrome::project_tabs_place(draw) == "left");
+    let (width, height) = (width + share[1] + share[3], height + share[0] + share[2]);
     let inset = draw.applied.stage_inset(&p);
     let plane = Size {
         width: (width - px(2. * inset)).max(px(0.)),
@@ -437,11 +439,13 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                 // The corners are planeFocusMark of the spec.
                 PlaneFocusMark::new(mark, head_dot_look(draw.look)).into_any_element()
             }));
+            // The drag of the chip of a layer shows its drop target, the card under the point, with the same preview (F1980-3).
             let preview = draw
                 .model
                 .dragging
                 .as_ref()
-                .and_then(|dragging| dragging.preview());
+                .and_then(|dragging| dragging.preview())
+                .or_else(|| draw.model.layer_drop_preview());
             if let Some(preview) = preview {
                 let rect = at(preview.x, preview.y, preview.w, preview.h);
                 parts.push(

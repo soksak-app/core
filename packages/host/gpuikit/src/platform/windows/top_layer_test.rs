@@ -34,6 +34,7 @@ fn the_window_region_is_the_region_of_the_items() {
             h: 6.,
         },
         radius: 0.,
+        input: None,
     };
     assert_eq!(region(&[item], 1.5, 0.), vec![[15, 30, 45, 9]]);
 }

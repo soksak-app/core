@@ -8,9 +8,14 @@ import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window
 
 const css = readFileSync(fileURLToPath(new URL("../settings.css", import.meta.url)), "utf8");
 
-/** The declarations of the first rule whose selector is the given text. */
+/**
+ * The declarations of the first rule whose selector is the given text: a hand rule `selector {` or a rule that the generator writes from
+ * the spec, `selector{` at the start of a line (F1987-61.02).
+ */
 function declarationsOf(selector) {
-  const start = css.indexOf(`${selector} {`);
+  const hand = css.indexOf(`${selector} {`);
+  const generated = new RegExp(`^${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\{`, "m").exec(css)?.index ?? -1;
+  const start = hand !== -1 ? hand : generated;
   assert.notEqual(start, -1, `no rule for ${selector}`);
   return css.slice(start, css.indexOf("}", start));
 }
@@ -33,7 +38,8 @@ test("the preview gap is the applied gap, and the cards share one line when it i
   await openSettingsTab(ctx);
   await ctx.run("core.settings.change", { key: "gap", value: 0, scope: "common" });
   assert.equal(ctx.document.documentElement.dataset.seam, "line", "a zero gap sets the seam on the root");
-  assert.match(declarationsOf(':root[data-seam="line"] .set-preview__card + .set-preview__card'), /margin-left/, "the seam overlaps the cards");
+  // The card after a shown card stands one border width back over it, the holder rule of the sibling of settingsPreviewCard.
+  assert.match(declarationsOf(':root[data-seam="line"] .set-preview__card:not([hidden]) + .set-preview__card'), /margin:0 0 0 calc\(0px - var\(--bw\)\)/, "the seam overlaps the cards");
   await ctx.run("core.settings.change", { key: "gap", value: 12, scope: "common" });
   assert.equal(ctx.document.documentElement.dataset.seam, "gap", "a non-zero gap sets the gap seam on the root");
 });

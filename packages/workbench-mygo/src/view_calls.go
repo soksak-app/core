@@ -8,6 +8,7 @@ import (
 	"math"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
@@ -287,6 +288,57 @@ func viewFields[T any](call viewCallEvent) (T, error) {
 	}
 	return fields, nil
 }
+
+// dataFileRequest checks the params of a data file call and returns its host call with its argument: dataFileAppend {surface, name,
+// text}, dataFileRead {surface, name, from, to}, whose from and to are non-negative integers, and dataFileRemove {surface, name}, as the
+// page checks them (docs/spec/native-surfaces.md#data-files).
+func dataFileRequest(call viewCallEvent) (string, map[string]any, error) {
+	fields, err := viewFields[struct {
+		Name json.RawMessage `json:"name"`
+		Text json.RawMessage `json:"text"`
+		From json.RawMessage `json:"from"`
+		To   json.RawMessage `json:"to"`
+	}](call)
+	if err != nil {
+		return "", nil, err
+	}
+	// text reads a member that is a JSON text, as the page checks typeof value === "string".
+	text := func(raw json.RawMessage) (string, bool) {
+		var value string
+		return value, len(raw) > 0 && raw[0] == '"' && json.Unmarshal(raw, &value) == nil
+	}
+	name, ok := text(fields.Name)
+	if !ok {
+		return "", nil, fmt.Errorf("view call %s requires a name", call.Command)
+	}
+	request := map[string]any{"surface": call.Surface, "name": name}
+	switch call.Command {
+	case "runtime.dataFile.append":
+		appended, ok := text(fields.Text)
+		if !ok {
+			return "", nil, fmt.Errorf("view call %s requires a text", call.Command)
+		}
+		request["text"] = appended
+		return "dataFileAppend", request, nil
+	case "runtime.dataFile.read":
+		for _, bound := range []struct {
+			key string
+			raw json.RawMessage
+		}{{"from", fields.From}, {"to", fields.To}} {
+			value, err := strconv.ParseInt(string(bound.raw), 10, 64)
+			if err != nil || value < 0 || value > maxSafeInteger {
+				return "", nil, fmt.Errorf("view call %s requires from and to as non-negative integers", call.Command)
+			}
+			request[bound.key] = value
+		}
+		return "dataFileRead", request, nil
+	default:
+		return "dataFileRemove", request, nil
+	}
+}
+
+// maxSafeInteger is the largest integer that a JavaScript number holds exactly, the bound of Number.isSafeInteger that the page checks.
+const maxSafeInteger = 1<<53 - 1
 
 // fileWatchRequest checks the params of a file watch call and returns the argument of its host call: {surface, generation, paths,
 // recursive} for runtime.files.watch, whose absent recursive is false, and {surface, generation, watch} for runtime.files.unwatch.
@@ -729,6 +781,14 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 			pending.program = true
 		}
 		s.calls.Call("programRun", map[string]any{"surface": call.Surface, "id": call.ID, "name": fields.Name, "args": args}, func(value any, err error) { answer(value, err) })
+	case "runtime.dataFile.append", "runtime.dataFile.read", "runtime.dataFile.remove":
+		// The data files of the plugin of the view: the workbench checks the form of the call, and the host checks the name and the
+		// range and finds the plugin by the surface (docs/spec/native-surfaces.md#data-files).
+		host, request, err := dataFileRequest(call)
+		if err != nil {
+			return err
+		}
+		s.calls.Call(host, request, func(value any, err error) { answer(value, err) })
 	case "runtime.files.watch", "runtime.files.unwatch":
 		// The file watches of the view document of the call (docs/spec/native-surfaces.md#file-watches): the workbench checks the form of
 		// the call, and the host checks the paths, watches them for the source generation of the call and posts each change itself.

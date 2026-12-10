@@ -28,11 +28,15 @@ const iconButton = (change = {}, look = {}) => ({
   ...change,
 });
 
-/** The components of menu.json with planeGutter of card.json, the holder of pickerLayer (F1987-60.08). */
+/**
+ * The components of menu.json with their holders of other families: planeGutter of card.json, which holds pickerLayer (F1987-60.08), and
+ * cardFrame, which zooms surfaceModuleHost, with sidebarCard and the parts it holds, which its sidebars name (F1987-62.01).
+ */
 const menuWithHolders = (read) => {
   const menu = JSON.parse(read("docs/spec/components/menu.json"));
-  const gutter = JSON.parse(read("docs/spec/components/card.json")).components.find((each) => each.name === "planeGutter");
-  return { ...menu, components: [...menu.components, gutter] };
+  const card = JSON.parse(read("docs/spec/components/card.json")).components.filter((each) => ["planeGutter", "cardFrame"].includes(each.name));
+  const sidebar = JSON.parse(read("docs/spec/components/sidebar.json")).components.filter((each) => ["sidebarCard", "sidebarSet", "sidebarStatus"].includes(each.name));
+  return { ...menu, components: [...menu.components, ...card, ...sidebar] };
 };
 
 test("the reader takes a button of an icon parameter in a box of chrome metrics at a named stroke, and refuses the rest", () => {

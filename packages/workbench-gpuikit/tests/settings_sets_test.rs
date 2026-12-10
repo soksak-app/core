@@ -319,6 +319,8 @@ fn open_model(
     let calls: Calls = Arc::new(move |name, argument| {
         match name {
             "appearance" => return Ok(json!({"mode": "dark"})),
+            // The tab state store that the window reads when it opens is empty.
+            "workspace" if argument["kind"] == "tabState" => return Ok(Value::Null),
             "pluginsState" => {
                 return Ok(
                     json!({"core": "1.0.0", "registry": null, "index": null, "folders": 1, "firstRun": false,
@@ -533,7 +535,7 @@ fn last_write(host: &Shared) -> Option<Value> {
     host.lock().expect("the host").writes.last().cloned()
 }
 
-/// The group Sidebar of the workspace page draws its Order as the side list: one row core.settings-tab.side for each side in the
+/// The group Sidebar of the workspace page draws its Order as the side list: one row core.settings-tab.side-row for each side in the
 /// stored order, each with the set select core.settings-tab.link of its place, disabled while the switch of the side is off, the
 /// switch of the side and the buttons ↑ and ↓. A choice of the select runs `core.settings.link` and a move writes the whole new order
 /// ([order rows](../../../docs/spec/settings.md#order-rows)).
@@ -549,7 +551,7 @@ fn the_workspace_sidebar_order_draws_each_side_with_its_set_select() {
         "core.settings-tab.nav",
         json!({"page": "workspace"}),
     );
-    assert_eq!(role(&binder, "core.settings-tab.side", "listitem").len(), 4);
+    assert_eq!(role(&binder, "core.settings-tab.side-row", "listitem").len(), 4);
     assert_eq!(role(&binder, "core.settings-tab.side", "switch").len(), 4);
     let links = role(&binder, "core.settings-tab.link", "combobox");
     assert_eq!(links.len(), 4, "one set select for each side");

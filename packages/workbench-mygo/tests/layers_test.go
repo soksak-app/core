@@ -377,6 +377,10 @@ func TestADragOfTheChipOfALayerDropsTheTabIntoTheCardUnderThePoint(t *testing.T)
 		!sameJSON(t, mustJSON(t, state["target"]), `{"card":"main","zone":"centre"}`) || state["preview"] == nil {
 		t.Fatalf("core.drag is %v", state)
 	}
+	// The drop target of the card under the point is drawn as the drop preview core.drop (F1980-3).
+	if drop, drawn := exposedNode(f.tester.ElementTree(), "core.drop", ""); !drawn || drop.Bounds.W <= 0 || drop.Bounds.H <= 0 {
+		t.Fatal("the drag over main draws no drop preview core.drop")
+	}
 	// A point over a window sidebar and a point over the shown layer name no card.
 	for _, point := range [][2]float64{{100, 650}, {300, 300}} {
 		if result, failure := drag(point[0], point[1], "move"); failure != "" || !sameJSON(t, mustJSON(t, result), `{"tab":"tab-aaaaaa","card":null}`) {
@@ -385,6 +389,9 @@ func TestADragOfTheChipOfALayerDropsTheTabIntoTheCardUnderThePoint(t *testing.T)
 	}
 	if state := f.dragOf(); state["moved"] != true || state["target"] != nil || state["preview"] != nil {
 		t.Fatalf("core.drag over no card is %v", state)
+	}
+	if drop, drawn := exposedNode(f.tester.ElementTree(), "core.drop", ""); drawn && (drop.Bounds.W > 0 || drop.Bounds.H > 0) {
+		t.Fatal("the drag over no card draws the drop preview core.drop")
 	}
 	if result, failure := drag(900, 650, "drop"); failure != "" || !sameJSON(t, mustJSON(t, result), `{"tab":"tab-aaaaaa","card":"main"}`) {
 		t.Fatalf("the drop over main answered %v %q", result, failure)

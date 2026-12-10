@@ -267,7 +267,10 @@ fn place(handle: Handle, gpui: u32, top: u32, items: &[TopLayerItem]) -> Result<
     super::foreign_top::cover(top, gpui)?;
     let composited = super::foreign_top::composited(top)?;
     let scale = super::foreign_top::scale(gpui)?;
-    let rects: Vec<super::foreign_top::Rect> = region(items, scale, inset_of(gpui))
+    // The input region and the bounding shape are one region of the native library, so it is the input area of the layer: an item
+    // of no input draws only where a compositing manager shows the alpha of the window.
+    let input = soksak_host::top_layer::input_area(items);
+    let rects: Vec<super::foreign_top::Rect> = region(&input, scale, inset_of(gpui))
         .into_iter()
         .map(|[x, y, width, height]| super::foreign_top::Rect {
             x: x.clamp(i16::MIN.into(), i16::MAX.into()) as i16,

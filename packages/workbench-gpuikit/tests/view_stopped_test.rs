@@ -76,6 +76,8 @@ fn open(app: &mut TestAppContext) -> Window<'_> {
             let calls = Arc::new(move |name: &str, argument: Value| match name {
                 _ if roles::is_read(name, &argument) => Ok(roles::status()),
                 "appearance" => Ok(json!({"mode": "dark"})),
+                // The tab state store that the window reads when it opens is empty.
+                "workspace" if argument["kind"] == "tabState" => Ok(Value::Null),
                 "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
                 "viewReload" => {
                     reloads
