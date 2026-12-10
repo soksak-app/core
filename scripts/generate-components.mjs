@@ -106,7 +106,7 @@ const WIDTH_KEYS = Object.freeze(["width", "minWidth", "maxWidth"]);
 // The structure fields of a look of a row and of a text (docs/spec/host-parity.md#components-from-one-spec): the padding of one to four
 // sides, each a space step or u-0 for no space, as the CSS shorthand reads them. shrink lets the part shrink below its content in width,
 // height or both: its least size in that axis is zero, as min-width:0 and min-height:0 give on the page (F1987-13.03).
-const STRUCTURE_KEYS = Object.freeze(["padding", "paddingBlock", "alignItems", "justifyContent", "position", "pointerEvents", "scrollbarWidth", "shrink", ...WIDTH_KEYS]);
+const STRUCTURE_KEYS = Object.freeze(["padding", "paddingBlock", "alignItems", "justifyContent", "position", "pointerEvents", "scrollbarWidth", "shrink", "flex", ...WIDTH_KEYS]);
 const SHRINKS = Object.freeze(["width", "height", "both"]);
 
 // The structure fields of a row only: direction column stacks its items from the top, and columns lays its items in one track each, fr
@@ -1624,6 +1624,11 @@ export function readSpec(spec, declaration) {
       if (value.pointerEvents !== undefined && !["none", "auto"].includes(value.pointerEvents)) refuse(name, `${where} pointerEvents ${value.pointerEvents} is not none or auto`);
       if (value.pointerEvents === "none" && !["text", "row"].includes(kind)) refuse(name, `${where} pointerEvents none needs a text or a row: a part with a gesture takes the pointer`);
       if (value.scrollbarWidth !== undefined && !["none", "thin", "auto"].includes(value.scrollbarWidth)) refuse(name, `${where} scrollbarWidth ${value.scrollbarWidth} is not none, thin or auto`);
+      // flex auto grows and shrinks a part from the size of its content, as flex:1 1 auto (F1987-48.03); grow starts from no size.
+      if (value.flex !== undefined) {
+        if (value.flex !== "auto") refuse(name, `${where} flex ${value.flex} is not auto`);
+        if (value.grow !== undefined || value.fixed !== undefined) refuse(name, `${where} has flex with grow or fixed`);
+      }
       if (value.margin !== undefined) {
         if (!Array.isArray(value.margin) || value.margin.length < 1 || value.margin.length > 4) refuse(name, `${where} margin holds one to four sides`);
         for (const side of value.margin) {
@@ -9240,6 +9245,14 @@ const LOOK_PROPERTIES = [
     page: (look) => [`scrollbar-width:${look.scrollbarWidth}`],
     go: (look) => (look.scrollbarWidth === "none" ? ".Scrollbars(false)" : ""),
     rust: (look) => (look.scrollbarWidth === "none" ? [".scrollbar_width(gpui_kit::px(0.))"] : []),
+  },
+  {
+    // flex auto grows and shrinks a part from the size of its content: mygo Grow and Shrink over the auto basis of a node, gpuikit flex_auto.
+    key: "flex",
+    fields: ["flex"],
+    page: () => ["flex:1 1 auto"],
+    go: () => ".Grow(1).Shrink(1)",
+    rust: () => [".flex_auto()"],
   },
   {
     // A part that shrinks has the least size zero in that axis; a ui node keeps the least size of its content otherwise, as flex items do.

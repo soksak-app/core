@@ -2002,6 +2002,121 @@ impl RenderOnce for PickerItem {
 }
 
 // generated:end pickerItem
+// generated:begin workArea by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// WorkArea is the work area below the title bar: the settings tab and the work screen, beside the columns of the project tabs: a row of no
+/// element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct WorkArea {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl WorkArea {
+    /// new returns the work area below the title bar: the settings tab and the work screen, beside the columns of the project tabs.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for WorkArea {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for WorkArea {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex().flex_auto().min_h_0().children(self.children)
+    }
+}
+
+// generated:end workArea
+
+// generated:begin workScreen by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// WorkScreen is the work screen: the space tabs, the stage of the plane and the row of the project tabs, stacked, over which the closed
+/// settings hint is placed: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct WorkScreen {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl WorkScreen {
+    /// new returns the work screen: the space tabs, the stage of the plane and the row of the project tabs, stacked, over which the closed settings hint is placed.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for WorkScreen {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for WorkScreen {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .relative()
+            .flex_auto()
+            .min_w_0()
+            .min_h_0()
+            .children(self.children)
+    }
+}
+
+// generated:end workScreen
+
 // generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// ClosedHint is the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work

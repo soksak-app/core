@@ -90,11 +90,11 @@ export function settingsTabApply(root) {
  * project tabs stand on the left, the rail of the projects is created at its first place, so it starts above the space tabs.
  */
 export function workArea(doc = document) {
-  const area = part("div", "workarea", "workarea", {}, doc);
+  const area = workAreaApply(part("div", "workarea", null, {}, doc));
   // The settings tab is settingsTab of the spec (docs/spec/settings.md#pages).
   const settingsTab = settingsTabApply(part("section", "settingsTab", null, { "aria-label": "설정" }, doc));
   settingsTab.hidden = true;
-  const work = part("div", "work", "work", {}, doc);
+  const work = workScreenApply(part("div", "work", null, {}, doc));
   const hint = part("div", "closedHint", null, {}, doc);
   hint.hidden = true;
   const stage = planeStageElement(part("main", null, null, {}, doc));
@@ -262,6 +262,30 @@ export function pickerItemElement(doc, { name, key = "", label, icon, bounds = "
   return el;
 }
 // generated:end pickerItem
+// generated:begin workArea by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the div of the work area below the title bar: the settings tab and the work screen, beside the columns of the project tabs in the document doc and returns it. */
+export function workAreaElement(doc) {
+  return workAreaApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of workArea on root, an element that the caller holds, and returns root. */
+export function workAreaApply(root) {
+  root.className = "workarea";
+  return root;
+}
+// generated:end workArea
+// generated:begin workScreen by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the div of the work screen: the space tabs, the stage of the plane and the row of the project tabs, stacked, over which the closed settings hint is placed in the document doc and returns it. */
+export function workScreenElement(doc) {
+  return workScreenApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of workScreen on root, an element that the caller holds, and returns root. */
+export function workScreenApply(root) {
+  root.className = "work";
+  return root;
+}
+// generated:end workScreen
 // generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the div of the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work screen: its text and its reopen button in the document doc and returns it. */
 export function closedHintElement(doc, { text, children = [] } = {}) {

@@ -1083,6 +1083,64 @@
       }
     },
     {
+      "name": "workArea",
+      "family": "menu",
+      "summary": "the work area below the title bar: the settings tab and the work screen, beside the columns of the project tabs",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "flex": "auto",
+        "shrink": "height"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "workarea"
+        }
+      }
+    },
+    {
+      "name": "workScreen",
+      "family": "menu",
+      "summary": "the work screen: the space tabs, the stage of the plane and the row of the project tabs, stacked, over which the closed settings hint is placed",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "flex": "auto",
+        "shrink": "both",
+        "position": "relative"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "work"
+        }
+      }
+    },
+    {
       "name": "closedHint",
       "family": "menu",
       "summary": "the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work screen: its text and its reopen button",

@@ -187,11 +187,8 @@ button.tb-tg:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;
   stroke-linecap:round;stroke-linejoin:round}
 
 /* When the project tabs are placed on the left. They start above the space row and continue to the bottom. */
-.workarea{display:flex;flex:1 1 auto;min-height:0}
-.work{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;min-height:0}
 /* The bottom row stands under the space row and the plane, across the work area (settings projectTabs = bottom). It is hidden in the other places. */
 /* The hint of a closed settings tab, at the bottom right of the work screen (docs/spec/settings.md#opening-and-closing). */
-.work{position:relative}
 /* The status bar at the bottom of the main window (docs/spec/external-sidebars.md#status-bar). */
 /* generated:begin statusBar by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
 .statusbar{display:flex;align-items:center;gap:var(--statusbar-gap);flex:0 0 auto;height:var(--statusbar-h);padding:0 var(--statusbar-pad);border-top:var(--bw) solid var(--line);background:var(--bg2);font-family:var(--ui-mono-font);font-size:var(--statusbar-text);color:var(--fg3)}
@@ -549,6 +546,12 @@ button.picker__item:hover{background:var(--bg4)}
 button.picker__item[data-highlighted],button.picker__item:focus-visible{outline:0;background:var(--bg4)}
 button.picker__item[data-active]{background:var(--acc-soft)}
 /* generated:end pickerItem */
+/* generated:begin workArea by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.workarea{display:flex;flex:1 1 auto;min-height:0}
+/* generated:end workArea */
+/* generated:begin workScreen by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.work{display:flex;flex-direction:column;position:relative;flex:1 1 auto;min-width:0;min-height:0}
+/* generated:end workScreen */
 /* generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .closed-hint{display:flex;align-items:center;gap:var(--u-4);position:absolute;bottom:var(--u-8);right:var(--u-8);z-index:3;padding:var(--u-4) var(--u-6) var(--u-4) var(--u-8);border:var(--bw) solid var(--line2);border-radius:var(--r-1);background:var(--bg2);box-shadow:0 var(--closed-hint-shadow-y) var(--closed-hint-shadow-blur) rgb(0 0 0 / var(--closed-hint-shadow-opacity));font-size:var(--set-text-sm);color:var(--fg2)}
 .closed-hint[hidden]{display:none}
