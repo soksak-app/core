@@ -113,13 +113,10 @@ test("the backdrop of a dialog is the generated cover over the whole window, and
   assert.ok(shell.includes("DialogBackdrop::new("), "gpuikit draws no generated backdrop");
   assert.ok(read("packages/workbench-mygo/src/shell.go").includes("root.Blur(s.dialogBackdropBlur())"), "mygo blurs its root by a hand value");
   assert.ok(!read("packages/workbench-mygo/src/picker.go").includes("func (s *Shell) dialogBlur()"), "mygo keeps the hand blur");
-  // One seat in every host: the content of the window below the title bar.
-  assert.ok(read("packages/workbench/plane.js").includes('drawDialogSeat(plane, document.querySelector(".chrome-bar").getBoundingClientRect().bottom)'));
-  assert.ok(seat.includes("entry.slot.style.top = `${top}px`;"));
-  const placement = read("packages/workbench-gpuikit/src/placement.rs");
-  assert.ok(placement.includes("let top = number(placement.row);") && placement.includes('"layer": DIALOG_LAYER, "x": 0., "y": top'));
-  const surface = read("packages/workbench-mygo/src/dialog_surface.go");
-  assert.ok(surface.includes("top := s.chromeHeight()") && surface.includes("Y: float64(top)"));
+  // One seat in every host: the content of the window below the title bar, the generated dialogSeat (generate-seat.test.mjs).
+  assert.ok(read("packages/workbench/plane.js").includes("drawDialogSeat(plane);"));
+  assert.ok(read("packages/workbench-gpuikit/src/placement.rs").includes("dialog_seat("));
+  assert.ok(read("packages/workbench-mygo/src/dialog_surface.go").includes("s.dialogSeat(width, height)"));
   const inventory = JSON.parse(read("docs/spec/component-inventory.json"));
   const parts = inventory.parts ?? inventory.components ?? Object.values(inventory).find(Array.isArray);
   assert.equal(parts.find((part) => part.name === "dialogBackdrop")?.spec, "dialogBackdrop");

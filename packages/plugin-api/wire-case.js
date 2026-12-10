@@ -251,6 +251,47 @@ export function createWire(name, kase, shape) {
 
   // Returns the first difference between the value that the case expects and the value that the consumer sent, or null. A page variable
   // matches a value of its type and binds it in binding; the bindings of a call that differs are not kept.
+  // The first call step after the next one of the stream of sent that holds sent, with its binding, or null (shape.selectedRun).
+  // The log events of a selected run (shape.selectedRun) that were played: the step in logCalls and the event in that step. A batch of the
+  // page gathers the events of the tests that ran, so a selected run matches its events, in order, with the events of the case.
+  let logEvent = { step: 0, event: 0 };
+  const laterEvents = (sent) => {
+    const events = sent[params]?.events;
+    if (!Array.isArray(events) || events.length === 0) return null;
+    const binding = new Map();
+    let at = logEvent.step < logPlayed ? { step: logPlayed, event: 0 } : { ...logEvent };
+    let last = null;
+    for (const event of events) {
+      let found = false;
+      while (!found && at.step < logCalls.length) {
+        const expected = steps[logCalls[at.step]].call[params]?.events ?? [];
+        while (at.event < expected.length) {
+          const trial = new Map(binding);
+          const mismatch = difference("event", expected[at.event], event, trial);
+          at.event += 1;
+          if (!mismatch) {
+            for (const [variable, value] of trial) binding.set(variable, value);
+            found = true;
+            last = at.step;
+            break;
+          }
+        }
+        if (!found) at = { step: at.step + 1, event: 0 };
+      }
+      if (!found) return null;
+    }
+    logEvent = at;
+    return { index: logCalls[last], binding, events: true };
+  };
+  const laterMatch = (sent, isLog) => {
+    if (isLog && sent[params]?.action === "batch") return laterEvents(sent);
+    const candidates = isLog ? logCalls.slice(logPlayed + 1) : steps.map((_, index) => index).filter((index) => index > cursor && "call" in steps[index] && !isLogCall(steps[index]));
+    for (const index of candidates) {
+      const binding = new Map();
+      if (!difference("call", onTheWire(steps[index].call), sent, binding)) return { index, binding };
+    }
+    return null;
+  };
   const difference = (path, expected, sent, binding, event) => {
     if (typeof expected === "string" && VARIABLE.test(expected) && variables[expected.slice(1)]?.source === "page") {
       const variable = expected.slice(1);
@@ -679,16 +720,28 @@ export function createWire(name, kase, shape) {
       const step = steps[index];
       if (!step) return refuse(`the ${subject} called ${JSON.stringify(sent)} after the last ${isLog ? "log " : ""}step of the case`);
       if (!("call" in step)) return refuse(`the ${subject} called ${JSON.stringify(sent)} where the case has ${JSON.stringify(step)}`);
-      const binding = new Map();
+      let binding = new Map();
       const found = difference("call", onTheWire(step.call), sent, binding);
-      if (found) return refuse(`step ${index}: ${found}`);
+      let played = index;
+      if (found) {
+        // A run that selects its tests (shape.selectedRun) did not play the steps of the tests before this one, so its call matches the
+        // next step of its stream that holds it: the played steps keep the order of the case, and the steps passed over are not played.
+        const later = shape.selectedRun === true ? laterMatch(sent, isLog) : null;
+        if (later === null) return refuse(`step ${index}: ${found}`);
+        ({ index: played, binding } = later);
+        if (isLog) {
+          logPlayed = logCalls.indexOf(played);
+          // A step whose events the batch matched in part stays open for the next batch.
+          if (later.events && logEvent.step === logPlayed && logEvent.event < (steps[played].call[params]?.events ?? []).length) logPlayed -= 1;
+        } else cursor = played;
+      }
       for (const [variable, value] of binding) bound.set(variable, value);
       if (isLog) logPlayed += 1;
       else {
         cursor += 2;
         skipLog();
       }
-      return { reply: replayClock(steps[index + 1].reply), index };
+      return { reply: replayClock(steps[played + 1].reply), index: played };
     },
     /** Writes a notice that the test delivers while recording: its payload is written with its generated identifiers as page variables. */
     recordNotice(notice) {
@@ -766,6 +819,12 @@ export function createWire(name, kase, shape) {
         return;
       }
       const problems = [...failures];
+      // A run that selects its tests (shape.selectedRun) plays only the steps of the tests it runs; the steps it played matched in order.
+      if (shape.selectedRun === true) {
+        if (held.length > 0) problems.push(`${name}: ${held.length} held replies were not released`);
+        if (problems.length > 0) throw new Error(problems.join("\n"));
+        return;
+      }
       const left = steps.length - cursor;
       if (left > 0) problems.push(`${name}: ${left} steps of the case were not played, starting with ${JSON.stringify(steps[cursor])}`);
       const logLeft = logCalls.length - logPlayed;

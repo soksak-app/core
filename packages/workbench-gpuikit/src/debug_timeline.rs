@@ -102,6 +102,7 @@ pub const CHOICES: [(&str, &str, &str, &[&str]); 3] = [
 /// EVENT_FILE matches the path of an event file of `logs/`: `<role>-<boot>.jsonl` with its generations `.<n>`, the boot holding
 /// `.debug` of a debug file ([files](../../../docs/spec/logging.md#query)).
 static EVENT_FILE: LazyLock<Regex> = LazyLock::new(|| {
+    // invariant: a constant pattern, which the tests of this module compile.
     Regex::new(r"^logs/[a-z]+-[^/]+\.jsonl(\.[1-9][0-9]*)?$").expect("the pattern of an event file")
 });
 
@@ -121,6 +122,7 @@ const QUERIED: [&str; 8] = [
 /// which the filter refuses, so the form is matched first and jiff then refuses a date that the calendar does not have.
 static UTC_TIME: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$")
+        // invariant: a constant pattern, which the tests of this module compile.
         .expect("the pattern of a UTC time")
 });
 

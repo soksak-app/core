@@ -10,19 +10,23 @@ mod frame;
 use std::{cell::Cell, rc::Rc};
 
 use frame::{draw, draw_in, find, rect};
-use gpui_kit::{Bounds, InteractiveElement, IntoElement, ParentElement, Styled, div, hsla, point, px, size};
+use gpui_kit::{
+    Bounds, InteractiveElement, IntoElement, ParentElement, Styled, div, hsla, point, px, size,
+};
 use soksak_workbench_gpuikit::{
-    binder::Press,
+    binder::{Binder, Press},
     components::{FontStack, FrameLook, Palette},
     components_bars::StatusSpacer,
+    components_binder::Bound,
     components_cards::CardStatusText,
     components_notice::{NoticeCardAction, NoticeCardClose, NoticeCardLine},
     components_sidebar::{
-        SetInsets, SidebarFold, SidebarFoldHold, SidebarHead, SidebarHeadLayout, SidebarHeadOrder,
-        SidebarHeadTitle, SidebarLook, SidebarSectionHeader, SidebarSectionName, SidebarStatus,
-        SidebarTab, SidebarTabStrip, hidden_section_header, hidden_set, hidden_status,
-        section_column, sidebar_edge_absent, sidebar_edge_button, sidebar_named_set,
+        CardSurface, SetInsets, SidebarFold, SidebarFoldHold, SidebarHead, SidebarHeadLayout,
+        SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarSectionHeader, SidebarSectionName,
+        SidebarSection, SidebarStatus, SidebarTab, SidebarTabStrip, hidden_section_header,
+        hidden_set, hidden_status, sidebar_edge_absent, sidebar_edge_button, sidebar_named_set,
     },
+    components_spec::SpecLength,
     declarations::declarations,
 };
 
@@ -51,9 +55,7 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
     let presses = Rc::new(Cell::new(0));
     let press = counted(&presses);
     let (binder, mut cx) = draw(move |binder| {
-        // The card is the group whose hover shows the fold (sidebarFoldHold of the spec).
         div()
-            .group("card")
             .w(px(200.))
             .child(
                 SidebarHead::new(binder, "core.sidebar.head", "", "left", frame_look()).children([
@@ -61,7 +63,7 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
                     SidebarHeadTitle::new("왼쪽", frame_look()).into_any_element(),
                     SidebarHeadLayout::new("탭", frame_look()).into_any_element(),
                     StatusSpacer.into_any_element(),
-                    SidebarFoldHold::new("left", frame_look())
+                    SidebarFoldHold::new("left", true, frame_look())
                         .part(
                             SidebarFold::new(
                                 binder,
@@ -84,8 +86,6 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
         rect(&head),
         Bounds::new(point(px(0.), px(0.)), size(px(200.), px(28.)))
     );
-    // The pointer over the card shows the fold.
-    cx.hover(point(px(100.), px(14.)));
     let fold = find(&binder, "core.sidebar.fold", 0);
     assert_eq!(fold.role, Some("button"));
     assert_eq!(
@@ -103,14 +103,15 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
 }
 
 #[test]
-fn a_hidden_fold_control_is_recorded_without_an_area_and_keeps_its_press() {
+fn a_hidden_fold_hold_draws_no_fold_and_an_absent_control_keeps_its_press() {
     let presses = Rc::new(Cell::new(0));
     let press = counted(&presses);
     let (binder, mut cx) = draw(move |binder| {
-        // The hold of a fold outside a hovered card takes no place (sidebarFoldHold of the spec), and its fold keeps its element.
+        // A hold of a fold outside a hovered card draws nothing (sidebarFoldHold of the spec); its caller records the fold without an
+        // area, as the absent edge here.
         div()
             .child(
-                SidebarFoldHold::new("left", frame_look()).part(
+                SidebarFoldHold::new("left", false, frame_look()).part(
                     SidebarFold::new(
                         binder,
                         "core.sidebar.fold",
@@ -125,19 +126,88 @@ fn a_hidden_fold_control_is_recorded_without_an_area_and_keeps_its_press() {
             .child(sidebar_edge_absent(binder, press.clone()))
             .into_any_element()
     });
-    for name in ["core.sidebar.fold", "core.sidebar.edge"] {
-        let element = find(&binder, name, 0);
-        assert!(
-            element
-                .bounds
-                .is_none_or(|bounds| bounds.size.width == px(0.) && bounds.size.height == px(0.)),
-            "{name} has an area: {:?}",
-            element.bounds
-        );
-        assert_eq!(element.role, Some("button"));
-        cx.press(&element);
-    }
-    assert_eq!(presses.get(), 2);
+    assert!(
+        binder
+            .tree()
+            .iter()
+            .all(|element| element.name != "core.sidebar.fold"),
+        "a hidden hold draws its fold"
+    );
+    let edge = find(&binder, "core.sidebar.edge", 0);
+    assert_eq!(edge.bounds, None, "the absent edge has bounds");
+    assert_eq!(edge.role, Some("button"));
+    cx.press(&edge);
+    assert_eq!(presses.get(), 1);
+}
+
+/// card draws a window sidebar card of 200 by 300 whose head shows its fold under the hover of the card, or records it without an area.
+fn card(binder: &Rc<Binder>, press: Press) -> gpui_kit::AnyElement {
+    let inner = binder.clone();
+    CardSurface::new(
+        binder,
+        "left",
+        Bounds::new(point(px(0.), px(0.)), size(px(200.), px(300.))),
+        1.,
+        6.,
+        &look(),
+        move |hovered| {
+            let fold = if hovered {
+                SidebarFoldHold::new("left", true, frame_look())
+                    .part(
+                        SidebarFold::new(
+                            &inner,
+                            "core.sidebar.fold",
+                            "왼쪽 창 사이드바 숨기기",
+                            "card-close",
+                            "left",
+                            frame_look(),
+                        )
+                        .on_press(press),
+                    )
+                    .into_any_element()
+            } else {
+                Bound::absent(inner.clone(), "core.sidebar.fold")
+                    .item("left")
+                    .role("button")
+                    .on_press(press)
+                    .into_any_element()
+            };
+            SidebarHead::new(
+                &inner,
+                "core.sidebar.head",
+                "왼쪽 창 사이드바",
+                "left",
+                frame_look(),
+            )
+            .children([StatusSpacer.into_any_element(), fold])
+            .into_any_element()
+        },
+        [],
+    )
+    .into_any_element()
+}
+
+#[test]
+fn the_fold_of_a_card_shows_under_the_hover_of_the_card_and_draws_again_without_a_panic() {
+    let presses = Rc::new(Cell::new(0));
+    let press = counted(&presses);
+    let (binder, mut cx) = draw(move |binder| card(binder, press.clone()));
+    let hidden = find(&binder, "core.sidebar.fold", 0);
+    assert_eq!(
+        hidden.bounds, None,
+        "the fold shows without the pointer over the card"
+    );
+    // The pointer over the card shows the fold in the next frame, and the frames after it draw it again (F1987-35.30).
+    cx.hover(point(px(100.), px(150.)));
+    cx.hover(point(px(101.), px(150.)));
+    let fold = find(&binder, "core.sidebar.fold", 0);
+    assert!(
+        fold.bounds.is_some_and(|bounds| bounds.size.width > px(0.)),
+        "the fold does not show under the pointer: {:?}",
+        fold.bounds
+    );
+    cx.press(&fold);
+    assert_eq!(presses.get(), 1);
 }
 
 #[test]
@@ -155,10 +225,15 @@ fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_header
                 bottom: 0.,
                 left: 4.,
             },
-            [section_column(
+            [SidebarSection::new(
                 binder,
+                "core.sidebar.section",
                 "파일",
-                [SidebarSectionHeader::new(
+                "left/files",
+                (SpecLength::Content, SpecLength::Content),
+                look.frame,
+            )
+            .children([SidebarSectionHeader::new(
                     binder,
                     "core.sidebar.section.header",
                     "파일",
@@ -171,8 +246,7 @@ fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_header
                     "파일",
                     "left/files",
                     look.frame,
-                ))],
-            )],
+                ))])],
         )
         .into_any_element()
     });
@@ -468,5 +542,62 @@ fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
         ("gone", stack("mono-system")),
     ] {
         assert_eq!(fonts.line(text), font, "{text}");
+    }
+}
+
+/// The heights of the sections of a vertical list set are one model in every host: gpuikit runs the shared cases of
+/// docs/spec/cases/layout/section-heights.json, as the page and mygo run them (docs/spec/plugins.md#sections).
+#[test]
+fn the_section_heights_follow_the_shared_cases() {
+    use soksak_workbench_gpuikit::{
+        components_sidebar::section_heights,
+        plugins::{Section, SectionHeight},
+        sidebar_sections::DrawnSection,
+    };
+    let text = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../docs/spec/cases/layout/section-heights.json"
+    ))
+    .unwrap();
+    let file: serde_json::Value = serde_json::from_str(&text).unwrap();
+    for case in file["cases"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let mut look = look();
+        look.section_min_h = case["least"].as_f64().unwrap() as f32;
+        look.section_cap_h = case["caption"].as_f64().unwrap() as f32;
+        let sections: Vec<DrawnSection> = case["sections"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .enumerate()
+            .map(|(at, section)| DrawnSection {
+                section: Section {
+                    id: format!("probe.s{at}"),
+                    name: format!("s{at}"),
+                    composition: serde_json::Value::Null,
+                    height: match section["height"].as_u64() {
+                        Some(points) => SectionHeight::Points(points as u32),
+                        None => SectionHeight::Fill,
+                    },
+                    caption: section["caption"].as_bool().unwrap(),
+                },
+                plugin: "probe".into(),
+                surface_id: format!("s{at}"),
+            })
+            .collect();
+        let heights = section_heights(&sections, &look, case["room"].as_f64().unwrap() as f32);
+        let want: Vec<f32> = case["heights"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|height| height.as_f64().unwrap() as f32)
+            .collect();
+        assert_eq!(heights.len(), want.len(), "{name}");
+        for (at, (height, want)) in heights.iter().zip(&want).enumerate() {
+            assert!(
+                (height - want).abs() < 1e-3,
+                "{name}: section {at} is {height}, not {want}"
+            );
+        }
     }
 }

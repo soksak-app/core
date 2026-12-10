@@ -150,6 +150,7 @@ impl RenderOnce for Button {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         // The button is ControlsButton of the spec (docs/spec/components/controls.json), its title its tip; an icon-only button is the
         // IconButton of the spec.
+        // default: a button without a title shows no tip, as ControlsButton draws none for an empty tip.
         let tip = self.title.unwrap_or_default();
         let button = ControlsButton::new(
             &self.binder,
@@ -1012,9 +1013,25 @@ impl Number {
         look: Look,
     ) -> Self {
         let name: SharedString = name.into();
-        if min >= max || value < min || value > max {
-            panic!("the stepper {name} has the value {value} outside the range {min} to {max}");
-        }
+        // A stored value outside the range, or a range that holds no value, draws clamped into a range of at least one step.
+        let max = if min >= max {
+            crate::components::fell_back(
+                format!("the stepper {name} has the range {min} to {max}"),
+                min + 1,
+            )
+        } else {
+            max
+        };
+        let value = if value < min || value > max {
+            crate::components::fell_back(
+                format!(
+                    "the stepper {name} has the value {value} outside the range {min} to {max}"
+                ),
+                value.clamp(min, max),
+            )
+        } else {
+            value
+        };
         Self {
             binder: binder.clone(),
             name,
@@ -1048,10 +1065,11 @@ impl Number {
     /// step sets the distance of one step; a step that is not positive is refused.
     pub fn step(mut self, step: i64) -> Self {
         if step <= 0 {
-            panic!(
+            let text = format!(
                 "the stepper {} has the step {step}, not a positive step",
                 self.name
             );
+            return crate::components::fell_back(text, self);
         }
         self.step = step;
         self
@@ -1184,11 +1202,19 @@ impl Slider {
     ) -> Self {
         let name: SharedString = name.into();
         let unit: SharedString = unit.into();
+        // A stored value outside the range, a range that holds no value or a step that is not positive draws clamped to a range of at
+        // least one step and the step 1.
         if min >= max || value < min || value > max || step <= 0 || unit.is_empty() {
-            panic!(
-                "the slider {name} has the value {value} in the range {min} to {max} with the step {step} and the unit {unit:?}"
+            crate::components::fell_back(
+                format!(
+                    "the slider {name} has the value {value} in the range {min} to {max} with the step {step} and the unit {unit:?}"
+                ),
+                (),
             );
         }
+        let max = max.max(min + 1);
+        let value = value.clamp(min, max);
+        let step = step.max(1);
         Self {
             binder: binder.clone(),
             name,
@@ -5005,8 +5031,20 @@ impl ControlsButton {
             icon_only,
             disabled,
             selected,
-            variant: variant.into(),
-            size: size.into(),
+            variant: crate::components::choice_or(
+                "controlsButton",
+                "variant",
+                variant.into(),
+                "secondary",
+                &["secondary", "primary", "ghost", "danger"],
+            ),
+            size: crate::components::choice_or(
+                "controlsButton",
+                "size",
+                size.into(),
+                "md",
+                &["md", "sm"],
+            ),
             look: look.unframed(),
             press: None,
             commands: crate::settings_controls::Gestures::default(),
@@ -5393,6 +5431,7 @@ pub struct ControlsHelpLine {
     binder: Rc<Binder>,
     name: SharedString,
     item: SharedString,
+    text: SharedString,
     shown: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
@@ -5404,6 +5443,7 @@ impl ControlsHelpLine {
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
         item: impl Into<SharedString>,
+        text: impl Into<SharedString>,
         shown: bool,
         look: FrameLook,
     ) -> Self {
@@ -5411,6 +5451,7 @@ impl ControlsHelpLine {
             binder: binder.clone(),
             name: name.into(),
             item: item.into(),
+            text: text.into(),
             shown,
             look: look.unframed(),
             children: Vec::new(),
@@ -5447,6 +5488,7 @@ impl RenderOnce for ControlsHelpLine {
         Bound::new(self.binder, self.name, row)
             .item(self.item.clone())
             .role("status")
+            .text(self.text.clone())
     }
 }
 

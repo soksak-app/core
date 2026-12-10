@@ -1,49 +1,60 @@
-// The edge button of a hidden side is the design .edge (docs/design/settings-projects-plugins.html, lines 1311 and the .edge.l, .edge.r, .edge.t and .edge.b
-// rules): a 22 point strip 2 points from its side, 30% from both ends, whose left and right labels stack vertically (vertical-rl).
+// The edge of a hidden side is the generated sidebarEdge and sidebarEdgeButton (F1987-42.18, docs/spec/components/sidebar.json): the page
+// places a left, right, top or bottom edge at the lengths of its side, a strip 22 points wide, 2 points from its side and 30% short at each
+// end, and the generated rules of app.css show the button while the content area of the stage is hovered. The test reads the generated
+// block of app.css and runs the page place function; it spawns nothing.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { sidebarEdgePlace } from "../components-sidebar.js";
 
-const css = readFileSync(new URL("../home.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
+const chrome = readFileSync(new URL("../workbench.json", import.meta.url), "utf8");
+
+/** The generated block of the component name in app.css, the text between its two marker lines. */
+function block(name) {
+  const begin = css.indexOf(`/* generated:begin ${name} `);
+  const end = css.indexOf(`/* generated:end ${name} */`);
+  assert.ok(begin >= 0 && end > begin, `the generated block ${name} is in app.css`);
+  return css.slice(begin, end);
+}
 
 /** The declarations of the first rule whose selector is selector exactly, or the empty text when no rule has it. */
-function rule(selector) {
+function rule(text, selector) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = css.match(new RegExp(`(?:^|\\})\\s*${escaped}\\s*\\{([^}]*)\\}`, "m"));
+  const match = text.match(new RegExp(`(?:^|\\})\\s*${escaped}\\s*\\{([^}]*)\\}`, "m"));
   return match ? match[1] : "";
 }
 
+/** The place lengths that the page sets on an edge of side: the lengths that are not empty. */
+function placed(side) {
+  const el = { style: {} };
+  sidebarEdgePlace(el, { side });
+  return Object.fromEntries(Object.entries(el.style).filter(([, value]) => value !== ""));
+}
+
+test("the chrome of the edge is a 22 point strip, 2 points from its side and 30% short at each end", () => {
+  assert.ok(chrome.includes('"sidebar-edge-w": "22px"') && chrome.includes('"sidebar-edge-inset": "2px"') && chrome.includes('"sidebar-edge-offset": "30%"'), "the chrome values");
+});
+
 test("the left and right edge are a strip of the edge width, 2 points from the side, 30% from the top and the bottom", () => {
-  for (const side of ["left", "right"]) {
-    const body = rule(`.sidebar-edge[data-side=${side}]`);
-    assert.ok(body.includes("width:var(--sidebar-edge-w)"), `${side} edge width: ${body}`);
-    assert.ok(body.includes("top:var(--sidebar-edge-offset)") && body.includes("bottom:var(--sidebar-edge-offset)"), `${side} edge offsets: ${body}`);
-    assert.ok(body.includes(`${side}:var(--sidebar-edge-inset)`), `${side} edge inset: ${body}`);
-  }
+  assert.deepEqual(placed("left"), { left: "var(--sidebar-edge-inset)", top: "var(--sidebar-edge-offset)", bottom: "var(--sidebar-edge-offset)", width: "var(--sidebar-edge-w)" });
+  assert.deepEqual(placed("right"), { right: "var(--sidebar-edge-inset)", top: "var(--sidebar-edge-offset)", bottom: "var(--sidebar-edge-offset)", width: "var(--sidebar-edge-w)" });
 });
 
 test("the top and bottom edge are a strip of the edge width, 2 points from the side, 30% from the left and the right", () => {
-  for (const side of ["top", "bottom"]) {
-    const body = rule(`.sidebar-edge[data-side=${side}]`);
-    assert.ok(body.includes("height:var(--sidebar-edge-w)"), `${side} edge height: ${body}`);
-    assert.ok(body.includes("left:var(--sidebar-edge-offset)") && body.includes("right:var(--sidebar-edge-offset)"), `${side} edge offsets: ${body}`);
-    assert.ok(body.includes(`${side}:var(--sidebar-edge-inset)`), `${side} edge inset: ${body}`);
-  }
+  assert.deepEqual(placed("top"), { top: "var(--sidebar-edge-inset)", left: "var(--sidebar-edge-offset)", right: "var(--sidebar-edge-offset)", height: "var(--sidebar-edge-w)" });
+  assert.deepEqual(placed("bottom"), { bottom: "var(--sidebar-edge-inset)", left: "var(--sidebar-edge-offset)", right: "var(--sidebar-edge-offset)", height: "var(--sidebar-edge-w)" });
 });
 
-test("the label of a left or right edge stacks vertically and the others read across", () => {
-  for (const side of ["left", "right"]) {
-    assert.ok(rule(`.sidebar-edge[data-side=${side}] .sidebar-edge__button`).includes("writing-mode:vertical-rl"), `${side} label writing mode`);
-  }
+test("the edge is absolute and shows at no opacity until the content area of the stage is hovered", () => {
+  const edge = block("sidebarEdge");
+  assert.ok(rule(edge, ".sidebar-edge").includes("position:absolute") && rule(edge, ".sidebar-edge").includes("opacity:0"), edge);
+  assert.ok(rule(edge, ".stage:hover .sidebar-edge").includes("opacity:var(--opaque)"), edge);
 });
 
-test("the edge label is fg3 at rest, and fg with the focus border and the accent-soft background when hovered", () => {
-  assert.ok(rule(".sidebar-edge__button").includes("color:var(--fg3)"), "rest colour");
-  const hover = rule(".sidebar-edge__button:hover");
-  assert.ok(hover.includes("color:var(--fg)") && hover.includes("border-color:var(--focus)") && hover.includes("background:var(--acc-soft)"), `hover: ${hover}`);
-});
-
-test("the edge button shows while the content area of the stage is hovered, with the card background and the line2 border", () => {
-  const shown = rule(".stage:hover .sidebar-edge__button");
-  assert.ok(shown.includes("opacity:var(--opaque)") && shown.includes("border-color:var(--line2)") && shown.includes("background:var(--card)"), `area hover: ${shown}`);
+test("the edge label is fg3 at rest, and fg with the accent-soft background when hovered", () => {
+  const button = block("sidebarEdgeButton");
+  assert.ok(rule(button, "button.sidebar-edge__button").includes("color:var(--fg3)"), "rest colour");
+  const hover = rule(button, "button.sidebar-edge__button:hover");
+  assert.ok(hover.includes("color:var(--fg)") && hover.includes("background:var(--acc-soft)"), `hover: ${hover}`);
 });

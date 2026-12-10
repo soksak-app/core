@@ -430,7 +430,7 @@ test("the mygo writer draws statusBar and statusSpacer with the builder chains o
   // which is fixed, kept from shrinking as flex:0 0 auto keeps it on the page (F1987-4.7).
   const hand = {
     statusBar: `func (s *Shell) statusBar(c *ui.Context, name string, width, height, topLine float32, children func()) {
-	ui.Row(s.binder.Name(c, name, "")).Size(width, height).Shrink(0).Padding(0, s.metrics.statusbarPad, 0, s.metrics.statusbarPad).AlignItems(ui.Center).Gap(s.metrics.statusbarGap).Background(s.palette.Bg2).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Line).Role(ui.RoleGroup).Label(name).Children(children)
+	sizeAxes(ui.Row(s.binder.Name(c, name, "")), width, height).Shrink(0).Padding(0, s.metrics.statusbarPad, 0, s.metrics.statusbarPad).AlignItems(ui.Center).Gap(s.metrics.statusbarGap).Background(s.palette.Bg2).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Line).Role(ui.RoleGroup).Label(name).Children(children)
 }`,
     statusSpacer: `func statusSpacer(c *ui.Context) {
 	ui.Row(c).Grow(1).Children(func() {})
@@ -461,7 +461,7 @@ test("the gpuikit writer draws StatusBar and StatusSpacer with the style chains 
 pub struct StatusBar {
     binder: Rc<Binder>,
     name: SharedString,
-    size: (Pixels, Pixels),
+    size: (crate::components_spec::SpecLength, crate::components_spec::SpecLength),
     top_line: Pixels,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
@@ -471,7 +471,7 @@ impl StatusBar {
     pub fn new(
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
-        size: (Pixels, Pixels),
+        size: (crate::components_spec::SpecLength, crate::components_spec::SpecLength),
         top_line: Pixels,
         look: FrameLook,
     ) -> Self {
@@ -504,8 +504,16 @@ impl RenderOnce for StatusBar {
             .flex()
             .items_center()
             .flex_none()
-            .w(self.size.0)
-            .h(self.size.1)
+            .when_some(self.size.0.px(), |row, width| row.w(width))
+            .when(
+                self.size.0 == crate::components_spec::SpecLength::Fill,
+                |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_w_0(),
+            )
+            .when_some(self.size.1.px(), |row, height| row.h(height))
+            .when(
+                self.size.1 == crate::components_spec::SpecLength::Fill,
+                |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_h_0(),
+            )
             .px(self.look.length("statusbar-pad"))
             .gap(self.look.length("statusbar-gap"))
             .bg(p.bg2)
@@ -1327,6 +1335,7 @@ test("the writers draw chromeBarAdd with the corner and the font of the design a
 test("the page draws every add button of the strips and of the column through chromeBarAdd", () => {
   // The module of the hand bar tabs, which held barAddButton, is gone with them (F1987-34.29); the strips and the column draw in bar-tabs.js.
   assert.ok(!read("packages/workbench/bar-tabs.js").includes("barAddButton"), "bar-tabs.js keeps the hand-written barAddButton");
+  assert.equal(existsSync(join(REPOSITORY, "packages/workbench/components-bar.js")), false, "the hand-written components-bar.js remains");
   assert.ok(!read("packages/workbench/app.css").includes(".bar-tab--add"), "app.css keeps the rules of .bar-tab--add");
   assert.ok(read("packages/workbench/bar-tabs.js").includes("chromeBarAddElement(document, {"), "bar-tabs.js draws no add button through chromeBarAdd");
 });
@@ -1338,12 +1347,11 @@ test("mygo draws every add button of the strips and of the column through chrome
   for (const place of ['"project")', '"space")', '"column")']) assert.ok(files.join("\n").includes(place), `no add button of mygo takes the place ${place}`);
 });
 
-test("gpuikit draws every add button of the strips and of the column through ChromeBarAdd", () => {
-  const files = ["components_chrome.rs", "chrome.rs", "cards.rs", "components_projects.rs"].map((name) => read(`packages/workbench-gpuikit/src/${name}`));
+test("gpuikit draws every add button of the strips through ChromeBarAdd and keeps no hand module of the project column", () => {
+  const files = ["components_chrome.rs", "chrome.rs", "cards.rs"].map((name) => read(`packages/workbench-gpuikit/src/${name}`));
   assert.ok(!files[0].includes("pub struct BarAdd"), "gpuikit keeps the hand-written BarAdd");
-  assert.ok(!files[3].includes("add_h"), "the column of gpuikit keeps its hand-written add button");
-  // The add button of the column is drawn with the column of the project tabs in cards.rs (F1987-43.06).
-  for (const [at, place] of [[1, '"project"'], [2, '"space"'], [2, '"column"']]) assert.ok(files[at].includes("ChromeBarAdd::new(") && files[at].includes(place), `gpuikit draws no add button of the place ${place}`);
+  assert.equal(existsSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components_projects.rs")), false, "gpuikit keeps the hand-written project column module");
+  for (const [at, place] of [[1, '"project"'], [2, '"space"']]) assert.ok(files[at].includes("ChromeBarAdd::new(") && files[at].includes(place), `gpuikit draws no add button of the place ${place}`);
 });
 
 // F2083: a generated press part of gpuikit holds the command that it runs as data, as MenuItem holds it, lists the control that it shows
@@ -2040,6 +2048,43 @@ test("a border of a seam color takes that color while the cards share one line",
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, border: { ...spec.look.border, seam: "nothing" } } }] }, DECLARATION), /seam/);
 });
 
+test("a frame of a card has the card border and the theme radius, and neither while the cards share one line", () => {
+  const spec = { name: "sampleFrame", family: "sidebar", summary: "a frame", element: "name", role: "group",
+    params: [{ name: "name", kind: "element" }, { name: "item", kind: "item" }, { name: "children", kind: "children" }],
+    parts: { kind: "row", children: "children" },
+    look: { direction: "column", background: "card", border: { sides: ["top", "right", "bottom", "left"], color: "edge", width: "card" }, radius: "card", clip: true },
+    states: [], behaviors: [], targets: { page: { class: "sample-frame" } } };
+  const [frame] = readSpec({ components: [spec] }, DECLARATION);
+  const page = writerOf("page", 1)(frame);
+  assert.match(page, /\.sample-frame\{[^}]*border:var\(--bw\) solid var\(--edge\);border-radius:var\(--r\)/);
+  assert.match(page, /:root\[data-seam=line\] \.sample-frame\{border-width:0;border-radius:0\}/);
+  const go = writerOf("mygo")(frame);
+  assert.match(go, /\.BorderWidth\(s\.palette\.CardBorder\(\), s\.palette\.CardBorder\(\), s\.palette\.CardBorder\(\), s\.palette\.CardBorder\(\)\)\.BorderColor\(s\.palette\.Edge\)/);
+  assert.match(go, /\.Radius\(s\.palette\.CardRadius\(\)\)/);
+  const rust = rustTokens(writerOf("gpuikit")(frame));
+  assert.match(rust, /seam:bool,look:FrameLook/);
+  assert.match(rust, /\.border_t\(ifself\.seam\{px\(0\.\)\}else\{p\.bw\}\)/);
+  assert.match(rust, /\.rounded\(ifself\.seam\{px\(0\.\)\}else\{p\.r\}\)/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, radius: "r" } }] }, DECLARATION), /radius r/);
+});
+
+test("a placed row that clips keeps the position of its place, and a row of report records its bounds for its item", () => {
+  const spec = { name: "samplePlaced", family: "sidebar", summary: "a placed frame", element: "name", role: "group",
+    params: [{ name: "name", kind: "element" }, { name: "item", kind: "item" }, { name: "children", kind: "children" },
+      { name: "left", kind: "length" }, { name: "top", kind: "length" }],
+    parts: { kind: "row", children: "children" }, look: { direction: "column", clip: true, report: true },
+    place: { position: "absolute", left: "left", top: "top" },
+    states: [], behaviors: [], targets: { page: { class: "sample-placed" } } };
+  const [placed] = readSpec({ components: [spec] }, DECLARATION);
+  const page = writerOf("page", 1)(placed);
+  assert.match(page, /\.sample-placed\{[^}]*position:absolute/);
+  assert.doesNotMatch(page, /position:relative/);
+  const rust = rustTokens(writerOf("gpuikit")(placed));
+  assert.doesNotMatch(rust, /\.relative\(\)/);
+  assert.match(rust, /\.report\(self\.item\.to_string\(\),serde_json::Value::Null\)/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, report: "yes" } }] }, DECLARATION), /report/);
+});
+
 test("an outline strokes the path of its caller in a line of the theme border width over the plane", () => {
   const spec = { name: "sampleRail", family: "card", summary: "a rail", element: null, role: null, params: [], parts: { kind: "outline" },
     look: { color: "rail", layer: "rail-z" }, states: [], behaviors: [], targets: { page: { class: "sample-rail" } } };
@@ -2202,4 +2247,73 @@ test("a head is the row of a content card with its line, its dot first and the s
   assert.match(writerOf("mygo")(head), /BorderColor\(s\.palette\.Line\)/);
   assert.match(rustTokens(writerOf("gpuikit")(head)), /\.child\(CardHeadDot::new\(head_dot_look\(look\)\)\)/);
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, line: "nothing" } }] }, DECLARATION), /the look line nothing is no theme token/);
+});
+
+// A generated gpuikit block never stops a frame: it calls no unwrap, expect, panic or unreachable on data of a spec or a state, as the
+// reads of the declarations fall back with an error record (docs/spec/hosts.md#gpuikit-component-set).
+test("the generated gpuikit blocks call no unwrap, expect, panic or unreachable", () => {
+  const folder = fileURLToPath(new URL("../../packages/workbench-gpuikit/src/", import.meta.url));
+  const found = [];
+  let blocks = 0;
+  for (const file of readdirSync(folder).filter((name) => name.endsWith(".rs"))) {
+    const text = readFileSync(join(folder, file), "utf8");
+    const lines = text.split("\n");
+    for (const [name, { start, end }] of blocksOf(text, file)) {
+      blocks += 1;
+      lines.slice(start, end).forEach((line, index) => {
+        if (/\.unwrap\(\)|\.expect\(|\bpanic!|\bunreachable!/.test(line.replace(/\/\/.*$/, ""))) found.push(`${file}:${start + index + 1} (${name}): ${line.trim()}`);
+      });
+    }
+  }
+  assert.ok(blocks > 0, "the gpuikit sources hold generated blocks");
+  assert.deepEqual(found, []);
+});
+
+// F2083: the chips and the tab of a card head declare the command of their press in every host: the page binds it on the chip, mygo
+// presses it through its binder, and gpuikit holds it as data, lists the control of the chip and makes the press from it (F1987-34.36).
+test("the chips and the card tab declare the command of their press in every host", () => {
+  const missing = [];
+  for (const name of ["spaceTab", "cardTab", "projectTab", "projectColumnTab"]) {
+    const rust = writerOf("gpuikit")(repositorySpec().find((component) => component.name === name));
+    for (const line of ["    commands: crate::settings_controls::Gestures,", "    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {",
+      "    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {", "        control.command = self.commands.press().cloned();", "        if self.press.is_none() {"]) {
+      if (!rust.includes(line)) missing.push(`${name}: ${line.trim()}`);
+    }
+  }
+  const page = read("packages/workbench/bar-tabs.js");
+  if (!page.includes("bind(el, pick.command, pick.params);")) missing.push("page: the chip binds its command");
+  const mygo = ["components_spaces.go", "chrome.go", "cards.go"].map((file) => read(`packages/workbench-mygo/src/${file}`)).join("\n")
+    + read("packages/workbench-mygo/src/components_cards.go");
+  for (const command of ["core.space.activate", "core.project.activate", "core.tab.select"]) {
+    if (!new RegExp(`s\\.binder\\.Press\\(c, "[^"]+", "${command.replaceAll(".", "\\.")}"`).test(mygo)) missing.push(`mygo: ${command}`);
+  }
+  const gpuikit = ["cards.rs", "chrome.rs"].map((file) => read(`packages/workbench-gpuikit/src/${file}`)).join("\n");
+  for (const command of ["core.space.activate", "core.project.activate", "core.tab.select"]) {
+    // The formatter may break the call after its open parenthesis.
+    if (!new RegExp(`\\.command\\(\\s*Command::new\\(\\s*"${command.replaceAll(".", "\\.")}"`).test(gpuikit)) missing.push(`gpuikit: .command(Command::new("${command}"`);
+    if (gpuikit.includes(`.on_press(draw.press("${command}"`)) missing.push(`gpuikit: on_press of ${command}`);
+  }
+  assert.deepEqual(missing, []);
+});
+
+// The icon of an activity is a named icon of a table (F1987-34.37): the image of its element name and item, its label as its name and
+// its tooltip, at the share activity-icon-em of the text of its holder, in the color of its activity, in every host.
+test("activityIcon is a named icon of a table of its activity in every host", () => {
+  const component = repositorySpec().find((each) => each.name === "activityIcon");
+  assert.ok(component, "the spec has no activityIcon");
+  const page = writerOf("page")(component);
+  for (const line of ['el.setAttribute("role", "img");', "el.dataset.expose = name;", 'el.setAttribute("aria-label", label);', "el.title = label;"]) {
+    assert.ok(page.includes(line), `page: ${line}`);
+  }
+  const rules = writerOf("page", 1)(component);
+  for (const rule of [".activity{", "width:var(--activity-icon-em)", "font-size:var(--activity-text)", ".tab .activity{--activity-text:var(--text-small);--activity-holder-gap:var(--tab-gap)}",
+    '.activity[data-activity="failed"]{color:var(--fail)}']) {
+    assert.ok(rules.includes(rule), `page rules: ${rule} in ${rules}`);
+  }
+  const go = writerOf("mygo")(component);
+  for (const line of ["func (s *Shell) activityIcon(c *ui.Context, name, item, activity, label string, text float32) ui.Element {", ".Role(ui.RoleImage).Label(label).Tooltip(label)", "s.binder.Name(c, name, item)"]) {
+    assert.ok(go.includes(line), `mygo: ${line}`);
+  }
+  const rust = writerOf("gpuikit")(component);
+  for (const line of ["pub struct ActivityIcon {", ".role(\"img\")", ".tipped(", "activity_mark(self.text)"]) assert.ok(rust.includes(line), `gpuikit: ${line}`);
 });

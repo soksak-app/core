@@ -9,29 +9,32 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
-// stackedGroups lists the gaps between the groups of a tree that stand one under the other in one parent, as the sections of a
-// settings page do.
-func stackedGroups(nodes []ui.ElementNode) []float32 {
+// sectionGaps lists the gaps between the sections of a page: the children of the pane core.settings-tab.pane that are groups named
+// after their title (settingsSection of the spec), in their order. A Slider of a row is a group named by its label too
+// (controlsSlider), and the box of the rows of a section is a group named after the section (controlsBox), so a group of any other
+// parent is no section: the rows of a box stand in the pitch of the rows, not set-grp-gap apart.
+func sectionGaps(nodes []ui.ElementNode) []float32 {
+	pane, ok := findExposed(nodes, "core.settings-tab.pane", "")
+	if !ok {
+		return nil
+	}
 	var gaps []float32
-	for _, node := range nodes {
-		var last *ui.ElementNode
-		for i := range node.Children {
-			child := &node.Children[i]
-			if child.Role != ui.RoleGroup || child.Label == "" {
-				continue
-			}
-			if last != nil && child.Bounds.Y >= last.Bounds.Y+last.Bounds.H {
-				gaps = append(gaps, child.Bounds.Y-(last.Bounds.Y+last.Bounds.H))
-			}
-			last = child
+	var last *ui.ElementNode
+	for i := range pane.Children {
+		child := &pane.Children[i]
+		if child.Role != ui.RoleGroup || child.Label == "" {
+			continue
 		}
-		gaps = append(gaps, stackedGroups(node.Children)...)
+		if last != nil && child.Bounds.Y >= last.Bounds.Y+last.Bounds.H {
+			gaps = append(gaps, child.Bounds.Y-(last.Bounds.Y+last.Bounds.H))
+		}
+		last = child
 	}
 	return gaps
 }
 
-// The sections of a settings page stand set-grp-gap apart, the margin under each .set-group of packages/workbench/settings.css
-// (docs/spec/settings.md#controls).
+// The sections of a settings page stand set-grp-gap apart, the margin under each settingsSection of the spec
+// (docs/spec/components/settings.json).
 func TestTheSectionsOfAPageStandTheGroupGapApart(t *testing.T) {
 	f := settingsMetricsPage(t, "look")
 	declared, err := workbench.Declared()
@@ -42,7 +45,7 @@ func TestTheSectionsOfAPageStandTheGroupGapApart(t *testing.T) {
 	if !ok {
 		t.Fatal("workbench.json declares no metric set-grp-gap")
 	}
-	gaps := stackedGroups(f.tester.ElementTree())
+	gaps := sectionGaps(f.tester.ElementTree())
 	if len(gaps) == 0 {
 		t.Fatal("the page has no two sections one under the other")
 	}

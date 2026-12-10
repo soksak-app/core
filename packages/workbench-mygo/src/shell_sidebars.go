@@ -40,9 +40,10 @@ func (s *Shell) drawSidebarCard(c *ui.Context, id string, rect layout.Rect, inse
 	// The border takes its width from every edge of the card, so the set with its status line stands in what lies inside it.
 	edge := float64(s.palette.CardBorder())
 	box := layout.Rect{X: rect.X + float64(originX) + edge, Y: rect.Y + float64(originY) + edge, W: rect.W - 2*edge, H: rect.H - 2*edge}
-	s.cardSurface(c, id, rect, inset, func() {
-		sidebarContent(c, box, func() { s.sidebars.Draw(c, frame, box) })
-	})
+	// The frame of the window sidebar is sidebarWindow of the spec; the press on it sets the scope of the card (placeInput).
+	s.sidebarWindow(c, "core.card", id, id, func(hovered bool) {
+		sidebarContent(c, box, func() { s.sidebars.Draw(c, frame, box, hovered) })
+	}, float32(rect.X)+inset, float32(rect.Y)+inset, float32(rect.W), float32(rect.H)).ObserveInput(s.placeInput(CardScope(id)))
 }
 
 // keepHiddenSidebars seats, not visible, the sections of each window sidebar of a side with a choice that the frame did not draw: its
@@ -182,31 +183,30 @@ func (s *Shell) drawCardSide(c *ui.Context, id string, sides cardSides, side lay
 	x, y := originX+float32(place.X), originY+float32(place.Y)
 	width, height := float32(place.W), float32(place.H)
 	frame := s.sidebars.CardFrame(current.set, s.opened().ActiveSpaceID, side, sides.owner)
-	s.sideSurface(c, place, func() {
+	// The body of the side is the generated sidebarCard, which its place in the card holds (F1987-42.16).
+	s.sidebarCard(c, func() {
 		if current.shown.Collapsed {
 			s.sidebars.Hide(c, frame)
 		} else {
-			s.sidebars.Draw(c, frame, layout.Rect{X: float64(x), Y: float64(y), W: float64(width), H: float64(height)})
+			// The frame is drawn in the box of the sidebarCard inside the line of its inner edge (F1987-42.16).
+			body := sideContent(layout.Rect{X: float64(x), Y: float64(y), W: float64(width), H: float64(height)}, side, float64(s.palette.BorderWidth))
+			sidebarContent(c, body, func() { s.sidebars.Draw(c, frame, body, false) })
 		}
-		s.drawGrip(c, id, side, current.shown, x, y, width, height, sides.extent(side))
-	})
+		// The grip stands in the same box, on the inner edge inside the line of the sidebarCard.
+		inner := sideContent(layout.Rect{X: float64(x), Y: float64(y), W: float64(width), H: float64(height)}, side, float64(s.palette.BorderWidth))
+		s.drawGrip(c, id, side, current.shown, float32(inner.X), float32(inner.Y), float32(inner.W), float32(inner.H), sides.extent(side))
+	}, string(side)).Absolute().Left(float32(place.X)).Top(float32(place.Y)).Size(float32(place.W), float32(place.H))
 }
 
 // drawGrip draws the grip on the inner edge of a side: a drag sizes the side and a press folds or opens it.
 func (s *Shell) drawGrip(c *ui.Context, id string, side layout.Side, shown layout.PresentedSidebar, x, y, width, height, extent float32) {
 	divider := float32(s.sidebars.divider)
-	border := s.palette.BorderWidth
-	left, top, w, h := float32(0), float32(0), width, height
-	var edges [4]float32
+	left, top := float32(0), float32(0)
 	switch side {
 	case "left":
-		left, w, edges = width-divider, divider, [4]float32{0, border, 0, 0}
-	case "right":
-		w, edges = divider, [4]float32{0, 0, 0, border}
+		left = width - divider
 	case "top":
-		top, h, edges = height-divider, divider, [4]float32{0, 0, border, 0}
-	case "bottom":
-		h, edges = divider, [4]float32{border, 0, 0, 0}
+		top = height - divider
 	}
 	name := layout.SideName(side)
 	title := "끌어 크기 바꾸기 · 눌러 " + name + " 사이드바 접기"
@@ -216,11 +216,11 @@ func (s *Shell) drawGrip(c *ui.Context, id string, side layout.Side, shown layou
 	case shown.Collapsed:
 		title = "눌러 " + name + " 사이드바 펼치기"
 	}
-	run := s.binder.Control(c, "core.card.sidebar.grip", "core.card.sidebar.size", id+":"+side)
-	box := s.gripBox(c, title, gripCursor(side, shown.Collapsed), left, top, w, h, edges, s.gripInput(id, side, float64(x+left), float64(y+top), float64(extent), shown.Collapsed, run))
-	if shown.Collapsed {
-		s.drawGripDots(box, side)
-	}
+	// The grip is the generated sidebarGrip on the inner edge of the side (F1987-42.15).
+	s.sidebarGrip(c, ui.Rect{W: width, H: height}, "core.card.sidebar.grip", "core.card.sidebar.size", id+":"+string(side), string(side), title, shown.Collapsed,
+		func(run func(params any)) func(ui.InputEvent) bool {
+			return s.gripInput(id, side, float64(x+left), float64(y+top), float64(extent), shown.Collapsed, run)
+		})
 }
 
 // gripInput handles the pointer on the grip of a side that stands at x and y of the window. The position of an event is relative to
@@ -402,4 +402,20 @@ func (s *Shell) registerCardSidebars() {
 		s.operate(id, value.Side)
 		return layout.SizeSidebar(id, data, value.Side, value.Size, s.sidebarSizes(), s.linkedSide(data, value.Side), s.sidebars.holdsSet)
 	})
+}
+
+// sideContent returns the box inside the side rect of a card sidebar that the line of width border on the inner edge of the side leaves,
+// the line that the sidebarCard draws (F1987-42.16).
+func sideContent(rect layout.Rect, side layout.Side, border float64) layout.Rect {
+	switch side {
+	case "left":
+		rect.W -= border
+	case "right":
+		rect.X, rect.W = rect.X+border, rect.W-border
+	case "top":
+		rect.H -= border
+	case "bottom":
+		rect.Y, rect.H = rect.Y+border, rect.H-border
+	}
+	return rect
 }

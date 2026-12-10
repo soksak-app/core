@@ -40,10 +40,10 @@ test("the delay stepper is bounded to 1 to 60 seconds", () => {
 
 test("the group draws its rows with their labels, and the delay is indented and disabled while the switch is off", (t) => {
   const root = drawn(t, { autoDismissProblemToasts: false });
-  const group = [...root.querySelectorAll("section.set-group")].find((el) => el.querySelector(".set-group__name").textContent === "알림");
+  const group = [...root.querySelectorAll(".set-group[role=group]")].find((el) => el.querySelector(".set-group__name").textContent === "알림");
   assert.ok(group, "the group 알림 is drawn");
   // A sub row stands in the line of its branch (settingsRowBranch).
-  const rows = [...group.querySelectorAll(":scope > .set-box > .set-row-pad > .set-row, :scope > .set-box > .set-row-branch > .set-row")];
+  const rows = [...group.querySelectorAll(":scope > .set-box > .set-row, :scope > .set-box > .set-row-branch > .set-row")];
   assert.deepEqual(rows.map((row) => row.dataset.row), ["toastStyle", "noticeCenterStyle", "quietToasts", "autoDismissProblemToasts", "problemToastDismissSeconds"]);
   assert.deepEqual(rows.map((row) => row.querySelector(".set-row__name").textContent), ["토스트 모양", "알림 센터", "조용히", "오류·경고 자동 닫힘", "닫힐 때까지"]);
   const delay = rows.at(-1);
@@ -54,7 +54,7 @@ test("the group draws its rows with their labels, and the delay is indented and 
 
 test("the delay is enabled while the switch is on", (t) => {
   const root = drawn(t, { autoDismissProblemToasts: true });
-  const group = [...root.querySelectorAll("section.set-group")].find((el) => el.querySelector(".set-group__name").textContent === "알림");
+  const group = [...root.querySelectorAll(".set-group[role=group]")].find((el) => el.querySelector(".set-group__name").textContent === "알림");
   const delay = [...group.querySelectorAll(":scope > .set-box > .set-row-pad > :is(.set-row, .set-row-wide)")].at(-1);
   const controls = [...delay.querySelectorAll("input, button")];
   assert.ok(controls.length > 0 && controls.every((el) => !el.disabled), "the delay is enabled while the switch is on");
@@ -69,9 +69,9 @@ test("the group Project folder on the page Workspace draws the folder row with i
   beginSettings({ common: { projectsFolder: "~/Work" }, projects: [] }, null);
   const root = dom.window.document.createElement("div");
   root.append(...pageOf("workspace"));
-  const group = [...root.querySelectorAll("section.set-group")].find((el) => el.querySelector(".set-group__name").textContent === "프로젝트 폴더");
+  const group = [...root.querySelectorAll(".set-group[role=group]")].find((el) => el.querySelector(".set-group__name").textContent === "프로젝트 폴더");
   assert.ok(group, "the group 프로젝트 폴더 is drawn");
-  const row = group.querySelector(':scope > .set-box > .set-row-pad > .set-row[data-row="projectsFolder"]');
+  const row = group.querySelector(':scope > .set-box > .set-row[data-row="projectsFolder"]');
   assert.ok(row, "the folder row is drawn");
   assert.ok(row.textContent.includes("~/Work"), "the row shows the value of projectsFolder");
   const button = row.querySelector('button[data-command="core.settings.choose-folder"]');

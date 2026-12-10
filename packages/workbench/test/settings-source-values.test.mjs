@@ -3,7 +3,12 @@
 // component without an error.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { startSettingsTab } from "./support/settings-tab-window.mjs";
+
+// The page class of the generated Status row, read from the components spec.
+const STATUS_ROW = JSON.parse(readFileSync(new URL("../../../docs/spec/components/settings.json", import.meta.url), "utf8"))
+  .components.find((part) => part.name === "settingsStatusRow").targets.page.class;
 
 await startSettingsTab(null, { wireCase: "settings-source-values" });
 const { declaredPage, registerSource } = await import("../settings-declared.js");
@@ -25,12 +30,11 @@ test("a Status row of core.setup draws each part with its state, its file and it
     running: null,
   }));
   const section = sectionOf([{ component: "Status", source: "test.values.parts", label: "연동", commands: ["core.setup.install"] }]);
-  const rows = [...section.querySelectorAll(".set-status__row")];
-  // The row is the generated settingsStatusRow: its accessible name and its title part name the part, its path part shows the file.
+  // The row is the generated settingsStatusRow (docs/spec/components/settings.json): its label is the title and its tooltip the path.
+  const rows = [...section.querySelectorAll(`.${STATUS_ROW}`)];
   assert.deepEqual(rows.map((row) => row.getAttribute("aria-label")), ["명령 경로", "스킬", "MCP 등록"]);
-  assert.deepEqual(rows.map((row) => row.querySelector(".set-status__row__title").textContent), ["명령 경로", "스킬", "MCP 등록"]);
-  assert.deepEqual(rows.map((row) => row.querySelector(".set-badge").textContent), ["설치됨", "다름", "없음"]);
-  assert.deepEqual(rows.map((row) => row.querySelector(".set-status__row__path").textContent), [
+  assert.deepEqual(rows.map((row) => row.querySelector(`.${STATUS_ROW}__badge`).textContent), ["설치됨", "다름", "없음"]);
+  assert.deepEqual(rows.map((row) => row.title), [
     "/usr/local/bin/sok", "~/.claude/skills/soksak", "~/.claude/settings.json",
   ]);
   assert.equal(rows[0].querySelector("button"), null, "an ok part has no action");
@@ -66,13 +70,13 @@ test("a source that gives null draws the empty state of each data component with
   ]);
   assert.equal(section.querySelectorAll(".set-badge").length, 0, "no badges");
   assert.equal(section.querySelectorAll(".set-chip").length, 0, "no chips");
-  assert.equal(section.querySelectorAll(".set-status__row").length, 0, "no status rows");
+  assert.equal(section.querySelectorAll(`.${STATUS_ROW}`).length, 0, "no status rows");
   assert.equal(tabErrors().length, errorsBefore, "no error line");
 });
 
 test("a Status of core.setup before its first read draws no rows", () => {
   const section = sectionOf([{ component: "Status", source: "core.setup", label: "연동", commands: ["core.setup.install"] }]);
-  assert.equal(section.querySelectorAll(".set-status__row").length, 0);
+  assert.equal(section.querySelectorAll(`.${STATUS_ROW}`).length, 0);
 });
 
 test("a Chip with remove true draws the × of each chip, which runs the item command with the value of the chip", () => {

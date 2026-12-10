@@ -483,6 +483,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["chromeSettingsChipClose"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.chromeSettingsChipClose(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), specParams(n, "press"))
 	}
+	kinds["chromeBar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.chromeBar(c, n.Expose, specLength(n, "height"), specLength(n, "controls"), func() {}, children)
+	}
 	kinds["chromeBarAdd"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.chromeBarAdd(c, n.Expose, specCommand(n, "press"), specText(n, "text"), specParams(n, "press"), specTextOr(n, "place", "project"))
 	}
@@ -651,6 +654,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsTab"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsTab(c, children)
 	}
+	kinds["settingsSurface"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSurface(c, children)
+	}
 	kinds["settingsMain"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsMain(c, children)
 	}
@@ -680,6 +686,15 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["settingsPluginList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPluginList(c, children)
+	}
+	kinds["settingsPluginRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginRow(c, specText(n, "label"), func() {}, children)
+	}
+	kinds["settingsPluginName"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginName(c, n.Expose, specCommand(n, "press"), specText(n, "label"), n.Item, specParams(n, "press"))
+	}
+	kinds["settingsPluginPreviewRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPluginPreviewRow(c, specText(n, "label"), func() {}, children)
 	}
 	kinds["settingsAccountList"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsAccountList(c, children)
@@ -889,19 +904,22 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.settingsOrderRow(c, n.Expose, n.Item, specText(n, "number"), specText(n, "label"), func() {}, func() {}, children)
 	}
 	kinds["settingsRowPad"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.settingsRowPad(c, children)
+		s.settingsRowPad(c, children, specFlag(n, "sub"))
 	}
 	kinds["settingsRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.settingsRow(c, func() {}, func() {}, children)
+		s.settingsRow(c, func() {}, func() {}, children, specFlag(n, "sub"))
 	}
 	kinds["settingsRowLead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsRowLead(c, func() {}, func() {}, children)
 	}
 	kinds["settingsRowWide"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.settingsRowWide(c, func() {}, func() {}, func() {}, children)
+		s.settingsRowWide(c, func() {}, func() {}, func() {}, children, specFlag(n, "sub"))
 	}
 	kinds["settingsRowBranch"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsRowBranch(c, children)
+	}
+	kinds["sidebarWindow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarWindow(c, n.Expose, n.Item, specText(n, "label"), func(bool) { children() }, specLength(n, "left"), specLength(n, "top"), specLength(n, "width"), specLength(n, "height"))
 	}
 	kinds["sidebarHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarHead(c, n.Expose, specText(n, "label"), n.Item, children)
@@ -944,6 +962,21 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["sidebarTabsBox"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarTabsBox(c, specAxis(n, "size", 0), specAxis(n, "size", 1), children)
+	}
+	kinds["sidebarCard"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarCard(c, children, specTextOr(n, "side", "left"))
+	}
+	kinds["sidebarEdge"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarEdge(c, children, specTextOr(n, "side", "left"), specFlag(n, "hovered"))
+	}
+	kinds["sidebarEdgeButton"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarEdgeButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), n.Item, specParams(n, "press"))
+	}
+	kinds["sidebarSection"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarSection(c, n.Expose, specText(n, "label"), n.Item, specAxis(n, "size", 0), specAxis(n, "size", 1), children)
+	}
+	kinds["sidebarSectionBody"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.sidebarSectionBody(c, specAxis(n, "size", 0), specAxis(n, "size", 1), children)
 	}
 	kinds["statusBar"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.statusBar(c, n.Expose, specAxis(n, "size", 0), specAxis(n, "size", 1), specLengthOr(n, "topLine", s.palette.BorderWidth), children)
@@ -1100,6 +1133,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["chromeBellCount"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["chromeSettingsChipOpen"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["chromeSettingsChipClose"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
+	props["chromeBar"] = []SpecProp{{Name: "height", Kind: "length", Required: true}, {Name: "controls", Kind: "length", Required: true}}
 	props["chromeBarAdd"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["pickerLayer"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["pickerHead"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
@@ -1141,6 +1175,9 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsSection"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsFold"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "summary", Kind: "text", Required: true}}
 	props["settingsPluginMeta"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["settingsPluginRow"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["settingsPluginName"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["settingsPluginPreviewRow"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsSetCard"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsSetTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsSetEditorName"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
@@ -1167,12 +1204,16 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsStatusRow"] = []SpecProp{{Name: "title", Kind: "text", Required: true}, {Name: "path", Kind: "text", Required: true}}
 	props["settingsOrderList"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsOrderRow"] = []SpecProp{{Name: "number", Kind: "text", Required: true}, {Name: "label", Kind: "text", Required: true}}
+	props["sidebarWindow"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "left", Kind: "length", Required: true}, {Name: "top", Kind: "length", Required: true}, {Name: "width", Kind: "length", Required: true}, {Name: "height", Kind: "length", Required: true}}
 	props["sidebarHead"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["sidebarFold"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["sidebarSectionHeader"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["sidebarStatus"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["sidebarTab"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["sidebarTabsBox"] = []SpecProp{{Name: "size", Kind: "size", Required: true}}
+	props["sidebarEdgeButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
+	props["sidebarSection"] = []SpecProp{{Name: "size", Kind: "size", Required: true}}
+	props["sidebarSectionBody"] = []SpecProp{{Name: "size", Kind: "size", Required: true}}
 	props["statusBar"] = []SpecProp{{Name: "size", Kind: "size", Required: true}}
 	props["statusText"] = []SpecProp{{Name: "color", Kind: "color", Required: true}}
 	props["statusButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "color", Kind: "color"}}

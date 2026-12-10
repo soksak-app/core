@@ -289,6 +289,13 @@
           "--fg2": "#494c5a",
           "--fg3": "#636574",
           "--acc-soft": "#4a50d02b",
+          "--fg2-inv": "#c7c9d1",
+          "--member-0": "#d9dbf1",
+          "--member-1": "#d0e2db",
+          "--member-2": "#eddfd3",
+          "--member-3": "#eed5e7",
+          "--member-4": "#e7dbce",
+          "--member-5": "#eed4d5",
           "--r": "10px",
           "--half-gap": "6px",
           "--bw": "1px",
@@ -312,17 +319,17 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "60005cb1-76f4-4cf9-af74-11ca0902d15f",
+      "example": "4f592541-648f-4505-b8d3-ee93c9925dc9",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "p60005cb1-76f4-4cf9-af74-11ca0902d15f.1",
+      "example": "p4f592541-648f-4505-b8d3-ee93c9925dc9.1",
       "source": "page"
     },
     "notice-at-1": {
       "type": "string",
-      "example": "2026-11-30T22:07:19.491+09:00",
+      "example": "2026-12-10T10:40:22.914+09:00",
       "source": "page"
     },
     "notices-bytes": {
@@ -357,6 +364,13 @@
           "--fg2": "#494c5a",
           "--fg3": "#636574",
           "--acc-soft": "#4a50d02b",
+          "--fg2-inv": "#c7c9d1",
+          "--member-0": "#d9dbf1",
+          "--member-1": "#d0e2db",
+          "--member-2": "#eddfd3",
+          "--member-3": "#eed5e7",
+          "--member-4": "#e7dbce",
+          "--member-5": "#eed4d5",
           "--r": "10px",
           "--half-gap": "6px",
           "--bw": "1px",
@@ -380,7 +394,7 @@
     },
     "generated-3": {
       "type": "string",
-      "example": "p60005cb1-76f4-4cf9-af74-11ca0902d15f.2",
+      "example": "p4f592541-648f-4505-b8d3-ee93c9925dc9.2",
       "source": "page"
     }
   }

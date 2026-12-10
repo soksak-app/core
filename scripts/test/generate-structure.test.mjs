@@ -520,7 +520,7 @@ test("gpuikit keeps a flag modifier and a choice and draws each modifier while t
   const drawn = squeezed(rust(both()));
   assert.ok(drawn.includes("sm:bool,variant:SharedString,look:FrameLook,"), drawn);
   assert.ok(drawn.includes("sm:bool,variant:implInto<SharedString>,look:FrameLook,"), drawn);
-  assert.ok(drawn.includes("sm,variant:variant.into(),look:look.unframed(),"), drawn);
+  assert.ok(drawn.includes("sm,variant:crate::components::choice_or(\"sampleButton\",\"variant\",variant.into(),\"plain\",&[\"plain\",\"primary\",\"ghost\"],),look:look.unframed(),"), drawn);
   // The formatter keeps a short closure on the line of the call, without a block.
   assert.ok(drawn.includes(".when(self.sm,|button|button.text_color(self.look.palette.fg))"), drawn);
   assert.ok(drawn.includes('.when(&*self.variant=="primary",|button|{button.text_color(self.look.palette.acc_fg).bg(self.look.palette.rail).border_color(self.look.palette.rail)})'), drawn);
@@ -1252,4 +1252,15 @@ test("a modifier of a text cuts it to one line by its wrap on every host", () =>
   const rustText = rust(component);
   assert.match(rustText, /\.when\(self\.elide, \|text\| \{?\s*text\.min_w_0\(\)\s*\.overflow_hidden\(\)\s*\.whitespace_nowrap\(\)\s*\.text_ellipsis_start\(\)/, rustText);
   assert.throws(() => read({ ...path, modifiers: [{ modifier: "elide", look: { wrap: "wrap" } }] }), /the modifier elide wrap wrap is no wrap that cuts a text to one line/);
+});
+
+// A row of a size parameter has the size that its caller measures on every host: mygo and gpuikit size the row by it, and the page sets
+// it inline on the element, each axis in px, an axis of null left to the layout, as the sections of a set take their heights (F1987-35.34).
+test("the page sets the size parameter of a row inline, each given axis in px", () => {
+  const sized = row({});
+  sized.params = [...sized.params, { name: "size", kind: "size" }];
+  const js = page(read(sized));
+  assert.match(js, /export function sampleRowApply\(root, \{[^}]*size = null[^}]*\} = \{\}\)/);
+  assert.match(js, /if \(size !== null && size\[0\] !== null\) root\.style\.width = `\$\{size\[0\]\}px`;/);
+  assert.match(js, /if \(size !== null && size\[1\] !== null\) root\.style\.height = `\$\{size\[1\]\}px`;/);
 });

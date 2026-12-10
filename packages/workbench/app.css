@@ -81,27 +81,22 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 :root{--controls-w:0px}
 /* Frame text scale (docs/spec/text-size.md). The first row never becomes smaller than --chrome-h, and when the enlarged tab row
    is higher, the row follows that height. The column of the project tabs zooms too, so its width grows with its text. */
-:root[data-frame-text] .chrome-bar > .brand,:root[data-frame-text] .chrome-bar > .tabs--project,
+:root[data-frame-text] .chrome-bar__lead > .brand,:root[data-frame-text] .chrome-bar > .tabs--project,
 :root[data-frame-text] .workarea > .tabs--project{zoom:var(--frame-text)}
 /* The first row takes its scaled height in whole pixels, which is the title bar height that the page gives the host
    (chromeRow of frame-text.js, docs/spec/native-surfaces.md#title-bar-height). The rows above and left of the plane need no
    such rounding for the plane: the stage puts the plane on the device pixel grid (alignPlane of device-grid.js). */
 /* The root holds it, so the toasts and the notice center below the row read the same height. */
 :root{--chrome-row:round(nearest,max(var(--chrome-h),calc(var(--chrome-row-h) * var(--frame-text))),var(--pixel))}
-.chrome-bar{position:relative;flex:0 0 var(--chrome-row);height:var(--chrome-row);display:flex;align-items:center;
-  gap:var(--u-6);padding:0 var(--u-4) 0 calc(var(--u-6) + var(--controls-w));
-  border-bottom:var(--bw) solid var(--edge);background:var(--card);user-select:none}
-/* Area that drags the window. It covers the whole bar, and the tabs and buttons are placed above it.
-
-   The tab strip occupies the whole center of the bar, so the strip does not receive presses and only the tabs inside it do.
-   Otherwise no draggable area would remain. */
+/* generated:begin chromeBar by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.chrome-bar{display:flex;align-items:center;gap:var(--u-6);flex:0 0 auto;padding:0 var(--u-4) 0 var(--u-6);width:var(--fill);border-bottom:var(--bw) solid var(--edge);background:var(--card)}
+.chrome-bar{position:relative;height:var(--chrome-row);user-select:none;padding-left:calc(var(--u-6) + var(--controls-w))}
 .chrome-bar__drag{position:absolute;inset:0;z-index:0}
-.chrome-bar .brand,.chrome-bar .tabs,.chrome-bar .settings-chip,.chrome-bar__acts{position:relative;z-index:1}
-.chrome-bar .tabs{pointer-events:none}
-.chrome-bar .tabs > *{pointer-events:auto}
-/* This text does not receive presses. A press reaches the drag area below. */
-/* The logo, chromeBrand, keeps u-1 after it in the bar. */
-.chrome-bar > .brand{margin-right:var(--u-1)}
+.chrome-bar > :not(.chrome-bar__drag){position:relative;z-index:1}
+.chrome-bar > :not(.chrome-bar__drag):not(button){pointer-events:none}
+.chrome-bar > :not(.chrome-bar__drag):not(button) > *{pointer-events:auto}
+.chrome-bar__lead{display:flex;margin:0 var(--u-1) 0 0;flex:0 0 auto}
+/* generated:end chromeBar */
 
 
 /* generated:begin chromeTools by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
@@ -194,7 +189,6 @@ button.tb-tg:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;
 /* When the project tabs are placed on the left. They start above the space row and continue to the bottom. */
 .workarea{display:flex;flex:1 1 auto;min-height:0}
 .work{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;min-height:0}
-.project-column .bar-tab__root{width:var(--fill)}
 /* The bottom row stands under the space row and the plane, across the work area (settings projectTabs = bottom). It is hidden in the other places. */
 /* The hint of a closed settings tab, at the bottom right of the work screen (docs/spec/settings.md#opening-and-closing). */
 .work{position:relative}
@@ -234,9 +228,9 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    take part in the CSS stack, so the simulator reproduces it by putting the surface layer on top. */
 /* generated:begin cardFrame by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .card{position:absolute;z-index:1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,var(--head-h)) minmax(0,1fr) minmax(0,var(--foot-h));min-width:0;overflow:hidden;border:var(--bw) solid var(--edge);border-radius:var(--r);background:var(--card);outline:0}
-:root[data-focus-ind=border] .card[data-focused=true]{border-color:var(--focus)}
+:root[data-focus-ind=border] [data-card-id][data-focused=true]{border-color:var(--focus)}
 :root[data-seam=line] .card{border-width:0;border-radius:0}
-:root[data-seam=line][data-focus-ind=border] .card[data-focused=true]{outline:var(--bw) solid var(--focus)}
+:root[data-seam=line][data-focus-ind=border] [data-card-id][data-focused=true]{outline:var(--bw) solid var(--focus)}
 /* generated:end cardFrame */
 /* The default min-width auto of a grid child expands the column to min-content, and
    overflow:hidden only clips the display and does not shrink the rect. Then the native surface
@@ -253,7 +247,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    place, so an order must be set. Focus is on top. Which card is a narrower meaning than which group, and
    without an order only the outer edge of the group would take the rail color and the four sides of a card would have
    different colors. The rail has z 3 in .rail. */
-.card[data-focused=true]{z-index:4}
+[data-card-id][data-focused=true]{z-index:4}
 /* generated:begin groupCard by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .group{position:absolute;z-index:0;border-radius:var(--r);overflow:hidden;background:var(--group-body)}
 .group::after{content:"";position:absolute;inset:0;border:var(--bw) solid var(--edge);border-radius:inherit;pointer-events:none}
@@ -265,6 +259,16 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 :root[data-seam=line] .group[data-owned=true]{outline:var(--bw) solid var(--rail)}
 :root[data-seam=line][data-focus-ind=border] .group[data-focus]:not([data-owned=true]){outline-width:var(--bw);outline-style:solid;outline-color:color-mix(in srgb,var(--focus) var(--group-focus),var(--edge))}
 /* generated:end groupCard */
+/* generated:begin activityIcon by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
+.activity{display:inline-flex;flex:none;font-size:var(--activity-text);width:var(--activity-icon-em);height:var(--activity-icon-em);margin-right:calc(var(--activity-gap-em) - var(--activity-holder-gap));color:var(--muted)}
+.activity > svg{width:var(--fill);height:var(--fill)}
+.tab .activity{--activity-text:var(--text-small);--activity-holder-gap:var(--tab-gap)}
+.group__head .activity{--activity-text:var(--text-small);--activity-holder-gap:var(--card-head-gap)}
+.bar-tab .activity{--activity-text:var(--text-control);--activity-holder-gap:var(--bar-tab-gap)}
+.activity[data-activity="attention"]{color:var(--focus)}
+.activity[data-activity="failed"]{color:var(--fail)}
+.activity[data-activity="running"]{color:var(--rail)}
+/* generated:end activityIcon */
 /* The rename field of a group takes the place of the name: its text starts where the text of the name started in the size of the name,
    and it grows over the place of the name (docs/spec/groups.md#headers). */
 
@@ -348,11 +352,9 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .tab .activity{--activity-text:var(--text-small);--activity-holder-gap:var(--tab-gap)}
 .group__head .activity{--activity-text:var(--text-small);--activity-holder-gap:var(--card-head-gap)}
 .bar-tab .activity{--activity-text:var(--text-control);--activity-holder-gap:var(--bar-tab-gap)}
-.activity svg{width:var(--fill);height:var(--fill);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-activity);stroke-linecap:round;stroke-linejoin:round}
-.activity[data-activity=attention]{color:var(--focus)}
-.activity[data-activity=failed]{color:var(--fail)}
-.activity[data-activity=running]{color:var(--rail)}
-.activity[data-activity=idle]{color:var(--muted)}
+.activity[data-activity="attention"]{color:var(--focus)}
+.activity[data-activity="failed"]{color:var(--fail)}
+.activity[data-activity="running"]{color:var(--rail)}
 /* At the one level, the active tab uses only the remaining width and truncates the title with an ellipsis.
    Showing it only when the whole title fits would hide the tab unnecessarily. */
 /* The overlay toggles of the shown tab stand after the tab strip and before the card tools, at the end that cardOverlayRow of the spec
@@ -365,7 +367,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .chrome__badge{margin-left:auto}
 .chrome__overlays:not([hidden]) + .chrome__badge,.chrome__badge + .chrome__acts{margin-left:0}
 /* The seat of the dialog of the window covers the content below the title bar, sidebars included (docs/spec/plugins.md#dialogs). */
-.slot.dialog-seat{position:fixed;left:0;right:0;bottom:0;z-index:30}
 .slot.layer-seat{position:fixed;z-index:20}
 /* Places the sidebars on four sides and the content slot inside a card in rows and columns. */
 .card:has(> .card-sidebar){
@@ -379,26 +380,51 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .card > .status{grid-row:-2 / -1}
 .card:has(> .card-sidebar) > .slot{grid-row:3;grid-column:2}
 /* Sidebars on four sides (V5-115). The top and bottom ones span the full card width (1/-1), and the left and right ones stand in the columns beside the center cell. */
-.card-sidebar{position:relative;min-width:0;min-height:0;overflow:hidden;display:flex;flex-direction:column;user-select:none;background:var(--card)}
-.card-sidebar[data-side-of=top]{grid-row:2;grid-column:2;border-bottom:var(--bw) solid var(--edge)}
-.card-sidebar[data-side-of=bottom]{grid-row:4;grid-column:2;border-top:var(--bw) solid var(--edge)}
-.card-sidebar[data-side-of=left]{grid-row:2 / -1;grid-column:1;border-right:var(--bw) solid var(--edge)}
-.card-sidebar[data-side-of=right]{grid-row:2 / -1;grid-column:3;border-left:var(--bw) solid var(--edge)}
+/* The look of a side is the generated sidebarCard; its place in the grid of the card is the layout of the page (F1987-42.16). */
+/* generated:begin sidebarCard by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.card-sidebar{display:flex;flex-direction:column;position:relative;overflow:hidden;width:var(--fill);border-right:var(--bw) solid var(--edge);background:var(--card);height:var(--fill)}
+.card-sidebar[data-side="right"]{border-width:0 0 0 var(--bw);border-style:solid;border-color:var(--edge)}
+.card-sidebar[data-side="top"]{border-width:0 0 var(--bw) 0;border-style:solid;border-color:var(--edge)}
+.card-sidebar[data-side="bottom"]{border-width:var(--bw) 0 0 0;border-style:solid;border-color:var(--edge)}
+/* generated:end sidebarCard */
+/* generated:begin sidebarEdge by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.sidebar-edge{position:absolute;display:flex;align-items:center;justify-content:center;opacity:0}
+.stage:hover .sidebar-edge{opacity:var(--opaque)}
+.stage:hover .sidebar-edge{border:var(--bw) dashed var(--line2);background:var(--card)}
+.sidebar-edge[data-side="left"]{}
+.sidebar-edge[data-side="right"]{}
+.sidebar-edge[data-side="top"]{}
+.sidebar-edge[data-side="bottom"]{}
+/* generated:end sidebarEdge */
+/* generated:begin sidebarEdgeButton by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+button.sidebar-edge__button{display:flex;align-items:center;gap:var(--u-2);padding:0 var(--u-4) 0 var(--u-4);border:var(--bw) solid transparent;background:none;border-radius:var(--r-2);color:var(--fg3);cursor:pointer}
+button.sidebar-edge__button > svg{width:var(--card-icon);height:var(--card-icon);flex:none}
+.sidebar-edge__button__label{font-size:var(--text-caption);flex:none;white-space:nowrap}
+button.sidebar-edge__button:hover{color:var(--fg);background:var(--acc-soft);border-color:var(--focus)}
+button.sidebar-edge__button:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end sidebarEdgeButton */
+.card-sidebar{min-width:0;min-height:0;user-select:none}
+.card-sidebar[data-side=top]{grid-row:2;grid-column:2}
+.card-sidebar[data-side=bottom]{grid-row:4;grid-column:2}
+.card-sidebar[data-side=left]{grid-row:2 / -1;grid-column:1}
+.card-sidebar[data-side=right]{grid-row:2 / -1;grid-column:3}
 /* A collapsed sidebar hides its content and keeps only the width of the boundary line. */
-.card[data-sidebar-top=folded] > .card-sidebar[data-side-of=top] > .set,
-.card[data-sidebar-bottom=folded] > .card-sidebar[data-side-of=bottom] > .set,
-.card[data-sidebar-left=folded] > .card-sidebar[data-side-of=left] > .set,
-.card[data-sidebar-right=folded] > .card-sidebar[data-side-of=right] > .set,
-.card[data-sidebar-top=folded] > .card-sidebar[data-side-of=top] > .card-sidebar__status,
-.card[data-sidebar-bottom=folded] > .card-sidebar[data-side-of=bottom] > .card-sidebar__status,
-.card[data-sidebar-left=folded] > .card-sidebar[data-side-of=left] > .card-sidebar__status,
-.card[data-sidebar-right=folded] > .card-sidebar[data-side-of=right] > .card-sidebar__status{display:none}
+.card[data-sidebar-top=folded] > .card-sidebar[data-side=top] > .set,
+.card[data-sidebar-bottom=folded] > .card-sidebar[data-side=bottom] > .set,
+.card[data-sidebar-left=folded] > .card-sidebar[data-side=left] > .set,
+.card[data-sidebar-right=folded] > .card-sidebar[data-side=right] > .set,
+.card[data-sidebar-top=folded] > .card-sidebar[data-side=top] > .card-sidebar__status,
+.card[data-sidebar-bottom=folded] > .card-sidebar[data-side=bottom] > .card-sidebar__status,
+.card[data-sidebar-left=folded] > .card-sidebar[data-side=left] > .card-sidebar__status,
+.card[data-sidebar-right=folded] > .card-sidebar[data-side=right] > .card-sidebar__status{display:none}
 /* The boundary line overlaps the inner edge of the sidebar by absolute position: dragging changes the size, pressing collapses. */
 /* A section view is a native view above the document, so the set stops before the band of the grip and the view does not cover it. */
-.card-sidebar[data-side-of=left] > .set{margin-right:var(--divider)}
-.card-sidebar[data-side-of=right] > .set{margin-left:var(--divider)}
-.card-sidebar[data-side-of=top] > .set{margin-bottom:var(--divider)}
-.card-sidebar[data-side-of=bottom] > .set{margin-top:var(--divider)}
+.card-sidebar[data-side=left] > .set{margin-right:var(--divider)}
+.card-sidebar[data-side=right] > .set{margin-left:var(--divider)}
+.card-sidebar[data-side=top] > .set{margin-bottom:var(--divider)}
+.card-sidebar[data-side=bottom] > .set{margin-top:var(--divider)}
+/* The grip of a card sidebar is the generated sidebarGrip, a seam on the inner edge of its side (F1987-42.15). */
+/* generated:begin sidebarGrip by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .card-sidebar__grip{position:absolute;z-index:2;background:transparent}
 .card-sidebar__grip[data-side-of=top],.card-sidebar__grip[data-side-of=bottom]{left:0;right:0;height:var(--divider);cursor:row-resize}
 .card-sidebar__grip[data-side-of=top]{bottom:0}
@@ -406,24 +432,13 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .card-sidebar__grip[data-side-of=left],.card-sidebar__grip[data-side-of=right]{top:0;bottom:0;width:var(--divider);cursor:col-resize}
 .card-sidebar__grip[data-side-of=left]{right:0}
 .card-sidebar__grip[data-side-of=right]{left:0}
-/* The boundary line of a collapsed sidebar makes the remaining strip pressable. */
-.card[data-sidebar-top=folded] > .card-sidebar > .card-sidebar__grip[data-side-of=top],
-.card[data-sidebar-bottom=folded] > .card-sidebar > .card-sidebar__grip[data-side-of=bottom],
-.card[data-sidebar-left=folded] > .card-sidebar > .card-sidebar__grip[data-side-of=left],
-.card[data-sidebar-right=folded] > .card-sidebar > .card-sidebar__grip[data-side-of=right]{cursor:pointer}
-/* A collapsed side draws only three dots at its center. This is distinguished from the bar grip of the card divider, and a line along the whole side is not drawn because it
-   would look like one more card boundary. The dots are a center circle and its shadows on both sides, all in currentColor. */
-.card[data-sidebar-top=folded] > .card-sidebar > .card-sidebar__grip[data-side-of=top]::after,
-.card[data-sidebar-bottom=folded] > .card-sidebar > .card-sidebar__grip[data-side-of=bottom]::after,
-.card[data-sidebar-left=folded] > .card-sidebar > .card-sidebar__grip[data-side-of=left]::after,
-.card[data-sidebar-right=folded] > .card-sidebar > .card-sidebar__grip[data-side-of=right]::after{content:"";
-  position:absolute;inset:0;margin:auto;width:var(--grip-dot);height:var(--grip-dot);border-radius:var(--circle);color:color-mix(in srgb,var(--muted) var(--sp-grip-mix),transparent);background:currentColor;
-  transition:color var(--grip-transition)}
-.card-sidebar__grip[data-side-of=top]::after,.card-sidebar__grip[data-side-of=bottom]::after{
-  box-shadow:calc(0px - var(--grip-dot-spacing)) 0 currentColor,var(--grip-dot-spacing) 0 currentColor}
-.card-sidebar__grip[data-side-of=left]::after,.card-sidebar__grip[data-side-of=right]::after{
-  box-shadow:0 calc(0px - var(--grip-dot-spacing)) currentColor,0 var(--grip-dot-spacing) currentColor}
+.card-sidebar__grip[data-folded=true]{cursor:pointer}
+.card-sidebar__grip[data-folded=true]::after{content:"";position:absolute;inset:0;margin:auto;width:var(--grip-dot);height:var(--grip-dot);border-radius:var(--circle);color:color-mix(in srgb, var(--muted) var(--sp-grip-mix), transparent);background:currentColor;transition:color var(--grip-transition)}
+.card-sidebar__grip[data-side-of=top]::after,.card-sidebar__grip[data-side-of=bottom]::after{box-shadow:calc(0px - var(--grip-dot-spacing)) 0 currentColor,var(--grip-dot-spacing) 0 currentColor}
+.card-sidebar__grip[data-side-of=left]::after,.card-sidebar__grip[data-side-of=right]::after{box-shadow:0 calc(0px - var(--grip-dot-spacing)) currentColor,0 var(--grip-dot-spacing) currentColor}
 .card-sidebar__grip:hover::after,.card-sidebar__grip:active::after{color:var(--focus)}
+@media (prefers-reduced-motion:reduce){.card-sidebar__grip::after{transition:none}}
+/* generated:end sidebarGrip */
 /* generated:begin cardBody by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .slot{position:relative}
 .surface{position:absolute;z-index:var(--surface-z);background:var(--card);color:var(--fg);font-size:var(--text-small);padding:var(--surface-pad-y) var(--surface-pad-x);overflow:hidden;pointer-events:none}
@@ -454,6 +469,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .bar-tab__root{padding:0 var(--bar-tab-root-pad);border:var(--bw) solid var(--focus);border-radius:var(--r-2);background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control);width:var(--bar-tab-root-w);height:var(--bar-tab-root-h)}
 .bar-tab__root::selection{background:color-mix(in srgb,var(--focus) var(--rename-selection-mix),var(--bg));color:var(--fg)}
 .group__rename{flex:1 1 0px;min-width:0;width:auto;font-size:var(--text-small);margin-left:calc(var(--tab-pad-x) - var(--bw) - var(--bar-tab-root-pad))}
+.project-column .bar-tab__root{width:var(--fill)}
 /* generated:end tabRenameField */
 /* generated:begin spaceTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .tabs--space .bar-tab{display:flex;align-items:center;gap:var(--bar-tab-gap);height:var(--space-tab-h);padding:0 var(--space-tab-pad);border:0;border-radius:var(--bar-tab-radius);background:none;color:var(--fg3);font-family:var(--bar-tab-font-stack);font-size:var(--bar-tab-font-size);cursor:pointer;max-width:var(--bar-tab-max-w);white-space:nowrap}
@@ -514,6 +530,9 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* generated:begin dialogBackdrop by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .dialog-backdrop{display:flex;position:fixed;inset:0;z-index:var(--dialog-cover-z)}
 /* generated:end dialogBackdrop */
+/* generated:begin dialogSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.dialog-seat{position:fixed;left:0;right:0;bottom:0;top:var(--chrome-row);z-index:var(--dialog-seat-z)}
+/* generated:end dialogSeat */
 .picker[hidden]{display:none}
 /* A title and an item at the same depth have the same x for the icon cell and the same x for the name. The cell width, inner padding, gap and indentation are each one step of the scale at the frame factor (docs/spec/text-size.md#rendering). */
 /* generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
@@ -853,18 +872,18 @@ button.notice-center__head-button:focus-visible{outline:var(--bw) solid var(--ra
 /* generated:end noticeHeadButton */
 
 /* generated:begin noticeHeadGear by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
-button.notice-center__gear{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--notice-icon-box);height:var(--notice-icon-box);padding:0;border:0;border-radius:var(--notice-radius-sm);background:none;color:var(--fg2);cursor:pointer}
+button.notice-center__gear{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--act-w);height:var(--act-h);padding:0;border:0;border-radius:var(--r-2);background:none;color:var(--fg2);cursor:pointer}
 button.notice-center__gear > svg{width:var(--act-icon);height:var(--act-icon)}
 button.notice-center__gear:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end noticeHeadGear */
 
 /* generated:begin noticeFilters by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
-.notice-center__filters{display:flex;align-items:center;gap:var(--toast-gap);flex:0 0 auto;height:var(--notice-seg-h);padding:0 var(--notice-bar-pad-right) var(--notice-bar-pad-bottom) var(--notice-bar-pad-left);width:var(--fill);border-bottom:var(--bw) solid var(--rule)}
+.notice-center__filters{display:flex;align-items:center;gap:var(--toast-gap);flex:0 0 auto;padding:0 var(--notice-bar-pad-right) var(--notice-bar-pad-bottom) var(--notice-bar-pad-left);width:var(--fill);border-bottom:var(--bw) solid var(--rule)}
 /* generated:end noticeFilters */
 
 /* generated:begin noticeFilter by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__filter-group{display:inline-flex;flex:none;gap:var(--toast-gap);box-sizing:border-box}
-.notice-center__filter-group__b{display:inline-flex;align-items:center;box-sizing:border-box;height:var(--notice-seg-h);padding-top:0;padding-right:var(--notice-filter-pad-x);padding-bottom:0;padding-left:var(--notice-filter-pad-x);border:0;background:transparent;color:var(--muted);font-size:var(--size-caption);white-space:nowrap;cursor:pointer}
+.notice-center__filter-group__b{display:inline-flex;align-items:center;box-sizing:border-box;height:var(--notice-seg-h);padding-top:0;padding-right:var(--notice-filter-pad-x);padding-bottom:0;padding-left:var(--notice-filter-pad-x);border:0;background:transparent;color:var(--muted);font-size:var(--text-caption);white-space:nowrap;cursor:pointer}
 .notice-center__filter-group__b[aria-checked="true"]{color:var(--fg);font-weight:var(--weight-strong)}
 /* generated:end noticeFilter */
 
@@ -874,7 +893,7 @@ button.notice-center__gear:focus-visible{outline:var(--bw) solid var(--rail);out
 .notice-line[data-tone="error"]{background:color-mix(in srgb, var(--no) var(--notice-tone-mix), transparent)}
 /* generated:end noticeCardLine */
 /* generated:begin noticeClearAllButton by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
-button.notice-center__clear-all{font-size:var(--text-caption);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--rail);cursor:pointer}
+button.notice-center__clear-all{font-size:var(--text-caption);font-weight:var(--weight-regular);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--rail);cursor:pointer}
 button.notice-center__clear-all:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end noticeClearAllButton */
 /* generated:begin noticeCardText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
@@ -891,15 +910,9 @@ button.notice-line__action:focus-visible{outline:var(--bw) solid var(--rail);out
 /* The text scale of card content is the product of the frame scale and the card scale (docs/spec/text-size.md). The plane uses data-text-zoom and --text-zoom only when that value is not
    1. WebKit does not enlarge the percentage size of a zoom element, so the host
    still fills the slot and only the content inside it grows. The slot rectangle and the native layout do not change. */
-.card[data-text-zoom] .surface-module-host,.card[data-text-zoom] > .set{zoom:var(--text-zoom)}
+[data-card-id][data-text-zoom] .surface-module-host,[data-card-id][data-text-zoom] > .set{zoom:var(--text-zoom)}
 /* Sidebar. The section starts at the top without a set title row or a placeholder, and ends with a 26pt status line.
    The section head is a band one step lighter than the sidebar, and a collapsed section keeps only the head. All colors come from theme tokens. */
-.card[data-place]{grid-template-rows:0 minmax(0,1fr) minmax(0,var(--foot-h))}
-/* A window sidebar has its head row and its status line below its set (docs/spec/external-sidebars.md#sidebar-head-and-edge). */
-.card[data-place] > .chrome:not(.sidebar-head){display:none}
-.card[data-place] > .set{grid-row:2}
-/* A window sidebar is a card, so its head row is the card head row of head-h (docs/spec/external-sidebars.md#sidebar-head-and-edge). */
-.card:has(> .sidebar-head){grid-template-rows:minmax(0,var(--head-h)) minmax(0,1fr)}
 /* The warning line of a window sidebar takes the status line; its text is cut at the end and its whole text is the tooltip. */
 .set{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column}
 /* The status line has the same height and text as the card foot, so the bottom lines of the sidebar and the neighboring card lie in one line. */
@@ -915,7 +928,7 @@ button.notice-line__action:focus-visible{outline:var(--bw) solid var(--rail);out
 /* generated:end sidebarHeadLayout */
 /* generated:begin sidebarFoldHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .sidebar-head__fold-hold{display:flex;align-items:center;flex:0 0 auto;display:none}
-.card:hover .sidebar-head__fold-hold,.card:focus-within .sidebar-head__fold-hold{display:flex}
+.sidebar-window:hover .sidebar-head__fold-hold,.sidebar-window:focus-within .sidebar-head__fold-hold{display:flex}
 /* generated:end sidebarFoldHold */
 /* generated:begin sidebarFold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 button.sidebar-head__fold{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--fold-button);height:var(--fold-button);padding:0;border:0;border-radius:var(--r-2);background:none;color:var(--muted);cursor:pointer}
@@ -938,8 +951,12 @@ button.sidebar-head__fold:focus-visible{outline:var(--bw) solid var(--rail);outl
 /* generated:end sidebarStatus */
 /* The body of a section is the slot of its section surface: the view of the plugin is placed over it and draws its content
    (docs/spec/plugins.md#sections). */
-.set__body{position:relative;min-width:0;min-height:0}
-.set__section{flex:0 0 auto}
+/* generated:begin sidebarSectionBody by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.set__body{display:flex;flex:1 1 0;min-width:0;min-height:0}
+/* generated:end sidebarSectionBody */
+/* generated:begin sidebarSection by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.set__section{display:flex;flex-direction:column}
+/* generated:end sidebarSection */
 /* An open section with an integer height has that height and gives way when the sidebar is shorter, because a view is a native view
    that no overflow clips (docs/spec/plugins.md#sections). */
 .set__section:not([data-height=fill]):not([hidden]){flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
@@ -1205,6 +1222,10 @@ button.tab__x:hover{background:color-mix(in srgb, var(--no) var(--tab-x-hover-mi
 button.tab__x:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end cardTabClose */
 
+/* generated:begin sidebarWindow by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.sidebar-window{position:absolute;display:flex;flex-direction:column;overflow:hidden;border:var(--bw) solid var(--edge);border-radius:var(--r);background:var(--card)}
+:root[data-seam=line] .sidebar-window{border-width:0;border-radius:0}
+/* generated:end sidebarWindow */
 /* generated:begin sidebarHead by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .sidebar-head{display:flex;align-items:center;gap:var(--sidebar-head-gap);flex:0 0 auto;position:relative;overflow:hidden;height:var(--head-h);padding:0 var(--card-head-pad);width:var(--fill);color:var(--fg2)}
 /* generated:end sidebarHead */

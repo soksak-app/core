@@ -41,7 +41,7 @@ test("a declared page draws its sections in order with their boundary labels", (
 
 test("each item is a row with the control of its component", () => {
   const [look, work] = declaredPage(page);
-  const rows = [...look.querySelectorAll(":scope > .set-box > .set-row-pad > :is(.set-row, .set-row-wide)")];
+  const rows = [...look.querySelectorAll(":scope > .set-box > :is(.set-row, .set-row-wide)")];
   assert.deepEqual(rows.map((el) => el.dataset.row), ["mode", "font", "gap", "size", "theme"]);
   assert.deepEqual(rows.map((el) => el.dataset.component), ["Segmented", "Select", "Slider", "Number", "Theme"]);
   const [mode, font, gap, size, theme] = rows;
@@ -95,7 +95,7 @@ test("a page of every component of the set draws each item with its component", 
     { component: "Status", label: "연동", source: "probe.status", commands: ["core.setup.check"] },
   ];
   const [section] = sheet.declaredPage({ id: "sheet", label: "시트", sections: [{ id: "all", label: "전부", items }] });
-  const rows = [...section.querySelectorAll(":scope > .set-box > .set-row-pad > :is(.set-row, .set-row-wide)")];
+  const rows = [...section.querySelectorAll(":scope > .set-box > :is(.set-row, .set-row-wide)")];
   assert.deepEqual(rows.map((el) => el.dataset.component), items.map((item) => item.component));
   const part = (index, selector) => rows[index].querySelector(selector);
   assert.ok(part(0, '.set-btn[data-variant="primary"]'), "Button");
@@ -141,7 +141,7 @@ test("a choice whose shown value equals warnIf draws its warning line under the 
 // (docs/spec/settings.md#secret-settings). The key of a command is the key without its plugin.
 test("a Text item of kind secret draws the secret row of its plugin", () => {
   const [section] = sheet.declaredPage({ id: "sheet", label: "시트", sections: [{ id: "keys", label: "키", items: [{ component: "Text", key: "tty.token", kind: "secret", label: "토큰" }] }] });
-  const row = section.querySelector(":scope > .set-box > .set-row-pad > :is(.set-row, .set-row-wide)");
+  const row = section.querySelector(":scope > .set-box > :is(.set-row, .set-row-wide)");
   assert.equal(row.dataset.component, "Text");
   const input = row.querySelector('[data-expose="core.settings-tab.secret"]');
   assert.equal(input.type, "password", "the secret field is not masked");
@@ -158,7 +158,7 @@ test("a secret row is disabled with the refusal of a platform without a keychain
   const draw = () => {
     const [section] = sheet.declaredPage({ id: "sheet", label: "시트", sections: [{ id: "keys", label: "키",
       items: [{ component: "Text", key: "tty.token", kind: "secret", label: "토큰", description: "API 토큰." }] }] });
-    return section.querySelector(":scope > .set-box > .set-row-pad > :is(.set-row, .set-row-wide)");
+    return section.querySelector(":scope > .set-box > :is(.set-row, .set-row-wide)");
   };
   const controls = (row) => [row.querySelector('[data-expose="core.settings-tab.secret"]'), ...row.querySelectorAll("button")];
   const description = (row) => row.querySelector(".set-row__label").textContent;

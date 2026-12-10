@@ -121,6 +121,87 @@ export function sidebarStatusApply(root, { name, label = "" } = {}) {
   return root;
 }
 // generated:end sidebarStatus
+
+// generated:begin sidebarGrip by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/**
+ * Creates the grip band on the inner edge of a card sidebar: a drag sizes the side and a press folds or opens it, and a folded side shows
+ * three dots at its center in the document doc, the element name keyed by key of the role separator on the inner edge of side, named and
+ * titled by title, with three dots while folded is set.
+ */
+export function sidebarGripElement(doc, { name, key = "", side = "left", folded = false, title = "" } = {}) {
+  if (!["top","bottom","left","right"].includes(side)) throw new Error(`sidebarGrip side ${side} is not one of top, bottom, left, right`);
+  const el = doc.createElement("div");
+  el.className = "card-sidebar__grip";
+  el.setAttribute("role", "separator");
+  el.dataset.expose = name;
+  if (key !== "") el.dataset.key = key;
+  return sidebarGripDraw(el, { side, folded, title });
+}
+
+/** Sets side, folded and title of a seam that sidebarGripElement made, and returns it. */
+export function sidebarGripDraw(el, { side, folded = false, title = "" } = {}) {
+  el.dataset.sideOf = side;
+  el.dataset.folded = String(folded);
+  el.setAttribute("aria-label", title);
+  el.title = title;
+  return el;
+}
+// generated:end sidebarGrip
+
+// generated:begin sidebarCard by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the aside of the body of a card sidebar, the side inside a content card that holds its set, its status line and its grip: a clipped column on the card color that fills the place of the side, with its line on the inner edge of its side in the document doc and returns it. */
+export function sidebarCardElement(doc, { side = "left" } = {}) {
+  if (!["left","right","top","bottom"].includes(side)) throw new Error(`sidebarCard side ${side} is not one of left, right, top, bottom`);
+  return sidebarCardApply(doc.createElement("aside"), { side });
+}
+
+/** Sets the class and the attributes of sidebarCard on root, an element that the caller holds, and returns root. */
+export function sidebarCardApply(root, { side = "left" } = {}) {
+  root.className = "card-sidebar";
+  root.dataset.side = side;
+  return root;
+}
+// generated:end sidebarCard
+// generated:begin sidebarEdge by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the div of the edge of a hidden window side with a choice: a strip 22 points wide, 2 points from its side and 30% short at each end, that holds the button of the side and is shown while the content area of the stage is hovered in the document doc and returns it. */
+export function sidebarEdgeElement(doc, { side = "left" } = {}) {
+  if (!["left","right","top","bottom"].includes(side)) throw new Error(`sidebarEdge side ${side} is not one of left, right, top, bottom`);
+  return sidebarEdgeApply(doc.createElement("div"), { side });
+}
+
+/** Sets the class and the attributes of sidebarEdge on root, an element that the caller holds, and returns root. */
+export function sidebarEdgeApply(root, { side = "left" } = {}) {
+  root.className = "sidebar-edge";
+  root.dataset.side = side;
+  return root;
+}
+/** Places el, an element of sidebarEdge, at the lengths  in px by side, and returns el. */
+export function sidebarEdgePlace(el, { side = "left" } = {}) {
+  el.style.left = side === "left" ? "var(--sidebar-edge-inset)" : side === "right" ? "" : side === "top" ? "var(--sidebar-edge-offset)" : side === "bottom" ? "var(--sidebar-edge-offset)" : "";
+  el.style.top = side === "left" ? "var(--sidebar-edge-offset)" : side === "right" ? "var(--sidebar-edge-offset)" : side === "top" ? "var(--sidebar-edge-inset)" : side === "bottom" ? "" : "";
+  el.style.width = side === "left" ? "var(--sidebar-edge-w)" : side === "right" ? "var(--sidebar-edge-w)" : side === "top" ? "" : side === "bottom" ? "" : "";
+  el.style.height = side === "left" ? "" : side === "right" ? "" : side === "top" ? "var(--sidebar-edge-w)" : side === "bottom" ? "var(--sidebar-edge-w)" : "";
+  el.style.right = side === "left" ? "" : side === "right" ? "var(--sidebar-edge-inset)" : side === "top" ? "var(--sidebar-edge-offset)" : side === "bottom" ? "var(--sidebar-edge-offset)" : "";
+  el.style.bottom = side === "left" ? "var(--sidebar-edge-offset)" : side === "right" ? "var(--sidebar-edge-offset)" : side === "top" ? "" : side === "bottom" ? "var(--sidebar-edge-inset)" : "";
+  return el;
+}
+// generated:end sidebarEdge
+// generated:begin sidebarEdgeButton by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the button of the edge of a hidden window side: the plus icon, then the side name, which runs the side switch on in one line and takes the focus; its name stands fg3 at rest and fg on hover in the document doc, showing label, exposed as the element name. */
+export function sidebarEdgeButtonElement(doc, { name, label, icon, item = "" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "sidebar-edge__button";
+  el.type = "button";
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  el.insertAdjacentHTML("beforeend", designIcon(icon, "design"));
+  const labelEl = doc.createElement("span");
+  labelEl.className = "sidebar-edge__button__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
+}
+// generated:end sidebarEdgeButton
 // generated:begin sidebarTabStrip by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 /** Creates the div of the strip of section chips of a tabs set, wrapping at the width in the document doc and returns it. */
 export function sidebarTabStripElement(doc) {
@@ -172,25 +253,6 @@ export function missingChip(doc, { sectionId, name, pluginId }) {
   return chip;
 }
 
-/** The edge of a hidden side: a container that shows its + <side> button while the pointer is over the edge. */
-export function sidebarEdge(side) {
-  const edge = element("div", "sidebar-edge");
-  edge.dataset.side = side;
-  return edge;
-}
-
-/** The button of an edge: the plus icon, then the side name. Its press runs the side switch, and the binder is set by the module that owns
- * the edge. The name of a left or right side is stacked by the writing mode of the button (design: .edge.l and .edge.r). */
-export function sidebarEdgeButton(label) {
-  const button = element("button", "sidebar-edge__button");
-  button.innerHTML = designIcon("plus");
-  button.append(label);
-  button.type = "button";
-  button.dataset.expose = "core.sidebar.edge";
-  return button;
-}
-
-
 /** The tab strip of a tabbed set, keyed by its sidebar, as mygo keys it and gpuikit records the item (F2117). */
 export function setTabStrip(sidebar) {
   const strip = sidebarTabStripElement(document);
@@ -199,17 +261,54 @@ export function setTabStrip(sidebar) {
   return strip;
 }
 
-/** The section of a set, which holds its header or its tab, its actions and its body. */
-export function setSection(sectionId) {
-  const section = element("section", "set__section");
-  section.dataset.expose = "core.sidebar.section";
-  section.dataset.section = sectionId;
-  return section;
+// generated:begin sidebarSection by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the section of one section of a set: a column of its element name, labelled by its name, that holds its caption and its body, at the size its layout measures, a group labelled by label in the document doc and returns it. */
+export function sidebarSectionElement(doc, { name, label = "", size = null } = {}) {
+  return sidebarSectionApply(doc.createElement("section"), { name, label, size });
 }
+
+/** Sets the class and the attributes of sidebarSection on root, an element that the caller holds, and returns root. */
+export function sidebarSectionApply(root, { name, label = "", size = null } = {}) {
+  root.className = "set__section";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "group");
+  if (label !== "") root.setAttribute("aria-label", label);
+  if (size !== null && size[0] === "fill") {
+    root.style.flex = "1 1 0";
+    root.style.minWidth = "0";
+  } else if (size !== null && size[0] !== null) root.style.width = `${size[0]}px`;
+  if (size !== null && size[1] === "fill") {
+    root.style.flex = "1 1 0";
+    root.style.minHeight = "0";
+  } else if (size !== null && size[1] !== null) root.style.height = `${size[1]}px`;
+  return root;
+}
+// generated:end sidebarSection
+
+// generated:begin sidebarSectionBody by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the div of the body of a section: the slot where the view of its section surface is placed, at the size its layout measures in the document doc and returns it. */
+export function sidebarSectionBodyElement(doc, { size = null } = {}) {
+  return sidebarSectionBodyApply(doc.createElement("div"), { size });
+}
+
+/** Sets the class and the attributes of sidebarSectionBody on root, an element that the caller holds, and returns root. */
+export function sidebarSectionBodyApply(root, { size = null } = {}) {
+  root.className = "set__body";
+  if (size !== null && size[0] === "fill") {
+    root.style.flex = "1 1 0";
+    root.style.minWidth = "0";
+  } else if (size !== null && size[0] !== null) root.style.width = `${size[0]}px`;
+  if (size !== null && size[1] === "fill") {
+    root.style.flex = "1 1 0";
+    root.style.minHeight = "0";
+  } else if (size !== null && size[1] !== null) root.style.height = `${size[1]}px`;
+  return root;
+}
+// generated:end sidebarSectionBody
 
 /** The body of a section: the slot of its view surface, which the section surface fills. */
 export function setBody({ surfaceId, plugin, name }) {
-  const body = element("div", "set__body slot");
+  const body = sidebarSectionBodyElement(document, { size: null });
   body.dataset.nativeSurface = "view";
   body.dataset.nativeSurfaceId = surfaceId;
   body.dataset.nativeLayer = "10";
@@ -232,6 +331,29 @@ export function setHeader(name, item) {
   return header;
 }
 
+// generated:begin sidebarWindow by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the div of the frame of a window sidebar: a card at one side of the work area that holds the head row and the set, clipped to its rectangle, a group labelled by label in the document doc and returns it. */
+export function sidebarWindowElement(doc, { name, label = "" } = {}) {
+  return sidebarWindowApply(doc.createElement("div"), { name, label });
+}
+
+/** Sets the class and the attributes of sidebarWindow on root, an element that the caller holds, and returns root. */
+export function sidebarWindowApply(root, { name, label = "" } = {}) {
+  root.className = "sidebar-window";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "group");
+  if (label !== "") root.setAttribute("aria-label", label);
+  return root;
+}
+/** Places el, an element of sidebarWindow, at the lengths left, top, width, height in px, and returns el. */
+export function sidebarWindowPlace(el, { left, top, width, height } = {}) {
+  el.style.left = `${typeof left === "number" ? `${left}px` : left}`;
+  el.style.top = `${typeof top === "number" ? `${top}px` : top}`;
+  el.style.width = `${typeof width === "number" ? `${width}px` : width}`;
+  el.style.height = `${typeof height === "number" ? `${height}px` : height}`;
+  return el;
+}
+// generated:end sidebarWindow
 // generated:begin sidebarHead by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 /** Creates the div of the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by its side as <side> 창 사이드바 in every host, a group labelled by label in the document doc and returns it. */
 export function sidebarHeadElement(doc, { name, label = "" } = {}) {
@@ -263,13 +385,21 @@ export function sidebarLineHoldApply(root) {
 
 // generated:begin sidebarTabsBox by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 /** Creates the div of the box of the tab strip of a sidebar and the margin below it, at the measured height of the strip in the document doc and returns it. */
-export function sidebarTabsBoxElement(doc) {
-  return sidebarTabsBoxApply(doc.createElement("div"));
+export function sidebarTabsBoxElement(doc, { size = null } = {}) {
+  return sidebarTabsBoxApply(doc.createElement("div"), { size });
 }
 
 /** Sets the class and the attributes of sidebarTabsBox on root, an element that the caller holds, and returns root. */
-export function sidebarTabsBoxApply(root) {
+export function sidebarTabsBoxApply(root, { size = null } = {}) {
   root.className = "sidebar-tabs-box";
+  if (size !== null && size[0] === "fill") {
+    root.style.flex = "1 1 0";
+    root.style.minWidth = "0";
+  } else if (size !== null && size[0] !== null) root.style.width = `${size[0]}px`;
+  if (size !== null && size[1] === "fill") {
+    root.style.flex = "1 1 0";
+    root.style.minHeight = "0";
+  } else if (size !== null && size[1] !== null) root.style.height = `${size[1]}px`;
   return root;
 }
 // generated:end sidebarTabsBox

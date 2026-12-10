@@ -2,7 +2,9 @@
 // draws is written from docs/spec/components/<family>.json in the three workbenches. scripts/component-coverage.mjs reads the inventory of the parts
 // and the places where each workbench draws them.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import * as coverageModule from "../component-coverage.mjs";
 import { coverage, families, repositoryCoverage, symbolLength, symbolLine } from "../component-coverage.mjs";
 
@@ -75,6 +77,21 @@ test("a part of a plugin family has its binding when ui-elements.js holds the bl
   const states = coverage({ parts: [part("chip", "controls", "chip"), part("toggle", "controls", "toggle"), part("bubble", "room", null),
     part("bar", "status", "bar")] }, read);
   assert.deepEqual(states.map((state) => [state.name, state.binding]), [["chip", true], ["toggle", false], ["bubble", false], ["bar", null]]);
+});
+
+// A composition of the clubhouse spec (F1987-6.94) is no component of core, so core's binding holds no element of it and it has no binding.
+test("a composition part of a plugin family has no binding of core (F1987-6.94)", () => {
+  const part = { name: "roomBubble", family: "room", spec: null, composition: "bubble", page: [], mygo: [], gpuikit: [], clubhouse: [] };
+  const [state] = coverage({ parts: [part] }, () => "");
+  assert.equal(state.binding, null);
+});
+
+// A composition of the clubhouse draws its parts with the kinds that it names in docs/spec/clubhouse-compositions.json (F1987-6.94). A
+// composition has no binding of its own, so each kind that it uses must be a builder of the plugin kit, which the plugin draws through.
+test("every kind that a composition of the clubhouse draws is a builder of the plugin kit", async () => {
+  const { kinds } = JSON.parse(readFileSync(new URL("../../docs/spec/clubhouse-compositions.json", import.meta.url), "utf8"));
+  const kit = await import("../../packages/plugin-api/ui-kinds.js");
+  assert.deepEqual(kinds.filter((kind) => typeof kit[kind] !== "function"), []);
 });
 
 // The plugin kit is the fourth implementation: it copies the page file of the controls and the kit rules of settings.css, so a part that
@@ -201,8 +218,19 @@ test("every value of the spec files is a step of the scale", async () => {
 
 // The plugin draws the parts of the families controls and room with the plugin binding, a custom element of each component
 // (docs/spec/host-parity.md#targets-of-the-generator), so such a part is done only when its element exists (F1987).
+// A part that the plugin composes from the generic kinds of core has no component of core, so it has no custom element of its own: the
+// elements of the generic kinds that it composes draw it (F1987-6.94).
+test("a room part composed by the plugin needs no custom element of its own", () => {
+  const states = new Map(repositoryCoverage().map((state) => [state.name, state]));
+  for (const name of ["roomView", "roomBubble", "roomComposer", "roomMemberRow"]) {
+    assert.equal(states.get(name)?.composition !== null, true, `${name} names no composition`);
+    assert.equal(states.get(name)?.binding, null, `${name} wants a custom element of its own`);
+  }
+  assert.equal(states.get("roomStateDot")?.binding, true);
+});
+
 test("every part that a plugin draws has its custom element in the plugin binding", () => {
-  const missing = repositoryCoverage().filter((state) => ["controls", "room"].includes(state.family) && state.binding !== true);
+  const missing = repositoryCoverage().filter((state) => ["controls", "room"].includes(state.family) && state.binding === false);
   assert.deepEqual(missing.map((state) => `${state.family} ${state.name}`), []);
 });
 
@@ -214,4 +242,33 @@ test("controlsKeyLine and controlsFolder are drawn from the spec, and controlsCh
     assert.equal(states.get(name)?.fromSpec, true, `${name} is drawn by hand: ${JSON.stringify(states.get(name)?.hand)}`);
   }
   assert.deepEqual(states.get("controlsChoiceRow")?.hand, [], "controlsChoiceRow is drawn by hand");
+});
+
+// The row of Installed and the row of Browse are the generated part settingsPluginRow of the spec on every workbench, and the name button
+// of a row of Browse is its own generated part settingsPluginName, so the row of Browse names no place of the name (F1987-40.15).
+test("settingsPluginRow and settingsBrowseRow are drawn from the spec, and the name of a Browse row is its own part", () => {
+  const states = new Map(repositoryCoverage().map((state) => [state.name, state]));
+  for (const name of ["settingsPluginRow", "settingsBrowseRow", "settingsPluginName"]) {
+    assert.equal(states.get(name)?.fromSpec, true, `${name} is drawn by hand: ${JSON.stringify(states.get(name)?.hand)}`);
+  }
+});
+
+test("settingsSurface is drawn from the spec in the page, the plugin kit, mygo and gpuikit", () => {
+  const surface = repositoryCoverage().find((state) => state.name === "settingsSurface");
+  assert.deepEqual(surface?.hosts, { page: "spec", mygo: "spec", gpuikit: "spec", plugin: "spec" }, `hosts of settingsSurface: ${JSON.stringify(surface?.hosts)}`);
+  assert.deepEqual(surface?.hand, [], `settingsSurface is drawn by hand: ${JSON.stringify(surface?.hand)}`);
+});
+
+// The plugin kit draws a part by its own code when that code names the class of the part as a literal: such a class is a hand part of
+// the kit, whatever the spec gives, since the class is then written where no generator writes it (F1987-40.22).
+test("a class of a part that the plugin kit names as a literal is a hand part of the kit", () => {
+  assert.equal(typeof coverageModule.kitClassFindings, "function", "the coverage has no finding of a class that the kit names by hand");
+  assert.deepEqual(coverageModule.kitClassFindings('const el = doc.createElement("div");\nel.className = "set-surface";\n', ["set-surface", "set-row"]), ["set-surface"]);
+  assert.deepEqual(coverageModule.kitClassFindings('import { settingsSurfaceElement } from "./ui-shapes.js";\n', ["set-surface"]), []);
+});
+
+test("the surface of the plugin kit is drawn by the generated factory, not by a class of its own", () => {
+  const ui = readFileSync(new URL("../../packages/plugin-api/ui.js", import.meta.url), "utf8");
+  assert.equal(typeof coverageModule.kitClassFindings, "function", "the coverage has no finding of a class that the kit names by hand");
+  assert.deepEqual(coverageModule.kitClassFindings(ui, ["set-surface"]), []);
 });

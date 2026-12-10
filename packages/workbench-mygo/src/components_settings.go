@@ -89,12 +89,20 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		ui.Row(c).FillWidth().Wrap().Children(line)
 		return
 	}
-	// A row of Installed is the plugin row of its own grid; every other row is settingsRow of the spec: the label area and the control
-	// column at its end, which a narrow box lays out by its breakpoints (docs/spec/settings.md#rows).
 	if row.plugin != "" {
 		s.drawPluginRow(c, row, pane)
 		return
 	}
+	if row.catalog {
+		s.drawCatalogRow(c, row, pane)
+		return
+	}
+	if row.preview {
+		s.drawPreviewRow(c, row, pane)
+		return
+	}
+	// A row of Installed is the plugin row of its own grid; every other row is settingsRow of the spec: the label area and the control
+	// column at its end, which a narrow box lays out by its breakpoints (docs/spec/settings.md#rows).
 	s.settingsRow(c, func() {
 		// A card row, a Browse row, the core row and an outdated sidecar row start with the Mark of their plugin or app in
 		// settingsRowLead (docs/spec/projects.md#mark).
@@ -126,7 +134,7 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 				ui.Text(c, row.warn).FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Warn)
 			})
 		})
-	}, func() {})
+	}, func() {}, row.indent)
 }
 
 // drawRowLabel draws the label of a row in the label area of settingsRow: the name, controlsRowName, and the description,
@@ -181,14 +189,13 @@ func (s *Shell) drawRowControls(c *ui.Context, row settingsRow, pane settingsPan
 	}
 }
 
-// drawPluginRow draws a row of Installed, the element core.settings-tab.plugin-row with the plugin id as its item: the grid of
-// .set-plugin-row, the lead and the action column set-plugin-row-gap apart inside the padding set-plugin-row-pad-y and
-// set-plugin-row-pad-x, and the actions settingsPluginActions of the spec at the start of the action column (docs/spec/settings.md#installed).
-// The group role and the label keep the row in the element tree.
+// drawPluginRow draws a row of Installed as settingsPluginRow of the spec, the element core.settings-tab.plugin-row with the plugin id
+// as its item: the lead, then the actions in the line settingsPluginActions at the start of the action column, as the design's .pl-go
+// (docs/spec/settings.md#installed).
 func (s *Shell) drawPluginRow(c *ui.Context, row settingsRow, pane settingsPane) {
-	ui.Row(s.binder.Name(c, "core.settings-tab.plugin-row", row.plugin)).Role(ui.RoleGroup).Label(row.name).FillWidth().Gap(pane.pluginRowGap).AlignItems(ui.Center).
-		Padding(pane.pluginRowPadY, pane.pluginRowPadX, pane.pluginRowPadY, pane.pluginRowPadX).Children(func() {
+	s.settingsPluginRow(s.binder.Name(c, "core.settings-tab.plugin-row", row.plugin), row.name, func() {
 		s.drawPluginLead(c, row, pane)
+	}, func() {
 		s.settingsPluginActions(c, func() {
 			for _, control := range row.controls {
 				s.drawControl(c, control, pane)
@@ -197,19 +204,18 @@ func (s *Shell) drawPluginRow(c *ui.Context, row settingsRow, pane settingsPane)
 	})
 }
 
-// drawWideRow draws a row of a wide component (Theme, Order, Chip) in settingsRowWide of the spec, the design's .c-row.wide: the label
-// area over the control, which takes the whole row (docs/spec/settings.md#rows).
-func (s *Shell) drawWideRow(c *ui.Context, row settingsRow, pane settingsPane) {
-	s.settingsRowWide(c, func() { s.drawRowLabel(c, row) }, func() {
-		switch {
-		case len(row.sides) > 0:
-			s.drawOrderList(c, row.name, row.sides, pane)
-		case len(row.controls) > 0 && row.controls[0].kind == controlSwatch:
-			// The swatches stand in the grid settingsThemeGrid of the spec: as many columns of the least width as the pane holds, which
-			// share the free width (docs/spec/settings.md#theme).
-			s.settingsThemeGrid(c, func() {
-				for _, control := range row.controls {
-					s.drawControl(c, control, pane)
+// drawCatalogRow draws a row of Browse as settingsPluginRow of the spec, as the page draws it: the Mark, the head with the name line of
+// settingsPluginName and the badges, the description and the meta line, then the install action or state in settingsPluginActions
+// (docs/spec/settings.md#browse).
+func (s *Shell) drawCatalogRow(c *ui.Context, row settingsRow, pane settingsPane) {
+	name := row.catalogName
+	s.settingsPluginRow(c, row.markName, func() {
+		s.drawMark(c, row.markID, row.markName)
+		s.settingsPluginHead(c, func() {
+			s.settingsPluginLab(c, func() {
+				s.settingsPluginName(c, name.Name, name.Command.Name, name.Label, name.item(), name.Command.Params)
+				for _, badge := range row.badges {
+					s.drawControl(c, badge, pane)
 				}
 			})
 		default:
@@ -220,16 +226,39 @@ func (s *Shell) drawWideRow(c *ui.Context, row settingsRow, pane settingsPane) {
 				}
 			})
 		}
-	}, func() {}, func() {})
+	}, func() {}, func() {}, row.indent)
 }
 
-// drawPluginLead draws the lead of a row of Installed (.set-plugin-row__lead): the Mark of the plugin (docs/spec/projects.md#mark), then
-// the head, set-plugin-lead-gap apart. The head is the name line with the name at set-text in weight 550 and the badges of the row,
-// set-plugin-lab-gap apart and at least set-plugin-lab-min-h high, the meta line set-plugin-meta-gap under it, in the UI
-// mono font at set-text-xs in fg3 on one line that ends with an ellipsis, and the line of the operation of the plugin when it has one
-// (docs/spec/settings.md#installed).
+// drawPreviewRow draws the first row of the page of an uninstalled plugin as settingsPluginPreviewRow of the spec: the Mark, the head
+// with the name and its badges and the meta line, and the install button in settingsPluginActions (docs/spec/settings.md#plugin-page).
+func (s *Shell) drawPreviewRow(c *ui.Context, row settingsRow, pane settingsPane) {
+	s.settingsPluginPreviewRow(c, row.name, func() {
+		s.drawMark(c, row.markID, row.markName)
+		s.settingsPluginHead(c, func() {
+			s.settingsPluginLab(c, func() {
+				s.controlsRowName(c, row.name)
+				for _, badge := range row.badges {
+					s.drawControl(c, badge, pane)
+				}
+			})
+			s.settingsPluginMeta(c, row.description)
+		})
+	}, func() {
+		s.settingsPluginActions(c, func() {
+			for _, control := range row.controls {
+				s.drawControl(c, control, pane)
+			}
+		})
+	})
+}
+
+// drawPluginLead draws the lead of a row of Installed in the lead of settingsPluginRow: the Mark of the plugin
+// (docs/spec/projects.md#mark), then the head, set-plugin-lead-gap apart. The head is the name line with the name at set-text in
+// weight 550 and the badges of the row, set-plugin-lab-gap apart and at least set-plugin-lab-min-h high, the meta line
+// set-plugin-meta-gap under it, in the UI mono font at set-text-xs in fg3 on one line that ends with an ellipsis, and the line of the
+// operation of the plugin when it has one (docs/spec/settings.md#installed).
 func (s *Shell) drawPluginLead(c *ui.Context, row settingsRow, pane settingsPane) {
-	ui.Row(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.pluginLeadGap).AlignItems(ui.Center).Children(func() {
+	{
 		s.drawMark(c, row.plugin, row.name)
 		// The head is settingsPluginHead of the spec, its name line settingsPluginLab, and the name controlsRowName, the name of every
 		// settings row.
@@ -248,7 +277,7 @@ func (s *Shell) drawPluginLead(c *ui.Context, row settingsRow, pane settingsPane
 				ui.Text(c, row.operation).Wrap().FontSize(pane.helpSize).TextColor(s.palette.Fg3)
 			}
 		})
-	})
+	}
 }
 
 // drawLabelArea draws the label area of a row, which takes the width that the control area leaves: the name, and under it the
@@ -1241,6 +1270,52 @@ func (s *Shell) settingsPluginList(c *ui.Context, rows func()) {
 }
 
 // generated:end settingsPluginList
+// generated:begin settingsPluginRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPluginRow draws one row of the plugin pages (.c-row of a plugin): a plugin row of Installed, the core update row, the row of an
+// outdated sidecar, a row of Browse or the first row of a plugin page before install, a group named label of its lead and its actions,
+// set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x; the caller gives it its element name: a row of no
+// element name, and each nested part draws its items.
+func (s *Shell) settingsPluginRow(c *ui.Context, label string, lead, children func()) {
+	ui.Row(c).Padding(float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-x", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-x", "px"))).FillWidth().AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-plugin-row-gap", "px"))).Role(ui.RoleGroup).Label(label).Children(func() {
+		ui.Row(c).MinWidth(0).Grow(1).Basis(0).MinWidth(0).MinHeight(0).AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-plugin-lead-gap", "px"))).Children(func() {
+			lead()
+		})
+		children()
+	})
+}
+
+// generated:end settingsPluginRow
+// generated:begin settingsPluginName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPluginName draws the name of a catalog plugin in its row of Browse (.bl-n), a button of no frame at set-text in weight-strong in
+// fg that opens the page of the plugin, showing label in the color fg. It presses the command command with params under the element name
+// name.
+func (s *Shell) settingsPluginName(c *ui.Context, name, command, label, item string, params any) ui.Element {
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).AlignItems(ui.Center)
+	s.partFocus(button, button.FocusVisible(), 0)
+	button.Children(func() {
+		ui.Text(c, label).SingleLine().FontSize(s.metrics.setText).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg)
+	})
+	return button
+}
+
+// generated:end settingsPluginName
+// generated:begin settingsPluginPreviewRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPluginPreviewRow draws the first row of a plugin page before install (.c-row of pluginPreviewC): a group named label of its lead,
+// the Mark and the head set-lead-gap apart, and its install button, set-plugin-row-gap apart, padded by set-plugin-row-pad-y and
+// set-plugin-row-pad-x: a row of no element name, and each nested part draws its items.
+func (s *Shell) settingsPluginPreviewRow(c *ui.Context, label string, lead, children func()) {
+	ui.Row(c).Padding(float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-x", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-x", "px"))).FillWidth().AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-plugin-row-gap", "px"))).Role(ui.RoleGroup).Label(label).Children(func() {
+		ui.Row(c).MinWidth(0).Grow(1).Basis(0).MinWidth(0).MinHeight(0).AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-lead-gap", "px"))).Children(func() {
+			lead()
+		})
+		children()
+	})
+}
+
+// generated:end settingsPluginPreviewRow
 
 // generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
@@ -1584,8 +1659,8 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 						index = end
 						continue
 					}
-					if row.plugin != "" {
-						// A row of Installed holds its own padding, so the element core.settings-tab.plugin-row is the whole row (.set-plugin-row).
+					if row.plugin != "" || row.preview {
+						// A row of Installed and the first row of a plugin page before install hold their own padding, so the element core.settings-tab.plugin-row is the whole row (.set-plugin-row).
 						s.drawSettingsRow(c, row, inner)
 					} else {
 						s.drawBoxRow(c, row, pane, inner)
@@ -1741,13 +1816,41 @@ func (s *Shell) drawAccountNew(c *ui.Context, row settingsRow, pane settingsPane
 // the line above the row down to the middle of the row, set-row-sub-branch-x inside the row, and turns toward the row in a corner of
 // set-row-sub-branch-r, set-row-sub-branch-w wide (docs/spec/settings.md#dependency-and-validation-rules).
 func (s *Shell) drawBoxRow(c *ui.Context, row settingsRow, pane, inner settingsPane) {
-	// A sub row stands in the line settingsRowBranch of the spec, which draws its branch and its start.
+	// settingsRow and settingsRowWide carry the padding of a row themselves, so the width of the box decides both their layout and their
+	// padding, and a sub row of them starts set-row-sub-pad in at every width; a row of its own kind stands in settingsRowPad, the
+	// padding of a row, which a narrow box makes smaller.
+	draw := func() {
+		if row.padsItself() {
+			s.drawSettingsRow(c, row, inner)
+			return
+		}
+		s.settingsRowPad(c, func() { s.drawSettingsRow(c, row, inner) }, row.indent)
+	}
+	// A sub row stands in the line settingsRowBranch of the spec, which draws its branch.
 	if row.indent {
-		s.settingsRowBranch(c, func() { s.drawSettingsRow(c, row, inner) })
+		s.settingsRowBranch(c, draw)
 		return
 	}
-	// Another row stands in settingsRowPad, the padding of a row, which a narrow box makes smaller.
-	s.settingsRowPad(c, func() { s.drawSettingsRow(c, row, inner) })
+	draw()
+}
+
+// padsItself says that drawSettingsRow draws the row as settingsRow or settingsRowWide of the spec, which carry the padding of a row;
+// a search crumb stands above its row at its own look, as the page draws it beside the row.
+func (row settingsRow) padsItself() bool {
+	if row.side || row.card || row.tool || row.browse || row.browseHead || row.status {
+		return false
+	}
+	if row.wide {
+		return true
+	}
+	if len(row.controls) > 0 && row.controls[0].kind == controlCaption && !row.needs {
+		return false
+	}
+	// A setup row is settingsRow of the spec in the line of its part.
+	if row.list && len(row.controls) == 1 && row.controls[0].kind == controlSetup {
+		return true
+	}
+	return !row.sections && !row.list && row.plugin == ""
 }
 
 // drawSetCard draws a sidebar set as the card of the design's .set-row (settings-36 page 3), the .set-set of the web tab: on the
@@ -2112,6 +2215,7 @@ func (s *Shell) settingsBrowseCategory(c *ui.Context, name, choice, label, item 
 			button.Background(s.palette.Bg)
 			countColor := s.palette.Muted
 			if on {
+				button.FontWeight(s.weight("weight-strong"))
 				color = s.palette.Fg
 				border = faded(s.palette.Rail, s.chromePercent("set-cat-on-border-mix"))
 				countColor = s.palette.Fg2
@@ -2402,7 +2506,7 @@ func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane setti
 			if row.action != nil {
 				s.settingsButton(c, row.action)
 			}
-		}, func() {})
+		}, func() {}, false)
 	})
 }
 
@@ -2602,6 +2706,17 @@ func (s *Shell) settingsTab(c *ui.Context, children func()) {
 
 // generated:end settingsTab
 
+// generated:begin settingsSurface by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSurface draws the surface of the form components in a document of its own, such as a view: a column of the text color, font, size
+// and line height of the settings tab, the container of its rows, in border boxes and whole words: a row of no element name, and children
+// draws its items.
+func (s *Shell) settingsSurface(c *ui.Context, children func()) {
+	ui.Column(c).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).LineHeight(float32(s.options.Declared.ChromeNumber("line-height", ""))).TextColor(s.palette.Fg).KeepAll().Children(children)
+}
+
+// generated:end settingsSurface
+
 // generated:begin settingsMain by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsMain draws the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the
@@ -2756,7 +2871,7 @@ func (s *Shell) settingsSection(c *ui.Context, label string, children func()) {
 // settingsFoldTitle draws the title heading of a folding section, which holds its fold head across the section from its start
 // (.set-group__name--fold): a row of no element name, and head draws its items.
 func (s *Shell) settingsFoldTitle(c *ui.Context, head func()) {
-	ui.Column(c).Padding(0, 0, s.metrics.setGrpTGap, 0).Margin(0, 0, 0, 0).FillWidth().Children(head)
+	ui.Column(c).Role(ui.RoleHeading).Level(3).Padding(0, 0, s.metrics.setGrpTGap, 0).Margin(0, 0, 0, 0).FillWidth().Children(head)
 }
 
 // generated:end settingsFoldTitle
@@ -2818,15 +2933,20 @@ func (s *Shell) groupChoicesWidth(c *ui.Context, id string) float32 {
 
 // generated:begin settingsRowPad by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-// settingsRowPad draws the line of a row in the box of its section (.c-row in .c-card): the row inside the padding of a row, which a narrow
-// box makes smaller: a row of no element name, and children draws its items.
-func (s *Shell) settingsRowPad(c *ui.Context, children func()) {
+// settingsRowPad draws the line of a row of its own kind in the box of its section (.c-row in .c-card), such as a caption row, a list row
+// or a plugin card: the row inside the padding of a row, which a narrow box makes smaller; settingsRow and settingsRowWide carry this
+// padding themselves; a sub row of its own kind starts set-row-sub-pad inside the box: a row of no element name, and children draws its
+// items.
+func (s *Shell) settingsRowPad(c *ui.Context, children func(), sub bool) {
 	row := ui.Column(c).Padding(s.metrics.setRowPadY, s.metrics.setRowPadX, s.metrics.setRowPadY, s.metrics.setRowPadX).FillWidth()
 	width := row.LayoutBounds().W
 	if width > 0 && width < s.step("bp-row-stack") {
 		row.Padding(s.step("u-4"), s.step("u-6"), s.step("u-4"), s.step("u-6"))
 	} else if width > 0 && width < s.step("bp-row-narrow") {
 		row.Padding(s.step("u-2"), s.step("u-6"), s.step("u-2"), s.step("u-6"))
+	}
+	if sub {
+		row.PaddingStart(s.metrics.setRowSubPad)
 	}
 	row.Draw(func(_ *ui.Painter, box ui.Rect) {
 		for _, step := range []float32{s.step("bp-row-narrow"), s.step("bp-row-stack")} {
@@ -2845,14 +2965,19 @@ func (s *Shell) settingsRowPad(c *ui.Context, children func()) {
 
 // settingsRow draws a settings row (.c-row): the label area, the name with its description or settingsRowLead, and the control column
 // set-control-w wide at its end (.c-ctl), with the control and the scope marks that wrap at its end; a narrow row gives its label a share
-// of the row and its control the rest, and a narrower one stacks them: a row of no element name, and each nested part draws its items.
-func (s *Shell) settingsRow(c *ui.Context, label, control, children func()) {
-	row := ui.Row(c).MinHeight(s.metrics.setRowH).FillWidth().AlignItems(ui.Center).Gap(s.metrics.setRowGap)
+// of the row and its control the rest, and a narrower one stacks them; a sub row (.c-row.sub) starts set-row-sub-pad inside the box at
+// every width; the row carries the padding of .c-row, so the width of its box decides both its layout and its padding: a row of no element
+// name, and each nested part draws its items.
+func (s *Shell) settingsRow(c *ui.Context, label, control, children func(), sub bool) {
+	row := ui.Row(c).MinHeight(s.metrics.setRowH).Padding(s.metrics.setRowPadY, s.metrics.setRowPadX, s.metrics.setRowPadY, s.metrics.setRowPadX).FillWidth().AlignItems(ui.Center).Gap(s.metrics.setRowGap)
 	width := row.LayoutBounds().W
 	if width > 0 && width < s.step("bp-row-stack") {
-		row.Column().AlignItems(ui.Stretch).Gap(s.step("u-2")).MinHeight(0)
+		row.Column().AlignItems(ui.Stretch).Gap(s.step("u-2")).Padding(s.step("u-4"), s.step("u-6"), s.step("u-4"), s.step("u-6")).MinHeight(0)
 	} else if width > 0 && width < s.step("bp-row-narrow") {
-		row.Gap(s.step("u-6")).MinHeight(0)
+		row.Gap(s.step("u-6")).Padding(s.step("u-2"), s.step("u-6"), s.step("u-2"), s.step("u-6")).MinHeight(0)
+	}
+	if sub {
+		row.PaddingStart(s.metrics.setRowSubPad)
 	}
 	row.Draw(func(_ *ui.Painter, box ui.Rect) {
 		for _, step := range []float32{s.step("bp-row-narrow"), s.step("bp-row-stack")} {
@@ -2912,15 +3037,22 @@ func (s *Shell) settingsRowLead(c *ui.Context, lead, label, children func()) {
 // generated:begin settingsRowWide by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsRowWide draws a wide settings row (.c-row.wide): the name with its description over the control, which takes the whole row, and
-// the scope marks that wrap after it: a row of no element name, and each nested part draws its items.
-func (s *Shell) settingsRowWide(c *ui.Context, label, control, marks, children func()) {
-	row := ui.Column(c).MinHeight(s.metrics.setRowH).FillWidth().Gap(s.step("u-4"))
+// the scope marks that wrap after it; a sub row (.c-row.sub) starts set-row-sub-pad inside the box at every width; the row carries the
+// padding of .c-row, so the width of its box decides both its layout and its padding: a row of no element name, and each nested part draws
+// its items.
+func (s *Shell) settingsRowWide(c *ui.Context, label, control, marks, children func(), sub bool) {
+	row := ui.Column(c).MinHeight(s.metrics.setRowH).Padding(s.metrics.setRowPadY, s.metrics.setRowPadX, s.metrics.setRowPadY, s.metrics.setRowPadX).FillWidth().Gap(s.step("u-4"))
 	width := row.LayoutBounds().W
-	if width > 0 && width < s.step("bp-row-narrow") {
-		row.Gap(s.step("u-2")).MinHeight(0)
+	if width > 0 && width < s.step("bp-row-stack") {
+		row.Gap(s.step("u-2")).Padding(s.step("u-4"), s.step("u-6"), s.step("u-4"), s.step("u-6")).MinHeight(0)
+	} else if width > 0 && width < s.step("bp-row-narrow") {
+		row.Gap(s.step("u-2")).Padding(s.step("u-2"), s.step("u-6"), s.step("u-2"), s.step("u-6")).MinHeight(0)
+	}
+	if sub {
+		row.PaddingStart(s.metrics.setRowSubPad)
 	}
 	row.Draw(func(_ *ui.Painter, box ui.Rect) {
-		for _, step := range []float32{s.step("bp-row-narrow")} {
+		for _, step := range []float32{s.step("bp-row-narrow"), s.step("bp-row-stack")} {
 			if (width > 0 && width < step) != (box.W > 0 && box.W < step) {
 				c.Invalidate()
 				return
@@ -2945,24 +3077,11 @@ func (s *Shell) settingsRowWide(c *ui.Context, label, control, marks, children f
 
 // generated:begin settingsRowBranch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-// settingsRowBranch draws the line of a sub row in the box of its section (.c-row.sub): it starts set-row-sub-pad inside the box, and a
-// branch line in edge runs from the line above the row down to its middle and turns toward the row: a row of no element name, and children
-// draws its items.
+// settingsRowBranch draws the line of a sub row in the box of its section (.c-row.sub): the row, which carries its padding and starts
+// set-row-sub-pad inside the box, and a branch line in edge from the line above the row down to its middle, which turns toward the row: a
+// row of no element name, and children draws its items.
 func (s *Shell) settingsRowBranch(c *ui.Context, children func()) {
-	row := ui.Column(c).Padding(s.metrics.setRowPadY, s.metrics.setRowPadX, s.metrics.setRowPadY, s.metrics.setRowSubPad).FillWidth()
-	width := row.LayoutBounds().W
-	if width > 0 && width < s.step("bp-row-narrow") {
-		row.Padding(s.step("u-2"), s.step("u-6"), s.step("u-2"), s.metrics.setRowSubPad)
-	}
-	row.Draw(func(_ *ui.Painter, box ui.Rect) {
-		for _, step := range []float32{s.step("bp-row-narrow")} {
-			if (width > 0 && width < step) != (box.W > 0 && box.W < step) {
-				c.Invalidate()
-				return
-			}
-		}
-	})
-	row.Children(func() {
+	ui.Column(c).FillWidth().Children(func() {
 		ui.Box(c).Absolute().Left(s.metrics.setRowSubBranchX).Top(-s.palette.BorderWidth).BottomPercent(50).Width(s.metrics.setRowSubBranchW).BorderWidth(0, 0, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(0, 0, 0, s.metrics.setRowSubBranchR)
 		children()
 	})

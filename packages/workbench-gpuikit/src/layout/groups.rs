@@ -774,6 +774,7 @@ impl GroupTree {
         });
         let mut plane = match Grid::new(Some(&json!({"root": whole.to_json()})), &options) {
             Ok(plane) => plane,
+            // invariant: the grid built from this tree a moment ago takes its own boxes, frames and heads.
             Err(error) => unreachable!("the box of the group card {id}: {error}"),
         };
         let inside: Vec<String> = self
@@ -790,11 +791,13 @@ impl GroupTree {
             .chain([(id.to_string(), json!(self.head_step()))])
             .collect();
         if let Err(error) = plane.set_heads(&heads) {
+            // invariant: the grid built from this tree a moment ago takes its own boxes, frames and heads.
             unreachable!("the heads of the group card {id}: {error}");
         }
         let mut out = vec![(id.to_string(), area)];
         for card in inside {
             let (Some(rect), Ok(heads)) = (plane.rect(&card), plane.heads_above(&card)) else {
+                // invariant: the grid built from this tree a moment ago takes its own boxes, frames and heads.
                 unreachable!("the plane of the group card {id} holds {card}");
             };
             out.push((
@@ -827,9 +830,11 @@ impl GroupTree {
         visit(&self.root(), self.head_step(), &mut heads);
         let mode = if self.seam { "none" } else { "corridor" };
         if let Err(error) = self.grid.set_frames(&json!(mode)) {
+            // invariant: the grid built from this tree a moment ago takes its own boxes, frames and heads.
             unreachable!("the frames {mode} of the grid: {error}");
         }
         if let Err(error) = self.grid.set_heads(&heads) {
+            // invariant: the grid built from this tree a moment ago takes its own boxes, frames and heads.
             unreachable!("the heads of the boxes of the grid: {error}");
         }
     }

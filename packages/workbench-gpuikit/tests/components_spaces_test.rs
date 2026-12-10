@@ -8,9 +8,8 @@ mod window;
 
 use gpui_kit::{IntoElement, ParentElement, TestAppContext, px};
 use soksak_workbench_gpuikit::{
-    components_cards::{SpaceRow, space_row_height},
+    components_cards::{SpaceRow, SpaceTab, space_row_height},
     components_chrome::ChromeBarAdd,
-    components_tabs::{BarTab, TabKind},
 };
 use window::{draw, frame_look, named};
 
@@ -27,20 +26,18 @@ fn the_row_holds_the_tabs_and_the_add_button(app: &mut TestAppContext) {
     let (binder, _, _) = draw(app, (0, 600.), move |binder, _| {
         vec![
             SpaceRow::new(look)
-                .child(BarTab::new(
+                .child(SpaceTab::new(
                     binder,
                     "core.space-tab",
                     "a",
                     "main",
-                    TabKind::Space,
                     look,
                 ))
-                .child(BarTab::new(
+                .child(SpaceTab::new(
                     binder,
                     "core.space-tab",
                     "b",
                     "docs",
-                    TabKind::Space,
                     look,
                 ))
                 .child(ChromeBarAdd::new(

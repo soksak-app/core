@@ -739,7 +739,7 @@
         ]
       },
       "look": {
-        "gap": "u-3",
+        "gap": "home-name-gap",
         "color": "fg",
         "alignSelf": "start"
       },
@@ -1037,7 +1037,8 @@
             "selected",
             "pinned"
           ],
-          "hover": "home-row"
+          "on": "hover",
+          "of": "homeRow"
         }
       },
       "states": [],

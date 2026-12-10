@@ -18,7 +18,9 @@ test("the icon and its gap are shares of the text size of the name in every hold
 });
 
 test("each activity has its own color and none is the error color", { timeout: 5000 }, () => {
-  const colors = Object.fromEntries([...css.matchAll(/\.activity\[data-activity=(\w+)\]\{color:var\((--[\w-]+)\)\}/g)].map((m) => [m[1], m[2]]));
+  // The spec activityIcon draws idle in the color of its look and each other activity in the color of its modifier.
+  const colors = Object.fromEntries([...css.matchAll(/\.activity\[data-activity="(\w+)"\]\{color:var\((--[\w-]+)\)\}/g)].map((m) => [m[1], m[2]]));
+  colors.idle = css.match(/\.activity\{[^}]*color:var\((--[\w-]+)\)/)?.[1];
   assert.deepEqual(colors, { attention: "--focus", failed: "--fail", running: "--rail", idle: "--muted" });
   assert.match(settings, /"--fail": c\.fail/, "the theme gives the page no fail color");
 });

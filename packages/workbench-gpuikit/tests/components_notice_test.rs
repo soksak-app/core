@@ -11,10 +11,10 @@ use soksak_workbench_gpuikit::{
     components_binder::Root,
     components_controls::Choice,
     components_notice::{
-        NoticeButtonLook, NoticeCardLine, NoticeClearButton, NoticeEntry, NoticeEntryBody,
-        NoticeEntryMark, NoticeEntryTitle, NoticeFilter, NoticeHead, NoticeHeadButton,
-        NoticeHeadGear, NoticeHeading, NoticeLine, NoticeMeta, NoticePanel, NoticeSource,
-        NoticeUnreadDot, notice_button_look, notice_icon, notice_line,
+        NoticeCardLine, NoticeClearButton, NoticeEntry, NoticeEntryBody, NoticeEntryMark,
+        NoticeEntryTitle, NoticeFilter, NoticeHead, NoticeHeadButton, NoticeHeadGear,
+        NoticeHeading, NoticeLine, NoticeMeta, NoticePanel, NoticeSource, NoticeUnreadDot,
+        notice_icon, notice_line,
     },
     declarations::declarations,
 };

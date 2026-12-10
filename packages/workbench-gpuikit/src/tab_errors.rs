@@ -89,7 +89,10 @@ impl Model {
                 .cause
                 .as_ref()
                 .map_or_else(String::new, |cause| format!("; full cause: {cause}"));
-            self.record_error(&format!("tab error {tab}"), &format!("{}{detail}", error.text));
+            self.record_error(
+                &format!("tab error {tab}"),
+                &format!("{}{detail}", error.text),
+            );
         }
         self.tab_errors.insert(tab.to_string(), error);
     }

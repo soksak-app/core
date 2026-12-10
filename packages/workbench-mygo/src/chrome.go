@@ -76,9 +76,9 @@ func (s *Shell) drawProjectTab(c *ui.Context, project projectRecord, column bool
 	}
 	// silent: shownActivities gives the activities of the tabs, the group cards, the projects and the spaces; a project tab reads only those of the projects.
 	_, _, activities, _ := s.shownActivities()
-	var activity func(icon float32)
+	var activity func(text float32)
 	if act := activities[project.ID]; act != "" {
-		activity = func(icon float32) { s.drawActivity(c, "core.activity.project", project.ID, act, icon) }
+		activity = func(text float32) { s.drawActivity(c, "core.activity.project", project.ID, act, text) }
 	}
 	// default: a project of no color is in front on the rail, which a tint of no color leaves.
 	var tint ui.Color

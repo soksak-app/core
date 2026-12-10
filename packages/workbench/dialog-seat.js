@@ -6,11 +6,11 @@ import { failDialog, openDialogEntry } from "./dialogs.js";
 import { dialogBackdropElement } from "./components-shell.js";
 
 /**
- * Draws the backdrop and the seat of the open dialog in the container of the plane, and removes the seat of a dialog that ended. The seat covers
- * the content of the window below the title bar, whose bottom is top (CSS pixels of the window). The first draw of a dialog mounts
+ * Draws the backdrop and the seat of the open dialog in the container of the plane, and removes the seat of a dialog that ended. The seat is
+ * the generated dialogSeat, the content of the window below the title bar. The first draw of a dialog mounts
  * its view; a view that fails ends the dialog, and the open call fails with the error, which the error display shows.
  */
-export function drawDialogSeat(container, top) {
+export function drawDialogSeat(container) {
   const open = openDialogEntry();
   for (const seat of container.querySelectorAll(":scope > .dialog-seat")) {
     if (seat === open?.slot) continue;
@@ -26,7 +26,6 @@ export function drawDialogSeat(container, top) {
   }
   if (backdrop === null) container.append(dialogBackdropElement(container.ownerDocument));
   const entry = open;
-  entry.slot.style.top = `${top}px`;
   if (entry.slot.parentElement !== container) container.append(entry.slot);
   setSlotSurface(entry.slot, entry.surface);
   if (entry.mounted) return;

@@ -303,7 +303,7 @@ test("the strip of the tabs of a card head is the generated cardTabStrip in the 
   assert.deepEqual(component.look, { align: "center", gap: "card-tabs-gap", grow: true, scroll: "x" });
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   assert.match(read("packages/workbench/app.css"), /\.chrome__tabs\{[^}]*overflow-x:auto;overflow-y:hidden;scrollbar-width:none/);
-  assert.match(read("packages/workbench/plane.js"), /cardTabStripApply\(/);
+  assert.match(read("packages/workbench/plane.js"), /cardTabStripElement\(document\)/);
   assert.match(read("packages/workbench-mygo/src/cards.go"), /s\.cardTabStrip\(c, func\(\) \{/);
   assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /CardTabStrip::new\(/);
   assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /func tabStrip\(|func tabRow\(/);
@@ -469,4 +469,11 @@ test("the head row of a content card is the generated cardHead with its line and
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /^func \(s \*Shell\) cardLine\(/m);
   assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /let row = card_head_row\(/);
+});
+
+test("the text of a card status line is its own child, not the label of the surface state that it holds", () => {
+  // The surface state at the start of the status line holds a cardStatusText label of its own, which it replaces on each state.
+  assert.match(read("packages/workbench/plane.js"), /let statusText = status\.querySelector\(":scope > \.status__text"\);/);
+  assert.match(read("packages/workbench/plane.js"), /el\.querySelector\(":scope > \.status > \.status__text"\)/);
+  assert.match(read("packages/workbench/core-exposure.js"), /el\.querySelector\(":scope > \.status > \.status__text"\)/);
 });

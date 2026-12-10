@@ -72,7 +72,7 @@ test("a row of the width fill fills the width of its container in each host", ()
 test("the height of the padding needs a row with a padding of space steps", () => {
   for (const [look, refusal] of [
     [{ padding: undefined }, /the look height of the padding needs a padding/],
-    [{ padding: ["section-head-pad"] }, /the look height of the padding needs a padding of steps u- of the scale/],
+    [{ padding: ["tabs-pad"] }, /the look height of the padding needs a padding of steps u- of the scale/],
     [{ height: { text: "nothing", space: "padding" } }, /the look height text nothing is no text step of the scale/],
     [{ height: { text: "caption", space: "padding", extra: 1 } }, /extra/],
   ]) {

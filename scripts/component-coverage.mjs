@@ -28,6 +28,9 @@ const KIT_RULES = "packages/workbench/settings.css";
 const KIT_STYLE = "packages/plugin-api/ui-style.js";
 // The custom elements of the plugin binding, one generated block for each component of a family that a plugin draws.
 const ELEMENTS = "packages/plugin-api/ui-elements.js";
+// The code that the plugin kit writes by hand beside the copies of the generator: a class of a part that it names as a literal is drawn by
+// hand, whatever the spec gives (F1987-40.22).
+const KIT_HAND = "packages/plugin-api/ui.js";
 const PLUGIN_FAMILIES = Object.freeze(["controls", "room"]);
 // The plugin that draws a family in a repository of its own, by the family: the views of the clubhouse plugin draw the room. The inventory
 // names under the name of the plugin the places where it draws a part by hand, which this script cannot read, so each such place is a
@@ -113,9 +116,17 @@ export function coverage(inventory, read) {
       const block = part.spec === null ? undefined : blocksOf(text, file).get(part.spec);
       return block !== undefined && line >= block.start && line <= block.end;
     }) ? "spec" : "hand";
+    // A class that the kit file names as a literal is drawn by hand: the kit writes it where no generator writes it.
+    const classes = (part.page ?? []).filter(({ symbol }) => symbol.startsWith(".")).map(({ symbol }) => symbol.slice(1).split(/[\s:.]/)[0]);
+    // A fixture of the coverage may hold no kit file: its text is then empty.
+    const kitText = (() => { try { return textOf(KIT_HAND) ?? ""; } catch { return ""; } })();
+    for (const cls of kitClassFindings(kitText, classes)) {
+      hosts[PLUGIN_HOST] = "hand";
+      hand.push({ file: KIT_HAND, symbol: `.${cls}`, lines: 1 });
+    }
     // binding: whether a part of a plugin family has its custom element, the block of its component in ui-elements.js; null for a part
-    // that only core draws.
-    const binding = !PLUGIN_FAMILIES.includes(part.family) ? null
+    // that only core draws, and for a part that the plugin composes from the generic kinds of core, whose elements draw it (F1987-6.94).
+    const binding = !PLUGIN_FAMILIES.includes(part.family) || (part.composition ?? null) !== null ? null
       : part.spec !== null && blocksOf(textOf(ELEMENTS), ELEMENTS).has(part.spec);
     for (const name of OUTSIDE_NAMES) {
       if (OUTSIDE[part.family] !== name && (part[name] ?? []).length > 0) {
@@ -171,9 +182,10 @@ export function families(states) {
 
 /**
  * The theme shape radii: r of a card and r-rail of the rail around the cards, which the settings write from the theme and the gap
- * (docs/spec/settings.md#values). They are tokens, as a color is, so a radius of them is on the scale.
+ * (docs/spec/settings.md#values). They are tokens, as a color is, so a radius of them is on the scale. The radius card is the radius
+ * of a card frame: var(--r) in the page and the theme radius of mygo and gpuikit, which the seam line takes away (F1987-45.08).
  */
-const THEME_RADII = new Set(["r", "r-rail"]);
+const THEME_RADII = new Set(["r", "r-rail", "card"]);
 /** The space tokens of the theme that the settings write from the gap, which the scale does not hold (docs/spec/settings.md#values). */
 const THEME_SPACES = new Set(["half-gap"]);
 
@@ -289,6 +301,60 @@ export function literals(components) {
   return findings;
 }
 
+/**
+ * The classes of a list that the text names as a string literal, in quotes or a template: a class the plugin kit writes by hand
+ * (F1987-40.22). A class inside a longer literal, such as set-row-pad for set-row, is no finding of set-row.
+ */
+export function kitClassFindings(text, classes) {
+  const written = [...text.matchAll(/(?:className\s*=\s*|classList\.(?:add|remove|toggle)\(|\bclass=|setAttribute\(\s*"class",\s*)(["'`])([^"'`]*)\1/g)]
+    .flatMap((match) => match[2].split(/\s+/));
+  return classes.filter((cls) => written.includes(cls));
+}
+
+/**
+ * The rules of the workbench stylesheets at paths that draw by hand while no place of inventory names them (F1987-27.85): each rule at the
+ * top of a stylesheet outside its generated blocks whose first selector no place of the inventory in that file names. A rule that sets only
+ * custom properties declares values and draws nothing. read gives the text of a repository path; the default reads the repository.
+ */
+export function unplacedRules(inventory, read, paths) {
+  if (read === undefined) {
+    read = (path) => readFileSync(join(ROOT, path), "utf8");
+    inventory = JSON.parse(read(INVENTORY));
+    paths = [...new Set(Object.values(FAMILIES).map((family) => family?.css).filter((path) => typeof path === "string"))];
+  }
+  const named = new Set(inventory.parts.flatMap((part) => PLACED.flatMap((host) => part[host] ?? [])).map(({ file, symbol }) => `${file} ${symbol}`));
+  const found = [];
+  for (const path of paths) {
+    const text = read(path);
+    const inside = new Set([...blocksOf(text, path).values()].flatMap(({ start, end }) => Array.from({ length: end - start + 1 }, (_, at) => start + at)));
+    // The text without comments, the same length, so an index keeps its line.
+    const plain = text.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, " "));
+    let depth = 0;
+    let start = 0;
+    for (let at = 0; at < plain.length; at += 1) {
+      const ch = plain[at];
+      if (ch === "{") {
+        if (depth === 0) {
+          const selector = plain.slice(start, at).trim();
+          const line = plain.slice(0, start + plain.slice(start, at).search(/\S/)).split("\n").length - 1;
+          const close = plain.indexOf("}", at);
+          const body = plain.slice(at + 1, close);
+          const draws = body.split(";").some((declaration) => declaration.trim() !== "" && !declaration.trim().startsWith("--"));
+          const first = selector.split(",")[0].trim();
+          if (selector !== "" && !selector.startsWith("@") && draws && !inside.has(line) && !named.has(`${path} ${first}`)) {
+            found.push({ file: path, line: line + 1, selector: first, head: selector, body: body.trim() });
+          }
+        }
+        depth += 1;
+      } else if (ch === "}") {
+        depth -= 1;
+        if (depth === 0) start = at + 1;
+      } else if (ch === ";" && depth === 0) start = at + 1;
+    }
+  }
+  return found;
+}
+
 export function repositoryCoverage(root = ROOT) {
   const read = (path) => readFileSync(join(root, path), "utf8");
   return coverage(JSON.parse(read(INVENTORY)), read);
@@ -304,6 +370,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const kit = states.filter((state) => state.hosts[PLUGIN_HOST] !== "none");
   console.log(`plugin kit: ${kit.filter((state) => state.hosts[PLUGIN_HOST] === "hand").length} of ${kit.length} parts by hand`);
   console.log(`${hand} of ${states.length} parts are drawn by hand`);
+  const loose = unplacedRules();
+  console.log(`${loose.length} rules of the stylesheets are drawn by hand and named by no part`);
   const { repositorySpec } = await import("./generate-components.mjs");
   const outside = outsideScale(repositorySpec());
   for (const finding of outside) console.log(`outside the scale: ${finding}`);

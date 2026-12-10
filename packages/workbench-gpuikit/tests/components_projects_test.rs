@@ -1,4 +1,4 @@
-//! The project tab components draw the column of the project tabs at the measures of their look and record its tabs, their close
+//! The project tab components, the generated ProjectColumnTab chips of the spec in ProjectColumn, draw the column of the project tabs at the measures of their look and record its tabs, their close
 //! controls and its add button with their roles and presses ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
 
 #[path = "support/frame.rs"]
@@ -12,18 +12,17 @@ use soksak_workbench_gpuikit::{
     binder::Press,
     components::{FrameLook, Palette},
     components_chrome::ChromeBarAdd,
-    components_home::{ProjectColumn, ProjectRow},
-    components_projects::{ProjectTab, ProjectsLook, column_tab},
+    components_home::{ProjectColumn, ProjectColumnTab, ProjectColumnTabClose, ProjectRow},
     declarations::declarations,
 };
 
 /// look is the look of the theme midnight in the dark scheme at the base text size and the frame factor 1.
-fn look() -> ProjectsLook {
-    ProjectsLook::declared(&FrameLook {
+fn look() -> FrameLook {
+    FrameLook {
         palette: Palette::declared("midnight", "dark").unwrap(),
         size: declarations().number("text-base"),
         frame: 1.,
-    })
+    }
 }
 
 /// counted returns a press handler that adds step to count at each run.
@@ -36,17 +35,7 @@ fn counted(count: &Rc<Cell<usize>>, step: usize) -> Press {
 fn the_column_holds_its_tabs_then_the_add_button_inside_its_padding() {
     let look = look();
     let presses = Rc::new(Cell::new(0));
-    let tabs: Vec<ProjectTab> = ["alpha", "beta"]
-        .into_iter()
-        .map(|id| ProjectTab {
-            id: id.into(),
-            title: id.into(),
-            color: look.fg,
-            fill: look.card,
-            open: counted(&presses, 1),
-            close: counted(&presses, 10),
-        })
-        .collect();
+    let (open, close) = (counted(&presses, 1), counted(&presses, 10));
     let add = counted(&presses, 100);
     let (binder, mut cx) = draw(move |binder| {
         div()
@@ -59,14 +48,20 @@ fn the_column_holds_its_tabs_then_the_add_button_inside_its_padding() {
                     "core.projects.column",
                     "프로젝트 탭",
                     "left",
-                    look.frame,
+                    look,
                 )
-                .children(
-                    tabs.iter()
-                        .map(|tab| column_tab(binder, tab, &look, None::<gpui_kit::Div>)),
-                )
+                .children(["alpha", "beta"].into_iter().map(|id| {
+                    ProjectColumnTab::new(binder, "core.project-tab", id, id, look)
+                        .on_press(open.clone())
+                        .close(ProjectColumnTabClose::new(
+                            binder,
+                            "core.project-tab.close",
+                            close.clone(),
+                            look,
+                        ))
+                }))
                 .child(
-                    ChromeBarAdd::new(binder, "core.project-tab.add", "+", "column", look.frame)
+                    ChromeBarAdd::new(binder, "core.project-tab.add", "+", "column", look)
                         .on_press(add.clone()),
                 ),
             )
@@ -110,7 +105,7 @@ fn the_column_holds_its_tabs_then_the_add_button_inside_its_padding() {
     );
     assert_eq!(
         facts("core.project-tab.close", 1),
-        (Some("×".into()), Some(false))
+        (Some("✕".into()), Some(false))
     );
     assert_eq!(
         facts("core.project-tab.add", 0),
@@ -130,7 +125,7 @@ fn the_row_of_the_project_tabs_lays_its_children_in_one_line() {
             .flex()
             .flex_col()
             .w(px(300.))
-            .child(ProjectRow::new("프로젝트 탭", look.frame).child(
+            .child(ProjectRow::new("프로젝트 탭", look).child(
                 soksak_workbench_gpuikit::components_binder::Bound::new(
                     binder.clone(),
                     "core.project-tab",

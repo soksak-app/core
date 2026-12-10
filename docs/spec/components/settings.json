@@ -473,6 +473,41 @@
       }
     },
     {
+      "name": "settingsSurface",
+      "family": "settings",
+      "summary": "the surface of the form components in a document of its own, such as a view: a column of the text color, font, size and line height of the settings tab, the container of its rows, in border boxes and whole words",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "container": true,
+        "document": true,
+        "text": {
+          "font": "ui-font",
+          "size": "set-text",
+          "line": "line-height",
+          "color": "fg"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-surface"
+        }
+      }
+    },
+    {
       "name": "settingsMain",
       "family": "settings",
       "summary": "the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the other in the room beside the menu and the height of the tab",
@@ -717,7 +752,7 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-fold-title"
+          "class": "set-fold-title", "tag": "h3"
         }
       },
       "files": {
@@ -948,6 +983,182 @@
       "targets": {
         "page": {
           "class": "set-plugin-list",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginRow",
+      "family": "settings",
+      "summary": "one row of the plugin pages (.c-row of a plugin): a plugin row of Installed, the core update row, the row of an outdated sidecar, a row of Browse or the first row of a plugin page before install, a group named label of its lead and its actions, set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x; the caller gives it its element name",
+      "element": null,
+      "role": "group",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "lead",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "label": "label",
+        "children": [
+          {
+            "kind": "row",
+            "key": "lead",
+            "look": {
+              "grow": true,
+              "shrink": "width",
+              "align": "center",
+              "gap": "set-plugin-lead-gap"
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "lead"
+              }
+            ]
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-plugin-row-gap",
+        "padding": [
+          "set-plugin-row-pad-y",
+          "set-plugin-row-pad-x"
+        ],
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-row",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginName",
+      "family": "settings",
+      "summary": "the name of a catalog plugin in its row of Browse (.bl-n), a button of no frame at set-text in weight-strong in fg that opens the page of the plugin",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "size": "set-text",
+              "weight": "weight-strong",
+              "wrap": "none"
+            }
+          }
+        ]
+      },
+      "look": {
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-button--name"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginPreviewRow",
+      "family": "settings",
+      "summary": "the first row of a plugin page before install (.c-row of pluginPreviewC): a group named label of its lead, the Mark and the head set-lead-gap apart, and its install button, set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x",
+      "element": null,
+      "role": "group",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "lead",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "label": "label",
+        "children": [
+          {
+            "kind": "row",
+            "key": "lead",
+            "look": {
+              "grow": true,
+              "shrink": "width",
+              "align": "center",
+              "gap": "set-lead-gap"
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "lead"
+              }
+            ]
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-plugin-row-gap",
+        "padding": [
+          "set-plugin-row-pad-y",
+          "set-plugin-row-pad-x"
+        ],
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-preview",
           "tag": "div"
         }
       }
@@ -3636,10 +3847,14 @@
     {
       "name": "settingsRowPad",
       "family": "settings",
-      "summary": "the line of a row in the box of its section (.c-row in .c-card): the row inside the padding of a row, which a narrow box makes smaller",
+      "summary": "the line of a row of its own kind in the box of its section (.c-row in .c-card), such as a caption row, a list row or a plugin card: the row inside the padding of a row, which a narrow box makes smaller; settingsRow and settingsRowWide carry this padding themselves; a sub row of its own kind starts set-row-sub-pad inside the box",
       "element": null,
       "role": null,
       "params": [
+        {
+          "name": "sub",
+          "kind": "flag"
+        },
         {
           "name": "children",
           "kind": "children"
@@ -3686,15 +3901,27 @@
       },
       "files": {
         "page": "components-form.js"
-      }
+      },
+      "modifiers": [
+        {
+          "modifier": "sub",
+          "look": {
+            "padStart": "set-row-sub-pad"
+          }
+        }
+      ]
     },
     {
       "name": "settingsRow",
       "family": "settings",
-      "summary": "a settings row (.c-row): the label area, the name with its description or settingsRowLead, and the control column set-control-w wide at its end (.c-ctl), with the control and the scope marks that wrap at its end; a narrow row gives its label a share of the row and its control the rest, and a narrower one stacks them",
+      "summary": "a settings row (.c-row): the label area, the name with its description or settingsRowLead, and the control column set-control-w wide at its end (.c-ctl), with the control and the scope marks that wrap at its end; a narrow row gives its label a share of the row and its control the rest, and a narrower one stacks them; a sub row (.c-row.sub) starts set-row-sub-pad inside the box at every width; the row carries the padding of .c-row, so the width of its box decides both its layout and its padding",
       "element": null,
       "role": null,
       "params": [
+        {
+          "name": "sub",
+          "kind": "flag"
+        },
         {
           "name": "label",
           "kind": "children"
@@ -3754,6 +3981,10 @@
         "align": "center",
         "gap": "set-row-gap",
         "width": "fill",
+        "padding": [
+          "set-row-pad-y",
+          "set-row-pad-x"
+        ],
         "minHeight": "set-row-h",
         "breakpoints": [
           {
@@ -3771,7 +4002,11 @@
                   "justify": "start",
                   "minHeight": "field-h"
                 }
-              }
+              },
+              "padding": [
+                "u-2",
+                "u-6"
+              ]
             }
           },
           {
@@ -3789,7 +4024,11 @@
                   "width": "fill",
                   "minHeight": "u-0"
                 }
-              }
+              },
+              "padding": [
+                "u-4",
+                "u-6"
+              ]
             }
           }
         ]
@@ -3803,7 +4042,15 @@
       },
       "files": {
         "page": "components-form.js"
-      }
+      },
+      "modifiers": [
+        {
+          "modifier": "sub",
+          "look": {
+            "padStart": "set-row-sub-pad"
+          }
+        }
+      ]
     },
     {
       "name": "settingsRowLead",
@@ -3882,10 +4129,14 @@
     {
       "name": "settingsRowWide",
       "family": "settings",
-      "summary": "a wide settings row (.c-row.wide): the name with its description over the control, which takes the whole row, and the scope marks that wrap after it",
+      "summary": "a wide settings row (.c-row.wide): the name with its description over the control, which takes the whole row, and the scope marks that wrap after it; a sub row (.c-row.sub) starts set-row-sub-pad inside the box at every width; the row carries the padding of .c-row, so the width of its box decides both its layout and its padding",
       "element": null,
       "role": null,
       "params": [
+        {
+          "name": "sub",
+          "kind": "flag"
+        },
         {
           "name": "label",
           "kind": "children"
@@ -3959,13 +4210,30 @@
         "direction": "column",
         "gap": "u-4",
         "width": "fill",
+        "padding": [
+          "set-row-pad-y",
+          "set-row-pad-x"
+        ],
         "minHeight": "set-row-h",
         "breakpoints": [
           {
             "below": "bp-row-narrow",
             "look": {
               "gap": "u-2",
-              "minHeight": "u-0"
+              "minHeight": "u-0",
+              "padding": [
+                "u-2",
+                "u-6"
+              ]
+            }
+          },
+          {
+            "below": "bp-row-stack",
+            "look": {
+              "padding": [
+                "u-4",
+                "u-6"
+              ]
             }
           }
         ]
@@ -3979,12 +4247,20 @@
       },
       "files": {
         "page": "components-form.js"
-      }
+      },
+      "modifiers": [
+        {
+          "modifier": "sub",
+          "look": {
+            "padStart": "set-row-sub-pad"
+          }
+        }
+      ]
     },
     {
       "name": "settingsRowBranch",
       "family": "settings",
-      "summary": "the line of a sub row in the box of its section (.c-row.sub): it starts set-row-sub-pad inside the box, and a branch line in edge runs from the line above the row down to its middle and turns toward the row",
+      "summary": "the line of a sub row in the box of its section (.c-row.sub): the row, which carries its padding and starts set-row-sub-pad inside the box, and a branch line in edge from the line above the row down to its middle, which turns toward the row",
       "element": null,
       "role": null,
       "params": [
@@ -4000,31 +4276,12 @@
       "look": {
         "direction": "column",
         "width": "fill",
-        "padding": [
-          "set-row-pad-y",
-          "set-row-pad-x",
-          "set-row-pad-y",
-          "set-row-sub-pad"
-        ],
         "branch": {
           "x": "set-row-sub-branch-x",
           "width": "set-row-sub-branch-w",
           "radius": "set-row-sub-branch-r",
           "color": "edge"
-        },
-        "breakpoints": [
-          {
-            "below": "bp-row-narrow",
-            "look": {
-              "padding": [
-                "u-2",
-                "u-6",
-                "u-2",
-                "set-row-sub-pad"
-              ]
-            }
-          }
-        ]
+        }
       },
       "states": [],
       "behaviors": [],

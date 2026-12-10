@@ -47,12 +47,6 @@ export function formIcon(doc, markup) {
   return svg;
 }
 
-/** The surface of form components: the text color, font, size and line height of the settings tab, for a document of its own. */
-export function formSurface(doc, children) {
-  const el = part(doc, "div", "set-surface");
-  el.append(...children);
-  return el;
-}
 
 /** The box of the rows of a Section, controlsBox of the spec: a group named label when the label is not empty. */
 export function formBox(doc, children, label = "") {
@@ -79,9 +73,9 @@ export function settingsSectionApply(root, { label = "" } = {}) {
 // generated:end settingsSection
 
 // generated:begin settingsFoldTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the div of the title heading of a folding section, which holds its fold head across the section from its start (.set-group__name--fold) in the document doc and returns it. */
+/** Creates the h3 of the title heading of a folding section, which holds its fold head across the section from its start (.set-group__name--fold) in the document doc and returns it. */
 export function settingsFoldTitleElement(doc) {
-  return settingsFoldTitleApply(doc.createElement("div"));
+  return settingsFoldTitleApply(doc.createElement("h3"));
 }
 
 /** Sets the class and the attributes of settingsFoldTitle on root, an element that the caller holds, and returns root. */
@@ -336,12 +330,19 @@ export function formRow(doc, { label = "", description = null, meta = null, lead
   const labelParts = lead === null ? head : [settingsRowLeadElement(doc, { lead: [lead], label: head })];
   const controls = [...(control ? [control] : []), ...extras];
   // A wide row is settingsRowWide: the control takes the whole row and the scope marks wrap after it; another row is settingsRow.
-  const el = wide ? settingsRowWideElement(doc, { label: labelParts, control: control ? [control] : [], marks: extras })
-    : settingsRowElement(doc, { label: labelParts, control: controls });
-  // The row stands in its line: settingsRowBranch for a sub row (.c-row.sub), settingsRowPad for another (.c-row in .c-card).
-  const line = indent ? settingsRowBranchElement(doc) : settingsRowPadElement(doc);
+  const el = wide ? settingsRowWideElement(doc, { label: labelParts, control: control ? [control] : [], marks: extras, sub: indent })
+    : settingsRowElement(doc, { label: labelParts, control: controls, sub: indent });
+  // The row carries its padding (.c-row in .c-card), so the width of the box decides its layout and its padding alike; a sub row stands
+  // in the line settingsRowBranch (.c-row.sub), which draws its branch, and starts set-row-sub-pad in at every width.
+  if (!indent) return el;
+  const line = settingsRowBranchElement(doc);
   line.append(el);
   return line;
+}
+
+/** The row of a line that formRow returns: the row itself, or the row inside its settingsRowBranch. */
+export function formRowOf(line) {
+  return line.classList.contains("set-row-branch") ? line.firstElementChild : line;
 }
 
 // generated:begin toastUndo by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
@@ -1080,6 +1081,8 @@ export function controlsBoxApply(root, { label = "" } = {}) {
 // generated:begin controlsButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Creates the button of the component set: a label with an optional icon before it, the variants secondary, primary, ghost and danger, the sizes md and sm, an icon-only square and disabled in the document doc, showing label, exposed as the element name. */
 export function controlsButtonElement(doc, { name, label, item = "", tip = null, icon = null, variant = "secondary", size = "md", iconOnly = false, disabled = false, selected = false } = {}) {
+  if (!["secondary","primary","ghost","danger"].includes(variant)) throw new Error(`controlsButton variant ${variant} is not one of secondary, primary, ghost, danger`);
+  if (!["md","sm"].includes(size)) throw new Error(`controlsButton size ${size} is not one of md, sm`);
   const el = doc.createElement("button");
   el.className = "set-btn";
   el.type = "button";
@@ -1122,27 +1125,29 @@ export function controlsToggleElement(doc, { name, label, now = false, disabled 
 // generated:end controlsToggle
 
 // generated:begin settingsRowPad by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the div of the line of a row in the box of its section (.c-row in .c-card): the row inside the padding of a row, which a narrow box makes smaller in the document doc and returns it. */
-export function settingsRowPadElement(doc) {
-  return settingsRowPadApply(doc.createElement("div"));
+/** Creates the div of the line of a row of its own kind in the box of its section (.c-row in .c-card), such as a caption row, a list row or a plugin card: the row inside the padding of a row, which a narrow box makes smaller; settingsRow and settingsRowWide carry this padding themselves; a sub row of its own kind starts set-row-sub-pad inside the box in the document doc and returns it. */
+export function settingsRowPadElement(doc, { sub = false } = {}) {
+  return settingsRowPadApply(doc.createElement("div"), { sub });
 }
 
 /** Sets the class and the attributes of settingsRowPad on root, an element that the caller holds, and returns root. */
-export function settingsRowPadApply(root) {
+export function settingsRowPadApply(root, { sub = false } = {}) {
   root.className = "set-row-pad";
+  root.classList.toggle("set-row-pad--sub", sub);
   return root;
 }
 // generated:end settingsRowPad
 
 // generated:begin settingsRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the div of a settings row (.c-row): the label area, the name with its description or settingsRowLead, and the control column set-control-w wide at its end (.c-ctl), with the control and the scope marks that wrap at its end; a narrow row gives its label a share of the row and its control the rest, and a narrower one stacks them in the document doc and returns it. */
-export function settingsRowElement(doc, { label = [], control = [], children = [] } = {}) {
-  return settingsRowApply(doc.createElement("div"), { label, control, children });
+/** Creates the div of a settings row (.c-row): the label area, the name with its description or settingsRowLead, and the control column set-control-w wide at its end (.c-ctl), with the control and the scope marks that wrap at its end; a narrow row gives its label a share of the row and its control the rest, and a narrower one stacks them; a sub row (.c-row.sub) starts set-row-sub-pad inside the box at every width; the row carries the padding of .c-row, so the width of its box decides both its layout and its padding in the document doc and returns it. */
+export function settingsRowElement(doc, { label = [], control = [], children = [], sub = false } = {}) {
+  return settingsRowApply(doc.createElement("div"), { label, control, children, sub });
 }
 
 /** Sets the class and the attributes of settingsRow on root, an element that the caller holds, and returns root. */
-export function settingsRowApply(root, { label = [], control = [], children = [] } = {}) {
+export function settingsRowApply(root, { label = [], control = [], children = [], sub = false } = {}) {
   root.className = "set-row";
+  root.classList.toggle("set-row--sub", sub);
   const doc = root.ownerDocument;
   const labelEl = doc.createElement("div");
   labelEl.className = "set-row__label";
@@ -1177,14 +1182,15 @@ export function settingsRowLeadApply(root, { lead = [], label = [], children = [
 // generated:end settingsRowLead
 
 // generated:begin settingsRowWide by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the div of a wide settings row (.c-row.wide): the name with its description over the control, which takes the whole row, and the scope marks that wrap after it in the document doc and returns it. */
-export function settingsRowWideElement(doc, { label = [], control = [], marks = [], children = [] } = {}) {
-  return settingsRowWideApply(doc.createElement("div"), { label, control, marks, children });
+/** Creates the div of a wide settings row (.c-row.wide): the name with its description over the control, which takes the whole row, and the scope marks that wrap after it; a sub row (.c-row.sub) starts set-row-sub-pad inside the box at every width; the row carries the padding of .c-row, so the width of its box decides both its layout and its padding in the document doc and returns it. */
+export function settingsRowWideElement(doc, { label = [], control = [], marks = [], children = [], sub = false } = {}) {
+  return settingsRowWideApply(doc.createElement("div"), { label, control, marks, children, sub });
 }
 
 /** Sets the class and the attributes of settingsRowWide on root, an element that the caller holds, and returns root. */
-export function settingsRowWideApply(root, { label = [], control = [], marks = [], children = [] } = {}) {
+export function settingsRowWideApply(root, { label = [], control = [], marks = [], children = [], sub = false } = {}) {
   root.className = "set-row-wide";
+  root.classList.toggle("set-row-wide--sub", sub);
   const doc = root.ownerDocument;
   const labelEl = doc.createElement("div");
   labelEl.className = "set-row-wide__label";
@@ -1294,7 +1300,7 @@ export function controlsSliderRangeElement(doc, { name, value, min, max, step = 
 // generated:end controlsSliderRange
 
 // generated:begin settingsRowBranch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the div of the line of a sub row in the box of its section (.c-row.sub): it starts set-row-sub-pad inside the box, and a branch line in edge runs from the line above the row down to its middle and turns toward the row in the document doc and returns it. */
+/** Creates the div of the line of a sub row in the box of its section (.c-row.sub): the row, which carries its padding and starts set-row-sub-pad inside the box, and a branch line in edge from the line above the row down to its middle, which turns toward the row in the document doc and returns it. */
 export function settingsRowBranchElement(doc) {
   return settingsRowBranchApply(doc.createElement("div"));
 }

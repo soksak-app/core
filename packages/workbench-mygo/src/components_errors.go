@@ -65,6 +65,7 @@ func (s *Shell) toastCloseColor(hovered bool) ui.Color {
 // the stack that scrolls, which starts at the end, the newest item, and follows it while the person has not scrolled away (F1987-7.54), and
 // children draws them from the top, the newest last.
 func (s *Shell) toastStack(c *ui.Context, form string, content float32, scroll *ui.ScrollState, children func()) {
+	form = s.choiceOr("toastStack", "form", form, "card", "card", "line", "deck")
 	width, height := c.Size()
 	wide := min(s.metrics.toastWidth, width-2*s.metrics.toastRight)
 	bottom := s.statusBarHeight() + s.metrics.toastBottom
