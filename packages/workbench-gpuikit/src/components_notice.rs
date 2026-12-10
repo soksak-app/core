@@ -1289,7 +1289,7 @@ impl RenderOnce for NoticeCardMark {
             "error" => self.look.palette.no,
             _ => self.look.palette.focus,
         };
-        let diameter = self.look.length("notice-dot-size");
+        let diameter = self.look.step("u-3");
         div().flex_none().size(diameter).rounded_full().bg(fill)
     }
 }

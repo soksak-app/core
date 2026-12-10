@@ -1,5 +1,5 @@
-// A dot of a chrome metric (F1987-33.07, docs/spec/host-parity.md#the-scale): the dot of a card status line is notice-dot-size wide, 7px,
-// which no space step gives. A dot takes a chrome metric of one length as its diameter, which each writer reads as it reads any metric.
+// A dot of a chrome metric (F1987-33.07, docs/spec/host-parity.md#the-scale): a dot takes a chrome metric of one length as its diameter, here
+// notice-dot-size, 7px, which no space step gives, and each writer reads it as it reads any metric. The dots of the spec take a space step.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

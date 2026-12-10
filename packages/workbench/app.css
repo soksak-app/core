@@ -838,7 +838,7 @@ button.notice-center__clear:focus-visible{outline:var(--bw) solid var(--rail);ou
 /* generated:end noticeGroup */
 
 /* generated:begin noticeCardMark by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
-.notice-line__dot{flex:none;width:var(--notice-dot-size);height:var(--notice-dot-size);border-radius:var(--circle);background:var(--focus)}
+.notice-line__dot{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--focus)}
 .notice-line__dot[data-kind="success"]{background:var(--ok)}
 .notice-line__dot[data-kind="warning"]{background:var(--warn)}
 .notice-line__dot[data-kind="error"]{background:var(--no)}
