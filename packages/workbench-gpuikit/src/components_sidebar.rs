@@ -1680,12 +1680,12 @@ impl SidebarEdgeButton {
             .rounded(self.look.step("r-2"))
             .border(self.look.palette.bw)
             .border_color(crate::components::transparent())
+            .when(hover, |button| button.border_dashed())
             .hover(move |style| {
                 style
                     .text_color(fg)
                     .bg(hover_background)
                     .border_color(hover_border)
-                    .border_dashed()
             })
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {

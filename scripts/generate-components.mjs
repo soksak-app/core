@@ -16490,6 +16490,7 @@ function rustTextComponent(component) {
   if (drawsOver(component, "border") || look.edge === true || hover?.look.dashed === true) {
     lines.push("            .border(self.look.palette.bw)", `            .border_color(${rest.border === undefined ? "crate::components::transparent()" : rustColor(component, rest.border)})`);
   }
+  if (hover?.look.dashed === true) lines.push("            .when(hover, |button| button.border_dashed())");
   if (rest.background !== undefined) lines.push(`            .bg(${rustColor(component, rest.background)})`);
   // The space below a button of children in its column.
   if (rest.after !== undefined) lines.push(`            .mb(${look.frame === true ? `self.look.length(${JSON.stringify(rest.after)})` : `declarations().length(${JSON.stringify(rest.after)})`})`);
@@ -16497,7 +16498,8 @@ function rustTextComponent(component) {
   const baseHover = hover === undefined ? [] : [...(hoverColor !== undefined ? [`.text_color(${rustField(hoverColor)})`] : []),
     ...(hover.look.underline === true ? [".underline()"] : []), ...(hover.look.background !== undefined ? [".bg(hover_background)"] : []),
     ...(hover.look.border !== undefined ? [".border_color(hover_border)"] : []),
-    ...(hover.look.dashed === true ? [".border_dashed()"] : []),
+    // GPUI's non-refineable border_style defaults to solid in a hover refinement, so dashed stays on the conditional element style.
+
     // The hover of a button of children may set a chrome opacity on its element, as the page draws it (F1987-20.00).
     ...(hover.look.opacity !== undefined ? [`.opacity(declarations().number(${JSON.stringify(hover.look.opacity)}))`] : [])];
   const HOVER_CALLS = Object.freeze({ color: "text_color", background: "bg", border: "border_color" });
