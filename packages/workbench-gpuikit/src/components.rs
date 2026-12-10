@@ -361,6 +361,13 @@ pub fn kept_lines(text: SharedString) -> SharedString {
         .into()
 }
 
+/// kept_words returns the drawn text of a generated text that keeps its words whole: a word joiner between two adjacent letters of Hangul,
+/// Han or kana, at which no line breaks, as word-break keep-all of the page keeps them (docs/spec/settings.md#text-layout). The stub of the
+/// red step returns the text as it is.
+pub fn kept_words(text: SharedString) -> SharedString {
+    text
+}
+
 /// path_breaks returns the drawn text of a generated text of a path with a zero-width space after each space, hyphen, slash and
 /// backslash, so the line breaks after them ([settings page head](../../../docs/spec/settings.md#page-head)).
 pub fn path_breaks(text: SharedString) -> SharedString {
