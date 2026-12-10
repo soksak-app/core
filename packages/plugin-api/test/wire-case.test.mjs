@@ -303,12 +303,31 @@ test("a selected run finishes without the steps of the tests that it did not run
 
 test("a selected run still fails a played step that the case does not hold in its order", () => {
   const wire = createWire(SELECTED_CASE.name, SELECTED_CASE, { ...PAGE_SHAPE, recordReplies: {}, selectedRun: true });
-  wire.match(wire.onTheWire({ name: "second", payload: {} }));
-  assert.throws(() => wire.finish(), /step 0/);
+  assert.equal(wire.match(wire.onTheWire({ name: "second", payload: {} })).error, undefined);
+  wire.match(wire.onTheWire({ name: "first", payload: {} }));
+  assert.throws(() => wire.finish(), /after the last step/);
 });
 
 test("a whole run fails the steps that it did not play", () => {
   const wire = createWire(SELECTED_CASE.name, SELECTED_CASE, { ...PAGE_SHAPE, recordReplies: {} });
   wire.match(wire.onTheWire({ name: "first", payload: {} }));
   assert.throws(() => wire.finish(), /2 steps of the case were not played/);
+});
+
+// A log batch gathers the events of the tests that ran, so a selected run matches its events in order with the events of the case.
+test("a selected run matches the events of a log batch with the events of the case in order", () => {
+  const ev = (event) => ({ level: "info", event });
+  const kase = {
+    name: "selected-log-fixture",
+    replay: true,
+    steps: [
+      { call: { name: "log", payload: { action: "batch", events: [ev("a"), ev("b"), ev("c")] } } },
+      { reply: { result: null } },
+    ],
+  };
+  const wire = createWire(kase.name, kase, { ...PAGE_SHAPE, recordReplies: {}, selectedRun: true });
+  assert.equal(wire.match(wire.onTheWire({ name: "log", payload: { action: "batch", events: [ev("b")] } })).error, undefined);
+  assert.equal(wire.match(wire.onTheWire({ name: "log", payload: { action: "batch", events: [ev("c")] } })).error, undefined);
+  wire.match(wire.onTheWire({ name: "log", payload: { action: "batch", events: [ev("a")] } }));
+  assert.throws(() => wire.finish());
 });
