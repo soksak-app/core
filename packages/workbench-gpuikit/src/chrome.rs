@@ -1,7 +1,7 @@
 //! The chrome bar and the status bar of a window ([window tools](../../../docs/spec/external-sidebars.md#window-tools),
 //! [status bar](../../../docs/spec/external-sidebars.md#status-bar)): the page composes them from the title bar and bar components.
 
-use gpui_kit::{AnyElement, IntoElement, Pixels, px};
+use gpui_kit::{IntoElement, Pixels, px};
 use serde_json::json;
 
 use crate::{
@@ -153,7 +153,7 @@ pub fn project_tabs_place(draw: &Draw) -> String {
 
 /// bar_tabs draws the tabs of the projects of the window as chips of a bar, the title bar or the row under the work area: each the
 /// bar tab of its project, or the rename field while it is renamed.
-pub fn bar_tabs(draw: &Draw) -> Vec<AnyElement> {
+pub fn bar_tabs(draw: &Draw) -> impl IntoIterator<Item = impl IntoElement> {
     let model = draw.model;
     let mut tabs = Vec::new();
     for id in &model.open {

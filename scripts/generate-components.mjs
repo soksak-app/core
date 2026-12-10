@@ -11601,7 +11601,7 @@ function rustRange(component) {
   const { change } = component.parts;
   const changeField = change === undefined ? undefined : rustSnake(change);
   const fields = ["binder: Rc<Binder>", `${element.name}: SharedString`, `state: gpui_kit::Entity<${slider}::SliderState>`, `${label}: SharedString`,
-    ...(flag === undefined ? [] : [`${flag.name}: bool`]), "look: FrameLook", ...(change === undefined ? [] : [`${changeField}: Option<crate::components::RangeChange>`])];
+    ...(flag === undefined ? [] : [`${flag.name}: bool`]), "look: FrameLook", ...(change === undefined ? [] : [`${changeField}: Option<RangeChange>`])];
   const args = ["binder: &Rc<Binder>", `${element.name}: impl Into<SharedString>`, `state: &gpui_kit::Entity<${slider}::SliderState>`, `${label}: impl Into<SharedString>`,
     ...(flag === undefined ? [] : [`${flag.name}: bool`]), "look: FrameLook"];
   const values = ["binder: binder.clone()", `${element.name}: ${element.name}.into()`, "state: state.clone()", `${label}: ${label}.into()`,
@@ -11636,7 +11636,7 @@ function rustRange(component) {
     "    }",
     // The change of the range runs with the value at each move and with done at the release (F1987-30.12).
     ...(change === undefined ? [] : ["", `    /// on_${changeField} runs ${changeField} with the value at each move of the range and with done at its release.`,
-      `    pub fn on_${changeField}(mut self, ${changeField}: crate::components::RangeChange) -> Self {`, `        self.${changeField} = Some(${changeField});`, "        self", "    }"]),
+      `    pub fn on_${changeField}(mut self, ${changeField}: RangeChange) -> Self {`, `        self.${changeField} = Some(${changeField});`, "        self", "    }"]),
     "}",
     "",
     `impl RenderOnce for ${type} {`,
@@ -15458,7 +15458,7 @@ function rustSpecBuilder(component, method, name, type) {
   // A spec node commits the draft of its field through its surface (spec_input), so it takes no value hook of the caller (F1987-7.76).
   if (method === "on_value") return null;
   // spec_slider of a spec node subscribes to the events of its range itself, so its range takes no change (F1987-30.12).
-  if (method === "on_change" && type === "crate::components::RangeChange") return null;
+  if (method === "on_change" && type === "RangeChange") return null;
   // A spin button of a spec node runs no step of its keys: a spec node has no command for it (F1987-7.83).
   if (method === "on_step") return null;
   // A spec node holds no scroller of its own, so a followed text of a spec node takes no scroll handle (F1987-36.12).

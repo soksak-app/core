@@ -1593,7 +1593,7 @@ impl Hold {
 
 /// RangeChange is the change of a generated range: it runs with the value at each move of a drag, and with done at the release
 /// ([controls](../../../docs/spec/settings.md#controls)).
-pub type RangeChange = std::rc::Rc<dyn Fn(f32, bool, &mut Window, &mut App)>;
+type RangeChange = std::rc::Rc<dyn Fn(f32, bool, &mut Window, &mut App)>;
 
 /// RangeEvents is the subscription of a generated range to the events of its state, kept in the element state of the range: change
 /// holds the handler of the last frame that drew the range.

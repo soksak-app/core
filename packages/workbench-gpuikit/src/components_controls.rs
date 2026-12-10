@@ -35,6 +35,7 @@ use crate::{
 
 /// Change is the handler of a control that changes a value: it runs with the new value.
 type Change<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
+type RangeChange = Rc<dyn Fn(f32, bool, &mut Window, &mut App)>;
 
 /// element_id returns the identity of the element of the name name with the key key, under which GPUI keeps its focus state.
 fn element_id(name: &SharedString, key: &SharedString) -> ElementId {
@@ -1277,7 +1278,7 @@ impl RenderOnce for Slider {
         // The range is ControlsSliderRange of the spec; its change shows a move in the box and runs the change of the Slider once, at
         // the release, with a value that differs from the one that the Slider shows.
         let look = self.look.unframed();
-        let moved: crate::components::RangeChange = {
+        let moved: RangeChange = {
             let (dragged, input, change) = (dragged.clone(), self.input.clone(), change.clone());
             Rc::new(
                 move |moved: f32, done: bool, window: &mut Window, cx: &mut App| {
@@ -5601,7 +5602,7 @@ pub struct ControlsSliderRange {
     label: SharedString,
     disabled: bool,
     look: FrameLook,
-    change: Option<crate::components::RangeChange>,
+    change: Option<RangeChange>,
 }
 
 impl ControlsSliderRange {
@@ -5625,7 +5626,7 @@ impl ControlsSliderRange {
     }
 
     /// on_change runs change with the value at each move of the range and with done at its release.
-    pub fn on_change(mut self, change: crate::components::RangeChange) -> Self {
+    pub fn on_change(mut self, change: RangeChange) -> Self {
         self.change = Some(change);
         self
     }
