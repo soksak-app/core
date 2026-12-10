@@ -3,12 +3,15 @@
 package workbench_test
 
 import (
+	"context"
 	"encoding/json"
 	"math"
 	"os"
 	"reflect"
 	"strings"
 	"testing"
+
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // applyAs runs the command name with params as a view call of the tab surface, whose caller is that surface
@@ -144,9 +147,11 @@ func TestALayoutApplyWithOwnerNamingATabRecordsThatTabForACallerOfItsPlugin(t *t
 	if layoutServicePlugins == layoutPlugins {
 		t.Fatal("the plugin plain declares no service")
 	}
-	f := newTabShell(t, &storedHost{installed: layoutServicePlugins, projects: []map[string]any{gridProject(treeSpace("spc-aaaaaa",
+	stored := &storedHost{installed: layoutServicePlugins, projects: []map[string]any{gridProject(treeSpace("spc-aaaaaa",
 		cutNode("x", kidNode(0.3, cardNode("a", tab("tab-aaaaaa", "plain"))), kidNode(0.4, cardNode("b", tab("tab-bbbbbb", "plain"))),
-			kidNode(0.3, cardNode("c", tab("tab-cccccc", "notes"))))))}})
+			kidNode(0.3, cardNode("c", tab("tab-cccccc", "notes"))))))}}
+	stored.extra = map[string]workbench.HostCall{"viewReload": func(context.Context, json.RawMessage) (any, error) { return nil, nil }}
+	f := newTabShell(t, stored)
 	f.open(t)
 	if kind := f.status("core.surfaces"); !strings.Contains(kind, plainService) {
 		t.Fatalf("the window holds no service of plain: %s", kind)
