@@ -715,7 +715,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-group"
+          "class": "set-group",
+          "tag": "section"
         }
       },
       "files": {
