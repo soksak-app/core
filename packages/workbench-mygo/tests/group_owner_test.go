@@ -152,7 +152,9 @@ func TestALayoutApplyWithOwnerNamingATabRecordsThatTabForACallerOfItsPlugin(t *t
 		t.Fatalf("the window holds no service of plain: %s", kind)
 	}
 	tree := `{"direction":"column","children":[{"tabs":[{"tab":"tab-bbbbbb"}]},{"tabs":[{"plugin":"notes"}]}]}`
-	request := func(owner string) string { return `{"group":{"name":"Room","card":"b"},"tree":` + tree + `,"owner":` + owner + `}` }
+	request := func(owner string) string {
+		return `{"group":{"name":"Room","card":"b"},"tree":` + tree + `,"owner":` + owner + `}`
+	}
 	before := f.storedLayout()
 	// The refusals of a named owner, the same for the plan and the apply; none changes the layout.
 	for _, refusal := range []struct{ command, owner, caller, want string }{
@@ -189,8 +191,8 @@ func TestALayoutApplyWithOwnerNamingATabRecordsThatTabForACallerOfItsPlugin(t *t
 		t.Fatalf("the box of the group holds %v, want {name: Room, leader, owner: tab-aaaaaa}", data)
 	}
 	// The service applies again for its owner tab, and a tab may name itself; another tab of the plugin is refused as another owner.
-	applied2, _ := json.Marshal(applied["tree"])
-	again := `{"group":"` + room + `","tree":` + string(applied2) + `,"owner":`
+	appliedTree, _ := json.Marshal(applied["tree"])
+	again := `{"group":"` + room + `","tree":` + string(appliedTree) + `,"owner":`
 	for _, caller := range []string{plainService, "tab-aaaaaa"} {
 		if _, err := f.applyAs(caller, "core.layout.apply", again+`"tab-aaaaaa"}`); err != nil {
 			t.Fatalf("the apply of %s for its owner tab failed with %v", caller, err)

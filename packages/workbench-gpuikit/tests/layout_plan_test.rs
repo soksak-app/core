@@ -1351,8 +1351,18 @@ fn an_apply_with_owner_naming_a_tab_records_that_tab_for_a_caller_of_its_plugin(
     // The refusals of a named owner, the same for the plan and the apply; none changes the layout.
     let not_a_tab = format!("owner needs a caller tab; {PLAIN_SERVICE} is not a tab");
     for (command, owner, caller, want) in [
-        ("core.layout.apply", json!("tab-zzzzz9"), PLAIN_SERVICE, "owner tab-zzzzz9 is not a tab"),
-        ("core.layout.plan", json!("tab-zzzzz9"), PLAIN_SERVICE, "owner tab-zzzzz9 is not a tab"),
+        (
+            "core.layout.apply",
+            json!("tab-zzzzz9"),
+            PLAIN_SERVICE,
+            "owner tab-zzzzz9 is not a tab",
+        ),
+        (
+            "core.layout.plan",
+            json!("tab-zzzzz9"),
+            PLAIN_SERVICE,
+            "owner tab-zzzzz9 is not a tab",
+        ),
         (
             "core.layout.apply",
             json!("tab-ccccc1"),
@@ -1365,7 +1375,12 @@ fn an_apply_with_owner_naming_a_tab_records_that_tab_for_a_caller_of_its_plugin(
             "tab-ccccc1",
             "owner tab-aaaaa1 is a tab of plugin plain, not of the caller plugin term",
         ),
-        ("core.layout.apply", json!(true), PLAIN_SERVICE, not_a_tab.as_str()),
+        (
+            "core.layout.apply",
+            json!(true),
+            PLAIN_SERVICE,
+            not_a_tab.as_str(),
+        ),
     ] {
         assert_eq!(
             run_as(&shell, cx, caller, command, request(owner)),
@@ -1375,7 +1390,12 @@ fn an_apply_with_owner_naming_a_tab_records_that_tab_for_a_caller_of_its_plugin(
     }
     // A caller that is no surface of a plugin cannot ask for a tab.
     assert_eq!(
-        run(&shell, cx, "core.layout.apply", request(json!("tab-aaaaa1"))),
+        run(
+            &shell,
+            cx,
+            "core.layout.apply",
+            request(json!("tab-aaaaa1"))
+        ),
         Err("owner tab-aaaaa1 needs a caller surface of its plugin".to_string())
     );
     assert_eq!(layout(&shell, cx), before);
@@ -1412,7 +1432,13 @@ fn an_apply_with_owner_naming_a_tab_records_that_tab_for_a_caller_of_its_plugin(
     }
     let owned = layout(&shell, cx);
     assert_eq!(
-        run_as(&shell, cx, PLAIN_SERVICE, "core.layout.apply", again("tab-aaaaa2")),
+        run_as(
+            &shell,
+            cx,
+            PLAIN_SERVICE,
+            "core.layout.apply",
+            again("tab-aaaaa2")
+        ),
         Err(format!("group {room} is owned by tab-aaaaa1"))
     );
     assert_eq!(layout(&shell, cx), owned);
