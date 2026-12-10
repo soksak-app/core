@@ -1285,15 +1285,22 @@ test("the writers draw chromeTools with the rules and the chains of the hand-wri
   assert.ok(tools !== undefined, "docs/spec/components/menu.json declares no chromeTools");
   // The rules of .chrome-bar__acts in app.css before F1987-4.7: its own rule and the zoom of the frame text, which it shared with
   // the brand, the project tabs and the space tabs. The gap is the step u-1, 2px as the chrome metric title-bar-tools-gap was.
+  // The push of the project home is the hand rule body[data-screen=home] .chrome-bar__acts of home.css, a context holder of the spec now
+  // (F1987-51.03).
   assert.equal(writerOf("page", 1)(tools), [".chrome-bar__acts{display:flex;align-items:center;gap:var(--u-1);flex:0 0 auto}",
-    ":root[data-frame-text] .chrome-bar__acts{zoom:var(--frame-text)}"].join("\n"));
+    ":root[data-frame-text] .chrome-bar__acts{zoom:var(--frame-text)}", 'body[data-screen="home"] .chrome-bar__acts{margin-left:auto}'].join("\n"));
   const { chromeToolsApply } = await import(`data:text/javascript,${encodeURIComponent(writerOf("page")(tools))}`);
   const root = fakeDocument().createElement("div");
   assert.equal(String(chromeToolsApply(root)), '<div class="chrome-bar__acts"></div>');
   // The row of drawChrome in components_chrome.go before F1987-4.7, with the gap as the step u-1 at the frame factor and the tools
   // as the children.
-  assert.deepEqual(goStatements(writerOf("mygo")(tools)), goStatements(`func (s *Shell) chromeTools(c *ui.Context, children func()) {
-	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.frameLength(s.step("u-1"))).Children(children)
+  // mygo takes the flag of the project home that the shell passes and pushes the row while it is set (F1987-51.03).
+  assert.deepEqual(goStatements(writerOf("mygo")(tools)), goStatements(`func (s *Shell) chromeTools(c *ui.Context, children func(), inbodyscreenhome bool) {
+	row := ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.frameLength(s.step("u-1")))
+	if inbodyscreenhome {
+		row.Margin(0, 0, 0, ui.Auto)
+	}
+	row.Children(children)
 }`));
   // The div of the tools in ChromeBar of components_chrome.rs before F1987-4.7.
   const rust = writerOf("gpuikit")(tools);
@@ -1302,6 +1309,7 @@ test("the writers draw chromeTools with the rules and the chains of the hand-wri
             .items_center()
             .flex_none()
             .gap(self.look.step("u-1"))
+            .when(self.inbodyscreenhome, |row| row.ml_auto())
             .children(self.children)`)), rust);
 });
 

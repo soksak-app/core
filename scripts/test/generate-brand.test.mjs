@@ -50,8 +50,8 @@ test("the reader takes an image icon at a text size -at-base in a mode color, an
 });
 
 // The page draws the markup of the declared icon with its own box and no paint, as high as the size times the metric over text-base and
-// as wide as its box keeps it, in the mode color of dark and a rule of the light mode. The page zooms the row of the frame that holds it,
-// so frame adds no rule.
+// as wide as its box keeps it, in the mode color of dark and a rule of the light mode. A button of the frame zooms by the frame text factor
+// unless its page target inherits frame from a container that zooms (F1987-51.02).
 test("a button of an image icon of the page draws the icon markup at its scale in a rule per mode", () => {
   const [component] = readOne(sampleLogo());
   assert.equal(writerOf("page", 0)(component), [

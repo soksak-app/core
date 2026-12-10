@@ -622,7 +622,7 @@ const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "r
 /** The fields of a look that a state of a flag and a modifier draw over the look. */
 const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
 /** The fields that a holder draws over a row it holds: its fills, its margin and whether it shows (F1987-45.33). */
-const ROW_HOLDER_KEYS = Object.freeze(["background", "border", "margin", "hidden"]);
+const ROW_HOLDER_KEYS = Object.freeze(["background", "border", "margin", "hidden", "push"]);
 /** The fields that a holder draws over a text or a button it holds: its colors and its place in the holder (F1987-45.39). */
 const PART_HOLDER_KEYS = Object.freeze([...OVER_KEYS, "fixed", "margin", "alignSelf"]);
 /** The fields of the place of a text or a button that only a holder draws over it, as a modifier of the part draws none. */
@@ -682,6 +682,12 @@ function holdersOf(components) {
     const params = [...component.params];
     const modifiers = [...(component.modifiers ?? [])];
     for (const entry of component.holders) {
+      // A holder of the document context is the root or the body in a data condition, which the shell passes from its document state,
+      // as the screen of the window or the frame text factor (F1987-51.03).
+      if (entry.context !== undefined) {
+        contextHolder(name, entry, row, params, modifiers);
+        continue;
+      }
       onlyKeys(name, "a holder rule", entry, ["holder", "page", "flag", "value", "direct", "after", "look"]);
       const where = `the holder ${entry.holder}`;
       // A holder entry after: true is the sibling directly before the part, which draws over the part while it shows (F1987-46.2).
@@ -698,7 +704,8 @@ function holdersOf(components) {
       if (entry.look === null || typeof entry.look !== "object" || Object.keys(entry.look).length === 0) refuse(name, `${where} draws no look`);
       // A holder draws the color of a text or a button, and the place of a row it holds: its fills, its margin and whether it shows
       // (F1987-45.33).
-      if (row && Object.keys(entry.look).some((key) => !ROW_HOLDER_KEYS.includes(key))) refuse(name, `${where} draws over a row only background, border, margin and hidden`);
+      if (row && Object.keys(entry.look).some((key) => !ROW_HOLDER_KEYS.includes(key))) refuse(name, `${where} draws over a row only background, border, margin, hidden and push`);
+      if (row && entry.look.push !== undefined && entry.look.push !== "end") refuse(name, `${where} push ${entry.look.push} is not end`);
       if (!row && Object.keys(entry.look).some((key) => !PART_HOLDER_KEYS.includes(key))) refuse(name, `${where} draws over a ${component.parts.kind} only color, weight, background, border, fixed, margin and alignSelf`);
       if (!row && entry.look.fixed !== undefined && entry.look.fixed !== true) refuse(name, `${where} fixed is not true`);
       if (row && entry.look.hidden !== undefined && entry.look.hidden !== true) refuse(name, `${where} hidden is not true`);
@@ -723,6 +730,33 @@ function holdersOf(components) {
     }
     return { ...component, params, modifiers };
   });
+}
+
+/** The selector of a context of the document on the page: the root or the body. */
+const CONTEXTS = Object.freeze({ root: ":root", body: "body" });
+
+/**
+ * Reads a holder entry of a context of the document {context, flag, value?, look} into the flag in<context><flag><value> and its
+ * modifier, as holdersOf reads a holder of the spec (F1987-51.03): the page writes the data condition of the root or the body before the
+ * part, mygo and gpuikit take the flag that the shell sets from its document state.
+ */
+function contextHolder(name, entry, row, params, modifiers) {
+  onlyKeys(name, "a holder rule", entry, ["context", "flag", "value", "look", ...(entry.holder === undefined ? [] : ["holder"])]);
+  const where = `the context ${entry.context}`;
+  if (entry.holder !== undefined) refuse(name, `${where}: a context names no holder`);
+  if (!Object.hasOwn(CONTEXTS, entry.context)) refuse(name, `${where} is not root or body`);
+  if (typeof entry.flag !== "string" || !/^[a-z][a-z0-9-]*$/.test(entry.flag)) refuse(name, `${where} needs a data flag`);
+  if (entry.value !== undefined && (typeof entry.value !== "string" || !/^[\w-]+$/.test(entry.value))) refuse(name, `${where} value ${entry.value} is no word`);
+  if (entry.look === null || typeof entry.look !== "object" || Object.keys(entry.look).length === 0) refuse(name, `${where} draws no look`);
+  const keys = row ? ROW_HOLDER_KEYS : PART_HOLDER_KEYS;
+  if (Object.keys(entry.look).some((key) => !keys.includes(key))) refuse(name, `${where} draws over the part only ${keys.join(", ")}`);
+  if (entry.look.push !== undefined && entry.look.push !== "end") refuse(name, `${where} push ${entry.look.push} is not end`);
+  if (row && entry.look.hidden !== undefined && entry.look.hidden !== true) refuse(name, `${where} hidden is not true`);
+  const mark = entry.value === undefined ? `[data-${entry.flag}]` : `[data-${entry.flag}=${JSON.stringify(entry.value)}]`;
+  const flag = `in${entry.context}${entry.flag}${entry.value ?? ""}`.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (params.some((param) => param.name === flag)) refuse(name, `${where} gives the flag ${flag}, which the part already has`);
+  params.push({ name: flag, kind: "flag", held: true });
+  modifiers.push({ modifier: flag, look: entry.look, held: `${CONTEXTS[entry.context]}${mark}` });
 }
 
 /** Fails with the component and what is wrong. */
@@ -3019,8 +3053,10 @@ export function readSpec(spec, declaration) {
     // states hover and checked recolor by border (F1987-17.01).
     if (kind === "radios") {
       // The reset of an item is the font of its place, which the button of the page takes before its own font (F1987-30.10).
-      const { gap, radius, height, border, background, reset, ...text } = component.parts.item.look ?? {};
+      const { gap, radius, height, border, background, reset, icon, ...text } = component.parts.item.look ?? {};
       if (reset !== undefined && reset !== "font") refuse(name, `the item look reset ${reset} is not font`);
+      // The icon of a choice is drawn at a chrome length before its text and keeps its size in a narrow item (F1987-51.01).
+      if (icon !== undefined && !/^-?\d*\.?\d+px$/.test(chrome[icon] ?? "")) refuse(name, `the item look icon ${icon} is no chrome length`);
       look("the item look", text);
       if (gap !== undefined) metric(name, "gap", gap, "the item look");
       if (radius !== undefined) metric(name, "radius", radius, "the item look");
@@ -3215,7 +3251,7 @@ export function readSpec(spec, declaration) {
         if ((param.kind === "choice") !== (modifier.value !== undefined)) refuse(name, `${where} takes a value exactly for a choice`);
         if (param.kind === "choice" && !param.values.includes(modifier.value)) refuse(name, `${where} has the value ${modifier.value}, which is none of its values`);
         if (modifier.hover !== undefined) refuse(name, `${where} of a row draws no hover`);
-        onlyKeys(name, where, modifier.look, modifier.held === undefined ? ROW_MODIFIER_KEYS : [...ROW_MODIFIER_KEYS, "margin", "hidden"]);
+        onlyKeys(name, where, modifier.look, modifier.held === undefined ? ROW_MODIFIER_KEYS : [...ROW_MODIFIER_KEYS, "margin", "hidden", "push"]);
         if (modifier.look.margin !== undefined) {
           if (!Array.isArray(modifier.look.margin) || modifier.look.margin.length < 1 || modifier.look.margin.length > 4) refuse(name, `${where} margin holds one to four sides`);
           for (const side of modifier.look.margin) {
@@ -4080,7 +4116,8 @@ function pageRadiosRules(component) {
   };
   const marks = { hover: ":hover:not(:disabled)", checked: '[aria-checked="true"]', disabled: ":disabled" };
   const rules = [`.${component.targets.page.class}{${box.join(";")}}`, `${button}{${text.join(";")}}`,
-    ...(item.states ?? []).map((state) => `${button}${marks[state.state]}{${over(state)}}`)];
+    ...(item.states ?? []).map((state) => `${button}${marks[state.state]}{${over(state)}}`),
+    ...(item.look.icon === undefined ? [] : [`${button} svg{flex:none;width:var(--${item.look.icon});height:var(--${item.look.icon})}`])];
   // The count is a text of its look after the text of the item, in figures of one width, recolored on a checked item (F1987-17.01).
   if (item.count !== undefined) {
     const count = item.count.look ?? {};
@@ -10195,7 +10232,7 @@ function pagePartRulesOf(component) {
       sides: () => `border-width:${BORDER_SIDES.map((side) => (value.includes(side) ? "var(--bw)" : "0")).join(" ")};border-style:${look.border?.style ?? "solid"}${look.border === undefined ? "" : `;border-color:${cssColor(look.border.color)}`}`,
       opacity: () => `opacity:var(--${value})`, padEnd: () => `padding-right:var(--${value})`, padStart: () => `padding-left:var(--${value})`,
       strike: () => `text-decoration:line-through;text-decoration-color:${pageColor(component, value)}`,
-      margin: () => `margin:${value.map(pageSide).join(" ")}`, hidden: () => "display:none",
+      margin: () => `margin:${value.map(pageSide).join(" ")}`, hidden: () => "display:none", push: () => "margin-left:auto",
       // The grid lines of a modifier place the part in the grid of its holder (F1987-46.3).
       gridRow: () => `grid-row:${value}`, gridColumn: () => `grid-column:${value}` })[key]?.() ?? rowCss[key][String(value)];
     const modified = rowModifiers(component).map((each) => `${each.root === undefined ? "" : `${each.root} `}${each.held === undefined ? `${selector}${each.page}` : `${each.held} ${selector}`}{${Object.entries(each.look).map(([key, value]) => rowCssOf(key, value)).join(";")}}`);
@@ -10911,7 +10948,7 @@ function goRadios(component) {
     `\t\t\tsize := ${itemLook.scale === undefined ? goLength(itemLook.size) : goScale(itemLook.scale)}`,
     `\t\t\tbutton.Row()${itemLook.height === undefined ? "" : `.Height(${goLength(itemLook.height)})`}.Padding(${pad.join(", ")})${itemLook.gap === undefined ? "" : `.Gap(${goLength(itemLook.gap)})`}${itemLook.radius === undefined ? "" : `.Radius(${goLength(itemLook.radius)})`}${itemLook.border === undefined ? "" : ".Border(s.palette.BorderWidth, border)"}.AlignItems(ui.Center).FontSize(size).Children(func() {`,
     '\t\t\t\tif option.Icon != "" {',
-    "\t\t\t\t\tui.Icon(c, s.designIcon(option.Icon)).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(color)",
+    `\t\t\t\t\tui.Icon(c, s.designIcon(option.Icon)).Size(${goLength(itemLook.icon ?? "set-menu-icon")}, ${goLength(itemLook.icon ?? "set-menu-icon")}).Shrink(0).TextColor(color)`,
     "\t\t\t\t}",
     `\t\t\t\ttext := ui.Text(c, option.Text)${itemLook.wrap === "none" ? ".NoWrap()" : ""}${itemLook.font === undefined ? "" : `.Font(s.options.Declared.ChromeValue(${JSON.stringify(itemLook.font)}))`}.FontSize(size).TextColor(color)`,
   );
@@ -11395,6 +11432,8 @@ function goRow(component) {
         ...(each.look.padEnd === undefined ? [] : [`.PaddingEnd(${goLength(each.look.padEnd, look.frame === true)})`]),
         ...(each.look.margin === undefined ? [] : [`.Margin(${paddingSides(each.look.margin).map((step) => (step === "u-0" ? "0" : goLength(step, look.frame === true))).join(", ")})`]),
         ...(each.look.hidden === true ? [".Hidden(true)"] : []),
+        // A holder pushes the row to the end of its line, as the page writes margin-left:auto (F1987-51.03).
+        ...(each.look.push === "end" ? [".Margin(0, 0, 0, ui.Auto)"] : []),
         // Its radius and its shadow change the corners and the shadow of the look (F1987-42.07).
         ...(each.look.radius === undefined ? [] : [`.Radius(${each.look.radius === "u-0" ? "0" : length(each.look.radius)})`]),
         ...(each.look.shadow === undefined ? [] : [`.Shadow(${each.look.shadow.x === undefined ? "0" : length(each.look.shadow.x)}, ${length(each.look.shadow.y)}, ${length(each.look.shadow.blur)}, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber(${JSON.stringify(each.look.shadow.opacity)}, ""))))`])];
@@ -13071,7 +13110,7 @@ function rustRadios(component) {
   }
   lines.push(
     "                .when_some(option.icon, |radio, icon| {",
-    '                    radio.child(Icon::new(icon, d.length("set-menu-icon"), ink))',
+    `                    radio.child(Icon::new(icon, d.length(${JSON.stringify(itemLook.icon ?? "set-menu-icon")}), ink))`,
     "                })",
     "                .child(",
     "                    div()",
@@ -14602,7 +14641,9 @@ function rustRowText(component) {
       // the look, as the card tools after the overlay toggles take no free room (F1987-46.2).
       ...(each.look.margin === undefined ? [] : paddingSides(each.look.margin).flatMap((side, at) => (side === "u-0" ? (at === 3 && look.push === "end" ? [".ml(gpui_kit::px(0.))"] : [])
         : [`.${["mt", "mr", "mb", "ml"][at]}(${rowLength(side)})`]))),
-      ...(each.look.hidden === true ? [".hidden()"] : [])];
+      ...(each.look.hidden === true ? [".hidden()"] : []),
+      // A holder pushes the row to the end of its line, as the page writes margin-left:auto (F1987-51.03).
+      ...(each.look.push === "end" ? [".ml_auto()"] : [])];
     if (over.length === 0) continue;
     const args = `${each.rust}, |row| row${over.join("")}`;
     if (args.length <= 60) calls.push(`.when(${args})`);

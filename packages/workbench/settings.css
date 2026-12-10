@@ -444,11 +444,6 @@ button.set-menu-item:focus-visible{outline:var(--bw) solid var(--rail);outline-o
   outline: var(--focus-outline) solid var(--rail);
   outline-offset: calc(0px - var(--focus-outline));
 }
-.set-segmented__b svg {
-  flex: none;
-  width: var(--set-menu-icon);
-  height: var(--set-menu-icon);
-}
 
 /* generated:begin controlsOverlayToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 button.set-overlay-toggle{font:inherit;letter-spacing:inherit;display:flex;align-items:center;padding:0 var(--u-4);border:var(--bw) solid var(--edge);background:var(--bg);border-radius:var(--r-2);height:var(--card-button);box-sizing:border-box;color:var(--fg);cursor:pointer}
@@ -464,6 +459,7 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
 .set-segmented__b:hover:not(:disabled){color:var(--fg)}
 .set-segmented__b[aria-checked="true"]{background:var(--acc-soft);box-shadow:inset 0 0 0 var(--bw) color-mix(in srgb, var(--rail) var(--set-seg-on-mix), transparent);color:var(--fg);font-weight:var(--weight-strong)}
 .set-segmented__b:disabled{opacity:var(--set-input-disabled-opacity)}
+.set-segmented__b svg{flex:none;width:var(--set-menu-icon);height:var(--set-menu-icon)}
 /* generated:end controlsSegmented */
 
 

@@ -148,7 +148,8 @@
             ],
             "gap": "set-seg-b-gap",
             "radius": "set-r-in",
-            "reset": "font"
+            "reset": "font",
+            "icon": "set-menu-icon"
           },
           "states": [
             {

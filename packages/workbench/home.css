@@ -147,7 +147,6 @@ button.home-row__remove:focus-visible{outline:var(--bw) solid var(--rail);outlin
 /* generated:begin setupSummary by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .set-actions{display:flex;align-items:center;gap:var(--u-2);flex-wrap:wrap;margin:0 0 var(--set-actions-margin) 0}
 /* generated:end setupSummary */
-body[data-screen=home] .chrome-bar__acts{margin-left:auto}
 /* The settings tab chip beside the project tabs, whose look is the generated block chromeSettingsChip of app.css, and the container of the
    settings content (docs/spec/settings.md#opening-and-closing). */
 .settings-chip[hidden],.settings-tab[hidden],.work[hidden]{display:none}
