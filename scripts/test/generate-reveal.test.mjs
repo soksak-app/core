@@ -77,7 +77,10 @@ test("a row of reveal that leaves takes no place until a flag or the hover of it
   assert.match(rules, /\.sample-actions\[data-selected="true"\],\.sample-actions\[data-pinned="true"\],\.sample-row:hover \.sample-actions\{display:flex\}/);
   assert.match(writerOf("mygo")(row), /\tif !\(selected \|\| pinned \|\| hovered\) \{\n\t\trow\.Hidden\(true\)\n\t\}/);
   const rust = writerOf("gpuikit")(row).replace(/\s+/g, "");
-  assert.match(rust, /\.when\(!\(self\.selected\|\|self\.pinned\),\|row\|\{row\.hidden\(\)\.group_hover\("sample-row",\|style\|style\.flex\(\)\)\}\)/);
+  // gpui prepaints no hidden element, so the caller tells the hover of the group as hovered and no style of the hover shows the row
+  // (F1987-35.30).
+  assert.ok(rust.includes(".when(!(self.selected||self.pinned||self.hovered),") && rust.includes("row.hidden()"), rust);
+  assert.ok(!rust.includes("group_hover"), rust);
   refused(actions({ leave: 1 }), /the look reveal leave is not true/);
 });
 
@@ -115,6 +118,6 @@ test("a row of reveal may show by the hover of its group and by the focus inside
   const go = writerOf("mygo")(read(fold()));
   assert.ok(go.includes("\tif !(hovered) {\n\t\trow.Hidden(true)\n\t}"), go);
   const rust = writerOf("gpuikit")(read(fold())).replace(/\s+/g, "");
-  assert.ok(rust.includes(".when(!(within),|row|{"), rust);
-  assert.ok(rust.includes('group_hover("sample-card",|style|style.flex())'), rust);
+  assert.ok(rust.includes(".when(!(self.hovered||within),") && rust.includes("row.hidden()"), rust);
+  assert.ok(!rust.includes("group_hover"), rust);
 });
