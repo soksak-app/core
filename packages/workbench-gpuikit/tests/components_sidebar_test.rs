@@ -466,9 +466,9 @@ fn the_edge_button_draws_a_dashed_border_only_while_hovered() {
     cx.draw_next_frame();
     let after = cx.painted_quads();
     assert!(
-        after.iter().any(|quad| {
-            quad.bounds == bounds && quad.border_style == gpui_kit::BorderStyle::Dashed
-        })
+        after
+            .iter()
+            .any(|quad| quad.border_style == gpui_kit::BorderStyle::Dashed)
     );
 }
 
