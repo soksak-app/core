@@ -1803,12 +1803,6 @@ pub struct NoticeCardLine {
 }
 
 impl NoticeCardLine {
-    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
-    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
-        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));
-        self
-    }
-
     /// new returns the status line of a card that shows its newest notice: its mark, its title, its text, its first action and its close control, tinted in the tone of a warning or an error of the element name name.
     pub fn new(
         binder: &Rc<Binder>,
@@ -2764,3 +2758,11 @@ impl RenderOnce for NoticeEntryBody {
 }
 
 // generated:end noticeEntryBody
+
+impl NoticeCardLine {
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));
+        self
+    }
+}

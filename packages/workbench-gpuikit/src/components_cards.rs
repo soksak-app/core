@@ -616,12 +616,6 @@ pub struct CardBody {
 }
 
 impl CardBody {
-    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
-    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
-        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));
-        self
-    }
-
     /// new returns the body of a content card, which holds the surface of its active tab of no child.
     pub fn new() -> Self {
         Self::default()
@@ -662,18 +656,6 @@ pub struct CardStatus {
 }
 
 impl CardStatus {
-    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
-    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
-        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));
-        self
-    }
-
-    /// child adds child as the next child of the component, as its ParentElement does.
-    pub fn child(mut self, child: impl IntoElement) -> Self {
-        ParentElement::extend(&mut self, [child.into_any_element()]);
-        self
-    }
-
     /// new returns the status line of a content card under its top line in edge, rule at the seam of the element name name.
     pub fn new(
         binder: &Rc<Binder>,
@@ -2946,18 +2928,6 @@ impl RenderOnce for CardOverlayRow {
 
 // generated:begin planeRail by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
-/// plane_rail_box draws the rail of the plane in the box of width and height at the inset from the top left of the plane: the box holds
-/// the rail as its child.
-pub fn plane_rail_box(inset: f32, width: Pixels, height: Pixels, rail: PlaneRail) -> impl IntoElement {
-    gpui_kit::div()
-        .absolute()
-        .left(px(inset))
-        .top(px(inset))
-        .w(width)
-        .h(height)
-        .child(rail)
-}
-
 /// PlaneRail is the rail outline that joins the focused card with its window sidebars: a canvas over its parent that strokes the path of
 /// its caller in a line of the theme border width in the color rail.
 #[derive(IntoElement)]
@@ -4197,3 +4167,96 @@ impl RenderOnce for CardSpecSurface {
 }
 
 // generated:end cardSpecSurface
+
+// The builders of the card components below take the children that a page passes, as their ParentElement does, so a page needs no
+// ParentElement import.
+
+impl CardBody {
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));
+        self
+    }
+}
+
+impl CardStatus {
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+/// plane_rail_box draws the rail of the plane in the box of width and height at the inset from the top left of the plane: the box holds
+/// the rail as its child.
+pub fn plane_rail_box(inset: f32, width: Pixels, height: Pixels, rail: PlaneRail) -> impl IntoElement {
+    gpui_kit::div()
+        .absolute()
+        .left(px(inset))
+        .top(px(inset))
+        .w(width)
+        .h(height)
+        .child(rail)
+}
+
+/// plane_rail_from_path returns the rail outline of the plane whose path text is path, with the look look.
+pub fn plane_rail_from_path(path: String, look: FrameLook) -> PlaneRail {
+    PlaneRail::new(move |builder, origin| rail_steps(&path, builder, origin), look)
+}
+
+/// rail_steps adds the steps of the path text path, its moves, lines, arcs and closes in plane points, to builder from origin.
+fn rail_steps(path: &str, builder: &mut gpui_kit::PathBuilder, origin: Point<Pixels>) {
+    let at = |x: f64, y: f64| Point {
+        x: origin.x + px(x as f32),
+        y: origin.y + px(y as f32),
+    };
+    let mut command = ' ';
+    let mut numbers: Vec<f64> = Vec::new();
+    let flush = |command: char, numbers: &mut Vec<f64>, builder: &mut gpui_kit::PathBuilder| {
+        match (command, numbers.as_slice()) {
+            ('M', [x, y]) => builder.move_to(at(*x, *y)),
+            ('L', [x, y]) => builder.line_to(at(*x, *y)),
+            ('A', [rx, ry, rotation, large, sweep, x, y]) => builder.arc_to(
+                Point {
+                    x: px(*rx as f32),
+                    y: px(*ry as f32),
+                },
+                px(*rotation as f32),
+                *large != 0.,
+                *sweep != 0.,
+                at(*x, *y),
+            ),
+            ('Z', []) => builder.close(),
+            // silent: the outline writes only these steps, so no other step reaches here.
+            _ => {}
+        }
+        numbers.clear();
+    };
+    let mut word = String::new();
+    for ch in path.chars().chain(std::iter::once(' ')) {
+        if matches!(ch, 'M' | 'L' | 'A' | 'Z') || ch.is_whitespace() {
+            if !word.is_empty() {
+                // silent: the outline writes numbers of two places, which parse.
+                numbers.push(word.parse().unwrap_or(0.));
+                word.clear();
+            }
+            if !ch.is_whitespace() {
+                if command != ' ' {
+                    flush(command, &mut numbers, builder);
+                }
+                command = ch;
+            }
+        } else {
+            word.push(ch);
+        }
+    }
+    if command != ' ' {
+        flush(command, &mut numbers, builder);
+    }
+}

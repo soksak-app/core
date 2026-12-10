@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{Bounds, IntoElement, Pixels, Point, SharedString, Size, Styled, px};
+use gpui_kit::{Bounds, IntoElement, Pixels, Point, SharedString, Size, px};
 use serde_json::{Value, json};
 
 use crate::{
@@ -17,7 +17,7 @@ use crate::{
     components_cards::{
         CardBody, CardButton, CardHead, CardLineHold, CardStatus, CardStatusText, CardTab, Frame,
         GroupChoices, GroupColors, GroupHeader, GroupPresses, HeadPresses, HeadTool, OverlayToggle,
-        PlaneDivider, PlaneDropPreview, PlaneFocusMark, PlaneGutter, PlaneRail, PlaneRule, plane_rail_box,
+        PlaneDivider, PlaneDropPreview, PlaneFocusMark, PlaneGutter, PlaneRule, plane_rail_box, plane_rail_from_path,
         PlaneStage, SideColumn, SpaceRow, SpaceTab, SpaceTabClose, TAB_LIST, card_frame,
         card_place, card_status, dragged, group_card, group_focus_color, head_dot_look, sided,
         space_row_height,
@@ -400,10 +400,7 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                         inset,
                         plane.width,
                         plane.height,
-                        PlaneRail::new(
-                            move |builder, origin| rail_steps(&path, builder, origin),
-                            head_dot_look(draw.look),
-                        ),
+                        plane_rail_from_path(path, head_dot_look(draw.look)),
                     )
                     .into_any_element(),
                 );
@@ -842,57 +839,6 @@ fn rail_outline(
 
 /// The name under which the plane reports the rail outline that the last frame drew.
 const RAIL_REPORT: &str = "core.rail";
-
-/// rail_steps adds the steps of the path text path, its moves, lines, arcs and closes in plane points, to builder from origin.
-fn rail_steps(path: &str, builder: &mut gpui_kit::PathBuilder, origin: Point<Pixels>) {
-    let at = |x: f64, y: f64| Point {
-        x: origin.x + px(x as f32),
-        y: origin.y + px(y as f32),
-    };
-    let mut command = ' ';
-    let mut numbers: Vec<f64> = Vec::new();
-    let flush = |command: char, numbers: &mut Vec<f64>, builder: &mut gpui_kit::PathBuilder| {
-        match (command, numbers.as_slice()) {
-            ('M', [x, y]) => builder.move_to(at(*x, *y)),
-            ('L', [x, y]) => builder.line_to(at(*x, *y)),
-            ('A', [rx, ry, rotation, large, sweep, x, y]) => builder.arc_to(
-                Point {
-                    x: px(*rx as f32),
-                    y: px(*ry as f32),
-                },
-                px(*rotation as f32),
-                *large != 0.,
-                *sweep != 0.,
-                at(*x, *y),
-            ),
-            ('Z', []) => builder.close(),
-            // silent: the outline writes only these steps, so no other step reaches here.
-            _ => {}
-        }
-        numbers.clear();
-    };
-    let mut word = String::new();
-    for ch in path.chars().chain(std::iter::once(' ')) {
-        if matches!(ch, 'M' | 'L' | 'A' | 'Z') || ch.is_whitespace() {
-            if !word.is_empty() {
-                // silent: the outline writes numbers of two places, which parse.
-                numbers.push(word.parse().unwrap_or(0.));
-                word.clear();
-            }
-            if !ch.is_whitespace() {
-                if command != ' ' {
-                    flush(command, &mut numbers, builder);
-                }
-                command = ch;
-            }
-        } else {
-            word.push(ch);
-        }
-    }
-    if command != ' ' {
-        flush(command, &mut numbers, builder);
-    }
-}
 
 /// rail returns the value of the status `core.rail` of the window that shows model and whose elements record into binder, with the
 /// plane of the size plane that the window drew last: null while `core.grid` is null, and otherwise the rail outline `path` and its
