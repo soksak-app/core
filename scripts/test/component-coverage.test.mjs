@@ -207,9 +207,10 @@ test("every value of the spec files is a step of the scale", async () => {
 });
 
 // The plugin draws the parts of the families controls and room with the plugin binding, a custom element of each component
-// (docs/spec/host-parity.md#targets-of-the-generator), so such a part is done only when its element exists (F1987).
+// (docs/spec/host-parity.md#targets-of-the-generator), so such a part is done only when its element exists (F1987). A composition of the
+// clubhouse spec has no component of core, so its binding is null and it has no element of core (F1987-6.94).
 test("every part that a plugin draws has its custom element in the plugin binding", () => {
-  const missing = repositoryCoverage().filter((state) => ["controls", "room"].includes(state.family) && state.binding !== true);
+  const missing = repositoryCoverage().filter((state) => ["controls", "room"].includes(state.family) && state.binding === false);
   assert.deepEqual(missing.map((state) => `${state.family} ${state.name}`), []);
 });
 

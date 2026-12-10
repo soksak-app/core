@@ -115,7 +115,8 @@ export function coverage(inventory, read) {
     }) ? "spec" : "hand";
     // binding: whether a part of a plugin family has its custom element, the block of its component in ui-elements.js; null for a part
     // that only core draws.
-    const binding = !PLUGIN_FAMILIES.includes(part.family) ? null
+    // A composition of the clubhouse spec is no component of core, so core's binding holds no element of it and it has no binding (F1987-6.94).
+    const binding = !PLUGIN_FAMILIES.includes(part.family) || (part.composition ?? null) !== null ? null
       : part.spec !== null && blocksOf(textOf(ELEMENTS), ELEMENTS).has(part.spec);
     for (const name of OUTSIDE_NAMES) {
       if (OUTSIDE[part.family] !== name && (part[name] ?? []).length > 0) {
