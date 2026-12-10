@@ -37,7 +37,7 @@ pub fn chrome_bar(draw: &Draw) -> impl IntoElement {
     let screen = model.screen();
     let mut tabs: Vec<AnyElement> = Vec::new();
     let mut tools: Vec<AnyElement> = Vec::new();
-    let bar = ChromeBar::new(
+    let mut bar = ChromeBar::new(
         draw.binder,
         "core.chrome.bar",
         chrome_height(&look),
