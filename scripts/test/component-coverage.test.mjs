@@ -77,6 +77,13 @@ test("a part of a plugin family has its binding when ui-elements.js holds the bl
   assert.deepEqual(states.map((state) => [state.name, state.binding]), [["chip", true], ["toggle", false], ["bubble", false], ["bar", null]]);
 });
 
+// A composition of the clubhouse spec (F1987-6.94) is no component of core, so core's binding holds no element of it and it has no binding.
+test("a composition part of a plugin family has no binding of core (F1987-6.94)", () => {
+  const part = { name: "roomBubble", family: "room", spec: null, composition: "bubble", page: [], mygo: [], gpuikit: [], clubhouse: [] };
+  const [state] = coverage({ parts: [part] }, () => "");
+  assert.equal(state.binding, null);
+});
+
 // The plugin kit is the fourth implementation: it copies the page file of the controls and the kit rules of settings.css, so a part that
 // the page draws there is a part of the kit in the state of the page, and the kit draws no other part (F1987).
 test("a part that the page draws in the files of the plugin kit is a part of the kit in the state of the page", () => {
