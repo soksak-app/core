@@ -108,3 +108,16 @@ test("the project home hides on the work screen by the holder context of the bod
   assert.match(read("packages/workbench-gpuikit/src/components_home.rs"), /HomeScreen::new\(workspace, look\.frame\)/);
   assert.match(read("packages/workbench-gpuikit/src/home_page.rs"), /draw\.model\.screen\(\) != Screen::Home/);
 });
+
+// The project tab row of the title bar follows the frame text factor (F1987-56.06, docs/spec/text-size.md#rendering): projectTabs is a
+// row of the frame, so the page zooms it under :root[data-frame-text], as the hand rule :root[data-frame-text] .chrome-bar >
+// .tabs--project of app.css did, and mygo and gpuikit draw its height, its padding and its gap at the frame factor.
+test("the project tab row is a row of the frame, which zooms by the frame text factor", () => {
+  assert.equal(specOf("menu", "projectTabs").look.frame, true);
+  assert.match(blockOf("packages/workbench/app.css", "projectTabs") ?? "", /^:root\[data-frame-text\] \.tabs\{zoom:var\(--frame-text\)\}$/m);
+  assert.ok(!looseSelectors().includes(":root[data-frame-text] .chrome-bar > .tabs--project"), "the loose rule of the frame zoom of the project tabs stays");
+  const markup = ['<header class="chrome-bar"><div id="projectBar" class="tabs tabs--project"></div></header>'];
+  assert.deepEqual(apartFromHand("packages/workbench/app.css", ":root[data-frame-text] .chrome-bar > .tabs--project,\n:root[data-frame-text] .workarea > .tabs--project{zoom:var(--frame-text)}", markup), []);
+  assert.match(read("packages/workbench-mygo/src/components_chrome.go"), /func \(s \*Shell\) projectTabs\(c \*ui\.Context, children func\(\)\) \{\n\tui\.Row\(c\)\.Height\(s\.frameLength\(s\.metrics\.chromeRowH\)\)/);
+  assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_chrome.rs").split("pub struct ProjectTabs")[1].split("impl ParentElement")[0], /look\.unframed\(\)/);
+});
