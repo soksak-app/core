@@ -35,3 +35,13 @@ test("mygo checks a choice only where its method takes it as a string", () => {
   assert.match(go, /func \(s \*Shell\) sidebarGrip\(c \*ui\.Context, side ui\.Rect,/);
   assert.doesNotMatch(go, /side = s\.choiceOr\(/);
 });
+
+// The list of a mygo select closes on Tab (F1987-45.18), so the method keeps no handle of the popup, which Go refuses as a variable
+// that is declared and not used (F1987-45.44).
+test("a mygo select binds no handle of its popup that it does not read", () => {
+  for (const name of ["controlsSelect", "genericSelect"]) {
+    const go = writerOf("mygo")(generator.repositorySpec().find((component) => component.name === name));
+    assert.match(go, /\n\tselector\.Popup\(func\(panel ui\.Element\) \{/, name);
+    assert.doesNotMatch(go, /panel := selector\.Popup/, name);
+  }
+});
