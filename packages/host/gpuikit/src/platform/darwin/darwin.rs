@@ -88,10 +88,11 @@ unsafe extern "C" {
     fn free(pointer: *mut c_void);
 }
 
-/// Places the window composition of the native library above the content view of GPUI in the NSWindow window and returns the
-/// composition (`sp_composition_view_open` of `composition_view.h`, docs/spec/hosts.md#gpuikit-decisions, K2). The library refuses
-/// a window whose content view takes no first responder, so the keyboard of the workbench always has the view of GPUI below the
-/// composition. Call it on the main thread.
+/// Places the window composition of the native library in the content view of the NSWindow window above the view of GPUI and
+/// returns the composition (`sp_composition_view_open` of `composition_view.h`, docs/spec/hosts.md#gpuikit-decisions, K2). GPUI
+/// adds its view as a subview of the plain content view of AppKit, and the library refuses a window in which no view below the
+/// content view takes the first responder, so the keyboard of the workbench always has the view of GPUI below the composition.
+/// Call it on the main thread.
 fn compose(window: *mut c_void) -> Result<*mut c_void, String> {
     if MainThreadMarker::new().is_none() {
         return Err("the window composition opens on the main thread".to_string());
