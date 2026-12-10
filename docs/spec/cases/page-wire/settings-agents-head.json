@@ -2,7 +2,7 @@
   "name": "settings-agents-head",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-cb3057f1",
+  "start": "start-226bf183",
   "steps": [
     {
       "call": {
@@ -82,7 +82,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "9f5432aa-29d2-4bbb-bbfd-fc70fd799197",
+      "example": "51e1db9c-b8a0-42b6-b16c-0c3c9a27486f",
       "source": "page"
     }
   }

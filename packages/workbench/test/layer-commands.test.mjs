@@ -342,7 +342,9 @@ test("core.layer.drag names the content card under the point as the drop target,
   assert.equal(target.querySelector(".drop__label")?.textContent, "여기에 놓으면 이 카드의 탭");
   const ghost = document.querySelector('[data-expose="core.layer.ghost"]');
   assert.ok(ghost && !ghost.hidden, "the drag draws no chip ghost core.layer.ghost");
-  assert.equal(ghost.querySelector(".layer-ghost__title")?.textContent, (await layers())[0].title);
+  // The ghost copies the chip: the title of core.layers, or the plugin id before the tab reports one (docs/spec/plugins.md#layers).
+  const [shown] = await layers();
+  assert.equal(ghost.querySelector(".layer-ghost__title")?.textContent, shown.title ?? shown.plugin);
   assert.deepEqual([ghost.style.left, ghost.style.top], ["1200px", "600px"], "the ghost stands at the point of the drag");
   const parts = topLayerParts(document);
   assert.deepEqual(parts.filter(({ input }) => input === false).map(({ id }) => id), ["layer drop", "layer ghost"]);

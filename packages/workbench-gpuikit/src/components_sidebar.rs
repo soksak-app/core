@@ -2404,6 +2404,7 @@ fn tabs_set(
         false,
         false,
         false,
+        false,
         look.frame,
     )
         .children([strip].into_iter().chain(sections))
@@ -2795,15 +2796,15 @@ impl RenderOnce for SidebarTabsBox {
 // generated:end sidebarTabsBox
 // generated:begin sidebarSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
-/// SidebarSet is the set of a sidebar, a column in its size: a tabs set holds its tab strip at the content height and then the section of
-/// the selected tab, which fills the rest, and a list set holds its sections in order: a row of no element name. Its children are its
-/// items.
+/// SidebarSet is the set of a sidebar, which fills its size and scrolls its sections in a column, or lays a horizontal list out in a row; a
+/// tabs set holds its tab strip and selected section: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SidebarSet {
     size: (
         crate::components_spec::SpecLength,
         crate::components_spec::SpecLength,
     ),
+    horizontal_list: bool,
     insidebarcardsideleft: bool,
     insidebarcardsideright: bool,
     insidebarcardsidetop: bool,
@@ -2811,15 +2812,18 @@ pub struct SidebarSet {
     insidebarcardfolded: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
+    scroll: Option<gpui_kit::ScrollHandle>,
 }
 
 impl SidebarSet {
-    /// new returns the set of a sidebar, a column in its size: a tabs set holds its tab strip at the content height and then the section of the selected tab, which fills the rest, and a list set holds its sections in order.
+    /// new returns the set of a sidebar, which fills its size and scrolls its sections in a column, or lays a horizontal list out in a row; a tabs set holds its tab strip and selected section.
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         size: (
             crate::components_spec::SpecLength,
             crate::components_spec::SpecLength,
         ),
+        horizontal_list: bool,
         insidebarcardsideleft: bool,
         insidebarcardsideright: bool,
         insidebarcardsidetop: bool,
@@ -2829,6 +2833,7 @@ impl SidebarSet {
     ) -> Self {
         Self {
             size,
+            horizontal_list,
             insidebarcardsideleft,
             insidebarcardsideright,
             insidebarcardsidetop,
@@ -2836,6 +2841,7 @@ impl SidebarSet {
             insidebarcardfolded,
             look: look.unframed(),
             children: Vec::new(),
+            scroll: None,
         }
     }
 
@@ -2843,6 +2849,12 @@ impl SidebarSet {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// scrolled_by makes the row scroll by the scroll handle scroll of its caller, which the rows inside it scroll into view.
+    pub fn scrolled_by(mut self, scroll: &gpui_kit::ScrollHandle) -> Self {
+        self.scroll = Some(scroll.clone());
         self
     }
 
@@ -2871,8 +2883,12 @@ impl ParentElement for SidebarSet {
 impl RenderOnce for SidebarSet {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
+            .id("sidebarSet")
             .flex()
             .flex_col()
+            .overflow_y_scroll()
+            .when_some(self.scroll.clone(), |row, scroll| row.track_scroll(&scroll))
+            .when(self.horizontal_list, |row| row.flex_row())
             .when_some(self.size.0.px(), |row, width| row.w(width))
             .when(
                 self.size.0 == crate::components_spec::SpecLength::Fill,
@@ -2883,6 +2899,7 @@ impl RenderOnce for SidebarSet {
                 self.size.1 == crate::components_spec::SpecLength::Fill,
                 |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_h_0(),
             )
+            .flex_auto()
             .when(self.insidebarcardsideleft, |row| {
                 row.mr(self.look.length("divider"))
             })

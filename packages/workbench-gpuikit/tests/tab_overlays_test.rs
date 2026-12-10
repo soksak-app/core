@@ -486,6 +486,8 @@ fn open(
                 "appearance" => Ok(json!({"mode": "dark"})),
                 // The tab state store that the window reads when it opens is empty.
                 "workspace" if argument["kind"] == "tabState" => Ok(Value::Null),
+                // The tab files that the window lists when it opens are none.
+                "workspace" if argument["kind"] == "tabFiles" => Ok(json!([])),
                 "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
                 "syncSurfaces" => Ok(
                     json!({"ticket": 4, "placements": [], "chrome": {"controls": null, "row": 38}}),

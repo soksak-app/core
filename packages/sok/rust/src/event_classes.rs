@@ -237,6 +237,7 @@ pub fn class_of(name: &str) -> Option<Class> {
         "workbench.status.read" => Some(Class::Call),
         "workbench.surface.mount.failed" => Some(Class::Lifecycle),
         "workbench.surface.press" => Some(Class::Input),
+        "workbench.tab.files.orphan" => Some(Class::Lifecycle),
         "workbench.tab.hold.skipped" => Some(Class::Lifecycle),
         "workbench.tab.keep.changed" => Some(Class::Lifecycle),
         "workbench.tab.restore.failed" => Some(Class::Lifecycle),

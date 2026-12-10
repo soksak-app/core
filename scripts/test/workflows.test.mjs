@@ -480,11 +480,11 @@ test('the kit release that core pins defines the presentation mode terms', () =>
 });
 
 test('the hooks, the record targets and the release gate run the commands of the kit release', () => {
-  // The commit-msg hook refuses a node_modules that points into another checkout before it runs the kit
-// (the hook test states each part).
-assert.match(read('.githooks/commit-msg'), /root=\$\(git rev-parse --show-toplevel\) \|\| exit 1/);
-assert.match(read('.githooks/commit-msg'), /exec pnpm --dir "\$root" exec sok-check commits "\$1"/);
-  assert.match(read('.githooks/pre-commit'), /exec pnpm --dir "\$root" exec sok-check docs "\$root"/);
+  // Each hook runs the check of the kit install of its checkout by node, so a linked install stays as it is (F2151; the hook test
+  // states each part).
+  assert.match(read('.githooks/commit-msg'), /root=\$\(git rev-parse --show-toplevel\) \|\| exit 1/);
+  assert.match(read('.githooks/commit-msg'), /exec node "\$root\/node_modules\/@soksak\/kit\/check\.js" commits "\$1"/);
+  assert.match(read('.githooks/pre-commit'), /exec node "\$root\/node_modules\/@soksak\/kit\/check\.js" docs "\$root"/);
   const makefile = read('Makefile');
   assert.doesNotMatch(makefile, /packages\/plugin-api\/(?:records|commits)-check\.js/, 'the Makefile runs a record check of the plugin API');
   assert.match(makefile, /^\t@pnpm exec sok-check docs$/m);

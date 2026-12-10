@@ -43,8 +43,10 @@ const BINARY_ID = /^[0-9a-f]{32}$/;
  *                 links.open(url): opens a link, as runtime.links.open
  *                 program.run(name, args): runs the program that the plugin declares as name, and resolves with the host reply
  *                   {code, stdout, stderr, truncated} (docs/spec/native-surfaces.md#program-runs); args is an array of texts
- *                 dataFile.append(name, text), dataFile.read(name, from, to) and dataFile.remove(name): the data files of the plugin
- *                   of the view, answered with the host replies {offset, size}, {text, size} and null
+ *                 dataFile.append(name, text, tab), dataFile.read(name, from, to, tab) and dataFile.remove(name, tab): the data files
+ *                   of the plugin of the view, or with tab true the tab files of the surface of the view, answered with the host replies
+ *                   {offset, size}, {text, size} and null, and dataFile.tabFiles, true when the plugin of the view declares surface.unload;
+ *                   dataFile.of(surface) gives the data files of a spec surface of the plugin with the same members, which its service names
  *                   (docs/spec/native-surfaces.md#data-files)
  *                 files.watch(paths, recursive): watches the absolute paths for the view document of the call and resolves with the host
  *                   reply {watch} after the system holds every path, and files.unwatch(watch) releases one reference of the watch
@@ -224,15 +226,28 @@ const SPEC_TAB_CALLS = new Map([["tab.state.read", []], ["tab.state.write", ["st
   ["tab.keep", ["reason", "on"]]]);
 // The project data calls, which a service sends for the project of a spec surface of its plugin when they name it (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
 const SPEC_DATA_CALLS = new Set(["runtime.data.get", "runtime.data.set", "runtime.data.replace", "runtime.data.on"]);
+// The data file calls, which a service sends with tab true for a tab file of a spec surface of its plugin when they name it
+// (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+const SPEC_FILE_CALLS = new Set(["runtime.dataFile.append", "runtime.dataFile.read", "runtime.dataFile.remove"]);
 
 /**
  * The call of a service that names a spec surface of its plugin, `tab.state.read {surface}`, `tab.state.write {surface, state}`,
- * `tab.params {surface, params}`, `tab.title {surface, title}`, `tab.keep {surface, reason, on}` or a project data call with `surface`,
- * as the call of that surface: its surface, its tab and its params, and for a data call the start project of the surface; null for any
+ * `tab.params {surface, params}`, `tab.title {surface, title}`, `tab.keep {surface, reason, on}`, a project data call with `surface` or a
+ * data file call with `tab: true` and `surface`, as the call of that surface: its surface, its tab and its params, for a data call the start
+ * project of the surface, and for a data file call files true, so the call names the tab files of that surface; null for any
  * other call. specTab(surface) returns the tab of a spec surface of the plugin that the window holds, and null for any other surface.
  */
 function specTabCall(command, params, plugin, specTab) {
-  if (SPEC_DATA_CALLS.has(command) && params !== null && typeof params === "object" && !Array.isArray(params) && Object.hasOwn(params, "surface")) {
+  const named = params !== null && typeof params === "object" && !Array.isArray(params) && Object.hasOwn(params, "surface");
+  // A data file call that names a spec surface names a tab file of that surface; the files of the plugin belong to no surface.
+  if (SPEC_FILE_CALLS.has(command) && named) {
+    if (params.tab !== true) throw new TypeError(`view call ${command} takes surface only with tab true`);
+    const { surface: id, ...rest } = params;
+    const tab = typeof id === "string" && id !== "" && typeof specTab === "function" ? specTab(id) : null;
+    if (!tab) throw new Error(`ui ${id}: not a mounted spec surface of ${plugin}`);
+    return { surface: id, tab, params: rest, project: null, files: true };
+  }
+  if (SPEC_DATA_CALLS.has(command) && named) {
     const { surface: named, ...rest } = params;
     const tab = typeof named === "string" && named !== "" && typeof specTab === "function" ? specTab(named) : null;
     if (!tab) throw new Error(`ui ${named}: not a mounted spec surface of ${plugin}`);
@@ -254,12 +269,28 @@ function specTabCall(command, params, plugin, specTab) {
   return { surface: params.surface, tab, params: own, project: null };
 }
 
+/**
+ * Whether the data file call names a tab file of the surface of the view, by its member tab: absent or false names a file of the plugin. A
+ * tab that is not a boolean is refused, and tab true from a view whose plugin declares no surface.unload, whose surface keeps no tab state
+ * (docs/spec/native-surfaces.md#data-files). runtime.dataFile.tabFiles tells whether the plugin of the view declares surface.unload.
+ */
+function tabFileOf(command, fields, plugin, runtime) {
+  if (!Object.hasOwn(fields, "tab")) return false;
+  if (typeof fields.tab !== "boolean") throw new TypeError(`view call ${command} requires tab as a boolean`);
+  if (fields.tab && runtime.dataFile.tabFiles !== true) {
+    throw new Error(`view call ${command}: plugin ${plugin} declares no surface.unload, so its view keeps no tab files`);
+  }
+  return fields.tab;
+}
+
 async function run(command, params, { plugin, surface, tab, overlay, page, shortcuts, emitEvent, contributions, runCore, runOwned, startProject, runtime, composition, signal, specTab, specCall }) {
   // A service reads and writes the tab state and the params of a spec surface of its plugin, which has no view of its own to call them
   // (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
   const spec = isServiceSurface(surface) ? specTabCall(command, params, plugin, specTab) : null;
   if (spec) ({ surface, tab, params } = spec);
   if (spec?.project) startProject = spec.project;
+  // default: a runtime without dataFile.of has no tab files of another surface, which the call then refuses.
+  if (spec?.files) runtime = { ...runtime, dataFile: runtime.dataFile?.of?.(surface) ?? { tabFiles: false } };
   if (isServiceSurface(surface) && presents(command)) throw new Error(`view call ${command} is not served to a service`);
   if (isOverlaySurface(surface) && presents(command)) throw new Error(`view call ${command} is not served to a tab overlay`);
 
@@ -482,13 +513,13 @@ async function run(command, params, { plugin, surface, tab, overlay, page, short
       else await runtime.subscribe.data(owner === plugin ? undefined : owner);
       return null;
     }
-    // The data files of the plugin of the view: an append-only file of a name, a byte range of it, and its remove
-    // (docs/spec/native-surfaces.md#data-files).
+    // The data files of the plugin of the view: an append-only file of a name, a byte range of it, and its remove; with tab true a tab
+    // file of the surface of the view, which only a view whose plugin declares surface.unload keeps (docs/spec/native-surfaces.md#data-files).
     case "runtime.dataFile.append": {
       const fields = objectOf(command, params);
       if (typeof fields.name !== "string") throw new TypeError(`view call ${command} requires a name`);
       if (typeof fields.text !== "string") throw new TypeError(`view call ${command} requires a text`);
-      return runtime.dataFile.append(fields.name, fields.text);
+      return runtime.dataFile.append(fields.name, fields.text, tabFileOf(command, fields, plugin, runtime));
     }
     case "runtime.dataFile.read": {
       const fields = objectOf(command, params);
@@ -496,12 +527,12 @@ async function run(command, params, { plugin, surface, tab, overlay, page, short
       if (![fields.from, fields.to].every((value) => Number.isSafeInteger(value) && value >= 0)) {
         throw new TypeError(`view call ${command} requires from and to as non-negative integers`);
       }
-      return runtime.dataFile.read(fields.name, fields.from, fields.to);
+      return runtime.dataFile.read(fields.name, fields.from, fields.to, tabFileOf(command, fields, plugin, runtime));
     }
     case "runtime.dataFile.remove": {
       const fields = objectOf(command, params);
       if (typeof fields.name !== "string") throw new TypeError(`view call ${command} requires a name`);
-      await runtime.dataFile.remove(fields.name);
+      await runtime.dataFile.remove(fields.name, tabFileOf(command, fields, plugin, runtime));
       return null;
     }
     case "runtime.links.open":

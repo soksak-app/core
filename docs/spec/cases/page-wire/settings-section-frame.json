@@ -2,7 +2,7 @@
   "name": "settings-section-frame",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-da5eb33b",
+  "start": "start-b384eda9",
   "steps": [
     {
       "call": {

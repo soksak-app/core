@@ -2,7 +2,7 @@
   "name": "settings-plugin-folder",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-337de560",
+  "start": "start-158c9003",
   "steps": [
     {
       "call": {
@@ -223,6 +223,13 @@
           "--fg2": "#afb1bb",
           "--fg3": "#888a96",
           "--acc-soft": "#7b82ff2b",
+          "--fg2-inv": "#444650",
+          "--member-0": "#282b48",
+          "--member-1": "#203634",
+          "--member-2": "#3e332f",
+          "--member-3": "#3e2a41",
+          "--member-4": "#3c3027",
+          "--member-5": "#3e272f",
           "--r": "10px",
           "--half-gap": "6px",
           "--bw": "1px",
@@ -271,6 +278,13 @@
           "--fg2": "#afb1bb",
           "--fg3": "#888a96",
           "--acc-soft": "#7b82ff2b",
+          "--fg2-inv": "#444650",
+          "--member-0": "#282b48",
+          "--member-1": "#203634",
+          "--member-2": "#3e332f",
+          "--member-3": "#3e2a41",
+          "--member-4": "#3c3027",
+          "--member-5": "#3e272f",
           "--r": "10px",
           "--half-gap": "6px",
           "--bw": "1px",
@@ -294,17 +308,17 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "pdfa920cf-6e57-457c-ab1c-ce4f644aecc2.1",
+      "example": "p246d5525-e31f-4787-9e77-870c159a51a5.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "pdfa920cf-6e57-457c-ab1c-ce4f644aecc2.2",
+      "example": "p246d5525-e31f-4787-9e77-870c159a51a5.2",
       "source": "page"
     },
     "generated-3": {
       "type": "string",
-      "example": "dfa920cf-6e57-457c-ab1c-ce4f644aecc2",
+      "example": "246d5525-e31f-4787-9e77-870c159a51a5",
       "source": "page"
     }
   }

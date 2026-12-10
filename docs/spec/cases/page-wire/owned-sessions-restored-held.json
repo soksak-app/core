@@ -6,7 +6,7 @@
   "variables": {
     "owned-cid-1": {
       "type": "string",
-      "example": "5507cf82-811d-4ea8-8f7b-8e6b0eecb640",
+      "example": "438079c8-3496-47cf-a0ae-77b7b80fe105",
       "source": "page"
     },
     "appearance": {
@@ -168,6 +168,19 @@
         "name": "workspace",
         "payload": {
           "kind": "tabSessions"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": []
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabFiles"
         }
       }
     },

@@ -2,7 +2,7 @@
   "name": "settings-error-toast",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-40ca1904",
+  "start": "start-1ec7eff7",
   "steps": [
     {
       "call": {
@@ -102,12 +102,12 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "4676fde8-71e2-4736-9c5f-7f96e45ad08a",
+      "example": "251b7c87-5a66-4f5e-89b6-7a799923f726",
       "source": "page"
     },
     "notice-at-1": {
       "type": "string",
-      "example": "2026-11-30T15:29:34.683+09:00",
+      "example": "2026-12-11T06:32:31.288+09:00",
       "source": "page"
     },
     "notices-bytes": {

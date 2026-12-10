@@ -681,6 +681,11 @@ func (h *storedHost) workspace(argument json.RawMessage) (any, error) {
 		return &hostRoleAnswer{}, nil
 	case "tabSessions":
 		return []string{}, nil
+	// The folders of tab files: the listing gives the surfaces that have one, and a removal and a move answer null, as the host does.
+	case "tabFiles":
+		return append([]string{}, h.tabFileSurfaces...), nil
+	case "tabFilesRemove", "tabFilesMove":
+		return nil, nil
 	case "roleDefine":
 		if h.roles == nil {
 			h.roles = map[string]map[string]any{}

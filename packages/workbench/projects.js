@@ -13,6 +13,7 @@ import { openTabStates } from "./tab-state.js";
 import { openNotices } from "./notices-file.js";
 import { errorToasts, hideError } from "./shown-errors.js";
 import { createTabSessions } from "./tab-session.js";
+import { createTabFiles } from "./tab-files.js";
 import { documentRegions } from "./document-regions.js";
 import { sectionSurfacePlugin } from "./registry.js";
 import { registry } from "./exposure.js";
@@ -53,6 +54,8 @@ let resolveInitialContext = null;
 // The tab state store of the memory saver (docs/spec/projects.md#persistence), opened by initialise.
 let tabStates = null;
 let tabSessions = null;
+// The tab files of the surfaces (tab-files.js), which live as long as the tab state of their surface.
+let tabFiles = null;
 // Resolves when initialise has tried to open the tab state store; the first plane is drawn before that, so a surface whose
 // plugin declares surface.unload waits for it before its module mounts. A store that failed to open stays null, and the
 // tab state of a surface then throws that the store is not open.
@@ -67,6 +70,8 @@ export const all = () => projects;
 export const tabStateStore = () => tabStates;
 /** The tab sessions of this window (tab-session.js), or null before the start opened them. */
 export const tabSessionStore = () => tabSessions;
+/** The tab files of this window (tab-files.js), or null before the start opened them. */
+export const tabFilesStore = () => tabFiles;
 /** Resolves once initialise has tried to open the tab state store. */
 export const tabStatesReady = () => tabStatesTried;
 /** Resolves with whether the tab state store opened; callers that place startup views must reject a failed open. */
@@ -422,6 +427,7 @@ async function initialiseWindow(storage, unloadOf, startRead) {
   tabSessions = createTabSessions({ store, failed: writeFailed, stored: writeStored, interaction: (tab) => documentRegions.interaction(tab),
     tabs: () => documentRegions.tabs(), surfaceKind: (surface) => registry.surfaceKind(surface) });
   documentRegions.useSessions((tab) => tabSessions.read(tab));
+  tabFiles = createTabFiles({ store });
   try {
     tabStates = await openTabStates({ store, failed: writeFailed, stored: writeStored, unloadOf });
     if (!tabStatesOpenSettled) {
@@ -445,7 +451,7 @@ async function initialiseWindow(storage, unloadOf, startRead) {
   // shown; opening that project reports the same layout again.
   try {
     const kept = storedSurfaceKept(new Set(layoutSurfaces().map((item) => item.surface)), spaceCards());
-    await Promise.all([tabStates.reconcile(kept), tabSessions.reconcile(kept)]);
+    await Promise.all([tabStates.reconcile(kept), tabSessions.reconcile(kept), tabFiles.reconcile(kept)]);
   } catch (error) {
     failed(error);
   }
@@ -610,7 +616,8 @@ export function keep(path) {
   const after = projectTabs(project);
   const dropped = [...before].filter((tab) => !after.has(tab));
   if (dropped.length) {
-    const removed = Promise.all([tabStates.removeAfter(stored, dropped), tabSessions.removeAfter(stored, dropped)]);
+    const removed = Promise.all([tabStates.removeAfter(stored, dropped), tabSessions.removeAfter(stored, dropped),
+      tabFiles.removeAfter(stored, dropped)]);
     const retained = layoutSurfaces();
     const retainedWrite = removed.then(() => retainSidecarSessions(retained));
     writing = retainedWrite.then(() => undefined, failed);

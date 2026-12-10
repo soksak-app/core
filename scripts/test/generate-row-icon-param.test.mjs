@@ -78,3 +78,30 @@ test("a mygo row over the window with a flag modifier declares its row once", ()
   assert.equal((block.match(/\brow :?= /g) ?? []).length >= 1, true, block);
   assert.match(block, /var row ui\.Element\n\tui\.Overlay\(c, func\(\) \{\n\t\trow = ui\.Row\(/, block);
 });
+
+// A placed object of the top layer whose place names the length top keeps both: the length top of its place and the slots of the top
+// layer of its window, which gpuikit keeps in a field of another name, so the struct names no field twice (F1982-3).
+test("gpuikit keeps the place top and the slots of the top layer of a placed top item apart", () => {
+  const target = {
+    ...sampleChip,
+    name: "sampleTarget",
+    params: [...sampleChip.params, { name: "left", kind: "length" }, { name: "top", kind: "length" }],
+    parts: { ...sampleChip.parts, placed: true },
+    look: { ...sampleChip.look, pointerEvents: "none", topItem: true },
+    place: { position: "fixed", left: "left", top: "top", over: "window" },
+  };
+  const block = writerOf("gpuikit")(readSpec({ components: [target] }, DECLARATION)[0]);
+  const struct = /pub struct SampleTarget \{([^}]*)\}/.exec(block)?.[1] ?? "";
+  const fields = [...struct.matchAll(/^\s*(\w+):/gm)].map(([, field]) => field);
+  assert.deepEqual(fields.filter((field, at) => fields.indexOf(field) !== at), [], `the struct names a field twice: ${fields}`);
+});
+
+// pointer-events none of the page holds for the children of the part, which inherit it, so mygo lets the pointer through the part and
+// everything inside it (IgnoreInput) and not the box alone (PassThrough): the label of the drop target and the title of the chip ghost
+// then give no cover over a native view either (docs/spec/native-surfaces.md#top-layer, F1982-3).
+test("mygo lets the pointer through a part of pointerEvents none and its children", () => {
+  const ghost = { ...sampleChip, name: "sampleThrough", look: { ...sampleChip.look, pointerEvents: "none" } };
+  const block = writerOf("mygo")(readSpec({ components: [ghost] }, DECLARATION)[0]);
+  assert.match(block, /\.IgnoreInput\(true\)/, block);
+  assert.doesNotMatch(block, /\.PassThrough\(\)/, block);
+});

@@ -2,7 +2,7 @@
   "name": "settings-account-group",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-47f98679",
+  "start": "start-82b31014",
   "steps": [
     {
       "call": {
@@ -48,7 +48,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "7b1c0b46-9d13-4b88-a2e2-d1042696892c",
+      "example": "b7f2816b-f4ef-4e39-aa0d-5bcc4a419626",
       "source": "page"
     }
   }

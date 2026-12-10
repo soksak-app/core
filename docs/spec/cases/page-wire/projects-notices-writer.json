@@ -6,7 +6,7 @@
   "variables": {
     "notice-at-1": {
       "type": "string",
-      "example": "2026-11-30T15:29:23.547+09:00",
+      "example": "2026-12-11T07:00:08.911+09:00",
       "source": "page"
     },
     "theme-1": {
@@ -36,6 +36,13 @@
           "--fg2": "#afb1bb",
           "--fg3": "#888a96",
           "--acc-soft": "#7b82ff2b",
+          "--fg2-inv": "#444650",
+          "--member-0": "#282b48",
+          "--member-1": "#203634",
+          "--member-2": "#3e332f",
+          "--member-3": "#3e2a41",
+          "--member-4": "#3c3027",
+          "--member-5": "#3e272f",
           "--r": "10px",
           "--half-gap": "6px",
           "--bw": "1px",
@@ -59,7 +66,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "8130f331-465b-4b65-8297-f3418f5a6f90",
+      "example": "9a80398e-690c-45ff-86d7-c55a42134ac5",
       "source": "page"
     },
     "appearance": {
@@ -236,6 +243,19 @@
     },
     {
       "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabFiles"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": []
+      }
+    },
+    {
+      "call": {
         "name": "windowReady"
       }
     },
@@ -339,6 +359,19 @@
         "name": "workspace",
         "payload": {
           "kind": "tabSessions"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": []
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabFiles"
         }
       }
     },

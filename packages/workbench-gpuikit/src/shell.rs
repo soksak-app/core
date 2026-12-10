@@ -250,6 +250,7 @@ impl Applied {
         Ok(Palette {
             r: px(self.radius),
             gap: px(self.gap),
+            font: declarations().font_id(&self.font)?,
             ..palette
         })
     }
@@ -444,6 +445,9 @@ pub struct Model {
     /// tab_states is the tab state store of the window, which every writer of tab state, overlay state, marks and labels changes
     /// and the shell writes ([tab state](crate::tab_state)).
     pub tab_states: crate::tab_state::TabStates,
+    /// tab_files holds the operations of the folders of the tab files that the shell sends to the host
+    /// ([tab files](crate::tab_files)).
+    pub tab_files: crate::tab_files::TabFiles,
     /// stopped_views holds by surface id the reason of each view surface in the failed state, whose view stopped
     /// ([view stopped](crate::view_stopped)).
     pub(crate) stopped_views: BTreeMap<String, String>,
@@ -789,6 +793,7 @@ impl Model {
             defaults,
             overlays_open: HashMap::new(),
             tab_states: crate::tab_state::TabStates::default(),
+            tab_files: crate::tab_files::TabFiles::default(),
             stopped_views: BTreeMap::new(),
             memory: crate::memory_saver::MemorySaver::default(),
             programs: HashMap::new(),
@@ -2666,6 +2671,11 @@ fn top_parts(
             }),
         );
     }
+    if Part::LayerDrop.lies_in_the_layer(covered)
+        && let Some(drop) = model.layer_drop_drawing()
+    {
+        parts.extend(layer_drop_parts(draw, surfaces, drop));
+    }
     if Part::Picker.lies_in_the_layer(covered)
         && let Some(layer) = picker_part(draw, anchor, Some(surfaces))
     {
@@ -2686,6 +2696,54 @@ fn top_parts(
     if model.debug.open {
         parts.push(screens::debug(draw, window, cx).into_any_element());
     }
+    parts
+}
+
+/// LAYER_DROP_LABEL is the label of the drop target of a chip drag, which canvas 9 of Main.dc.html writes.
+const LAYER_DROP_LABEL: &str = "여기에 놓으면 이 카드의 탭";
+
+/// layer_drop_parts returns the drop target of the drag of the chip of a layer over the card under the point, with its label, and the
+/// chip ghost at the point, as canvas 9 of Main.dc.html draws them: objects of the top layer of the slots surfaces that take no input,
+/// so the drag goes on over them ([layers](../../../docs/spec/plugins.md#layers), F1982-3).
+fn layer_drop_parts(
+    draw: &Draw,
+    surfaces: &Rc<SurfaceSlots>,
+    drop: crate::layers::LayerDropDrawing,
+) -> Vec<gpui_kit::AnyElement> {
+    let mut parts = Vec::new();
+    if let Some(target) = drop.target {
+        parts.push(
+            crate::components_cards::LayerDropTarget::new(
+                draw.binder,
+                "core.layer.drop",
+                LAYER_DROP_LABEL,
+                px(target.x as f32),
+                px(target.y as f32),
+                px(target.w as f32),
+                px(target.h as f32),
+                draw.frame,
+            )
+            .part(crate::components_cards::PlaneDropLabel::new(LAYER_DROP_LABEL, draw.frame))
+            .top(Some(surfaces), "layer drop")
+            .into_any_element(),
+        );
+    }
+    let (x, y) = drop.point;
+    parts.push(
+        crate::components_cards::LayerChipGhost::new(
+            draw.binder,
+            "core.layer.ghost",
+            drop.title.clone(),
+            drop.title,
+            "settings-grip",
+            px(x as f32),
+            px(y as f32),
+            true,
+            draw.frame,
+        )
+        .top(Some(surfaces), "layer ghost")
+        .into_any_element(),
+    );
     parts
 }
 
@@ -3385,6 +3443,8 @@ impl Shell {
     /// it started is only reconciled ([persistence](../../../docs/spec/projects.md#persistence)). A store that fails to open shows
     /// its error, and the next view call of the state reads it again ([state_call](Self::state_call)).
     fn open_tab_states(&mut self, cx: &mut Context<Self>) {
+        // The folders of the tab files are reconciled by the same rule once the window holds the projects of the workspace.
+        self.model.queue_tab_files_reconcile();
         if self.model.tab_states.is_open() {
             self.model.reconcile_tab_states();
             return;
@@ -3416,6 +3476,7 @@ impl Shell {
                 let changed = answer.and_then(|snapshot| model.take_snapshot(&snapshot))?;
                 model.projects_read = true;
                 model.reconcile_tab_states();
+                model.queue_tab_files_reconcile();
                 // The read layouts open with the groups whose owner they do not hold released
                 // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
                 model.release_groups();
@@ -4713,6 +4774,7 @@ impl Shell {
             self.send_view_reply(&call, &answer, cx);
         }
         self.store_tab_states(cx);
+        self.send_tab_files(cx);
         self.drive_toasts(cx);
         self.send_recovery(cx);
         for (project, plugin, key) in std::mem::take(&mut self.model.data_stored) {
@@ -6392,27 +6454,35 @@ impl Shell {
                 Ok(()) => return,
                 Err(error) => Err(view_calls::failed(error)),
             },
-            // The data files of the plugin of the view run in their own order, so the calls of a view reach the host in the order of
+            // The data files of the plugin of the view run in their own order, so the host receives the calls of a view in the order of
             // the view ([data files](../../../docs/spec/native-surfaces.md#data-files)).
-            Route::DataFile => match view_calls::data_file(&call) {
-                Ok((name, argument)) => {
-                    let call = call.clone();
-                    self.call_in_order(
-                        DATA_FILE_ORDER,
-                        &format!("view call {name}"),
-                        move |calls| calls(name, argument),
-                        move |model, taken| {
-                            model
-                                .view_replies
-                                .push((call, taken.map_err(view_calls::failed)));
-                            Ok(())
-                        },
-                        cx,
-                    );
-                    return;
+            Route::DataFile => {
+                match view_calls::data_file(&call, self.model.keeps_tab_files(&call)) {
+                    Ok((name, argument)) => {
+                        let call = call.clone();
+                        // A tab file call runs in the order of the folders of the tab files, after the move of the folder of a placed
+                        // modal to its tab.
+                        let order = match argument["tab"] == true {
+                            true => crate::tab_files::ORDER,
+                            false => DATA_FILE_ORDER,
+                        };
+                        self.call_in_order(
+                            order,
+                            &format!("view call {name}"),
+                            move |calls| calls(name, argument),
+                            move |model, taken| {
+                                model
+                                    .view_replies
+                                    .push((call, taken.map_err(view_calls::failed)));
+                                Ok(())
+                            },
+                            cx,
+                        );
+                        return;
+                    }
+                    Err(error) => Err(view_calls::failed(error)),
                 }
-                Err(error) => Err(view_calls::failed(error)),
-            },
+            }
             Route::NativeOn => view_calls::native_on(&call.params)
                 .map(|()| {
                     // default: native_on accepts only a text name, so the empty name is not reached.
@@ -7069,6 +7139,62 @@ impl Shell {
     /// toast_focus returns the focus handle of the shown toast id, which its element tracks.
     pub fn toast_focus(&self, id: &str) -> Option<&FocusHandle> {
         self.toast_focus.get(id)
+    }
+
+    /// send_tab_files sends the operations of the folders of the tab files that the model queued, in their order and in the order of
+    /// the tab file calls of the views ([tab files](crate::tab_files)): a reconcile and a drop list the folders first and remove those
+    /// that they name, a modal removes or moves its folder. A failure shows its error at the place `tab files`.
+    fn send_tab_files(&mut self, cx: &mut Context<Self>) {
+        for operation in self.model.tab_files.take_pending() {
+            match operation {
+                crate::tab_files::Operation::Reconcile
+                | crate::tab_files::Operation::Dropped(_) => {
+                    self.call_in_order(
+                        crate::tab_files::ORDER,
+                        "tab files",
+                        |calls| {
+                            calls("workspace", json!({"kind": "tabFiles"}))
+                                .and_then(|answer| crate::tab_files::listed(&answer))
+                        },
+                        move |model, listed| {
+                            let listed = listed?;
+                            let removed = match &operation {
+                                crate::tab_files::Operation::Dropped(tabs) => {
+                                    crate::tab_files::dropped(&listed, tabs)
+                                }
+                                _ => model.orphan_tab_files(&listed)?,
+                            };
+                            model.tab_files_removals(removed);
+                            Ok(())
+                        },
+                        cx,
+                    );
+                }
+                crate::tab_files::Operation::Remove(surface) => {
+                    self.call_in_order(
+                        crate::tab_files::ORDER,
+                        "tab files",
+                        move |calls| calls("workspace", crate::tab_files::remove_call(&surface)),
+                        |_, removed| removed.map(|_| ()),
+                        cx,
+                    );
+                }
+                crate::tab_files::Operation::Move { from, to } => {
+                    self.call_in_order(
+                        crate::tab_files::ORDER,
+                        "tab files",
+                        move |calls| {
+                            calls(
+                                "workspace",
+                                json!({"kind": "tabFilesMove", "tab": from, "to": to}),
+                            )
+                        },
+                        |_, moved| moved.map(|_| ()),
+                        cx,
+                    );
+                }
+            }
+        }
     }
 
     /// flush_tab_states writes each entry of the tab state store that changed at once, in the order of the writes of the store,
@@ -10547,6 +10673,7 @@ impl Shell {
                 move |model, written| {
                     written?;
                     model.tab_states.remove_tabs(&dropped);
+                    model.drop_tab_files(&dropped);
                     Ok(())
                 },
                 cx,
