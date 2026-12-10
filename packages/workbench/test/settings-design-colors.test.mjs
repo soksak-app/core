@@ -148,7 +148,7 @@ const RULES = [
   { css: "button.set-button--name:focus-visible", why: "the focus ring of every generated button of the settings tab, which the design leaves to the browser" },
   { css: ".set-browse-card__box", design: ".pl-browse" },
   { css: ".set-browse-card__title", design: ".pl-browse b", inherit: true },
-  { css: ".set-plugin-row:not(:first-child)", design: ".c-row", only: ["border-top"] },
+  { css: ".set-plugin-list>*+*", design: ".c-row", only: ["border-top"] },
   { css: ".set-plugin-meta", design: ".pl-meta" },
   { css: ".set-need__name", design: ".pl-v" },
   { css: ".set-preview", design: ".c-pv" },

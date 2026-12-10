@@ -351,7 +351,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .chrome__badge{margin-left:auto}
 .chrome__overlays:not([hidden]) + .chrome__badge,.chrome__badge + .chrome__acts{margin-left:0}
 /* The seat of the dialog of the window covers the content below the title bar, sidebars included (docs/spec/plugins.md#dialogs). */
-/* Places the sidebars on four sides and the content slot inside a card in rows and columns. */
 /* The left and right sidebars continue from below the head to the bottom edge of the card, and the content column is the top sidebar, the content, the bottom sidebar and the content foot.
    The bottom edge of the card is a band of foot height in which the status lines of the left and right sidebars and the content foot lie in one line. */
 /* Sidebars on four sides (V5-115). The top and bottom ones span the full card width (1/-1), and the left and right ones stand in the columns beside the center cell. */

@@ -222,7 +222,7 @@ const TAB_LOOK_KEYS = Object.freeze(["color", "hover", "on", "focus", "padY", "p
 // A frame is the box of a content card: its fill, its border of the theme width in its edge color and its radius, clipped, with its rows
 // head, body and foot; the focus ring colors its border in the focus color, and at the seam, where the card has no border of its own,
 // the ring paints the line of the plane around it (F1987-32.28).
-const FRAME_LOOK_KEYS = Object.freeze(["fill", "edge", "focus", "rows", "children", "sides", "focusLevel"]);
+const FRAME_LOOK_KEYS = Object.freeze(["fill", "edge", "focus", "rows", "children", "sidebars", "focusLevel"]);
 // The look of a document (F1987-49.01): the color scheme of the root (dark or light) before the settings set the mode, the fill and the
 // color of the window (theme tokens), the line height of its text (a chrome number), and the focus ring of a control that the keyboard
 // focuses: its color (a theme token) and its width (a chrome length), drawn inside the edge of the control.
@@ -761,6 +761,14 @@ const readReveals = (components) => components.map((component) => {
   return { ...component, look: { ...component.look, reveal: { ...reveal, group } } };
 });
 
+// readFrameSidebars keeps the page class of the sidebar part that the look sidebars of a frame names as sidebarClass of the look: the
+// page lays a card that holds such a part in the tracks of its sides (F1987-50.04).
+const readFrameSidebars = (components) => components.map((component) => {
+  const name = component.parts?.kind === "frame" ? component.look.sidebars : undefined;
+  if (name === undefined) return component;
+  return { ...component, look: { ...component.look, sidebarClass: components.find((other) => other.name === name).targets.page.class } };
+});
+
 export function readSpec(spec, declaration) {
   const chrome = declaration.chrome ?? {};
   const tokens = new Set((declaration.themeTokens ?? []).map((token) => token.replace(/^--/, "")));
@@ -791,7 +799,7 @@ export function readSpec(spec, declaration) {
   // The row boxes that a List names, parts of it and no kinds of their own.
   const rowBoxes = new Set(spec.components.flatMap((component) => [component.parts?.rows, component.parts?.scroll].filter((part) => typeof part === "string")));
   const held = holdersOf(spec.components);
-  return readReveals(readBars(held.map((component) => {
+  return readFrameSidebars(readReveals(readBars(held.map((component) => {
     const { name } = component;
     if (typeof name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(name)) throw new Error(`${SPEC}: a component has the name ${name}`);
     if (seen.has(name)) refuse(name, "is declared twice");
@@ -2620,12 +2628,15 @@ export function readSpec(spec, declaration) {
     } else if (kind === "frame") {
       const value = component.look;
       onlyKeys(name, "the look", value, FRAME_LOOK_KEYS);
+      if (value.sidebars !== undefined && !(typeof value.sidebars === "string" && typeof held.find((each) => each.name === value.sidebars)?.targets?.page?.class === "string")) {
+        refuse(name, `the look sidebars ${value.sidebars} is no component of the spec`);
+      }
       for (const key of ["fill", "edge", "focus"]) if (!tokens.has(value[key])) refuse(name, `the look ${key} ${value[key]} is no theme token`);
       if (!Array.isArray(value.rows) || value.rows.length !== 2 || value.rows.some((row) => !Object.hasOwn(chrome, row))) refuse(name, "the look rows of a frame are the chrome heights of its head and its foot");
       if (typeof component.targets?.page?.focused !== "string") refuse(name, "the page target of a frame names the flag of its focus");
       // children: the classes of the head, the foot and the content slot of the frame (F1987-52.04). The page lets no child widen its
       // column, paints the head and the foot with the fill of the frame, because the native body is a hole, and keeps the foot in the
-      // last row. sides: the class of the parts that stand on the four sides of the frame, as the sidebars of a card (F1987-52.03); while
+      // last row. sidebars: the component of the parts that stand on the four sides of the frame (F1987-50.04, F1987-52.03); while
       // the frame holds one, the page lays the head over the whole width, the sides in the tracks of their sizes --pl, --pr, --pt and --pb,
       // which the page sets, the slot and the foot of the content between them. mygo and gpuikit place each part by its rectangle.
       const isClass = (text) => typeof text === "string" && /^[a-z][a-z0-9-]*$/.test(text);
@@ -2633,10 +2644,7 @@ export function readSpec(spec, declaration) {
         onlyKeys(name, "the look children", value.children, ["head", "foot", "slot"]);
         for (const key of ["head", "foot", "slot"]) if (!isClass(value.children[key])) refuse(name, `the look children ${key} is the class of a part`);
       }
-      if (value.sides !== undefined) {
-        if (!isClass(value.sides)) refuse(name, "the look sides is the class of the parts on the sides");
-        if (value.children === undefined) refuse(name, "the look sides needs the children of the frame");
-      }
+      if (value.sidebars !== undefined && value.children === undefined) refuse(name, "the look sidebars needs the children of the frame");
       // The level of the focused card over the other cards and the rail, a named level (F1987-49.01).
       if (value.focusLevel !== undefined && !Object.hasOwn(LAYERS, value.focusLevel)) refuse(name, `the look focusLevel ${value.focusLevel} is no level of ${Object.keys(LAYERS).join(", ")}`);
       if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a frame has no state and no modifier");
@@ -3445,7 +3453,7 @@ export function readSpec(spec, declaration) {
     // The percentages of the place are read here, at generation, for the Go and Rust setters (F1987-42.17).
     const percents = component.place === undefined ? {} : placePercentsOf(component.place, component.modifiers ?? [], chrome);
     return Object.keys(percents).length === 0 ? out : { ...out, placePercents: percents };
-  }).map(withMixTones), tokens));
+  }).map(withMixTones), tokens)));
 }
 
 // ---- bars ----------------------------------------------------------------------------------------------------------------------------
@@ -7170,14 +7178,14 @@ function pageFrameRules(component) {
 
 /** The rules of the children of a frame (F1987-52.04) and its grid while it holds parts on its sides (F1987-52.03). */
 function frameChildRules(component, selector, head, foot) {
-  const { children, sides, fill } = component.look;
+  const { children, sidebarClass, fill } = component.look;
   if (children === undefined) return [];
   const rules = [
     `${selector} > *{min-width:0}`,
     `${selector} > .${children.head},${selector} > .${children.foot}{background:${cssColor(fill)}}`,
   ];
-  if (sides === undefined) return rules;
-  const held = `${selector}:has(> .${sides})`;
+  if (sidebarClass === undefined) return rules;
+  const held = `${selector}:has(> .${sidebarClass})`;
   return [
     ...rules,
     `${held}{grid-template-columns:var(--pl,0px) minmax(0,1fr) var(--pr,0px);grid-template-rows:minmax(0,var(--${head})) var(--pt,0px) minmax(0,1fr) var(--pb,0px) minmax(0,var(--${foot}))}`,

@@ -4430,13 +4430,15 @@ impl RenderOnce for SettingsAccountList {
 /// box: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsPluginList {
+    look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl SettingsPluginList {
     /// new returns the list of the plugin rows of Installed and of a search result, one column of rows that fills the width of its box.
-    pub fn new(_look: FrameLook) -> Self {
+    pub fn new(look: FrameLook) -> Self {
         Self {
+            look: look.unframed(),
             children: Vec::new(),
         }
     }
@@ -4472,7 +4474,18 @@ impl ParentElement for SettingsPluginList {
 
 impl RenderOnce for SettingsPluginList {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        div().flex().flex_col().w_full().children(self.children)
+        let p = self.look.palette;
+        div()
+            .flex()
+            .flex_col()
+            .w_full()
+            .children(self.children.into_iter().enumerate().map(|(at, child)| {
+                div()
+                    .flex()
+                    .flex_col()
+                    .when(at > 0, |cell| cell.border_t(p.bw).border_color(p.rule))
+                    .child(child)
+            }))
     }
 }
 
@@ -7026,8 +7039,8 @@ fn plugin_action(
 }
 
 /// plugin_row_lines draws a plugin row, the design's .set-plugin-row, and the notices under it. The row has two columns
-/// set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x, with the line width in the rule color at its top
-/// when rule is set: the lead, which holds the Mark and the head set-plugin-lead-gap apart, and the actions in set-control-w, u-4
+/// set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x; the list that holds it draws the rule line between
+/// two rows (settingsPluginList, look between). The lead, which holds the Mark and the head set-plugin-lead-gap apart, and the actions in set-control-w, u-4
 /// apart from its start. The head holds the name line, at least set-plugin-lab-min-h high, with the name at set-text in weight 550, or
 /// the name button core.settings-tab.browse-row of a catalog row in weight 600, and the badges set-plugin-lab-gap apart; under it the
 /// description core.settings-tab.plugins.about, the meta line set-plugin-meta-gap below in the UI mono font at set-text-xs in fg3, and
@@ -7037,7 +7050,6 @@ fn plugin_row_lines(
     binder: &Rc<Binder>,
     look: &Look,
     row: PluginRow,
-    rule: bool,
 ) -> Vec<AnyElement> {
     let d = chrome();
     let p = look.palette;
@@ -7123,10 +7135,7 @@ fn plugin_row_lines(
             .child(actions)
             .into_any_element()
     };
-    let line = div()
-        .w_full()
-        .when(rule, |line| line.border_t(p.bw).border_color(p.rule))
-        .child(row);
+    let line = div().w_full().child(row);
     let mut lines = vec![match element {
         Some(element) => Bound::new(binder.clone(), element, line)
             .item(key.clone())
@@ -7157,12 +7166,13 @@ pub fn plugin_row(binder: &Rc<Binder>, look: &Look, row: PluginRow) -> impl Into
         .flex()
         .flex_col()
         .w_full()
-        .children(plugin_row_lines(binder, look, row, false))
+        .children(plugin_row_lines(binder, look, row))
 }
 
 /// plugin_list draws the list of the plugin rows of Installed or of Browse, the design's .set-plugin-list: the head rows, the core
 /// update row and the rows of the outdated sidecars that PluginHead gives, then the rows that InstalledList or BrowseRow keeps, one
-/// under another, every row after the first with the rule at its top. When no row is kept the list shows the line No plugin matches.
+/// under another, each with its notices in one item of the list, which draws the rule line between two items. When no row is kept the
+/// list shows the line No plugin matches.
 /// ([installed](../../../docs/spec/settings.md#installed), [browse](../../../docs/spec/settings.md#browse)).
 pub fn plugin_list(
     binder: &Rc<Binder>,
@@ -7171,11 +7181,18 @@ pub fn plugin_list(
     rows: Vec<PluginRow>,
 ) -> impl IntoElement {
     let empty = rows.is_empty();
+    // A row and its notices are one item, so the line between two items stands above a row and never above a notice.
     let lines: Vec<AnyElement> = head
         .into_iter()
         .chain(rows)
-        .enumerate()
-        .flat_map(|(index, row)| plugin_row_lines(binder, look, row, index > 0))
+        .map(|row| {
+            div()
+                .flex()
+                .flex_col()
+                .w_full()
+                .children(plugin_row_lines(binder, look, row))
+                .into_any_element()
+        })
         .collect();
     SettingsPluginList::new(look.unframed())
         .children(lines)
