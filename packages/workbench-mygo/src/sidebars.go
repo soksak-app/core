@@ -651,15 +651,19 @@ func (s *Sidebars) Draw(c *ui.Context, frame SidebarFrame, box layout.Rect, show
 			drawn.rect = set
 		}
 	}
-	s.options.Shell.DrawSidebar(c, s.options.Binder, frame, s.drawnMetrics(), float32(box.W), float32(box.H), shown, func(c *ui.Context, seat SidebarSeat) {
-		if s.options.Seat == nil {
-			return
-		}
-		if seat.Visible {
-			seat.Box.X += box.X
-			seat.Box.Y += box.Y
-		}
-		s.options.Seat(c, seat)
+	// The sidebar draws in its own clipped box of the size of box, sidebarContent, so its head and its set take the width of the box and
+	// not the width of the parent of the caller (F1987-45.13).
+	sidebarContent(c, box, func() {
+		s.options.Shell.DrawSidebar(c, s.options.Binder, frame, s.drawnMetrics(), float32(box.W), float32(box.H), shown, func(c *ui.Context, seat SidebarSeat) {
+			if s.options.Seat == nil {
+				return
+			}
+			if seat.Visible {
+				seat.Box.X += box.X
+				seat.Box.Y += box.Y
+			}
+			s.options.Seat(c, seat)
+		})
 	})
 }
 
