@@ -14,6 +14,9 @@
 // -[NSWindow _hitTestWithHysteresisCheck:forEvent:allowWindowDragging:] for each press, and a press at a direction enters the
 // resize tracking of the window.
 - (NSInteger)_resizeDirectionForMouseLocation:(NSPoint)location;
+// The dragged types that -[NSWindow registerForDraggedTypes:] registered on the window. NSView declares the same reader in public;
+// NSWindow answers it without declaring it.
+@property(readonly, copy) NSArray<NSPasteboardType> *registeredDraggedTypes;
 @end
 
 @interface NSTextInputContext (SPPrivate)

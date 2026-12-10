@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #import "composition_view.h"
+#import "private/appkit.h"
 #import "webview_geometry.h"
 #import "window_facts.h"
 
@@ -23,9 +24,12 @@ void *sp_composition_view_open(void *handle, char **error) {
     if (sp_window_main_webview(window)) {
         return refused(error, "the window holds a main web view, whose composition already holds the surface hosts");
     }
-    if (!content.acceptsFirstResponder) {
-        return refused(error, "the content view takes no first responder, so no view of the framework takes the keyboard of the "
-            "workbench below the window composition");
+    // GPUI keeps the plain content view of AppKit and adds its view as a subview of it, so the view of the framework is the first
+    // view below the content view that takes the first responder (sp_window_framework_key_view), which may be the content view.
+    NSView *framework = (NSView *)sp_window_framework_key_view(window);
+    if (!framework) {
+        return refused(error, "no view below the content view takes the first responder, so no view of the framework takes the "
+            "keyboard of the workbench below the window composition");
     }
     NSView *composition = (NSView *)sp_window_native_view(window);
     if (!sp_window_native_view_lies_above(composition)) {
@@ -36,9 +40,11 @@ void *sp_composition_view_open(void *handle, char **error) {
         [composition removeFromSuperview];
         [content addSubview:composition positioned:NSWindowAbove relativeTo:nil];
     }
-    // AppKit gives a drag to the topmost view that registered its types, so the composition passes every drag to the view of the
-    // framework (docs/spec/native-surfaces.md#input-over-native-views).
-    if (!sp_window_native_view_forward_drops(composition, content)) {
+    // AppKit gives a drag to the topmost view that registered its types, and to the window only when no view did, so the composition
+    // passes every drag to the drag destination that AppKit would choose without it: the view of the framework when it registered
+    // dragged types, or else the window, on which GPUI registers them (docs/spec/native-surfaces.md#input-over-native-views).
+    id destination = framework.registeredDraggedTypes.count == 0 && window.registeredDraggedTypes.count > 0 ? window : framework;
+    if (!sp_window_native_view_forward_drops(composition, destination)) {
         return refused(error, "the window composition does not pass its drags to the view of the framework");
     }
     composition.frame = content.bounds;
