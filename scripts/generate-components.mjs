@@ -509,7 +509,7 @@ const TONE_FIELDS = Object.freeze(["fill", "color", "border"]);
 // The look of an image: the token of its edge line and the radius step of its corner (F1987-8.62).
 const IMAGE_LOOK_KEYS = Object.freeze(["border", "radius"]);
 // The look of a progress bar: its height, a space step, the token of its track and the token of its fill.
-const PROGRESS_LOOK_KEYS = Object.freeze(["height", "track", "fill", "grow"]);
+const PROGRESS_LOOK_KEYS = Object.freeze(["height", "track", "fill", "grow", "margin"]);
 // checked is the state of a radio while its flag checked is set (F1987-6.4).
 const STATES = Object.freeze(["hover", "checked", "expanded", "disabled", "active", "highlighted", "pressed", "selected", "missing"]);
 
@@ -2826,6 +2826,13 @@ export function readSpec(spec, declaration) {
       for (const [key, token] of [["track", track], ["fill", fill]]) if (!tokens.has(token)) refuse(name, `the look ${key} ${token} is no theme token`);
       // A bar may take the free width of its row beside a text, as the progress of a save of the debug view (F1987-35.07).
       if (component.look.grow !== undefined && component.look.grow !== true) refuse(name, "the look grow of a progress bar is not true");
+      // A bar keeps the space outside it that its holder gives, one to four sides of space steps or chrome metrics, as the bar of a
+      // notice entry stands below its text (F1987-60.01).
+      if (component.look.margin !== undefined) {
+        const sides = component.look.margin;
+        if (!Array.isArray(sides) || sides.length < 1 || sides.length > 4) refuse(name, "the look margin of a progress bar holds one to four sides");
+        for (const side of sides) if (side !== "u-0" && !(steps.has(side) && side.startsWith("u-")) && !Object.hasOwn(chrome, side)) refuse(name, `the look margin side ${side} is no step u- of the scale and no chrome metric`);
+      }
       if (component.states.length > 0) refuse(name, "a progress bar has no state");
     } else if (kind === "icon") {
       // An icon draws a declared icon at a named stroke, a size and a color; it has no state and no modifier (F1987-7.87).
@@ -5788,7 +5795,7 @@ function pageProgressRules(component) {
   const selector = `.${component.targets.page.class}`;
   const { height, track, fill } = component.look;
   return [
-    `${selector}{display:flex;${component.look.grow === true ? "flex:1 1 0;min-width:0;" : ""}height:${pageLength(height)};border-radius:${pageLength(halfStep(height))};background:${cssColor(track)}}`,
+    `${selector}{display:flex;${component.look.grow === true ? "flex:1 1 0;min-width:0;" : ""}${component.look.margin === undefined ? "" : `margin:${component.look.margin.map(pageSide).join(" ")};`}height:${pageLength(height)};border-radius:${pageLength(halfStep(height))};background:${cssColor(track)}}`,
     `${selector}-fill{border-radius:inherit;background:${cssColor(fill)}}`,
   ].join("\n");
 }
@@ -5804,7 +5811,7 @@ function goProgress(component) {
     ...commentLines("//", `${component.name} draws ${component.summary}${shareWords(component, "nil")}, and returns it.`),
     `func (s *Shell) ${component.name}(c *ui.Context, ${fraction} *float64) ui.Element {`,
     `\theight, radius := ${goLength(height)}, ${goLength(halfStep(height))}`,
-    `\tbar := ui.Row(c).FillWidth()${component.look.grow === true ? ".Grow(1).MinWidth(0)" : ""}.Height(height).Radius(radius).Background(${goColor(component, track)}).Role(ui.RoleProgress)`,
+    `\tbar := ui.Row(c).FillWidth()${component.look.grow === true ? ".Grow(1).MinWidth(0)" : ""}${component.look.margin === undefined ? "" : LOOK_PROPERTY.margin.go(component.look, { frame: false })}.Height(height).Radius(radius).Background(${goColor(component, track)}).Role(ui.RoleProgress)`,
     "\tshare := float32(0)",
     `\tif ${fraction} != nil {`,
     `\t\tshare = float32(min(max(*${fraction}, 0), 1))`,
@@ -5851,6 +5858,7 @@ function rustProgress(component) {
     "        crate::components::progressbar(div().id(id), share)",
     "            .w_full()",
     ...(component.look.grow === true ? ["            .flex_1()", "            .min_w_0()"] : []),
+    ...(component.look.margin === undefined ? [] : LOOK_PROPERTY.margin.rust(component.look, { step: (side) => rustLength(side, (name) => `self.look.length(${JSON.stringify(name)})`) }).map((call) => `            ${call}`)),
     "            .h(height)",
     "            .flex()",
     "            .flex_row()",

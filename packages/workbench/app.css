@@ -772,11 +772,9 @@ button.notice-center__clear:focus-visible{outline:var(--bw) solid var(--rail);ou
 .notice-center__time{font-family:var(--font-mono);font-size:var(--notice-src-size);flex:none;white-space:nowrap;color:var(--fg3)}
 /* generated:end noticeTime */
 /* generated:begin noticeProgressBar by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
-.notice-center__progress{display:flex;height:var(--u-2);border-radius:var(--u-1);background:var(--line2)}
+.notice-center__progress{display:flex;margin:var(--notice-act-top) 0 0 0;height:var(--u-2);border-radius:var(--u-1);background:var(--line2)}
 .notice-center__progress-fill{border-radius:inherit;background:var(--rail)}
 /* generated:end noticeProgressBar */
-/* The place of the bar in the body of an entry stays by hand: the body is a block of the page and a column of mygo and gpuikit. */
-.notice-center__body > .notice-center__progress { margin-top: var(--notice-act-top); }
 /* generated:begin noticeEmptyText by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__empty-text{font-size:var(--text-caption);flex:none;white-space:nowrap;color:var(--muted)}
 /* generated:end noticeEmptyText */
