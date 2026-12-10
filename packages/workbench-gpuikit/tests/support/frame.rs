@@ -45,6 +45,11 @@ impl Frame {
         self.cx.update(|window, cx| press(window, cx));
     }
 
+    /// draw_next_frame paints and records the next frame after an input changes state.
+    pub fn draw_next_frame(&mut self) {
+        self.cx.update(|window, cx| window.draw(cx).clear(cx));
+    }
+
     /// hover moves the pointer to at and lets the window draw the frame that follows, as a pointer that stands there does.
     pub fn hover(&mut self, at: Point<Pixels>) {
         self.cx.simulate_mouse_move(at, None, Modifiers::none());
