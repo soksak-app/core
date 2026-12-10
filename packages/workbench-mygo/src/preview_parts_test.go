@@ -15,7 +15,7 @@ func TestThePreviewDrawsTheGeneratedPreviewParts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	body := regexp.MustCompile(`(?s)\nfunc \(s \*Shell\) drawPreview\(c \*ui\.Context\) \{\n(.*?)\n\}\n`).FindSubmatch(src)
+	body := regexp.MustCompile(`(?s)\nfunc \(s \*Shell\) drawPreview\(c \*ui\.Context, label string\) \{\n(.*?)\n\}\n`).FindSubmatch(src)
 	if body == nil {
 		t.Fatal("components_settings.go has no drawPreview")
 	}

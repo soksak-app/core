@@ -5180,7 +5180,7 @@ const FEATURE_LINKS = [
     id: "F1250-3-16",
     implementation: [
       { file: "packages/workbench/components-pages.js", symbol: "export function lookPreviewBox(label)" },
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "[]span{plain(\"localhost:5173\")}" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "[]span{{\"localhost:5173\", \"plain\"}}" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/settings_look_preview_test.go", id: "TestTheLookPreviewDrawsTheSampleLinesOfTheDesign" },
@@ -5193,7 +5193,7 @@ const FEATURE_LINKS = [
     id: "F1250-3-16-1",
     implementation: [
       { file: "packages/workbench/components-pages.js", symbol: "function previewBody(parts)" },
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "bold := func(text string) span" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.settingsPreviewSpan(c, part.text, part.tone)" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/settings_look_preview_test.go", id: "TestTheLookPreviewDrawsTheNameAndTheDotAsTheDesignSpans" },
