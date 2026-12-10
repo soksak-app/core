@@ -160,13 +160,15 @@ fn exposure(commands: Vec<Value>) -> Value {
     let command = |name: &str| json!({"name": name, "params": {}});
     let mut declared = vec![command("core.surface.hit"), command("core.surface.clock")];
     declared.extend(commands);
+    let elements = [
+        "core.modal.place", "core.modal.places", "core.modal.close", "core.layer.chip", "core.layer.move", "core.layer.resize",
+        "core.layer.home", "core.layer.hide", "core.layer.off", "core.tab.overlay",
+    ]
+    .map(named);
     json!({"exposes": {
         "status": [named("core.surface.document"), named("core.surface.input")],
         "commands": declared,
-        "element": [
-            "core.modal.place", "core.modal.places", "core.modal.close", "core.layer.chip", "core.layer.move", "core.layer.resize",
-            "core.layer.home", "core.layer.hide", "core.layer.off", "core.tab.overlay",
-        ].map(named),
+        "element": elements,
     }})
 }
 
