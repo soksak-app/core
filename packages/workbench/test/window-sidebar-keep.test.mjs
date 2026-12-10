@@ -79,7 +79,7 @@ test("a switched window sidebar keeps its section surfaces hidden in the plane, 
     plane.adopt(plane.fresh(), "spc-aaaaaa");
     drawHeld();
     for (const side of ["left", "right"]) {
-      assert.ok(planeEl.querySelector(`.card[data-card-id="${side}"]`), `the ${side} sidebar stands`);
+      assert.ok(planeEl.querySelector(`[data-card-id="${side}"]`), `the ${side} sidebar stands`);
       assert.equal(slotsOf(treeId(side)).length, 1, `the ${side} sidebar seats its section once`);
     }
     const leftSlot = slotsOf(treeId("left"))[0];
@@ -88,7 +88,7 @@ test("a switched window sidebar keeps its section surfaces hidden in the plane, 
 
     // An arrangement that closes and inserts the window sidebars again keeps the slot of the sidebar that stays.
     switchTo("right", false);
-    assert.equal(planeEl.querySelector('.card[data-card-id="right"]'), null, "the right sidebar left the plane");
+    assert.equal(planeEl.querySelector('[data-card-id="right"]'), null, "the right sidebar left the plane");
     assert.equal(slotsOf(treeId("left"))[0], leftSlot, "the arrangement replaced the section slot of the left sidebar");
     assert.equal(leftSlot.closest("[hidden]"), null, "the section of the left sidebar stays shown");
 
@@ -108,7 +108,7 @@ test("a switched window sidebar keeps its section surfaces hidden in the plane, 
     switchTo("right", true);
     const shown = slotsOf(treeId("right"));
     assert.equal(shown.length, 1, "the show seats the section once");
-    assert.ok(shown[0].closest('.card[data-card-id="right"]'), "the shown section stands outside its sidebar");
+    assert.ok(shown[0].closest('[data-card-id="right"]'), "the shown section stands outside its sidebar");
     assert.equal(shown[0].closest("[hidden]"), null, "the shown section stays hidden");
     assert.ok(sectionSurfaceShown(treeId("right")));
     assert.deepEqual(audit(document.body), [{ command: null, expose: "core.chrome.projects", role: "button", text: "soksak" }], "the audit lists only the logo of the title bar");
