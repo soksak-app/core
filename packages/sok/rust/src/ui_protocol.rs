@@ -334,6 +334,7 @@ fn is_list_name(name: &str) -> bool {
 fn rows_of(rows: &[Value]) -> Vec<UiRow> {
     rows.iter()
         .map(|row| UiRow {
+            // default: the rows were checked before, so every row has its key; empty is never reached.
             key: row["key"].as_str().unwrap_or_default().to_string(),
             value: row["value"].clone(),
         })
@@ -435,6 +436,7 @@ fn check_window(surface: &str, name: &str, window: &Value) -> Result<UiWindow, U
     }
     if let Some(twice) = first_twice(
         rows.iter()
+            // default: the rows were checked before, so every row has its key; empty is never reached.
             .map(|row| row["key"].as_str().unwrap_or_default()),
     ) {
         return Err(refuse(
@@ -539,6 +541,7 @@ fn index_of(token: &str) -> Option<usize> {
     let canonical = !bytes.is_empty()
         && bytes.iter().all(u8::is_ascii_digit)
         && (bytes[0] != b'0' || bytes.len() == 1);
+    // silent: a canonical digit token that overflows usize names no index, so the pointer resolves to nothing.
     if canonical { token.parse().ok() } else { None }
 }
 
@@ -573,6 +576,7 @@ fn container_at<'a>(root: &'a mut Value, tokens: &[String]) -> Option<&'a mut Va
     let mut current = root;
     for token in tokens {
         current = match current {
+            // silent: a token that is not an index names no item of an array, so the pointer resolves to nothing.
             Value::Array(items) => items.get_mut(token.parse::<usize>().ok()?)?,
             Value::Object(map) => map.get_mut(token.as_str())?,
             _ => return None,
@@ -582,6 +586,7 @@ fn container_at<'a>(root: &'a mut Value, tokens: &[String]) -> Option<&'a mut Va
 }
 
 fn last_token(tokens: &[String]) -> &str {
+    // default: an empty pointer has no last token, which is the empty name of the root.
     tokens.last().map(String::as_str).unwrap_or_default()
 }
 
@@ -815,7 +820,9 @@ fn run_op(
     caps: &UiCaps,
     log: &mut Vec<Entry>,
 ) -> Result<(), String> {
+    // default: the op was checked before it runs, so it has its op name; empty is never reached.
     let kind = op["op"].as_str().unwrap_or_default();
+    // default: the op was checked before it runs, so it has its path; empty is never reached.
     let path = op["path"].as_str().unwrap_or_default();
     match kind {
         "add" => {
@@ -839,6 +846,7 @@ fn run_op(
             log.push(Entry::State(change));
         }
         "move" => {
+            // default: a checked move op has its from path; empty is never reached.
             let from_path = op["from"].as_str().unwrap_or_default();
             let from = tokens_of(from_path)?;
             let to = tokens_of(path)?;
@@ -867,6 +875,7 @@ fn run_op(
             }
         }
         _ => {
+            // default: a checked row op has its list name; empty is never reached.
             let list = op["list"].as_str().unwrap_or_default();
             let Some(window) = lists.get_mut(list) else {
                 return Err(format!("no list {list}"));
@@ -874,17 +883,22 @@ fn run_op(
             let (length, from) = (window.length, window.from);
             let rows = match kind {
                 "rows.insert" => {
+                    // default: a checked rows.insert op has its index; 0 is never reached.
                     let at = count_of(&op["at"]).unwrap_or_default();
                     let rows =
+                        // default: a checked rows.insert op has its rows; no rows is never reached.
                         rows_of(op["rows"].as_array().map(Vec::as_slice).unwrap_or_default());
                     insert_rows(window, list, at, rows, caps.window_rows)?
                 }
                 "rows.remove" => {
+                    // default: a checked rows.remove op has its index; 0 is never reached.
                     let at = count_of(&op["at"]).unwrap_or_default();
+                    // default: a checked rows.remove op has its count; 0 is never reached.
                     let count = count_of(&op["count"]).unwrap_or_default();
                     remove_rows(window, list, at, count)?
                 }
                 _ => {
+                    // default: a checked row op has its row key; empty is never reached.
                     let key = op["key"].as_str().unwrap_or_default();
                     match window.rows.iter().position(|row| row.key == key) {
                         Some(index) => RowsUndo::Set {
@@ -1050,6 +1064,7 @@ fn apply_rows(
     }
     if let Some(twice) = first_twice(
         rows.iter()
+            // default: the rows were checked before, so every row has its key; empty is never reached.
             .map(|row| row["key"].as_str().unwrap_or_default()),
     ) {
         return Err(refuse(
@@ -1100,6 +1115,7 @@ pub fn apply_ui_message(
     caps: &UiCaps,
     max_bytes: Option<usize>,
 ) -> Result<(UiReply, UiUndo), UiRefusal> {
+    // default: a message without its own limit is bounded by the state bytes of the caps (spec).
     let max_bytes = max_bytes.unwrap_or(caps.state_bytes);
     let mut kept = vec![];
     let reply = match command {

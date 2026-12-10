@@ -44,7 +44,7 @@ test("the agent page reads the parts when it shows, shows the PATH preference, a
   const rows = () => [...document.querySelectorAll('[data-expose="core.settings-tab.status-row"]')].map((row) => [
     row.querySelector(".set-row__name").textContent,
     row.querySelector(".set-badge").textContent,
-    row.querySelector(".set-caption").textContent,
+    row.querySelector(".set-setup__file").textContent,
   ]);
   const control = (name) => document.querySelector(`[data-expose="${name}"]`);
   const params = (el) => JSON.parse(el.dataset.params);

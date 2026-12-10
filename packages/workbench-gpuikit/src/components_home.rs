@@ -10,11 +10,8 @@ use std::rc::Rc;
 use gpui_kit::{
     Action, App, ElementId, Entity, FontWeight, Hsla, InteractiveElement, IntoElement, KeyBinding,
     KeyBindingContextPredicate, ParentElement, RenderOnce, SharedString,
-    StatefulInteractiveElement, Styled, Window,
-    base::{Button, input::InputState},
-    div,
-    prelude::FluentBuilder,
-    px, rgb,
+    StatefulInteractiveElement, Styled, Window, base::input::InputState, div,
+    prelude::FluentBuilder, px,
 };
 
 use crate::{
@@ -22,7 +19,6 @@ use crate::{
     components::{FontStack, FrameLook, Look, StackFont, Tipped},
     components_binder::Bound,
     components_controls::{ControlsSearchKey, ControlsSearchKeyText, field_events, set_text},
-    components_sidebar::faded,
     declarations::declarations,
 };
 
@@ -48,8 +44,7 @@ pub struct HomeLook {
     pub search_text: f32,
     pub search_icon: f32,
     pub kbd_text: f32,
-    /// acts_gap and acts_h are the gap and the height of the action buttons.
-    pub acts_gap: f32,
+    /// acts_h is the height of the action buttons.
     pub acts_h: f32,
     /// The small text sizes of the rows and of the key hints.
     pub text_xs: f32,
@@ -66,7 +61,6 @@ pub struct HomeLook {
     pub row_pad_start: f32,
     pub row_gap: f32,
     pub name_text: f32,
-    pub name_gap: f32,
     pub act_w: f32,
     pub act_h: f32,
     pub confirm_mix: f32,
@@ -119,7 +113,6 @@ impl HomeLook {
             search_text: length("home-search-text"),
             search_icon: length("home-search-icon"),
             kbd_text: length("set-text-kbd"),
-            acts_gap: length("home-acts-gap"),
             acts_h: length("home-acts-h"),
             text_xs: length("set-text-xs"),
             text_help: length("set-text-help"),
@@ -134,7 +127,6 @@ impl HomeLook {
             row_pad_start: length("u-6"),
             row_gap: length("u-6"),
             name_text: length("home-name-text"),
-            name_gap: length("home-name-gap"),
             act_w: length("act-w"),
             act_h: length("button-sm-h"),
             confirm_mix: declared.share("home-confirm-mix"),
@@ -247,52 +239,282 @@ pub fn home_frame(
         .flex_col()
         .w(px(width))
         .h(px(height))
-        .bg(look.bg1)
         .child(
-            div()
-                .id("home-scroll")
-                .w_full()
-                .flex_grow_1()
-                .overflow_y_scroll()
-                .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .items_center()
-                        .w_full()
-                        .pt(px(look.pad_top))
-                        .pb(px(look.pad_bottom))
-                        .px(px(look.pad_x))
-                        .child(
-                            div()
-                                .flex()
-                                .flex_col()
-                                .w_full()
-                                .max_w(px(look.width))
-                                .gap(px(look.gap))
-                                .children(body),
-                        ),
-                ),
+            HomeScreen::new(look.frame)
+                .child(HomePad::new(look.frame).child(HomePanel::new(look.frame).children(body))),
         )
 }
 
-/// home_start draws the logo and the line that asks where to start.
-pub fn home_start(look: &HomeLook, logo: impl IntoElement) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(px(look.brand_gap))
-        .mb(px(look.brand_below))
-        .child(div().flex_shrink_0().child(logo))
-        .child(
-            div()
-                .text_size(px(look.text))
-                .line_height(px(look.text * look.line_height))
-                .text_color(look.muted)
-                .child("어디서 시작할까?"),
-        )
+// generated:begin homeScreen by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeScreen is the screen of the project home on bg1, which scrolls the launcher: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct HomeScreen {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
 }
+
+impl HomeScreen {
+    /// new returns the screen of the project home on bg1, which scrolls the launcher.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomeScreen {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeScreen {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .id("homeScreen")
+            .flex()
+            .flex_col()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
+            .overflow_y_scroll()
+            .bg(p.bg1)
+            .children(self.children)
+    }
+}
+
+// generated:end homeScreen
+// generated:begin homePad by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomePad is the column that centres the launcher inside the home padding: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct HomePad {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl HomePad {
+    /// new returns the column that centres the launcher inside the home padding.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomePad {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomePad {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .pt(self.look.length("home-pad-top"))
+            .pr(self.look.length("home-pad-x"))
+            .pb(self.look.length("home-pad-bottom"))
+            .pl(self.look.length("home-pad-x"))
+            .w_full()
+            .children(self.children)
+    }
+}
+
+// generated:end homePad
+// generated:begin homePanel by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomePanel is the launcher column of the home width, whose parts stand u-6 apart: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct HomePanel {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl HomePanel {
+    /// new returns the launcher column of the home width, whose parts stand u-6 apart.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomePanel {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomePanel {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .gap(self.look.step("u-6"))
+            .w_full()
+            .max_w(self.look.length("home-w"))
+            .children(self.children)
+    }
+}
+
+// generated:end homePanel
+
+// generated:begin homeBrand by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeBrand is the brand line of the launcher: the soksak logo and the question where to start: a row of no element name. Its children are
+/// its items.
+#[derive(IntoElement)]
+pub struct HomeBrand {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl HomeBrand {
+    /// new returns the brand line of the launcher: the soksak logo and the question where to start.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomeBrand {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeBrand {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .gap(self.look.length("home-brand-gap"))
+            .mb(self.look.length("home-brand-below"))
+            .children(self.children)
+    }
+}
+
+// generated:end homeBrand
+// generated:begin homeLogo by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeLogo is the soksak logo of the title bar, an image named by its label in the brand text color of the mode, home-brand-mark high,
+/// drawing the declared image icon icon in the chrome color brand-text of the mode.
+#[derive(IntoElement)]
+pub struct HomeLogo {
+    icon: SharedString,
+    label: SharedString,
+    look: FrameLook,
+}
+
+impl HomeLogo {
+    pub fn new(
+        icon: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            icon: icon.into(),
+            label: label.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for HomeLogo {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let size = declarations().length("home-brand-mark");
+        let icon = crate::components::ImageIcon::new(
+            self.icon.clone(),
+            format!("brand-text-{}", self.look.palette.mode),
+            size,
+        )
+        .ok(); // silent: a declaration that cannot draw the icon draws none
+        crate::components::accessible(
+            div().id(gpui_kit::ElementId::Name(self.label.clone())),
+            "img",
+            self.label.clone(),
+        )
+        .flex_none()
+        .children(icon)
+    }
+}
+
+// generated:end homeLogo
+// generated:begin homeQuestion by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeQuestion is the question of the launcher, where to start, muted at set-text, showing text in the color muted. It is no element.
+#[derive(IntoElement)]
+pub struct HomeQuestion {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl HomeQuestion {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl HomeQuestion {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .text_size(declarations().length("set-text"))
+            .line_height(self.look.line(declarations().length("set-text")))
+            .text_color(self.look.palette.muted)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for HomeQuestion {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end homeQuestion
 
 /// HomeSearch is the search field of the project home, the design `.ln-search`: the box homeSearchBox, the element
 /// `core.home.search-box`, holds the search icon homeSearchIcon, the bare field homeSearchField and the key hint of
@@ -362,18 +584,201 @@ impl RenderOnce for HomeSearch {
     }
 }
 
-/// home_actions draws the row of the action buttons of the home, `home-acts-gap` apart: the buttons `core.home.add`,
-/// `core.home.open-folder` and `core.home.import`, which are Button controls of the action height.
-pub fn home_actions(
-    look: &HomeLook,
-    buttons: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .gap(px(look.acts_gap))
-        .children(buttons)
+// generated:begin homeActions by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeActions is the row of the launcher buttons, which starts a new line when they do not fit: a row of no element name. Its children are
+/// its items.
+#[derive(IntoElement)]
+pub struct HomeActions {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
 }
+
+impl HomeActions {
+    /// new returns the row of the launcher buttons, which starts a new line when they do not fit.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomeActions {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeActions {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_wrap()
+            .gap(self.look.length("home-acts-gap"))
+            .children(self.children)
+    }
+}
+
+// generated:end homeActions
+// generated:begin homeActionButton by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeActionButton is a button of the launcher actions: the button of the component set, home-acts-h high, with its icon before its label,
+/// primary when it is the first action, showing label in the color fg, which the hover draws the background in bg4. It is the element of
+/// its name with the role button.
+#[derive(IntoElement)]
+pub struct HomeActionButton {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    primary: bool,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl HomeActionButton {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        primary: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            icon: icon.into(),
+            primary,
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl HomeActionButton {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let hover_background = self.look.palette.bg4;
+        let primary_hover_background = self.look.palette.rail;
+        let primary_over = self.primary;
+        let mut color = self.look.palette.fg;
+        if self.primary {
+            color = self.look.palette.acc_fg;
+        }
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .items_center()
+            .flex_none()
+            .gap(self.look.step("u-3"))
+            .text_color(self.look.palette.fg)
+            .pr(declarations().length("set-btn-pad"))
+            .pl(declarations().length("set-btn-pad"))
+            .rounded(declarations().length("set-r"))
+            .h(declarations().length("home-acts-h"))
+            .border(self.look.palette.bw)
+            .border_color(self.look.palette.edge)
+            .bg(self.look.palette.card)
+            .hover(move |mut style| {
+                style = style.bg(hover_background);
+                if primary_over {
+                    style = style.bg(primary_hover_background);
+                }
+                style
+            })
+            .when(self.primary, |button| {
+                button
+                    .text_color(self.look.palette.acc_fg)
+                    .bg(self.look.palette.rail)
+                    .border_color(self.look.palette.rail)
+            })
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(
+                crate::components::Icon::new(
+                    self.icon.clone(),
+                    declarations().length("act-icon"),
+                    color,
+                )
+                .drawn("home"),
+            )
+            .child(
+                div()
+                    .stack_font(&FontStack::declared(declarations().token("ui-font")))
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(declarations().length("set-text"))
+                    .font_weight(FontWeight(declarations().number("set-btn-weight")))
+                    .child(self.label.clone()),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for HomeActionButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end homeActionButton
 
 // generated:begin homeList by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
@@ -792,12 +1197,10 @@ pub struct HomeRowPress {
     pub remove: Press,
 }
 
-/// home_row draws a row of the list, the design `.ln-row`: the mark, the name button (element `core.home.open`) with the badge of an
-/// open project, the path, the space count and the day, and the pin (element `core.home.pin`) and remove (element
-/// `core.home.remove-ask`) buttons. The selected row takes the soft accent and an unselected row the fourth background under the
-/// pointer; a row after another row has the rule line on its top edge. The buttons keep their place while they are hidden: they show
-/// while the row is selected or under the pointer, and the pin of a pinned row stays.
-pub fn home_row(
+/// project_line draws a row of the list, homeRow of the spec (the design `.ln-row`): the mark, the name button homeRowName (element
+/// `core.home.open`) with the badge of an open project, the path, the space count and the day, and the pin (element `core.home.pin`)
+/// and remove (element `core.home.remove-ask`) buttons. The row is the group home-row, whose hover shows its buttons (homeRowActions).
+pub fn project_line(
     binder: &Rc<Binder>,
     project: &HomeProject,
     state: HomeRowState,
@@ -809,58 +1212,18 @@ pub fn home_row(
         selected,
         separated,
     } = state;
-    let bg4 = look.bg4;
-    // Every row is the group home-row, whose hover shows its buttons (homeRowActions); the hover of a group is that of the row that
-    // holds the element.
-    let mut line = div()
-        .id(ElementId::Name(format!("home-row-{}", project.id).into()))
-        .group("home-row")
-        .flex()
-        .flex_row()
-        .items_center()
-        .w_full()
-        .min_h(px(look.row_min_h))
-        .pt(px(look.row_pad_y))
-        .pb(px(look.row_pad_y))
-        .pr(px(look.row_pad_end))
-        .pl(px(look.row_pad_start))
-        .gap(px(look.row_gap));
-    if separated {
-        line = line.border_t(px(look.border_width)).border_color(look.rule);
-    }
-    line = if selected {
-        line.bg(look.acc_soft)
-    } else {
-        line.hover(move |style| style.bg(bg4))
-    };
-    let open = press.open.clone();
-    let name = Bound::new(
-        binder.clone(),
+    let name = HomeRowName::new(
+        binder,
         "core.home.open",
-        Button::new(ElementId::Name(format!("home-open-{}", project.id).into()))
-            .accessibility_label(project.title.clone())
-            .self_start()
-            .max_w_full()
-            .min_w_0()
-            .justify_start()
-            .gap(px(look.name_gap))
-            .on_click(move |_, window, cx| open(window, cx))
-            .child(
-                div()
-                    .min_w_0()
-                    .truncate()
-                    .text_size(px(look.name_text))
-                    .line_height(px(look.name_text * look.line_height))
-                    .font_weight(FontWeight(600.))
-                    .text_color(look.fg)
-                    .child(project.title.clone()),
-            )
-            .children(badge),
+        project.title.clone(),
+        project.id.clone(),
+        look.frame,
     )
-    .role("button")
-    .text(project.title.clone())
-    .disabled(false)
     .on_press(press.open.clone());
+    let name = match badge {
+        Some(badge) => name.badge(badge),
+        None => name,
+    };
     let meta = HomeRowMeta::new(look.frame)
         .child(HomeRowMetaLine::new(
             format!("스페이스 {}", project.spaces),
@@ -895,13 +1258,10 @@ pub fn home_row(
         look.frame,
     )
     .on_press(press.remove.clone());
-    line.child(mark(&project.id, &project.title, look))
+    HomeRow::new(project.title.clone(), selected, separated, look.frame)
+        .child(mark(&project.id, &project.title, look))
         .child(
-            div()
-                .flex()
-                .flex_col()
-                .flex_grow_1()
-                .min_w_0()
+            HomeRowMain::new(look.frame)
                 .child(name)
                 .child(HomeRowPath::new(
                     binder,
@@ -989,6 +1349,416 @@ impl RenderOnce for HomeRowMissing {
 }
 
 // generated:end homeRowMissing
+
+// generated:begin homeRow by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRow is one project row of the launcher: the mark, the name and path column, the meta and the row buttons, on bg4 under the pointer,
+/// on acc-soft while selected, with the rule line on its top edge while it follows another row: a row of no element name. Its children are
+/// its items.
+#[derive(IntoElement)]
+pub struct HomeRow {
+    label: SharedString,
+    selected: bool,
+    separated: bool,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    key: Option<SharedString>,
+}
+
+impl HomeRow {
+    /// new returns one project row of the launcher: the mark, the name and path column, the meta and the row buttons, on bg4 under the pointer, on acc-soft while selected, with the rule line on its top edge while it follows another row.
+    pub fn new(
+        label: impl Into<SharedString>,
+        selected: bool,
+        separated: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            label: label.into(),
+            selected,
+            separated,
+            look: look.unframed(),
+            children: Vec::new(),
+            key: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// keyed keys the row by key in place of its label, so two rows of one label are two elements.
+    pub fn keyed(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+}
+
+impl ParentElement for HomeRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        let zero = gpui_kit::TrackSize::Length(gpui_kit::px(0.).into());
+        let cols = [
+            gpui_kit::GridTrack::length(self.look.length("mark")),
+            gpui_kit::GridTrack::minmax(zero, gpui_kit::TrackSize::Fr(1.)),
+            gpui_kit::GridTrack::auto(),
+            gpui_kit::GridTrack::auto(),
+        ];
+        // default: a row without its own key is keyed by its label, unique in its group.
+        let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
+        crate::components::accessible(div().id(id), "group", self.label.clone())
+            .grid()
+            .items_center()
+            .cursor_pointer()
+            .group("home-row")
+            .min_h(self.look.length("home-row-min-h"))
+            .gap(self.look.step("u-6"))
+            .pt(self.look.length("home-row-pad-y"))
+            .pr(self.look.step("u-4"))
+            .pb(self.look.length("home-row-pad-y"))
+            .pl(self.look.step("u-6"))
+            .grid_template_cols(cols)
+            .when(self.selected, |row| row.bg(p.acc_soft))
+            .when(self.separated, |row| {
+                row.border_color(p.rule)
+                    .border_t(p.bw)
+                    .border_r(gpui_kit::px(0.))
+                    .border_b(gpui_kit::px(0.))
+                    .border_l(gpui_kit::px(0.))
+            })
+            .when(!(self.selected), |row| {
+                row.hover(move |style| style.bg(p.bg4))
+            })
+            .children(self.children)
+    }
+}
+
+// generated:end homeRow
+
+// generated:begin homeRowMain by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowMain is the column of a project row that holds its name, its path and the notes of a folder or a layout that fails: a row of no
+/// element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct HomeRowMain {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl HomeRowMain {
+    /// new returns the column of a project row that holds its name, its path and the notes of a folder or a layout that fails.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomeRowMain {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeRowMain {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex().flex_col().min_w_0().children(self.children)
+    }
+}
+
+// generated:end homeRowMain
+
+// generated:begin homeRowName by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowName is the name button of a project row, which opens the project, in the home name text, bold, with the Open badge of an open
+/// project after it, showing label in the color fg. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct HomeRowName {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+    badge: Vec<gpui_kit::AnyElement>,
+}
+
+impl HomeRowName {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            item: item.into(),
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+            badge: Vec::new(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+
+    /// badge adds part as the next part of the badge of the item, after its text.
+    pub fn badge(mut self, part: impl IntoElement) -> Self {
+        self.badge.push(part.into_any_element());
+        self
+    }
+}
+
+impl HomeRowName {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-3"))
+            .text_color(self.look.palette.fg)
+            .self_start()
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(
+                div()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .text_size(declarations().length("home-name-text"))
+                    .line_height(self.look.line(declarations().length("home-name-text")))
+                    .font_weight(self.look.weight("weight-strong"))
+                    .child(self.label.clone()),
+            )
+            .child(div().ml_auto().flex().items_center().children(self.badge));
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for HomeRowName {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end homeRowName
+
+// generated:begin homeRowConfirm by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowConfirm is a project row in its removal question: the question and the answer buttons on the faded error fill, with the rule line
+/// on its top edge while it follows another row: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct HomeRowConfirm {
+    separated: bool,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl HomeRowConfirm {
+    /// new returns a project row in its removal question: the question and the answer buttons on the faded error fill, with the rule line on its top edge while it follows another row.
+    pub fn new(separated: bool, look: FrameLook) -> Self {
+        Self {
+            separated,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomeRowConfirm {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeRowConfirm {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_center()
+            .min_h(self.look.length("home-row-min-h"))
+            .gap(self.look.step("u-6"))
+            .pt(self.look.length("home-row-pad-y"))
+            .pr(self.look.step("u-4"))
+            .pb(self.look.length("home-row-pad-y"))
+            .pl(self.look.step("u-6"))
+            .bg(crate::components::mix(
+                p.no,
+                declarations().share("home-confirm-mix"),
+                crate::components::transparent(),
+            ))
+            .when(self.separated, |row| {
+                row.border_color(p.rule)
+                    .border_t(p.bw)
+                    .border_r(gpui_kit::px(0.))
+                    .border_b(gpui_kit::px(0.))
+                    .border_l(gpui_kit::px(0.))
+            })
+            .children(self.children)
+    }
+}
+
+// generated:end homeRowConfirm
+
+// generated:begin homeRowQuestion by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowQuestion is the removal question of a project row: its name and that the folder stays, in fg on one line cut with an ellipsis,
+/// showing text in the color fg. It is no element.
+#[derive(IntoElement)]
+pub struct HomeRowQuestion {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl HomeRowQuestion {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl HomeRowQuestion {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_1()
+            .min_w_0()
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .text_ellipsis()
+            .text_size(self.look.text("text-control-at-base"))
+            .text_color(self.look.palette.fg)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for HomeRowQuestion {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end homeRowQuestion
+
+// generated:begin homeRowConfirmButtons by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// HomeRowConfirmButtons is the answer buttons of the removal question of a project row, Cancel and Remove: a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct HomeRowConfirmButtons {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl HomeRowConfirmButtons {
+    /// new returns the answer buttons of the removal question of a project row, Cancel and Remove.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for HomeRowConfirmButtons {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for HomeRowConfirmButtons {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_none()
+            .gap(self.look.step("u-3"))
+            .children(self.children)
+    }
+}
+
+// generated:end homeRowConfirmButtons
 
 // generated:begin homeRowPath by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
@@ -1445,99 +2215,35 @@ impl RenderOnce for HomeRowRemove {
 
 // generated:end homeRowRemove
 
-/// home_confirm_row draws the confirm state of the removal of a row: the question on the error color at the confirm share and the
+/// confirm_line draws the confirm state of the removal of a row, homeRowConfirm of the spec: the question homeRowQuestion and the
 /// cancel and remove buttons, the Button controls that record the elements `core.home.confirm`.
-pub fn home_confirm_row(
+pub fn confirm_line(
     title: &str,
     separated: bool,
     look: &HomeLook,
     buttons: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
-    let mut row = div()
-        .flex()
-        .flex_row()
-        .items_center()
-        .w_full()
-        .bg(faded(look.no, look.confirm_mix))
-        .gap(px(look.row_pad_end))
-        .pt(px(look.row_pad_y))
-        .pb(px(look.row_pad_y))
-        .pr(px(look.row_pad_end))
-        .pl(px(look.row_pad_start));
-    if separated {
-        row = row.border_t(px(look.border_width)).border_color(look.rule);
-    }
-    row.child(
-        div()
-            .flex_grow_1()
-            .min_w_0()
-            .truncate()
-            .text_size(px(look.control_text))
-            .line_height(px(look.control_text * look.line_height))
-            .text_color(look.fg)
-            .child(SharedString::from(format!(
-                "{title} — 목록에서 뺄까? 폴더는 그대로 둔다."
-            ))),
-    )
-    .children(buttons)
+    HomeRowConfirm::new(separated, look.frame)
+        .child(HomeRowQuestion::new(
+            format!("{title} — 목록에서 뺄까? 폴더는 그대로 둔다."),
+            look.frame,
+        ))
+        .child(HomeRowConfirmButtons::new(look.frame).children(buttons))
 }
 
-/// mark draws the mark of a project id, the design `.p-ic`: the capital first letter of the name on the color of the id, in the
-/// mark square with the mark radius ([mark](../../../docs/spec/projects.md#mark)).
+/// mark draws the mark of a project or a plugin, the design `.p-ic`: the component ProjectMark of the capital first letter of the name
+/// on the hue of the id ([mark](../../../docs/spec/projects.md#mark)).
 pub fn mark(id: &str, name: &str, look: &HomeLook) -> impl IntoElement {
-    let letter: String = name
-        .chars()
+    ProjectMark::new(mark_initial(name), id.to_string(), look.frame)
+}
+
+/// mark_initial is the capital first letter of a name, the text of its mark; an empty name has none.
+pub fn mark_initial(name: &str) -> String {
+    name.chars()
         .next()
         .map(|c| c.to_uppercase().collect())
         // default: an empty name has no initial.
-        .unwrap_or_default();
-    div()
-        .flex()
-        .items_center()
-        .justify_center()
-        .flex_shrink_0()
-        .size(px(look.mark))
-        .rounded(px(look.mark_r))
-        .bg(rgb(mark_color(
-            id,
-            look.mark_saturation,
-            look.mark_lightness,
-        )))
-        .text_size(px(look.mark_text))
-        .line_height(px(look.mark_text * look.line_height))
-        .font_weight(FontWeight::BOLD)
-        .text_color(look.mark_fg)
-        .child(SharedString::from(letter))
-}
-
-/// mark_color is the color of the mark of an id as 0xRRGGBB: the hue of [`mark_hue`] at the saturation and lightness of the design,
-/// converted from HSL to RGB as the design computes `hsl(hue 42% 42%)`.
-pub fn mark_color(id: &str, saturation: f32, lightness: f32) -> u32 {
-    let (saturation, lightness) = (f64::from(saturation), f64::from(lightness));
-    let chroma = (1. - (2. * lightness - 1.).abs()) * saturation;
-    let hp = f64::from(mark_hue(id)) / 60.;
-    let x = chroma * (1. - (hp % 2. - 1.).abs());
-    let m = lightness - chroma / 2.;
-    let (r, g, b) = match hp as u32 {
-        0 => (chroma, x, 0.),
-        1 => (x, chroma, 0.),
-        2 => (0., chroma, x),
-        3 => (0., x, chroma),
-        4 => (x, 0., chroma),
-        _ => (chroma, 0., x),
-    };
-    let channel = |value: f64| ((value + m) * 255.).round() as u32;
-    (channel(r) << 16) | (channel(g) << 8) | channel(b)
-}
-
-/// mark_hue is the hue of an id in degrees, the hash of the design (`pIcon`): it folds the first UTF-16 code unit of each code point
-/// of the id with the multiplier 31 modulo 360.
-pub fn mark_hue(id: &str) -> u32 {
-    id.chars().fold(0, |hue, c| {
-        // platform unit: the hue of the design (`pIcon`) folds the first UTF-16 code unit of each code point, as JavaScript reads a string.
-        let unit = c.encode_utf16(&mut [0; 2])[0];
-        (hue * 31 + u32::from(unit)) % 360
-    })
+        .unwrap_or_default()
 }
 
 // generated:begin homeFoot by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
@@ -1839,6 +2545,7 @@ pub struct HomeSearchField {
     look: FrameLook,
     key: SharedString,
     value: Option<crate::binder::Value>,
+    label: Option<SharedString>,
 }
 
 impl HomeSearchField {
@@ -1855,6 +2562,7 @@ impl HomeSearchField {
             look,
             key: SharedString::default(),
             value: None,
+            label: None,
         }
     }
 
@@ -1867,6 +2575,12 @@ impl HomeSearchField {
     /// on_value sets the hook that the binder runs when a command sets the value of the element, while the field is not disabled.
     pub fn on_value(mut self, value: crate::binder::Value) -> Self {
         self.value = Some(value);
+        self
+    }
+
+    /// label sets the accessible name of the input, which the field of a text takes from its label (controlsTextBox).
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
         self
     }
 }
@@ -1891,7 +2605,12 @@ impl RenderOnce for HomeSearchField {
             .text_size(declarations().length("home-search-text"))
             .w_full()
             .min_w_0()
-            .child(gpui_kit::base::input::Input::new(&self.state));
+            .child(
+                gpui_kit::base::input::Input::new(&self.state)
+                    .when_some(self.label.clone(), |input, label| {
+                        input.accessibility_label(label)
+                    }),
+            );
         let bound = Bound::new(self.binder, self.name, field)
             .role("textbox")
             .focus(&focus);
@@ -1987,3 +2706,297 @@ impl RenderOnce for SetupSummary {
 }
 
 // generated:end setupSummary
+
+// generated:begin projectMark by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// ProjectMark is the mark of a project or a plugin: the first letter of its name in mark-fg on the hue of its id, showing text in the
+/// color the chrome color mark-fg. It is no element.
+#[derive(IntoElement)]
+pub struct ProjectMark {
+    text: SharedString,
+    id: SharedString,
+    look: FrameLook,
+}
+
+impl ProjectMark {
+    pub fn new(
+        text: impl Into<SharedString>,
+        id: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            text: text.into(),
+            id: id.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl ProjectMark {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .text_size(declarations().length("set-text-sm"))
+            .font_weight(FontWeight(declarations().number("mark-weight")))
+            .text_color(crate::components::chrome_color("mark-fg"))
+            .w(declarations().length("mark"))
+            .h(declarations().length("mark"))
+            .line_height(declarations().length("mark"))
+            .flex()
+            .justify_center()
+            .rounded(declarations().length("mark-r"))
+            .bg(crate::components::hue_color(
+                &self.id,
+                declarations().share("mark-saturation"),
+                declarations().share("mark-lightness"),
+            ))
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for ProjectMark {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end projectMark
+
+// generated:begin projectColumn by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// ProjectColumn is the column of the project tabs at the left or the right side of the work area, with its line on the inner edge: a row
+/// in card, recorded as the element of its name with the role group and the label label. Its children are its items.
+#[derive(IntoElement)]
+pub struct ProjectColumn {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    place: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ProjectColumn {
+    /// new returns the column of the project tabs at the left or the right side of the work area, with its line on the inner edge of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        place: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            place: place.into(),
+            look,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ProjectColumn {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ProjectColumn {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        let id = ElementId::Name(self.name.clone());
+        let row = crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .flex_col()
+            .flex_none()
+            .relative()
+            .overflow_hidden()
+            .gap(self.look.length("project-column-gap"))
+            .pt(self.look.length("project-column-pad"))
+            .pr(self.look.length("project-column-pad"))
+            .pb(self.look.length("project-column-pad"))
+            .pl(self.look.length("project-column-pad"))
+            .w(self.look.length("project-column-w"))
+            .bg(p.card)
+            .border_r(p.bw)
+            .border_color(p.edge)
+            .when(&*self.place == "right", |row| {
+                row.border_t(gpui_kit::px(0.))
+                    .border_r(gpui_kit::px(0.))
+                    .border_b(gpui_kit::px(0.))
+                    .border_l(p.bw)
+            })
+            .children(self.children);
+        Bound::new(self.binder, self.name, row)
+            .role("group")
+            .text(self.label)
+    }
+}
+
+// generated:end projectColumn
+
+// generated:begin projectRow by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// ProjectRow is the row of the project tabs under the work area, with its line on the top edge, as high as its padding, a tab and the
+/// line: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct ProjectRow {
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    key: Option<SharedString>,
+}
+
+impl ProjectRow {
+    /// new returns the row of the project tabs under the work area, with its line on the top edge, as high as its padding, a tab and the line.
+    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            label: label.into(),
+            look,
+            children: Vec::new(),
+            key: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// keyed keys the row by key in place of its label, so two rows of one label are two elements.
+    pub fn keyed(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+}
+
+impl ParentElement for ProjectRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ProjectRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        // default: a row without its own key is keyed by its label, unique in its group.
+        let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
+        crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .items_center()
+            .flex_none()
+            .relative()
+            .overflow_hidden()
+            .gap(self.look.length("tabs-gap"))
+            .pt(self.look.length("project-column-pad"))
+            .pr(self.look.length("project-column-pad"))
+            .pb(self.look.length("project-column-pad"))
+            .pl(self.look.length("project-column-pad"))
+            .bg(p.card)
+            .border_t(p.bw)
+            .border_color(p.edge)
+            .children(self.children)
+    }
+}
+
+// generated:end projectRow
+
+// generated:begin setupControl by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// SetupControl is the control of a setup row: the state badge of the part over its file, set-caption-gap apart: a row of no element name.
+/// Its children are its items.
+#[derive(IntoElement)]
+pub struct SetupControl {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SetupControl {
+    /// new returns the control of a setup row: the state badge of the part over its file, set-caption-gap apart.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SetupControl {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SetupControl {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .items_start()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
+            .gap(self.look.length("set-caption-gap"))
+            .pt(self.look.step("u-4"))
+            .pb(self.look.step("u-4"))
+            .children(self.children)
+    }
+}
+
+// generated:end setupControl
+
+// generated:begin setupFile by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
+
+/// SetupFile is the file of a setup part under its state, muted at the small text, which wraps anywhere, showing text in the color muted.
+/// It is no element.
+#[derive(IntoElement)]
+pub struct SetupFile {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl SetupFile {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SetupFile {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .text_size(self.look.text("text-small-at-base"))
+            .text_color(self.look.palette.muted)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SetupFile {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end setupFile

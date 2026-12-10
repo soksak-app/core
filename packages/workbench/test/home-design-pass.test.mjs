@@ -20,11 +20,11 @@ function ruleOf(selector) {
 const cases = [
   ["the logo takes the brand text colour of the dark mode, as the title bar logo does", ".home__logo", "color:var(--brand-text-dark)"],
   ["the logo takes the brand text colour of the light mode, as the title bar logo does", ":root[data-mode=light] .home__logo", "color:var(--brand-text-light)"],
-  ["the launcher column is on bg1 of the design (.ln background)", "#home", "background:var(--bg1)"],
+  ["the launcher column is on bg1 of the design (.ln background)", ".home-screen", "background:var(--bg1)"],
   ["the list border is the rule line of the design (.ln-list)", ".home__list", "border:var(--bw) solid var(--rule)"],
-  ["the row separator is the rule line of the design (.ln-row+.ln-row)", ".home-row", "border-top:var(--bw) solid var(--rule)"],
-  ["the selected row has the accent tint acc-soft of the design (.ln-row.hi)", ".home-row[data-selected=true]", "background:var(--acc-soft)"],
-  ["the hover of an unselected row is bg4 of the design (.ln-row:hover:not(.hi))", ".home-row:not([data-selected=true]):hover", "background:var(--bg4)"],
+  ["the row separator is the rule line of the design (.ln-row+.ln-row)", ".home-row.home-row--separated", "border-color:var(--rule);border-width:var(--bw) 0 0 0"],
+  ["the selected row has the accent tint acc-soft of the design (.ln-row.hi)", ".home-row.home-row--selected", "background:var(--acc-soft)"],
+  ["the hover of a row is bg4 of the design (.ln-row:hover:not(.hi)); the selected rule follows it and draws over it", ".home-row:hover", "background:var(--bg4)"],
   ["the no-result note is fg2 of the design (.ln-empty)", ".home-no-results", "color:var(--fg2)"],
   ["the hint of the path row of a typed path is fg2 of the design (.ln-empty)", ".home-entry__hint", "color:var(--fg2)"],
 ];
@@ -36,14 +36,16 @@ for (const [name, selector, declaration] of cases) {
 }
 
 test("the open badge is the shared Badge component in the acc tone, not a text style (.c-badge)", async () => {
-  assert.match(components, /import \{[^}]*\bbadge\b[^}]*\} from "\.\/settings-components\.js"/, "components-home.js imports the shared badge");
+  const home = readFileSync(new URL("../home.js", import.meta.url), "utf8");
+  assert.match(home, /import \{[^}]*\bbadge\b[^}]*\} from "\.\/settings-components\.js"/, "home.js imports the shared badge");
+  assert.match(home, /badge\(\{ text: "열림", tone: "acc", expose: null \}\)/, "home.js draws the open badge in the acc tone and names no element");
   assert.doesNotMatch(css, /\.home-row__badge/, "home.css has no text style of the open badge");
   // The drawn badge holds the open label in the acc tone and names no element of the settings tab, as the native home draws it.
   const dom = new JSDOM("<!doctype html><html><body></body></html>");
   globalThis.document = dom.window.document;
   try {
-    const { homeRowBadge } = await import("../components-home.js");
-    const drawn = homeRowBadge();
+    const { badge } = await import("../settings-components.js");
+    const drawn = badge({ text: "열림", tone: "acc", expose: null });
     assert.equal(drawn.className, "set-badge", "the open badge is not the shared Badge");
     assert.equal(drawn.textContent, "열림", "the open badge does not show 열림");
     assert.equal(drawn.dataset.tone, "acc", "the open badge is not in the acc tone");
@@ -55,8 +57,9 @@ test("the open badge is the shared Badge component in the acc tone, not a text s
 });
 
 test("the home brand draws the soksak logo of the title bar and no mark or name of the design", () => {
-  assert.match(components, /import \{[^}]*\bdrawBrandLogo\b[^}]*\} from "\.\/components-shell\.js"/, "components-home.js imports drawBrandLogo");
-  assert.match(components, /drawBrandLogo\(logo\)/, "the home brand draws the brand logo");
+  assert.match(components, /export function homeLogoElement\(/, "components-home.js has the generated logo homeLogo");
+  assert.match(components, /el\.innerHTML = iconMarkup\(icon\);/, "the home logo draws the declared image icon");
+  assert.match(readFileSync(new URL("../home.js", import.meta.url), "utf8"), /parts\.homeLogoElement\(document, \{ icon: 'brand-logo', label: 'soksak' \}\)/, "the home brand draws the brand logo");
   assert.doesNotMatch(components, /homeIcon\("logo"\)|"SOKSAK"/, "the home brand draws the design mark or the name SOKSAK");
   assert.doesNotMatch(css, /\.home__name/, "home.css styles a name beside the logo");
 });

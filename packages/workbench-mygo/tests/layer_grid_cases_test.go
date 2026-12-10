@@ -97,6 +97,7 @@ func (h layerHome) String() string {
 // sides are the window sidebars, which are no content cards of the cases.
 var sides = []string{"left", "right", "top", "bottom"}
 
+// contract: layers.every-case
 func TestLayerGridCases(t *testing.T) {
 	text, err := os.ReadFile("../../../docs/spec/cases/layers.json")
 	if err != nil {

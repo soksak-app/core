@@ -296,3 +296,161 @@ test("the close mark names itself by its close label and a press on it stops at 
   const block = rust.slice(rust.indexOf("generated:begin cardTabClose"), rust.indexOf("generated:end cardTabClose"));
   assert.match(block, /cx\.stop_propagation\(\);/);
 });
+
+test("the strip of the tabs of a card head is the generated cardTabStrip in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("cardTabStrip");
+  // The strip takes the room that the head leaves and scrolls its tabs along its line with no bar, card-tabs-gap apart; it keeps its
+  // position in a scroll parameter, which keeps the active tab in view (docs/spec/example-model.md#card-tabs).
+  assert.deepEqual(component.look, { align: "center", gap: "card-tabs-gap", grow: true, scroll: "x" });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.match(read("packages/workbench/app.css"), /\.chrome__tabs\{[^}]*overflow-x:auto;overflow-y:hidden;scrollbar-width:none/);
+  assert.match(read("packages/workbench/plane.js"), /cardTabStripElement\(/);
+  assert.match(read("packages/workbench-mygo/src/cards.go"), /s\.cardTabStrip\(c, func\(\) \{/);
+  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /CardTabStrip::new\(/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /func tabStrip\(|func tabRow\(/);
+  assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_cards.rs"), /fn card_tabs\(/);
+  assert.doesNotMatch(read("packages/workbench/components-card.js"), /function chromeTabs\(/);
+});
+
+test("the row of the space tabs is the generated spaceRow in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("spaceRow");
+  // A band of bg1 with the line under it, as high as a space tab and its padding and the line, which keeps that height, so the rename
+  // field stands in the padding and the plane does not move; it scales by the frame text factor (docs/spec/example-model.md).
+  assert.deepEqual(component.look.height, { space: "padding", metric: "space-tab-h", border: "bw" });
+  assert.equal(component.look.frame, true);
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.match(read("packages/workbench/components-shell.js"), /spaceRowElement\(part\("div", "spaceBar"/);
+  assert.match(read("packages/workbench-mygo/src/components_spaces.go"), /s\.spaceRow\(c, func\(\) \{/);
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /SpaceRow::new\(draw\.frame\)/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/shell_text.go"), /func \(s \*Shell\) spaceRowHeight\(\)/);
+  assert.doesNotMatch(read("packages/workbench/app.css"), /:root\[data-frame-text\] \.tabs--space,/);
+});
+
+test("a button of a card or group head is the generated cardHeadButton in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("cardHeadButton");
+  // An icon of card-icon in a box of card-button, muted, fg over inset under the pointer, the focus color while pressed also under the
+  // pointer, dim while disabled, and the half of a split icon filled at card-act-half-opacity (docs/spec/example-model.md#card-tools).
+  assert.equal(component.look.icon.half, "card-act-half-opacity");
+  assert.deepEqual(component.states.find((state) => state.state === "pressed"), { state: "pressed", look: { color: "focus" }, over: "hover" });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  const page = read("packages/workbench/components-card.js");
+  for (const gone of ["chromeHam", "chromeApps", "chromeMore", "sideToggle"]) assert.doesNotMatch(page, new RegExp(`export function ${gone}\\(`));
+  assert.doesNotMatch(read("packages/workbench/components-bars.js"), /export function cardToolElement\(/);
+  assert.doesNotMatch(read("packages/workbench/components-cards.js"), /export function groupToolButton\(/);
+  const go = read("packages/workbench-mygo/src/components_cards.go");
+  for (const gone of ["headButton", "dressHeadButton", "headIconColor", "iconMark"]) assert.doesNotMatch(go, new RegExp(`func (\\(s \\*Shell\\) )?${gone}\\(`));
+  assert.match(read("packages/workbench-mygo/src/cards.go"), /s\.cardHeadButton\(c, /);
+  const rust = read("packages/workbench-gpuikit/src/components_cards.rs");
+  assert.doesNotMatch(rust, /pub struct HeadButton \{/);
+  assert.match(rust, /CardHeadButton::new\(/);
+});
+
+test("the header of a group card is the generated groupHead in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("groupHead");
+  // A band of head-h in the head color of its group with the line under it, whose content starts card-head-pad inside the line of the
+  // frame, and the metric alone at the seam, where the card has no border (docs/spec/groups.md#drawing).
+  assert.deepEqual(component.look.padX, { metric: "card-head-pad", border: "card" });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.doesNotMatch(read("packages/workbench/components-cards.js"), /export function drawGroupHead\(/);
+  assert.match(read("packages/workbench/components-cards.js"), /groupHeadElement\(document\.createElement\("header"\)\)/);
+  const css = read("packages/workbench/app.css");
+  assert.equal(css.match(/^\.group__head\{/gm).length, 1, "the one rule of the header is the generated one");
+  assert.doesNotMatch(css, /\.group__head\[data-(measure|fit=ham)\]/);
+  const go = read("packages/workbench-mygo/src/components_cards.go");
+  assert.doesNotMatch(go, /func \(s \*Shell\) groupHeader\(/);
+  assert.match(read("packages/workbench-mygo/src/group_cards.go"), /s\.groupHead\(c, "core\.group\.header", id, /);
+  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /GroupHead::new\(\n?\s*&self\.binder,\n?\s*"core\.group\.header"/);
+});
+
+test("the status line of a card is the generated cardStatus in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("cardStatus");
+  // One line under its top line in edge, rule at the seam, as the line under the head of a card (docs/spec/groups.md#drawing).
+  assert.deepEqual(component.look.border, { sides: ["top"], color: "edge", seam: "rule" });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.doesNotMatch(read("packages/workbench/components-card.js"), /export function cardStatus\(\)/);
+  assert.equal(read("packages/workbench/app.css").match(/^(:root\[data-seam=line\] )?\.status\{/gm).length, 2, "the rules of the status line are the generated ones");
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /func \(s \*Shell\) cardStatusRow\(/);
+  assert.match(read("packages/workbench-mygo/src/cards.go"), /s\.cardStatus\(c, "core\.card\.status", id, height, /);
+  assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_cards.rs"), /pub fn card_status_row\(/);
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /CardStatus::new\(/);
+});
+
+
+test("the rail outline of the plane is the generated planeRail in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("planeRail");
+  // A line of the theme border width in rail over the cards (docs/spec/external-sidebars.md#override-context-and-rail-border).
+  assert.deepEqual(component.look, { color: "rail", layer: "rail-z" });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.match(read("packages/workbench/components-shell.js"), /planeRailElement\(doc\)/);
+  assert.doesNotMatch(read("packages/workbench/app.css"), /^\.rail\{position:absolute;inset:0;z-index:3;/m);
+  assert.match(read("packages/workbench-mygo/src/components_plane.go"), /s\.planeRail\(p, &path\)/);
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /PlaneRail::new\(/);
+});
+
+
+test("the body of a card is the generated cardBody in the three workbenches, with the page surface and its stand-in", async () => {
+  const { component, hosts } = await generatedPart("cardBody");
+  assert.deepEqual(component.targets.page, { class: "slot", surface: "surface", standIn: "standin" });
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  const cards = read("packages/workbench/components-cards.js");
+  for (const gone of ["nativeSurfaceElement", "standInElement"]) assert.doesNotMatch(cards, new RegExp(`export function ${gone}\\(`));
+  assert.doesNotMatch(read("packages/workbench/app.css"), /^\.standin\{position:absolute;inset:0;background:var\(--card\);color:var\(--fg\);\n/m);
+  assert.match(read("packages/workbench-mygo/src/cards.go"), /s\.cardBody\(c, inner, body, /);
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /CardBody::new\(\)/);
+});
+
+test("the surface state of a card is the generated cardSurfaceStatus row with the turning cardSurfaceMark in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("cardSurfaceStatus");
+  assert.equal(component.parts.kind, "row");
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  const mark = (await import("../../docs/spec/components/card.json", { with: { type: "json" } })).default.components.find((spec) => spec.name === "cardSurfaceMark");
+  assert.equal(mark.parts.kind, "mark");
+  assert.equal(mark.parts.turn, "turning");
+  assert.doesNotMatch(read("packages/workbench/app.css"), /\.surface-status::before/);
+  assert.doesNotMatch(read("packages/workbench/components-shell.js"), /export function surfaceStatusIndicator\(/);
+  const mygo = read("packages/workbench-mygo/src/components_cards.go");
+  for (const gone of ["surfaceStatusRow", "surfaceSpinner", "statusLabel"]) assert.doesNotMatch(mygo, new RegExp(`func \\(s \\*Shell\\) ${gone}\\(`));
+  assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /CardSurfaceMark::new\(/);
+});
+
+test("the rename field is the generated tabRenameField in the three workbenches, which commits and cancels", async () => {
+  const { component, hosts } = await generatedPart("tabRenameField");
+  assert.equal(component.parts.kind, "rename");
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.doesNotMatch(read("packages/workbench/components-bar.js"), /export function barRenameField\(/);
+  assert.doesNotMatch(read("packages/workbench-mygo/src/rename.go"), /drawRenameInput/);
+  assert.match(read("packages/workbench-gpuikit/src/chrome.rs"), /TabRenameField::new\(/);
+});
+
+test("a space tab is the generated spaceTab chip with the generated spaceTabClose over its end in the three workbenches", async () => {
+  for (const part of ["spaceTab", "spaceTabClose"]) {
+    const { hosts } = await generatedPart(part);
+    assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" }, part);
+  }
+  assert.match(read("packages/workbench-mygo/src/components_spaces.go"), /s\.spaceTab\(c, /);
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /SpaceTab::new\(/);
+});
+
+test("the gutter of the stage around the plane is the generated planeGutter in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("planeGutter");
+  assert.equal(component.parts.kind, "gutter");
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /^func stageBox\(/m);
+  assert.match(read("packages/workbench-gpuikit/src/cards.rs"), /PlaneGutter::stage\(/);
+});
+
+test("the frame of a content card is the generated cardFrame with its focus ring in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("cardFrame");
+  assert.equal(component.parts.kind, "frame");
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /^func focusFrame\(/m);
+  assert.match(read("packages/workbench-mygo/src/cards.go"), /s\.cardFrameRing\(c, /);
+});
+
+test("a tab of a card head is the generated cardTab with its focus ring in the three workbenches", async () => {
+  const { component, hosts } = await generatedPart("cardTab");
+  assert.equal(component.parts.kind, "tab");
+  assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
+  assert.doesNotMatch(read("packages/workbench-mygo/src/cards.go"), /^func \(s \*Shell\) drawTab\(/m);
+  assert.match(read("packages/workbench/components-card.js"), /cardTabElement\(document, \{ name, title: name \}\)/);
+});

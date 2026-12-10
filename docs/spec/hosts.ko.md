@@ -938,6 +938,9 @@ macOS 애플리케이션 bundle build target 네 개는 새 bundle을 대상 bun
 | `surface-input` | host | may read | 명시 없음 (F2107) |
 | `surface-pressed` | host | reads | [exposure](exposure.ko.md) |
 | `theme` | host | may read | [native-surfaces](native-surfaces.ko.md) |
+| `top-layer-drawn` | host | may read | [native-surfaces](native-surfaces.ko.md) |
+| `top-layer-pick` | host | may read | [native-surfaces](native-surfaces.ko.md) |
+| `top-layer-ready` | host | may read | [native-surfaces](native-surfaces.ko.md) |
 | `view-call` | host | reads | [hosts](hosts.ko.md) |
 | `view-presentation-abandoned` | host | reads | [native-surfaces](native-surfaces.ko.md) |
 | `view-process-ended` | host | reads | [hosts](hosts.ko.md) |

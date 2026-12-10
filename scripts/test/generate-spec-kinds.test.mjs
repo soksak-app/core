@@ -1,5 +1,5 @@
 // The kinds of the spec surface renderer (docs/spec/spec-renderer.md): the generator writes one drawer per generated component of mygo and
-// gpuikit into spec_kinds.go and spec_kinds.rs, read from the signature that its own writer emits, so a plugin spec draws each component
+// gpuikit into spec_kinds.go and components_spec_kinds.rs, read from the signature that its own writer emits, so a plugin spec draws each component
 // that core draws and no host draws a kind by hand. This test spawns nothing: it reads the spec and calls the writers of Go and Rust.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -158,4 +158,18 @@ test("a stack and a countdown of the toasts are no spec kinds", () => {
     assert.ok(!go.includes(`kinds[${JSON.stringify(name)}]`), name);
     assert.ok(!page.includes(`  ${JSON.stringify(name)}: `), name);
   }
+});
+
+// The drawers of gpuikit build the elements of the generated components, so their file is a component file of the set, which no page
+// rule reads (docs/spec/hosts.md#gpuikit-component-set, F1987-37.27).
+test("the gpuikit drawers are a component file of the set", () => {
+  assert.equal(SPEC_KIND_FILES.gpuikit, "packages/workbench-gpuikit/src/components_spec_kinds.rs");
+});
+
+// A drawer of gpuikit is a SpecDrawer of the component file components_spec.rs, built by SpecDrawer::new, so no file exports an alias
+// of a GPUI closure; the drawing half of the renderer is a home of the drawers (F1987-37.33).
+test("the gpuikit drawers are built by SpecDrawer::new in their homes", () => {
+  assert.ok(rust.includes(".into(), { Rc::new(") === false && rust.includes("SpecDrawer::new(move |n: &SpecDrawn,"), rust.slice(0, 2000));
+  assert.ok(!rust.includes("as SpecDrawer"));
+  assert.deepEqual(specDrawerFindings(REPOSITORY, { "packages/workbench-gpuikit/src/components_spec.rs": "pub struct SpecDrawer;\n" }), []);
 });

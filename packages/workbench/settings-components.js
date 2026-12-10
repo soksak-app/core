@@ -6,15 +6,17 @@ import { isSettingAddress } from "@soksak/plugin-api";
 import { CHROME } from "./chrome-metrics.js";
 import { bind, mark } from "./commands.js";
 import { formBadge, formCaption, formChip, formChoice, formField, formLink, formHelp, formHelpText, formKeyLine, formSection, formSegmented,
-  formSelect, formText, formToast, controlsToggleElement, formValue, controlsButtonElement, controlsNumberElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement,
+  formSelect, formText, formToast, controlsToggleElement, formValue, formButton, controlsNumberElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement,
   controlsStepUnitTextElement, controlsStepValueElement, controlsSliderUnitElement, controlsSliderValueBoxElement, controlsSliderValueElement,
-  controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement, BUTTON_VARIANTS, BUTTON_SIZES }
+  controlsSliderElement, controlsSliderRangeElement, controlsAppliedMarkElement,
+  controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement, foldSummaryText, BUTTON_VARIANTS, BUTTON_SIZES }
   from "./components-form.js";
-import { setupStatusElement } from "./components-home.js";
+import { projectMarkElement, setupStatusElement } from "./components-home.js";
 import { designIcon, icon } from "./icons.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
 import { showError } from "./shown-errors.js";
-import shortcutTable from "./shortcuts.json" with { type: "json" };
+import { keyText, MAC_KEYS, shortcutText, shortcutTextOf } from "./key-text.js";
+export { keyText, MAC_KEYS, shortcutText, shortcutTextOf };
 
 /** Creates an element with a class and a text. */
 function element(tag, className, text = null) {
@@ -25,18 +27,12 @@ function element(tag, className, text = null) {
 }
 
 /**
- * letterMark draws the Mark, the mark of a project and the icon of a plugin (docs/spec/projects.md#mark): the capital first letter of
- * the name on the hue of the id, which the stylesheet draws as hsl(hue mark-saturation mark-lightness).
+ * letterMark composes the Mark, the mark of a project and the icon of a plugin (docs/spec/projects.md#mark): the generated projectMark of
+ * the capital first letter of the name on the hue of the id.
  */
 export function letterMark({ name, id }) {
   // default: a name without characters shows an empty mark.
-  const el = element("span", "mark", ([...name][0] ?? "").toUpperCase());
-  el.setAttribute("aria-hidden", "true");
-  let hue = 0;
-  // platform unit: the hue of the design (`pIcon`) folds the first UTF-16 code unit of each code point, as JavaScript reads a string.
-  for (const ch of id) hue = (hue * 31 + ch.charCodeAt(0)) % 360;
-  el.style.setProperty("--mark-hue", String(hue));
-  return el;
+  return projectMarkElement(document, { text: ([...name][0] ?? "").toUpperCase(), id });
 }
 
 /**
@@ -54,7 +50,7 @@ export function section({ id = null, label = null, description = null, rows = nu
   const box = content !== null ? null : card !== null ? [card] : rows.length > 0 ? rows : null;
   // default: a fold without end or summary shows none in its head.
   const { end = [], summary = null } = fold === null ? {} : fold;
-  const shapeFold = fold === null ? null : { folded: fold.folded, chevron: designIcon("chevron-right", "icon"), end, summary, id: `set-fold-${++foldCount}`, head: settingsFoldElement(document, { name: fold.expose, label, chevron: designIcon("chevron-right", "icon"), expanded: !fold.folded, summary, end }) };
+  const shapeFold = fold === null ? null : { folded: fold.folded, chevron: designIcon("chevron-right", "icon"), end, summary, id: `set-fold-${++foldCount}`, name: fold.expose };
   // The parts before the box stand between the description and the box, as the tool row of Installed (docs/spec/settings.md#installed).
   // The title of a section is the heading core.settings-tab.section-title (docs/spec/settings.md#controls).
   const { el, head } = formSection(document, { label, titleName: "core.settings-tab.section-title", description, before, box, after: content !== null ? [content, ...after] : after, fold: shapeFold });
@@ -68,30 +64,6 @@ export function section({ id = null, label = null, description = null, rows = nu
   }
   return el;
 }
-
-// generated:begin settingsFold by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the head of a folding section (.set-fold): the chevron that turns down while the box shows, the title on one line, and at its end the summary while the box is folded and the end parts in the document doc, showing label, exposed as the element name. */
-export function settingsFoldElement(doc, { name, label, chevron, expanded = false, summary, end = [] } = {}) {
-  const el = doc.createElement("button");
-  el.className = "set-fold";
-  el.type = "button";
-  el.setAttribute("aria-expanded", String(expanded));
-  el.dataset.expose = name;
-  el.insertAdjacentHTML("beforeend", chevron);
-  const labelEl = doc.createElement("span");
-  labelEl.className = "set-fold__label";
-  labelEl.textContent = label;
-  el.append(labelEl);
-  const endEl = doc.createElement("span");
-  endEl.className = "set-fold__end";
-  const summaryEl = doc.createElement("span");
-  summaryEl.className = "set-fold__summary";
-  summaryEl.textContent = summary;
-  endEl.append(summaryEl, ...end);
-  el.append(endEl);
-  return el;
-}
-// generated:end settingsFold
 
 /** The count of the folded sections of the page, which names the box that the head of each one controls. */
 let foldCount = 0;
@@ -107,13 +79,11 @@ export function toast({ text }) {
 }
 
 /**
- * The content of the hint of a closed settings tab: its text and the open settings button with the gear icon, which runs core.settings.open
- * (docs/spec/settings.md#opening-and-closing).
+ * The reopen button of the hint of a closed settings tab: the open settings button with the gear icon, which runs core.settings.open
+ * (docs/spec/settings.md#opening-and-closing); closedHintElement of the spec draws the hint around it.
  */
-export function closedHintContent() {
-  const text = element("span", "closed-hint__text", "설정이 닫혀 있다");
-  const open = button({ label: "설정 열기", variant: "primary", size: "sm", icon: "settings", command: "core.settings.open", expose: "core.settings-tab.reopen" });
-  return [text, open];
+export function closedHintOpen() {
+  return button({ label: "설정 열기", variant: "primary", size: "sm", icon: "settings", command: "core.settings.open", expose: "core.settings-tab.reopen" });
 }
 
 /**
@@ -184,12 +154,9 @@ export function chipRow(nodes) {
  */
 export function button({ label, variant = "secondary", size = "md", icon = null, iconOnly = false, disabled = false, command, params = {},
   expose = "core.settings-tab.button", key = null, title = null }) {
-  // The values of the choices of controlsButton: a value outside them is refused before the element is made, as formButton refuses it.
-  if (!BUTTON_VARIANTS.includes(variant)) throw new Error(`button variant ${variant} is not one of ${BUTTON_VARIANTS.join(", ")}`);
-  if (!BUTTON_SIZES.includes(size)) throw new Error(`button size ${size} is not one of ${BUTTON_SIZES.join(", ")}`);
-  // The button of the component set: the generated element of controlsButton, whose icon is the markup of the declared icon (F1987-7.114).
-  const el = controlsButtonElement(document, { name: expose, label, variant, size, icon: icon === null ? null : designIcon(icon), iconOnly, disabled });
-  if (title !== null) el.title = title;
+  // The button of the component set: formButton, the generated element of controlsButton that refuses a variant or a size outside the
+  // spec, whose icon is the markup of the declared icon (F1987-7.114).
+  const el = formButton(document, { label, variant, size, icon: icon === null ? null : designIcon(icon), iconOnly, disabled, title });
   el.dataset.expose = expose;
   if (key !== null) el.dataset.key = key;
   mark(el, command, params);
@@ -260,10 +227,8 @@ export function badge({ text, tone = "neutral", icon = null, title = null, expos
 /** The applied mark of a project override in the common scope: the chip `<project>: <value>`, which opens the project scope when it is
  * pressed (docs/spec/settings.md#scope-of-a-control). */
 export function appliedChip({ text, key }) {
-  const el = element("button", "set-button--chip set-chip set-chip--warn", text);
-  el.type = "button";
-  el.dataset.expose = "core.settings-tab.applied";
-  el.dataset.key = key;
+  // The mark is controlsAppliedMark of the spec (docs/spec/components/controls.json), the warn badge that opens the project scope.
+  const el = controlsAppliedMarkElement(document, { name: "core.settings-tab.applied", item: key, label: text });
   mark(el, "core.settings-tab.scope", { scope: "project" });
   return el;
 }
@@ -517,94 +482,30 @@ export function number({ key, now, min, max, step = 1, unit = "", label = "", di
  */
 export function slider({ key, now, min, max, step, unit, label = "", disabled = false, command = "core.settings.change", scope = "common" }) {
   if (!(min < max)) throw new Error(`the slider ${key} has min ${min}, which is not below max ${max}`);
-  const wrap = element("div", "set-slider");
-  const range = element("input", "set-range");
-  range.type = "range";
-  Object.assign(range, { min: String(min), max: String(max), step: String(step), value: String(now), disabled });
-  range.setAttribute("aria-label", label);
-  range.dataset.expose = "core.settings-tab.set";
-  range.dataset.set = key;
-  mark(range, command, { key, scope });
-  // The value box is the components controlsSliderValueBox, controlsSliderValue and controlsSliderUnit of
-  // docs/spec/components/controls.json; this function only composes them and marks their commands.
+  // The wrap, the range and the value box are the components controlsSlider, controlsSliderRange, controlsSliderValueBox and their parts
+  // of docs/spec/components/controls.json; this function only composes them and marks their commands.
+  const wrap = controlsSliderElement(document, { label });
   const box = controlsSliderValueElement(document, { name: "core.settings-tab.number-value", value: String(now), label: `${label} 값`.trim(), disabled });
   Object.assign(box, { min: String(min), max: String(max), step: String(step) });
   box.dataset.set = key;
   mark(box, command, { key, scope });
-  const fill = () => range.style.setProperty("--fill-to", `${((Number(range.value) - min) / (max - min)) * 100}%`);
-  fill();
-  range.addEventListener("input", () => { box.value = range.value; fill(); });
-  box.addEventListener("change", () => { if (inRange(box.value, min, max)) { range.value = box.value; fill(); } });
+  // The box follows the drag through the change of the generated range, which runs with the value at each move.
+  const range = controlsSliderRangeElement(document, { name: "core.settings-tab.set", value: String(now), min: String(min), max: String(max),
+    step: String(step), label, disabled, change: (value) => { box.value = String(value); } });
+  range.dataset.set = key;
+  mark(range, command, { key, scope });
+  box.addEventListener("change", () => {
+    if (inRange(box.value, min, max)) {
+      range.value = box.value;
+      range.dispatchEvent(new Event("input"));
+    }
+  });
   const boxWrap = controlsSliderValueBoxElement(document, { disabled, label });
   boxWrap.dataset.expose = "core.settings-tab.number-box";
   boxWrap.dataset.key = key;
   boxWrap.append(box, controlsSliderUnitElement(document, { text: unit }));
   wrap.append(range, boxWrap);
   return wrap;
-}
-
-// The key text of each platform (docs/spec/exposure.md#keyboard-shortcuts): the modifiers in their display order with their text, the
-// text after each modifier, and the text of the named keys of shortcuts.json. The key text is a fixed table of the keys that shortcuts.json
-// uses; a key outside it is an error. On Linux and Windows cmd and ctrl are both the Control key.
-const MAC_KEY_TEXT = {
-  modifiers: [["ctrl", "⌃"], ["opt", "⌥"], ["shift", "⇧"], ["cmd", "⌘"]],
-  after: "",
-  keys: { Backspace: "⌫", Enter: "↩", Escape: "⎋", Tab: "⇥", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" },
-};
-const NAMED_KEY_TEXT = {
-  modifiers: [["cmd", "Ctrl"], ["ctrl", "Ctrl"], ["opt", "Alt"], ["shift", "Shift"]],
-  after: "+",
-  keys: { Backspace: "Backspace", Enter: "Enter", Escape: "Escape", Tab: "Tab", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" },
-};
-
-/**
- * Whether the page shows the macOS key text. navigator.platform names the platform of the web view or the browser that delivers the keys of
- * the page, and a value that begins with Mac is macOS; the page receives no other fact of its platform (docs/spec/exposure.md#keyboard-shortcuts).
- */
-export const MAC_KEYS = navigator.platform.startsWith("Mac");
-
-/**
- * The key text of the shortcuts.json entry whose command is name, such as ⌘F on macOS and Ctrl+F elsewhere, or null while its key is empty
- * (docs/spec/settings.md#controls). table is the shortcut declaration, shortcuts.json by default, and mac selects the macOS key text.
- */
-export function shortcutText(name, table = shortcutTable, mac = MAC_KEYS) {
-  const entries = table.shortcuts.filter((entry) => entry.command === name);
-  if (entries.length === 0) throw new Error(`the shortcut ${name} has no entry in shortcuts.json`);
-  const keys = [...new Set(entries.map((entry) => entry.key))];
-  if (keys.length > 1) throw new Error(`the shortcut ${name} has ${keys.length} keys in shortcuts.json: ${keys.join(", ")}`);
-  return keyText(name, keys[0], mac);
-}
-
-/**
- * The key text of the shortcuts.json entry whose command is name and whose params hold param with value, such as ⌘B for core.sidebar.toggle
- * with side left on macOS, or null while its key is empty. table is the shortcut declaration, shortcuts.json by default, and mac selects
- * the macOS key text.
- */
-export function shortcutTextOf(name, param, value, table = shortcutTable, mac = MAC_KEYS) {
-  const entries = table.shortcuts.filter((entry) => entry.command === name && entry.params?.[param] === value);
-  if (entries.length !== 1) throw new Error(`the shortcut ${name} with ${param} ${value} has ${entries.length} entries in shortcuts.json, not one`);
-  return keyText(name, entries[0].key, mac);
-}
-
-/**
- * The key text of shortcut, a key in the form of shortcuts.json that name names in errors, or null when shortcut is empty. mac selects the
- * macOS key text, and the Linux and Windows key text otherwise.
- */
-export function keyText(name, shortcut, mac = MAC_KEYS) {
-  if (shortcut === "") return null;
-  const table = mac ? MAC_KEY_TEXT : NAMED_KEY_TEXT;
-  const parts = shortcut.split("+");
-  const key = parts.pop();
-  for (const part of parts) {
-    if (!table.modifiers.some(([modifier]) => modifier === part)) throw new Error(`the shortcut ${name} has the modifier ${part}, which has no key text`);
-  }
-  if (!mac && parts.includes("cmd") && parts.includes("ctrl")) {
-    throw new Error(`the shortcut ${name} has cmd and ctrl, which are both the Control key on Linux and Windows`);
-  }
-  const modifiers = table.modifiers.filter(([modifier]) => parts.includes(modifier)).map(([, text]) => `${text}${table.after}`).join("");
-  if (key.length === 1) return `${modifiers}${key.toUpperCase()}`;
-  if (!Object.hasOwn(table.keys, key)) throw new Error(`the shortcut ${name} has the key ${key}, which has no key text`);
-  return `${modifiers}${table.keys[key]}`;
 }
 
 /**
@@ -624,6 +525,7 @@ export function keyLine(pairs, controls = []) {
 export function search({ placeholder, now = "", kbd = null, command, params = {}, valueName = "query", expose = "core.settings-tab.find", key = null }) {
   const wrap = controlsSearchBoxElement(document, { label: placeholder });
   wrap.dataset.expose = "core.settings-tab.search-box";
+  // default: a search box without its own key is keyed by its element name, unique on the settings tab.
   wrap.dataset.key = key ?? expose;
   // The design draws the field as an input of type text, with no clear control: the end of the field holds the hint.
   const input = controlsSearchFieldElement(document, { name: expose, now, placeholder, label: placeholder });
@@ -668,21 +570,17 @@ function orderLabel(key, labels, item) {
  * label and the buttons ↑ and ↓. labels maps an item to its name.
  */
 export function order({ key, now, labels, disabled = false, command = "core.settings.change", scope = "common" }) {
-  const card = element("div", "set-order");
-  const list = element("ol", "set-order__list");
-  list.setAttribute("aria-label", "순서");
+  // The box is settingsOrderList of the spec and each row settingsOrderRow (F1987-31.03).
+  const list = settingsOrderListElement(document, { label: "순서" });
   list.dataset.key = key;
   now.forEach((item, index) => {
     const label = orderLabel(key, labels, item);
-    const row = element("li", "set-order-row");
+    const row = settingsOrderRowElement(document, { name: "core.settings-tab.order-row", number: String(index + 1), label,
+      moves: moveButtons({ key, now, index, label, disabled, command, scope }) });
     row.dataset.key = `${key}:${item}`;
-    const buttons = element("span", "set-order__buttons");
-    buttons.append(...moveButtons({ key, now, index, label, disabled, command, scope }));
-    row.append(element("span", "set-order__n", String(index + 1)), element("span", "set-order__l", label), buttons);
     list.append(row);
   });
-  card.append(list);
-  return card;
+  return list;
 }
 
 // generated:begin settingsSideList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
@@ -729,7 +627,7 @@ export function sideList({ key, label, now, labels, disabled = false, command = 
 
 /** OrderRow: an Order card as one row of a list of rows, such as a search result, which carries key as data-row, so a change of key draws it again. */
 export function orderRow(key, card) {
-  const block = element("div", "set-order-block");
+  const block = settingsOrderBlockElement(document);
   block.dataset.row = key;
   block.append(card);
   return block;
@@ -792,6 +690,96 @@ export function settingsStatusListApply(root, { label = "" } = {}) {
   return root;
 }
 // generated:end settingsStatusList
+// generated:begin settingsStatusRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of one row of a Status (.integ-row): the badge column set-status-badge-w wide, the label over the path in the mono font, which take the rest of the line, and the action, the parts of the caller, at its end, on the background color; the path is the tooltip of the row, a group labelled by title in the document doc and returns it. */
+export function settingsStatusRowElement(doc, { badge = [], children = [], name, title = "", path = "" } = {}) {
+  return settingsStatusRowApply(doc.createElement("div"), { badge, children, name, title, path });
+}
+
+/** Sets the class and the attributes of settingsStatusRow on root, an element that the caller holds, and returns root. */
+export function settingsStatusRowApply(root, { badge = [], children = [], name, title = "", path = "" } = {}) {
+  root.className = "set-status__row";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "listitem");
+  if (title !== "") root.setAttribute("aria-label", title);
+  if (path !== "") root.title = path;
+  const doc = root.ownerDocument;
+  const badgeEl = doc.createElement("div");
+  badgeEl.className = "set-status__row__badge";
+  badgeEl.append(...badge);
+  const bodyEl = doc.createElement("div");
+  bodyEl.className = "set-status__row__body";
+  const titleEl = doc.createElement("span");
+  titleEl.className = "set-status__row__title";
+  titleEl.textContent = title;
+  const pathEl = doc.createElement("span");
+  pathEl.className = "set-status__row__path";
+  pathEl.textContent = path;
+  bodyEl.append(titleEl, pathEl);
+  root.append(badgeEl, bodyEl, ...children);
+  return root;
+}
+// generated:end settingsStatusRow
+// generated:begin settingsOrderRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of one row of an Order (.c-order-row): its number in the mono font, its label that fills the row with its marks, its buttons up and down side by side, and the further controls of the caller, u-4 apart, a group labelled by label in the document doc and returns it. */
+export function settingsOrderRowElement(doc, { number, marks = [], moves = [], children = [], name, label = "" } = {}) {
+  return settingsOrderRowApply(doc.createElement("div"), { number, marks, moves, children, name, label });
+}
+
+/** Sets the class and the attributes of settingsOrderRow on root, an element that the caller holds, and returns root. */
+export function settingsOrderRowApply(root, { number, marks = [], moves = [], children = [], name, label = "" } = {}) {
+  root.className = "set-order-row";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "listitem");
+  if (label !== "") root.setAttribute("aria-label", label);
+  const doc = root.ownerDocument;
+  const nEl = doc.createElement("div");
+  nEl.className = "set-order-row__n";
+  const numberEl = doc.createElement("span");
+  numberEl.className = "set-order-row__number";
+  numberEl.textContent = number;
+  nEl.append(numberEl);
+  const nameEl = doc.createElement("div");
+  nameEl.className = "set-order-row__name";
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set-order-row__label";
+  labelEl.textContent = label;
+  nameEl.append(labelEl, ...marks);
+  const movesEl = doc.createElement("div");
+  movesEl.className = "set-order-row__moves";
+  movesEl.append(...moves);
+  root.append(nEl, nameEl, movesEl, ...children);
+  return root;
+}
+// generated:end settingsOrderRow
+// generated:begin settingsOrderList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the box of the rows of an Order (.c-order): its rows one under the other in the edge border and the set-r corner on the background color, the rule line between two, a list named label, in the document doc and returns it. */
+export function settingsOrderListElement(doc, { label = "" } = {}) {
+  return settingsOrderListApply(doc.createElement("div"), { label });
+}
+
+/** Sets the class and the attributes of settingsOrderList on root, an element that the caller holds, and returns root. */
+export function settingsOrderListApply(root, { label = "" } = {}) {
+  root.className = "set-order";
+  if (label !== "") {
+    root.setAttribute("role", "list");
+    root.setAttribute("aria-label", label);
+  }
+  return root;
+}
+// generated:end settingsOrderList
+// generated:begin settingsOrderBlock by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the block of an Order (.set-order-block): the box of the rows over the line under it, such as the shortcut line, u-4 apart in the document doc and returns it. */
+export function settingsOrderBlockElement(doc) {
+  return settingsOrderBlockApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsOrderBlock on root, an element that the caller holds, and returns root. */
+export function settingsOrderBlockApply(root) {
+  root.className = "set-order-block";
+  return root;
+}
+// generated:end settingsOrderBlock
 
 /**
  * Status: one row per part with its badge, its title over its path and its action at the end (docs/spec/settings.md#status), in a list
@@ -802,19 +790,15 @@ export function status({ rows, label = "" }) {
   // the element core.settings-tab.status-row (F1987-8.83).
   const list = settingsStatusListElement(document, { label });
   for (const part of rows) {
-    const row = element("div", "set-status__row");
-    row.setAttribute("role", "listitem");
-    row.dataset.expose = "core.settings-tab.status-row";
-    row.dataset.key = part.key;
-    const body = element("div", "");
-    const path = element("div", "set-status__p", part.path);
-    path.title = part.path;
-    body.append(element("div", "set-status__l", part.title), path);
-    row.append(badge(part.badge), body);
+    // The row is settingsStatusRow of the spec: the badge column, the title over the path, which is its tooltip, and the action (F1987-31.01).
+    const action = [];
     if (part.action) {
       const { label, command, params = {}, expose: actionExpose, variant = "secondary" } = part.action;
-      row.append(button({ label, variant, size: "sm", command, params, expose: actionExpose, key: part.key }));
+      action.push(button({ label, variant, size: "sm", command, params, expose: actionExpose, key: part.key }));
     }
+    const row = settingsStatusRowElement(document, { name: "core.settings-tab.status-row", title: part.title, path: part.path,
+      badge: [badge(part.badge)], children: action });
+    row.dataset.key = part.key;
     list.append(row);
   }
   return list;
@@ -1045,7 +1029,7 @@ export function settingsBrowseHeadApply(root) {
 // generated:end settingsBrowseHead
 
 // generated:begin settingsHeadScope by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the div of the side of the page head, the scope control or the badge 전역 전용 with the folder caption under it, stacked at its start with no space between them in the document doc and returns it. */
+/** Creates the div of the side of the page head, the scope control or the badge Global only with the folder caption under it, stacked at its start with no space between them in the document doc and returns it. */
 export function settingsHeadScopeElement(doc) {
   return settingsHeadScopeApply(doc.createElement("div"));
 }
@@ -1060,7 +1044,7 @@ export function settingsHeadScopeApply(root) {
 /** Creates the folder caption of the project scope under the scope control, the whole path in the UI mono font at set-text-xs in the muted color, breaking after a space, a hyphen and a path separator in the document doc, showing text, exposed as the element name. */
 export function settingsHeadFolderElement(doc, { name, text } = {}) {
   const el = doc.createElement("p");
-  el.className = "set-folder";
+  el.className = "set-head__folder";
   el.dataset.expose = name;
   el.replaceChildren(...text.split(/(?<=[ \-/\\])/).flatMap((part, index) => (index === 0 ? [part] : [doc.createElement("wbr"), part])));
   return el;
@@ -1110,7 +1094,7 @@ export function settingsBrowseTextApply(root) {
 // generated:end settingsBrowseText
 
 // generated:begin settingsPluginWarnText by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the text of the warning of the row 필요, at set-text-help in the warn color, which wraps in the document doc, showing text. */
+/** Creates the text of the warning of the row Requires, at set-text-help in the warn color, which wraps in the document doc, showing text. */
 export function settingsPluginWarnTextElement(doc, { text } = {}) {
   const el = doc.createElement("p");
   el.className = "set-plugin-warn__text";
@@ -1120,7 +1104,7 @@ export function settingsPluginWarnTextElement(doc, { text } = {}) {
 // generated:end settingsPluginWarnText
 
 // generated:begin settingsPluginWarnMark by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the warn mark of the warning of the row 필요, a declared icon set-menu-icon wide in the warn token in the document doc, drawing the declared icon icon in warn. */
+/** Creates the warn mark of the warning of the row Requires, a declared icon set-menu-icon wide in the warn token in the document doc, drawing the declared icon icon in warn. */
 export function settingsPluginWarnMarkElement(doc, { icon } = {}) {
   const el = doc.createElement("span");
   el.className = "set-plugin-warn__mark";
@@ -1130,7 +1114,7 @@ export function settingsPluginWarnMarkElement(doc, { icon } = {}) {
 // generated:end settingsPluginWarnMark
 
 // generated:begin settingsPluginWarn by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the div of the warning of the row 필요 of an installed plugin, the warn mark and its text u-2 apart on one line in the document doc and returns it. */
+/** Creates the div of the warning of the row Requires of an installed plugin, the warn mark and its text u-2 apart on one line in the document doc and returns it. */
 export function settingsPluginWarnElement(doc) {
   return settingsPluginWarnApply(doc.createElement("div"));
 }
@@ -1276,7 +1260,7 @@ export function settingsThemeGridApply(root) {
 // generated:end settingsThemeGrid
 
 // generated:begin settingsPluginRemoval by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the div of the removal control of an installed plugin page, the button 제거… or, while the removal is asked, the buttons 취소 and 제거, u-4 apart on one line in the document doc and returns it. */
+/** Creates the div of the removal control of an installed plugin page, the button Remove… or, while the removal is asked, the buttons Cancel and Remove, u-4 apart on one line in the document doc and returns it. */
 export function settingsPluginRemovalElement(doc) {
   return settingsPluginRemovalApply(doc.createElement("div"));
 }
@@ -1289,7 +1273,7 @@ export function settingsPluginRemovalApply(root) {
 // generated:end settingsPluginRemoval
 
 // generated:begin settingsPluginNeedName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the name of a required plugin in the row 필요, or the text 없음, at set-text-sm in the document doc, showing text. */
+/** Creates the name of a required plugin in the row Requires, or the text None, at set-text-sm in the document doc, showing text. */
 export function settingsPluginNeedNameElement(doc, { text } = {}) {
   const el = doc.createElement("p");
   el.className = "set-need__name";
@@ -1299,7 +1283,7 @@ export function settingsPluginNeedNameElement(doc, { text } = {}) {
 // generated:end settingsPluginNeedName
 
 // generated:begin settingsPluginNeed by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the div of one required plugin of the row 필요, its name and after it its badge u-2 apart on one line in the document doc and returns it. */
+/** Creates the div of one required plugin of the row Requires, its name and after it its badge u-2 apart on one line in the document doc and returns it. */
 export function settingsPluginNeedElement(doc) {
   return settingsPluginNeedApply(doc.createElement("div"));
 }
@@ -1312,7 +1296,7 @@ export function settingsPluginNeedApply(root) {
 // generated:end settingsPluginNeed
 
 // generated:begin settingsPluginNeeds by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the div of the value of the row 필요 of a plugin page before installation, each required plugin with its badge u-4 apart on one line that wraps, or the name 없음 of a plugin without dependencies in the document doc and returns it. */
+/** Creates the div of the value of the row Requires of a plugin page before installation, each required plugin with its badge u-4 apart on one line that wraps, or the name None of a plugin without dependencies in the document doc and returns it. */
 export function settingsPluginNeedsElement(doc) {
   return settingsPluginNeedsApply(doc.createElement("div"));
 }
@@ -1606,3 +1590,16 @@ export function settingsPageHeadApply(root) {
   return root;
 }
 // generated:end settingsPageHead
+
+// generated:begin settingsBrowseColumn by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the column of the page Browse of the plugin settings: its head, the list of the shown plugins and the row that shows more, u-6 apart across the width of the pane in the document doc and returns it. */
+export function settingsBrowseColumnElement(doc) {
+  return settingsBrowseColumnApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsBrowseColumn on root, an element that the caller holds, and returns root. */
+export function settingsBrowseColumnApply(root) {
+  root.className = "set-browse-column";
+  return root;
+}
+// generated:end settingsBrowseColumn

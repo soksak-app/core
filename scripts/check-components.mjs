@@ -102,7 +102,6 @@ const RUST_CACHE = "cached";
 const STYLE_ALLOWANCE = Object.freeze({
   "plane.js": { props: ["left", "top", "width", "height", "zIndex", "transform"], tokens: ["--plane*", "--p", "--section-height"] },
   "compositor.js": { props: ["left", "top", "width", "height", "zIndex", "transform"], tokens: ["clip-path"] },
-  "dialog-seat.js": { props: ["top"], tokens: [] },
   "device-grid.js": { props: [], tokens: ["--plane*"] },
   "sidebar-sections.js": { props: [], tokens: ["--section-height"] },
   "settings.js": { props: ["colorScheme"], tokens: ["*"] },

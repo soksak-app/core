@@ -16,16 +16,25 @@ import { scaleProperties } from "./scale.js";
  * the kept tools fold) and tab-grab-w (grab: the width under which the active tab drops). Each condition takes the widest tab in place of
  * the active tab, so the stage is the same whichever tab is active (docs/spec/example-model.md#card-tabs). Returns fit (strip: every tab,
  * one: the active tab, ham: no tab), tools (bar, menu: ⋯ with the kept tools, all: ⋯ alone) and overlays (bar: the toggles stand in the
- * head with the lead, menu: they fold into the ⋯ menu, which the head keeps).
+ * head with the lead, menu: they fold into the ⋯ menu, which the head keeps) and choices (bar: the choices of an owned group, of width
+ * choicesWidth, stand after the name with the lead; menu: they fold into the ⋯ menu before the toggles, when the grab width of the name
+ * and ⋯ no longer fit beside them).
  */
 export function fitHead(head) {
   // The toggles stand with the lead and the head gap after them in every stage that holds them (docs/spec/plugins.md#tab-overlays).
   const toggles = head.overlaysWidth > 0 ? head.overlaysWidth + head.gap : 0;
-  const stage = foldStage(head, head.lead + toggles);
-  if (toggles === 0 || stage.fit !== "ham") return { ...stage, overlays: "bar" };
+  // The choices of an owned group stand after the name with the head gap, counted with the lead (docs/spec/groups.md#owned-groups).
+  const choices = (head.choicesWidth ?? 0) > 0 ? head.choicesWidth + head.gap : 0;
+  const stage = foldStage(head, head.lead + choices + toggles);
+  if ((toggles === 0 && choices === 0) || stage.fit !== "ham") return { ...stage, overlays: "bar", choices: "bar" };
+  // The grab width of the name and ⋯ do not fit beside the choices, so the choices fold into the ⋯ menu first.
+  if (choices > 0) {
+    const rest = foldStage(head, head.lead + toggles);
+    if (toggles === 0 || rest.fit !== "ham") return { fit: rest.fit === "ham" ? "ham" : "one", tools: "all", overlays: "bar", choices: "menu" };
+  }
   // The grab width of the tab and ⋯ do not fit beside the toggles, so the toggles fold into the menu before the tab drops.
   const { fit } = foldStage(head, head.lead);
-  return { fit: fit === "ham" ? "ham" : "one", tools: "all", overlays: "menu" };
+  return { fit: fit === "ham" ? "ham" : "one", tools: "all", overlays: "menu", choices: choices > 0 ? "menu" : "bar" };
 }
 
 /** The stage of the tabs and of the tools of a head whose elements before the tabs take lead. */

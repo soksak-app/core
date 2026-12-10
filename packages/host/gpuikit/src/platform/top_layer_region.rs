@@ -30,6 +30,7 @@ pub(crate) fn region(items: &[TopLayerItem], scale: f64, inset: f64) -> Vec<Rows
                 let last = (first..right)
                     .rev()
                     .find(|px| soksak_host::top_layer::hit(one, centre(*px), y))
+                    // default: the first pixel inside the row is also its last when no later pixel is inside.
                     .unwrap_or(first);
                 [first, py, last - first + 1, 1]
             });

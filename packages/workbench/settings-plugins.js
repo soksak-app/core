@@ -415,7 +415,7 @@ function browseHead(all, matched, counts, command) {
     key: "browse-sort", options: [["installs", "설치 많은 순"], ["updated", "최근 업데이트 순"], ["name", "이름 순"]], now: state.browse.sort, label: "정렬",
     command, params: {}, valueName: "sort", expose: "core.settings-tab.browse-sort",
   });
-  // The chips are the radios settingsBrowseCategory: each shows its count, a category without a row is disabled except 전체, and the press of
+  // The chips are the radios settingsBrowseCategory: each shows its count, a category without a row is disabled except All, and the press of
   // a chip runs the command with its category (docs/spec/settings.md#browse).
   const { box: chips, segments: chipSegments } = settingsBrowseCategoryElement(document, {
     name: "core.settings-tab.browse-categories", choice: "core.settings-tab.browse-category", label: "분류", now: category,
@@ -539,8 +539,8 @@ function previewSection(item, lines) {
   });
   // default: a plugin that the registry index does not list is named by its key, and one without a selected version shows no version.
   const meta = [item.package ?? item.id, item.latest === null ? null : `v${item.latest}`].filter(Boolean).join(" · ");
-  // The row 필요 is the line settingsPluginNeeds of the spec: each required plugin is settingsPluginNeed, its name and its badge, and a
-  // plugin without dependencies shows the name 없음 (docs/spec/settings.md#plugin-page).
+  // The row Requires is the line settingsPluginNeeds of the spec: each required plugin is settingsPluginNeed, its name and its badge, and a
+  // plugin without dependencies shows the name None (docs/spec/settings.md#plugin-page).
   const required = settingsPluginNeedsElement(document);
   required.append(...(needs.length === 0 ? [settingsPluginNeedNameElement(document, { text: "없음" })] : needs.map((need) => {
     const line = settingsPluginNeedElement(document);
@@ -615,7 +615,7 @@ function sectionChips(unit) {
   return chips;
 }
 
-/** The warning of the row 필요 of an installed plugin, settingsPluginWarn of the spec: the warn mark and its text (docs/spec/settings.md#plugin-page). */
+/** The warning of the row Requires of an installed plugin, settingsPluginWarn of the spec: the warn mark and its text (docs/spec/settings.md#plugin-page). */
 function needWarn(text) {
   const warn = settingsPluginWarnElement(document);
   warn.append(settingsPluginWarnMarkElement(document, { icon: "badge-warn" }), settingsPluginWarnTextElement(document, { text }));

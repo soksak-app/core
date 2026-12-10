@@ -11,6 +11,7 @@ import (
 // The settings tab and the project home are in no card and in no frame chrome (docs/spec/text-size.md#rendering): a text metric of them
 // whose name ends in -at-base is the size setting times the metric over text-base, any other text metric is a length, and no text size
 // factor scales either, as the case docs/spec/cases/settings-text-size.json gives them, as the page and gpuikit read it.
+// contract: settings-text-size.every-case
 func TestTheSettingsTextsAreTheirMetricsAtNoTextSizeFactor(t *testing.T) {
 	text, err := os.ReadFile("../../../docs/spec/cases/settings-text-size.json")
 	if err != nil {

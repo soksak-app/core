@@ -33,7 +33,7 @@ func (s *Shell) drawPickerLayer(c *ui.Context, width, height float32, metrics pi
 				if layer.title != "" {
 					s.pickerHead(c, layer.title)
 				}
-				s.drawPickerList(c, metrics)
+				s.drawPickerList(c)
 			}, len(layer.groups) > 0)
 		})
 		// The focus stands in the layer, so the panel takes each key of a row of core.picker.close ahead of the move of the focus by Tab.
@@ -47,7 +47,7 @@ func (s *Shell) drawPickerLayer(c *ui.Context, width, height float32, metrics pi
 }
 
 // drawPickerList draws the items of the layer in a scroll area, with the heading of each group before its first item.
-func (s *Shell) drawPickerList(c *ui.Context, metrics pickerMetrics) {
+func (s *Shell) drawPickerList(c *ui.Context) {
 	layer := &s.picker
 	layer.focusedItem = nil
 	ui.Scroll(c).Grow(1).Column().ThinScrollbars(true).Children(func() {
@@ -55,24 +55,18 @@ func (s *Shell) drawPickerList(c *ui.Context, metrics pickerMetrics) {
 		for index, item := range layer.items {
 			if item.Group != heading {
 				heading = item.Group
-				s.drawPickerGroup(c, heading, metrics)
+				s.drawPickerGroup(c, heading)
 			}
 			s.drawPickerItem(c, index, item)
 		}
 	})
 }
 
-// drawPickerGroup draws the heading of a group, the row pickerGroup of the spec: the map of the plane and the name, in the text of the
-// heading (docs/spec/host-parity.md#structure-fields). It does not receive presses.
-func (s *Shell) drawPickerGroup(c *ui.Context, id string, metrics pickerMetrics) {
+// drawPickerGroup draws the heading of a group, pickerGroup of the spec: the map of the plane and the name, keyed by the group
+// (docs/spec/host-parity.md#structure-fields). It does not receive presses.
+func (s *Shell) drawPickerGroup(c *ui.Context, id string) {
 	group := s.pickerGroupOf(id)
-	s.pickerGroup(c, func() {
-		slot := ui.Box(s.binder.Name(c, "core.picker.group-icon", id)).Size(metrics.groupedIcon, metrics.iconH).Role(ui.RoleGroup).Label(group.Name).Center().AlignItems(ui.Center)
-		slot.Children(func() {
-			ui.Icon(c, group.Map).Size(metrics.groupedIcon, metrics.groupedIcon*pickerMapHeight/pickerMapWidth).TextColor(s.palette.Muted)
-		})
-		ui.Text(s.binder.Name(c, "core.picker.group-name", id), group.Name).FontSize(s.frameLength(s.step("size-small"))).SingleLine().Ellipsis("…").TextColor(s.palette.Muted)
-	}, group.Depth)
+	s.pickerGroup(c, id, group.Map, pickerMapBox, group.Name, func() {}, group.Depth)
 }
 
 // drawPickerItem draws an item of the layer, the item pickerItem of the spec at the depth of its heading, its icon slot as wide as the
@@ -105,11 +99,15 @@ func (s *Shell) drawPickerItem(c *ui.Context, index int, item pickerItem) {
 type pickerGroup struct {
 	ID, Name string
 	Depth    int
-	Map      *ui.SVG
+	// Map is the SVG elements of the map of the plane in the box pickerMapBox.
+	Map string
 }
 
-// planeMap is the icon of a group heading: the cards of the plane, with the card own filled.
-func (s *Shell) planeMap(cards []layout.SlicedCard, own string, metrics pickerMetrics) *ui.SVG {
+// pickerMapBox is the view box of the map of a plane, the box of the map of the page (fillPicker of packages/workbench/picker-layer.js).
+var pickerMapBox = fmt.Sprintf("0 0 %d %d", pickerMapWidth, pickerMapHeight)
+
+// planeMap is the map of a group heading, the SVG elements of the cards of the plane in pickerMapBox, with the card own filled.
+func (s *Shell) planeMap(cards []layout.SlicedCard, own string) string {
 	var elements strings.Builder
 	sx, sy := pickerMapWidth/s.plane.Width(), pickerMapHeight/s.plane.Height()
 	for _, card := range cards {
@@ -120,10 +118,7 @@ func (s *Shell) planeMap(cards []layout.SlicedCard, own string, metrics pickerMe
 		}
 		fmt.Fprintf(&elements, `<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx=".6" fill="%s"/>`, rect.X*sx, rect.Y*sy, rect.W*sx, rect.H*sy, fill)
 	}
-	// The map is no declared icon: its box is the box of the map of the page (fillPicker of packages/workbench/picker-layer.js) and its lines
-	// stroke at picker-group-stroke.
-	return s.parsedIcon(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" fill="none" stroke="currentColor" stroke-width="%g" stroke-linecap="round" stroke-linejoin="round">%s</svg>`,
-		pickerMapWidth, pickerMapHeight, metrics.groupStroke, elements.String()))
+	return elements.String()
 }
 
 // iconCache holds each parsed icon by the text that it was parsed from, so a frame parses an icon once.

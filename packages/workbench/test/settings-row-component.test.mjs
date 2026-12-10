@@ -120,9 +120,10 @@ test("each form draws its control in the control column of its row", async () =>
 
 test("a row that depends on another is indented under it", async () => {
   await ctx.run("core.settings-tab.nav", { page: "behavior" });
-  assert.ok(rowOf("memorySaverDelay").classList.contains("set-row--indent"));
-  assert.ok(rowOf("problemToastDismissSeconds").classList.contains("set-row--indent"));
-  assert.equal(rowOf("memorySaver").classList.contains("set-row--indent"), false);
+  // A sub row stands in the line of its branch (settingsRowBranch).
+  assert.ok(rowOf("memorySaverDelay").parentElement.classList.contains("set-row-branch"));
+  assert.ok(rowOf("problemToastDismissSeconds").parentElement.classList.contains("set-row-branch"));
+  assert.equal(rowOf("memorySaver").parentElement.classList.contains("set-row-branch"), false);
 });
 
 test("a change of a segment redraws its row only", async () => {

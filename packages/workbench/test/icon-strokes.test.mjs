@@ -11,7 +11,7 @@ import { CHROME, installChromeMetrics } from "../chrome-metrics.js";
 import { designIcon, homeIcon, icon, iconMarkup, iconStroke } from "../icons.js";
 import { formIcon } from "../components-form.js";
 import { toastMarkElement } from "../components-notice.js";
-import { sidebarFold, sideToggle } from "../components-card.js";
+import { cardHeadButtonElement, sidebarFold } from "../components-card.js";
 
 const css = ["../app.css", "../home.css", "../settings.css"].map((file) => readFileSync(new URL(file, import.meta.url), "utf8")).join("\n");
 
@@ -70,8 +70,8 @@ function lineWidth(markup, size) {
 const places = [
   { place: "a switch of the title bar", markup: `<button class="act">${icon("panel-left")}</button>`, width: (1.5 * 16) / 24 },
   { place: "the gear of the settings chip", markup: `<button class="settings-chip__open">${designIcon("settings", "act")}</button>`, width: (1.5 * 16) / 24 },
-  { place: "the side fold of a card", markup: () => sideToggle("left", "panel-left"), width: (1.3 * 14) / 24 },
-  { place: "a tool of a card head", markup: () => `<button class="chrome__act">${iconMarkup("card-split-x")}</button>`, width: (1.3 * 14) / 16 },
+  { place: "the side fold of a card", markup: (doc) => cardHeadButtonElement(doc, { name: "core.card.sidebar.fold", label: "", icon: "panel-left" }), width: (1.3 * 14) / 24 },
+  { place: "a tool of a card head", markup: (doc) => cardHeadButtonElement(doc, { name: "core.card.split", label: "", icon: "card-split-x" }), width: (1.3 * 14) / 16 },
   { place: "the hide button of a sidebar head", markup: () => sidebarFold({ side: "left", title: "hide", iconName: "card-close" }), width: (1.3 * 14) / 16 },
   { place: "an activity, per em of its name", markup: () => `<span class="activity">${iconMarkup("activity-running")}</span>`, size: 1.2, width: (1.6 * 1.2) / 16 },
   // The mark of a toast is toastMark of the spec, which draws the declared icon at the stroke icon (F1987-6.33).

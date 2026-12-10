@@ -10,7 +10,7 @@ use gpui_kit::{
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element as Recorded, Facts, Press},
-    components::{Look, Palette},
+    components::read_font_families,
     components_binder::Root,
     components_cards::CardButton,
     components_debug::{
@@ -173,7 +173,10 @@ fn window(
 ) {
     let binder = Rc::new(Binder::default());
     let mut app = TestAppContext::single();
-    app.update(gpui_kit::base::init);
+    app.update(|cx| {
+        gpui_kit::base::init(cx);
+        read_font_families(cx);
+    });
     let (_, cx) = app.add_window_view(|_, _| Page {
         binder: binder.clone(),
         draw: Box::new(draw),
@@ -257,7 +260,9 @@ fn the_view_draws_its_card_over_the_scrim_and_escape_closes_it_and_enter_does_no
             assert_eq!(card.role, Some("dialog"));
             let place = card.bounds.expect("the card in the layout");
             assert_eq!(place.origin.y, metric("set-card-top"));
-            assert_eq!(place.size.width, metric("dbg-card-w"));
+            // The width of the card is the step w-debug-card of the scale, which the generated card draws.
+            let steps = declarations().scale_steps(declarations().number("text-base"), 10.);
+            assert_eq!(place.size.width, px(steps["w-debug-card"]));
             assert_eq!(place.origin.x, (px(WINDOW.0) - place.size.width) / 2.);
             assert_eq!(
                 place.size.height,
@@ -642,15 +647,11 @@ fn a_timeline_row_draws_its_buttons_and_its_text_and_the_save_row_its_warning() 
 #[test]
 fn the_progress_of_a_save_is_a_progress_bar_beside_its_megabytes() {
     let style = style();
-    let look = Look {
-        palette: Palette::declared("midnight", "dark").expect("the declaration holds the theme"),
-        size: number("text-base", ""),
-    };
     window(
         move |binder, _, _| {
             div()
                 .w(px(600.))
-                .child(debug_progress(binder, &style, &look, 0.25, "1.0 / 4.0 MB"))
+                .child(debug_progress(binder, &style, 0.25, "1.0 / 4.0 MB"))
                 .into_any_element()
         },
         |cx, drawn| {

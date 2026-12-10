@@ -246,11 +246,12 @@ function specTabCall(command, params, plugin, specTab) {
   const tab = typeof specTab === "function" ? specTab(params.surface) : null;
   if (!tab) throw new Error(`ui ${params.surface}: not a mounted spec surface of ${plugin}`);
   const own = { "tab.state.write": params.state, "tab.params": { params: params.params }, "tab.title": params.title,
+    // default: a command outside the table has no answer params, which the caller reads as null.
     "tab.keep": { reason: params.reason, on: params.on } }[command] ?? null;
   return { surface: params.surface, tab, params: own, project: null };
 }
 
-async function run(command, params, { plugin, surface, tab, overlay, page, shortcuts, emitEvent, contributions, runCore, runOwned, startProject, runtime, composition, signal, specTab }) {
+async function run(command, params, { plugin, surface, tab, overlay, page, shortcuts, emitEvent, contributions, runCore, runOwned, startProject, runtime, composition, signal, specTab, specCall }) {
   // A service reads and writes the tab state and the params of a spec surface of its plugin, which has no view of its own to call them
   // (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
   const spec = isServiceSurface(surface) ? specTabCall(command, params, plugin, specTab) : null;
@@ -260,6 +261,14 @@ async function run(command, params, { plugin, surface, tab, overlay, page, short
   if (isOverlaySurface(surface) && presents(command)) throw new Error(`view call ${command} is not served to a tab overlay`);
 
   switch (command) {
+    // The messages of the plugin UI protocol go to the host of the spec surfaces of the window (docs/spec/plugin-ui.md#messages).
+    case "ui.on":
+    case "ui.state":
+    case "ui.patch":
+    case "ui.rows.reply":
+    case "ui.scroll":
+      if (typeof specCall !== "function") throw new Error(`view call ${command} is not served without a spec host`);
+      return specCall(command, params);
     case "tab.state.read":
       if (!tab?.state) throw new Error(`view call ${command}: the tab state is not declared`);
       return tab.state.read();

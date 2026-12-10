@@ -7095,6 +7095,10 @@
         "description": "The switch 조용히 beside the filter of the notice center, which runs core.settings.set with the patch of quietToasts."
       },
       {
+        "name": "core.notices.filters",
+        "description": "The radio group of the filters of the notice center, which holds its core.notices.filter radios."
+      },
+      {
         "name": "core.notices.filter",
         "description": "A filter button of the notice center, with the parameter filter."
       },
@@ -7815,6 +7819,11 @@
       {
         "name": "core.settings-tab.item-search",
         "description": "The search field of a Search item of a plugin page; the key is the item command, which the typed text runs as {query}.",
+        "many": true
+      },
+      {
+        "name": "core.settings-tab.order-row",
+        "description": "The rows of an Order, in its order: the number, the label and the buttons up and down, keyed <key>:<item>.",
         "many": true
       },
       {

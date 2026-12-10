@@ -1,8 +1,9 @@
 // The components of the workbench shell: the brand logo, the activity icon of a tab or group, the dialog seat, the picker, the surface
 // status and the surface placeholder and host, and the retained surface mounts. Each object of these modules is drawn here once, and the
 // modules compose these components. A component carries its element name, and a command is bound by the module that owns it.
-import { planeDropPreviewElement, planeFocusMarkElement, planeStageElement } from "./components-card.js";
-import { declaredIcon, designIcon, iconMarkup } from "./icons.js";
+import { planeDropPreviewElement, planeFocusMarkElement, planeGutterElement, planeRailElement, planeStageElement, spaceRowApply } from "./components-card.js";
+import { projectRowApply } from "./components-home.js";
+import { designIcon, iconMarkup } from "./icons.js";
 
 /** Creates an element with a class and a text, in the document that owns the picker or the page. */
 function element(tag, className = "", text = null, doc = document) {
@@ -12,7 +13,6 @@ function element(tag, className = "", text = null, doc = document) {
   return el;
 }
 
-const SVG = "http://www.w3.org/2000/svg";
 
 /** Creates an element with its id, its class and its attributes. */
 function part(tag, id, className, attributes = {}, doc = document) {
@@ -33,31 +33,30 @@ export function projectHome(doc = document) {
 }
 
 /**
- * The window chrome: the brand, the project tabs and the frequently used switches. Depending on the settings, the project tabs stand here or
- * go to the vertical rail on the left. The drag area covers all the empty space of the bar and the buttons and tabs stand above it: if the
- * bar itself were marked, its children would inherit the mark and the window would move under a pressed button. The colour of the icon
- * tile of the logo is fixed, and its letters follow the mode color brand-text of chromeBrand.
+ * The window chrome, the generated chromeBar: the brand, the project tabs and the frequently used switches. Depending on the settings, the
+ * project tabs stand here or go to the vertical rail on the left. The drag layer of the bar is the area that index.html makes move the
+ * window. The colour of the icon tile of the logo is fixed, and its letters follow the mode color brand-text of chromeBrand.
  */
 export function chromeBar(doc = document) {
-  const bar = part("header", null, "chrome-bar", { "data-expose": "core.chrome.bar" }, doc);
   // The logo is the button chromeBrand of docs/spec/components/menu.json, which index.html binds to core.projects.browse.
   const brand = chromeBrandElement(doc, { name: "core.chrome.projects", label: "soksak", icon: "brand-logo" });
   const settingsChip = part("div", "settingsChip", "settings-chip", {}, doc);
   settingsChip.hidden = true;
-  bar.append(part("div", "winDrag", "chrome-bar__drag", {}, doc), brand, part("div", "projectBar", "tabs tabs--project", {}, doc), settingsChip,
-    chromeToolsApply(part("div", "chromeActs", "", {}, doc)));
+  const bar = chromeBarElement(doc, { brand: [brand],
+    children: [part("div", "projectBar", "tabs tabs--project", {}, doc), settingsChip, chromeToolsApply(part("div", "chromeActs", "", {}, doc))] });
+  bar.dataset.expose = "core.chrome.bar";
+  bar.querySelector(":scope > .chrome-bar__drag").id = "winDrag";
   return bar;
 }
 
 /** The plane: the rail of the card outline, the drop preview, the picker and the focus mark, over which plane.js places the cards. */
 export function plane(doc = document) {
-  const el = part("div", "plane", "plane", {}, doc);
-  const rail = doc.createElementNS(SVG, "svg");
-  rail.setAttribute("class", "rail");
+  // The plane is planeGutter of the spec, which the stage pads by its gap and the insets of the device grid.
+  const el = planeGutterElement(part("div", "plane", null, {}, doc));
+  // The rail outline is planeRail of the spec, whose path plane.js sets; it draws no fill, which the native surface would hide.
+  const rail = planeRailElement(doc);
   rail.id = "rail";
-  const path = doc.createElementNS(SVG, "path");
-  path.id = "railPath";
-  rail.append(path);
+  rail.firstChild.id = "railPath";
   // The drop preview is planeDropPreview of the spec; the host repeats it over the surface hosts as the shape drop
   // (docs/spec/hosts.md#platform-interface).
   const drop = planeDropPreviewElement(part("div", "drop", null, {}, doc), { name: "core.drop", label: "놓을 자리" });
@@ -81,13 +80,13 @@ export function workArea(doc = document) {
   const settingsTab = part("section", "settingsTab", "settings-tab", { "aria-label": "설정" }, doc);
   settingsTab.hidden = true;
   const work = part("div", "work", "work", {}, doc);
-  const hint = closedHintApply(part("div", "closedHint", null, {}, doc));
+  const hint = part("div", "closedHint", null, {}, doc);
   hint.hidden = true;
   const stage = planeStageElement(part("main", null, null, {}, doc));
   stage.append(part("div", "sidebarEdges", "sidebar-edges", {}, doc), plane(doc));
-  const bottom = part("div", "projectRow", "tabs tabs--project tabs--bottom", {}, doc);
-  bottom.hidden = true;
-  work.append(hint, part("div", "spaceBar", "tabs tabs--space", {}, doc), stage, bottom);
+  // The row of the project tabs is projectRow of the spec; bar-tabs.js takes it out of the work screen while the tabs stand elsewhere.
+  const bottom = projectRowApply(part("div", "projectRow", null, {}, doc), { label: "프로젝트 탭" });
+  work.append(hint, spaceRowApply(part("div", "spaceBar", null, {}, doc)), stage, bottom);
   area.append(settingsTab, work);
   return area;
 }
@@ -109,13 +108,6 @@ export function shell(doc = document) {
   return fragment;
 }
 
-/** Draws the brand logo, the one declaration of both workbenches, in the logo element of the project home. */
-export function drawBrandLogo(logo) {
-  const { svg, box } = declaredIcon("brand-logo");
-  logo.setAttribute("viewBox", box);
-  logo.innerHTML = svg;
-}
-
 /** The activity icon of a tab or a group: an image that the activity names, with its expose name. */
 export function activityIcon(expose) {
   const icon = element("span", "activity");
@@ -127,11 +119,6 @@ export function activityIcon(expose) {
 /** Draws the glyph of an activity into icon, the declared icon iconName. */
 export function activityGlyph(icon, iconName) {
   icon.innerHTML = iconMarkup(iconName);
-}
-
-/** The seat of a dialog: the slot that the dialog surface is placed in, over every other surface. */
-export function dialogSeat() {
-  return element("div", "dialog-seat slot");
 }
 
 /** The seat of a layer: the slot that the surface of a layer is placed in, at the frame of the layer (docs/spec/plugins.md#layers). */
@@ -155,7 +142,7 @@ export function pickerLayerApply(root, { name, label = "", grouped = false } = {
   root.className = "picker";
   if (name !== undefined) root.dataset.expose = name;
   root.setAttribute("role", "group");
-  root.setAttribute("aria-label", label);
+  if (label !== "") root.setAttribute("aria-label", label);
   root.classList.toggle("picker--grouped", grouped);
   return root;
 }
@@ -173,6 +160,18 @@ export function dialogBackdropApply(root) {
   return root;
 }
 // generated:end dialogBackdrop
+// generated:begin dialogSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/**
+ * Creates the seat of a plugin dialog or a modal surface, the content of the window below the title bar over every other surface in the
+ * document doc, whose native surface stands at the layer dialog-seat-z.
+ */
+export function dialogSeatElement(doc) {
+  const el = doc.createElement("div");
+  el.className = "dialog-seat";
+  el.dataset.nativeLayer = "30";
+  return el;
+}
+// generated:end dialogSeat
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the question line at the top of a picker layer, in the caption size spaced by the tracking of a section in the document doc, showing text. */
 export function pickerHeadElement(doc, { text } = {}) {
@@ -184,14 +183,27 @@ export function pickerHeadElement(doc, { text } = {}) {
 // generated:end pickerHead
 // generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the div of the heading of a group of the picker, the map of its plane and its name at the depth of the group in the document doc and returns it. */
-export function pickerGroupElement(doc, { depth = 0 } = {}) {
-  return pickerGroupApply(doc.createElement("div"), { depth });
+export function pickerGroupElement(doc, { group = "", plane, bounds = "0 0 16 10", label, children = [], depth = 0 } = {}) {
+  return pickerGroupApply(doc.createElement("div"), { group, plane, bounds, label, children, depth });
 }
 
 /** Sets the class and the attributes of pickerGroup on root, an element that the caller holds, and returns root. */
-export function pickerGroupApply(root, { depth = 0 } = {}) {
+export function pickerGroupApply(root, { group = "", plane, bounds = "0 0 16 10", label, children = [], depth = 0 } = {}) {
   root.className = "picker__group";
   root.style.setProperty("--depth", String(depth));
+  const doc = root.ownerDocument;
+  const planeEl = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+  planeEl.setAttribute("viewBox", bounds);
+  planeEl.setAttribute("aria-hidden", "true");
+  planeEl.dataset.expose = "core.picker.group-icon";
+  planeEl.dataset.key = group;
+  planeEl.innerHTML = plane;
+  const labelEl = doc.createElement("span");
+  labelEl.className = "picker__group__label";
+  labelEl.dataset.expose = "core.picker.group-name";
+  labelEl.dataset.key = group;
+  labelEl.textContent = label;
+  root.append(planeEl, labelEl, ...children);
   return root;
 }
 // generated:end pickerGroup
@@ -226,29 +238,22 @@ export function pickerItemElement(doc, { name, key = "", label, icon, bounds = "
 }
 // generated:end pickerItem
 // generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
-/** Creates the div of the box of the closed settings hint at the bottom right of the work screen: its text and its reopen button in the document doc and returns it. */
-export function closedHintElement(doc) {
-  return closedHintApply(doc.createElement("div"));
+/** Creates the div of the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work screen: its text and its reopen button in the document doc and returns it. */
+export function closedHintElement(doc, { text, children = [] } = {}) {
+  return closedHintApply(doc.createElement("div"), { text, children });
 }
 
 /** Sets the class and the attributes of closedHint on root, an element that the caller holds, and returns root. */
-export function closedHintApply(root) {
+export function closedHintApply(root, { text, children = [] } = {}) {
   root.className = "closed-hint";
+  const doc = root.ownerDocument;
+  const textEl = doc.createElement("span");
+  textEl.className = "closed-hint__text";
+  textEl.textContent = text;
+  root.append(textEl, ...children);
   return root;
 }
 // generated:end closedHint
-
-/** The heading of a picker group: its icon and its name, at the depth of the group (pickerGroupElement of the spec). */
-export function pickerGroup(heading, doc) {
-  const title = pickerGroupApply(element("div", "", null, doc), { depth: heading.depth });
-  title.dataset.group = heading.id;
-  title.innerHTML = `<svg data-expose="core.picker.group-icon" data-key="" viewBox="0 0 16 10" aria-hidden="true">${heading.map}</svg>` +
-    '<span class="picker__group-name" data-expose="core.picker.group-name" data-key=""></span>';
-  // The icon and the name are keyed by the group, as mygo keys them Exposed{Name, Item} and gpuikit records the item (F2117).
-  for (const part of title.querySelectorAll("[data-key]")) part.dataset.key = heading.id;
-  title.querySelector(".picker__group-name").textContent = heading.name;
-  return title;
-}
 
 /**
  * One item of a picker: its icon, its name and its mark, the item pickerItemElement of the spec at the depth of its heading. The item is
@@ -265,23 +270,6 @@ export function pickerItem(item, heading, doc, grouped = false) {
     mark: item.mark, depth: heading?.depth ?? 0, active: item.active === true, grouped });
   if (heading) b.dataset.group = heading.id;
   return b;
-}
-
-/** The state indicator of a surface, in the status row of its card. It is shown while the surface is not ready. */
-export function surfaceStatusIndicator() {
-  const indicator = element("span", "surface-status");
-  indicator.dataset.surfaceStatus = "loading";
-  indicator.setAttribute("aria-live", "polite");
-  return indicator;
-}
-
-/** The reload button of a surface that shows its error; it runs core.tab.reload of its tab. */
-export function surfaceReloadButton(surface) {
-  const reload = element("button", "surface-status__reload", "다시 불러오기");
-  reload.type = "button";
-  reload.dataset.surfaceReload = surface;
-  reload.dataset.expose = "core.tab.reload";
-  return reload;
 }
 
 /** The placeholder of a surface without a native host: its plugin name and the reason, over the slot. */
@@ -464,6 +452,25 @@ export function chromeBarAddElement(doc, { name, text, place = "project" } = {})
   return el;
 }
 // generated:end chromeBarAdd
+// generated:begin chromeBar by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the header of the title bar of the window, a band of the card color with its edge under it: the brand, then the project tabs, the settings tab chip and the tools, which moves the window and keeps the room of the window controls at its start in the document doc and returns it. */
+export function chromeBarElement(doc, { brand = [], children = [] } = {}) {
+  return chromeBarApply(doc.createElement("header"), { brand, children });
+}
+
+/** Sets the class and the attributes of chromeBar on root, an element that the caller holds, and returns root. */
+export function chromeBarApply(root, { brand = [], children = [] } = {}) {
+  root.className = "chrome-bar";
+  const doc = root.ownerDocument;
+  const dragEl = doc.createElement("div");
+  dragEl.className = "chrome-bar__drag";
+  const leadEl = doc.createElement("div");
+  leadEl.className = "chrome-bar__lead";
+  leadEl.append(...brand);
+  root.append(dragEl, leadEl, ...children);
+  return root;
+}
+// generated:end chromeBar
 
 // generated:begin topLayerCopy by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the div of a copy of a part of the main page in the layer document of the top layer, at the box of the part, in its classes and with its markup in the document doc and returns it. */

@@ -9,6 +9,7 @@ import (
 
 // The picker reads the frame factor (docs/spec/text-size.md#rendering): each of its lengths and texts is the one that the case
 // docs/spec/cases/picker-lengths.json gives at the text size, the radius and the frame factor of a case, as the page and gpuikit read it.
+// contract: picker-lengths.every-case
 func TestThePickerLengthsAreTheStepsOfTheScaleAtTheFrameFactor(t *testing.T) {
 	text, err := os.ReadFile("../../../docs/spec/cases/picker-lengths.json")
 	if err != nil {

@@ -42,11 +42,12 @@ test("the group draws its rows with their labels, and the delay is indented and 
   const root = drawn(t, { autoDismissProblemToasts: false });
   const group = [...root.querySelectorAll("section.set-group")].find((el) => el.querySelector(".set-group__name").textContent === "알림");
   assert.ok(group, "the group 알림 is drawn");
-  const rows = [...group.querySelectorAll(":scope > .set-box > .set-row")];
+  // A sub row stands in the line of its branch (settingsRowBranch).
+  const rows = [...group.querySelectorAll(":scope > .set-box > .set-row, :scope > .set-box > .set-row-branch > .set-row")];
   assert.deepEqual(rows.map((row) => row.dataset.row), ["toastStyle", "noticeCenterStyle", "quietToasts", "autoDismissProblemToasts", "problemToastDismissSeconds"]);
   assert.deepEqual(rows.map((row) => row.querySelector(".set-row__name").textContent), ["토스트 모양", "알림 센터", "조용히", "오류·경고 자동 닫힘", "닫힐 때까지"]);
   const delay = rows.at(-1);
-  assert.equal(delay.classList.contains("set-row--indent"), true, "the delay row is indented");
+  assert.equal(delay.parentElement.classList.contains("set-row-branch"), true, "the delay row is indented");
   const controls = [...delay.querySelectorAll("input, button")];
   assert.ok(controls.length > 0 && controls.every((el) => el.disabled), "the delay is disabled while the switch is off");
 });

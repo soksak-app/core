@@ -49,6 +49,7 @@ fn rgba_hex(color: Rgba) -> String {
 }
 
 #[test]
+// contract: accent-foreground.every-case
 fn the_text_on_an_accent_follows_the_luminance_of_the_accent() {
     let cases = case_file("accent-foreground.json");
     for case in cases["cases"].as_array().unwrap() {
@@ -536,6 +537,7 @@ fn a_tooltip_draws_its_text_inside_the_frame_of_the_popover(app: &mut TestAppCon
 /// the same file and the mygo workbench runs it, so the three hosts read one edge, one ring and one width. The ring is the shadow
 /// under the edge, so the edge is drawn last.
 #[test]
+// contract: part-focus.every-case
 fn the_focus_of_a_part_is_the_shared_case() {
     let focus = case_file("part-focus.json");
     let root = workbench();
@@ -582,6 +584,7 @@ fn the_focus_of_a_part_is_the_shared_case() {
 /// A part of the frame draws each step at the frame factor, and a part without the frame draws it with the frame look at the factor 1,
 /// whatever look its caller passes, as the case `docs/spec/cases/part-frame.json` gives a step of each at a frame factor that is not 1.
 #[test]
+// contract: part-frame.every-case
 fn a_part_without_the_frame_draws_each_step_at_no_frame_factor() {
     let cases = case_file("part-frame.json");
     for case in cases["cases"]

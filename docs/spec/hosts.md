@@ -937,6 +937,9 @@ The table states each event that the workbench of a window receives, and it is t
 | `surface-input` | host | may read | not stated (F2107) |
 | `surface-pressed` | host | reads | [exposure](exposure.md) |
 | `theme` | host | may read | [native-surfaces](native-surfaces.md) |
+| `top-layer-drawn` | host | may read | [native-surfaces](native-surfaces.md) |
+| `top-layer-pick` | host | may read | [native-surfaces](native-surfaces.md) |
+| `top-layer-ready` | host | may read | [native-surfaces](native-surfaces.md) |
 | `view-call` | host | reads | [hosts](hosts.md) |
 | `view-presentation-abandoned` | host | reads | [native-surfaces](native-surfaces.md) |
 | `view-process-ended` | host | reads | [hosts](hosts.md) |

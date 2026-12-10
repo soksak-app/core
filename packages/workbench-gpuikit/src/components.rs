@@ -17,7 +17,7 @@ use gpui_kit::{
     base::{
         ObservedElement, TestSupportExt, TestTextExt, Tooltip as TooltipBase, TypographyTokens,
     },
-    img, point,
+    div, img, point,
     prelude::FluentBuilder,
     px, radians, svg,
 };
@@ -80,7 +80,7 @@ pub fn plane_map(
 }
 
 /// map_svg returns the SVG document of the map path, the part of a [plane_map] path after its prefix and before `.svg`: the outline
-/// of each card in the current color at the stroke `picker-group-stroke`, the card at the index of the path filled.
+/// of each card in the current color at the named stroke `picker-group`, the card at the index of the path filled.
 fn map_svg(path: &str) -> Result<String, String> {
     let refused = || format!("{MAP_PATH}{path}.svg is no map path map/<own>/<x,y,w,h;…>.svg");
     let (own, rects) = path.split_once('/').ok_or_else(refused)?;
@@ -104,8 +104,43 @@ fn map_svg(path: &str) -> Result<String, String> {
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="{0}" height="{1}" viewBox="0 0 {0} {1}" fill="none" stroke="currentColor" stroke-width="{2}">{elements}</svg>"#,
         MAP_BOX.0,
         MAP_BOX.1,
-        declarations().token("picker-group-stroke")
+        declarations().icon_stroke("picker-group")
     ))
+}
+
+/// chrome_color is the declared chrome color name of workbench.json, the same in every theme, as mark-fg (F1987-34.05).
+pub fn chrome_color(name: &str) -> Rgba {
+    gpui_kit::rgba(declarations().rgba(name))
+}
+
+/// hue_color is the color of the hue of the hash of text at the shares saturation and lightness, `hsl(hue saturation lightness)`, as
+/// the mark of a project draws the hue of its id (docs/spec/projects.md#mark).
+pub fn hue_color(text: &str, saturation: f32, lightness: f32) -> Rgba {
+    let (saturation, lightness) = (f64::from(saturation), f64::from(lightness));
+    let chroma = (1. - (2. * lightness - 1.).abs()) * saturation;
+    let hp = f64::from(hue(text)) / 60.;
+    let x = chroma * (1. - (hp % 2. - 1.).abs());
+    let m = lightness - chroma / 2.;
+    let (r, g, b) = match hp as u32 {
+        0 => (chroma, x, 0.),
+        1 => (x, chroma, 0.),
+        2 => (0., chroma, x),
+        3 => (0., x, chroma),
+        4 => (x, 0., chroma),
+        _ => (chroma, 0., x),
+    };
+    let channel = |value: f64| ((value + m) * 255.).round() as u32;
+    gpui_kit::rgb((channel(r) << 16) | (channel(g) << 8) | channel(b))
+}
+
+/// hue is the hue of a text in degrees, the hash of the design (`pIcon`): it folds the first UTF-16 code unit of each code point of
+/// the text with the multiplier 31 modulo 360.
+pub fn hue(text: &str) -> u32 {
+    text.chars().fold(0, |hue, c| {
+        // platform unit: the hue of the design (`pIcon`) folds the first UTF-16 code unit of each code point, as JavaScript reads a string.
+        let unit = c.encode_utf16(&mut [0; 2])[0];
+        (hue * 31 + u32::from(unit)) % 360
+    })
 }
 
 /// hex reads a color in the notation `#rrggbb` or `#rrggbbaa`.
@@ -469,9 +504,14 @@ impl FrameLook {
         )
     }
 
-    /// opacity returns the alpha step name of the scale as an opacity, such as `alpha-5`, the opacity of a disabled control.
+    /// opacity returns the opacity name: an alpha step of the scale, such as `alpha-5`, or a chrome opacity token, such as
+    /// `set-disabled-opacity` of a disabled control ([controls](../../../docs/spec/settings.md#controls)).
     pub fn opacity(&self, name: &str) -> f32 {
-        scale_step(self.size, f32::from(self.palette.r), name)
+        if name.starts_with("alpha-") {
+            scale_step(self.size, f32::from(self.palette.r), name)
+        } else {
+            declarations().number(name)
+        }
     }
 
     /// ratio returns the named ratio name of the scale, such as `ratio-activity-icon`, without the frame factor: the length that it
@@ -762,6 +802,48 @@ fn unresolved(stack: &str, generic: &str) -> String {
     )
 }
 
+/// Drawn is an element that a page drew through the components of the set and holds until it places it, such as the drawn tree of a
+/// spec surface that a seat takes: the page holds it as an item, without the methods that lay out or paint an element (F1987-37.41).
+pub struct Drawn(gpui_kit::AnyElement);
+
+impl Drawn {
+    /// of returns part as a drawn item.
+    pub fn of(part: impl IntoElement) -> Self {
+        Self(part.into_any_element())
+    }
+}
+
+impl IntoElement for Drawn {
+    type Element = gpui_kit::AnyElement;
+
+    fn into_element(self) -> gpui_kit::AnyElement {
+        self.0
+    }
+}
+
+/// fill returns the box that fills its parent with items, one over the other in their order, as the parts of the top layer and the
+/// nodes of a spec surface stand in the room of their holder.
+pub fn fill<E: IntoElement>(items: impl IntoIterator<Item = E>) -> impl IntoElement {
+    div().size_full().children(items)
+}
+
+/// nothing returns an element that draws nothing, as the top layer draws before the host opened it.
+pub fn nothing() -> impl IntoElement {
+    div()
+}
+
+/// Parts adds the items of a list to a component of the set as its next children, as part adds one item: a page composes a component
+/// of many items through it, because a page names no trait of GPUI that adds a child to an element (F1987-37.12).
+pub trait Parts: ParentElement + Sized {
+    /// parts adds each of parts, in its order, as the next child.
+    fn parts<E: IntoElement>(mut self, parts: impl IntoIterator<Item = E>) -> Self {
+        self.extend(parts.into_iter().map(IntoElement::into_any_element));
+        self
+    }
+}
+
+impl<T: ParentElement> Parts for T {}
+
 /// StackFont gives an element the family and the fallbacks of a font stack.
 pub trait StackFont: Styled + Sized {
     /// stack_font sets the family and the fallbacks that stack takes over the font families of the text system of this thread
@@ -785,7 +867,21 @@ impl<E: Styled> StackFont for E {}
 /// Step is the hook of a spin button that the keys Up and Down run with the direction of the step: a generated field of the role
 /// spinbutton runs it through the NumberInput of gpui-base, whose key context binds the two keys
 /// ([host parity](../../../docs/spec/host-parity.md#components-from-one-spec)).
-pub type Step = std::rc::Rc<dyn Fn(gpui_kit::base::StepAction, &mut Window, &mut App)>;
+/// It is a type of the component set, so the component file exports no alias of a GPUI type.
+#[derive(Clone)]
+pub struct Step(std::rc::Rc<dyn Fn(gpui_kit::base::StepAction, &mut Window, &mut App)>);
+
+impl Step {
+    /// new returns the hook that runs step with the direction of the step.
+    pub fn new(step: impl Fn(gpui_kit::base::StepAction, &mut Window, &mut App) + 'static) -> Self {
+        Self(std::rc::Rc::new(step))
+    }
+
+    /// run runs the hook with the direction action of the step.
+    pub fn run(&self, action: gpui_kit::base::StepAction, window: &mut Window, cx: &mut App) {
+        (self.0)(action, window, cx)
+    }
+}
 
 /// transparent returns the color `transparent` of CSS.
 pub fn transparent() -> Rgba {
@@ -817,6 +913,16 @@ pub fn mix(a: Rgba, share: f32, b: Rgba) -> Rgba {
 /// of the accent is above the chrome number acc-fg-threshold, else acc-fg-on-dark ([controls](../../../docs/spec/settings.md#controls)).
 pub fn accent_foreground(accent: Rgba) -> Rgba {
     gpui_kit::rgba(declarations().rgba(accent_foreground_name(accent)))
+}
+
+/// accent_foreground_hex returns the chrome color of the text on the accent of the hexadecimal RGBA accent, as accent_foreground_text.
+pub fn accent_foreground_hex(accent: u32) -> &'static str {
+    accent_foreground_text(gpui_kit::rgba(accent))
+}
+
+/// apply_system_reduce_motion reads the platform value of the reduced motion into the app, which gpui-base follows.
+pub fn apply_system_reduce_motion(cx: &mut App) {
+    gpui_kit::base::apply_system_reduce_motion(cx);
 }
 
 /// accent_foreground_text returns the text of the chrome color of the text on the accent accent, as `workbench.json` writes it: the
@@ -1390,12 +1496,59 @@ impl Hold {
             .on_mouse_down(gpui_kit::MouseButton::Left, |_, window, _| {
                 window.prevent_default()
             })
-            .on_hover(
-                move |hovered: &bool, window: &mut Window, cx: &mut App| hover(hovered, window, cx),
-            );
+            .on_hover(move |hovered: &bool, window: &mut Window, cx: &mut App| {
+                hover(hovered, window, cx)
+            });
         match hold.focus {
             Some(focus) => held.track_focus(&focus).into_any_element(),
             None => held.into_any_element(),
         }
     }
+}
+
+/// RangeChange is the change of a generated range: it runs with the value at each move of a drag, and with done at the release
+/// ([controls](../../../docs/spec/settings.md#controls)).
+pub type RangeChange = std::rc::Rc<dyn Fn(f32, bool, &mut Window, &mut App)>;
+
+/// RangeEvents is the subscription of a generated range to the events of its state, kept in the element state of the range: change
+/// holds the handler of the last frame that drew the range.
+struct RangeEvents {
+    change: std::rc::Rc<RefCell<Option<RangeChange>>>,
+    _subscription: gpui_kit::Subscription,
+}
+
+/// range_change runs change at each event of the range state state: a move gives its value, and the release its value with done. The
+/// subscription is kept once per state, and each frame gives it the handler of that frame.
+pub fn range_change(
+    state: &gpui_kit::Entity<gpui_kit::base::slider::SliderState>,
+    change: RangeChange,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    use gpui_kit::base::slider::SliderEvent;
+    let id = ElementId::Name(format!("range-change/{}", state.entity_id()).into());
+    let events = window.use_keyed_state(id, cx, {
+        let state = state.clone();
+        move |window, cx| {
+            let slot: std::rc::Rc<RefCell<Option<RangeChange>>> = std::rc::Rc::default();
+            let subscription = cx.subscribe_in(&state, window, {
+                let slot = slot.clone();
+                move |_, _, event: &SliderEvent, window, cx| {
+                    let (value, done) = match event {
+                        SliderEvent::Change(moved) => (moved.end(), false),
+                        SliderEvent::Release(released) => (released.end(), true),
+                    };
+                    let handler = slot.borrow().clone();
+                    if let Some(handler) = handler {
+                        handler(value, done, window, cx);
+                    }
+                }
+            });
+            RangeEvents {
+                change: slot,
+                _subscription: subscription,
+            }
+        }
+    });
+    *events.read(cx).change.borrow_mut() = Some(change);
 }

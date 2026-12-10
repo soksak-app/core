@@ -202,6 +202,7 @@ fn refused(url: &str) -> Result<Value, String> {
 /// `target <value>: <reason>`; each address is accepted or refused with the text of the cases, and the address of the limit
 /// `url.open` holds its count of characters.
 #[gpui_kit::test]
+// contract: text-lengths.every-case, url-open.every-case
 fn every_target_and_address_of_the_shared_cases_opens_as_the_specification_states(
     app: &mut TestAppContext,
 ) {

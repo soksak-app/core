@@ -2,9 +2,8 @@
 // this module, which creates the element and the attributes of the object. A drawing module composes these components and creates no
 // element itself, so one component of an object serves every screen that shows it.
 import { bind, mark } from "./commands.js";
-import { cardToolRowElement, groupNameElement } from "./components-card.js";
+import { cardHeadButtonElement, cardToolRowElement, groupHeadElement, groupNameElement } from "./components-card.js";
 import { formSegmented } from "./components-form.js";
-import { iconMarkup } from "./icons.js";
 import { showError } from "./shown-errors.js";
 
 /** Whether the event e is a left press on no button, tool menu or field of the group card. */
@@ -22,21 +21,16 @@ export function groupCardElement(id) {
   // A left press on the frame, the header or the name of a group card outside its buttons, its tool menu and its rename field clears the
   // focus: a group card takes no ring, and the press lands on no content card (docs/spec/groups.md#focus).
   bind(el, "core.card.focus", { card: null }, { event: "pointerdown", when: pressOutsideControls });
-  const head = document.createElement("header");
-  head.className = "group__head";
+  // The header, groupHead of the spec, whose height and colors its group sets (docs/spec/groups.md#drawing).
+  const head = groupHeadElement(document);
   head.dataset.expose = "core.group.header";
   // The name, groupName of the spec, fills the header outside its controls: a press clears the focus, a double press renames the group
   // card and a drag moves it, which the plane takes (docs/spec/groups.md#moving-and-dropping).
   const name = groupNameElement(document, { name: "core.group.name", text: "" });
   mark(name, "core.card.focus", { card: null });
   const acts = cardToolRowElement(document);
-  const more = document.createElement("button");
-  more.type = "button";
-  more.className = "chrome__more";
-  more.dataset.expose = "core.card.tools";
-  more.title = "카드 도구";
-  more.setAttribute("aria-label", more.title);
-  more.innerHTML = iconMarkup("card-more");
+  const more = cardHeadButtonElement(document, { name: "core.card.tools", label: "카드 도구", icon: "card-more" });
+  more.classList.add("chrome__more");
   bind(more, "core.card.tools", { card: id });
   head.append(name, acts, more);
   el.append(head);
@@ -67,13 +61,6 @@ export function placeGroupCard(el, rect, background) {
   Object.assign(el.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px`, background });
 }
 
-/** Draws the header of a group card: its height, its background and the line under it (docs/spec/groups.md#headers). */
-export function drawGroupHead(header, { height, background, line }) {
-  header.style.height = `${height}px`;
-  header.style.backgroundColor = background;
-  header.style.borderBottomColor = line;
-}
-
 /**
  * Marks an owned group card, whose frame the stylesheet draws in rail, the color frame of groupLook, which the mark of the focus does not
  * color and which colors the line around it at the seam (docs/spec/groups.md#drawing).
@@ -92,31 +79,6 @@ export function drawGroupFocus(el, share) {
   if (el.style.getPropertyValue("--group-focus") !== share) el.style.setProperty("--group-focus", share);
 }
 
-/** Creates the button of one head tool of a group header, bound to the command of the tool. */
-export function groupToolButton(tool) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "chrome__act";
-  button.dataset.do = tool.do;
-  button.dataset.expose = tool.expose;
-  bind(button, tool.command, tool.params);
-  return button;
-}
-
-/** Sets the icon of a head tool button of a group header to the declared icon named name. */
-export function setToolIcon(button, name) {
-  button.innerHTML = iconMarkup(name);
-}
-
-/** Creates the element of the native surface id, placed in the plane by its drawing module. */
-export function nativeSurfaceElement(id) {
-  const el = document.createElement("div");
-  el.className = "surface";
-  el.style.position = "absolute";
-  el.style.overflow = "hidden";
-  el.dataset.nativeSurfaceId = id;
-  return el;
-}
 
 /** Sets the label markup of a native surface element. */
 export function setSurfaceLabel(el, label) {
@@ -128,10 +90,3 @@ export function emptySlot(slot) {
   slot.innerHTML = "";
 }
 
-/** Creates the stand-in of a native surface that shows the markup html it last showed. */
-export function standInElement(html) {
-  const el = document.createElement("div");
-  el.className = "standin";
-  el.innerHTML = html;
-  return el;
-}

@@ -16,6 +16,7 @@ test("the label of a category is its declared label, and a category without one 
 });
 
 // The labels of categoryLabels are the labels of the plugin categories of core, the list of the case file in the same order.
+// contract: plugin-categories.every-case
 test("categoryLabels labels each plugin category of the case file, in the order of the case file", async () => {
   const { readFileSync } = await import("node:fs");
   const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/plugin-categories.json", import.meta.url), "utf8"));

@@ -69,7 +69,7 @@ func TestTheCenterFiltersAreRadiosAndQuietIsASwitchAtTheRightEnd(t *testing.T) {
 	f.settle()
 	tree := f.elementTree()
 	for _, filter := range []string{"all", "problems", "progress"} {
-		node, ok := keyed(tree, "core.notices.filter", filter)
+		node, ok := keyed(tree, "core.notices.filter", "filter:"+filter)
 		if !ok {
 			t.Fatalf("no filter %s in the center", filter)
 		}

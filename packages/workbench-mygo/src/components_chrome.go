@@ -57,13 +57,6 @@ func (s *Shell) drawAct(c *ui.Context, button ui.Element, title, icon string, on
 	})
 }
 
-// drawLogoAt draws the brand logo at height DIPs, keeping the proportions of the box of the declared icon brand-logo, in the brand text
-// colour of the mode; the project home draws it so, and the title bar draws it as the button chromeBrand of the spec
-// (docs/spec/projects.md#project-home).
-func (s *Shell) drawLogoAt(c *ui.Context, height float32) {
-	s.drawImageIcon(c, "brand-logo", s.modeValue("brand-text"), height)
-}
-
 // drawImageIcon draws the declared icon name, an image of its own colors, at height DIPs, keeping the proportions of its declared box,
 // with the chrome color color for its current color (F1987-6.24). An icon of no box of two lengths is reported and not drawn.
 func (s *Shell) drawImageIcon(c *ui.Context, name, color string, height float32) {
@@ -87,15 +80,14 @@ func (s *Shell) modeValue(name string) string {
 
 // drawChrome draws the chrome bar of the window, a band of the card color with its edge under it: the logo, the tabs of the projects and the
 // switches. The project home has no layout, so its bar leaves out the project list and the balance.
-func (s *Shell) drawChrome(c *ui.Context, width float32) {
+func (s *Shell) drawChrome(c *ui.Context) {
 	browsing := s.browsing || s.opened() == nil
-	ui.Row(s.binder.Name(c, "core.chrome.bar", "")).Size(width, s.chromeHeight()).Padding(0, s.step("u-4"), 0, s.metrics.spacePad+s.controlsWidth).AlignItems(ui.Center).Gap(s.step("u-6")).
-		Background(s.palette.Card).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Edge).DragWindow().
-		ObserveInput(s.placeInput(FrameScope())).Role(ui.RoleGroup).Label("core.chrome.bar").Children(func() {
-		// The logo is chromeBrand of docs/spec/components/menu.json; its margin is the place of the bar.
-		ui.Row(c).Shrink(0).MarginEnd(s.frameLength(s.step("u-1"))).Children(func() {
-			s.chromeBrand(c, "core.chrome.projects", "core.projects.browse", "soksak", "brand-logo", nil)
-		})
+	// The bar is chromeBar of docs/spec/components/menu.json; the frame scope takes the text size input over it.
+	s.chromeBar(c, "core.chrome.bar", s.chromeHeight(), s.controlsWidth, func() {
+		// The logo is chromeBrand of docs/spec/components/menu.json.
+		s.chromeBrand(c, "core.chrome.projects", "core.projects.browse", "soksak", "brand-logo", nil)
+	}, func() {
+		// The project tabs take the room of the bar that is left, tabs-gap apart.
 		ui.Row(c).Grow(1).MinWidth(0).Clip().AlignItems(ui.Center).Gap(s.frameLength(s.metrics.tabsGap)).Children(func() {
 			if !browsing && s.projectTabsPlace() == "top" {
 				for _, project := range s.projects {
@@ -106,7 +98,7 @@ func (s *Shell) drawChrome(c *ui.Context, width float32) {
 		})
 		s.drawSettingsChip(c)
 		s.chromeTools(c, func() { s.drawChromeActs(c, browsing) })
-	})
+	}).ObserveInput(s.placeInput(FrameScope()))
 }
 
 // drawChromeActs draws the window tools of the title bar for the screen in front (docs/spec/external-sidebars.md#window-tools): on the
@@ -372,6 +364,21 @@ func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params a
 }
 
 // generated:end chromeBarAdd
+// generated:begin chromeBar by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// chromeBar draws the title bar of the window, a band of the card color with its edge under it: the brand, then the project tabs, the
+// settings tab chip and the tools, which moves the window and keeps the room of the window controls at its start as the element name, which
+// is also its label: a row, and each nested part draws its items. It returns the row, which its caller places.
+func (s *Shell) chromeBar(c *ui.Context, name string, height, controls float32, brand, children func()) ui.Element {
+	return ui.Row(s.binder.Name(c, name, "")).Height(height).Shrink(0).Padding(0, s.step("u-4"), 0, s.step("u-6")+controls).FillWidth().DragWindow().AlignItems(ui.Center).Gap(s.step("u-6")).Background(s.palette.Card).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Edge).Role(ui.RoleGroup).Label(name).Children(func() {
+		ui.Row(c).Margin(0, s.step("u-1"), 0, 0).Shrink(0).Children(func() {
+			brand()
+		})
+		children()
+	})
+}
+
+// generated:end chromeBar
 
 // generated:begin pickerLayer by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
@@ -403,6 +410,17 @@ func (s *Shell) dialogBackdropBlur() float32 {
 }
 
 // generated:end dialogBackdrop
+// generated:begin dialogSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// dialogSeat is the seat of a plugin dialog or a modal surface, the content of the window below the title bar over every other surface: the
+// box of the content of a window of width by height below the title bar, at which mygo places the native view of the seat over every other
+// element.
+func (s *Shell) dialogSeat(width, height float32) layout.Rect {
+	top := s.chromeHeight()
+	return layout.Rect{X: 0, Y: float64(top), W: float64(width), H: float64(max(0, height-top))}
+}
+
+// generated:end dialogSeat
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 // pickerHead draws the question line at the top of a picker layer, in the caption size spaced by the tracking of a section, showing text in
@@ -415,9 +433,17 @@ func (s *Shell) pickerHead(c *ui.Context, text string) {
 // generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 // pickerGroup draws the heading of a group of the picker, the map of its plane and its name at the depth of the group: a row of no element
-// name, and children draws its items.
-func (s *Shell) pickerGroup(c *ui.Context, children func(), depth int) {
-	ui.Row(c).Padding(s.frameLength(s.step("u-3")), s.frameLength(s.step("u-4")), s.frameLength(s.step("u-2")), s.frameLength(s.step("u-4"))+float32(depth)*s.frameLength(s.step("u-6"))).FillWidth().AlignItems(ui.Center).Gap(s.frameLength(s.step("u-4"))).Children(children)
+// name, and each nested part draws its items.
+func (s *Shell) pickerGroup(c *ui.Context, group, plane, bounds, label string, children func(), depth int) {
+	ui.Row(c).Padding(s.frameLength(s.step("u-3")), s.frameLength(s.step("u-4")), s.frameLength(s.step("u-2")), s.frameLength(s.step("u-4"))+float32(depth)*s.frameLength(s.step("u-6"))).FillWidth().AlignItems(ui.Center).Gap(s.frameLength(s.step("u-4"))).Children(func() {
+		ui.Box(s.binder.Name(c, "core.picker.group-icon", group)).Size(s.frameLength(s.step("u-12")), s.frameLength(s.step("size-lead"))).Role(ui.RoleGroup).Label("core.picker.group-icon").Center().Children(func() {
+			if svg := s.svgIcon(plane, bounds, "picker-group"); svg != nil {
+				ui.Icon(c, svg).Size(s.frameLength(s.step("u-12")), s.frameLength(s.step("size-lead"))).TextColor(s.palette.Muted)
+			}
+		})
+		ui.Text(s.binder.Name(c, "core.picker.group-name", group), label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.frameLength(s.step("size-small"))).TextColor(s.palette.Muted)
+		children()
+	})
 }
 
 // generated:end pickerGroup
@@ -465,10 +491,13 @@ func (s *Shell) pickerItem(c *ui.Context, name, command, key, label, icon, bound
 // generated:end pickerItem
 // generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
-// closedHint draws the box of the closed settings hint at the bottom right of the work screen: its text and its reopen button: a row of no
-// element name, and children draws its items. It returns the row, which its caller places.
-func (s *Shell) closedHint(c *ui.Context, children func()) ui.Element {
-	return ui.Row(c).Padding(s.step("u-4"), s.step("u-6"), s.step("u-4"), s.step("u-8")).AlignItems(ui.Center).Gap(s.step("u-4")).Background(s.palette.Bg2).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Line2).Radius(s.step("r-1")).Shadow(0, s.metrics.closedHintShadowY, s.metrics.closedHintShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("closed-hint-shadow-opacity", "")))).Children(children)
+// closedHint draws the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the
+// work screen: its text and its reopen button: a row of no element name, and each nested part draws its items.
+func (s *Shell) closedHint(c *ui.Context, text string, children func()) {
+	ui.Row(c).Padding(s.step("u-4"), s.step("u-6"), s.step("u-4"), s.step("u-8")).AlignItems(ui.Center).Gap(s.step("u-4")).Background(s.palette.Bg2).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Line2).Radius(s.step("r-1")).Shadow(0, s.metrics.closedHintShadowY, s.metrics.closedHintShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("closed-hint-shadow-opacity", "")))).Absolute().Bottom(s.step("u-8")).Right(s.step("u-8")).ZIndex(3).Children(func() {
+		ui.Text(c, text).SingleLine().FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg2)
+		children()
+	})
 }
 
 // generated:end closedHint

@@ -19,15 +19,15 @@ func (s *Shell) drawWorkArea(c *ui.Context, width, height float32) {
 		ui.Column(c).Size(width, height).Children(func() {
 			ui.Row(c).Size(width, workHeight).Children(func() {
 				if left > 0 {
-					s.drawProjectColumn(c, left, workHeight, "left")
+					s.drawProjectColumn(c, left, "left")
 				}
 				ui.Column(c).Size(width-left-right, workHeight).Children(func() { s.drawWork(c, width-left-right, workHeight) })
 				if right > 0 {
-					s.drawProjectColumn(c, right, workHeight, "right")
+					s.drawProjectColumn(c, right, "right")
 				}
 			})
 			if bottom > 0 {
-				s.drawProjectRow(c, width, bottom)
+				s.drawProjectRow(c)
 			}
 		})
 	}

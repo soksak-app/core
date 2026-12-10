@@ -13,17 +13,16 @@ use gpui_kit::{
     ParentElement, Pixels, Point, RenderOnce, SharedString, StatefulInteractiveElement, Styled,
     Window,
     base::{Align, POPUP_PRIORITY, Placement, Positioner},
-    deferred, div, px, svg,
+    deferred, div, px,
 };
 
 use crate::{
     binder::{Binder, Press},
     components::FrameLook,
-    components_binder::Bound,
     components_chrome::{PickerGroup, PickerHead, PickerItem, PickerLayer},
+    components_top::TopShape,
     declarations::declarations,
     surfaces::SurfaceSlots,
-    top_layer::TopShape,
 };
 
 /// PICKER_STEPS names the step of the scale of each length of the layer by its name in the case `docs/spec/cases/picker-lengths.json`,
@@ -318,7 +317,8 @@ pub fn picker_menu(
             id,
             map,
             name,
-        } => picker_group(binder, look, depth, id, map, name).into_any_element(),
+        } => PickerGroup::new(binder, id, name, Some(map.into()), depth as u32, *look)
+            .into_any_element(),
         PickerRow::Item(item, press) => picker_item(binder, look, item, press).into_any_element(),
     });
     let title: SharedString = title.into();
@@ -335,61 +335,6 @@ pub fn picker_menu(
             .child(picker_list(div().children(rows))),
         layer,
     )
-}
-
-/// picker_group draws the heading of a group at depth, the row [PickerGroup] of the spec, which fills the layer and stands at the
-/// depth of the group: the map of the plane of the group at the asset path map, `groupedIcon` by `iconH`, named
-/// `core.picker.group-icon`, and its name, named `core.picker.group-name`, in the text of the heading, the step `size-small` in the
-/// muted color ([structure fields](../../../docs/spec/host-parity.md#structure-fields)), both with the item id of the group, as mygo
-/// keys them and the page sets data-key. It takes no press.
-pub fn picker_group(
-    binder: &Rc<Binder>,
-    look: &FrameLook,
-    depth: usize,
-    id: impl Into<SharedString>,
-    map: impl Into<SharedString>,
-    name: impl Into<SharedString>,
-) -> impl IntoElement {
-    let l = Lengths::of(look);
-    let id: SharedString = id.into();
-    let (icon, icon_h) = (l.get("groupedIcon"), l.get("iconH"));
-    PickerGroup::new(depth as u32, *look)
-        .part(
-            Bound::new(
-                binder.clone(),
-                "core.picker.group-icon",
-                div()
-                    .w(icon)
-                    .h(icon_h)
-                    .flex_shrink_0()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .child(
-                        svg()
-                            .path(map.into())
-                            .w(icon)
-                            .h(icon_h)
-                            .text_color(look.palette.muted),
-                    ),
-            )
-            .item(id.clone()),
-        )
-        .part({
-            let name: SharedString = name.into();
-            Bound::new(
-                binder.clone(),
-                "core.picker.group-name",
-                div()
-                    .min_w_0()
-                    .truncate()
-                    .text_size(look.step("size-small"))
-                    .text_color(look.palette.muted)
-                    .child(name.clone()),
-            )
-            .item(id)
-            .text(name)
-        })
 }
 
 /// PickerEntry is an item of the layer as its row draws it: the element name of its button, `core.picker.item` unless the item names

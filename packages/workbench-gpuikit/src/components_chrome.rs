@@ -7,7 +7,7 @@ use std::rc::Rc;
 use gpui_kit::{
     AnyElement, App, ClipboardItem, ElementId, FocusHandle, InteractiveElement, IntoElement,
     KeyDownEvent, Keystroke, MouseButton, ParentElement, Pixels, Point, RenderOnce, SharedString,
-    StatefulInteractiveElement, Styled, Window, WindowControlArea,
+    StatefulInteractiveElement, Styled, Window,
     base::{TextSelection, TextSelectionLayer, input::Copy},
     div,
     prelude::FluentBuilder,
@@ -134,103 +134,6 @@ impl RenderOnce for ChromeToolSeparator {
 }
 
 // generated:end chromeToolSeparator
-
-/// ChromeBar is the bar of the window, a band of the card color with its edge under it: the brand, the tabs of the projects, which
-/// take the room that is left, the chip of the settings tab and the tools. The bar moves the window, and the controls of the window
-/// keep controls_width at its start. It is the element of its name with the role group.
-#[derive(IntoElement)]
-pub struct ChromeBar {
-    binder: Rc<Binder>,
-    name: SharedString,
-    width: Pixels,
-    controls_width: Pixels,
-    look: FrameLook,
-    brand: Option<AnyElement>,
-    tabs: Vec<AnyElement>,
-    chip: Option<AnyElement>,
-    tools: Vec<AnyElement>,
-}
-
-impl ChromeBar {
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        (width, controls_width): (Pixels, Pixels),
-        look: FrameLook,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            width,
-            controls_width,
-            look,
-            brand: None,
-            tabs: Vec::new(),
-            chip: None,
-            tools: Vec::new(),
-        }
-    }
-
-    pub fn brand(mut self, brand: impl IntoElement) -> Self {
-        self.brand = Some(brand.into_any_element());
-        self
-    }
-
-    pub fn tab(mut self, tab: impl IntoElement) -> Self {
-        self.tabs.push(tab.into_any_element());
-        self
-    }
-
-    pub fn chip(mut self, chip: impl IntoElement) -> Self {
-        self.chip = Some(chip.into_any_element());
-        self
-    }
-
-    pub fn tool(mut self, tool: impl IntoElement) -> Self {
-        self.tools.push(tool.into_any_element());
-        self
-    }
-}
-
-impl RenderOnce for ChromeBar {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
-        let look = self.look;
-        let p = look.palette;
-        let bar = div()
-            .id(ElementId::Name(self.name.clone()))
-            .flex()
-            .items_center()
-            .flex_none()
-            .w(self.width)
-            .h(chrome_height(&look))
-            .pl(d.length("u-6") + self.controls_width)
-            .pr(d.length("u-4"))
-            .gap(d.length("u-6"))
-            .bg(p.card)
-            .border_b(p.bw)
-            .border_color(p.edge)
-            .window_control_area(WindowControlArea::Drag)
-            // The brand is ChromeBrand of docs/spec/components/menu.json; its margin is the place of the bar.
-            .children(
-                self.brand
-                    .map(|brand| div().flex_none().mr(look.step("u-1")).child(brand)),
-            )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .flex_1()
-                    .min_w_0()
-                    .overflow_hidden()
-                    .gap(look.length("tabs-gap"))
-                    .children(self.tabs),
-            )
-            .children(self.chip)
-            .child(ChromeTools::new(look).children(self.tools));
-        Bound::new(self.binder, self.name, bar).role("group")
-    }
-}
 
 /// Down is the handler that the pointer going down runs with the place in the window where it went down.
 type Down = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;
@@ -1407,6 +1310,92 @@ impl RenderOnce for ChromeBarAdd {
 }
 
 // generated:end chromeBarAdd
+// generated:begin chromeBar by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ChromeBar is the title bar of the window, a band of the card color with its edge under it: the brand, then the project tabs, the
+/// settings tab chip and the tools, which moves the window and keeps the room of the window controls at its start: a row in card, recorded
+/// as the element of its name with the role group. Its children are its items.
+#[derive(IntoElement)]
+pub struct ChromeBar {
+    binder: Rc<Binder>,
+    name: SharedString,
+    height: Pixels,
+    controls: Pixels,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    brand: Vec<gpui_kit::AnyElement>,
+}
+
+impl ChromeBar {
+    /// new returns the title bar of the window, a band of the card color with its edge under it: the brand, then the project tabs, the settings tab chip and the tools, which moves the window and keeps the room of the window controls at its start of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        height: Pixels,
+        controls: Pixels,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            height,
+            controls,
+            look: look.unframed(),
+            children: Vec::new(),
+            brand: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// brand adds part as the next part of the brand of the row.
+    pub fn brand(mut self, part: impl IntoElement) -> Self {
+        self.brand.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for ChromeBar {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ChromeBar {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        let id = ElementId::Name(self.name.clone());
+        let row = crate::components::accessible(div().id(id), "group", self.name.clone())
+            .flex()
+            .items_center()
+            .flex_none()
+            .h(self.height)
+            .gap(self.look.step("u-6"))
+            .pr(self.look.step("u-4"))
+            .pl(self.look.step("u-6") + self.controls)
+            .w_full()
+            .window_control_area(gpui_kit::WindowControlArea::Drag)
+            .bg(p.card)
+            .border_b(p.bw)
+            .border_color(p.edge)
+            .child(
+                div()
+                    .flex()
+                    .mr(self.look.step("u-1"))
+                    .flex_none()
+                    .children(self.brand),
+            )
+            .children(self.children);
+        Bound::new(self.binder, self.name, row).role("group")
+    }
+}
+
+// generated:end chromeBar
 
 // generated:begin pickerLayer by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
@@ -1546,6 +1535,19 @@ impl RenderOnce for DialogBackdrop {
 }
 
 // generated:end dialogBackdrop
+// generated:begin dialogSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// DIALOG_SEAT_LAYER is the layer of the seat of a plugin dialog or a modal surface, the content of the window below the title bar over
+/// every other surface, dialog-seat-z.
+pub const DIALOG_SEAT_LAYER: u8 = 30;
+
+/// dialog_seat returns the frame (x, y, w, h) of the seat of a plugin dialog or a modal surface, the content of the window below the title
+/// bar over every other surface: the content of a window of width by height below its title bar of row high.
+pub fn dialog_seat(row: f64, width: f64, height: f64) -> (f64, f64, f64, f64) {
+    (0., row, width, (height - row).max(0.))
+}
+
+// generated:end dialogSeat
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// PickerHead is the question line at the top of a picker layer, in the caption size spaced by the tracking of a section, showing text in
@@ -1596,6 +1598,10 @@ impl RenderOnce for PickerHead {
 /// name. Its children are its items.
 #[derive(IntoElement)]
 pub struct PickerGroup {
+    binder: Rc<Binder>,
+    group: SharedString,
+    label: SharedString,
+    plane: Option<SharedString>,
     depth: u32,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
@@ -1603,8 +1609,19 @@ pub struct PickerGroup {
 
 impl PickerGroup {
     /// new returns the heading of a group of the picker, the map of its plane and its name at the depth of the group.
-    pub fn new(depth: u32, look: FrameLook) -> Self {
+    pub fn new(
+        binder: &Rc<Binder>,
+        group: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        plane: Option<SharedString>,
+        depth: u32,
+        look: FrameLook,
+    ) -> Self {
         Self {
+            binder: binder.clone(),
+            group: group.into(),
+            label: label.into(),
+            plane,
             depth,
             look,
             children: Vec::new(),
@@ -1636,6 +1653,45 @@ impl RenderOnce for PickerGroup {
             .pb(self.look.step("u-2"))
             .pl(self.look.step("u-4") + self.look.step("u-6") * self.depth as f32)
             .w_full()
+            .child(
+                Bound::new(
+                    self.binder.clone(),
+                    "core.picker.group-icon",
+                    div()
+                        .w(self.look.step("u-12"))
+                        .h(self.look.step("size-lead"))
+                        .flex_shrink_0()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .when_some(self.plane.clone(), |slot, path| {
+                            slot.child(
+                                svg()
+                                    .path(path)
+                                    .w(self.look.step("u-12"))
+                                    .h(self.look.step("size-lead"))
+                                    .text_color(self.look.palette.muted),
+                            )
+                        }),
+                )
+                .item(self.group.clone()),
+            )
+            .child(
+                Bound::new(
+                    self.binder.clone(),
+                    "core.picker.group-name",
+                    div()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
+                        .text_size(self.look.step("size-small"))
+                        .text_color(self.look.palette.muted)
+                        .child(self.label.clone()),
+                )
+                .item(self.group.clone())
+                .text(self.label.clone()),
+            )
             .children(self.children)
     }
 }
@@ -1737,6 +1793,7 @@ impl PickerItem {
         let focus = self
             .focus
             .clone()
+            // default: a button that its caller gives no focus handle tracks a handle of its own.
             .unwrap_or_else(|| crate::components::part_focus_handle(id.clone(), true, window, cx));
         let hover_background = self.look.palette.bg4;
         let highlighted_hover_background = self.look.palette.bg4;
@@ -1851,18 +1908,23 @@ impl RenderOnce for PickerItem {
 // generated:end pickerItem
 // generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
-/// ClosedHint is the box of the closed settings hint at the bottom right of the work screen: its text and its reopen button: a row of no
-/// element name. Its children are its items.
+/// ClosedHint is the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work
+/// screen: its text and its reopen button: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct ClosedHint {
+    text: SharedString,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl ClosedHint {
-    /// new returns the box of the closed settings hint at the bottom right of the work screen: its text and its reopen button.
-    pub fn new(look: FrameLook) -> Self {
+    /// LEVEL is the level of LAYERS of the part: its holder adds the siblings in the order of their LEVEL.
+    pub const LEVEL: u8 = 3;
+
+    /// new returns the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work screen: its text and its reopen button.
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
         Self {
+            text: text.into(),
             look: look.unframed(),
             children: Vec::new(),
         }
@@ -1901,6 +1963,9 @@ impl RenderOnce for ClosedHint {
             .border_l(p.bw)
             .border_color(p.line2)
             .rounded(self.look.step("r-1"))
+            .absolute()
+            .bottom(self.look.step("u-8"))
+            .right(self.look.step("u-8"))
             .shadow(vec![gpui_kit::BoxShadow {
                 color: gpui_kit::black().opacity(d.number("closed-hint-shadow-opacity")),
                 offset: gpui_kit::point(gpui_kit::px(0.), self.look.length("closed-hint-shadow-y")),
@@ -1908,6 +1973,14 @@ impl RenderOnce for ClosedHint {
                 spread_radius: gpui_kit::px(0.),
                 inset: false,
             }])
+            .child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(declarations().length("set-text-sm"))
+                    .text_color(self.look.palette.fg2)
+                    .child(self.text.clone()),
+            )
             .children(self.children)
     }
 }

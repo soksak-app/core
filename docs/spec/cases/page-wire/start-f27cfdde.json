@@ -1,5 +1,5 @@
 {
-  "name": "start-39eb74e0",
+  "name": "start-f27cfdde",
   "description": "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
   "replay": true,
   "window": true,
@@ -210,7 +210,7 @@
     },
     "language-1": {
       "type": "string",
-      "example": "ko",
+      "example": "en",
       "source": "page"
     }
   }

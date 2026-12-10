@@ -151,8 +151,8 @@ func (s *Shell) drawDialogSurface(c *ui.Context, width, height float32) {
 		s.failWindowRead(err)
 		return
 	}
-	top := s.chromeHeight()
-	box := DevicePixels(layout.Rect{X: 0, Y: float64(top), W: float64(width), H: float64(max(0, height-top))}, window.Scale)
+	// The seat is dialogSeat of docs/spec/components/menu.json, the content of the window below the title bar.
+	box := DevicePixels(s.dialogSeat(width, height), window.Scale)
 	surface := s.dialog.surface
 	surface.box = box
 	id := surface.tab.ID

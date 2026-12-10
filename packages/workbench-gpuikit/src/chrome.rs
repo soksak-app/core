@@ -1,16 +1,16 @@
 //! The chrome bar and the status bar of a window ([window tools](../../../docs/spec/external-sidebars.md#window-tools),
 //! [status bar](../../../docs/spec/external-sidebars.md#status-bar)): the page composes them from the title bar and bar components.
 
-use gpui_kit::{IntoElement, Pixels, px};
+use gpui_kit::{AnyElement, IntoElement, ParentElement, Pixels, Styled, div, px};
 use serde_json::json;
 
 use crate::{
     components_bars::{HomeStatusBarValues, WorkStatusBarValues, home_status_bar, work_status_bar},
+    components_cards::TabRenameField,
     components_chrome::{
         ChromeAct, ChromeBar, ChromeBarAdd, ChromeBell, ChromeBellCount, ChromeBrand, ChromeSwitch,
-        ChromeToolSeparator, SettingsChip,
+        ChromeToolSeparator, ChromeTools, SettingsChip, chrome_height,
     },
-    components_rename::RenameField,
     components_tabs::{BarTab, TabClose, TabKind},
     declarations::declarations,
     shell::{Draw, Screen},
@@ -26,17 +26,20 @@ const SIDES: [(&str, &str, &str); 4] = [
     ("bottom", "core.chrome.bottom", "아래"),
 ];
 
-/// chrome_bar draws the bar of the window, width wide: the brand, the tabs of the projects of the window with the button that adds
+/// chrome_bar draws the bar of the window, ChromeBar of docs/spec/components/menu.json: the brand, the tabs of the projects of the window with the button that adds
 /// one while the work is in front, the chip of the open settings tab, and the tools of the screen in front with the bell last. Each
 /// window sidebar switch shows the applied value of its side and writes its negation to the scope that the value comes from.
-pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
+pub fn chrome_bar(draw: &Draw) -> impl IntoElement {
     let model = draw.model;
     let look = draw.frame;
     let screen = model.screen();
-    let mut bar = ChromeBar::new(
+    let mut tabs: Vec<AnyElement> = Vec::new();
+    let mut tools: Vec<AnyElement> = Vec::new();
+    let bar = ChromeBar::new(
         draw.binder,
         "core.chrome.bar",
-        (width, px(model.controls_width)),
+        chrome_height(&look),
+        px(model.controls_width),
         look,
     )
     .brand(
@@ -55,10 +58,10 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
                 continue;
             };
             if renamed(draw, "project", &project.id) {
-                bar = bar.tab(rename_field(draw));
+                tabs.push(rename_field(draw, false).into_any_element());
                 continue;
             }
-            bar = bar.tab(
+            tabs.push(
                 BarTab::new(
                     draw.binder,
                     "core.project-tab",
@@ -81,16 +84,29 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
                     name: "core.project-tab.close".into(),
                     label: "닫기".into(),
                     press: draw.press("core.project.close", json!({"id": project.id})),
-                }),
+                })
+                .into_any_element(),
             );
         }
-        bar = bar.tab(
+        tabs.push(
             ChromeBarAdd::new(draw.binder, "core.project-tab.add", "+", "project", look)
-                .on_press(draw.press("core.projects.browse", json!({}))),
+                .on_press(draw.press("core.projects.browse", json!({})))
+                .into_any_element(),
         );
     }
+    // The project tabs take the room of the bar that is left, tabs-gap apart.
+    let mut bar = bar.part(
+        div()
+            .flex()
+            .items_center()
+            .flex_1()
+            .min_w_0()
+            .overflow_hidden()
+            .gap(look.length("tabs-gap"))
+            .children(tabs),
+    );
     if model.settings.open {
-        bar = bar.chip(
+        bar = bar.part(
             SettingsChip::new(
                 draw.binder,
                 (
@@ -111,7 +127,7 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
             let Some(on) = value.as_bool() else {
                 panic!("the applied setting {side} of the {scope} scope is no boolean: {value}")
             };
-            bar = bar.tool(
+            tools.push(
                 ChromeSwitch::new(
                     draw.binder,
                     name,
@@ -123,13 +139,14 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
                 .on_press(draw.press(
                     "core.settings.change",
                     json!({"key": side, "value": !on, "scope": scope}),
-                )),
+                ))
+                .into_any_element(),
             );
         }
-        bar = bar.tool(ChromeToolSeparator::new(look));
+        tools.push(ChromeToolSeparator::new(look).into_any_element());
     }
     if screen != Screen::Settings {
-        bar = bar.tool(
+        tools.push(
             ChromeAct::new(
                 draw.binder,
                 "core.chrome.settings",
@@ -137,7 +154,8 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
                 "settings",
                 look,
             )
-            .on_press(draw.press("core.settings.open", json!({}))),
+            .on_press(draw.press("core.settings.open", json!({})))
+            .into_any_element(),
         );
     }
     // The bell is the last element of the title bar, ChromeBell of docs/spec/components/menu.json, pressed while the notice center is
@@ -158,10 +176,13 @@ pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
     } else {
         ""
     };
-    bar.tool(match unread {
-        0 => bell,
-        unread => bell.count(ChromeBellCount::new(tone, unread.to_string(), look)),
-    })
+    tools.push(match unread {
+        0 => bell.into_any_element(),
+        unread => bell
+            .count(ChromeBellCount::new(tone, unread.to_string(), look))
+            .into_any_element(),
+    });
+    bar.part(ChromeTools::new(look).children(tools))
 }
 
 /// bell_title is the name and the tooltip of the bell: the notice center, with the number of the unread notices while there are some.
@@ -182,16 +203,19 @@ pub fn renamed(draw: &Draw, kind: &str, id: &str) -> bool {
 
 /// rename_field draws the rename field in the place of a project or a space tab, `bar-tab-root-w` wide with the text of a tab name,
 /// whose typed text runs `core.rename.set`, Enter and the loss of the focus `core.rename.commit` and Escape `core.rename.cancel`.
-pub fn rename_field(draw: &Draw) -> RenameField {
+pub fn rename_field(draw: &Draw, grow: bool) -> TabRenameField {
     let look = draw.frame;
-    RenameField::new(
+    // The field of a group name has the text size of the name and grows into its room; the field of a tab has its width.
+    let text = match grow {
+        true => draw.look.text("text-small-at-base"),
+        false => look.text("text-control-at-base"),
+    };
+    TabRenameField::new(
         draw.binder,
         "core.rename.input",
         draw.fields.rename.state(),
-        (
-            look.length("bar-tab-root-w"),
-            look.text("text-control-at-base"),
-        ),
+        (look.length("bar-tab-root-w"), text),
+        grow,
         look,
     )
     .on_change(draw.input("core.rename.set", "value"))

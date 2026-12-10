@@ -301,8 +301,9 @@ impl App {
                 Ok(())
             }
             // The events of the regions go to the view of their surface that subscribed to them
-            // ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), regions).
-            _ if crate::view_regions::REGION_EVENTS.contains(&name) => {
+            // ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), regions); the arm names each event of
+            // REGION_EVENTS, so the parity facts read them as events of this handler.
+            "document-state" | "document-message" | "document-stream" | "document-capture" | "image-event" => {
                 shell.region_event(name, payload, cx);
                 Ok(())
             }

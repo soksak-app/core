@@ -509,23 +509,23 @@ type genericRichTextBlock struct {
 // are bold, italic, code, a mention or a link from a value of a spec, a list of {block, runs}; a block or a run that is no object is left
 // out.
 func genericRichTextBlocks(value any) []genericRichTextBlock {
-	list, _ := value.([]any)
+	list, _ := value.([]any) // default: a value that is no list holds no blocks.
 	read := make([]genericRichTextBlock, 0, len(list))
 	for _, each := range list {
 		fields, ok := each.(map[string]any)
 		if !ok {
 			continue
 		}
-		kind, _ := fields["block"].(string)
-		runs, _ := fields["runs"].([]any)
+		kind, _ := fields["block"].(string) // default: a block without its kind is a paragraph, the empty kind.
+		runs, _ := fields["runs"].([]any)   // default: a block without a list of runs shows no text.
 		one := genericRichTextBlock{Block: kind}
 		for _, piece := range runs {
 			field, ok := piece.(map[string]any)
 			if !ok {
 				continue
 			}
-			text, _ := field["text"].(string)
-			href, _ := field["href"].(string)
+			text, _ := field["text"].(string) // default: a run without its text shows the empty text.
+			href, _ := field["href"].(string) // default: a run without its address is no link.
 			one.Runs = append(one.Runs, genericRichTextRun{Text: text, Bold: field["bold"] == true, Italic: field["italic"] == true, Code: field["code"] == true,
 				Mention: field["mention"] == true, Href: href})
 		}

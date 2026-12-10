@@ -15,12 +15,10 @@ use soksak_workbench_gpuikit::{
     binder::Press,
     components::{FontStack, FrameLook, Palette},
     components_cards::CardStatusText,
+    components_notice::{NoticeCardAction, NoticeCardClose, NoticeCardLine},
     components_sidebar::{
         SetInsets, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook,
-        SidebarNotice, SidebarSectionHeader, SidebarSectionName, SidebarStatus, SidebarTabStrip,
-        head_fold, head_fold_absent, head_spacer, hidden_section_header, hidden_set, hidden_status,
-        section_column, section_tab, set_header, set_tab_label, set_tab_missing,
-        sidebar_edge_absent, sidebar_edge_button, sidebar_named_set, sidebar_notice_line,
+        SidebarSectionHeader, SidebarSectionName, SidebarStatus, SidebarTab, SidebarTabStrip, head_fold, head_fold_absent, head_spacer, hidden_section_header, hidden_set, hidden_status, section_column, set_header, sidebar_edge_absent, sidebar_edge_button, sidebar_named_set,
     },
     declarations::declarations,
 };
@@ -223,7 +221,6 @@ fn the_chips_of_a_tabs_set_wrap_in_a_tablist_and_each_chip_is_a_tab_with_its_pre
     let look = look();
     let presses = Rc::new(Cell::new(0));
     let press = counted(&presses);
-    let rail = hsla(0.6, 0.5, 0.5, 1.);
     let (binder, mut cx) = draw(move |binder| {
         div()
             .flex()
@@ -235,15 +232,16 @@ fn the_chips_of_a_tabs_set_wrap_in_a_tablist_and_each_chip_is_a_tab_with_its_pre
                         .into_iter()
                         .enumerate()
                         .map(|(index, name)| {
-                            section_tab(
+                            SidebarTab::new(
                                 binder,
-                                ("tab", index),
+                                "core.sidebar.section.tab",
                                 name,
+                                format!("left/{index}"),
                                 index == 0,
-                                rail,
-                                &look,
-                                press.clone(),
+                                false,
+                                look.frame,
                             )
+                            .on_press(press.clone())
                         }),
                 ),
             )
@@ -279,17 +277,9 @@ fn the_chips_of_a_tabs_set_wrap_in_a_tablist_and_each_chip_is_a_tab_with_its_pre
 fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_its_controls() {
     // The status line is the generated sidebarStatus: a status of the sidebar `<card>:<side>` labelled by its text, foot-h high under
     // its top line, holding the generated cardStatusText or, in place of it, the sidebar notice.
-    let look = look();
     let frame = frame_look();
     let presses = Rc::new(Cell::new(0));
-    let notice = SidebarNotice {
-        id: "n1".into(),
-        kind: "error".into(),
-        title: "플러그인 없음".into(),
-        text: "files".into(),
-        action: Some(("설치".into(), counted(&presses))),
-        close: counted(&presses),
-    };
+    let (action, close) = (counted(&presses), counted(&presses));
     let (binder, mut cx) = draw(move |binder| {
         div()
             .w(px(240.))
@@ -313,7 +303,24 @@ fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_
                     frame.palette.bw,
                     frame,
                 )
-                .part(sidebar_notice_line(binder, &notice, "c1:right", &look)),
+                .part(
+                    NoticeCardLine::new(
+                        binder,
+                        "core.card.notice",
+                        "c1:right",
+                        "플러그인 없음 · files",
+                        "error",
+                        frame,
+                    )
+                    .part(
+                        NoticeCardAction::new(binder, "core.notices.action", "설치", "n1", frame)
+                            .on_press(action.clone()),
+                    )
+                    .part(
+                        NoticeCardClose::new(binder, "core.notices.close", "×", frame)
+                            .on_press(close.clone()),
+                    ),
+                ),
             )
             .into_any_element()
     });
@@ -328,10 +335,13 @@ fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_
         rect(&find(&binder, "core.card.sidebar.status", 1)).origin.y,
         px(22.)
     );
-    // The notice line is the element core.card.notice keyed by its sidebar, an alert for an error notice as the page gives it, inside
-    // the status row, which stays a status (F1987-15.12).
+    // The notice line is the generated card line, the element core.card.notice keyed by its sidebar and a status on every host; the
+    // error toast is the alert (docs/spec/notifications.md#sidebar-notice).
     let line = find(&binder, "core.card.notice", 0);
-    assert_eq!((line.item.as_ref(), line.role), ("c1:right", Some("alert")));
+    assert_eq!(
+        (line.item.as_ref(), line.role),
+        ("c1:right", Some("status"))
+    );
     assert_eq!(
         find(&binder, "core.card.sidebar.status", 1).role,
         Some("status")
@@ -386,8 +396,6 @@ fn the_edge_button_of_a_hidden_side_fills_its_place() {
 /// the chips of a tabs set (mono-system).
 #[test]
 fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
-    let look = look();
-    let color = hsla(0., 0., 1., 1.);
     let (app, fonts) = fonts::app(&["Menlo", "SFMono-Regular"]);
     draw_in(app, move |binder| {
         div()
@@ -402,8 +410,24 @@ fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
                 "left/files",
                 frame_look(),
             ))
-            .child(set_tab_label("Tree", color, 400., &look))
-            .child(set_tab_missing("gone", &look, color))
+            .child(SidebarTab::new(
+                binder,
+                "core.sidebar.section.tab",
+                "Tree",
+                "left/tree",
+                false,
+                false,
+                frame_look(),
+            ))
+            .child(SidebarTab::new(
+                binder,
+                "core.sidebar.section.tab",
+                "gone",
+                "left/gone",
+                false,
+                true,
+                frame_look(),
+            ))
             .into_any_element()
     });
     let declared = declarations();

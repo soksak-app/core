@@ -103,6 +103,7 @@ The package holds what every plugin repository needs for those checks, so a plug
 | `exposes.commands` | no | The declared commands ([exposure declarations](exposure.md#declarations)) |
 | `exposes.element` | no | The declared elements ([exposure declarations](exposure.md#declarations)) |
 | `settings` | no | `[ <page>, ... ]`: the settings of the plugin as pages of declarations that core draws ([settings declarations](settings.md#declarations)) |
+| `ui` | no | `{ "vocabulary": "<major>.<minor>", "surfaces": { "<name>": { "spec": "<path>", "state"?: { "maxBytes" } } }, "components"?: "<path>" }`: the spec surfaces of the plugin, which a composition `{kind: "spec", ui}` names ([plugin UI declaration](plugin-ui.md#declaration)) |
 | `grants` | no | `[ {"sidecar": "<package>", "setting": "<key>"} ]`: the [folder grants](sidecars.md#folder-grant) of the plugin. Each names a sidecar of `dependencies` that declares `grant: true`, and a global folder setting. |
 
 A manifest member that this table does not list is an unknown member, and the manifest is refused with it; the removed members `host` and `hostOperations` are refused with `plugin <id>: <member> is removed; a section is a view of the plugin`. Stored data migration is not shipped while the release version is 0.0.x, so no manifest declares a migration member.

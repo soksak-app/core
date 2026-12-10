@@ -6,13 +6,13 @@ use gpui_kit::{App, IntoElement, KeyBinding, ParentElement, Pixels};
 use serde_json::{Value, json};
 
 use crate::{
-    components::Logo,
     components_controls::{Badge, ControlsButton, Tone, Variant},
     components_home::{
-        HomeCloneProgress, HomeEntry, HomeEntryHint, HomeEntryValue, HomeFoot, HomeFootCap,
-        HomeFootKey, HomeFootLabel, HomeGroupTitle, HomeKeys, HomeList, HomeLook, HomeNoResults,
-        HomeProject, HomeRowPress, HomeRowState, HomeSearch, home_actions, home_confirm_row,
-        home_frame, home_key_bindings, home_row, home_start, is_git_address,
+        HomeActionButton, HomeActions, HomeBrand, HomeCloneProgress, HomeEntry, HomeEntryHint,
+        HomeEntryValue, HomeFoot, HomeFootCap, HomeFootKey, HomeFootLabel, HomeGroupTitle,
+        HomeKeys, HomeList, HomeLogo, HomeLook, HomeNoResults, HomeProject, HomeQuestion,
+        HomeRowPress, HomeRowState, HomeSearch, confirm_line, home_frame, home_key_bindings,
+        is_git_address, project_line,
     },
     declarations::declarations,
     platform::MAC_KEYS,
@@ -53,36 +53,26 @@ pub fn key_bindings(cx: &App) -> Vec<KeyBinding> {
 /// ([project home](../../../docs/spec/projects.md#project-home)).
 pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
     let look = HomeLook::declared(&draw.look);
-    let d = declarations();
     let binder = draw.binder;
-    let logo = Logo::new(draw.applied.scheme.clone(), d.length("home-brand-mark"));
     let search = HomeSearch::new(binder, draw.fields.home_search.state(), draw.look)
         .key(shortcut_hint("core.home.search.focus"))
         .on_query(draw.input("core.home.search", "query"));
     let button = |name: &'static str, label: &str, icon: &str, primary: bool| {
-        ControlsButton::new(
+        HomeActionButton::new(
             binder,
             name,
             label.to_string(),
-            "",
-            Some(icon.to_string().into()),
-            false,
-            false,
-            false,
-            if primary { "primary" } else { "secondary" },
-            "md",
-            draw.look.unframed(),
+            icon.to_string(),
+            primary,
+            look.frame,
         )
         .on_press(draw.press(name, json!({})))
     };
-    let actions = home_actions(
-        &look,
-        [
-            button("core.home.add", "새 프로젝트", "plus", true),
-            button("core.home.open-folder", "폴더 열기", "folder", false),
-            button("core.home.import", "git 저장소 가져오기", "refresh", false),
-        ],
-    );
+    let actions = HomeActions::new(look.frame).children([
+        button("core.home.add", "새 프로젝트", "plus", true),
+        button("core.home.open-folder", "폴더 열기", "folder", false),
+        button("core.home.import", "git 저장소 가져오기", "refresh", false),
+    ]);
     let matching = draw.model.matching();
     let selected = draw.model.selected_row().map(|project| project.id.as_str());
     let mut rows = Vec::new();
@@ -113,6 +103,7 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
             name,
             label.to_string(),
             "",
+            "",
             None,
             false,
             false,
@@ -132,9 +123,9 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
                 json!({"path": query}),
             );
             HomeEntry::new(look.frame)
-                .child(HomeEntryHint::new("이 경로를 프로젝트로 연다:", look.frame))
-                .child(HomeEntryValue::new(query.to_string(), look.frame))
-                .child(open)
+                .part(HomeEntryHint::new("이 경로를 프로젝트로 연다:", look.frame))
+                .part(HomeEntryValue::new(query.to_string(), look.frame))
+                .part(open)
                 .into_any_element()
         } else if is_git_address(query) {
             let clone = primary(
@@ -144,8 +135,8 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
                 json!({"address": query}),
             );
             HomeEntry::new(look.frame)
-                .child(HomeEntryValue::new(query.to_string(), look.frame))
-                .child(clone)
+                .part(HomeEntryValue::new(query.to_string(), look.frame))
+                .part(clone)
                 .into_any_element()
         } else {
             HomeNoResults::new(format!("“{query}”와 맞는 프로젝트가 없다."), look.frame)
@@ -161,7 +152,10 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
                 .into_any_element(),
         );
     }
-    let list = HomeList::new(binder, "core.home.list", "프로젝트", look.frame).children(rows);
+    let list = rows.into_iter().fold(
+        HomeList::new(binder, "core.home.list", "프로젝트", look.frame),
+        |list, row| list.part(row),
+    );
     let (confirm, settings) = (
         shortcut_hint("core.home.confirm"),
         shortcut_hint("core.settings.open"),
@@ -173,11 +167,13 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
         (settings.as_str(), "설정 · 플러그인"),
     ];
     let shown = pairs.iter().filter(|(key, _)| !key.is_empty());
-    let keys = HomeFoot::new(look.frame).children(shown.map(|(key, label)| {
-        HomeFootKey::new(look.frame)
-            .child(HomeFootCap::new(key.to_string(), look.frame))
-            .child(HomeFootLabel::new(label.to_string(), look.frame))
-    }));
+    let keys = shown.fold(HomeFoot::new(look.frame), |foot, (key, label)| {
+        foot.part(
+            HomeFootKey::new(look.frame)
+                .part(HomeFootCap::new(key.to_string(), look.frame))
+                .part(HomeFootLabel::new(label.to_string(), look.frame)),
+        )
+    });
     let [previous, next, open, confirm] =
         key_rows().map(|(command, params)| draw.press(command, params));
     // The key of the removal holds only while a row is selected; without one the key stays with the search field.
@@ -193,7 +189,10 @@ pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
         &look,
         bound,
         [
-            home_start(&look, logo).into_any_element(),
+            HomeBrand::new(look.frame)
+                .child(HomeLogo::new("brand-logo", "soksak", look.frame))
+                .child(HomeQuestion::new("어디서 시작할까?", look.frame))
+                .into_any_element(),
             search.into_any_element(),
             actions.into_any_element(),
             list.into_any_element(),
@@ -214,6 +213,7 @@ fn row(draw: &Draw, look: &HomeLook, project: &Project, state: HomeRowState) -> 
                 "core.home.confirm",
                 label.to_string(),
                 format!("{}:{answer}", project.id),
+                "",
                 None,
                 false,
                 false,
@@ -231,7 +231,7 @@ fn row(draw: &Draw, look: &HomeLook, project: &Project, state: HomeRowState) -> 
             answer("취소", "no", Variant::Secondary),
             answer("빼기", "yes", Variant::Danger),
         ];
-        return home_confirm_row(&project.title, state.separated, look, buttons).into_any_element();
+        return confirm_line(&project.title, state.separated, look, buttons).into_any_element();
     }
     let spaces = project.record["spaces"].as_array().map_or(0, Vec::len);
     let shown = HomeProject {
@@ -253,6 +253,6 @@ fn row(draw: &Draw, look: &HomeLook, project: &Project, state: HomeRowState) -> 
         ),
     };
     let open = draw.model.open.contains(&project.id);
-    let badge = open.then(|| Badge::new("열림", Tone::Neutral, draw.look));
-    home_row(draw.binder, &shown, state, look, &press, badge).into_any_element()
+    let badge = open.then(|| Badge::new("열림", Tone::Acc, draw.look));
+    project_line(draw.binder, &shown, state, look, &press, badge).into_any_element()
 }

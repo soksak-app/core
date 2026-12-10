@@ -81,14 +81,14 @@ function distinctHits(source) {
 }
 
 /**
- * The drop of source at x, y through the pointer on its tab or its header: the preview that core.drag reports there, after which the
+ * The drop of source at x, y through the pointer on its tab or on the name of its header, the handle of a group card: the preview that core.drag reports there, after which the
  * pointer leaves the plane, so the release runs nothing, and the command that the release would run is run with the target of the drag.
  * Returns {target, preview, before, after, rect, name, reply}: the stored layout before and after, the drawn rectangle of the card that
  * holds the dragged tab, or of the dragged group card, after the drop, and the command that ran with its reply.
  */
 async function dropAt(source, x, y) {
   const before = (await status("core.layout")).state;
-  const element = source.group ? document.querySelector(`.group[data-group-card="${source.id}"] > .group__head`)
+  const element = source.group ? document.querySelector(`.group[data-group-card="${source.id}"] > .group__head > .group__name`)
     : document.querySelector(`.tab[data-tab-id="${source.id}"]`);
   pointer(element, "pointerdown", -100, -100);
   pointer(element, "pointermove", x, y);
@@ -219,7 +219,7 @@ function requiredTargets(root, source) {
  * the tab strip of each content card 4 points at a time. The drag enters a point fresh by leaving the plane first.
  */
 async function reachedTargets(source) {
-  const element = source.group ? document.querySelector(`.group[data-group-card="${source.id}"] > .group__head`)
+  const element = source.group ? document.querySelector(`.group[data-group-card="${source.id}"] > .group__head > .group__name`)
     : document.querySelector(`.tab[data-tab-id="${source.id}"]`);
   const reached = new Map();
   const at = async (x, y, fresh) => {

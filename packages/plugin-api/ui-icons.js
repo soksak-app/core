@@ -487,14 +487,26 @@ export const DESIGN_ICONS = Object.freeze({
     "svg": "<path d=\"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/>",
     "box": "0 0 24 24",
     "shape": "stroke"
+  },
+  "surface-loading": {
+    "svg": "<path d=\"M12.95 3.05A7 7 0 1 1 3.05 3.05\"/>",
+    "box": "0 0 16 16",
+    "shape": "stroke"
+  },
+  "surface-failed": {
+    "svg": "<circle cx=\"8\" cy=\"8\" r=\"8\"/>",
+    "box": "0 0 16 16",
+    "shape": "fill"
   }
 });
 
 /** The named stroke widths of iconStrokes, of which designIcon(name, stroke) draws one. */
 export const ICON_STROKES = Object.freeze({
   "act": "1.5",
+  "spinner": "2",
   "icon": "1.3",
   "activity": "1.6",
   "home": "1.6",
-  "design": "1.6"
+  "design": "1.6",
+  "picker-group": ".6"
 });

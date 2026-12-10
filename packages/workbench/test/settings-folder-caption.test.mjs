@@ -28,8 +28,8 @@ test("the folder caption shows the whole path with a break after each space, hyp
 test("the caption breaks a name wider than the line and is never shortened or cut off", () => {
   const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
   const rule = (selector) => css.match(new RegExp(`(?:^|\\})\\s*${selector.replace(".", "\\.")}\\s*\\{([^}]*)\\}`, "m"))?.[1];
-  const own = rule(".set-folder");
-  assert.ok(own, "settings.css has no rule .set-folder");
+  const own = rule(".set-head__folder");
+  assert.ok(own, "settings.css has no rule .set-head__folder");
   assert.match(own, /overflow-wrap:\s*anywhere/, "a name wider than the line does not break at the end of the line");
   assert.doesNotMatch(own, /white-space|text-overflow|overflow:/, "the caption is shortened, kept on one line or cut off");
 });
@@ -40,12 +40,13 @@ test("the folder caption and the path of the folder control are the path of the 
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.scope", { scope: "project" });
   const caption = document.querySelector('[data-expose="core.settings-tab.folder"]');
-  assert.ok(caption.classList.contains("set-path"), `the folder caption is ${caption.className}`);
+  // The caption is the part settingsHeadFolder, whose own rule gives the path of the design: the UI mono font at set-text-xs in muted.
+  assert.ok(caption.classList.contains("set-head__folder"), `the folder caption is ${caption.className}`);
   await ctx.run("core.settings-tab.scope", { scope: "common" });
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
   const row = document.querySelector('.set-row[data-row="projectsFolder"]');
   assert.ok(row, "the workspace page has no folder row");
-  const path = row.querySelector(".set-folder > span");
+  const path = row.querySelector(".set-folder-box > span");
   assert.ok(path?.classList.contains("set-path"), `the path of the folder control is ${path?.className}`);
   const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
   const at = (selector) => css.search(new RegExp(`(?:^|\\})\\s*${selector.replace(".", "\\.")}\\s*\\{`, "m"));

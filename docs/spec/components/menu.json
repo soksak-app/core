@@ -541,6 +541,93 @@
       }
     },
     {
+      "name": "chromeBar",
+      "family": "menu",
+      "summary": "the title bar of the window, a band of the card color with its edge under it: the brand, then the project tabs, the settings tab chip and the tools, which moves the window and keeps the room of the window controls at its start",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "height",
+          "kind": "length"
+        },
+        {
+          "name": "controls",
+          "kind": "length"
+        },
+        {
+          "name": "brand",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "placed": true,
+        "children": [
+          {
+            "kind": "row",
+            "key": "lead",
+            "look": {
+              "fixed": true,
+              "margin": [
+                "u-0",
+                "u-1",
+                "u-0",
+                "u-0"
+              ]
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "brand"
+              }
+            ]
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "titleBar": "controls",
+        "height": "height",
+        "align": "center",
+        "gap": "u-6",
+        "padding": [
+          "u-0",
+          "u-4",
+          "u-0",
+          "u-6"
+        ],
+        "background": "card",
+        "border": {
+          "sides": [
+            "bottom"
+          ],
+          "color": "edge"
+        },
+        "width": "fill",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "chrome-bar",
+          "tag": "header"
+        }
+      }
+    },
+    {
       "name": "chromeBarAdd",
       "family": "menu",
       "summary": "the add button + at the end of a tab strip or of the column of the projects",
@@ -743,6 +830,28 @@
       }
     },
     {
+      "name": "dialogSeat",
+      "family": "menu",
+      "summary": "the seat of a plugin dialog or a modal surface, the content of the window below the title bar over every other surface",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "seat"
+      },
+      "look": {
+        "layer": "dialog-seat-z",
+        "top": "chrome"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dialog-seat"
+        }
+      }
+    },
+    {
       "name": "pickerHead",
       "family": "menu",
       "summary": "the question line at the top of a picker layer, in the caption size spaced by the tracking of a section",
@@ -786,18 +895,20 @@
       "element": null,
       "role": null,
       "params": [
-        {
-          "name": "children",
-          "kind": "children"
-        },
-        {
-          "name": "depth",
-          "kind": "depth"
-        }
+        { "name": "group", "kind": "item" },
+        { "name": "plane", "kind": "svg" },
+        { "name": "bounds", "kind": "text", "default": "0 0 16 10" },
+        { "name": "label", "kind": "text" },
+        { "name": "children", "kind": "children" },
+        { "name": "depth", "kind": "depth" }
       ],
       "parts": {
         "kind": "row",
-        "children": "children"
+        "children": [
+          { "kind": "svg", "svg": "plane", "box": "bounds", "name": "core.picker.group-icon", "look": { "size": "size-lead", "width": "u-12", "stroke": "picker-group", "color": "muted" } },
+          { "kind": "text", "text": "label", "name": "core.picker.group-name", "look": { "size": "size-small", "wrap": "ellipsis", "color": "muted" } },
+          { "kind": "slot", "children": "children" }
+        ]
       },
       "look": {
         "align": "center",
@@ -973,10 +1084,14 @@
     {
       "name": "closedHint",
       "family": "menu",
-      "summary": "the box of the closed settings hint at the bottom right of the work screen: its text and its reopen button",
+      "summary": "the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work screen: its text and its reopen button",
       "element": null,
       "role": null,
       "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        },
         {
           "name": "children",
           "kind": "children"
@@ -984,8 +1099,21 @@
       ],
       "parts": {
         "kind": "row",
-        "children": "children",
-        "placed": true
+        "children": [
+          {
+            "kind": "text",
+            "text": "text",
+            "look": {
+              "wrap": "none",
+              "size": "set-text-sm",
+              "color": "fg2"
+            }
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
       },
       "look": {
         "gap": "u-4",
@@ -1011,7 +1139,13 @@
           "color": "line2"
         },
         "radius": "r-1",
-        "shadow": "closed-hint-shadow"
+        "shadow": "closed-hint-shadow",
+        "place": {
+          "anchor": "bottom-right",
+          "x": "u-8",
+          "y": "u-8"
+        },
+        "level": "rail"
       },
       "states": [],
       "behaviors": [],
