@@ -196,7 +196,7 @@ func TestDrawingASidebarGivesEverySeatItsPlaceInTheWindow(t *testing.T) {
 		f.sidebars.Begin()
 		frame, failed = f.sidebars.Frame("left", "spc-1", workbench.FocusedSurface{})
 		if failed == nil {
-			f.sidebars.Draw(c, frame, layout.Rect{X: 10, Y: 20, W: 190, H: 480})
+			f.sidebars.Draw(c, frame, layout.Rect{X: 10, Y: 20, W: 190, H: 480}, true)
 		}
 	}, 320, 520)
 	if failed != nil {
@@ -225,7 +225,7 @@ func TestStatusReportsTheDrawnSidebars(t *testing.T) {
 		var frame workbench.SidebarFrame
 		frame, failed = f.sidebars.Frame("left", "spc-1", workbench.FocusedSurface{})
 		if failed == nil {
-			f.sidebars.Draw(c, frame, layout.Rect{X: 10, Y: 20, W: 190, H: 480})
+			f.sidebars.Draw(c, frame, layout.Rect{X: 10, Y: 20, W: 190, H: 480}, true)
 		}
 	}, 320, 520)
 	if failed != nil {
@@ -386,7 +386,7 @@ func TestAMissingSectionOfATabLayoutHasADimmedTab(t *testing.T) {
 			failed = err
 			return
 		}
-		f.sidebars.Draw(c, frame, layout.Rect{X: 10, Y: 20, W: 190, H: 480})
+		f.sidebars.Draw(c, frame, layout.Rect{X: 10, Y: 20, W: 190, H: 480}, true)
 	}, 320, 520)
 	if failed != nil {
 		t.Fatal(failed)
