@@ -1,7 +1,7 @@
 // A length of a theme token times a count (F1987-61.01, docs/spec/host-parity.md#components-from-one-spec): a look gap or a padding
 // side may be {times, of}, a whole count of times the theme length of, as the look preview stands twice the half gap around and between
 // its cards. The only theme length is half-gap, half the gap setting, which the settings set on the root: the page writes the sum of
-// its copies, mygo reads the half gap of its palette, and gpuikit takes the half gap from its caller, as it takes the seam.
+// its copies, and mygo and gpuikit read the half gap of their palette.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -38,22 +38,22 @@ test("the reader takes a theme length times a count for a gap and a padding side
 });
 
 test("the page writes the sum of the copies of the theme length", () => {
-  const css = write("page", "css")([read({ gap: TWICE, padding: [TWICE] })]);
+  const css = write("page", "css")(read({ gap: TWICE, padding: [TWICE] }));
   assert.ok(css.includes("gap:calc(var(--half-gap) + var(--half-gap))"), css);
   assert.ok(css.includes("padding:calc(var(--half-gap) + var(--half-gap))"), css);
 });
 
 test("mygo reads the half gap of its palette", () => {
-  const go = write("mygo", "go")([read({ gap: TWICE, padding: [TWICE] })]);
+  const go = write("mygo", "go")(read({ gap: TWICE, padding: [TWICE] }));
   assert.match(go, /\.Padding\(2\*s\.palette\.HalfGap\(\), 2\*s\.palette\.HalfGap\(\), 2\*s\.palette\.HalfGap\(\), 2\*s\.palette\.HalfGap\(\)\)/);
-  assert.match(go, /\.Gap\(2\*s\.palette\.HalfGap\(\)\)/);
+  // gofmt spaces the product of a call of one argument that no later call of several arguments follows.
+  assert.match(go, /\.Gap\(2 \* s\.palette\.HalfGap\(\)\)/);
 });
 
-test("gpuikit takes the half gap from its caller", () => {
-  const rust = write("gpuikit", "rust")([read({ gap: TWICE, padding: [TWICE] })]);
-  assert.ok(rust.includes("half_gap: Pixels"), rust);
-  assert.ok(rust.includes(".gap(self.half_gap * 2.)"), rust);
-  assert.ok(rust.includes(".pt(self.half_gap * 2.)"), rust);
+test("gpuikit reads the half gap of its palette", () => {
+  const rust = write("gpuikit", "rust")(read({ gap: TWICE, padding: [TWICE] }));
+  assert.ok(rust.includes(".gap(self.look.palette.half_gap() * 2.)"), rust);
+  assert.ok(rust.includes(".pt(self.look.palette.half_gap() * 2.)"), rust);
 });
 
 test("settingsPreview is the box of the look preview of the spec", () => {

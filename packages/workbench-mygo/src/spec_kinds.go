@@ -813,6 +813,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsThemeDot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsThemeDot(c, specColor(s, n, "fill"), children)
 	}
+	kinds["settingsPreview"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPreview(c, specText(n, "label"), children)
+	}
 	kinds["settingsFoot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsFoot(c, children)
 	}
@@ -1219,6 +1222,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsThemeRail"] = []SpecProp{{Name: "fill", Kind: "color", Required: true}}
 	props["settingsThemeCard"] = []SpecProp{{Name: "fill", Kind: "color", Required: true}, {Name: "edge", Kind: "color", Required: true}}
 	props["settingsThemeDot"] = []SpecProp{{Name: "fill", Kind: "color", Required: true}}
+	props["settingsPreview"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsFootOk"] = []SpecProp{{Name: "icon", Kind: "icon", Required: true}}
 	props["settingsFootSaved"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsSearchCrumb"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

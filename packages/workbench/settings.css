@@ -295,15 +295,9 @@ button.set-button--name:focus-visible{outline:var(--bw) solid var(--rail);outlin
 .set-removal{display:flex;align-items:center;gap:var(--u-4)}
 /* generated:end settingsPluginRemoval */
 
-.set-preview {
-  display: flex;
-  gap: calc(var(--half-gap) + var(--half-gap));
-  padding: calc(var(--half-gap) + var(--half-gap));
-  height: var(--set-preview-height);
-  background: var(--bg0);
-  border: var(--bw) solid var(--rule);
-  border-radius: var(--set-preview-radius);
-}
+/* generated:begin settingsPreview by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-preview{display:flex;gap:calc(var(--half-gap) + var(--half-gap));height:var(--set-preview-height);padding:calc(var(--half-gap) + var(--half-gap));border:var(--bw) solid var(--rule);border-radius:var(--set-preview-radius);background:var(--bg0)}
+/* generated:end settingsPreview */
 
 .set-preview__card {
   flex: 1 1 0;

@@ -35,13 +35,29 @@ export function folderPath(text) {
   return formPath(document, { text });
 }
 
+// generated:begin settingsPreview by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the box of the look preview, set-preview-height high on bg0 in the rule line at the set-preview-radius corner, which lays its two sample cards side by side twice the half gap apart and inside its edge, so at the gap 0 the cards share one line; a group named by its label, which no text shows, a group named label, in the document doc and returns it. */
+export function settingsPreviewElement(doc, { label = "" } = {}) {
+  return settingsPreviewApply(doc.createElement("div"), { label });
+}
+
+/** Sets the class and the attributes of settingsPreview on root, an element that the caller holds, and returns root. */
+export function settingsPreviewApply(root, { label = "" } = {}) {
+  root.className = "set-preview";
+  if (label !== "") {
+    root.setAttribute("role", "group");
+    root.setAttribute("aria-label", label);
+  }
+  return root;
+}
+// generated:end settingsPreview
+
 /**
  * The preview of the look page: the cards with the applied values. The label of its group is its accessible name and no title shows it
  * (docs/spec/settings.md#look).
  */
 export function previewBox(label, children) {
-  const preview = element("div", "set-preview");
-  preview.setAttribute("aria-label", label);
+  const preview = settingsPreviewElement(document, { label });
   preview.append(...children);
   return preview;
 }

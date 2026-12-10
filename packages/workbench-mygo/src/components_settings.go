@@ -1497,6 +1497,17 @@ func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, pane setti
 	}, &w.scroll)
 }
 
+// generated:begin settingsPreview by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPreview draws the box of the look preview, set-preview-height high on bg0 in the rule line at the set-preview-radius corner,
+// which lays its two sample cards side by side twice the half gap apart and inside its edge, so at the gap 0 the cards share one line; a
+// group named by its label, which no text shows: a row of no element name, and cards draws its items.
+func (s *Shell) settingsPreview(c *ui.Context, label string, cards func()) {
+	ui.Row(c).Height(float32(s.options.Declared.ChromeNumber("set-preview-height", "px"))).Padding(2*s.palette.HalfGap(), 2*s.palette.HalfGap(), 2*s.palette.HalfGap(), 2*s.palette.HalfGap()).Gap(2*s.palette.HalfGap()).Background(s.palette.Bg0).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(float32(s.options.Declared.ChromeNumber("set-preview-radius", "px"))).Role(ui.RoleGroup).Label(label).Children(cards)
+}
+
+// generated:end settingsPreview
+
 // drawSettingsGroup draws a section of a page as the group of the design (.c-grp, .c-grp-t, .c-grp-d): its label in the text color and
 // its description above the box (.c-card) that holds its rows, with one edge line between two rows. Every section of every page has
 // this drawing, and each group has set-grp-gap under it, the last one too, as the design draws .c-grp (docs/spec/settings.md#pages).
