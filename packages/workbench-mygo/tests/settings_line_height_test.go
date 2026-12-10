@@ -19,7 +19,9 @@ func TestTheSettingsTabDrawsItsLinesAtTheChromeLineHeight(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	swatch, ok := nodeLabeled(f.tester.ElementTree(), "slate")
+	// The swatch is the radio core.settings-tab.theme of its theme, which shows its preview and its name as its children
+	// (settingsThemeSwatch, F1987-40.03), so it is found by its element and not as the leaf labelled slate, its name.
+	swatch, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.theme", "theme:slate")
 	if !ok {
 		t.Fatalf("no theme swatch slate: %q", f.tester.Texts())
 	}
