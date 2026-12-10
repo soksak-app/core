@@ -267,6 +267,12 @@ impl Window<'_> {
     }
 
     /// state returns the memory state of the tab tab.
+    fn is_layer(&mut self, tab: &str) -> bool {
+        let shell = self.shell.clone();
+        self.cx
+            .update(|_, cx| shell.read(cx).model().is_layer(tab))
+    }
+
     fn state(&mut self, tab: &str) -> &'static str {
         let shell = self.shell.clone();
         self.cx
@@ -618,9 +624,30 @@ fn core_tab_keep_sets_the_mark_kept_once_per_change(app: &mut TestAppContext) {
     assert!(!window.reasons("a2").contains(&"kept"));
 }
 
-/// The request `core.tab.menu` opens the context menu of the tab at the point in the selection layer, titled with the tab name, with
-/// the keep item (its label keeps the tab in memory) drawn as the element `core.tab.menu-keep`, active while the tab is kept; its pick runs `core.tab.keep`
-/// with the toggled mark. A tab that can never be unloaded has no menu items.
+/// The request `core.tab.menu` opens the context menu with the keep item and, for a plugin that declares layer, the `레이어로` item.
+/// A tab that can never unload still gets its declared layer item; the keep item remains absent.
+#[gpui_kit::test]
+fn core_tab_menu_offers_a_layer_item_for_a_declared_layer_plugin(app: &mut TestAppContext) {
+    let mut model = model();
+    if let Some(plugin) = model.plugins.iter_mut().find(|plugin| plugin.id == "keeper") {
+        plugin.presentations.push("layer".into());
+    }
+    let mut window = open_model(app, model);
+    assert_eq!(window.request(1, "core.tab.menu", json!({"tab": "a3", "x": 40, "y": 50})),
+        Err((-32000, "tab a3 has no menu items".to_string())));
+    assert_eq!(window.request(2, "core.tab.menu", json!({"tab": "a2", "x": 40, "y": 50})), Ok(Value::Null));
+    assert_eq!(window.picker()["items"], json!([
+        {"key": "keep", "name": "메모리에 유지", "active": false, "group": null, "icon": false},
+        {"key": "layer", "name": "레이어로", "active": false, "group": null, "icon": false},
+    ]));
+    assert!(window.named("core.tab.menu-keep"));
+    assert!(window.named("core.tab.menu-layer"));
+    assert_eq!(window.request(3, "core.picker.pick", json!({"index": 1})),
+        Ok(json!({"tab": "a2", "frame": {"x": 80, "y": 80, "width": 640, "height": 420}})));
+    assert!(window.is_layer("a2"));
+}
+
+/// The context menu keeps the tab and exposes its memory item only when that is the available action.
 #[gpui_kit::test]
 fn core_tab_menu_opens_the_keep_item_whose_pick_toggles_the_mark(app: &mut TestAppContext) {
     let mut window = open(app);

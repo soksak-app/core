@@ -545,7 +545,13 @@ func (s *Shell) tabContextMenu(button ui.Element, tab string) {
 		s.fail(err)
 		return
 	}
-	if len(tabMenuItems(reasons)) == 0 {
+	layer := false
+	if held, err := s.tabOf(tab); err == nil {
+		if plugin := s.units[held.Plugin]; plugin != nil {
+			layer = plugin.Layer
+		}
+	}
+	if len(tabMenuItems(reasons, layer)) == 0 {
 		return
 	}
 	x, y := pointerOf(button)
@@ -581,13 +587,16 @@ func (s *Shell) tabOf(id string) (layout.Tab, error) {
 	return layout.Tab{}, fmt.Errorf("no tab %s", id)
 }
 
-// tabMenuItems are the items of the context menu of a tab from the reasons of the memory saver, as tab-menu.js builds them: a tab
-// that can never be unloaded has no keep item.
-func tabMenuItems(reasons []string) []pickerItem {
-	if slices.Contains(reasons, "undeclared") || slices.Contains(reasons, "background") {
-		return nil
+// tabMenuItems returns the component-spec actions available for a tab: keep when unloadable and layer when declared by its plugin.
+func tabMenuItems(reasons []string, layer bool) []pickerItem {
+	items := make([]pickerItem, 0, 2)
+	if !slices.Contains(reasons, "undeclared") && !slices.Contains(reasons, "background") {
+		items = append(items, pickerItem{Key: "keep", Name: "메모리에 유지", Expose: "core.tab.menu-keep", Active: slices.Contains(reasons, "kept")})
 	}
-	return []pickerItem{{Key: "keep", Name: "메모리에 유지", Expose: "core.tab.menu-keep", Active: slices.Contains(reasons, "kept")}}
+	if layer {
+		items = append(items, pickerItem{Key: "layer", Name: "레이어로", Expose: "core.tab.menu-layer"})
+	}
+	return items
 }
 
 // openTabMenu opens at x and y the context menu of a tab.
@@ -604,22 +613,32 @@ func (s *Shell) openTabMenu(id string, x, y float64) error {
 	if err != nil {
 		return err
 	}
-	items := tabMenuItems(reasons)
-	if len(items) == 0 {
-		return fmt.Errorf("tab %s has no menu items", id)
-	}
 	tab, err := s.tabOf(id)
 	if err != nil {
 		return err
 	}
-	kept := items[0].Active
-	layer, err := s.openPicker(layout.TabName(tab, nil, false), items, func(string) error {
-		return s.tabs.saver.Keep(id, !kept)
+	unit := s.units[tab.Plugin]
+	layer := unit != nil && unit.Layer
+	items := tabMenuItems(reasons, layer)
+	if len(items) == 0 {
+		return fmt.Errorf("tab %s has no menu items", id)
+	}
+	kept := slices.Contains(reasons, "kept")
+	layerPicker, err := s.openPicker(layout.TabName(tab, nil, false), items, func(key string) error {
+		switch key {
+		case "keep":
+			return s.tabs.saver.Keep(id, !kept)
+		case "layer":
+			_, err := s.placeLayer(layerPlaceParam{Tab: id})
+			return err
+		default:
+			return fmt.Errorf("the tab menu has no action %s", key)
+		}
 	})
 	if err != nil {
 		return err
 	}
-	layer.x, layer.y = float32(x), float32(y)
+	layerPicker.x, layerPicker.y = float32(x), float32(y)
 	return nil
 }
 

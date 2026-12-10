@@ -24,14 +24,18 @@ const SHORTCUTS: &str = include_str!("shortcuts.json");
 const WORKBENCH: &str = include_str!("workbench.json");
 
 /// SURFACE_DOCUMENT names, by kind, the core entries of `exposure.json` that the view bridge registers in each surface document
-/// ([surface documents](../../../docs/spec/exposure.md#surface-documents)): the start values of a view carry their declarations
-/// ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
+/// ([surface documents](../../../docs/spec/exposure.md#surface-documents)): the start values of a view carry their declarations.
+/// The surface entries in this list are the two statuses and two commands that every view document registers.
 const SURFACE_DOCUMENT: [(&str, &[&str]); 3] = [
     ("status", &["core.surface.document", "core.surface.input"]),
     ("commands", &["core.surface.hit", "core.surface.clock"]),
     (
         "element",
-        &["core.modal.place", "core.modal.places", "core.modal.close"],
+        &[
+            "core.modal.place", "core.modal.places", "core.modal.close",
+            "core.layer.chip", "core.layer.move", "core.layer.resize", "core.layer.home", "core.layer.hide", "core.layer.off",
+            "core.tab.overlay",
+        ],
     ),
 ];
 

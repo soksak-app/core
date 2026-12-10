@@ -77,16 +77,16 @@ func TestAnErrorWithTheTitleOfAShownErrorMerges(t *testing.T) {
 	}
 }
 
-// The count of a notice is the number of occurrences that merged into it, including an occurrence of the same origin with a new text
-// (docs/spec/notifications.md#notices).
+// The count of a notice is the number of occurrences that merged into it. A new text of the origin that owns the shown notice is the
+// same occurrence with new content and adds no count; another origin adds one (docs/spec/notifications.md#notices).
 func TestAMergedNoticeCountsItsMerges(t *testing.T) {
 	errs := workbench.NewShownErrors(func(string) {})
 	errs.ShowFrom("workbench", "a", "failed", "")
 	errs.ShowFrom("workbench", "a", "failed: more", "")
 	errs.ShowFrom("workbench", "b", "failed", "")
 	statuses := errs.ToastStatuses()
-	if len(statuses) != 1 || statuses[0].Count != 3 || statuses[0].Title != "failed ×3" {
-		t.Fatalf("core.toasts is %+v, want one notice with count 3", statuses)
+	if len(statuses) != 1 || statuses[0].Count != 2 || statuses[0].Title != "failed ×2" {
+		t.Fatalf("core.toasts is %+v, want one notice with count 2", statuses)
 	}
 }
 

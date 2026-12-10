@@ -18,6 +18,28 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
+func TestLayerHeadElementsBelongToTheViewDocument(t *testing.T) {
+	declared, err := workbench.ReadDeclarations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"core.layer.chip", "core.layer.move", "core.layer.resize", "core.layer.home", "core.layer.hide", "core.layer.off", "core.tab.overlay"} {
+		if !declared.HeldByView("element", name) {
+			t.Errorf("element %s is not owned by its view document", name)
+		}
+	}
+	for kind, names := range map[string][]string{
+		"status":  {"core.layers"},
+		"command": {"core.layer.place", "core.layer.show", "core.layer.hide", "core.layer.off", "core.layer.drag"},
+	} {
+		for _, name := range names {
+			if declared.HeldByView(kind, name) {
+				t.Errorf("%s %s is owned by a view document, not the workbench", kind, name)
+			}
+		}
+	}
+}
+
 // missingNames returns the core names of names that the workbench holds and that have returned false from served.
 func missingNames(declared *workbench.Declarations, kind string, names map[string]bool, served func(string) bool) []string {
 	var absent []string

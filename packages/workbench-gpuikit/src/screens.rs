@@ -6,7 +6,7 @@ use std::{collections::HashMap, rc::Rc};
 
 use std::time::Instant;
 
-use gpui_kit::{App, FocusHandle, IntoElement, ParentElement, Pixels, SharedString, Window};
+use gpui_kit::{App, FocusHandle, IntoElement, Pixels, SharedString, Window};
 use jiff::ZonedDateTime;
 use serde_json::json;
 
@@ -255,7 +255,7 @@ pub fn error_toasts(
 pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement {
     let model = draw.model;
     let center = &model.notices;
-    let head = NoticeHead::new(draw.frame).children([
+    let head = NoticeHead::new(draw.frame).parts([
         NoticeHeading::new("알림", draw.frame).into_any_element(),
         NoticeSpacer.into_any_element(),
         NoticeHeadButton::new(
@@ -374,7 +374,7 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
             };
             parts.push(
                 NoticeGroupLabel::new(draw.frame)
-                    .children([
+                    .parts([
                         NoticeGroupName::new(label.to_string(), draw.frame).into_any_element(),
                         NoticeSpacer.into_any_element(),
                         NoticeClearButton::new(
@@ -407,7 +407,7 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
     }
     parts.push(
         NoticeFoot::new(draw.frame)
-            .children([
+            .parts([
                 NoticeFootText::new("오류는 지울 때까지, 나머지는 7일 동안 남는다", draw.frame)
                     .into_any_element(),
                 NoticeSpacer.into_any_element(),
@@ -439,7 +439,7 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
     )
     .scrolled_by(&draw.fields.notice_scroll)
     .top(Some(draw.surfaces), "notices")
-    .children(parts)
+    .parts(parts)
 }
 
 /// center_entry draws the entry entry of the center at the time now: the turning ring of a progress entry or the icon of its kind,
@@ -544,8 +544,8 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
     .on_press(press)
     .scrolled_by(&draw.fields.notice_scroll)
     .part(mark)
-    .part(NoticeEntryBody::new(draw.frame).children(body))
-    .part(NoticeSide::new(draw.frame).children(side));
+    .part(NoticeEntryBody::new(draw.frame).parts(body))
+    .part(NoticeSide::new(draw.frame).parts(side));
     if !entry.read {
         entry_node = entry_node.part(NoticeUnreadDot::new(entry.kind.clone(), draw.frame));
     }

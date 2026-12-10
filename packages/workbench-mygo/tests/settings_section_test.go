@@ -5,12 +5,25 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // The section component of a settings group draws its title at 12 points, its description at 11.5 points two points below
 // the title and eight points above the card (docs/spec/settings.md#rows).
 // sectionLineHeight is the line height of the chrome metrics, which every text of the settings tab has.
 const sectionLineHeight = float32(1.45)
+
+// sectionTextGaps returns the bottom paddings of the title and of the description of a section, set-grp-t-gap and set-grp-d-gap: the
+// components hold the gap below their text as their padding, so the box of each text is its lines and that gap (controlsSectionTitle,
+// controlsSectionDescription of docs/spec/components/controls.json).
+func sectionTextGaps(t *testing.T) (title, description float32) {
+	t.Helper()
+	declared, err := workbench.ReadDeclarations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return float32(declared.ChromeNumber("set-grp-t-gap", "px")), float32(declared.ChromeNumber("set-grp-d-gap", "px"))
+}
 
 // sectionGroupOf returns the group column of a section: the element named name that holds the card of the section, so the title and the
 // description of the section are read inside it, not the heading of the page that repeats the same text.
@@ -39,9 +52,10 @@ func TestTheSectionTitleIsTwelvePointsHigh(t *testing.T) {
 	if !ok {
 		t.Fatalf("the section %s has no title", name)
 	}
-	// The title is 12 points at the chrome line height of 1.45.
-	if want := 12 * sectionLineHeight; !designNear(title.Bounds.H, want) {
-		t.Fatalf("the section title is %v high, want %v for 12 points", title.Bounds.H, want)
+	// The title is 12 points at the chrome line height of 1.45, above its gap.
+	titleGap, _ := sectionTextGaps(t)
+	if want := 12 * sectionLineHeight; !designNear(title.Bounds.H-titleGap, want) {
+		t.Fatalf("the section title is %v high above its gap %v, want %v for 12 points", title.Bounds.H-titleGap, titleGap, want)
 	}
 }
 
@@ -61,15 +75,19 @@ func TestTheSectionDescriptionIsElevenPointFiveHighAndSitsBetweenTitleAndCard(t 
 	if !ok {
 		t.Fatalf("the section %s has no description, texts %q", name, f.tester.Texts())
 	}
-	// The description is 11.5 points at the line height of 1.45. It wraps at the description width, so each of its lines is one line high.
-	lines := float32(math.Round(float64(help.Bounds.H / (11.5 * sectionLineHeight))))
+	// The description is 11.5 points at the line height of 1.45, above its gap. It wraps at the description width, so each of its lines is
+	// one line high.
+	titleGap, descriptionGap := sectionTextGaps(t)
+	text := help.Bounds.H - descriptionGap
+	lines := float32(math.Round(float64(text / (11.5 * sectionLineHeight))))
 	if lines < 1 {
-		t.Fatalf("the description is %v high, less than one line of 11.5 points", help.Bounds.H)
+		t.Fatalf("the description is %v high above its gap, less than one line of 11.5 points", text)
 	}
-	if want := 11.5 * sectionLineHeight; !designNear(help.Bounds.H/lines, want) {
-		t.Fatalf("each of the %v lines of the description is %v high, want %v for 11.5 points", lines, help.Bounds.H/lines, want)
+	if want := 11.5 * sectionLineHeight; !designNear(text/lines, want) {
+		t.Fatalf("each of the %v lines of the description is %v high, want %v for 11.5 points", lines, text/lines, want)
 	}
-	if gap := help.Bounds.Y - (title.Bounds.Y + title.Bounds.H); !designNear(gap, 2) {
+	// The description starts 2 points below the lines of the title: the box of the title ends with that gap.
+	if gap := help.Bounds.Y - (title.Bounds.Y + title.Bounds.H - titleGap); !designNear(gap, 2) || !designNear(titleGap, 2) {
 		t.Fatalf("the description starts %v below the title, want 2", gap)
 	}
 }
@@ -93,7 +111,9 @@ func TestTheSectionCardStartsEightPointsBelowTheDescription(t *testing.T) {
 		t.Fatalf("the group %s has no card, so the section component is not drawn", name)
 	}
 	search := exposedNodeOf(f, "core.settings-tab.search-box", "core.settings-tab.search").Bounds
-	if gap := search.Y - (help.Bounds.Y + help.Bounds.H); !designNear(gap, 8) {
+	// The box of the description ends with its gap of 8 points, so the tool row starts at its end, 8 points below its lines.
+	_, descriptionGap := sectionTextGaps(t)
+	if gap := search.Y - (help.Bounds.Y + help.Bounds.H - descriptionGap); !designNear(gap, 8) || !designNear(search.Y, help.Bounds.Y+help.Bounds.H) {
 		t.Fatalf("the tool row starts %v below the description, want 8", gap)
 	}
 	if card.Bounds.Y < search.Y+search.H {

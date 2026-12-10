@@ -800,6 +800,7 @@ impl ParentElement for SidebarFoldHold {
 
 impl RenderOnce for SidebarFoldHold {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let reveal_id = ElementId::Name(format!("{}/{}", "sidebarFoldHold", self.item).into());
         let focus = crate::components::part_focus_handle(
             ElementId::Name(format!("sidebarFoldHold/{}", self.item).into()),
             false,
@@ -808,11 +809,19 @@ impl RenderOnce for SidebarFoldHold {
         );
         let within = focus.contains_focused(window, cx);
         div()
+            .id(reveal_id)
             .track_focus(&focus)
             .flex()
             .items_center()
             .flex_none()
-            .when(!(self.hovered || within), |row| row.hidden())
+            .when(!(self.hovered || within), |row| {
+                row.absolute()
+                    .w_0()
+                    .overflow_hidden()
+                    .group_hover("sidebar-window", |style| {
+                        crate::components::natural_size(style.relative())
+                    })
+            })
             .children(self.children)
     }
 }
@@ -933,6 +942,7 @@ impl RenderOnce for SidebarFold {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -1560,6 +1570,7 @@ impl RenderOnce for SidebarEdge {
 // generated:end sidebarEdge
 // generated:begin sidebarEdgeButton by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
+use gpui_kit::base::TestTextExt as _;
 /// SidebarEdgeButton is the button of the edge of a hidden window side: the plus icon, then the side name, which runs the side switch on in
 /// one line and takes the focus; its name stands fg3 at rest and fg on hover, showing label in the color fg3, which the hover draws in fg
 /// and the background in acc-soft and the border in rail. It is the element of its name with the role button.
@@ -1705,13 +1716,15 @@ impl SidebarEdgeButton {
                     })
                     .when(!(&*self.side == "left" || &*self.side == "right"), |text| {
                         text.child(self.label.clone())
-                    }),
+                    })
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -1722,8 +1735,7 @@ impl SidebarEdgeButton {
 
 impl RenderOnce for SidebarEdgeButton {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -1998,17 +2010,19 @@ impl SidebarTab {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(declarations().length("sidebar-tab-text"))
-                    .line_height(self.look.line_up(
+                    .line_height(self.look.line_of(
                         declarations().length("sidebar-tab-text"),
                         "sidebar-section-line",
                     ))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
             .focus(&focus)
             .role("tab")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2019,12 +2033,84 @@ impl SidebarTab {
 
 impl RenderOnce for SidebarTab {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
 // generated:end sidebarTab
+
+/// sidebar_edge_button draws the button at the edge of a hidden side in its place (element `core.sidebar.edge`), the design `.edge`:
+/// the card background and the line2 border, the focus border on the soft accent under the pointer, and the plus icon with the side
+/// name, whose characters stand one per line on a left or right edge. The side name identifies the button, one for each side.
+pub fn sidebar_edge_button(
+    binder: &Rc<Binder>,
+    place: Bounds<Pixels>,
+    label: &str,
+    vertical: bool,
+    look: &SidebarLook,
+    press: Press,
+    icon: impl IntoElement,
+) -> impl IntoElement {
+    let (focus, soft) = (look.focus, look.acc_soft);
+    let icon = div().size(px(look.edge_icon)).flex_shrink_0().child(icon);
+    let text = |text: SharedString| {
+        div()
+            .whitespace_nowrap()
+            .text_size(px(look.edge_text))
+            .text_color(look.fg3)
+            .child(text)
+    };
+    let content = if vertical {
+        div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(px(look.edge_gap))
+            .child(icon)
+            .children(label.chars().map(|c| text(c.to_string().into())))
+    } else {
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(look.edge_gap))
+            .child(icon)
+            .child(text(SharedString::from(label.to_string())))
+    };
+    Bound::new(
+        binder.clone(),
+        "core.sidebar.edge",
+        div()
+            .absolute()
+            .left(place.origin.x)
+            .top(place.origin.y)
+            .child(
+                Button::new(ElementId::Name(format!("sidebar-edge-{label}").into()))
+                    .accessibility_label(SharedString::from(label.to_string()))
+                    .w(place.size.width)
+                    .h(place.size.height)
+                    .p(px(look.edge_gap))
+                    .border(px(look.border_width))
+                    .border_color(look.line2)
+                    .rounded(px(look.edge_radius))
+                    .bg(look.card)
+                    .hover(move |style| style.border_color(focus).bg(soft))
+                    .on_click(pressed(&press))
+                    .child(content),
+            ),
+    )
+    .role("button")
+    .text(label)
+    .disabled(false)
+    .on_press(press)
+}
+
+/// sidebar_edge_absent is the button of a hidden side while the pointer is outside the content area, which keeps it out of the layout.
+pub fn sidebar_edge_absent(binder: &Rc<Binder>, press: Press) -> impl IntoElement {
+    Bound::absent(binder.clone(), "core.sidebar.edge")
+        .role("button")
+        .on_press(press)
+}
 
 /// caption_h is the height of the caption of section in a list set: the caption row when the section declares it and none otherwise.
 pub fn caption_h(section: &DrawnSection, look: &SidebarLook) -> f32 {

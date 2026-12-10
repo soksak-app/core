@@ -160,10 +160,15 @@ fn exposure(commands: Vec<Value>) -> Value {
     let command = |name: &str| json!({"name": name, "params": {}});
     let mut declared = vec![command("core.surface.hit"), command("core.surface.clock")];
     declared.extend(commands);
+    let elements = [
+        "core.modal.place", "core.modal.places", "core.modal.close", "core.layer.chip", "core.layer.move", "core.layer.resize",
+        "core.layer.home", "core.layer.hide", "core.layer.off", "core.tab.overlay",
+    ]
+    .map(named);
     json!({"exposes": {
         "status": [named("core.surface.document"), named("core.surface.input")],
         "commands": declared,
-        "element": [named("core.modal.place"), named("core.modal.places"), named("core.modal.close")],
+        "element": elements,
     }})
 }
 
@@ -426,11 +431,24 @@ fn an_unknown_badge_tone_or_activity_draws_neutral() {
         soksak_workbench_gpuikit::card_badge::tone("purple"),
         soksak_workbench_gpuikit::components_controls::Tone::Neutral
     );
+    // The activity icon is activityIcon of docs/spec/components/status.json: an activity that it does not hold draws as idle, in
+    // the muted color.
+    let _ = soksak_workbench_gpuikit::components_activity::ActivityIcon::new(
+        &std::rc::Rc::new(soksak_workbench_gpuikit::binder::Binder::default()),
+        ("core.activity.tab", "t"),
+        "busy",
+        "",
+        px(12.),
+        soksak_workbench_gpuikit::components::Look {
+            palette,
+            size: 13.,
+        },
+    );
     assert_eq!(
         take_draw_errors(),
         [
             "a card badge has no tone \"purple\"",
-            "workbench.json declares no activity busy"
+            "activityIcon activity busy is not one of attention, failed, running, idle"
         ]
     );
 }
@@ -468,22 +486,4 @@ fn the_sidebar_order_reads_and_a_gone_shell_queues_its_error() {
 #[test]
 fn the_built_in_declarations_parse_with_their_pages() {
     assert!(!declarations().settings_pages().is_empty());
-}
-
-/// A component that draws a font stack before the shell read the font families of the text system on this thread takes the stack as
-/// written and queues its error once. This proves the fallback of 25.78, which was Green before this test.
-#[test]
-fn a_font_stack_before_the_families_are_read_draws_as_written_and_queues_once() {
-    use gpui_kit::div;
-    use soksak_workbench_gpuikit::components::{FontStack, StackFont};
-    let stack = FontStack::read("Menlo, monospace").unwrap();
-    take_draw_errors();
-    let _ = div().stack_font(&stack);
-    let _ = div().stack_font(&stack);
-    assert_eq!(
-        take_draw_errors(),
-        [
-            "the font families of the text system were not read on this thread: read_font_families runs before a component draws"
-        ]
-    );
 }

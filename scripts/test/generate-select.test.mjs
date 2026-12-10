@@ -187,9 +187,10 @@ test("mygo writes a select on ui.SelectBase with the look, the keys and the plac
 const flat = (text) => text.replace(/\s+/g, "").replace(/,([)\]}])/g, "$1");
 
 // gpuikit draws a select on the Select of gpui-base (src/select.rs of gpui-base 0.12.0): the box of the role combobox, which opens on
-// Down and Up and chooses on Enter and Space by on_confirm; the writer moves the highlight round at the ends, closes on Tab and on a press
-// outside, places the list by Positioner::side with the gap and the edge, draws the focus of a part on the focus of the keyboard, and
-// reports a value of no option through Binder::fail (F1987-6.28).
+// Down and Up and chooses on Enter and Space by on_confirm; the writer moves the highlight round at the ends, closes the list as the focus
+// leaves the box, as by Tab, in place of the Tab key alone (F1987-25.62), and on a press outside, places the list by Positioner::side with
+// the gap and the edge, draws the focus of a part on the focus of the keyboard, and reports a value of no option through Binder::fail
+// (F1987-6.28).
 test("gpuikit writes a select on the Select of gpui-base with the look, the keys and the placement of the spec, reporting and never panicking", () => {
   const rust = writtenBy("gpuikit");
   const written = flat(rust);
@@ -212,7 +213,9 @@ test("gpuikit writes a select on the Select of gpui-base with the look, the keys
     "highlight((at + count - 1) % count, cx)",
     "move |_: &SelectDown, _, cx|",
     "highlight((at + 1) % count, cx)",
-    'if open && event.keystroke.key == "tab" {',
+    // The list closes as the focus leaves the box, which Tab does (F1987-25.62).
+    "let open = open && focus.is_focused(window);",
+    "if !open && state.read(cx).open { state.update(cx, |state, _| state.open = false); }",
     "on_mouse_down_out(",
     "Positioner::side(trigger)",
     ".placement(Placement::Bottom)",
@@ -269,4 +272,19 @@ test("a select of a value element exposes the text of the chosen choice under th
     [{ value: { element: "option" } }, /the element option of its value is no other parameter of the kind element/],
     [{ value: { element: "current", look: {} } }, /the value has the unknown field look/],
   ]) assert.throws(() => read(select({ params: valued().params, parts: parts(change) })), refusal);
+});
+
+// A select box leaves with Tab (docs/spec/settings.md#controls): the key closes the open list also where the focus has no other stop and
+// stays on the box, beside the close on a focus loss, in gpuikit as in mygo (F1987-58.03).
+test("gpuikit closes the open list of a select on Tab and Shift+Tab", () => {
+  const written = flat(writtenBy("gpuikit"));
+  assert.ok(written.includes(flat(`.on_key_down({
+                let set_open = set_open.clone();
+                move |event: &KeyDownEvent, window, cx| {
+                    if open && event.keystroke.key == "tab" {
+                        set_open(false, window, cx);
+                    }
+                }
+            })
+            .child(select)`)), writtenBy("gpuikit"));
 });

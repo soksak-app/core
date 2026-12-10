@@ -114,6 +114,9 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
         "workspace" if argument["kind"] == "snapshot" => Ok(snapshot(&host)),
         // The agents page reads the setup parts when it appears (8960b624db); this host holds none.
         "setupState" => Ok(json!({"parts": []})),
+        // The host answers a layout preparation with its ticket and placements
+        // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
+        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         "workspace" if argument["kind"] == "pluginData" => {
             let stored = host.records.clone().unwrap_or(json!([]));
             if stored != argument["base"] {

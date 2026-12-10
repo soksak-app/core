@@ -134,3 +134,43 @@ func (s *Shell) statusDot(c *ui.Context, state string) ui.Element {
 }
 
 // generated:end statusDot
+
+// generated:begin statusLayerIcon by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+
+// statusLayerIcon draws the button for one layer in the status bar, with its plugin icon, title and declared activity, showing label in the
+// color muted. It presses the command command with params under the element name name.
+func (s *Shell) statusLayerIcon(c *ui.Context, name, command, label, icon, bounds, item, activity string, params any, pressed bool) ui.Element {
+	color, background := s.palette.Muted, ui.Color{}
+	if activity == "attention" {
+		color = s.palette.Focus
+	}
+	if activity == "running" {
+		color = s.palette.Rail
+	}
+	if activity == "failed" {
+		color = s.palette.Fail
+	}
+	if pressed {
+		background = s.palette.Bg4
+	}
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).Checked(pressed).AlignItems(ui.Center).Gap(s.step("u-2")).Padding(0, 0, 0, 0).Radius(s.step("r-2"))
+	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
+	button.Height(s.metrics.buttonSmH)
+	// The hover draws the background in bg4 (docs/design/settings-projects-plugins.html, status bar layer icon under the pointer).
+	hovered := button.Hovered()
+	if hovered {
+		background = s.palette.Bg4
+	}
+	button.Background(background)
+	button.Children(func() {
+		ui.Box(c).Size(s.metrics.statusbarText, s.metrics.statusbarText).Center().Children(func() {
+			if svg := s.svgIcon(icon, bounds, "icon"); svg != nil {
+				ui.Icon(c, svg).Size(s.metrics.statusbarText, s.metrics.statusbarText).TextColor(color)
+			}
+		})
+		ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.metrics.statusbarText).TextColor(color)
+	})
+	return button
+}
+
+// generated:end statusLayerIcon

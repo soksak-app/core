@@ -69,6 +69,18 @@ test("the mygo settings pages draw every object through components, with no ui p
   assert.deepEqual(findings.map(({ file, line, what }) => `${file}:${line}: ${what}`), []);
 });
 
+test("the project tab, the home screen and the hue of the mark draw through components, with no ui item of a page (F1987-40.27)", () => {
+  const files = ["packages/workbench-mygo/src/chrome.go", "packages/workbench-mygo/src/home_page.go", "packages/workbench-mygo/src/hue_color.go"];
+  const findings = auditRepository().findings.filter((finding) => files.includes(finding.file));
+  assert.deepEqual(findings.map(({ file, line, what }) => `${file}:${line}: ${what}`), []);
+});
+
+test("the chrome bar, the project home, the notice screens and the range change draw through components, with no ui item of a page (F1987-40.30)", () => {
+  const files = ["packages/workbench-gpuikit/src/chrome.rs", "packages/workbench-gpuikit/src/home_page.rs", "packages/workbench-gpuikit/src/screens.rs", "packages/workbench-gpuikit/src/components.rs"];
+  const findings = auditRepository().findings.filter((finding) => files.includes(finding.file));
+  assert.deepEqual(findings.map(({ file, line, what }) => `${file}:${line}: ${what}`), []);
+});
+
 test("a style write outside the allowance of its module is a finding at its line, and a read of a style is not", () => {
   const text = ["export function place(el, dot) {", "  el.style.height = \"12px\";", "  el.style.setProperty(\"--project-color\", dot);", "  const high = el.style.getPropertyValue(\"--project-color\");", "  return high;", "}"].join("\n");
   assert.deepEqual(auditWebModule("packages/workbench/bar-tabs.js", text), [
@@ -448,5 +460,12 @@ test("the check reads each package of the implementations table with the reader 
     ]);
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the web modules bar-tabs, group-cards and plane draw their objects through components, with no finding of the repository audit", () => {
+  const findings = auditRepository().findings;
+  for (const file of ["packages/workbench/bar-tabs.js", "packages/workbench/group-cards.js", "packages/workbench/plane.js"]) {
+    assert.deepEqual(findings.filter((f) => f.file === file), [], file);
   }
 });

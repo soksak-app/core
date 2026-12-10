@@ -1376,9 +1376,23 @@ func TestTheSidebarListIsOneGroupOfFourRowsInTheOrderOfSidebarOrder(t *testing.T
 		t.Error("the last row has a disabled ↑ or an enabled ↓")
 	}
 	// The rows of the list show their number and name in turn; the choices Left and Top of the project tab position stand in another group.
+	// The texts are the labels of the frame in order, less the label of each side row: a side row is a list item labelled by its side
+	// name (settingsSideRow), and that label is no shown text.
 	rowsShown := func(want []string) {
 		t.Helper()
-		texts := f.tester.Texts()
+		var texts []string
+		var walk func(nodes []ui.ElementNode)
+		walk = func(nodes []ui.ElementNode) {
+			for _, node := range nodes {
+				if exposed, ok := node.Key.(workbench.Exposed); !ok || exposed.Name != "core.settings-tab.side-row" {
+					if node.Label != "" && (len(node.Children) == 0 || node.Role == ui.RoleHeading || node.Role == ui.RoleParagraph) {
+						texts = append(texts, node.Label)
+					}
+				}
+				walk(node.Children)
+			}
+		}
+		walk(f.tester.ElementTree())
 		start := slices.Index(texts, "사이드바")
 		end := slices.Index(texts, "사이드바 크기")
 		if start < 0 || end < start {

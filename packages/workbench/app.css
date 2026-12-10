@@ -190,6 +190,19 @@ button.tb-tg:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;
 .status-dot[data-state="work"]{background:var(--rail)}
 .status-dot[data-state="wait"]{background:var(--warn)}
 /* generated:end statusDot */
+
+/* generated:begin statusLayerIcon by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
+button.statusbar__layer{display:flex;align-items:center;gap:var(--u-2);padding:0 0;border:0;background:none;border-radius:var(--r-2);height:var(--button-sm-h);box-sizing:border-box;color:var(--muted);cursor:pointer}
+button.statusbar__layer > svg{width:var(--statusbar-text);height:var(--statusbar-text);flex:none;fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}
+.statusbar__layer__label{font-size:var(--statusbar-text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.statusbar__layer[data-activity="attention"]{color:var(--focus)}
+button.statusbar__layer[data-activity="running"]{color:var(--rail)}
+button.statusbar__layer[data-activity="failed"]{color:var(--fail)}
+button.statusbar__layer[aria-pressed="true"]{background:var(--bg4)}
+button.statusbar__layer:hover{background:var(--bg4)}
+button.statusbar__layer:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end statusLayerIcon */
+
 /* generated:begin statusText by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block */
 .statusbar__item{font-family:var(--ui-mono-font);font-size:var(--statusbar-text);line-height:var(--line-height);flex:none;white-space:nowrap}
 .statusbar__item[hidden]{display:none}
@@ -822,7 +835,7 @@ button.notice-center__clear:focus-visible{outline:var(--bw) solid var(--rail);ou
 /* generated:end noticeGroup */
 
 /* generated:begin noticeCardMark by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
-.notice-line__dot{flex:none;width:var(--notice-dot-size);height:var(--notice-dot-size);border-radius:var(--circle);background:var(--focus)}
+.notice-line__dot{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--focus)}
 .notice-line__dot[data-kind="success"]{background:var(--ok)}
 .notice-line__dot[data-kind="warning"]{background:var(--warn)}
 .notice-line__dot[data-kind="error"]{background:var(--no)}

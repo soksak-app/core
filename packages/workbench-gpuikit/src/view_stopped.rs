@@ -45,7 +45,7 @@ impl Model {
         {
             return;
         }
-        self.failures.retain(|failure| failure.place != place);
+        self.withdraw_place(&place);
         self.fail(&place, text);
     }
 
@@ -77,7 +77,7 @@ impl Model {
     fn end_stopped(&mut self, surface: &str) {
         if self.stopped_views.remove(surface).is_some() {
             let place = place(surface);
-            self.failures.retain(|failure| failure.place != place);
+            self.withdraw_place(&place);
         }
     }
 }

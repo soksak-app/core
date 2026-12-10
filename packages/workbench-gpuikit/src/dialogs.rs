@@ -160,7 +160,7 @@ impl Model {
             ));
         }
         let place = error_place(plugin, name);
-        self.failures.retain(|failure| failure.place != place);
+        self.withdraw_place(&place);
         self.dialog = Some(Dialog {
             // The id names the window, because two windows may show the same dialog and the host keys a surface across the windows.
             surface: format!("dialog/{}/{plugin}/{name}", self.window),
@@ -221,7 +221,7 @@ impl Model {
             }
         };
         let place = error_place(&plugin, &name);
-        self.failures.retain(|failure| failure.place != place);
+        self.withdraw_place(&place);
         self.fail(&place, reason.to_string());
         Some((call, reason.to_string()))
     }

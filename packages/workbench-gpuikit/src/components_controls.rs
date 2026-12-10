@@ -27,7 +27,7 @@ use gpui_kit::{
 };
 
 use crate::{
-    binder::{Binder, Press, Value},
+    binder::{Binder, Press, RangeChange, Value},
     components::{FontStack, FrameLook, Icon, Look, StackFont, Tipped, mix, transparent},
     components_binder::Bound,
     declarations::declarations,
@@ -1303,7 +1303,7 @@ impl RenderOnce for Slider {
         // The range is ControlsSliderRange of the spec; its change shows a move in the box and runs the change of the Slider once, at
         // the release, with a value that differs from the one that the Slider shows.
         let look = self.look.unframed();
-        let moved: crate::components::RangeChange = {
+        let moved: RangeChange = {
             let (dragged, input, change) = (dragged.clone(), self.input.clone(), change.clone());
             Rc::new(
                 move |moved: f32, done: bool, window: &mut Window, cx: &mut App| {
@@ -1479,6 +1479,7 @@ impl ControlsLink {
             .focus(&focus)
             .role("link")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -1618,7 +1619,8 @@ impl ControlsOverlayToggle {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(self.look.text("text-small-at-base"))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
@@ -1626,6 +1628,7 @@ impl ControlsOverlayToggle {
             .role("button")
             .command("core.tab.overlay")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -1636,8 +1639,7 @@ impl ControlsOverlayToggle {
 
 impl RenderOnce for ControlsOverlayToggle {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -2222,6 +2224,15 @@ impl RenderOnce for ControlsSelect {
             .when(!off, |face| {
                 let press = press.clone();
                 face.on_click(move |_, window, cx| press(window, cx))
+            })
+            // Tab and Shift+Tab close the list also where the focus has no other stop to move to.
+            .on_key_down({
+                let set_open = set_open.clone();
+                move |event: &KeyDownEvent, window, cx| {
+                    if open && event.keystroke.key == "tab" {
+                        set_open(false, window, cx);
+                    }
+                }
             })
             .child(select)
             .on_prepaint({
@@ -3322,6 +3333,7 @@ impl RenderOnce for ControlsChipRemove {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -4011,13 +4023,15 @@ impl ControlsAppliedMark {
                     .whitespace_nowrap()
                     .text_size(declarations().length("set-text-xs"))
                     .font_weight(self.look.weight("weight-strong"))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -4028,8 +4042,7 @@ impl ControlsAppliedMark {
 
 impl RenderOnce for ControlsAppliedMark {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -4296,6 +4309,7 @@ impl ControlsStepButton {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.disabled || self.press.is_none());
         match self.press {
             Some(press) if !self.disabled => bound.on_press(press),
@@ -5111,7 +5125,8 @@ impl RenderOnce for ControlsSearchField {
             );
         let bound = Bound::new(self.binder, self.name, field)
             .role("textbox")
-            .focus(&focus);
+            .focus(&focus)
+            .disabled(false);
         match self.value {
             Some(value) => bound.on_value(value),
             _ => bound,
@@ -5365,8 +5380,15 @@ impl ControlsButton {
             .aria_disabled(self.disabled)
             .track_focus(&focus)
             .cursor_pointer()
-            .when(!self.tip.is_empty(), |button| {
-                button.tipped(self.tip.clone(), self.look.look())
+            .when(self.icon_only || !self.tip.is_empty(), |button| {
+                button.tipped(
+                    if self.icon_only {
+                        self.label.clone()
+                    } else {
+                        self.tip.clone()
+                    },
+                    self.look.look(),
+                )
             })
             .flex()
             .items_center()
@@ -5484,6 +5506,7 @@ impl ControlsButton {
             } else {
                 self.label.clone()
             })
+            .held(self.commands.press())
             .disabled(self.disabled || self.press.is_none());
         match self.press {
             Some(press) if !self.disabled => bound.on_press(press),
@@ -5761,7 +5784,7 @@ impl RenderOnce for ControlsHelpLine {
             .mt(self.look.step("u-2"))
             .text_size(self.look.length("set-text-help"))
             .line_height(gpui_kit::relative(d.number("set-help-line")))
-            .when(!(self.shown), |row| row.hidden())
+            .when(!(self.shown), |row| row.absolute().w_0().overflow_hidden())
             .children(self.children);
         Bound::new(self.binder, self.name, row)
             .item(self.item.clone())
@@ -5936,7 +5959,7 @@ pub struct ControlsSliderRange {
     label: SharedString,
     disabled: bool,
     look: FrameLook,
-    change: Option<crate::components::RangeChange>,
+    change: Option<RangeChange>,
 }
 
 impl ControlsSliderRange {
@@ -5960,7 +5983,7 @@ impl ControlsSliderRange {
     }
 
     /// on_change runs change with the value at each move of the range and with done at its release.
-    pub fn on_change(mut self, change: crate::components::RangeChange) -> Self {
+    pub fn on_change(mut self, change: RangeChange) -> Self {
         self.change = Some(change);
         self
     }
@@ -6041,16 +6064,50 @@ impl RenderOnce for ControlsSliderRange {
             .focus(&focus)
             .disabled(self.disabled);
         match self.change {
-            Some(change) => bound.on_value(Rc::new(
+            Some(change) if !self.disabled => bound.on_value(Rc::new(
                 move |text: &str, window: &mut Window, cx: &mut App| {
                     if let Ok(value) = text.parse::<f32>() {
                         change(value, true, window, cx);
                     }
                 },
             )),
-            None => bound,
+            _ => bound,
         }
     }
 }
 
 // generated:end controlsSliderRange
+
+// generated:begin controlsActivityDot by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsActivityDot is the activity dot of a layer tab chip, in the tone of activity.
+#[derive(IntoElement)]
+pub struct ControlsActivityDot {
+    activity: SharedString,
+    look: FrameLook,
+}
+
+impl ControlsActivityDot {
+    pub fn new(activity: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            activity: activity.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for ControlsActivityDot {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let fill = match self.activity.as_ref() {
+            "attention" => self.look.palette.focus,
+            "running" => self.look.palette.rail,
+            "failed" => self.look.palette.fail,
+            "idle" => self.look.palette.muted,
+            _ => self.look.palette.muted,
+        };
+        let diameter = self.look.length("notice-dot-size");
+        div().flex_none().size(diameter).rounded_full().bg(fill)
+    }
+}
+
+// generated:end controlsActivityDot

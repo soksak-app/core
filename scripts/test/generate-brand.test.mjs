@@ -151,6 +151,8 @@ test("a button of an image icon of gpuikit draws ImageIcon in the color of the m
     "            .focus(&focus)",
     '            .role("button")',
     "            .text(self.label)",
+    // The element states the command that the part holds, pressed or not (docs/spec/exposure.md#window-snapshot, F1987-58.17).
+    "            .held(self.commands.press())",
     "            .disabled(self.press.is_none());",
     "        match self.press {",
     "            Some(press) => bound.on_press(press),",
@@ -183,7 +185,7 @@ test("the logo of the title bar is the button chromeBrand of the spec, which eve
   assert.doesNotMatch(read("packages/workbench/index.html"), /drawBrandLogo\(document\.querySelector\("\.brand__logo"\)\)/);
   const css = read("packages/workbench/app.css");
   assert.doesNotMatch(css, /\.brand__logo\{/);
-  assert.match(css, /\.chrome-bar > \.brand\{margin-right:var\(--u-1\)\}/);
+  assert.match(css, /\.chrome-bar__lead\{display:flex;margin:0 var\(--u-1\) 0 0;flex:0 0 auto\}/);
   const go = read("packages/workbench-mygo/src/components_chrome.go");
   assert.match(go, /s\.chromeBrand\(c, "core\.chrome\.projects", "core\.projects\.browse", "soksak", "brand-logo", nil\)/);
   assert.doesNotMatch(go, /func \(s \*Shell\) drawBrand\(/);

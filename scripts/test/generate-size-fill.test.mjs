@@ -13,11 +13,13 @@ import { readSpec } from "../generate-components.mjs";
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
 const SPEC = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/sidebar.json"), "utf8"));
+// The look reveal of sidebarEdge names planeStage, which card.json holds, so the reads take both families as the generator does.
+const FAMILIES = { components: [...SPEC.components, ...JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/card.json"), "utf8")).components] };
 const writerOf = (target, index = 0) => generator.TARGETS.filter((entry) => entry.target === target)[index].write;
-const section = readSpec(SPEC, DECLARATION).find((component) => component.name === "sidebarSection");
+const section = readSpec(FAMILIES, DECLARATION).find((component) => component.name === "sidebarSection");
 
 test("the sidebar spec reads the size fill of a section body", () => {
-  const body = readSpec(SPEC, DECLARATION).find((component) => component.name === "sidebarSectionBody");
+  const body = readSpec(FAMILIES, DECLARATION).find((component) => component.name === "sidebarSectionBody");
   assert.ok(body, "sidebarSectionBody is in the spec");
   assert.ok(body.params.some((param) => param.kind === "size"), "the body takes a size");
 });

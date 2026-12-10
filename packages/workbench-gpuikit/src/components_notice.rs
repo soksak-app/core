@@ -943,13 +943,16 @@ impl RenderOnce for NoticeEntryMark {
         match self.named {
             Some((binder, name)) => {
                 let id = ElementId::Name(format!("{}/{}", name, self.item).into());
-                let marked = crate::components::accessible(div().id(id), "img", name.clone())
-                    .flex_none()
-                    .child(mark);
-                Bound::new(binder, name, marked)
-                    .item(self.item.clone())
-                    .role("img")
-                    .into_any_element()
+                Bound::new(
+                    binder,
+                    name,
+                    crate::components::accessible(div().id(id), "img", "")
+                        .flex_none()
+                        .child(mark),
+                )
+                .item(self.item.clone())
+                .role("img")
+                .into_any_element()
             }
             None => mark,
         }
@@ -1381,7 +1384,7 @@ impl RenderOnce for NoticeCardMark {
             "error" => self.look.palette.no,
             _ => self.look.palette.focus,
         };
-        let diameter = self.look.length("notice-dot-size");
+        let diameter = self.look.step("u-3");
         div().flex_none().size(diameter).rounded_full().bg(fill)
     }
 }
@@ -1496,11 +1499,6 @@ impl RenderOnce for NoticeHeadButton {
                     .opacity(declarations().number("button-disabled-opacity"))
                     .cursor_not_allowed()
             })
-            .when(self.disabled, |button| {
-                button
-                    .opacity(declarations().number("button-disabled-opacity"))
-                    .cursor_not_allowed()
-            })
             .when(hover, |button| button.bg(background))
             .on_hover(on_hover)
             .focus_visible(move |style| style.shadow(ring))
@@ -1518,6 +1516,7 @@ impl RenderOnce for NoticeHeadButton {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.disabled || self.press.is_none());
         match self.press {
             Some(press) if !self.disabled => bound.on_press(press),
@@ -1622,6 +1621,7 @@ impl RenderOnce for NoticeHeadGear {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2093,6 +2093,7 @@ impl NoticeClearAllButton {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2199,6 +2200,7 @@ impl NoticeClearButton {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2304,6 +2306,7 @@ impl NoticeCardAction {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2861,6 +2864,7 @@ impl NoticeCardClose {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),

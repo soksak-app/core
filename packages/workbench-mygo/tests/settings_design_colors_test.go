@@ -113,10 +113,12 @@ func TestTheSettingsTabDrawsTheColorsOfTheDesign(t *testing.T) {
 			f := look(t)
 			index, item := plain(f)
 			// The ring shows a focus that the keyboard moved (:focus-visible): the check focuses the item before it and moves on with Tab.
+			// The focus of a part draws its rail line around the box of the item, so the line is the first point outside the item
+			// (docs/spec/cases/part-focus.json, outline-offset 0 of the page).
 			f.run("core.focus.set", map[string]any{"name": "core.settings-tab.nav", "index": index - 1})
 			f.tester.Key(0, ui.KeyTab)
 			f.settle()
-			return pixel(f, item.X+1, item.Y+item.H/2, opaque(f.palette().Rail))
+			return pixel(f, item.X-1, item.Y+item.H/2, opaque(f.palette().Rail))
 		}},
 		{"the box of a section", func(t *testing.T) string {
 			f := look(t)

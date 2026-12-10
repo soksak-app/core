@@ -3,6 +3,9 @@
 
 [English](CHANGELOG.md)
 
+## 2026-12-10
+- F1979-2: page, mygo, gpuikit compositor test가 보이는/숨은 레이어 자리가 틀에 맞고 layer 20이며 dialog layer 30이 아님을 확인한다. 레이어에 dialog backdrop이 추가되지 않고, 모든 레이어 틀 밖의 누름이 아래 카드를 focus하는 것도 확인한다.
+
 ## 2026-12-09
 - F1987-16.00: spec surface의 text area 제안 목록이 page와 gpuikit처럼 mygo에서도 caret 자리에 서고, caret에서 field 끝까지의 너비를 가진다. field가 caret을 그리지 않는 동안은 field에 선다.
 - F2070: `maxLength`가 있는 settings의 Text 칸은 page처럼 mygo와 gpuikit에서도 그 수의 글자, 곧 Unicode scalar 값까지만 담는다. 더 긴 입력이나 붙여넣은 글은 처음 글자들을 남기고, 입력기가 조합하는 글은 조합이 끝날 때 자른다.

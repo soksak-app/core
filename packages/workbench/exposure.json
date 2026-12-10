@@ -5382,7 +5382,7 @@
       },
       {
         "name": "core.layout.plan",
-        "description": "Plans a whole arrangement of the active space without changing it: tree, a split {direction: row or column, children} or a card {tabs, active?} whose entries are {tab} or {plugin, params?}, or count cards of plugin with params in the most even grid; a node may hold weight, a number above 0, and the children of a split take shares in the ratio of their weights, equal without weights. With group, a group card identifier or {name, card} for a new group card in the place of card, the tree is a split of the members of that group card and the rest of the plane stays as it is. owner true, only with group, names the calling tab as the owner of that group card, and the plan takes it with the refusals of the apply. close true closes the tabs that the tree does not hold; else they stay as inactive tabs of the first card. The result states whether the operations of the size rule can build it, the tree as an apply takes it, the cards in reading order with their frames, the plane and the minimum card size; an arrangement that is not feasible states the reason, the plane that it needs and a proposal of the nearest arrangement that can be built.",
+        "description": "Plans a whole arrangement of the active space without changing it: tree, a split {direction: row or column, children} or a card {tabs, active?} whose entries are {tab} or {plugin, params?}, or count cards of plugin with params in the most even grid; a node may hold weight, a number above 0, and the children of a split take shares in the ratio of their weights, equal without weights. With group, a group card identifier or {name, card} for a new group card in the place of card, the tree is a split of the members of that group card and the rest of the plane stays as it is. owner true, only with group, names the calling tab as the owner of that group card, and owner <tab> a tab of the layout for a caller that is a surface of the plugin of that tab, such as its service; the plan takes it with the refusals of the apply. close true closes the tabs that the tree does not hold; else they stay as inactive tabs of the first card. The result states whether the operations of the size rule can build it, the tree as an apply takes it, the cards in reading order with their frames, the plane and the minimum card size; an arrangement that is not feasible states the reason, the plane that it needs and a proposal of the nearest arrangement that can be built.",
         "params": {
           "type": "object",
           "properties": {
@@ -5457,7 +5457,7 @@
       },
       {
         "name": "core.layout.apply",
-        "description": "Builds the plan of tree in the active space, or with group in that group card only, with the operations of the size rule, as core.layout.plan states it: the existing tabs move into their cards with their surfaces, the new tabs open, the tabs of closed close and the first card of the tree is focused. owner true, only with group and only from a tab of the layout, records the calling tab as the owner of the group card, which keeps it until that tab or its plugin goes. A plan that is not feasible changes nothing and fails with its reason; the same tree applied again changes nothing and answers the same.",
+        "description": "Builds the plan of tree in the active space, or with group in that group card only, with the operations of the size rule, as core.layout.plan states it: the existing tabs move into their cards with their surfaces, the new tabs open, the tabs of closed close and the first card of the tree is focused. owner true, only with group and only from a tab of the layout, records the calling tab as the owner of the group card, and owner <tab> records that tab of the layout for a caller that is a surface of its plugin, such as its service; the group keeps the owner until that tab or its plugin goes. A plan that is not feasible changes nothing and fails with its reason; the same tree applied again changes nothing and answers the same.",
         "params": {
           "type": "object",
           "properties": {
@@ -7394,6 +7394,31 @@
         "description": "The button 닫기 of the head of a shown modal, which its view draws and registers; it runs core.modal.close with the tab of the modal."
       },
       {
+        "name": "core.layer.chip",
+        "description": "The draggable tab chip in the head of a layer, drawn in its view."
+      },
+      {
+        "name": "core.layer.move",
+        "description": "The move area in the head of a layer, drawn in its view."
+      },
+      {
+        "name": "core.layer.resize",
+        "description": "The resize edges of a layer, in north, south, east, west, northeast, northwest, southeast and southwest order, drawn in its view.",
+        "many": true
+      },
+      {
+        "name": "core.layer.home",
+        "description": "The return-to-home-card button in the head of a layer, when it has a home, drawn in its view."
+      },
+      {
+        "name": "core.layer.hide",
+        "description": "The hide button in the head of a layer, drawn in its view."
+      },
+      {
+        "name": "core.layer.off",
+        "description": "The end button in the head of a layer, drawn in its view."
+      },
+      {
         "name": "core.tab.overlay",
         "description": "The toggles of the tab overlays of the shown tab of each card head, after the tab strip and before the card tools, in card order and overlay order; each is pressed while its overlay is shown and runs core.tab.overlay with its tab, its overlay and the opposite of its shown state.",
         "many": true
@@ -7401,6 +7426,10 @@
       {
         "name": "core.tab.menu-keep",
         "description": "The keep item of the tab context menu; it runs core.tab.keep with the toggled mark, is active while the tab has the mark kept, and is absent for a tab that can never be unloaded."
+      },
+      {
+        "name": "core.tab.menu-layer",
+        "description": "The layer item of the tab context menu; it runs core.layer.place for a tab whose plugin declares the presentation layer."
       },
       {
         "name": "core.picker.item-icon",

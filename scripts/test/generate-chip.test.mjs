@@ -174,6 +174,12 @@ test("gpuikit draws the icon of a child in the color of the states and the heigh
   }
 });
 
+test("gpuikit draws the activity icon with its accessible label and text size", () => {
+  const drawn = writerOf("gpuikit")(readSpec(JSON.parse(text("docs/spec/components/card.json")), DECLARATION).find((component) => component.name === "spaceTab"));
+  assert.ok(drawn.includes("declarations().activity_name(&activity).to_string()"), drawn);
+  assert.ok(drawn.includes("                        size,\n                        crate::components::Look {"), drawn);
+});
+
 // ---- a square icon box and a chrome radius ---------------------------------------------------------------------------------------------
 
 test("a button of an icon takes a square icon box and a chrome metric radius, and refuses their wrong values", () => {

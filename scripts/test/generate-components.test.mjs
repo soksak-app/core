@@ -385,6 +385,7 @@ impl StatusButton {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -1367,6 +1368,8 @@ test("the writers draw chromeBarAdd with the corner and the font of the design a
 });
 
 test("the page draws every add button of the strips and of the column through chromeBarAdd", () => {
+  // The module of the hand bar tabs, which held barAddButton, is gone with them (F1987-34.29); the strips and the column draw in bar-tabs.js.
+  assert.ok(!read("packages/workbench/bar-tabs.js").includes("barAddButton"), "bar-tabs.js keeps the hand-written barAddButton");
   assert.equal(existsSync(join(REPOSITORY, "packages/workbench/components-bar.js")), false, "the hand-written components-bar.js remains");
   assert.ok(!read("packages/workbench/app.css").includes(".bar-tab--add"), "app.css keeps the rules of .bar-tab--add");
   assert.ok(read("packages/workbench/bar-tabs.js").includes("chromeBarAddElement(document, {"), "bar-tabs.js draws no add button through chromeBarAdd");
@@ -1873,6 +1876,20 @@ test("a textAs label modifier draws no text and names the button on every host",
   assert.match(block(text(".rs")), /accessible\(/);
 });
 
+// The label of a button whose modifier of textAs label hides its text is its title on every host, as the page writes el.title = label:
+// mygo gives the pressed element the tooltip of its label while the flag is set, and gpuikit tips it with the label (F1987-47.10).
+test("a textAs label modifier tips the button with its label on every host", () => {
+  const controls = JSON.parse(read("docs/spec/components/controls.json"));
+  const button = controls.components.find((component) => component.name === "controlsButton");
+  const [component] = readSpec({ ...controls, components: [button] }, DECLARATION);
+  const { files } = componentOutputs([component]);
+  const text = (end) => Object.entries(files).filter(([path]) => path.endsWith(end)).map(([, body]) => body).join("\n");
+  const block = (body) => body.slice(body.indexOf("generated:begin controlsButton"), body.indexOf("generated:end controlsButton"));
+  assert.match(block(text(".js")), /el\.title = label/);
+  assert.match(block(text(".go")), /if iconOnly \{\s*button\.Tooltip\(label\)/);
+  assert.match(block(text(".rs")), /if self\.icon_only \{\s*self\.label\.clone\(\)/);
+});
+
 // A long let of a mix splits its arguments at the commas outside the quotes, so a quoted argument with a comma stays one argument
 // (F1987-7.108).
 test("a long mix let keeps a quoted argument with a comma whole", async () => {
@@ -1988,14 +2005,15 @@ test("mygo names each option of controlsSelect with the element of its item", ()
   assert.match(block, /s\.binder\.Name\(c, option, choice\.Value\)\n\t+row := selector\.Item\(choice\.Value\)/);
 });
 
-// An open list stays open while the focus is elsewhere, as the debug view's list does when the card takes the focus (docs/spec/debug.md:
-// an open list stays open); Tab closes it, as a native select's list does.
+// The list closes as the focus leaves the box and its list for anything but its own options, as by Tab, Shift+Tab or a command, in place of
+// the Tab key alone, and a press inside the box or its list holds it open until its option chooses (F1987-25.61, F1987-25.62). Tab leaves the
+// box and the list, so it closes the list; the focus that leaves the box for the list of the box closes nothing.
 test("mygo closes the select list on Tab, not when the focus leaves the box", () => {
   const go = read("packages/workbench-mygo/src/components_controls.go");
   const start = go.indexOf("func (s *Shell) controlsSelect(");
   const block = go.slice(start, go.indexOf("// generated:end controlsSelect", start));
-  assert.match(block, /trigger\.Shortcut\(0, ui\.KeyTab\)/);
-  assert.doesNotMatch(block, /trigger\.Focused\(\)/);
+  assert.match(block, /within := trigger\.Focused\(\) \|\| panel\.FocusWithin\(\) \|\| \*pressing\n\tif selector\.Open\(\) && \*focused && !within && !trigger\.Changed\(\) \{\n\t\tselector\.SetOpen\(false\)\n\t\}/);
+  assert.doesNotMatch(block, /ui\.KeyTab/);
 });
 
 // The key line of the controls has a column gap, gap, and a row gap, gapY, which every host writes as its two gaps: CSS column-gap and
@@ -2047,7 +2065,8 @@ test("a row takes the colors of its caller and a padding of its metric and the b
     states: [], behaviors: [], targets: { page: { class: "sample-head" } } };
   const [head] = readSpec({ components: [spec] }, DECLARATION);
   const page = writerOf("page", 1)(head);
-  // The caller gives the colors per instance, which the rule reads from the custom properties of the row (F1987-40.02).
+  // A color parameter of a row with no default is the custom property of its caller, which the factory sets on the element (F1987-40.01),
+  // so the rule reads the line and the head of the element and names no null.
   assert.match(page, /\.sample-head\{[^}]*padding:0 calc\(var\(--card-head-pad\) \+ var\(--bw\)\);border-bottom:var\(--bw\) solid var\(--sample-head-line\);background:var\(--sample-head-head\)\}/);
   assert.doesNotMatch(page, /null/);
   assert.match(page, /:root\[data-seam=line\] \.sample-head\{padding:0 var\(--card-head-pad\)\}/);
@@ -2256,6 +2275,9 @@ test("a tab of a card head takes its colors in front, under the pointer and at r
   assert.match(writerOf("page", 1)(tab), /^\.sample-card\[data-focused=true\] \.sample-tab\[data-active=true\]\{box-shadow:inset 0 0 0 var\(--bw\) var\(--focus\)\}$/m);
   assert.match(writerOf("mygo")(tab), /case hovered:\n\t\treturn s\.palette\.Fg\n\t\}\n\treturn s\.palette\.Fg2/);
   assert.match(rustTokens(writerOf("gpuikit")(tab)), /letcolor=ifself\.on\{p\.fg\}elseifhover\{p\.fg\}else\{p\.fg2\};/);
+  // The close stands the gap of the look after the title, as the page lays the tab out with gap (.tab gap:var(--tab-gap)) and the width
+  // of the tab that the fold reads counts it (F1987-58.14).
+  assert.match(rustTokens(writerOf("gpuikit")(tab)), /\.children\(closing\.map\(\|close\|\{?div\(\)\.flex_none\(\)\.ml\(d\.length\("tab-gap"\)\)\.child\(close\)\}?\)\)/);
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, radius: "r-3" } }] }, DECLARATION), /the look radius of a tab is r-2/);
 });
 
@@ -2306,6 +2328,8 @@ test("the chips and the card tab declare the command of their press in every hos
   const missing = [];
   for (const name of ["spaceTab", "cardTab", "projectTab", "projectColumnTab"]) {
     const rust = writerOf("gpuikit")(repositorySpec().find((component) => component.name === name));
+    assert.match(rust, /activity\.clone\(\),\s+declarations\(\)\.activity_name\(&activity\)\.to_string\(\),/,
+      `${name}: the activity label reads the activity after passing a clone to ActivityIcon`);
     for (const line of ["    commands: crate::settings_controls::Gestures,", "    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {",
       "    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {", "        control.command = self.commands.press().cloned();", "        if self.press.is_none() {"]) {
       if (!rust.includes(line)) missing.push(`${name}: ${line.trim()}`);
@@ -2395,4 +2419,74 @@ test("the box kind places the children of planeRail in every host, and no hand f
   assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_cards.rs"), /pub fn plane_rail_box\(/);
   assert.match(cards, /PlaneRailBox::new\(/);
   assert.doesNotMatch(cards, /plane_rail_box\(/);
+});
+
+// The keep wrap of a text look draws keep-all on its element in gpuikit, and the surface of the settings tab, whose text names the wrap
+// keep, gives it to its subtree: its container draws word_break_keep_all, which its texts inherit (F1987-40).
+const keepText = {
+  name: "sampleKeepText",
+  family: "settings",
+  summary: "a sample text that keeps its words whole",
+  element: null,
+  role: null,
+  params: [{ name: "text", kind: "text" }],
+  parts: { kind: "text", text: "text" },
+  look: { size: "set-text", wrap: "keep", color: "fg" },
+  states: [],
+  behaviors: [],
+  targets: { page: { class: "sample-keep-text", reason: "a sample of the keep wrap" } },
+};
+
+test("the settings surface container draws word_break_keep_all, which its texts inherit", () => {
+  const surface = repositorySpec().find((component) => component.name === "settingsSurface");
+  assert.notEqual(surface, undefined);
+  const render = generator.TARGETS.find((entry) => entry.target === "gpuikit").write(surface).split("impl RenderOnce for SettingsSurface")[1];
+  assert.ok(render, "the surface has a RenderOnce impl");
+  assert.match(render, /\.line_height\(gpui_kit::relative\(d\.number\("line-height"\)\)\)\n\s*\.word_break_keep_all\(\)/);
+});
+
+test("a text whose look wraps keep draws word_break_keep_all on its element", () => {
+  const text = generator.TARGETS.find((entry) => entry.target === "gpuikit").write(readSpec({ components: [keepText] }, DECLARATION)[0]);
+  assert.match(text, /\.word_break_keep_all\(\)/);
+});
+
+// A press part of an icon states the command that it holds on its element, pressed or disabled, as the page writes data-command on the
+// button and an item of a window snapshot carries the command of its element (docs/spec/exposure.md#window-snapshot, F1987-58.16).
+test("a gpuikit icon button states the command that it holds", () => {
+  const rust = writerOf("gpuikit")(repositorySpec().find((component) => component.name === "cardHeadButton"));
+  assert.ok(rustTokens(rust).includes('.text(self.label).held(self.commands.press()).disabled(self.disabled||self.press.is_none());'), rust);
+});
+
+// A press button of children states the command that it holds too, as the swatch of a theme runs core.settings.theme from the command of
+// its swatch (docs/spec/settings.md#theme, F1987-58.18).
+test("a gpuikit button of children states the command that it holds", () => {
+  const rust = writerOf("gpuikit")(repositorySpec().find((component) => component.name === "settingsThemeSwatch"));
+  assert.ok(rustTokens(rust).includes(".held(self.commands.press()).disabled(self.disabled||self.press.is_none());"), rust);
+});
+
+// The rule line of an Order row is the top line of the row itself, inside its set-order-row-h, as every element of the design sizes by
+// its border box: the rows are set-order-row-h apart and the first row draws no line (docs/spec/settings.md#order-rows, F1987-63.01).
+test("a gpuikit order row draws its top line inside its height and its list draws no line of its own", () => {
+  const spec = repositorySpec();
+  const row = rustTokens(writerOf("gpuikit")(spec.find((component) => component.name === "settingsOrderRow")));
+  assert.ok(row.includes('.h(self.look.length("set-order-row-h"))'), row);
+  assert.ok(row.includes(".border_t(self.top_line).border_color(p.rule)"), row);
+  const list = rustTokens(writerOf("gpuikit")(spec.find((component) => component.name === "settingsOrderList")));
+  assert.ok(!list.includes(".border_t(p.bw).border_color(p.rule)"), list);
+});
+
+// The number of an Order row is the design's .c-order-n, an element set-order-n wide, so the text of the number fills its column
+// (docs/design/settings-projects-plugins.html .c-order-n, F1987-63.02).
+test("the number of a gpuikit order row fills its column", () => {
+  const row = rustTokens(writerOf("gpuikit")(repositorySpec().find((component) => component.name === "settingsOrderRow")));
+  assert.match(row, /\.w\(self\.look\.length\("set-order-n"\)\)\.flex_none\(\)\.child\(div\(\)[^;]*\.w_full\(\)[^;]*\.test_text\(self\.number\.clone\(\)\)/, row);
+});
+
+// A text child of a button of children records the text that it shows, where it paints it, as a text of a row does (F1987-58.09); the
+// button records none of its own, so the name of a theme swatch is the line under its preview (F1987-63.03).
+test("a gpuikit button of children records its text on the text child that shows it", () => {
+  const rust = writerOf("gpuikit")(repositorySpec().find((component) => component.name === "settingsThemeSwatch"));
+  const tokens = rustTokens(rust);
+  assert.ok(tokens.includes('.text_size(declarations().length("set-text-xs")).child(self.label.clone()).test_text(self.label.clone())'), rust);
+  assert.ok(!tokens.includes("TestTextExt::test_text(self.drawn(window,cx),shown)"), rust);
 });

@@ -138,6 +138,7 @@ test("a progress bar of gpuikit is a div of ProgressIndicator around the div of 
     "            .bg(self.look.palette.line2)",
     "            .child(",
     "                div()",
+    // Each default of the generated code states its reason.
     "                    // default: a bar without a known share is empty, its fill at no width.",
     "                    .w(relative(share.unwrap_or(0.)))",
     "                    .h_full()",

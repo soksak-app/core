@@ -224,3 +224,12 @@ test("each host draws the chrome metrics of a range: the page by var, mygo from 
     '                                    .border(self.look.length("set-range-thumb-ring"))',
   ]) assert.ok(rust.includes(line), `${line}\n---\n${rust.join("\n")}`);
 });
+
+// A value that the commands set runs the change of a range only while the range is not disabled, as a disabled field takes no value
+// hook: a disabled control takes no press, so a disabled Slider takes no value from an element request (docs/spec/settings.md#controls,
+// F1987-58.02).
+test("gpuikit gives a disabled range no value hook", () => {
+  const drawn = write("gpuikit", "rust")(read(range({ parts: { ...range().parts, change: "change" } })));
+  assert.ok(drawn.includes("        match self.change {\n            Some(change) if !self.disabled => bound.on_value(Rc::new("), drawn);
+  assert.ok(drawn.includes("            _ => bound,\n        }"), drawn);
+});

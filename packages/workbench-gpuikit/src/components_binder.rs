@@ -260,6 +260,18 @@ impl Bound {
         self
     }
 
+    /// held states the command that a part holds for its press ([Gestures::press](crate::settings_controls::Gestures::press)) and its
+    /// params as the command and the params of the element, pressed or disabled, as the page writes data-command on the button; a press
+    /// that runs a command that the binder keeps states its own in [Bound::on_press].
+    pub fn held(self, command: Option<&crate::settings_controls::Command>) -> Self {
+        match command {
+            // A command of no params states no params, as a button without data-params.
+            Some(command) if command.params.is_null() => self.command(command.name.clone()),
+            Some(command) => self.command(command.name.clone()).params(command.params.clone()),
+            None => self,
+        }
+    }
+
     /// on_press sets the handler that the component runs on a press of the element. A press that runs a command that the binder
     /// keeps ([Binder::command_press]) makes that command and its params the command and the params of the element.
     pub fn on_press(mut self, press: Press) -> Self {
@@ -441,7 +453,10 @@ impl Element for Bound {
             (style.visibility != Visibility::Hidden
                 && bounds.size.width > Pixels::ZERO
                 && bounds.size.height > Pixels::ZERO
-                && !window.content_mask().bounds.intersect(&bounds).is_empty())
+                // An ancestor that clips to no area, such as a hidden reveal row, draws nothing of the element; an element only
+                // scrolled out of a clip that has an area keeps its box, as the page lists it
+                // ([window snapshot](../../../docs/spec/exposure.md#window-snapshot)).
+                && !window.content_mask().bounds.is_empty())
                 .then_some(bounds)
         });
         self.record(bounds, window);

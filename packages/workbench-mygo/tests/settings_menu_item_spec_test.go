@@ -7,6 +7,9 @@ import "testing"
 // u-4 (docs/spec/settings.md#menu, F1987-7.38).
 func TestTheMenuItemIsSettingsMenuItem(t *testing.T) {
 	f := categoryShell(t, enabledPlugins("card"), settingsWithTerminal)
+	// The fixture has two terminal plugins and no choice, so the shell asks for the choice with its error record
+	// (docs/spec/plugins.md#plugin-categories); the test expects that record and no other.
+	f.declared = append(f.declared, shownRecord{"workbench", "card.terminal: choose a terminal plugin"})
 	f.clickQuiet("core.chrome.settings", "")
 	f.run("core.settings-tab.nav", map[string]any{"page": "look"})
 	f.settle()

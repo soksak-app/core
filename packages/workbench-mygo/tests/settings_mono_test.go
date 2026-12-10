@@ -64,11 +64,17 @@ func fieldInk(f *shellFixture, box ui.Rect) float32 {
 	return last - first
 }
 
+// swatchNode returns the theme swatch of the theme name: the radio core.settings-tab.theme with the item theme:<name>, which shows its preview
+// and its name as its children (settingsThemeSwatch, F1987-40.03).
+func swatchNode(f *shellFixture, name string) (ui.ElementNode, bool) {
+	return exposedNode(f.tester.ElementTree(), "core.settings-tab.theme", "theme:"+name)
+}
+
 // swatchNameInk is the width of the drawn name of the theme swatch labelled name: the swatch is one element, so the ink is read in the
 // band of its name, the bottom line of the swatch inside its padding.
 func swatchNameInk(f *shellFixture, name string) float32 {
 	f.t.Helper()
-	swatch, ok := nodeLabeled(f.tester.ElementTree(), name)
+	swatch, ok := swatchNode(f, name)
 	if !ok {
 		f.t.Fatalf("no swatch %s: %q", name, f.tester.Texts())
 	}
@@ -108,7 +114,7 @@ func scrollToSwatch(f *shellFixture, name string) {
 	if !ok {
 		f.t.Fatal("no pane of the settings tab")
 	}
-	swatch, ok := nodeLabeled(f.tester.ElementTree(), name)
+	swatch, ok := swatchNode(f, name)
 	if !ok {
 		f.t.Fatalf("no swatch %s: %q", name, f.tester.Texts())
 	}

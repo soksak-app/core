@@ -213,6 +213,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["controlsAppliedMark"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsAppliedMark(c, n.Expose, specCommand(n, "press"), n.Item, specText(n, "label"), specParams(n, "press"))
 	}
+	kinds["controlsActivityDot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsActivityDot(c, specTextOr(n, "activity", "muted"))
+	}
 	kinds["debugCaption"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugCaption(c, specText(n, "text"))
 	}
@@ -505,10 +508,10 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.pickerHead(c, specText(n, "text"))
 	}
 	kinds["pickerGroup"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.pickerGroup(c, specText(n, "group"), specText(n, "plane"), specTextOr(n, "bounds", "0 0 16 10"), specText(n, "label"), children, specDepth(n, "depth"))
+		s.pickerGroup(c, n.Item, specText(n, "plane"), specTextOr(n, "bounds", "0 0 16 10"), specText(n, "label"), children, specDepth(n, "depth"))
 	}
 	kinds["pickerItem"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.pickerItem(c, n.Expose, specCommand(n, "press"), specText(n, "key"), specText(n, "label"), specText(n, "icon"), specTextOr(n, "bounds", "0 0 16 16"), specText(n, "mark"), specParams(n, "press"), specFlag(n, "active"), specFlag(n, "grouped"), specDepth(n, "depth"), specHighlight(n, "highlighted"))
+		s.pickerItem(c, n.Expose, specCommand(n, "press"), n.Item, specText(n, "label"), specText(n, "icon"), specTextOr(n, "bounds", "0 0 16 16"), specText(n, "mark"), specParams(n, "press"), specFlag(n, "active"), specFlag(n, "grouped"), specDepth(n, "depth"), specHighlight(n, "highlighted"))
 	}
 	kinds["workArea"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.workArea(c, children, specFlag(n, "inbodyscreenhome"))
@@ -919,7 +922,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.settingsOrderList(c, specText(n, "label"), children)
 	}
 	kinds["settingsOrderRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.settingsOrderRow(c, n.Expose, n.Item, specText(n, "number"), specText(n, "label"), func() {}, func() {}, children)
+		s.settingsOrderRow(c, n.Expose, n.Item, specLengthOr(n, "topLine", s.palette.BorderWidth), specText(n, "number"), specText(n, "label"), func() {}, func() {}, children)
 	}
 	kinds["settingsRowPad"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsRowPad(c, children, specFlag(n, "sub"))
@@ -970,7 +973,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.sidebarStatus(c, n.Expose, specText(n, "label"), n.Item, specLengthOr(n, "topLine", s.palette.BorderWidth), children, specFlag(n, "insidebarcardfolded"))
 	}
 	kinds["sidebarTabStrip"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.sidebarTabStrip(c, n.Expose, specText(n, "key"), children)
+		s.sidebarTabStrip(c, n.Expose, n.Item, children)
 	}
 	kinds["sidebarTab"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.sidebarTab(c, n.Expose, specCommand(n, "press"), specText(n, "label"), n.Item, specParams(n, "press"), specFlag(n, "selected"), specFlag(n, "missing"))
@@ -1007,6 +1010,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	}
 	kinds["statusButton"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.statusButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specParams(n, "press"), specColorOr(s, n, "color", "fg2"))
+	}
+	kinds["statusLayerIcon"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.statusLayerIcon(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), specTextOr(n, "bounds", "0 0 16 16"), n.Item, specTextOr(n, "activity", "idle"), specParams(n, "press"), specFlag(n, "pressed"))
 	}
 	kinds["statusSpacer"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		statusSpacer(c)
@@ -1241,6 +1247,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["statusBar"] = []SpecProp{{Name: "size", Kind: "size", Required: true}}
 	props["statusText"] = []SpecProp{{Name: "color", Kind: "color", Required: true}}
 	props["statusButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "color", Kind: "color"}}
+	props["statusLayerIcon"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "svg", Required: true}}
 	props["toastMark"] = []SpecProp{{Name: "icon", Kind: "icon", Required: true}}
 	props["toastTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}, {Name: "color", Kind: "color", Required: true}}
 	props["toastText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

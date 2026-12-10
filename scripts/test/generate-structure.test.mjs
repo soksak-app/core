@@ -139,6 +139,7 @@ test("border names its sides, a theme color and a style, and the reader refuses 
   refused(row({ border: { sides: ["top", "top"], color: "rule" } }), /the look border names the side top twice/);
   refused(row({ border: { sides: ["top"], color: "red" } }), /the look border color red is no color parameter and no theme token/);
   refused(row({ border: { sides: ["top"], color: "rule", style: "dotted" } }), /the look border style dotted is not dashed/);
+  // A border may be a chrome metric wide, as the edge of a theme preview is theme-box-border, so bw is refused as no chrome metric.
   refused(row({ border: { sides: ["top"], color: "rule", width: "bw" } }), /the look border width bw is no chrome metric/);
   refused(row({ radius: "u-2" }), /the look radius u-2 is no step r- of the scale/);
 });
@@ -519,7 +520,7 @@ test("gpuikit keeps a flag modifier and a choice and draws each modifier while t
   const drawn = squeezed(rust(both()));
   assert.ok(drawn.includes("sm:bool,variant:SharedString,look:FrameLook,"), drawn);
   assert.ok(drawn.includes("sm:bool,variant:implInto<SharedString>,look:FrameLook,"), drawn);
-  assert.ok(drawn.includes("sm,variant:variant.into(),look:look.unframed(),"), drawn);
+  assert.ok(drawn.includes("sm,variant:crate::components::choice_or(\"sampleButton\",\"variant\",variant.into(),\"plain\",&[\"plain\",\"primary\",\"ghost\"],),look:look.unframed(),"), drawn);
   // The formatter keeps a short closure on the line of the call, without a block.
   assert.ok(drawn.includes(".when(self.sm,|button|button.text_color(self.look.palette.fg))"), drawn);
   assert.ok(drawn.includes('.when(&*self.variant=="primary",|button|{button.text_color(self.look.palette.acc_fg).bg(self.look.palette.rail).border_color(self.look.palette.rail)})'), drawn);
@@ -792,7 +793,8 @@ test("gpuikit draws the row of the button and a div of each child in the button"
   const drawn = squeezed(rust(read(entry())));
   assert.ok(drawn.includes('.flex().items_center().gap(self.look.step("u-4"))'), drawn);
   // The formatter breaks a child wider than a chain item one call a line, with a trailing comma after the last call.
-  assert.ok(drawn.includes(".child(div().min_w_0().overflow_hidden().whitespace_nowrap().text_ellipsis().child(self.label.clone()),)"), drawn);
+  // The text child of the label records it where it paints (docs/spec/host-parity.md#components-from-one-spec, F1987-63.03).
+  assert.ok(drawn.includes(".child(div().min_w_0().overflow_hidden().whitespace_nowrap().text_ellipsis().child(self.label.clone()).test_text(self.label.clone()),)"), drawn);
   assert.ok(drawn.includes('.child(div().ml_auto().text_size(self.look.text("text-small-at-base")).text_color(self.look.palette.muted).child(self.mark.clone()),)'), drawn);
   assert.ok(drawn.includes(".text_color(self.look.palette.fg)"), drawn);
 });
@@ -909,6 +911,7 @@ test("the reader takes a field of a text value, a type, a placeholder, the role 
   refused(field({ parts: { kind: "field", value: "value", type: "date" } }), /the field type date is not text or number/);
   refused(field({ parts: { kind: "field", value: "value", type: "text", placeholder: "name" } }), /its field placeholder name is no text parameter/);
   refused(field({ role: "button", behaviors: ["press"] }), /a field part needs the role textbox/);
+  // A rename field takes the role textbox too, as tabRenameField of card.json does.
   refused({ ...text({ color: "muted" }), role: "textbox" }, /the role textbox needs a field or a rename part/);
   refused(field({ look: { ...field().look, wrap: "none" } }), /the look has the unknown field wrap/);
   refused(field({ look: { ...field().look, height: { text: "huge", space: "u-2" } } }), /the look height text huge is no text step of the scale/);

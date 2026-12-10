@@ -28,6 +28,10 @@ fn raw(text: &str) -> Box<RawValue> {
 
 type Files = Vec<(&'static str, String)>;
 
+/// The writer of the records is process-wide, so the tests of this file that attach it in this process run one at a time: a test
+/// that attached its own writer, or detached it, would take the records that another test awaits.
+static WRITER: Mutex<()> = Mutex::new(());
+
 /// One sidecar @fixture/sidecar-echo and the content of its sidecar.json.
 fn files(sidecar: &str) -> Files {
     vec![("@fixture/sidecar-echo", sidecar.to_string())]
@@ -4164,6 +4168,7 @@ fn the_running_services_attach_to_a_live_service_and_start_none() {
 // contract: sidecars-transport.plugin-operation.ends-the-holding-service-and-holds-its-start
 #[test]
 fn a_plugin_operation_ends_the_holding_service_and_starts_the_next_after_it() {
+    let _writer = WRITER.lock().unwrap_or_else(|error| error.into_inner());
     let executable_directory = folder::Folder::new();
     let config_directory = folder::Folder::new();
     let writer = records::start_writer(config_directory.path());
@@ -4275,6 +4280,7 @@ fn outdated_fields(
 #[test]
 fn an_outdated_service_connection_records_its_event() {
     use soksak_host::event_record::use_host_event_log;
+    let _writer = WRITER.lock().unwrap_or_else(|error| error.into_inner());
     let cases: [(Option<&str>, Vec<serde_json::Value>); 3] = [
         (
             Some("0.0.6"),

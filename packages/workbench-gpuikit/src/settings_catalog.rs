@@ -64,9 +64,13 @@ pub(crate) fn sidecar_text(row: &Value) -> String {
 }
 
 impl Model {
-    /// catalog_page returns the page before installation of the plugin id, or None for a plugin that is installed or that the plugin
-    /// state does not list.
+    /// catalog_page returns the page before installation of the plugin id, or None for a plugin that is installed, which
+    /// `installed.json` lists or the window loaded ([menu](../../../docs/spec/settings.md#menu)), or that the plugin state does not
+    /// list.
     pub fn catalog_page(&self, id: &str) -> Result<Option<CatalogPage>, String> {
+        if self.plugins.iter().any(|plugin| plugin.id == id) {
+            return Ok(None);
+        }
         let rows = self.plugin_rows();
         let Some(row) = rows.iter().find(|row| row["id"] == id) else {
             return Ok(None);

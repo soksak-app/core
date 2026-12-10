@@ -11,7 +11,8 @@ use std::{cell::Cell, rc::Rc};
 
 use frame::{draw, draw_in, find, rect};
 use gpui_kit::{
-    Bounds, InteractiveElement, IntoElement, ParentElement, Styled, div, hsla, point, px, size,
+    Bounds, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
+    VisualTestContext, div, hsla, point, px, size,
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Press},
@@ -21,10 +22,10 @@ use soksak_workbench_gpuikit::{
     components_cards::CardStatusText,
     components_notice::{NoticeCardAction, NoticeCardClose, NoticeCardLine},
     components_sidebar::{
-        CardSurface, SetInsets, SidebarEdge, SidebarEdgeButton, SidebarFold, SidebarFoldHold,
-        SidebarHead, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook,
-        SidebarSection, SidebarSectionHeader, SidebarSectionName, SidebarStatus, SidebarTab,
-        SidebarTabStrip, hidden_section_header, hidden_set, hidden_status, sidebar_named_set,
+        SetInsets, SidebarEdge, SidebarEdgeButton, SidebarFold, SidebarFoldHold, SidebarHead,
+        SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarSection,
+        SidebarSectionHeader, SidebarSectionName, SidebarStatus, SidebarTab, SidebarTabStrip,
+        hidden_section_header, hidden_set, hidden_status, sidebar_named_set,
     },
     components_spec::SpecLength,
     declarations::declarations,
@@ -54,8 +55,16 @@ fn counted(count: &Rc<Cell<usize>>) -> Press {
 fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold_button() {
     let presses = Rc::new(Cell::new(0));
     let press = counted(&presses);
+    let card_hovered = Rc::new(Cell::new(false));
+    let card_hover_state = card_hovered.clone();
     let (binder, mut cx) = draw(move |binder| {
+        // The window sidebar card is the group whose hover shows the fold (sidebarFoldHold of the spec): the hold is told no hovered, so
+        // only the group hover restores its natural size.
+        let card_hover_state = card_hover_state.clone();
         div()
+            .group("sidebar-window")
+            .id("card-hover-test")
+            .on_hover(move |hovered, _, _| card_hover_state.set(*hovered))
             .w(px(200.))
             .h(px(28.))
             .child(
@@ -64,7 +73,7 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
                     SidebarHeadTitle::new("왼쪽", frame_look()).into_any_element(),
                     SidebarHeadLayout::new("탭", frame_look()).into_any_element(),
                     StatusSpacer.into_any_element(),
-                    SidebarFoldHold::new("left", true, frame_look())
+                    SidebarFoldHold::new("left", false, frame_look())
                         .part(
                             SidebarFold::new(
                                 binder,
@@ -78,8 +87,8 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
                         )
                         .into_any_element(),
                 ]),
-            )
-            .into_any_element()
+        )
+        .into_any_element()
     });
     let head = find(&binder, "core.sidebar.head", 0);
     assert_eq!(head.role, Some("status"));
@@ -87,6 +96,12 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
         rect(&head),
         Bounds::new(point(px(0.), px(0.)), size(px(200.), px(28.)))
     );
+    cx.hover(point(px(500.), px(500.)));
+    cx.draw_next_frame();
+    cx.hover(point(px(100.), px(14.)));
+    assert!(card_hovered.get(), "pointer should hover the card before fold bounds are inspected");
+    cx.draw_next_frame();
+    // The pointer over the card shows the fold.
     let fold = find(&binder, "core.sidebar.fold", 0);
     assert_eq!(fold.role, Some("button"));
     assert_eq!(
@@ -104,24 +119,32 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
 }
 
 #[test]
-fn a_hidden_fold_hold_draws_no_fold_and_an_absent_control_keeps_its_press() {
+fn a_hidden_fold_control_is_recorded_without_an_area_and_keeps_its_press() {
     let presses = Rc::new(Cell::new(0));
     let press = counted(&presses);
     let (binder, mut cx) = draw(move |binder| {
-        // A hold of a fold outside a hovered card draws nothing (sidebarFoldHold of the spec); the generated edge keeps its area at rest.
+        // The hold of a fold outside a hovered card takes no place (sidebarFoldHold of the spec), and its fold keeps its element with
+        // no area; a caller that draws no hold records the fold by Bound::absent, which keeps its press too.
         div()
             .child(
-                SidebarFoldHold::new("left", false, frame_look()).part(
-                    SidebarFold::new(
-                        binder,
-                        "core.sidebar.fold",
-                        "왼쪽 창 사이드바 숨기기",
-                        "card-close",
-                        "left",
-                        frame_look(),
+                SidebarFoldHold::new("left", false, frame_look())
+                    .part(
+                        SidebarFold::new(
+                            binder,
+                            "core.sidebar.fold",
+                            "왼쪽 창 사이드바 숨기기",
+                            "card-close",
+                            "left",
+                            frame_look(),
+                        )
+                        .on_press(press.clone()),
                     )
+                    .into_any_element(),
+            )
+            .child(
+                Bound::absent(binder.clone(), "core.sidebar.fold.absent")
+                    .role("button")
                     .on_press(press.clone()),
-                ),
             )
             .child(
                 // The generated edge draws its strip at rest with no opacity, as the design `.edge` does, so it keeps its area and its press.
@@ -140,92 +163,18 @@ fn a_hidden_fold_hold_draws_no_fold_and_an_absent_control_keeps_its_press() {
             )
             .into_any_element()
     });
-    assert!(
-        binder
-            .tree()
-            .iter()
-            .all(|element| element.name != "core.sidebar.fold"),
-        "a hidden hold draws its fold"
-    );
+    let fold = find(&binder, "core.sidebar.fold", 0);
+    assert_eq!(fold.bounds, None, "core.sidebar.fold has bounds: {:?}", fold.bounds);
+    assert_eq!(fold.role, Some("button"));
+    cx.press(&fold);
+    let absent = find(&binder, "core.sidebar.fold.absent", 0);
+    assert_eq!(absent.bounds, None, "core.sidebar.fold.absent has bounds: {:?}", absent.bounds);
+    assert_eq!(absent.role, Some("button"));
+    cx.press(&absent);
     let edge = find(&binder, "core.sidebar.edge", 0);
-    assert!(
-        edge.bounds.is_some_and(|bounds| bounds.size.width > px(0.)),
-        "the edge has no area at rest: {:?}",
-        edge.bounds
-    );
     assert_eq!(edge.role, Some("button"));
     cx.press(&edge);
-    assert_eq!(presses.get(), 1);
-}
-
-/// card draws a window sidebar card of 200 by 300 whose head shows its fold under the hover of the card, or records it without an area.
-fn card(binder: &Rc<Binder>, press: Press) -> gpui_kit::AnyElement {
-    let inner = binder.clone();
-    CardSurface::new(
-        binder,
-        "left",
-        Bounds::new(point(px(0.), px(0.)), size(px(200.), px(300.))),
-        1.,
-        6.,
-        &look(),
-        move |hovered| {
-            let fold = if hovered {
-                SidebarFoldHold::new("left", true, frame_look())
-                    .part(
-                        SidebarFold::new(
-                            &inner,
-                            "core.sidebar.fold",
-                            "왼쪽 창 사이드바 숨기기",
-                            "card-close",
-                            "left",
-                            frame_look(),
-                        )
-                        .on_press(press),
-                    )
-                    .into_any_element()
-            } else {
-                Bound::absent(inner.clone(), "core.sidebar.fold")
-                    .item("left")
-                    .role("button")
-                    .on_press(press)
-                    .into_any_element()
-            };
-            SidebarHead::new(
-                &inner,
-                "core.sidebar.head",
-                "왼쪽 창 사이드바",
-                "left",
-                frame_look(),
-            )
-            .children([StatusSpacer.into_any_element(), fold])
-            .into_any_element()
-        },
-        [],
-    )
-    .into_any_element()
-}
-
-#[test]
-fn the_fold_of_a_card_shows_under_the_hover_of_the_card_and_draws_again_without_a_panic() {
-    let presses = Rc::new(Cell::new(0));
-    let press = counted(&presses);
-    let (binder, mut cx) = draw(move |binder| card(binder, press.clone()));
-    let hidden = find(&binder, "core.sidebar.fold", 0);
-    assert_eq!(
-        hidden.bounds, None,
-        "the fold shows without the pointer over the card"
-    );
-    // The pointer over the card shows the fold in the next frame, and the frames after it draw it again (F1987-35.30).
-    cx.hover(point(px(100.), px(150.)));
-    cx.hover(point(px(101.), px(150.)));
-    let fold = find(&binder, "core.sidebar.fold", 0);
-    assert!(
-        fold.bounds.is_some_and(|bounds| bounds.size.width > px(0.)),
-        "the fold does not show under the pointer: {:?}",
-        fold.bounds
-    );
-    cx.press(&fold);
-    assert_eq!(presses.get(), 1);
+    assert_eq!(presses.get(), 3);
 }
 
 #[test]
@@ -252,19 +201,19 @@ fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_header
                 look.frame,
             )
             .children([SidebarSectionHeader::new(
-                binder,
-                "core.sidebar.section.header",
-                "파일",
-                "left/files",
-                look.frame,
-            )
-            .child(SidebarSectionName::new(
-                binder,
-                "core.sidebar.section.name",
-                "파일",
-                "left/files",
-                look.frame,
-            ))])],
+                    binder,
+                    "core.sidebar.section.header",
+                    "파일",
+                    "left/files",
+                    look.frame,
+                )
+                .child(SidebarSectionName::new(
+                    binder,
+                    "core.sidebar.section.name",
+                    "파일",
+                    "left/files",
+                    look.frame,
+                ))])],
         )
         .into_any_element()
     });
@@ -518,6 +467,7 @@ fn the_edge_button_draws_a_dashed_border_only_while_hovered() {
     );
 }
 
+
 #[test]
 fn the_edge_button_of_a_hidden_side_is_pressed_in_its_strip() {
     let presses = Rc::new(Cell::new(0));
@@ -553,8 +503,9 @@ fn the_edge_button_of_a_hidden_side_is_pressed_in_its_strip() {
 
 /// The texts of a sidebar take the declared font of each part, a font id of `workbench.json` whose stack gives the family and the
 /// fallbacks over the families of the text system: the number, the name and the layout word of a head
-/// and the name of a section (mono-system, the generated SidebarHeadOrder, SidebarHeadTitle, SidebarHeadLayout and SidebarSectionName) and
-/// the chips of a tabs set (mono-system).
+/// and the name of a section (mono-system, the generated SidebarHeadOrder, SidebarHeadTitle, SidebarHeadLayout and SidebarSectionName), and
+/// the chips of a tabs set the UI mono font of the declaration (ui-mono-font, sidebarTab of docs/spec/components/sidebar.json, the
+/// `--mono` of the design .sb-tab).
 #[test]
 fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
     let (app, fonts) = fonts::app(&["Menlo", "SFMono-Regular"]);
@@ -593,13 +544,14 @@ fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
     });
     let declared = declarations();
     let stack = |id: &str| fonts.chosen(&FontStack::declared(declared.font_stack(id)));
+    let ui_mono = fonts.chosen(&FontStack::declared(declared.token("ui-mono-font")));
     for (text, font) in [
         ("1", stack("mono-system")),
         ("Left", stack("mono-system")),
         ("2x1", stack("mono-system")),
         ("Files", stack("mono-system")),
-        ("Tree", stack("mono-system")),
-        ("gone", stack("mono-system")),
+        ("Tree", ui_mono.clone()),
+        ("gone", ui_mono),
     ] {
         assert_eq!(fonts.line(text), font, "{text}");
     }

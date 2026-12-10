@@ -1319,6 +1319,16 @@ export function settingsRowBranchApply(root) {
 }
 // generated:end settingsRowBranch
 
+// generated:begin controlsActivityDot by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** Creates the activity dot of a layer tab chip in the document doc, in the tone of activity. */
+export function controlsActivityDotElement(doc, { activity = null } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-activity-dot";
+  if (activity !== null) el.dataset.activity = activity;
+  return el;
+}
+// generated:end controlsActivityDot
+
 // generated:begin settingsSurface by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the div of the surface of the form components in a document of its own, such as a view: a column of the text color, font, size and line height of the settings tab, the container of its rows, in border boxes and whole words in the document doc and returns it. */
 export function settingsSurfaceElement(doc) {
