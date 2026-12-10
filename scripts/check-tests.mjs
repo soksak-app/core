@@ -1101,10 +1101,25 @@ const FEATURE_LINKS = [
       { file: "scripts/generate-components.mjs", symbol: "const activity = params.get(component.parts.activity);" },
     ],
     tests: [
+      { file: "packages/workbench/test/layer-statusbar.test.mjs", id: "the status bar draws one plugin icon and activity for each layer" },
       { file: "scripts/test/generate-status-layer-icon.test.mjs", id: "the layer status icon accepts the plugin SVG and activity for each tab" },
       { file: "scripts/test/generate-status-layer-icon.test.mjs", id: "page, mygo, and gpuikit write one item-keyed activity icon with a press" },
     ],
-    expected: "statusLayerIcon of the status component is generated for page, mygo and gpuikit, with a per-tab SVG icon, declared activity, shown state, and key.",
+    expected: "Each layer status item draws the plugin icon and title, and its declared activity icon before the title, with the accessible name of the activity icon kept distinct from the button label.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2140",
+    implementation: [
+      { file: "packages/workbench-mygo/src/layout_apply.go", symbol: "func (s *Shell) applyLayout(value layoutApplyParam, caller json.RawMessage) (map[string]any, error) {" },
+      { file: "packages/workbench-gpuikit/src/layout_plan.rs", symbol: "\"core.layout.apply\" => {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/layout-operations.test.mjs", id: "core.layout.apply with owner naming a tab records that tab as the owner when the caller is a surface of its plugin" },
+      { file: "packages/workbench-mygo/tests/group_owner_test.go", id: "TestALayoutApplyWithOwnerNamingATabRecordsThatTabForACallerOfItsPlugin" },
+      { file: "packages/workbench-gpuikit/tests/layout_plan_test.rs", id: "an_apply_with_owner_naming_a_tab_records_that_tab_for_a_caller_of_its_plugin" },
+    ],
+    expected: "A plugin service may name a tab of its plugin as the owner for an applied or planned group, while refusals remain consistent across page, mygo and gpuikit.",
     levels: ["unit"],
   },
   {
