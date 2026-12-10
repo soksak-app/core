@@ -134,6 +134,8 @@ type topLayerCalls struct {
 	calls   *[]string
 }
 
+func (topLayerCalls) DrawsPageTopLayer() bool { return false }
+
 func (p topLayerCalls) CreateTopLayer(window platform.Window) (unsafe.Pointer, error) {
 	*p.calls = append(*p.calls, fmt.Sprint("create ", window))
 	return p.layer, nil
