@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import test from "node:test";
-import { drawnDifferences } from "../loose-rules.mjs";
+import { drawn, drawnDifferences } from "../loose-rules.mjs";
 
 const markup = ['<div class="a" id="x"><span class="b"></span></div>'];
 const row = ({ element, state, property, before, after }) => ({ element, state, property, before, after });
@@ -99,4 +99,13 @@ test("the elements of a record stand in for documents of markup, with the names 
 test("a record taken without a selector of the stylesheets is refused: it holds no match of that selector", () => {
   const record = { selectors: [".a"], contexts: [] };
   assert.throws(() => drawnDifferences({ record, before: ".a{color:red} .late{gap:0}", after: ".a{color:blue}" }), /\.late/);
+});
+
+test("the element of a selector of the rule stands in when no element of the record matches it", () => {
+  // A case draws a part of the page only: the element built for the selector is read beside the elements of the record.
+  const record = { selectors: [".late"], classes: [], contexts: [] };
+  const { found, unbuilt } = drawn({ record, before: ".late{color:red}", after: ".late{color:blue}", selectors: [".late", ".x:lang(ko)"] });
+  assert.deepEqual(found, [{ element: ".late => div.late < body < html", state: "rest", property: "color", before: "red", after: "blue" }]);
+  // A selector whose element cannot be built is named: the apply leaves its rule.
+  assert.deepEqual(unbuilt, [".x:lang(ko)"]);
 });
