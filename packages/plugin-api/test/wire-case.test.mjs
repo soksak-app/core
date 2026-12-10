@@ -281,3 +281,34 @@ test("a refused call stops the reader: every later call gets the same refusal an
   }
   assert.throws(() => wire.finish(), (error) => error.message.split("after the last step").length === 2);
 });
+
+// A run that selects its tests (--test-name-pattern, --test-only) plays only the steps of the tests it runs: the steps after them are not a
+// failure, while the steps that it played still match in order (shape.selectedRun).
+const SELECTED_CASE = {
+  name: "selected-run-fixture",
+  replay: true,
+  steps: [
+    { call: { name: "first", payload: {} } },
+    { reply: { result: null } },
+    { call: { name: "second", payload: {} } },
+    { reply: { result: null } },
+  ],
+};
+
+test("a selected run finishes without the steps of the tests that it did not run", () => {
+  const wire = createWire(SELECTED_CASE.name, SELECTED_CASE, { ...PAGE_SHAPE, recordReplies: {}, selectedRun: true });
+  assert.equal(wire.match(wire.onTheWire({ name: "first", payload: {} })).error, undefined);
+  wire.finish();
+});
+
+test("a selected run still fails a played step that the case does not hold in its order", () => {
+  const wire = createWire(SELECTED_CASE.name, SELECTED_CASE, { ...PAGE_SHAPE, recordReplies: {}, selectedRun: true });
+  wire.match(wire.onTheWire({ name: "second", payload: {} }));
+  assert.throws(() => wire.finish(), /step 0/);
+});
+
+test("a whole run fails the steps that it did not play", () => {
+  const wire = createWire(SELECTED_CASE.name, SELECTED_CASE, { ...PAGE_SHAPE, recordReplies: {} });
+  wire.match(wire.onTheWire({ name: "first", payload: {} }));
+  assert.throws(() => wire.finish(), /2 steps of the case were not played/);
+});
