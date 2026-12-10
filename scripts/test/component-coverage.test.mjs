@@ -224,3 +224,9 @@ test("settingsPluginRow and settingsBrowseRow are drawn from the spec, and the n
     assert.equal(states.get(name)?.fromSpec, true, `${name} is drawn by hand: ${JSON.stringify(states.get(name)?.hand)}`);
   }
 });
+
+test("settingsSurface is drawn from the spec in the page, the plugin kit, mygo and gpuikit", () => {
+  const surface = repositoryCoverage().find((state) => state.name === "settingsSurface");
+  assert.deepEqual(surface?.hosts, { page: "spec", mygo: "spec", gpuikit: "spec", plugin: "spec" }, `hosts of settingsSurface: ${JSON.stringify(surface?.hosts)}`);
+  assert.deepEqual(surface?.hand, [], `settingsSurface is drawn by hand: ${JSON.stringify(surface?.hand)}`);
+});
