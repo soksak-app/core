@@ -166,3 +166,35 @@ test("the bar of a progress entry is noticeProgressBar of the spec, which every 
   assert.doesNotMatch(read("packages/workbench-mygo/src/components_notice.go"), /func noticeProgress(Bar|Fill|Rest)\(/);
   assert.match(read("packages/workbench-gpuikit/src/screens.rs"), /NoticeProgressBar::new\(/);
 });
+
+// A holder places a progress bar it holds, as it places a row (F1987-56.05): a holder entry {holder, direct, look: {margin}} gives the
+// held flag in<holder>, which the page writes as .<holder> > .<bar>{margin:…}, mygo as the Margin of the bar and gpuikit as its mt while
+// the caller sets the flag. The body of an entry of the notice center keeps notice-act-top above its bar, as the hand rule
+// .notice-center__body > .notice-center__progress of app.css did.
+const heldBar = (look = { margin: ["notice-act-top", "u-0", "u-0", "u-0"] }) => sampleBar({ holders: [{ holder: "sampleBody", direct: true, look }] });
+const sampleBody = { name: "sampleBody", family: "notice", summary: "a sample body", element: null, role: null, params: [{ name: "children", kind: "children" }],
+  parts: { kind: "row", children: "children" }, look: { direction: "column" }, states: [], behaviors: [], targets: { page: { class: "sample-body" } } };
+const readHeld = (bar) => readSpec({ components: [sampleBody, bar] }, DECLARATION).find((each) => each.name === "sampleBar");
+
+test("a holder places a progress bar by its margin and draws nothing else over it", () => {
+  assert.doesNotThrow(() => readHeld(heldBar()));
+  assert.throws(() => readHeld(heldBar({ background: "bg2" })), /draws over a progress bar only margin/);
+  const css = generator.TARGETS.find((each) => each.target === "page" && each.comment === "css").write(readHeld(heldBar())).split("\n");
+  assert.ok(css.includes(".sample-body > .sample-bar{margin:var(--notice-act-top) 0 0 0}"), css.join("\n"));
+  const go = generator.TARGETS.find((each) => each.target === "mygo" && each.comment === "go").write(readHeld(heldBar()));
+  assert.match(go, /func \(s \*Shell\) sampleBar\(c \*ui\.Context, fraction \*float64, insamplebody bool\) ui\.Element \{/);
+  assert.match(go, /if insamplebody \{\n\t\tbar = bar\.Margin\(float32\(s\.options\.Declared\.ChromeNumber\("notice-act-top", "px"\)\), 0, 0, 0\)\n\t\}/);
+  const rust = generator.TARGETS.find((each) => each.target === "gpuikit" && each.comment === "rust").write(readHeld(heldBar()));
+  assert.match(rust, /pub fn new\(fraction: Option<f32>, insamplebody: bool, look: FrameLook\) -> Self \{/);
+  assert.match(rust, /\.when\(self\.insamplebody, \|bar\| bar\.mt\(self\.look\.length\("notice-act-top"\)\)\)/);
+});
+
+test("the body of a progress entry keeps notice-act-top above its bar by the spec in every host", () => {
+  const notice = JSON.parse(read("docs/spec/components/notice.json")).components;
+  assert.deepEqual(notice.find((component) => component.name === "noticeProgressBar").holders,
+    [{ holder: "noticeEntryBody", direct: true, look: { margin: ["notice-act-top", "u-0", "u-0", "u-0"] } }]);
+  assert.match(read("packages/workbench/app.css"), /^\.notice-center__body > \.notice-center__progress\{margin:var\(--notice-act-top\) 0 0 0\}$/m);
+  assert.doesNotMatch(read("packages/workbench/app.css"), /\.notice-center__body > \.notice-center__progress \{ margin-top/);
+  assert.match(read("packages/workbench-mygo/src/notice_center_draw.go"), /s\.noticeProgressBar\(c, toast\.progress, true\)/);
+  assert.match(read("packages/workbench-gpuikit/src/screens.rs"), /NoticeProgressBar::new\(share, true, draw\.frame\)/);
+});
