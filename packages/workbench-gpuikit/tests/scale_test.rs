@@ -147,7 +147,7 @@ fn the_declarations_read_a_space_step_as_a_chrome_length() {
 fn a_role_length_of_the_scale_is_a_multiple_of_the_role_step() {
     let scale = |width: &str, breakpoint: &str| {
         let text = format!(
-            r#"{{"unit":2,"space":[1],"inset":[0],"text":{{"ratio":1.08,"round":0.5,"steps":{{"base":0}}}},"line":1.45,"mix":[8],"alpha":[0.25],"weight":{{"regular":400}},"ratio":{{}},"roleStep":4,"width":{width},"breakpoint":{breakpoint}}}"#
+            r#"{{"unit":2,"space":[1],"inset":[0],"text":{{"ratio":1.08,"round":0.5,"steps":{{"base":0}}}},"line":1.45,"loose":1.5,"mix":[8],"alpha":[0.25],"weight":{{"regular":400}},"ratio":{{}},"roleStep":4,"width":{width},"breakpoint":{breakpoint}}}"#
         );
         serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(&text).unwrap()
     };
@@ -208,7 +208,7 @@ fn the_frame_look_reads_a_ratio_of_the_scale_without_the_frame_factor() {
 fn a_design_width_of_the_scale_is_outside_the_role_step() {
     let scale = |width: &str, design: &str| {
         let text = format!(
-            r#"{{"unit":2,"space":[1],"inset":[0],"text":{{"ratio":1.08,"round":0.5,"steps":{{"base":0}}}},"line":1.45,"mix":[8],"alpha":[0.25],"weight":{{"regular":400}},"ratio":{{}},"roleStep":4,"width":{width},"designWidth":{design},"breakpoint":{{}}}}"#
+            r#"{{"unit":2,"space":[1],"inset":[0],"text":{{"ratio":1.08,"round":0.5,"steps":{{"base":0}}}},"line":1.45,"loose":1.5,"mix":[8],"alpha":[0.25],"weight":{{"regular":400}},"ratio":{{}},"roleStep":4,"width":{width},"designWidth":{design},"breakpoint":{{}}}}"#
         );
         serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(&text).unwrap()
     };
