@@ -55,7 +55,8 @@ assert.deepEqual(installEnvironment({
     params: { type: "object", properties: { name: { type: "string" }, size: { type: "number" }, flags: { type: "object" } } } }) },
   { id: EDITOR, package: "@fixture/editor", version: "0.0.1", folder: "/installed/plugin", manifest: manifest(EDITOR, {
     params: { type: "object", properties: { path: { type: "string" } } }, opens: { extensions: ["html"] } }) },
-  { id: PLAIN, package: "@fixture/plain", version: "0.0.1", folder: "/installed/plugin", manifest: manifest(PLAIN, {}) },
+  // The plain plugin also runs a service, which asks for the ownership of a group for a tab of its plugin (docs/spec/groups.md#owned-groups).
+  { id: PLAIN, package: "@fixture/plain", version: "0.0.1", folder: "/installed/plugin", manifest: { ...manifest(PLAIN, {}), service: { page: "ui/service.html" } } },
   // The plugin of the sections of the section cases, which has no surface.
   { id: PARTS, package: "@fixture/parts", version: "0.0.1", folder: "/installed/plugin", manifest: { id: PARTS, name: PARTS,
     description: "검사용 section.", maker: "soksak fixtures", sections: [
@@ -1065,8 +1066,9 @@ test("core.layout.apply with owner true records the calling tab as the owner of 
   assert.deepEqual(plane.currentGrid().toJSON(), before);
   // The refusals of owned groups (docs/spec/groups.md#owned-groups), the same for the plan and the apply.
   for (const [command, params, caller, error] of [
-    ["core.layout.plan", { group: room, tree: applied.tree, owner: "yes" }, "tab-aaaaa1", "owner must be true"],
-    ["core.layout.apply", { group: room, tree: applied.tree, owner: false }, "tab-aaaaa1", "owner must be true"],
+    ["core.layout.plan", { group: room, tree: applied.tree, owner: "yes" }, "tab-aaaaa1", "owner yes is not a tab"],
+    ["core.layout.apply", { group: room, tree: applied.tree, owner: false }, "tab-aaaaa1", "owner must be true or a tab identifier"],
+    ["core.layout.apply", { group: room, tree: applied.tree, owner: "" }, "tab-aaaaa1", "owner must be true or a tab identifier"],
     ["core.layout.apply", { tree, owner: true }, "tab-aaaaa1", "owner needs group"],
     ["core.layout.plan", { tree, owner: true }, "tab-aaaaa1", "owner needs group"],
     ["core.layout.apply", { group: room, tree: applied.tree, owner: true }, "tab-zzzzz9", "owner needs a caller tab; tab-zzzzz9 is not a tab"],
@@ -1079,6 +1081,53 @@ test("core.layout.apply with owner true records the calling tab as the owner of 
   // A caller that is no surface names its kind.
   await refuses(run("core.layout.apply", { group: room, tree: applied.tree, owner: true }), "owner needs a caller tab; core is not a tab");
   assert.equal(boxData(room).owner, "tab-aaaaa1");
+});
+
+/** The service surface of the plain plugin in the window of the page (docs/spec/plugins.md#services). */
+const PLAIN_SERVICE = `service/${WINDOW}/${PLAIN}`;
+
+// contract: layout.apply.group-owner-for-tab
+test("core.layout.apply with owner naming a tab records that tab as the owner when the caller is a surface of its plugin", { timeout: 5000 }, async () => {
+  arrange({ cut: "x", kids: [
+    { share: 0.3, node: { card: "a", tabs: [view("tab-aaaaa1", PLAIN)] } },
+    { share: 0.4, node: { card: "b", tabs: [view("tab-aaaaa2", PLAIN)] } },
+    { share: 0.3, node: { card: "c", tabs: [view("tab-ccccc1", EDITOR, { path: "a.html" })] } },
+  ] }, "a");
+  const tree = { direction: "column", children: [{ tabs: [{ tab: "tab-aaaaa2" }] }, ...terminals(1)] };
+  const group = { name: "Room", card: "b" };
+  const before = plane.currentGrid().toJSON();
+  // The refusals of a named owner, the same for the plan and the apply; none changes the layout.
+  for (const [command, owner, caller, error] of [
+    ["core.layout.apply", "tab-zzzzz9", PLAIN_SERVICE, "owner tab-zzzzz9 is not a tab"],
+    ["core.layout.plan", "tab-zzzzz9", PLAIN_SERVICE, "owner tab-zzzzz9 is not a tab"],
+    ["core.layout.apply", "tab-ccccc1", PLAIN_SERVICE, `owner tab-ccccc1 is a tab of plugin ${EDITOR}, not of the caller plugin ${PLAIN}`],
+    ["core.layout.plan", "tab-aaaaa1", "tab-ccccc1", `owner tab-aaaaa1 is a tab of plugin ${PLAIN}, not of the caller plugin ${EDITOR}`],
+    ["core.layout.apply", true, PLAIN_SERVICE, `owner needs a caller tab; ${PLAIN_SERVICE} is not a tab`],
+  ]) {
+    await refuses(asTab(caller, command, { group, tree, owner }), error);
+    assert.deepEqual(plane.currentGrid().toJSON(), before, error);
+  }
+  // A caller that is no surface of a plugin cannot ask for a tab.
+  await refuses(run("core.layout.apply", { group, tree, owner: "tab-aaaaa1" }), "owner tab-aaaaa1 needs a caller surface of its plugin");
+  assert.deepEqual(plane.currentGrid().toJSON(), before);
+  // The plan of the service takes the named owner and changes nothing; the apply records the named tab.
+  const plan = await asTab(PLAIN_SERVICE, "core.layout.plan", { group, tree, owner: "tab-aaaaa1" });
+  assert.equal(plan.feasible, true);
+  assert.deepEqual(plane.currentGrid().toJSON(), before);
+  const applied = await asTab(PLAIN_SERVICE, "core.layout.apply", { group, tree, owner: "tab-aaaaa1" });
+  const room = applied.group;
+  assert.deepEqual(boxData(room), { name: "Room", leader: boxData(room).leader, owner: "tab-aaaaa1" });
+  assert.equal(plane.groupOwner(room), "tab-aaaaa1");
+  // The service applies again for its owner tab, and a tab may name itself; another tab of the plugin is refused as another owner.
+  await asTab(PLAIN_SERVICE, "core.layout.apply", { group: room, tree: applied.tree, owner: "tab-aaaaa1" });
+  await asTab("tab-aaaaa1", "core.layout.apply", { group: room, tree: applied.tree, owner: "tab-aaaaa1" });
+  assert.equal(boxData(room).owner, "tab-aaaaa1");
+  const owned = plane.currentGrid().toJSON();
+  await refuses(asTab(PLAIN_SERVICE, "core.layout.apply", { group: room, tree: applied.tree, owner: "tab-aaaaa2" }), `group ${room} is owned by tab-aaaaa1`);
+  assert.deepEqual(plane.currentGrid().toJSON(), owned);
+  // The named owner ends with its tab as any owner does.
+  await run("core.tab.close", { tab: "tab-aaaaa1" });
+  assert.equal(plane.groupOwner(room), null);
 });
 
 // contract: layout.group-owner.release

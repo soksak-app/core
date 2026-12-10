@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -109,8 +110,9 @@ func TestALayoutApplyWithOwnerRecordsTheCallingTabAsTheOwnerOfTheGroup(t *testin
 	}
 	// The refusals of owned groups, the same for the plan and the apply.
 	for _, refusal := range []struct{ command, params, caller, want string }{
-		{"core.layout.plan", request + `,"owner":"yes"}`, "tab-aaaaaa", "owner must be true"},
-		{"core.layout.apply", request + `,"owner":false}`, "tab-aaaaaa", "owner must be true"},
+		{"core.layout.plan", request + `,"owner":"yes"}`, "tab-aaaaaa", "owner yes is not a tab"},
+		{"core.layout.apply", request + `,"owner":false}`, "tab-aaaaaa", "owner must be true or a tab identifier"},
+		{"core.layout.apply", request + `,"owner":""}`, "tab-aaaaaa", "owner must be true or a tab identifier"},
 		{"core.layout.apply", `{"tree":` + string(tree) + `,"owner":true}`, "tab-aaaaaa", "owner needs group"},
 		{"core.layout.plan", `{"tree":` + string(tree) + `,"owner":true}`, "tab-aaaaaa", "owner needs group"},
 		{"core.layout.apply", request + `,"owner":true}`, "tab-zzzzzz", "owner needs a caller tab; tab-zzzzzz is not a tab"},
@@ -127,6 +129,84 @@ func TestALayoutApplyWithOwnerRecordsTheCallingTabAsTheOwnerOfTheGroup(t *testin
 	// A caller that is no surface names its kind.
 	if _, err := f.apply("core.layout.apply", request+`,"owner":true}`); err == nil || err.Error() != "owner needs a caller tab; core is not a tab" {
 		t.Fatalf("the apply of core failed with %v", err)
+	}
+}
+
+// plainService is the service surface of the plugin plain in layoutServicePlugins.
+const plainService = "service/" + windowName + "/plain"
+
+// layoutServicePlugins is layoutPlugins in which plain also runs a service (docs/spec/plugins.md#services).
+var layoutServicePlugins = strings.Replace(layoutPlugins, `"surface": {"composition": {"kind": "view", "page": "ui/plain.html"}}`,
+	`"service": {"page": "ui/service.html"}, "surface": {"composition": {"kind": "view", "page": "ui/plain.html"}}`, 1)
+
+// contract: layout.apply.group-owner-for-tab
+func TestALayoutApplyWithOwnerNamingATabRecordsThatTabForACallerOfItsPlugin(t *testing.T) {
+	if layoutServicePlugins == layoutPlugins {
+		t.Fatal("the plugin plain declares no service")
+	}
+	f := newTabShell(t, &storedHost{installed: layoutServicePlugins, projects: []map[string]any{gridProject(treeSpace("spc-aaaaaa",
+		cutNode("x", kidNode(0.3, cardNode("a", tab("tab-aaaaaa", "plain"))), kidNode(0.4, cardNode("b", tab("tab-bbbbbb", "plain"))),
+			kidNode(0.3, cardNode("c", tab("tab-cccccc", "notes"))))))}})
+	f.open(t)
+	if kind := f.status("core.surfaces"); !strings.Contains(kind, plainService) {
+		t.Fatalf("the window holds no service of plain: %s", kind)
+	}
+	tree := `{"direction":"column","children":[{"tabs":[{"tab":"tab-bbbbbb"}]},{"tabs":[{"plugin":"notes"}]}]}`
+	request := func(owner string) string { return `{"group":{"name":"Room","card":"b"},"tree":` + tree + `,"owner":` + owner + `}` }
+	before := f.storedLayout()
+	// The refusals of a named owner, the same for the plan and the apply; none changes the layout.
+	for _, refusal := range []struct{ command, owner, caller, want string }{
+		{"core.layout.apply", `"tab-zzzzzz"`, plainService, "owner tab-zzzzzz is not a tab"},
+		{"core.layout.plan", `"tab-zzzzzz"`, plainService, "owner tab-zzzzzz is not a tab"},
+		{"core.layout.apply", `"tab-cccccc"`, plainService, "owner tab-cccccc is a tab of plugin notes, not of the caller plugin plain"},
+		{"core.layout.plan", `"tab-aaaaaa"`, "tab-cccccc", "owner tab-aaaaaa is a tab of plugin plain, not of the caller plugin notes"},
+		{"core.layout.apply", `true`, plainService, "owner needs a caller tab; " + plainService + " is not a tab"},
+	} {
+		if _, err := f.applyAs(refusal.caller, refusal.command, request(refusal.owner)); err == nil || err.Error() != refusal.want {
+			t.Fatalf("%s owner %s from %s failed with %v, want %s", refusal.command, refusal.owner, refusal.caller, err, refusal.want)
+		}
+		if !reflect.DeepEqual(f.storedLayout(), before) {
+			t.Fatalf("the refused %s changed the layout", refusal.want)
+		}
+	}
+	// A caller that is no surface of a plugin cannot ask for a tab.
+	if _, err := f.apply("core.layout.apply", request(`"tab-aaaaaa"`)); err == nil || err.Error() != "owner tab-aaaaaa needs a caller surface of its plugin" {
+		t.Fatalf("the apply of core for a tab failed with %v", err)
+	}
+	// The plan of the service takes the named owner and changes nothing; the apply records the named tab.
+	if plan, err := f.applyAs(plainService, "core.layout.plan", request(`"tab-aaaaaa"`)); err != nil || plan["feasible"] != true {
+		t.Fatalf("the plan of the service answered %v, %v", plan, err)
+	}
+	if !reflect.DeepEqual(f.storedLayout(), before) {
+		t.Fatal("the plan with a named owner changed the layout")
+	}
+	applied, err := f.applyAs(plainService, "core.layout.apply", request(`"tab-aaaaaa"`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	room, _ := applied["group"].(string)
+	if data := f.boxData(room); data["name"] != "Room" || data["owner"] != "tab-aaaaaa" || len(data) != 3 {
+		t.Fatalf("the box of the group holds %v, want {name: Room, leader, owner: tab-aaaaaa}", data)
+	}
+	// The service applies again for its owner tab, and a tab may name itself; another tab of the plugin is refused as another owner.
+	applied2, _ := json.Marshal(applied["tree"])
+	again := `{"group":"` + room + `","tree":` + string(applied2) + `,"owner":`
+	for _, caller := range []string{plainService, "tab-aaaaaa"} {
+		if _, err := f.applyAs(caller, "core.layout.apply", again+`"tab-aaaaaa"}`); err != nil {
+			t.Fatalf("the apply of %s for its owner tab failed with %v", caller, err)
+		}
+	}
+	owned := f.storedLayout()
+	if _, err := f.applyAs(plainService, "core.layout.apply", again+`"tab-bbbbbb"}`); err == nil || err.Error() != "group "+room+" is owned by tab-aaaaaa" {
+		t.Fatalf("the apply for another owner failed with %v", err)
+	}
+	if !reflect.DeepEqual(f.storedLayout(), owned) {
+		t.Fatal("the refused apply for another owner changed the layout")
+	}
+	// The named owner ends with its tab as any owner does.
+	f.run(t, "core.tab.close", `{"tab":"tab-aaaaaa"}`)
+	if got := f.groupOwner(room); got != "" {
+		t.Fatalf("the group keeps the owner %q after its tab closed", got)
 	}
 }
 
