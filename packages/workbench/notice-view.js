@@ -5,7 +5,7 @@ import { bind, mark } from "./commands.js";
 import { designIcon } from "./icons.js";
 import { showError } from "./shown-errors.js";
 import { chromeBellCountElement, chromeBellElement } from "./components-shell.js";
-import { noticeCardActionElement, noticeCardCloseElement, noticeCardLineElement, noticeCardMarkElement, noticeCardTextElement, noticeCardTitleElement, noticeCenterGroup, noticeCenterGroups, noticeClearAllButtonElement, noticeClearButtonElement, noticeEmptyBellElement, noticeEmptyElement, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryBodyElement, noticeEntryElement, noticeEntryMarkElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootApply, noticeFilterElement, noticeFiltersElement, noticeFootTextElement, noticeGroupLabelElement, noticeGroupNameElement, noticeHeadButtonElement, noticeHeadApply, noticeHeadGearElement, noticeHeadingElement, noticeMetaElement, noticePanelApply, noticePanelElement, noticePanelPlace, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSideElement, noticeSourceElement, noticeSpacerElement, noticeTimeElement, noticeUnreadDotElement, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastStackUpdate, toastTextElement, toastTitleElement } from "./components-notice.js";
+import { noticeCardActionElement, noticeCardCloseElement, noticeCardLineElement, noticeCardMarkElement, noticeCardTextElement, noticeCardTitleElement, noticeCenterGroup, noticeCenterGroups, noticeClearAllButtonElement, noticeClearButtonElement, noticeEmptyBellElement, noticeEmptyElement, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryBodyElement, noticeEntryElement, noticeEntryMarkElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFilterElement, noticeFiltersElement, noticeFootApply, noticeFootElement, noticeFootTextElement, noticeGroupLabelElement, noticeGroupNameElement, noticeHeadApply, noticeHeadButtonElement, noticeHeadElement, noticeHeadGearElement, noticeHeadingElement, noticeMetaElement, noticePanelApply, noticePanelElement, noticePanelPlace, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSideElement, noticeSourceElement, noticeSpacerElement, noticeTimeElement, noticeUnreadDotElement, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastStackUpdate, toastTextElement, toastTitleElement } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 import { controlsToggleElement } from "./components-form.js";
@@ -256,7 +256,7 @@ export function mountNoticeView(document, store) {
     else center = noticePanelElement(document, panel);
     const below = chromeRow(drawnFrameText());
     noticePanelPlace(center, { below, room: Math.max(0, document.defaultView.innerHeight - below), style: status.style });
-    const head = noticeHeadApply(document.createElement("header"));
+    const head = noticeHeadElement(document);
     head.append(noticeHeadingElement(document, { text: "알림" }), noticeSpacerElement(document));
     // The read-all control is an icon button of the head, named by its label; it is disabled while no notice is unread, as the design
     // states (disabled:!unread).
@@ -307,7 +307,7 @@ export function mountNoticeView(document, store) {
       for (const entry of entries) section.append(entryNode(entry));
       groups.append(section);
     }
-    const foot = noticeFootApply(document.createElement("footer"));
+    const foot = noticeFootElement(document);
     foot.append(noticeFootTextElement(document, { text: "오류는 지울 때까지, 나머지는 7일 동안 남는다" }));
     const clearAll = noticeClearAllButtonElement(document, { name: "core.notices.clear-all", text: "모두 지우기" });
     bind(clearAll, "core.notices.clear-all", {});
