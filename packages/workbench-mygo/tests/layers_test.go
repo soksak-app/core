@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/egoist/mygo/ui"
 )
 
 // The layers of a window (docs/spec/plugins.md#layers): core.layer.place turns a tab of a plugin that declares the presentation layer
@@ -365,10 +367,26 @@ func (f *tabApp) dragOf() map[string]any {
 
 func TestADragOfTheChipOfALayerDropsTheTabIntoTheCardUnderThePoint(t *testing.T) {
 	f := layerApp(t)
+	// The host holds a view of each surface, so the test reads which view takes the pointer at a point (WebViewAt).
+	f.stored.elements, f.stored.ownViews = true, true
+	// The frame has the backing scale of the window, at whose device pixels the framework stands each view.
+	f.tester.SetScale(float32(f.stored.window.Scale))
+	f.settle()
+	// taken reads which points of the window a view takes the pointer at, on a grid of 20 points.
+	taken := func() map[ui.Point]bool {
+		points := map[ui.Point]bool{}
+		for y := float32(10); y < 800; y += 20 {
+			for x := float32(10); x < 1200; x += 20 {
+				points[ui.Point{X: x, Y: y}] = f.tester.WebViewAt(x, y) != nil
+			}
+		}
+		return points
+	}
 	f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa"})
 	drag := func(x, y float64, phase string) (any, string) {
 		return f.run(outside, "core.layer.drag", map[string]any{"tab": "tab-aaaaaa", "x": x, "y": y, "phase": phase})
 	}
+	before := taken()
 	if result, failure := drag(900, 650, "start"); failure != "" || !sameJSON(t, mustJSON(t, result), `{"tab":"tab-aaaaaa","card":"main"}`) {
 		t.Fatalf("the start over main answered %v %q", result, failure)
 	}
@@ -404,9 +422,19 @@ func TestADragOfTheChipOfALayerDropsTheTabIntoTheCardUnderThePoint(t *testing.T)
 	if !strings.Contains(ghost.Text, title) {
 		t.Fatalf("the chip ghost reads %q, want %q", ghost.Text, title)
 	}
-	if f.tester.WebViewAt(target.Bounds.X+target.Bounds.W/2, target.Bounds.Y+target.Bounds.H/2) == nil ||
-		f.tester.WebViewAt(ghost.Bounds.X+2, ghost.Bounds.Y+2) == nil {
-		t.Fatal("the drop target or the chip ghost covers the view of main, which loses the pointer of the drag")
+	// The views take the pointer at the same points as before the drag: the drop target and the ghost give no cover.
+	views := 0
+	for point, was := range taken() {
+		if was {
+			views++
+		}
+		if was != before[point] {
+			t.Fatalf("at %v a view takes the pointer %v during the drag and %v before it: the drop target %+v or the chip ghost %+v covers it",
+				point, was, before[point], target.Bounds, ghost.Bounds)
+		}
+	}
+	if views == 0 {
+		t.Fatal("no view takes the pointer at any point, so the check of the covers reads nothing")
 	}
 	// A point over a window sidebar and a point over the shown layer name no card.
 	for _, point := range [][2]float64{{100, 650}, {300, 300}} {
