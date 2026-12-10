@@ -2,7 +2,7 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use gpui_kit::{AnyElement, Context, IntoElement, Render, Styled, TestAppContext, div, px, size};
+use gpui_kit::{Context, IntoElement, ParentElement, Render, Styled, TestAppContext, div, px, size};
 use soksak_workbench_gpuikit::{
     components::{FrameLook, Palette},
     components_settings::SettingsSurface,
@@ -10,7 +10,7 @@ use soksak_workbench_gpuikit::{
 };
 
 const TEXT: &str = "가나다라마 바사아자차 카타파하가 나다라마바사";
-type Draw = Box<dyn FnMut() -> AnyElement>;
+type Draw = Box<dyn FnMut() -> gpui_kit::AnyElement>;
 
 struct TextRoot {
     draw: Draw,
