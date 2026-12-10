@@ -14195,7 +14195,7 @@ function rustSelect(component) {
     "            .relative()",
     "            .w_full()",
     // A select that gives way shrinks to the room of its line, its chosen text ending with an ellipsis (F2150.2).
-    ...(selectShrink(component) === undefined ? [] : [`            .when(self.${rustSnake(selectShrink(component))}, |select| select.w_auto().flex_shrink().min_w_0())`]),
+    ...(selectShrink(component) === undefined ? [] : [`            .when(self.${rustSnake(selectShrink(component))}, |select| select.w_auto().flex_shrink(1.).min_w_0())`]),
     "            .on_action({",
     "                let highlight = highlight.clone();",
     "                move |_: &SelectUp, _, cx| {",

@@ -1227,7 +1227,7 @@ impl RenderOnce for GenericSelect {
             .relative()
             .w_full()
             .when(self.shrink, |select| {
-                select.w_auto().flex_shrink().min_w_0()
+                select.w_auto().flex_shrink(1.).min_w_0()
             })
             .on_action({
                 let highlight = highlight.clone();
