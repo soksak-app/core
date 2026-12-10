@@ -11,14 +11,13 @@ import * as generator from "../generate-components.mjs";
 import { repositorySpec } from "../generate-components.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
-// The parts are read as the generator reads them, from every family of the spec: the look reveal of sidebarEdge names planeStage of
-// card.json, and a holder of a part of card.json may be of another family.
-const READ = repositorySpec();
+const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
+const COMPONENTS = repositorySpec();
 const writerOf = (target, index = 0) => generator.TARGETS.filter((entry) => entry.target === target)[index].write;
-const section = READ.find((component) => component.name === "sidebarSection");
+const section = COMPONENTS.find((component) => component.name === "sidebarSection");
 
 test("the sidebar spec reads the size fill of a section body", () => {
-  const body = READ.find((component) => component.name === "sidebarSectionBody");
+  const body = COMPONENTS.find((component) => component.name === "sidebarSectionBody");
   assert.ok(body, "sidebarSectionBody is in the spec");
   assert.ok(body.params.some((param) => param.kind === "size"), "the body takes a size");
 });

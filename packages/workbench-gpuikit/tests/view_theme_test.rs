@@ -165,8 +165,8 @@ fn the_workbench_sends_every_theme_token_before_the_first_placement_of_a_view() 
     let tokens = sent["tokens"].as_object().expect("the tokens of the theme");
     let mut names: Vec<&str> = tokens.keys().map(String::as_str).collect();
     names.sort_unstable();
-    // Every token that themeTokens declares, 35 since --fg2-inv (0366f47046, F1987-7.51).
-    assert_eq!(names.len(), 35);
+    // Every token that themeTokens declares, 41 since the member palette --member-0 to --member-5 (F1987-6.99).
+    assert_eq!(names.len(), 41);
     assert_eq!(names, declared);
     for (name, value) in expected("dark") {
         if tokens.contains_key(&name) {

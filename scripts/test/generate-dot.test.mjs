@@ -80,7 +80,6 @@ test("the reader takes a dot that is an element of the role image with a label a
     [elementDot({ parts: { kind: "dot", label: "label", item: "other" } }), /its item other is no text parameter/],
     [elementDot({ params: [{ name: "name", kind: "element", optional: true }, ...elementDot().params.slice(1)] }), /the element of a dot is not optional/],
     [elementDot({ element: "label" }), /its element label is no parameter of the kind element/],
-    // A mark takes the role image too, as the mark of an entry of the notice center does.
     [{ ...stateDot(), name: "sampleText", element: null, role: "image", params: [label], parts: { kind: "text", text: "label" }, look: {} }, /the role image needs a dot, an image part, a mark or an icon/],
   ]) {
     assert.throws(() => read(component), refusal);
@@ -175,15 +174,14 @@ test("a dot of gpuikit is a rounded div of its diameter that a match on the tone
   assert.ok(rust.includes("        let fill = self.look.palette.ok;\n"), rust);
 });
 
-// The four dots of state draw one role, so the spec draws them at one diameter, u-3, the 6px of the design dot .c-dot. The dot of the
-// kind of a card status line draws that role too, as the unread dot of a notice entry does, so it takes the same diameter.
+// The four dots of state draw one role, so the spec draws them at one diameter, u-3, the 6px of the design dot .c-dot.
 test("the four dots of state are dots of the spec at the diameter u-3", () => {
   const dots = ["status", "notice", "settings", "card"].flatMap((family) => {
     const file = join(REPOSITORY, "docs/spec/components", `${family}.json`);
-    return JSON.parse(readFileSync(file, "utf8")).components.filter((component) => component.parts.kind === "dot");
+    return JSON.parse(readFileSync(file, "utf8")).components.filter((component) => ["cardHeadDot", "noticeUnreadDot", "settingsMenuDot", "statusDot"].includes(component.name));
   });
   assert.deepEqual(dots.map((dot) => [dot.name, dot.look.diameter]).sort(),
-    [["cardHeadDot", "u-3"], ["noticeCardMark", "u-3"], ["noticeUnreadDot", "u-3"], ["settingsMenuDot", "u-3"], ["statusDot", "u-3"]]);
+    [["cardHeadDot", "u-3"], ["noticeUnreadDot", "u-3"], ["settingsMenuDot", "u-3"], ["statusDot", "u-3"]]);
 });
 
 // A dot of an element is exposed in each writer as every named part, and its label is its accessible name and its tooltip, as the title

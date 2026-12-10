@@ -27,8 +27,8 @@ export function statusBarApply(root, { size = null } = {}) {
 }
 
 /** Creates the status bar of the work screen as the element core.statusbar, its slots in the order of the spec, in root. values() gives its
- * values {project, cards, theme, mode, settingsKey, layers} when it draws, and bind(element, command, params) binds the command of a button.
- * draw(visible) shows the bar and writes its texts and a button of each layer before the key hint (F1983), or hides it when visible is false.
+ * values {project, cards, theme, mode, settingsKey} when it draws, and bind(element, command, params) binds the command of a button.
+ * draw(visible) shows the bar and writes its texts, or hides it when visible is false.
  */
 export function createWorkStatusBar(root, { values, bind }) {
   const doc = root.ownerDocument;
@@ -43,26 +43,17 @@ export function createWorkStatusBar(root, { values, bind }) {
   ];
   bind(slots[0], "core.home.show", {});
   root.append(...slots);
-  // The key of the layers that the bar drew last, null before its first draw.
-  let drawnLayers = null;
   return {
     draw(visible) {
       root.hidden = !visible;
       if (!visible) return;
-      // default: a caller that gives no layers draws no layer button.
-      const { project, cards, theme, mode, settingsKey, layers = [] } = values();
+      const { project, cards, theme, mode, settingsKey } = values();
       slots[1].textContent = `${project}`;
       slots[1].hidden = !project;
       slots[2].textContent = `카드 ${cards}`;
       slots[3].textContent = `${theme} · ${mode}`;
       slots[5].textContent = `${settingsKey} 설정`;
       slots[5].hidden = !settingsKey;
-      // The layer buttons are drawn again only when a layer, its title, icon, activity or shown state changed, so a draw of the plane
-      // that changes no layer adds no work (docs/spec/activity.md#drawing).
-      const key = JSON.stringify(layers.map(({ tab, plugin, title, icon, activity, shown }) => [tab, plugin, title, icon, activity, shown]));
-      if (key === drawnLayers) return;
-      drawnLayers = key;
-      drawLayerStatusIcons(root, layers, bind);
     },
   };
 }
@@ -172,6 +163,22 @@ export function statusLayerIconElement(doc, { name, label, icon, bounds = "0 0 1
 export function cardToolbarElement(doc) {
   // The row is cardToolRow of the spec: the tools inside its framed padding at the end of the head.
   return cardToolRowElement(doc);
+}
+
+/** The layer buttons of the status bar root: draw(layers) draws a button of each layer, by drawLayerStatusIcons, only when a layer, its
+ * title, icon, activity or shown state changed since the last draw, so a draw of the plane that changes no layer adds no work
+ * (docs/spec/activity.md#drawing, F1983). */
+export function createLayerStatusIcons(root, bind) {
+  // The key of the layers that the bar drew last, null before its first draw.
+  let drawn = null;
+  return {
+    draw(layers) {
+      const key = JSON.stringify(layers.map(({ tab, plugin, title, icon, activity, shown }) => [tab, plugin, title, icon, activity, shown]));
+      if (key === drawn) return;
+      drawn = key;
+      drawLayerStatusIcons(root, layers, bind);
+    },
+  };
 }
 
 /** Draws the button of each layer of layers in root, the status bar, before its spacer: the plugin icon, the icon of the activity and the

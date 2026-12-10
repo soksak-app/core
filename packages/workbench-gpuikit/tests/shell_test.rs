@@ -292,8 +292,10 @@ impl Host {
 
     /// made returns the host calls that the shell made for its commands, in their order: every call but the reads of the appearance
     /// of the system, of the application update, of the plugin state, of the notification state and of the role status and the theme
-    /// placement that the shell makes when the window opens, the tellings of the diagnostic settings, and the checks of the folders of the projects of the workspace, which the
-    /// project home makes each time it is shown.
+    /// placement that the shell makes when the window opens, the tellings of the diagnostic settings, the layout requests of the frames,
+    /// which a shown error changes too because an error toast is an item of the top layer
+    /// ([top layer](../../../docs/spec/native-surfaces.md#top-layer)) and which [placed](Self::placed) returns, and the checks of the
+    /// folders of the projects of the workspace, which the project home makes each time it is shown.
     fn made(&self) -> Vec<(String, Value)> {
         self.all()
             .into_iter()
@@ -309,9 +311,18 @@ impl Host {
                     && name != "setTheme"
                     && name != "log"
                     && name != "performance"
+                    && !name.ends_with("Surfaces")
                     && !roles::is_read(name, argument)
                     && !checks_folder(name, argument)
             })
+            .collect()
+    }
+
+    /// placed returns the layout requests of the frames and the declarations of the compositions, in their order.
+    fn placed(&self) -> Vec<(String, Value)> {
+        self.all()
+            .into_iter()
+            .filter(|(name, _)| name.ends_with("Surfaces") || name == "compositionDeclare")
             .collect()
     }
 
@@ -537,11 +548,7 @@ fn a_frame_that_draws_views_declares_them_and_prepares_and_presents_their_placem
     let (binder, _, cx) = open_on(&mut app, model, &host);
     press(&binder, cx, "core.home.open", 0);
     cx.run_until_parked();
-    let placed: Vec<(String, Value)> = host
-        .made()
-        .into_iter()
-        .filter(|(name, _)| name.ends_with("Surfaces") || name == "compositionDeclare")
-        .collect();
+    let placed = host.placed();
     let names: Vec<&str> = placed.iter().map(|(name, _)| name.as_str()).collect();
     assert_eq!(
         names,
@@ -603,19 +610,35 @@ fn a_placement_that_sends_no_preparation_cancels_the_transaction_that_its_frame_
     press(&binder, cx, "core.home.open", 0);
     cx.run_until_parked();
     let placed = |host: &Host| -> Vec<(String, Value)> {
-        host.made()
+        host.placed()
             .into_iter()
             .filter(|(name, _)| name.ends_with("Surfaces"))
             .collect()
     };
     let opened = placed(&host);
+    // The first lines are placed, and the refusals of the two views show two error toasts, items of the top layer, which the next
+    // layout request carries ([top layer](../../../docs/spec/native-surfaces.md#top-layer)).
     assert_eq!(
         opened
             .iter()
             .map(|(name, _)| name.as_str())
             .collect::<Vec<_>>(),
-        ["syncSurfaces", "presentSurfaces"],
-        "the first lines are placed: {opened:?}"
+        ["syncSurfaces", "presentSurfaces", "syncSurfaces", "presentSurfaces"],
+        "the first lines are placed, then the toasts: {opened:?}"
+    );
+    assert_eq!(opened[0].1.get("topLayer"), None, "{opened:?}");
+    let toasts: Vec<&Value> = opened[2].1["topLayer"]
+        .as_array()
+        .expect("the items of the top layer")
+        .iter()
+        .map(|item| &item["id"])
+        .collect();
+    assert_eq!(toasts.len(), 2, "{opened:?}");
+    assert!(
+        toasts
+            .iter()
+            .all(|id| id.as_str().is_some_and(|id| id.starts_with("toast "))),
+        "{opened:?}"
     );
     press(&binder, cx, "core.card.tab", 1);
     cx.run_until_parked();
@@ -4171,7 +4194,7 @@ fn tab(id: &str, active: bool) -> Value {
     json!({
         "tab": id, "plugin": "notes", "title": format!("tab {id}"), "active": active, "params": null,
         "label": null, "footer": null, "modified": false, "error": null, "program": null, "overlays": [],
-        "layer": false, "visible": active,
+        "layer": false, "visible": active, "notice": null,
     })
 }
 
@@ -4942,7 +4965,7 @@ fn the_shell_runs_the_command_requests_of_the_host_and_answers_after_the_next_fr
 /// services returns the start values of the service of relay in each preparation `syncSurfaces` that the shell sent and the
 /// surfaces of each host call `viewReload`, in their order, as `("sync", <project of the start values>)` and `("reload", <surface>)`.
 fn services(host: &Host) -> Vec<(String, Value)> {
-    host.made()
+    host.all()
         .into_iter()
         .filter_map(|(name, argument)| match name.as_str() {
             "syncSurfaces" => argument["surfaces"]

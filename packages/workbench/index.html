@@ -122,7 +122,7 @@ import { createSettingsChip, screenOfWindow } from "./settings-chip.js";
 import { createSidebarEdges } from "./sidebar-edges.js";
 import { gripMetrics, installChromeMetrics, installRowWidthRules } from "./chrome-metrics.js";
 import { chromeActElement, chromeSwitchElement, chromeToolSeparatorElement } from "./components-shell.js";
-import { createHomeStatusBar, createWorkStatusBar } from "./components-bars.js";
+import { createHomeStatusBar, createLayerStatusIcons, createWorkStatusBar } from "./components-bars.js";
 import { shortcutText } from "./settings-components.js";
 
 /* The chrome metrics and the tokens of the default theme are set on the root before anything is drawn, so the first screen and an error
@@ -417,7 +417,7 @@ onCommit((record) => {
 let presented = Promise.resolve();
 onRender(() => {
   // A draw of the plane may show, hide, add or remove a layer, so the status bar draws its layer buttons again (F1983).
-  statusBar.draw(!projects.inHome());
+  drawLayerIcons();
   const done = publish();
   presented = Promise.resolve(done);
   const record = latest();
@@ -553,6 +553,7 @@ function drawBars() {
   sideEdges.draw(browsing || chip.front);
   // The status bar shows on the work screen and in the settings tab, not on the project home.
   statusBar.draw(!browsing);
+  drawLayerIcons();
   homeStatus.draw(browsing);
 }
 
@@ -596,12 +597,13 @@ const statusBar = createWorkStatusBar(document.getElementById("statusBar"), {
     theme: value("theme"),
     mode: value("mode"),
     settingsKey: shortcutText("core.settings.open") ?? "",
-    // The layers of the shown space, core.layers, each with the declared icon of its plugin (F1983); a plugin that is not loaded draws
-    // an empty icon, as its tab does.
-    layers: layersState().map((layer) => ({ ...layer, icon: registry.hasPlugin(layer.plugin) ? registry.plugin(layer.plugin).svg : "" })),
   }),
   bind,
 });
+// The layer buttons of the status bar, one of each layer of the shown space, core.layers, with the declared icon of its plugin (F1983);
+// a plugin that is not loaded draws an empty icon, as its tab does.
+const layerIcons = createLayerStatusIcons(document.getElementById("statusBar"), bind);
+const drawLayerIcons = () => layerIcons.draw(layersState().map((layer) => ({ ...layer, icon: registry.hasPlugin(layer.plugin) ? registry.plugin(layer.plugin).svg : "" })));
 // The status line of the project home: its counts come from the projects and the plugin rows, which the page holds once it draws.
 const homeStatus = createHomeStatusBar(document.getElementById("homeStatus"), {
   values: () => {
