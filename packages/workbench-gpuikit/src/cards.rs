@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{Bounds, IntoElement, ParentElement, Pixels, Point, SharedString, Size, Styled, px};
+use gpui_kit::{Bounds, IntoElement, Pixels, Point, SharedString, Size, Styled, px};
 use serde_json::{Value, json};
 
 use crate::{
@@ -17,7 +17,7 @@ use crate::{
     components_cards::{
         CardBody, CardButton, CardHead, CardLineHold, CardStatus, CardStatusText, CardTab, Frame,
         GroupChoices, GroupColors, GroupHeader, GroupPresses, HeadPresses, HeadTool, OverlayToggle,
-        PlaneDivider, PlaneDropPreview, PlaneFocusMark, PlaneGutter, PlaneRail, PlaneRule,
+        PlaneDivider, PlaneDropPreview, PlaneFocusMark, PlaneGutter, PlaneRail, PlaneRule, plane_rail_box,
         PlaneStage, SideColumn, SpaceRow, SpaceTab, SpaceTabClose, TAB_LIST, card_frame,
         card_place, card_status, dragged, group_card, group_focus_color, head_dot_look, sided,
         space_row_height,
@@ -396,17 +396,16 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                 .report(RAIL_REPORT.into(), "".into(), json!({"groups": groups}));
             if let Some((path, _)) = rail_drawn {
                 parts.push(
-                    gpui_kit::div()
-                        .absolute()
-                        .left(px(inset))
-                        .top(px(inset))
-                        .w(plane.width)
-                        .h(plane.height)
-                        .child(PlaneRail::new(
+                    plane_rail_box(
+                        inset,
+                        plane.width,
+                        plane.height,
+                        PlaneRail::new(
                             move |builder, origin| rail_steps(&path, builder, origin),
                             head_dot_look(draw.look),
-                        ))
-                        .into_any_element(),
+                        ),
+                    )
+                    .into_any_element(),
                 );
             }
             parts.extend(rule_layer(true));

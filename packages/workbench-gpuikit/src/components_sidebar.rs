@@ -1871,6 +1871,12 @@ pub struct SidebarWindow {
 }
 
 impl SidebarWindow {
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));
+        self
+    }
+
     /// new returns the frame of a window sidebar: a card at one side of the work area that holds the head row and the set, clipped to its rectangle of the element name name.
     #[allow(clippy::too_many_arguments)]
     pub fn new(
@@ -1961,6 +1967,12 @@ pub struct SidebarHead {
 }
 
 impl SidebarHead {
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));
+        self
+    }
+
     /// new returns the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its set and the fold control in one line that is cut at its end, named by its side as <side> 창 사이드바 in every host of the element name name.
     pub fn new(
         binder: &Rc<Binder>,

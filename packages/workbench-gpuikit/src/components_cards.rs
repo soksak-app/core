@@ -616,6 +616,12 @@ pub struct CardBody {
 }
 
 impl CardBody {
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));
+        self
+    }
+
     /// new returns the body of a content card, which holds the surface of its active tab of no child.
     pub fn new() -> Self {
         Self::default()
@@ -656,6 +662,18 @@ pub struct CardStatus {
 }
 
 impl CardStatus {
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+
     /// new returns the status line of a content card under its top line in edge, rule at the seam of the element name name.
     pub fn new(
         binder: &Rc<Binder>,
@@ -2927,6 +2945,18 @@ impl RenderOnce for CardOverlayRow {
 // generated:end cardOverlayRow
 
 // generated:begin planeRail by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// plane_rail_box draws the rail of the plane in the box of width and height at the inset from the top left of the plane: the box holds
+/// the rail as its child.
+pub fn plane_rail_box(inset: f32, width: Pixels, height: Pixels, rail: PlaneRail) -> impl IntoElement {
+    gpui_kit::div()
+        .absolute()
+        .left(px(inset))
+        .top(px(inset))
+        .w(width)
+        .h(height)
+        .child(rail)
+}
 
 /// PlaneRail is the rail outline that joins the focused card with its window sidebars: a canvas over its parent that strokes the path of
 /// its caller in a line of the theme border width in the color rail.
