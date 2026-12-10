@@ -3940,9 +3940,11 @@ fn the_look_preview_draws_the_generated_preview_parts() {
         (px(8.), px(0.), "mono-d2coding", 15.)
     );
     let source = include_str!("../src/components_settings.rs");
-    let start = source.find("pub fn look_preview(").expect("look_preview");
-    let end = source[start..].find("\n}\n").expect("the end of look_preview");
-    let drawn = &source[start..start + end];
+    // look_preview draws its cards with preview_card, which stands just before it.
+    let start = source.find("fn preview_card(").expect("preview_card");
+    let at = source.find("pub fn look_preview(").expect("look_preview");
+    let end = at + source[at..].find("\n}\n").expect("the end of look_preview");
+    let drawn = &source[start..end];
     for part in [
         "SettingsPreview::new(",
         "SettingsPreviewCard::new(",
@@ -3951,7 +3953,7 @@ fn the_look_preview_draws_the_generated_preview_parts() {
         "SettingsPreviewBody::new(",
         "SettingsPreviewSpan::new(",
     ] {
-        assert!(drawn.contains(part), "look_preview does not call {part}");
+        assert!(drawn.contains(part), "the look preview does not call {part}");
     }
     for setter in [
         ".bg(",
@@ -3963,6 +3965,6 @@ fn the_look_preview_draws_the_generated_preview_parts() {
         ".text_color(",
         ".stack_font(",
     ] {
-        assert!(!drawn.contains(setter), "look_preview sets the look {setter} itself");
+        assert!(!drawn.contains(setter), "the look preview sets the look {setter} itself");
     }
 }
