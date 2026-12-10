@@ -5841,3 +5841,31 @@ fn a_file_drop_runs_the_drop_command_of_the_view_under_the_point() {
                "error": "notes.take: the disk is full"})
     );
 }
+
+/// At the seam the stage shares the right line of the project column at its left, so the plane starts one border width left of where it
+/// starts with a gap of the border width; with the column at the right the stage shares no line at its left
+/// ([values](../../../docs/spec/settings.md#values), PlaneStage::share).
+#[test]
+fn the_stage_shares_the_line_of_the_project_column_at_its_left_at_the_seam() {
+    let mut app = TestAppContext::single();
+    let mut model = workspace();
+    model.common.insert("projectTabs".into(), json!("left"));
+    let (binder, shell, cx) = open(&mut app, model);
+    press(&binder, cx, "core.home.open", 0);
+    let column = bounds(&binder, "core.projects.column", 0);
+    perform(&shell, cx, "core.settings.change", json!({"key": "gap", "value": 0, "scope": "common"}));
+    cx.run_until_parked();
+    let seam = bounds(&binder, "core.plane", 0);
+    // The applied theme is midnight dark (look of this file), whose border width is the line of the stage.
+    let bw = f64::from(f32::from(
+        soksak_workbench_gpuikit::components::Palette::declared("midnight", "dark")
+            .unwrap()
+            .bw,
+    ));
+    // The plane stands inside the line of the stage, which lies on the right line of the column.
+    assert_eq!(seam.0, column.0 + column.2, "the plane at the seam beside the column {column:?}: {seam:?}");
+    perform(&shell, cx, "core.settings.change", json!({"key": "projectTabs", "value": "right", "scope": "common"}));
+    cx.run_until_parked();
+    let right = bounds(&binder, "core.plane", 0);
+    assert_eq!(right.0, bw, "the plane at the seam with the column at the right: {right:?}");
+}
