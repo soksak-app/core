@@ -819,7 +819,7 @@ fn a_section_surface_of_a_drawn_sidebar_is_placed_with_the_start_values_of_its_s
 /// no view of it.
 fn room() -> Value {
     json!({
-        "id": "room", "name": "Room", "mark": "R",
+        "id": "room", "name": "Room", "mark": "R", "icon": "<path d=\"M2 2h12\"/>",
         "surface": {"composition": {"kind": "spec", "ui": "main"}},
         "ui": {"surfaces": {"main": {"spec": "ui/main.json"}}},
     })

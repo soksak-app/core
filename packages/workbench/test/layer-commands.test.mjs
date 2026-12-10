@@ -332,6 +332,8 @@ test("core.layer.drag names the content card under the point as the drop target,
   const started = await dragStatus();
   assert.deepEqual({ ...started, preview: started.preview !== null },
     { tab: ids.layered, card: "", moved: false, target: { card: "card-2", zone: "centre" }, preview: true, layer: true });
+  // The drop target of the card under the point is drawn as the drop preview (F1980-3).
+  assert.equal(document.getElementById("drop").hidden, false, "the drag over card-2 draws no drop preview");
   assert.deepEqual(await run("core.layer.drag", { tab: ids.layered, x: 400, y: 800, phase: "move" }), { tab: ids.layered, card: "main" });
   const moved = await dragStatus();
   assert.deepEqual({ moved: moved.moved, target: moved.target }, { moved: true, target: { card: "main", zone: "centre" } });
@@ -347,6 +349,7 @@ test("core.layer.drag keeps the layer for a drop over no card and for a cancel, 
   assert.deepEqual(await run("core.layer.drag", { tab: ids.layered, x: 300, y: 300, phase: "start" }), { tab: ids.layered, card: null });
   const over = await dragStatus();
   assert.deepEqual({ target: over.target, preview: over.preview }, { target: null, preview: null });
+  assert.equal(document.getElementById("drop").hidden, true, "the drag over no card draws a drop preview");
   assert.deepEqual(await run("core.layer.drag", { tab: ids.layered, x: 300, y: 300, phase: "drop" }), { tab: ids.layered, card: null });
   assert.equal((await layers()).length, 1);
   await run("core.layer.drag", { tab: ids.layered, x: 1200, y: 600, phase: "start" });

@@ -556,6 +556,15 @@ impl Model {
         self.layer_drag.as_ref()
     }
 
+    /// layer_drop_preview returns the rectangle of the drop target of the drag of the chip of a layer in plane points, the card
+    /// under the point, which the plane draws as its drop preview, or None without such a drag or while it has no target.
+    pub fn layer_drop_preview(&self) -> Option<crate::layout::outline::Rect> {
+        self.layer_drag
+            .as_ref()
+            .filter(|drag| self.shown_layer(&drag.tab).is_ok())?
+            .preview
+    }
+
     /// layer_drag_status returns the value of `core.drag` for the drag of the chip of a layer, which has no card and drops on the
     /// centre of a content card, or None without such a drag.
     pub fn layer_drag_status(&self) -> Option<Value> {
