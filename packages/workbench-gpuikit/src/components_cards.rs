@@ -3397,23 +3397,39 @@ pub struct LayerDropTarget {
     binder: Rc<Binder>,
     name: SharedString,
     label: SharedString,
+    left: Pixels,
+    top: Pixels,
+    width: Pixels,
+    height: Pixels,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
     top: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,
 }
 
 impl LayerDropTarget {
+    /// LEVEL is the level of LAYERS of the part: its holder adds the siblings in the order of their LEVEL.
+    pub const LEVEL: u8 = 40;
+
     /// new returns the drop target of a drag of the chip of a layer: a dashed line of rail around the body of the card under the point on acc-soft, which holds the label at its centre and takes no pointer of the element name name.
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
         label: impl Into<SharedString>,
+        left: Pixels,
+        top: Pixels,
+        width: Pixels,
+        height: Pixels,
         look: FrameLook,
     ) -> Self {
         Self {
             binder: binder.clone(),
             name: name.into(),
             label: label.into(),
+            left,
+            top,
+            width,
+            height,
             look: look.unframed(),
             children: Vec::new(),
             top: None,
@@ -3457,6 +3473,11 @@ impl LayerDropTarget {
             .flex()
             .items_center()
             .justify_center()
+            .absolute()
+            .left(self.left)
+            .top(self.top)
+            .w(self.width)
+            .h(self.height)
             .bg(p.acc_soft)
             .border_t(self.look.length("drop-border"))
             .border_r(self.look.length("drop-border"))
@@ -3466,9 +3487,10 @@ impl LayerDropTarget {
             .border_dashed()
             .rounded(self.look.step("r-1"))
             .children(self.children);
-        Bound::new(self.binder, self.name, row)
+        let layered = Bound::new(self.binder, self.name, row)
             .role("group")
-            .text(self.label)
+            .text(self.label);
+        gpui_kit::deferred(layered).with_priority(40)
     }
 }
 
@@ -3554,6 +3576,8 @@ pub struct LayerChipGhost {
     label: SharedString,
     title: SharedString,
     grip: SharedString,
+    left: Pixels,
+    top: Pixels,
     lifted: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
@@ -3561,13 +3585,19 @@ pub struct LayerChipGhost {
 }
 
 impl LayerChipGhost {
+    /// LEVEL is the level of LAYERS of the part: its holder adds the siblings in the order of their LEVEL.
+    pub const LEVEL: u8 = 40;
+
     /// new returns the chip ghost of a drag of the chip of a layer: a copy of the chip, its grip and the title of the layer, at the point of the drag, which takes no pointer of the element name name.
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
         label: impl Into<SharedString>,
         title: impl Into<SharedString>,
         grip: impl Into<SharedString>,
+        left: Pixels,
+        top: Pixels,
         lifted: bool,
         look: FrameLook,
     ) -> Self {
@@ -3577,6 +3607,8 @@ impl LayerChipGhost {
             label: label.into(),
             title: title.into(),
             grip: grip.into(),
+            left,
+            top,
             lifted,
             look: look.unframed(),
             children: Vec::new(),
@@ -3622,6 +3654,9 @@ impl LayerChipGhost {
             .flex()
             .items_center()
             .gap(self.look.length("set-chip-gap"))
+            .absolute()
+            .left(self.left)
+            .top(self.top)
             .pt(self.look.step("u-1"))
             .pr(self.look.step("u-4"))
             .pb(self.look.step("u-1"))
@@ -3660,9 +3695,10 @@ impl LayerChipGhost {
                     .test_text(self.title.clone()),
             )
             .children(self.children);
-        Bound::new(self.binder, self.name, row)
+        let layered = Bound::new(self.binder, self.name, row)
             .role("group")
-            .text(self.label)
+            .text(self.label);
+        gpui_kit::deferred(layered).with_priority(40)
     }
 }
 
