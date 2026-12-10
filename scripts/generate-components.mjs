@@ -10526,7 +10526,9 @@ function pagePartRulesOf(component) {
     if (look.justify === "center") out.push("justify-content:center");
     out.push(...pageGaps(look));
     if (look.fixed === true) out.push("flex:0 0 auto");
-    if (look.grow === true) out.push(look.basis === undefined ? "flex:1 1 0" : `flex:1 1 var(--${look.basis})`, "min-width:0", "min-height:0");
+    // A column that scrolls grows from the height of its content (flex:1 1 auto), so in a holder of no definite height, as a card of a
+    // most height, it is as high as its items up to the room; from the basis 0 it took no room there (F1987-66.17).
+    if (look.grow === true) out.push(look.basis !== undefined ? `flex:1 1 var(--${look.basis})` : look.scroll === true ? "flex:1 1 auto" : "flex:1 1 0", "min-width:0", "min-height:0");
     if (look.push === "end") out.push("margin-inline-start:auto");
     if (look.wrap !== undefined) out.push("flex-wrap:wrap");
     // A placed row keeps the position of its place, which holds an absolute part as well.
@@ -11796,7 +11798,9 @@ function goRow(component) {
   if (look.fixed === true) chain += ".Shrink(0)";
   if (look.span === "all") chain += ".ColumnSpan(-1)";
   // A row that grows takes the room that its container leaves, from no least size or from its basis (flex:1 1 0 of the page).
-  const grown = look.grow !== true ? "" : look.basis === undefined ? ".Grow(1).Basis(0).MinWidth(0).MinHeight(0)" : `.Grow(1).Shrink(1).MinWidth(0).Basis(${length(look.basis)}).MinHeight(0)`;
+  // A column that scrolls grows from the height of its content, as the page does (flex:1 1 auto, F1987-66.17).
+  const grown = look.grow !== true ? "" : look.basis !== undefined ? `.Grow(1).Shrink(1).MinWidth(0).Basis(${length(look.basis)}).MinHeight(0)`
+    : look.scroll === true ? ".Grow(1).Shrink(1).MinWidth(0).MinHeight(0)" : ".Grow(1).Basis(0).MinWidth(0).MinHeight(0)";
   if (scrollX) scroller += grown;
   else chain += grown;
   // A row pushed to the end takes the free room of its line before it (margin-inline-start:auto of the page).
@@ -15072,8 +15076,9 @@ function rustRowText(component) {
   if (look.justify === "center") calls.push(".justify_center()");
   // The box of a row: a row of grow takes the room of its container from no least size or from its basis. A column of a scroll parameter
   // draws its box around the div that scrolls, so the bar of gpui_base stands over its items.
-  const grown = look.basis === undefined ? [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".min_h_0()"]
-    : [".flex_1()", ".min_w_0()", `.flex_basis(${rowLength(look.basis)})`, ".min_h_0()"];
+  // A column that scrolls grows from the height of its content, as the page does (flex:1 1 auto, F1987-66.17).
+  const grown = look.basis !== undefined ? [".flex_1()", ".min_w_0()", `.flex_basis(${rowLength(look.basis)})`, ".min_h_0()"]
+    : look.scroll === true ? [".flex_auto()", ".min_w_0()", ".min_h_0()"] : [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".min_h_0()"];
   const box = [...(look.grow === true ? grown : []),
     ...(look.fixed === true ? [".flex_none()"] : []), ...(look.span === "all" ? [".col_span_full()"] : []), ...(look.fillHeight === true ? [".h_full()"] : [])];
   // A row of scroll x scrolls its own div along its line, in its box (F1987-32.00); gpui draws no bar of an overflow scroll.
