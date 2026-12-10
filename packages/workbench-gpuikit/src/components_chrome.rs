@@ -1727,6 +1727,7 @@ impl RenderOnce for PickerHead {
 // generated:end pickerHead
 // generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
+use gpui_kit::base::TestTextExt as _;
 /// PickerGroup is the heading of a group of the picker, the map of its plane and its name at the depth of the group: a row of no element
 /// name. Its children are its items.
 #[derive(IntoElement)]
@@ -1835,7 +1836,8 @@ impl RenderOnce for PickerGroup {
                         .text_ellipsis()
                         .text_size(self.look.step("size-small"))
                         .text_color(self.look.palette.muted)
-                        .child(self.label.clone()),
+                        .child(self.label.clone())
+                        .test_text(self.label.clone()),
                 )
                 .item(self.group.clone())
                 .text(self.label.clone()),
@@ -2325,7 +2327,8 @@ impl RenderOnce for ClosedHint {
                     .whitespace_nowrap()
                     .text_size(declarations().length("set-text-sm"))
                     .text_color(self.look.palette.fg2)
-                    .child(self.text.clone()),
+                    .child(self.text.clone())
+                    .test_text(self.text.clone()),
             )
             .children(self.children)
     }

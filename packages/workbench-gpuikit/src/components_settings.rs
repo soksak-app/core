@@ -5669,7 +5669,8 @@ impl RenderOnce for SettingsSideRow {
                             .text_size(declarations().length("set-text-xs"))
                             .font_weight(self.look.weight("weight-strong"))
                             .text_color(self.look.palette.muted)
-                            .child(self.number.clone()),
+                            .child(self.number.clone())
+                            .test_text(self.number.clone()),
                     ),
             )
             .child(
@@ -5687,7 +5688,8 @@ impl RenderOnce for SettingsSideRow {
                             .text_size(declarations().length("set-text"))
                             .font_weight(self.look.weight("weight-strong"))
                             .text_color(self.look.palette.fg)
-                            .child(self.label.clone()),
+                            .child(self.label.clone())
+                            .test_text(self.label.clone()),
                     ),
             )
             .child(
@@ -9171,7 +9173,8 @@ impl RenderOnce for SettingsStatusRow {
                             .text_size(declarations().length("set-text"))
                             .font_weight(FontWeight(declarations().number("set-row-name-weight")))
                             .text_color(self.look.palette.fg)
-                            .child(self.title.clone()),
+                            .child(self.title.clone())
+                            .test_text(self.title.clone()),
                     )
                     .child(
                         div()
@@ -9182,7 +9185,8 @@ impl RenderOnce for SettingsStatusRow {
                             .text_ellipsis()
                             .text_size(declarations().length("set-text-xs"))
                             .text_color(self.look.palette.muted)
-                            .child(self.path.clone()),
+                            .child(self.path.clone())
+                            .test_text(self.path.clone()),
                     ),
             )
             .children(self.children);
@@ -9300,7 +9304,8 @@ impl RenderOnce for SettingsOrderRow {
                             .whitespace_nowrap()
                             .text_size(declarations().length("set-text-xs"))
                             .text_color(self.look.palette.muted)
-                            .child(self.number.clone()),
+                            .child(self.number.clone())
+                            .test_text(self.number.clone()),
                     ),
             )
             .child(
@@ -9322,7 +9327,8 @@ impl RenderOnce for SettingsOrderRow {
                             .text_ellipsis()
                             .text_size(declarations().length("set-text"))
                             .text_color(self.look.palette.fg)
-                            .child(self.label.clone()),
+                            .child(self.label.clone())
+                            .test_text(self.label.clone()),
                     )
                     .children(self.marks),
             )

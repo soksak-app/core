@@ -2257,12 +2257,14 @@ impl RenderOnce for GenericCaretMirror {
             .child(
                 div()
                     .text_color(self.look.palette.fg)
-                    .child(self.text.clone()),
+                    .child(self.text.clone())
+                    .test_text(self.text.clone()),
             )
             .child(
                 div()
                     .text_color(self.look.palette.fg)
-                    .child(self.mark.clone()),
+                    .child(self.mark.clone())
+                    .test_text(self.mark.clone()),
             )
             .children(self.children)
     }

@@ -14509,7 +14509,9 @@ function rustRowChild(component, child, indent, rowLength, tail = [], ids = []) 
     const role = child.role === undefined ? [] : [`.role(${JSON.stringify(boundRole(child.role))})`, ...(child.label === undefined ? [] : [`.text(self.${rustSnake(child.label)}.clone())`])];
     return bound(expr, [...role, ...tail]);
   }
-  const calls = rustTextCalls(component, child, fill);
+  // A text of a row records the text that it shows for the text queries of the tests, as a text part does (gpui-base TestTextExt); a button
+  // records its text in its render, so only the row adds it (F1987-58.09).
+  const calls = [...rustTextCalls(component, child, fill), `.test_text(self.${child.text}.clone())`];
   if (child.name !== undefined) return bound(["div()", ...calls.map((call) => `    ${call}`)], [`.text(self.${child.text}.clone())`, ...tail]);
   return rustChain("div()", [...calls, ...tail], indent + 7);
 }
