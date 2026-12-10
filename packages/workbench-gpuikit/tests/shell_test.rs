@@ -4170,7 +4170,7 @@ fn rect(value: &Value) -> (f64, f64, f64, f64) {
 fn tab(id: &str, active: bool) -> Value {
     json!({
         "tab": id, "plugin": "notes", "title": format!("tab {id}"), "active": active, "params": null,
-        "label": null, "footer": null, "modified": false, "error": null, "program": null, "overlays": [],
+        "label": null, "notice": null, "footer": null, "modified": false, "error": null, "program": null, "overlays": [],
         "layer": false, "visible": active,
     })
 }
