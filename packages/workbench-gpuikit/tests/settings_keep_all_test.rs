@@ -2,7 +2,7 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use gpui_kit::{Context, IntoElement, ParentElement, Render, Styled, TestAppContext, div, px, size};
+use gpui_kit::{Context, IntoElement, Render, Styled, TestAppContext, div, px, size};
 use soksak_workbench_gpuikit::{
     components::{FrameLook, Palette},
     components_settings::SettingsSurface,
@@ -10,15 +10,29 @@ use soksak_workbench_gpuikit::{
 };
 
 const TEXT: &str = "가나다라마 바사아자차 카타파하가 나다라마바사";
-type Draw = Box<dyn FnMut() -> gpui_kit::AnyElement>;
 
 struct TextRoot {
-    draw: Draw,
+    width: f32,
+    keep_all: bool,
+    layout: Rc<RefCell<Option<gpui_kit::TextLayout>>>,
 }
 
 impl Render for TextRoot {
     fn render(&mut self, _: &mut gpui_kit::Window, _: &mut Context<Self>) -> impl IntoElement {
-        (self.draw)()
+        let text = gpui_kit::StyledText::new(TEXT);
+        *self.layout.borrow_mut() = Some(text.layout().clone());
+        let text = div().w(px(self.width)).child(text);
+        if self.keep_all {
+            SettingsSurface::new(FrameLook {
+                palette: Palette::declared("midnight", "dark").expect("the theme is declared"),
+                size: declarations().number("text-base"),
+                frame: 1.,
+            })
+            .part(text)
+            .into_any_element()
+        } else {
+            text.into_any_element()
+        }
     }
 }
 
@@ -26,25 +40,11 @@ fn wrap_lines(width: f32, keep_all: bool) -> String {
     let mut app = TestAppContext::single();
     app.update(gpui_kit::init);
     let layout = Rc::new(RefCell::new(None));
-    let saved_layout = layout.clone();
-    let (_, cx) = app.add_window_view(move |_, _| {
-        let text = gpui_kit::StyledText::new(TEXT);
-        *saved_layout.borrow_mut() = Some(text.layout().clone());
-        let text_element = div().w(px(width)).child(text);
-        let root = if keep_all {
-            SettingsSurface::new(FrameLook {
-                palette: Palette::declared("midnight", "dark").expect("the theme is declared"),
-                size: declarations().number("text-base"),
-                frame: 1.,
-            })
-            .part(text_element)
-            .into_any_element()
-        } else {
-            text_element.into_any_element()
-        };
-        TextRoot {
-            draw: Box::new(move || root.clone()),
-        }
+    let root_layout = layout.clone();
+    let (_, cx) = app.add_window_view(move |_, _| TextRoot {
+        width,
+        keep_all,
+        layout: root_layout,
     });
     cx.simulate_resize(size(px(width), px(300.)));
     cx.update(|window, cx| {
