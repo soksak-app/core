@@ -2288,6 +2288,16 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1987-31.21",
+    implementation: [{ file: "scripts/generate-components.mjs", symbol: "const rowText = (component) => (component.parts?.kind === \"row\" ? component.parts.text : undefined);" }],
+    tests: [
+      { file: "scripts/test/generate-named-row.test.mjs", id: "a named row of the part text states its text parameter as the text of its element in gpuikit alone" },
+      { file: "scripts/test/generate-named-row.test.mjs", id: "the text of a row part names a text parameter of a named row of no label" },
+    ],
+    expected: "The text of a row part of the components spec names the text parameter that states the text content of its element: the writer of gpuikit takes the parameter and records it as the text of the element, and the page, the kit and mygo take none, where the page reads the text content of its element and mygo the texts of its tree. The reader refuses it on a row of no element name, with a label, or over a parameter of another kind.",
+    levels: ["unit"],
+  },
+  {
     id: "F1987-6.44",
     implementation: [{ file: "docs/spec/component-inventory.json", symbol: "\"name\": \"sidebarNoSet\"," }],
     tests: [

@@ -5086,7 +5086,8 @@ pub fn secret_control(
 /// field_error draws the error line of a field whose message the page computes, the design's .set-help--err: the element
 /// core.settings-tab.text-error with the role status, u-2 under the field, holding the icon badge-warn and the message at
 /// set-text-help in the no color, u-2 apart ([controls](../../../docs/spec/settings.md#controls)). The line is keyed by item, the key of
-/// its field, as mygo keys it and the page sets data-key.
+/// its field, as mygo keys it and the page sets data-key. The line states its message as its text, the text content of the element
+/// (docs/spec/exposure.md#window-snapshot).
 pub fn field_error(
     binder: &Rc<Binder>,
     look: &Look,
@@ -5095,10 +5096,12 @@ pub fn field_error(
 ) -> impl IntoElement {
     // The error line is the generated controlsHelpLine with its warn icon and its message (docs/spec/components/controls.json).
     let look = look.unframed();
+    let message: SharedString = message.into();
     crate::components_controls::ControlsHelpLine::new(
         binder,
         "core.settings-tab.text-error",
         item,
+        message.clone(),
         true,
         look,
     )

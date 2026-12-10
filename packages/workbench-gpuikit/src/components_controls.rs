@@ -5393,6 +5393,7 @@ pub struct ControlsHelpLine {
     binder: Rc<Binder>,
     name: SharedString,
     item: SharedString,
+    text: SharedString,
     shown: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
@@ -5404,6 +5405,7 @@ impl ControlsHelpLine {
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
         item: impl Into<SharedString>,
+        text: impl Into<SharedString>,
         shown: bool,
         look: FrameLook,
     ) -> Self {
@@ -5411,6 +5413,7 @@ impl ControlsHelpLine {
             binder: binder.clone(),
             name: name.into(),
             item: item.into(),
+            text: text.into(),
             shown,
             look: look.unframed(),
             children: Vec::new(),
@@ -5447,6 +5450,7 @@ impl RenderOnce for ControlsHelpLine {
         Bound::new(self.binder, self.name, row)
             .item(self.item.clone())
             .role("status")
+            .text(self.text.clone())
     }
 }
 

@@ -1119,7 +1119,8 @@ export function readSpec(spec, declaration) {
       // Stepper by the label of its setting (F1987-7.83).
       // A row of rows is the box of the rows of a List: the host draws each row of its window in the row box rows, a row of children of
       // the same family, and scrolls them (docs/spec/spec-renderer.md#windowed-lists).
-      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label", "rows", "scroll", "markup", "classes", "head"]);
+      // A named row of children states the text content of its element by a text parameter, which its children draw (F1987-31.21).
+      onlyKeys(name, "the part", component.parts, ["kind", "children", "placed", "label", "text", "rows", "scroll", "markup", "classes", "head"]);
       // markup and classes: a copy of a part of the page, whose markup and classes are texts of its caller, as the top layer of the page
       // hosts draws a part of the main page at its box; mygo and gpuikit draw their top layer from their own tree (F1987-36.10).
       for (const key of ["markup", "classes"]) {
@@ -1151,6 +1152,16 @@ export function readSpec(spec, declaration) {
       if (label !== undefined && params.get(label)?.kind !== "text") refuse(name, `its row is labelled by ${label}, which is no text parameter`);
       if (component.role === "listbox" && label !== undefined && (params.get(label).optional || params.get(label).into !== undefined)) {
         refuse(name, `its label ${label} is no text parameter that is always given`);
+      }
+      // The text of a row part names the text parameter that states the text content of its element, which its children draw: gpuikit
+      // records the text of an element apart from its children, where the page reads the text content of its element and mygo the texts
+      // of its tree, so the parameter is the statement of gpuikit alone. A row of no element name records nothing, and a row of a label
+      // states its text by its label (F1987-31.21).
+      const { text } = component.parts;
+      if (text !== undefined) {
+        if (bare) refuse(name, "a row of no element name states the text of no element");
+        if (label !== undefined) refuse(name, "a row of a label states its text by its label");
+        if (params.get(text)?.kind !== "text") refuse(name, `its text is ${text}, which is no text parameter`);
       }
       // A row of no element name may be a group named by a text parameter, as the box of the rows of a section is named after it; it is no
       // element of the binder, so no command reaches it, and the accessibility tree reads its role and its name.
@@ -3470,6 +3481,8 @@ const childrenOf = (component) => (component.parts.kind === "button" || (compone
 
 /** The nested parts of a row, or undefined for a row of a children parameter (F1987-18.00). */
 const rowChildren = (component) => (component.parts.kind === "row" && Array.isArray(component.parts.children) ? component.parts.children : undefined);
+/** The text parameter that a row part names in text, the text content of its element, or undefined. */
+const rowText = (component) => (component.parts?.kind === "row" ? component.parts.text : undefined);
 // A spec node gives its children as one list, which a row of nested parts lays in its trailing slot, the children parameter children;
 // another slot of such a row, as the badge column of a Status row, takes no part of a spec node (F1987-31.01).
 const specSlotless = (component, name) => rowChildren(component) !== undefined && name !== "children"
@@ -8198,7 +8211,8 @@ function pageSpaceFactory(component) {
  * The options of the page factory of a text or a button, one object after doc: its element name, its texts, its flags, its choices and
  * its depth in the order of the spec, so a new parameter moves no other one.
  */
-const pageOptions = (component) => component.params.filter((param) => param.held !== true && (["element", "text", "icon", "flag", "choice", "tone", "depth", "number", "svg"].includes(param.kind)
+const pageOptions = (component) => component.params.filter((param) => param.held !== true && param.name !== rowText(component)
+  && (["element", "text", "icon", "flag", "choice", "tone", "depth", "number", "svg"].includes(param.kind)
   || (param.kind === "item" && (namedChildren(component) || component.parts?.kind === "button"))
   // A children parameter of a slot child is an option; a badge is one of its own (F1987-7.38).
   || (param.kind === "children" && (childrenOf(component) ?? []).some((child) => child.kind === "slot" && child.children === param.name))));
@@ -10096,6 +10110,8 @@ function goRow(component) {
   const look = component.look;
   const params = [["c", "*ui.Context"]];
   for (const param of component.params) {
+    // The text of the part text is the statement of gpuikit alone: mygo reads the text content of an element in its tree (F1987-31.21).
+    if (param.name === rowText(component)) continue;
     if (["element", "text", "item", "svg"].includes(param.kind)) params.push([param.name, "string"]);
     else if (param.kind === "size") params.push(["width", "float32"], ["height", "float32"]);
     else if (param.kind === "length") params.push([param.name, "float32"]);
@@ -13096,19 +13112,21 @@ const iconOnlyText = (component, label) => (component.params.some((param) => par
 
 function rustBoundRow(component, element, label, pressed = false) {
   const head = `Bound::new(self.binder, self.${element}, row)`;
+  // A row of the part text states the text content of its element by its text parameter (F1987-31.21).
+  const content = rowText(component) === undefined ? [] : [`.text(self.${rustSnake(rowText(component))}.clone())`];
   // A pressed row records its focus and its press, which the binder runs as a press of a person does (F1987-42.03).
   if (pressed) {
     const item = paramsOf(component, "item")[0];
     return ["        let bound = Bound::new(self.binder, self.${element}, row)".replace("${element}", element),
       ...(item === undefined ? [] : [`            .item(self.${rustSnake(item.name)}.clone())`]), "            .focus(&focus)",
-      `            .role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`            .text(self.${rustSnake(label)})`]),
+      `            .role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`            .text(self.${rustSnake(label)})`]), ...content.map((call) => `            ${call}`),
       "            .disabled(press.is_none());", "        match press {", "            Some(press) => bound.on_press(press),", "            None => bound,", "        }"];
   }
   // A row of an item records it, so a row of a keyed list has the same item on every host (F2117).
   const item = paramsOf(component, "item")[0];
   const iconOnly = component.params.some((param) => param.name === "iconOnly" && param.kind === "flag");
   const text = label === undefined ? "" : iconOnly ? `if self.${rustSnake("iconOnly")} { SharedString::default() } else { self.${rustSnake(label)}.clone() }` : `self.${rustSnake(label)}`;
-  const calls = [...(item === undefined ? [] : [`.item(self.${rustSnake(item.name)}.clone())`]), `.role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`.text(${text})`])];
+  const calls = [...(item === undefined ? [] : [`.item(self.${rustSnake(item.name)}.clone())`]), `.role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`.text(${text})`]), ...content];
   const one = `        ${head}${calls.join("")}`;
   // rustfmt keeps a chain of two calls or more on one line while it is at most 60 columns wide (chain_width), and any line at most 100.
   // A row of an optional element name is its accessible div while its caller names none, and no Bound records it (F1987-30.17).
@@ -13265,7 +13283,9 @@ function rustRow(component) {
   // The view box of an svg child is the asset path of the shell, which gpuikit does not read, as a button of an svg child does not.
   const boxes = eachChild(list).filter((child) => child.kind === "svg" && child.box !== undefined).map((child) => child.box);
   // An optional text into title of a named row is its tooltip (F1987-25.32).
-  const strings = component.params.filter((param) => (param.kind === "text" && (param.name === label || (list !== undefined && !boxes.includes(param.name))
+  // The text parameter of the part text is a string of the row, which its Bound states as the text of the element (F1987-31.21).
+  const content = rowText(component);
+  const strings = component.params.filter((param) => (param.kind === "text" && (param.name === label || param.name === content || (list !== undefined && !boxes.includes(param.name))
     || (component.element !== null && param.into?.includes("title")))) || param.kind === "item"
     || (param.kind === "icon" && list !== undefined)).map((param) => rustSnake(param.name));
   const svgs = list === undefined ? [] : paramsOf(component, "svg").map((param) => rustSnake(param.name));
@@ -14825,7 +14845,8 @@ function pluginParams(component) {
   const color = component.params.find((param) => param.kind === "color");
   if (color !== undefined) throw new Error(`${SPEC}: component ${component.name}: the plugin binding takes no color parameter ${color.name} yet`);
   // The children of a row are the children of its element, which no attribute holds (F1987-7.81).
-  const params = component.params.filter((param) => ["element", "text", "flag", "tone", "choice", "options", "value", "number"].includes(param.kind));
+  // The text of the part text is the statement of gpuikit alone: the element of the kit reads the text content of its DOM (F1987-31.21).
+  const params = component.params.filter((param) => param.name !== rowText(component) && ["element", "text", "flag", "tone", "choice", "options", "value", "number"].includes(param.kind));
   const taken = params.find((param) => everyElementHas(param.name));
   if (taken !== undefined) {
     throw new Error(`${SPEC}: component ${component.name}: the plugin binding takes no parameter ${taken.name}: every element has a member of that name`);
