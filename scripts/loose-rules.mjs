@@ -302,6 +302,13 @@ export function overrideMove(rule, component, world = {}) {
       ? { todo: [{ kind: "generator", where: selector, what: `modifier ${name}`, why: `the component has no modifier ${name}` }], into: null, look: {} }
       : { todo, into: { place: "modifier", name }, look };
   }
+  // A rule that hides the part while the caller sets its hidden attribute is the look hidden of a row or a button, which the
+  // generator writes as the same rule (F1987-45.34).
+  const hiddenOnly = simple.length === 2 && simple[0].kind === "class" && simple[0].name === base && simple[1].kind === "attr" && simple[1].name === "hidden"
+    && compounds.at(-1).slice(simple[1].start, simple[1].end) === "[hidden]";
+  if (compounds.length === 1 && hiddenOnly && ["row", "button"].includes(component.parts.kind)) {
+    if (decls.length === 1 && decls[0][0] === "display" && decls[0][1] === "none") return { todo: [], into: { place: "look" }, look: { hidden: true } };
+  }
   if (simple.some(({ kind }) => ["pseudo", "attr"].includes(kind))) {
     const known = (component.states ?? []).map(({ state }) => state);
     // A rule of a state the component has is the look of that state.
@@ -679,9 +686,12 @@ export function planDead(rules, files, record) {
  * needs (F1987-45.34): each holder as the plan holds it, else as the spec files write it.
  */
 function readWithHolders(merged, held, spec, declaration) {
-  const names = [...new Set((merged.holders ?? []).map(({ holder }) => holder))].filter((name) => name !== merged.name);
-  const holders = names.map((name) => held.get(name) ?? rawComponentOf(name, spec)).filter((each) => each !== undefined);
-  return readSpec({ components: [...holders, merged] }, declaration).at(-1);
+  // The reader resolves the names a component gives (its holders, the parts of its bars, the part of a reveal) among the components it
+  // reads, so the component is read with every component of the spec, each as the plan holds it (F1987-45.34).
+  const texts = [...(spec instanceof Map ? spec.values() : Object.values(spec))];
+  const others = texts.flatMap((text) => JSON.parse(text).components).filter((each) => each.name !== merged.name).map((each) => held.get(each.name) ?? each);
+  const read = readSpec({ components: [...others, merged] }, declaration);
+  return read.find((each) => each.name === merged.name);
 }
 
 export function planOverride(rules, { record, sheets = stylesheetsOf(), spec = specOf(), declaration = declarationOf() } = {}) {
@@ -726,11 +736,13 @@ export function planOverride(rules, { record, sheets = stylesheetsOf(), spec = s
       stays.push({ rule, why: [`generator refuses: ${error.message.replace(/^[^:]*: component \w+: /, "")}`] });
       continue;
     }
-    const after = without.map((text, at) => withBlock(text, sheets[at].path, read));
-    if (after.some((text) => text === null)) {
-      stays.push({ rule, why: [`no generated block of the stylesheet holds ${rule.target}`] });
+    // The block of the component is in one of the stylesheets, which need not be the stylesheet of the rule; the others keep their text.
+    const written = without.map((text, at) => withBlock(text, sheets[at].path, read));
+    if (written.every((text) => text === null)) {
+      stays.push({ rule, why: [`no generated block of the stylesheets holds ${rule.target}`] });
       continue;
     }
+    const after = written.map((text, at) => text ?? without[at]);
     const apart = oracle(after, rule.selectors);
     if (!same(apart)) {
       stays.push({ rule, why: ["the generator draws it in another form than the page"], found: apart.found });
