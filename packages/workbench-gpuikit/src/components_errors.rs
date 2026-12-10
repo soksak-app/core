@@ -785,6 +785,7 @@ impl ToastAction {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -917,6 +918,7 @@ impl RenderOnce for ToastClose {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -1042,6 +1044,7 @@ impl RenderOnce for ToastLineClose {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -1149,6 +1152,7 @@ impl ToastMore {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),

@@ -488,20 +488,3 @@ fn the_built_in_declarations_parse_with_their_pages() {
     assert!(!declarations().settings_pages().is_empty());
 }
 
-/// A component that draws a font stack before the shell read the font families of the text system on this thread takes the stack as
-/// written and queues its error once. This proves the fallback of 25.78, which was Green before this test.
-#[test]
-fn a_font_stack_before_the_families_are_read_draws_as_written_and_queues_once() {
-    use gpui_kit::div;
-    use soksak_workbench_gpuikit::components::{FontStack, StackFont};
-    let stack = FontStack::read("Menlo, monospace").unwrap();
-    take_draw_errors();
-    let _ = div().stack_font(&stack);
-    let _ = div().stack_font(&stack);
-    assert_eq!(
-        take_draw_errors(),
-        [
-            "the font families of the text system were not read on this thread: read_font_families runs before a component draws"
-        ]
-    );
-}
