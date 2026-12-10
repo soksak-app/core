@@ -15,6 +15,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { coverage, INVENTORY } from "./component-coverage.mjs";
 import { DECLARATION, FAMILIES, holderMark, LAYERS, NESTED_ROW_LOOK_KEYS, readSpec, specFile } from "./generate-components.mjs";
+import { splitTop } from "./generate-view-ui.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const readRepo = (path) => readFileSync(join(ROOT, path), "utf8");
@@ -22,7 +23,11 @@ const PAGE_DIR = "packages/workbench";
 
 // ---- CSS ------------------------------------------------------------------------------------------------------------------------------
 
-/** The rules of a stylesheet: {selectors, decls: [[property, value]], media} in the order of the file; media is the at-rule around it. */
+/**
+ * The rules of a stylesheet: {selectors, decls: [[property, value]], media, body} in the order of the file; media is the at-rule
+ * around it and body the text of the declarations as written. A selector list splits at each comma outside its parentheses, so
+ * :is(.a, .b) .c is one selector.
+ */
 export function cssRules(text) {
   const rules = [];
   const source = text.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -46,7 +51,7 @@ export function cssRules(text) {
           const colon = decl.indexOf(":");
           return [decl.slice(0, colon).trim().toLowerCase(), decl.slice(colon + 1).trim().replace(/\s+/g, " ")];
         });
-        rules.push({ selectors: head.split(",").map((selector) => selector.trim().replace(/\s+/g, " ")), decls, media });
+        rules.push({ selectors: splitTop(head, ",").map((selector) => selector.replace(/\s+/g, " ")), decls, media, body: inner.trim() });
       }
       index = close;
     }
