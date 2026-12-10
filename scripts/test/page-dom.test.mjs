@@ -75,9 +75,8 @@ test("the name of an element keeps the values a selector reads and the names of 
   const selectors = [".a", ".a .c", ".c:hover", ".a::after", "[data-screen=home] > *", "span"];
   const table = selectorTable(selectors);
   const read = (element) => Object.fromEntries(Object.entries(matchesOf(element, table, indexSelectors(table))).map(([state, ids]) => [state, ids.map((id) => table[id].text).sort()]));
-  // A selector that names no state matches the same in the engaged state; one of a pseudo element matches its originating element.
-  assert.deepEqual(read(document.querySelector(".c")), { rest: [".a .c", "span"], on: [".a .c", ".c:hover", "span"] });
-  assert.deepEqual(read(document.querySelector(".a")), {
-    rest: [".a", "[data-screen=home] > *"], on: [".a", "[data-screen=home] > *"], "rest after": [".a::after"], "on after": [".a::after"],
-  });
+  // A selector that names a state is read in the engaged state only: it matches no element in the rest state. One of a pseudo
+  // element matches its originating element, under the name of its pseudo element.
+  assert.deepEqual(read(document.querySelector(".c")), { rest: [".a .c", "span"], on: [".c:hover"] });
+  assert.deepEqual(read(document.querySelector(".a")), { rest: [".a", "[data-screen=home] > *"], "rest after": [".a::after"] });
 });
