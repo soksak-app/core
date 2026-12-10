@@ -2255,6 +2255,14 @@ export function readSpec(spec, declaration) {
       onlyKeys(name, "the look", component.look, ["width", "height", "radius", "background"]);
       onlyKeys(name, "the knob", component.parts.knob, ["size", "inset", "color"]);
       if (component.parts.checked?.track === undefined || component.parts.checked.knob === undefined) refuse(name, "a toggle names its checked track and knob");
+      // A disabled toggle draws its opacity, a chrome ratio, and the cursor not-allowed when it names one; a part without an opacity would
+      // emit an undefined variable on every host (F1987-46.20).
+      if (component.parts.disabled !== undefined) {
+        onlyKeys(name, "the part disabled", component.parts.disabled, ["opacity", "cursor"]);
+        const { opacity, cursor } = component.parts.disabled;
+        if (!/^\d*\.?\d+$/.test(chrome[opacity] ?? "")) refuse(name, "a disabled toggle names its opacity, a chrome ratio");
+        if (cursor !== undefined && cursor !== "not-allowed") refuse(name, `the part disabled cursor ${cursor} is not not-allowed`);
+      }
     } else if (kind === "dot") {
       // A dot has one diameter, a space step, and one fill: a token, a color parameter or a tone parameter; it has no state.
       onlyKeys(name, "the look", component.look, DOT_LOOK_KEYS);
@@ -4346,7 +4354,11 @@ function pageToggleRules(component) {
   if (checkedLook !== undefined) {
     rules.push(`${sel}[aria-checked="true"]{background:${token(checkedLook.track)}}`, `${sel}[aria-checked="true"] .${cls}__knob{left:${left(true)};background:${token(component.parts.checked.knob)}}`);
   }
-  if (disabledLook !== undefined) rules.push(`${sel}:disabled{opacity:${token(disabledLook.opacity)};cursor:${disabledLook.cursor}}`);
+  // A disabled part draws only the properties it names, so no writer emits an undefined variable (F1987-46.20).
+  if (disabledLook !== undefined) {
+    const out = [...(disabledLook.opacity === undefined ? [] : [`opacity:${token(disabledLook.opacity)}`]), ...(disabledLook.cursor === undefined ? [] : [`cursor:${disabledLook.cursor}`])];
+    if (out.length > 0) rules.push(`${sel}:disabled{${out.join(";")}}`);
+  }
   rules.push(pageFocus(`${sel}:focus-visible`));
   return rules.join("\n");
 }
