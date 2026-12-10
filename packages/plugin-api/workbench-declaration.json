@@ -1397,7 +1397,6 @@
     "surface-status-gap": "4px",
     "surface-status-margin": "6px",
     "spinner": "8px",
-    "spinner-border": "1px",
     "spinner-turn": ".8s",
     "surface-pad-y": "6px",
     "surface-pad-x": "9px",

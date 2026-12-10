@@ -285,8 +285,8 @@ type metrics struct {
 	spGripThickness, spGripLength, gripMix, gripDot, gripDotSpacing float32
 	gripTransition                                                  time.Duration
 	// The state of the surface of the active tab in the status row of its card (.surface-status of packages/workbench/app.css).
-	surfaceStatusGap, surfaceStatusMargin, spinner, spinnerBorder float32
-	spinnerTurn                                                   time.Duration
+	surfaceStatusGap, surfaceStatusMargin, spinner float32
+	spinnerTurn                                    time.Duration
 	// groupFillFade is the share of bg in the body of a group card for each level, the chrome value group-fill-fade, read at the precision
 	// of the page, which mixes in float64 (docs/spec/groups.md#drawing).
 	groupFillFade float64
@@ -680,7 +680,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("surface-status-gap", &m.surfaceStatusGap)
 	read("surface-status-margin", &m.surfaceStatusMargin)
 	read("spinner", &m.spinner)
-	read("spinner-border", &m.spinnerBorder)
 	turn, ok := declared.Seconds("spinner-turn")
 	if !ok {
 		failed = errors.New("the chrome metric spinner-turn has no time")
