@@ -1311,7 +1311,13 @@
         "rows": [
           "head-h",
           "foot-h"
-        ]
+        ],
+        "sides": {
+          "part": "card-sidebar",
+          "head": "chrome",
+          "foot": "status",
+          "slot": "slot"
+        }
       },
       "states": [],
       "behaviors": [],
