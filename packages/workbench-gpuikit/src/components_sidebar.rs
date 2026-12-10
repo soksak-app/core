@@ -2396,7 +2396,7 @@ impl ParentElement for SidebarWindow {
 }
 
 impl RenderOnce for SidebarWindow {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let (hovered, on_hover) = crate::components::hovered(
             ElementId::Name(format!("{}/{}/hover", self.name, self.item).into()),
             window,

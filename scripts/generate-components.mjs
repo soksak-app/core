@@ -14373,7 +14373,7 @@ function rustRowText(component) {
   const render = [
       `impl RenderOnce for ${type} {`,
       pressedRow ? "    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {"
-        : focused || revealFocus || into !== undefined || breakpoints.length > 0 || rowHover !== undefined ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {"
+        : focused || revealFocus || into !== undefined || breakpoints.length > 0 || rowHover !== undefined || headHover ? "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {"
         // A dialog card reads the height of the window (F1987-8.66).
         : (look.maxHeight !== undefined && windowShare(look.maxHeight)) || (component.modifiers ?? []).some((modifier) => modifier.look.maxHeight?.margin !== undefined)
           ? "    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {"
