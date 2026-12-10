@@ -28,6 +28,9 @@ const KIT_RULES = "packages/workbench/settings.css";
 const KIT_STYLE = "packages/plugin-api/ui-style.js";
 // The custom elements of the plugin binding, one generated block for each component of a family that a plugin draws.
 const ELEMENTS = "packages/plugin-api/ui-elements.js";
+// The code that the plugin kit writes by hand beside the copies of the generator: a class of a part that it names as a literal is drawn by
+// hand, whatever the spec gives (F1987-40.22).
+const KIT_HAND = "packages/plugin-api/ui.js";
 const PLUGIN_FAMILIES = Object.freeze(["controls", "room"]);
 // The plugin that draws a family in a repository of its own, by the family: the views of the clubhouse plugin draw the room. The inventory
 // names under the name of the plugin the places where it draws a part by hand, which this script cannot read, so each such place is a
@@ -113,6 +116,14 @@ export function coverage(inventory, read) {
       const block = part.spec === null ? undefined : blocksOf(text, file).get(part.spec);
       return block !== undefined && line >= block.start && line <= block.end;
     }) ? "spec" : "hand";
+    // A class that the kit file names as a literal is drawn by hand: the kit writes it where no generator writes it.
+    const classes = (part.page ?? []).filter(({ symbol }) => symbol.startsWith(".")).map(({ symbol }) => symbol.slice(1).split(/[\s:.]/)[0]);
+    // A fixture of the coverage may hold no kit file: its text is then empty.
+    const kitText = (() => { try { return textOf(KIT_HAND) ?? ""; } catch { return ""; } })();
+    for (const cls of kitClassFindings(kitText, classes)) {
+      hosts[PLUGIN_HOST] = "hand";
+      hand.push({ file: KIT_HAND, symbol: `.${cls}`, lines: 1 });
+    }
     // binding: whether a part of a plugin family has its custom element, the block of its component in ui-elements.js; null for a part
     // that only core draws.
     const binding = !PLUGIN_FAMILIES.includes(part.family) ? null
@@ -287,6 +298,16 @@ export function literals(components) {
     for (const state of component.states ?? []) walk(component, `the state ${state.state}`, state.look);
   }
   return findings;
+}
+
+/**
+ * The classes of a list that the text names as a string literal, in quotes or a template: a class the plugin kit writes by hand
+ * (F1987-40.22). A class inside a longer literal, such as set-row-pad for set-row, is no finding of set-row.
+ */
+export function kitClassFindings(text, classes) {
+  const written = [...text.matchAll(/(?:className\s*=\s*|classList\.(?:add|remove|toggle)\(|\bclass=|setAttribute\(\s*"class",\s*)(["'`])([^"'`]*)\1/g)]
+    .flatMap((match) => match[2].split(/\s+/));
+  return classes.filter((cls) => written.includes(cls));
 }
 
 export function repositoryCoverage(root = ROOT) {
