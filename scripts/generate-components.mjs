@@ -10251,9 +10251,11 @@ function goIconMethod(component) {
   // A state of a flag draws its color and its background over the look while its flag is set, and the hover over them.
   // A disabled button draws no hover, is dim and shows the cursor not-allowed (F1987-32.05).
   const off = flagStates(component).find((state) => state.state === "disabled");
+  // A disabled state of no opacity is not dim, as the switches of the title bar (F1987-27.83).
   if (off !== undefined) {
-    const opacity = off.look.opacity.startsWith("alpha-") ? `s.step(${JSON.stringify(off.look.opacity)})` : `float32(s.options.Declared.ChromeNumber(${JSON.stringify(off.look.opacity)}, ""))`;
-    lines.push(`\tif ${flagOf(component, "disabled").name} {`, `\t\tbutton.Opacity(${opacity}).Cursor(ui.CursorNotAllowed)`, "\t}");
+    const opacity = off.look.opacity === undefined ? "" : off.look.opacity.startsWith("alpha-") ? `.Opacity(s.step(${JSON.stringify(off.look.opacity)}))`
+      : `.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(off.look.opacity)}, "")))`;
+    lines.push(`\tif ${flagOf(component, "disabled").name} {`, `\t\tbutton${opacity}.Cursor(ui.CursorNotAllowed)`, "\t}");
   }
   const hovered = off === undefined ? "button.Hovered()" : `button.Hovered() && !${flagOf(component, "disabled").name}`;
   // A state over the hover draws its color again after the hover.
@@ -12274,9 +12276,9 @@ function rustIconComponent(component) {
       // An optional text into title is the tooltip while it is not empty (F1987-32.05).
       : ["            .tipped(", `                if self.${rustSnake(intoOf(component, "title").name)}.is_empty() {`, `                    self.${text.name}.clone()`,
         "                } else {", `                    self.${rustSnake(intoOf(component, "title").name)}.clone()`, "                },", "                self.look.look(),", "            )"]),
-    // A disabled button is dim and shows the cursor not-allowed (F1987-32.05).
+    // A disabled button is dim and shows the cursor not-allowed (F1987-32.05); a disabled state of no opacity is not dim (F1987-27.83).
     ...(dim === undefined ? [] : [`            .when(self.${off.name}, |button| {`,
-      `                button.opacity(${dim.opacity.startsWith("alpha-") ? `self.look.step(${JSON.stringify(dim.opacity)})` : `declarations().number(${JSON.stringify(dim.opacity)})`}).cursor_not_allowed()`, "            })"]),
+      `                button${dim.opacity === undefined ? "" : `.opacity(${dim.opacity.startsWith("alpha-") ? `self.look.step(${JSON.stringify(dim.opacity)})` : `declarations().number(${JSON.stringify(dim.opacity)})`})`}.cursor_not_allowed()`, "            })"]),
     ...flagStates(component).filter((state) => state.look.background !== undefined)
       .map((state) => `            .when(self.${flagOf(component, state.state).name}, |button| button.bg(${rustColor(component, state.look.background)}))`),
     // The state disabled dims the button and shows its cursor while its flag is set (F1987-33.12).
