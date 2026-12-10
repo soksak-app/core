@@ -390,12 +390,16 @@ func TestARightClickOfATabOpensItsKeepItem(t *testing.T) {
 }
 
 func TestARightClickOfATabOffersLayerForItsDeclaredPresentation(t *testing.T) {
-	f := newTabShell(t, &storedHost{projects: []map[string]any{storedProject(tab("tab-aaaaaa", "notes"))}})
+	stored := &storedHost{projects: []map[string]any{storedProject(tab("tab-aaaaaa", "notes"))}}
+	stored.installed = `{"plugins": [{"id": "notes", "package": "@scope/plugin-notes", "version": "1.0.0", "folder": "/installed/plugin", "manifest": {"maker": "acme", "id": "notes", "name": "노트", "description": "notes", "mark": "n", "icon": "<path d=\"M1 1h14\"/>", "surface": {"presentations": ["tab", "layer"], "unload": {"format": 1, "maxBytes": 1024}, "composition": {"kind": "view", "page": "ui/index.html"}}}}]}`
+	f := newTabShell(t, stored)
 	f.open(t)
-	f.shell.units["notes"].Layer = true
-	if err := f.shellFixture.runQuiet("core.tab.menu", map[string]any{"tab": "tab-aaaaaa", "x": 10, "y": 10}); err != nil {
-		t.Fatal(err)
+	tab, ok := exposedNode(f.tester.ElementTree(), "core.card.tab", "tab-aaaaaa")
+	if !ok {
+		t.Fatal("no tab")
 	}
+	f.tester.RightClickAt(tab.Bounds.X+4, tab.Bounds.Y+4)
+	f.settle()
 	status := f.menu()
 	if !slices.Equal(status.keys(), []string{"keep", "layer"}) || status.Items[1].Name != "레이어로" {
 		t.Fatalf("the menu is %+v", status)
@@ -404,8 +408,20 @@ func TestARightClickOfATabOffersLayerForItsDeclaredPresentation(t *testing.T) {
 		t.Fatal("no layer element")
 	}
 	f.shellFixture.run("core.picker.pick", map[string]any{"index": 1})
-	if reflect.ValueOf(f.shell.layersStatus()).Len() != 1 {
-		t.Fatal("the tab menu did not place a layer")
+	var card map[string]any
+	for _, storedCard := range f.cardsOf() {
+		if storedCard["id"] == "main" {
+			card = storedCard
+			break
+		}
+	}
+	if card == nil {
+		t.Fatal("no home card")
+	}
+	data := card["data"].(map[string]any)
+	tabs := data["tabs"].([]any)
+	if len(tabs) != 1 || tabs[0].(map[string]any)["layer"] == nil || data["activeId"] != nil {
+		t.Fatalf("the layer tab is not held in its home card: %v", data)
 	}
 }
 

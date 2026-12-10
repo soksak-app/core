@@ -545,7 +545,13 @@ func (s *Shell) tabContextMenu(button ui.Element, tab string) {
 		s.fail(err)
 		return
 	}
-	if len(tabMenuItems(reasons)) == 0 {
+	layer := false
+	if held, err := s.tabOf(tab); err == nil {
+		if plugin := s.units[held.Plugin]; plugin != nil {
+			layer = plugin.Layer
+		}
+	}
+	if len(tabMenuItems(reasons, layer)) == 0 {
 		return
 	}
 	x, y := pointerOf(button)

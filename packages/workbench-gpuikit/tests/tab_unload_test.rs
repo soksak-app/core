@@ -642,7 +642,8 @@ fn core_tab_menu_offers_a_layer_item_for_a_declared_layer_plugin(app: &mut TestA
     ]));
     assert!(window.named("core.tab.menu-keep"));
     assert!(window.named("core.tab.menu-layer"));
-    assert_eq!(window.request(3, "core.picker.pick", json!({"index": 1})), Ok(Value::Null));
+    assert_eq!(window.request(3, "core.picker.pick", json!({"index": 1})),
+        Ok(json!({"tab": "a2", "frame": {"x": 80, "y": 80, "width": 640, "height": 420}})));
     assert!(window.is_layer("a2"));
 }
 
