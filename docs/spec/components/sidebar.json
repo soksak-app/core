@@ -902,6 +902,10 @@
         {
           "name": "icon",
           "kind": "icon"
+        },
+        {
+          "name": "item",
+          "kind": "item"
         }
       ],
       "parts": {

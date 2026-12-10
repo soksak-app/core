@@ -71,7 +71,7 @@ test("sidebarEdgeButton is a pressed button of the plus icon and the side name",
   assert.equal(button.parts.kind, "button");
   assert.equal(button.parts.text, "label");
   assert.deepEqual(button.parts.children.map((child) => [child.kind, child.kind === "icon" ? child.icon : child.text]), [["icon", "icon"], ["text", "label"]]);
-  assert.deepEqual(button.params.map((param) => [param.name, param.kind]), [["name", "element"], ["label", "text"], ["icon", "icon"]]);
+  assert.deepEqual(button.params.map((param) => [param.name, param.kind]), [["name", "element"], ["label", "text"], ["icon", "icon"], ["item", "item"]]);
   assert.deepEqual(button.behaviors, ["press"]);
   assert.deepEqual(button.states.find((state) => state.state === "hover").look, { color: "fg", background: "acc-soft" });
   assert.equal(button.look.color, "fg3");

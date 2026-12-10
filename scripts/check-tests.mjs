@@ -3830,9 +3830,9 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1512",
-    implementation: [{ file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func (s *Shell) drawSidebarEdges(" }],
-    tests: [{ file: "packages/workbench-mygo/src/text_close_colors_test.go", id: "TestTheSidebarEdgeLabelIsFg3AtRestAndFgWhenHovered" }],
-    expected: "The sidebar edges of the mygo workbench are drawn by the sidebar component file, which owns the sidebar edge button.",
+    implementation: [{ file: "packages/workbench-mygo/src/components_work.go", symbol: "func (s *Shell) drawWorkArea(" }],
+    tests: [{ file: "packages/workbench-mygo/tests/sidebar_head_test.go", id: "TestAHiddenSideWithAChoiceShowsItsEdgeButtonOverItsEdge" }],
+    expected: "The sidebar edges of the mygo workbench are drawn by the work area through the generated sidebarEdge and sidebarEdgeButton of the sidebar component file.",
     levels: ["unit"],
   },
   {
@@ -4670,12 +4670,12 @@ const FEATURE_LINKS = [
   {
     id: "F1290-12-14",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func (s *Shell) styleSidebarEdgeButton(" },
+      { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func (s *Shell) sidebarEdgeButton(" },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/look_setters_test.go", id: "TestPageFilesSetNoLookOfTheirOwn" },
     ],
-    expected: "The page file of the chrome sets no look: the hidden sidebar edge button takes its look from styleSidebarEdgeButton, and the check of page files passes for chrome.go.",
+    expected: "The page file of the chrome sets no look: the hidden sidebar edge button takes its look from the generated sidebarEdgeButton, and the check of page files passes for chrome.go.",
     levels: ["unit"],
   },
   {

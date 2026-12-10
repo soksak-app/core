@@ -4,8 +4,6 @@
 package workbench
 
 import (
-	"slices"
-
 	"github.com/egoist/mygo/ui"
 
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
@@ -26,49 +24,6 @@ func sidebarContent(c *ui.Context, box layout.Rect, children func()) {
 // sideToggleIcon draws the panel icon of a side in the header control of the side, in color.
 func (s *Shell) sideToggleIcon(c *ui.Context, side layout.Side, color ui.Color) {
 	ui.Icon(c, s.panelIcon(side)).Size(s.metrics.cardIcon, s.metrics.cardIcon).TextColor(color)
-}
-
-// sidebarEdgeButton draws the plus icon and the side name of the button of a hidden side's edge (design: .edge, docs/design/settings-projects-plugins.html,
-// line 1311). A left or right edge stacks the characters of the name one per line (vertical-rl); a top or bottom edge reads across.
-func (s *Shell) sidebarEdgeButton(c *ui.Context, button ui.Element, label string, vertical bool) {
-	color := s.sidebarEdgeLabelColor(button.Hovered())
-	icon := func() {
-		ui.Icon(c, s.designIcon("plus")).Size(s.metrics.cardIcon, s.metrics.cardIcon).Shrink(0).TextColor(color)
-	}
-	font := s.frameFont(s.textCaption())
-	if !vertical {
-		ui.Row(c).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.chromeGap)).Children(func() {
-			icon()
-			ui.Text(c, label).SingleLine().FontSize(font).TextColor(color)
-		})
-		return
-	}
-	ui.Column(c).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.chromeGap)).Children(func() {
-		icon()
-		for _, r := range label {
-			ui.Text(c, string(r)).SingleLine().FontSize(font).TextColor(color)
-		}
-	})
-}
-
-// sidebarEdgeLabelColor is the color of the label of the edge button: fg3 at rest and fg when the button is hovered, as the design's
-// .edge draws it (docs/design/settings-projects-plugins.html, line 72 and its :hover rule).
-func (s *Shell) sidebarEdgeLabelColor(hovered bool) ui.Color {
-	if hovered {
-		return s.palette.Fg
-	}
-	return s.palette.Fg3
-}
-
-// styleSidebarEdgeButton gives the button of a hidden sidebar edge its look as the design's .edge draws it (docs/design/settings-projects-plugins.html, lines
-// 77 to 81): the card background and the line2 border while the content area is hovered, and the focus border with the accent-soft
-// background while the button itself is hovered.
-func (s *Shell) styleSidebarEdgeButton(button ui.Element) {
-	border, background := s.palette.Line2, s.palette.Card
-	if button.Hovered() {
-		border, background = s.palette.Focus, s.palette.AccSoft
-	}
-	button.Border(s.palette.BorderWidth, border).Radius(s.radiusSmall()).Background(background).Padding(s.frameLength(s.metrics.chromeGap))
 }
 
 // sidebarWhole draws the whole of a sidebar at its size, clipped to it.
@@ -367,9 +322,9 @@ func (s *Shell) sidebarEdge(c *ui.Context, children func(), side string, hovered
 // sidebarEdgeButton draws the button of the edge of a hidden window side: the plus icon, then the side name, which runs the side switch on
 // in one line and takes the focus; its name stands fg3 at rest and fg on hover, showing label in the color fg3. It presses the command
 // command with params under the element name name.
-func (s *Shell) sidebarEdgeButton(c *ui.Context, name, command, label, icon string, params any) ui.Element {
+func (s *Shell) sidebarEdgeButton(c *ui.Context, name, command, label, icon, item string, params any) ui.Element {
 	color, background := s.palette.Fg3, ui.Color{}
-	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).AlignItems(ui.Center).Gap(s.step("u-2")).Padding(0, s.step("u-4"), 0, s.step("u-4")).Radius(s.step("r-2"))
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).AlignItems(ui.Center).Gap(s.step("u-2")).Padding(0, s.step("u-4"), 0, s.step("u-4")).Radius(s.step("r-2"))
 	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
 	// The hover draws the label in the token fg and the background in acc-soft (docs/design/settings-projects-plugins.html, .edge:hover and
 	// .edge:focus-visible).
@@ -431,49 +386,6 @@ func (s *Shell) sidebarTab(c *ui.Context, name, command, label, item string, par
 }
 
 // generated:end sidebarTab
-
-// drawSidebarEdges draws the button of each hidden side that has a choice at the edge of that side, while the pointer is in the content
-// area of the stage (docs/spec/external-sidebars.md#sidebar-head-and-edge). The edges stand over the stage rectangle stage, in window
-// coordinates.
-func (s *Shell) drawSidebarEdges(c *ui.Context, stage layout.Rect) {
-	// The edge is a strip of sidebarEdgeW, sidebarEdgeInset from its side and sidebarEdgeOffset of the stage length short at each end.
-	thick := float64(s.frameLength(s.metrics.sidebarEdgeW))
-	inset := float64(s.frameLength(s.metrics.sidebarEdgeInset))
-	offset := float64(s.metrics.sidebarEdgeOffset)
-	alongW, alongH := stage.W*(1-2*offset), stage.H*(1-2*offset)
-	choices := s.sidebars.Sides()
-	// The edge buttons show while the pointer is in the content area of the stage (design: .area:hover .edge). The area is measured
-	// with PassThrough, so it takes no press from the content under it.
-	area := ui.Column(c).Absolute().Left(float32(stage.X)).Top(float32(stage.Y)).Size(float32(stage.W), float32(stage.H)).PassThrough()
-	_, _, inArea := area.PointerPosition()
-	for _, side := range layout.WindowSides {
-		// silent: the settings store checks the type of the value of a side.
-		if on, _ := s.settings.Value(side).(bool); on || !slices.Contains(choices, side) {
-			continue
-		}
-		var edge layout.Rect
-		switch side {
-		case "left":
-			edge = layout.Rect{X: stage.X + inset, Y: stage.Y + offset*stage.H, W: thick, H: alongH}
-		case "right":
-			edge = layout.Rect{X: stage.X + stage.W - inset - thick, Y: stage.Y + offset*stage.H, W: thick, H: alongH}
-		case "top":
-			edge = layout.Rect{X: stage.X + offset*stage.W, Y: stage.Y + inset, W: alongW, H: thick}
-		default:
-			edge = layout.Rect{X: stage.X + offset*stage.W, Y: stage.Y + stage.H - inset - thick, W: alongW, H: thick}
-		}
-		if !inArea {
-			s.binder.Absent(c, "core.sidebar.edge", "core.settings.change", side, settingChange{Key: side, Value: true, Scope: s.settings.Source(side)})
-			continue
-		}
-		button := s.binder.Press(c, "core.sidebar.edge", "core.settings.change", side, settingChange{Key: side, Value: true, Scope: s.settings.Source(side)})
-		button = button.Absolute().Left(float32(edge.X)).Top(float32(edge.Y)).Size(float32(edge.W), float32(edge.H))
-		s.styleSidebarEdgeButton(button)
-		button.Children(func() {
-			s.sidebarEdgeButton(c, button, sideNames[side], side == "left" || side == "right")
-		})
-	}
-}
 
 // SidebarMetrics are the chrome metrics of workbench.json that the frame reads, in points.
 type SidebarMetrics struct {

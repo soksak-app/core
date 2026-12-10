@@ -1332,6 +1332,7 @@ pub struct SidebarEdgeButton {
     name: SharedString,
     label: SharedString,
     icon: SharedString,
+    item: SharedString,
     look: FrameLook,
     press: Option<Press>,
     commands: crate::settings_controls::Gestures,
@@ -1343,6 +1344,7 @@ impl SidebarEdgeButton {
         name: impl Into<SharedString>,
         label: impl Into<SharedString>,
         icon: impl Into<SharedString>,
+        item: impl Into<SharedString>,
         look: FrameLook,
     ) -> Self {
         Self {
@@ -1350,6 +1352,7 @@ impl SidebarEdgeButton {
             name: name.into(),
             label: label.into(),
             icon: icon.into(),
+            item: item.into(),
             look: look.unframed(),
             press: None,
             commands: crate::settings_controls::Gestures::default(),
@@ -1387,7 +1390,7 @@ impl SidebarEdgeButton {
                 .press()
                 .and_then(|command| self.binder.press(command));
         }
-        let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
         let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
         let ring = crate::components::part_focus(&self.look);
         let fg = self.look.palette.fg;
@@ -1440,6 +1443,7 @@ impl SidebarEdgeButton {
                     .child(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
             .focus(&focus)
             .role("button")
             .text(self.label)

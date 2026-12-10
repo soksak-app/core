@@ -3754,8 +3754,8 @@
     {
       "name": "sidebarEdge",
       "family": "sidebar",
-      "summary": "the + <side> button at the edge of a hidden window side that has a choice; shown while the pointer is over the content area",
-      "spec": null,
+      "summary": "the edge of a hidden window side with a choice: the plus icon and the side name, shown while the pointer is over the content area of the stage (sidebarEdge, sidebarEdgeButton)",
+      "spec": "sidebarEdge",
       "design": [
         {
           "file": "docs/design/settings-projects-plugins.html",
@@ -3785,72 +3785,24 @@
       ],
       "page": [
         {
-          "file": "packages/workbench/home.css",
-          "symbol": ".sidebar-edges"
-        },
-        {
-          "file": "packages/workbench/home.css",
+          "file": "packages/workbench/app.css",
           "symbol": ".sidebar-edge"
         },
         {
-          "file": "packages/workbench/home.css",
-          "symbol": ".sidebar-edge[data-side=left]"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".sidebar-edge[data-side=top]"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".sidebar-edge__button"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".stage:hover .sidebar-edge__button"
-        },
-        {
-          "file": "packages/workbench/home.css",
-          "symbol": ".sidebar-edge__button:hover"
-        },
-        {
           "file": "packages/workbench/components-sidebar.js",
-          "symbol": "sidebarEdge"
-        },
-        {
-          "file": "packages/workbench/components-sidebar.js",
-          "symbol": "sidebarEdgeButton"
-        },
-        {
-          "file": "packages/workbench/sidebar-edges.js",
-          "symbol": "createSidebarEdges"
+          "symbol": "sidebarEdgeElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "drawSidebarEdges"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "styleSidebarEdgeButton"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "sidebarEdgeButton"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "sidebarEdgeLabelColor"
+          "symbol": "sidebarEdge"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "sidebar_edge_button"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "sidebar_edge_absent"
+          "symbol": "SidebarEdge"
         }
       ]
     },
