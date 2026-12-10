@@ -61,3 +61,22 @@ test("a recording answers tabSessions and tabSession from the tab sessions that 
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("a recording answers tabFiles with no folder and the removal and the move of a folder with null, as workspace.go answers them", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "page-wire-known-replies-"));
+  const saved = process.env.PAGE_WIRE_RECORD;
+  try {
+    writeFileSync(join(directory, "known-tab-files.json"), `${JSON.stringify({ name: "known-tab-files", description: "A case of the known replies test.", replay: false, reason: "A test case.", steps: [] }, null, 2)}\n`);
+    process.env.PAGE_WIRE_RECORD = "known-tab-files";
+    const wire = openPageWire("known-tab-files", pathToFileURL(`${directory}/`));
+    // A recording writes no tab file, so the listing of its host holds no folder (docs/spec/projects.md#persistence).
+    assert.deepEqual(await wire.call("workspace", { kind: "tabFiles" }), []);
+    assert.equal(await wire.call("workspace", { kind: "tabFilesRemove", tab: "tab-a" }), null);
+    assert.equal(await wire.call("workspace", { kind: "tabFilesMove", tab: "dialog/main/notes/@modal-1", to: "tab-a" }), null);
+    await wire.finish();
+  } finally {
+    if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = saved;
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
