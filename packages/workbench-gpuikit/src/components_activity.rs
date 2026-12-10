@@ -5,8 +5,8 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    App, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce, Role,
-    SharedString, StatefulInteractiveElement, Window, base::TestSupportExt, div,
+    App, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce,
+    SharedString, Window, div,
 };
 
 use crate::{
@@ -88,13 +88,8 @@ impl RenderOnce for ActivityIcon {
         if &*self.activity == "running" {
             color = self.look.palette.rail;
         }
-        let image = div()
-            .id(ElementId::Name(
-                format!("{}/{}", self.name, self.key).into(),
-            ))
-            .test_support()
-            .role(Role::Image)
-            .aria_label(self.label.clone())
+        let id = ElementId::Name(format!("{}/{}", self.name, self.key).into());
+        let image = crate::components::accessible(div().id(id), "img", self.label.clone())
             .tipped(self.label, self.look)
             .child(Icon::new(icon, size, color).drawn("activity"));
         Bound::new(self.binder, self.name, image).role("img")
