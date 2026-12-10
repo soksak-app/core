@@ -2284,6 +2284,7 @@ impl RenderOnce for HomeRowPin {
             .role("button")
             .checked(self.pressed)
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2409,6 +2410,7 @@ impl RenderOnce for HomeRowRemove {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),

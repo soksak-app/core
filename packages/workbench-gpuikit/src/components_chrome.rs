@@ -393,6 +393,7 @@ impl RenderOnce for ChromeBrand {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -510,6 +511,7 @@ impl RenderOnce for ChromeAct {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -632,6 +634,7 @@ impl RenderOnce for ChromeSwitch {
             .role("button")
             .checked(self.pressed)
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -829,6 +832,7 @@ impl RenderOnce for ChromeBell {
             .role("button")
             .checked(self.pressed)
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -1204,6 +1208,7 @@ impl RenderOnce for ChromeSettingsChipClose {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),

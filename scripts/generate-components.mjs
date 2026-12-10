@@ -14362,6 +14362,9 @@ function rustIconComponent(component) {
     ...flagStates(component).filter((state) => state.state === "pressed").map((state) => `            .checked(self.${flagOf(component, state.state).name})`),
     `            .text(${iconOnlyText(component, text.name)})`,
     ...(component.parts.command === undefined ? [] : [`            .command(${JSON.stringify(component.parts.command)})`]),
+    // A part that holds its command states it on its element, pressed or disabled, as the page writes data-command on the button and an item
+    // of a window snapshot carries it (docs/spec/exposure.md#window-snapshot, F1987-58.16); a press of a kept command states its own.
+    ...(component.behaviors.includes("press") ? ["            .held(self.commands.press())"] : []),
     ...(off === undefined ? ["            .disabled(self.press.is_none());", "        match self.press {", "            Some(press) => bound.on_press(press),", "            None => bound,", "        }"]
       : [`            .disabled(self.${off.name} || self.press.is_none());`, "        match self.press {", `            Some(press) if !self.${off.name} => bound.on_press(press),`,
         "            _ => bound,", "        }"]),

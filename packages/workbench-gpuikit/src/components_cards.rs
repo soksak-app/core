@@ -103,11 +103,6 @@ fn head_button(
         }
         .into_any_element();
     }
-    // The button runs command with press, as the hidden one above records it: a press that the binder keeps with no command of its own
-    // takes command, so the element states the command that it runs whatever caller made the press (docs/spec/exposure.md#window-snapshot).
-    if binder.pressed_command(&press).is_none() {
-        binder.command_press(&press, command, Value::Null);
-    }
     div()
         .flex_none()
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -125,6 +120,9 @@ fn head_button(
                 !enabled,
                 head_dot_look(look),
             )
+            // The button holds the command that its press runs, which its element states shown or disabled, as the hidden button above
+            // states it (docs/spec/exposure.md#window-snapshot).
+            .command(Command::new(command, Value::Null))
             .on_press(press),
         )
         .into_any_element()
@@ -4191,6 +4189,7 @@ impl RenderOnce for CardHeadButton {
             .role("button")
             .checked(self.pressed)
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.disabled || self.press.is_none());
         match self.press {
             Some(press) if !self.disabled => bound.on_press(press),
