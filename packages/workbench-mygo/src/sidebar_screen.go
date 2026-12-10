@@ -322,8 +322,22 @@ func (s *Shell) drawSectionHeader(c *ui.Context, frame SidebarFrame, section Sid
 func (s *Shell) drawSidebarSeat(c *ui.Context, frame SidebarFrame, section SidebarSection, box layout.Rect, seat seatDrawer) {
 	place := seatOf(frame, section)
 	place.Box = box
+	window, err := s.windowView()
+	if err != nil {
+		s.failWindowRead(err)
+		window.Scale = 1
+	}
+	id := place.SurfaceID
 	s.sidebarSectionBody(c, float32(box.W), float32(box.H), func() {
-		seatBox(c, place, func() { seat(c, place) })
+		seatBox(c, place, func(box ui.Rect) {
+			finalBox := DevicePixels(layout.Rect{X: float64(box.X), Y: float64(box.Y), W: float64(box.W), H: float64(box.H)}, window.Scale)
+			s.surfaces.seatBoxes[id] = ui.Rect{X: float32(finalBox.X), Y: float32(finalBox.Y), W: float32(finalBox.W), H: float32(finalBox.H)}
+			s.surfaces.drawn[id] = finalBox
+			if current, ok := s.surfaces.seated[id]; ok {
+				current.Box = finalBox
+				s.surfaces.seated[id] = current
+			}
+		}, func() { seat(c, place) })
 	})
 }
 

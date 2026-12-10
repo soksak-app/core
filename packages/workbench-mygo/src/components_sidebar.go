@@ -62,8 +62,8 @@ func hiddenSection(c *ui.Context, binder *Binder, item, name string, children fu
 
 // seatBox draws the seat of a section, the element of the surface that the body of the section holds: it fills the body, which is sized
 // by sidebarSectionBody, and keeps the key, the group and the label of its surface.
-func seatBox(c *ui.Context, place SidebarSeat, children func()) {
-	ui.Box(c).Key(place.SurfaceID).Role(ui.RoleGroup).Label(place.Title).Fill().Children(children)
+func seatBox(c *ui.Context, place SidebarSeat, afterLayout func(ui.Rect), children func()) {
+	ui.Box(c).Key(place.SurfaceID).Role(ui.RoleGroup).Label(place.Title).Fill().AfterLayout(afterLayout).Children(children)
 }
 
 // verticalScroll draws the scroll area of a vertical list in its size.
