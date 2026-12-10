@@ -1534,109 +1534,66 @@ func (s *Shell) settingsPreviewHead(c *ui.Context, children func()) {
 
 // generated:end settingsPreviewHead
 
+// generated:begin settingsPreviewBody by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPreviewBody draws the body of a sample card of the look preview: its sample lines, which keep their line breaks and break no
+// line, clipped by the card, padded by set-preview-pad-y and u-6, in the font of the font setting at the size setting with the line
+// set-preview-line-height in fg2: a row of no element name, and lines draws its items.
+func (s *Shell) settingsPreviewBody(c *ui.Context, lines func()) {
+	ui.Column(c).Padding(float32(s.options.Declared.ChromeNumber("set-preview-pad-y", "px")), s.step("u-6"), float32(s.options.Declared.ChromeNumber("set-preview-pad-y", "px")), s.step("u-6")).Clip().Font(s.fontToken("font")).FontSize(float32(s.settings.Value("size").(float64))).LineHeight(float32(s.options.Declared.ChromeNumber("set-preview-line-height", ""))).TextColor(s.palette.Fg2).Children(lines)
+}
+
+// generated:end settingsPreviewBody
+
+// generated:begin settingsPreviewSpan by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPreviewSpan draws one span of a sample line of the look preview by its tone: plain in fg2, the color of its body, bold in fg at
+// weight-strong, and accent in rail, showing text in the color fg2. It is no element.
+func (s *Shell) settingsPreviewSpan(c *ui.Context, text string, tone string) {
+	tone = s.choiceOr("settingsPreviewSpan", "tone", tone, "plain", "plain", "bold", "accent")
+	color, weight := s.palette.Fg2, s.weight("weight-regular")
+	if tone == "bold" {
+		color, weight = s.palette.Fg, s.weight("weight-strong")
+	}
+	if tone == "accent" {
+		color = s.palette.Rail
+	}
+	ui.Text(c, text).SingleLine().FontWeight(weight).TextColor(color)
+}
+
+// generated:end settingsPreviewSpan
+
 // drawSettingsGroup draws a section of a page as the group of the design (.c-grp, .c-grp-t, .c-grp-d): its label in the text color and
 // its description above the box (.c-card) that holds its rows, with one edge line between two rows. Every section of every page has
 // this drawing, and each group has set-grp-gap under it, the last one too, as the design draws .c-grp (docs/spec/settings.md#pages).
-// drawPreview draws the cards of the look preview with the applied values, as .set-preview draws them: two cards side by side, each with
-// a head that holds a dot and its name, and a body in the font of the settings (docs/spec/settings.md#pages).
-// previewLook is the colors and the head text of the preview cards, as the palette and the size setting give them
-// (docs/spec/settings.md#look).
-type previewLook struct {
-	HeadFont                                                   string
-	HeadSize                                                   float32
-	HeadColor, HeadRule, CardBackground, CardBorder, BodyColor ui.Color
-	Background, Border                                         ui.Color
-}
-
-// previewLookOf returns the preview colors of the palette with the head font stack and the head text size given.
-func previewLookOf(p Palette, headFont string, headSize float32) previewLook {
-	return previewLook{HeadFont: headFont, HeadSize: headSize, HeadColor: p.Fg2, HeadRule: p.Line, CardBackground: p.Bg1,
-		CardBorder: p.Line2, BodyColor: p.Fg2, Background: p.Bg0, Border: p.Line}
-}
-
-// previewLook returns the look of the preview cards of the shell.
-func (s *Shell) previewLook() previewLook {
-	return previewLookOf(s.palette, s.previewHeadFont(), s.previewHeadSize())
-}
-
-// previewHeadFont is the stack of the mono font of the font setting: the setting itself when it is a mono font, else mono-system.
-func (s *Shell) previewHeadFont() string {
-	stack, ok := s.settings.Catalog.FontStack(monoPreviewFont(s.settings.Value("font").(string)))
-	if !ok {
-		panic("the mono font of the preview has no stack in the catalog")
-	}
-	return stack
-}
-
-// previewHeadSize is the head text size of the preview cards, scaled from the size setting.
-func (s *Shell) previewHeadSize() float32 {
-	return headTextSize(float32(s.settings.Value("size").(float64)), s.metrics.previewHeadAtBase, s.metrics.textBase)
-}
-
-// monoPreviewFont returns the font id of the preview head: the font setting when it names a mono font, else mono-system.
-func monoPreviewFont(font string) string {
-	if strings.HasPrefix(font, "mono-") {
-		return font
-	}
-	return "mono-system"
-}
-
-// headTextSize scales the head text size of the preview from its size at the base text size.
-func headTextSize(size, atBase, base float32) float32 {
-	return size * atBase / base
-}
-
-func (s *Shell) drawPreview(c *ui.Context) {
-	half := s.palette.HalfGap()
-	bw := s.palette.BorderWidth
-	radius := float32(s.settings.Value("radius").(float64))
-	size := float32(s.settings.Value("size").(float64))
-	headH := float32(s.options.Declared.ChromeNumber("head-h", "px"))
-	headPad := float32(s.options.Declared.ChromeNumber("card-head-pad", "px"))
-	headGap := float32(s.options.Declared.ChromeNumber("card-head-gap", "px"))
-	padY := float32(s.options.Declared.ChromeNumber("set-preview-pad-y", "px"))
-	padX := float32(s.options.Declared.ChromeNumber("u-6", "px"))
-	lineHeight, err := strconv.ParseFloat(s.options.Declared.ChromeValue("set-preview-line-height"), 64)
-	if err != nil {
-		panic(fmt.Sprintf("set-preview-line-height is not a number: %v", err))
-	}
-	font, ok := s.settings.Catalog.FontStack(s.settings.Value("font").(string))
-	if !ok {
-		panic("the font of the settings has no stack in the catalog")
-	}
-	look := s.previewLook()
-	// A span of a sample line: its text, its weight and its color (the design's b, em and the body text of .card-b).
-	type span struct {
-		text   string
-		weight int
-		color  ui.Color
-	}
-	plain := func(text string) span { return span{text, 400, look.BodyColor} }
-	bold := func(text string) span { return span{text, 600, s.palette.Fg} }
-	accent := func(text string) span { return span{text, 400, s.palette.Rail} }
-	card := func(name string, lines ...[]span) {
-		ui.Column(c).Grow(1).MinWidth(0).Border(bw, look.CardBorder).Radius(radius).Background(look.CardBackground).Clip().Children(func() {
-			ui.Row(c).FillWidth().Height(headH).Gap(headGap).Padding(0, headPad, 0, headPad).Children(func() {
-				s.cardHeadDot(c).AlignSelf(ui.Center)
-				ui.Text(c, name).Font(look.HeadFont).FontSize(look.HeadSize).TextColor(look.HeadColor).AlignSelf(ui.Center)
+// drawPreview draws the cards of the look preview with the applied values by the parts of the spec (docs/spec/settings.md#look,
+// F1987-61.06): the box settingsPreview, two cards settingsPreviewCard side by side, each with its head settingsPreviewHead of the dot of a
+// card head and its name, and its body settingsPreviewBody of the sample lines, one row of settingsPreviewSpan of each span; at the seam the
+// second card stands one line over the first, as the page draws it after a shown card. The box is a group named label, the label of its
+// section, which no text shows.
+func (s *Shell) drawPreview(c *ui.Context, label string) {
+	// A span of a sample line: its text and its tone of settingsPreviewSpan (the design's b, em and the body text of .card-b).
+	type span struct{ text, tone string }
+	card := func(name string, after bool, lines ...[]span) {
+		s.settingsPreviewCard(c, func() {
+			s.settingsPreviewHead(c, func() {
+				s.cardHeadDot(c)
+				ui.Text(c, name).SingleLine()
 			})
-			ui.Box(c).FillWidth().Height(bw).Background(look.HeadRule)
-			ui.Column(c).FillWidth().Padding(padY, padX, padY, padX).Children(func() {
+			s.settingsPreviewBody(c, func() {
 				for _, line := range lines {
 					ui.Row(c).Children(func() {
 						for _, part := range line {
-							ui.Text(c, part.text).Font(font).FontSize(size).LineHeight(float32(lineHeight)).FontWeight(part.weight).TextColor(part.color)
+							s.settingsPreviewSpan(c, part.text, part.tone)
 						}
 					})
 				}
 			})
-		})
+		}, after && s.palette.Seam())
 	}
-	boxRadius := float32(s.options.Declared.ChromeNumber("set-preview-radius", "px"))
-	boxHeight := float32(s.options.Declared.ChromeNumber("set-preview-height", "px"))
-	ui.Row(c).FillWidth().Height(boxHeight).Gap(2*half).Padding(2*half, 2*half, 2*half, 2*half).Background(look.Background).Border(bw, look.Border).Radius(boxRadius).Children(func() {
-		card("터미널", []span{bold("~/project1"), plain(" $ sok status")}, []span{accent("●"), plain(" 3 cards · 2 agents")})
-		card("브라우저", []span{plain("localhost:5173")}, []span{bold("200"), plain(" GET /settings")})
+	s.settingsPreview(c, label, func() {
+		card("터미널", false, []span{{"~/project1", "bold"}, {" $ sok status", "plain"}}, []span{{"●", "accent"}, {" 3 cards · 2 agents", "plain"}})
+		card("브라우저", true, []span{{"localhost:5173", "plain"}}, []span{{"200", "bold"}, {" GET /settings", "plain"}})
 	})
 }
 
@@ -1644,7 +1601,7 @@ func (s *Shell) drawPreview(c *ui.Context) {
 // one as the page draws it; a revealed group scrolls its top into view.
 func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane settingsPane, reveal bool) {
 	if group.preview {
-		s.settingsSection(c, group.name, func() { s.drawPreview(c) })
+		s.settingsSection(c, group.name, func() { s.drawPreview(c, group.name) })
 		return
 	}
 	inner := pane

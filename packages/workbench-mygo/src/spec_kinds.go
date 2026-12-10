@@ -831,6 +831,12 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsPreviewHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsPreviewHead(c, children)
 	}
+	kinds["settingsPreviewBody"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPreviewBody(c, children)
+	}
+	kinds["settingsPreviewSpan"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPreviewSpan(c, specText(n, "text"), specTextOr(n, "tone", "plain"))
+	}
 	kinds["settingsFoot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsFoot(c, children)
 	}
@@ -1241,6 +1247,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsThemeCard"] = []SpecProp{{Name: "fill", Kind: "color", Required: true}, {Name: "edge", Kind: "color", Required: true}}
 	props["settingsThemeDot"] = []SpecProp{{Name: "fill", Kind: "color", Required: true}}
 	props["settingsPreview"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["settingsPreviewSpan"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsFootOk"] = []SpecProp{{Name: "icon", Kind: "icon", Required: true}}
 	props["settingsFootSaved"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsSearchCrumb"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

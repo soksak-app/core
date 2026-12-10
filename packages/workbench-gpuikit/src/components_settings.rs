@@ -5332,55 +5332,153 @@ impl RenderOnce for SettingsPreviewHead {
 
 // generated:end settingsPreviewHead
 
+// generated:begin settingsPreviewBody by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPreviewBody is the body of a sample card of the look preview: its sample lines, which keep their line breaks and break no line,
+/// clipped by the card, padded by set-preview-pad-y and u-6, in the font of the font setting at the size setting with the line
+/// set-preview-line-height in fg2: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsPreviewBody {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPreviewBody {
+    /// new returns the body of a sample card of the look preview: its sample lines, which keep their line breaks and break no line, clipped by the card, padded by set-preview-pad-y and u-6, in the font of the font setting at the size setting with the line set-preview-line-height in fg2.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for SettingsPreviewBody {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPreviewBody {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .flex()
+            .flex_col()
+            .relative()
+            .overflow_hidden()
+            .pt(self.look.length("set-preview-pad-y"))
+            .pr(self.look.step("u-6"))
+            .pb(self.look.length("set-preview-pad-y"))
+            .pl(self.look.step("u-6"))
+            .stack_font(&self.look.palette.font_token("font"))
+            .text_size(px(self.look.size))
+            .line_height(gpui_kit::relative(
+                declarations().number("set-preview-line-height"),
+            ))
+            .text_color(p.fg2)
+            .children(self.children)
+    }
+}
+
+// generated:end settingsPreviewBody
+
+// generated:begin settingsPreviewSpan by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPreviewSpan is one span of a sample line of the look preview by its tone: plain in fg2, the color of its body, bold in fg at
+/// weight-strong, and accent in rail, showing text in the color fg2. It is no element.
+#[derive(IntoElement)]
+pub struct SettingsPreviewSpan {
+    text: SharedString,
+    tone: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsPreviewSpan {
+    pub fn new(
+        text: impl Into<SharedString>,
+        tone: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            text: text.into(),
+            tone: crate::components::choice_or(
+                "settingsPreviewSpan",
+                "tone",
+                tone.into(),
+                "plain",
+                &["plain", "bold", "accent"],
+            ),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsPreviewSpan {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_color(self.look.palette.fg2)
+            .when(&*self.tone == "bold", |text| {
+                text.text_color(self.look.palette.fg)
+                    .font_weight(self.look.weight("weight-strong"))
+            })
+            .when(&*self.tone == "accent", |text| {
+                text.text_color(self.look.palette.rail)
+            })
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsPreviewSpan {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsPreviewSpan
+
 /// PreviewCard is a sample card of the look preview: the name of its head and its lines, each a list of spans with their tones.
 pub struct PreviewCard {
     pub name: SharedString,
     pub lines: Vec<Vec<(SharedString, PreviewTone)>>,
 }
 
-/// PreviewLook holds the measures and colors of the look preview, read from the declaration of the workbench, and the applied values of
-/// the settings that the preview draws: the radius and the gap of the cards and the text size ([look](../../../docs/spec/settings.md#look)).
-#[derive(Clone, Debug, PartialEq)]
+/// PreviewLook is the look of the look preview: the frame look of the applied theme in its mode with the applied radius, gap and font
+/// on its palette and the applied size, at the frame factor 1, which the parts of the preview read
+/// ([look](../../../docs/spec/settings.md#look), F1987-61.06).
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PreviewLook {
-    /// The height and the corner of the preview box (set-preview-height, set-preview-radius).
-    pub height: Pixels,
-    pub radius: Pixels,
-    /// The head of a card: its height, its padding and its gap (head-h, card-head-pad, card-head-gap), and the look of its dot,
-    /// CardHeadDot: the applied palette and size at the frame factor 1, as the preview draws its lengths without a factor.
-    pub head_h: Pixels,
-    pub head_pad: Pixels,
-    pub head_gap: Pixels,
-    pub dot: FrameLook,
-    /// The padding of the body of a card and the line height of its text (set-preview-pad-y, u-6, set-preview-line-height).
-    pub pad_y: Pixels,
-    pub pad_x: Pixels,
-    pub line_height: f32,
-    /// The head text size, card-tab-at-base at the size setting, and the body text size, the size setting.
-    pub head_size: Pixels,
-    pub body_size: Pixels,
-    /// The head font, the mono font of the font setting or `mono-system` for a sans font, and the body font, the font of the font
-    /// setting (`--set-preview-font` and `--font` of the page).
-    pub head_font: FontStack,
-    pub body_font: FontStack,
-    /// The applied radius of a card, the half gap between two cards, at the seam half the line width, and the line width.
-    pub card_radius: Pixels,
-    pub half_gap: Pixels,
-    pub border: Pixels,
-    /// The colors of the applied theme: the box bg0 with the line edge, each card bg1 with the line2 edge, the head rule line, the
-    /// accent text rail, the head and body text fg2 and the bold text fg.
-    pub background: Hsla,
-    pub edge: Hsla,
-    pub card: Hsla,
-    pub card_edge: Hsla,
-    pub rule: Hsla,
-    pub rail: Hsla,
-    pub text: Hsla,
-    pub bold: Hsla,
+    pub look: FrameLook,
 }
 
 impl PreviewLook {
-    /// declared reads the look of the preview from the declaration of the workbench for the applied theme in the color scheme mode, at
-    /// the applied radius, gap, font and size settings. A token that the declaration does not hold fails with its name.
+    /// declared reads the look of the preview for the applied theme in the color scheme mode, at the applied radius, gap, font and size
+    /// settings. A token that the declaration does not hold fails with its name.
     pub fn declared(
         theme: &str,
         mode: &str,
@@ -5389,119 +5487,56 @@ impl PreviewLook {
         font: &str,
         size: f32,
     ) -> Result<Self, String> {
-        let declared = declarations();
         let palette = Palette::declared(theme, mode)?;
-        let border = f32::from(palette.bw);
         Ok(Self {
-            height: declared.length("set-preview-height"),
-            radius: declared.length("set-preview-radius"),
-            head_h: declared.length("head-h"),
-            head_pad: declared.length("card-head-pad"),
-            head_gap: declared.length("card-head-gap"),
-            dot: FrameLook {
-                palette,
+            look: FrameLook {
+                palette: Palette {
+                    r: px(radius),
+                    gap: px(gap),
+                    font: declarations().font_id(font)?,
+                    ..palette
+                },
                 size,
                 frame: 1.,
             },
-            pad_y: declared.length("set-preview-pad-y"),
-            pad_x: declared.length("u-6"),
-            line_height: declared.number("set-preview-line-height"),
-            head_size: px(size * declared.number("card-tab-at-base") / declared.number("text-base")),
-            body_size: px(size),
-            head_font: FontStack::declared(declared.font_stack(if font.starts_with("mono-") {
-                font
-            } else {
-                "mono-system"
-            })),
-            body_font: FontStack::declared(declared.font_stack(font)),
-            card_radius: px(radius),
-            half_gap: px(if gap == 0. { border / 2. } else { gap / 2. }),
-            border: px(border),
-            background: palette.bg0.into(),
-            edge: palette.line.into(),
-            card: palette.bg1.into(),
-            card_edge: palette.line2.into(),
-            rule: palette.line.into(),
-            rail: palette.rail.into(),
-            text: palette.fg2.into(),
-            bold: palette.fg.into(),
         })
     }
 }
 
-/// preview_card draws a sample card of the look preview: the card bg1 with the line2 edge at the applied radius, its head of head-h
-/// with the rail dot and its name, the head rule, and its lines at the applied size.
-fn preview_card(look: &PreviewLook, card: PreviewCard) -> impl IntoElement {
-    let lines = card.lines.into_iter().map(|spans| {
+/// preview_card draws a sample card of the look preview by the parts of the spec: settingsPreviewCard, which after the first card
+/// stands one line over the card before it at the seam, its head settingsPreviewHead of the dot of a card head and its name, and its body
+/// settingsPreviewBody of its lines, a row of settingsPreviewSpan of each span.
+fn preview_card(look: FrameLook, card: PreviewCard, after: bool) -> impl IntoElement {
+    let seam = look.palette.gap == Pixels::ZERO;
+    let lines = card.lines.into_iter().map(move |spans| {
         div()
             .flex()
             .flex_row()
-            .children(spans.into_iter().map(|(text, tone)| {
-                div()
-                    .whitespace_nowrap()
-                    .stack_font(&look.body_font)
-                    .text_size(look.body_size)
-                    .line_height(relative(look.line_height))
-                    .text_color(if tone == PreviewTone::Plain {
-                        look.text
-                    } else if tone == PreviewTone::Bold {
-                        look.bold
-                    } else {
-                        look.rail
-                    })
-                    .when(tone == PreviewTone::Bold, |span| {
-                        span.font_weight(FontWeight::SEMIBOLD)
-                    })
-                    .child(text.clone())
-                    .test_text(text)
+            .children(spans.into_iter().map(move |(text, tone)| {
+                let tone = match tone {
+                    PreviewTone::Plain => "plain",
+                    PreviewTone::Bold => "bold",
+                    PreviewTone::Accent => "accent",
+                };
+                SettingsPreviewSpan::new(text, tone, look)
             }))
     });
-    div()
-        .flex()
-        .flex_col()
-        .flex_grow(1.)
-        .min_w(px(0.))
-        .border(look.border)
-        .border_color(look.card_edge)
-        .rounded(look.card_radius)
-        .bg(look.card)
-        .overflow_hidden()
+    SettingsPreviewCard::new(seam, after && seam, look)
         .child(
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .w_full()
-                .h(look.head_h)
-                .flex_shrink_0()
-                .gap(look.head_gap)
-                .px(look.head_pad)
-                .child(CardHeadDot::new(look.dot))
+            SettingsPreviewHead::new(look)
+                .child(CardHeadDot::new(look))
                 .child(
                     div()
                         .whitespace_nowrap()
-                        .stack_font(&look.head_font)
-                        .text_size(look.head_size)
-                        .text_color(look.text)
                         .child(card.name.clone())
                         .test_text(card.name),
                 ),
         )
-        .child(div().w_full().h(look.border).flex_shrink_0().bg(look.rule))
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .w_full()
-                .py(look.pad_y)
-                .px(look.pad_x)
-                .children(lines),
-        )
+        .child(SettingsPreviewBody::new(look).children(lines))
 }
 
-/// look_preview draws the LookPreview of the page `look`: the two sample cards side by side in the box of set-preview-height on bg0 with
-/// the line edge and the set-preview-radius corner, the applied gap between them and around them, so a gap of 0 makes the cards share one
-/// line. The box is a group whose accessible name is label, the label of its section, which no text of the page shows
+/// look_preview draws the LookPreview of the page `look` by the parts of the spec: the box settingsPreview, a group whose accessible
+/// name is label, the label of its section, which no text of the page shows, and its two sample cards side by side
 /// ([look](../../../docs/spec/settings.md#look)).
 pub fn look_preview(
     look: &PreviewLook,
@@ -5509,24 +5544,9 @@ pub fn look_preview(
     cards: [PreviewCard; 2],
 ) -> impl IntoElement {
     let [first, second] = cards;
-    div()
-        .id("look-preview")
-        .test_support()
-        .role(Role::Group)
-        .aria_label(label)
-        .flex()
-        .flex_row()
-        .w_full()
-        .h(look.height)
-        .flex_shrink_0()
-        .gap(look.half_gap * 2.)
-        .p(look.half_gap * 2.)
-        .bg(look.background)
-        .border(look.border)
-        .border_color(look.edge)
-        .rounded(look.radius)
-        .child(preview_card(look, first))
-        .child(preview_card(look, second))
+    SettingsPreview::new(label, look.look)
+        .child(preview_card(look.look, first, false))
+        .child(preview_card(look.look, second, true))
 }
 
 // The special components of the settings tab ([special components](../../../docs/spec/settings.md#special-components)) and the order
