@@ -75,6 +75,9 @@ impl Host {
             json!({"path": "logs/events.jsonl", "size": 10, "truncated": true, "kind": "text", "text": "first\n둘째\n"}),
         );
         host.answer("debugSave", json!({"saved": "/home/person/events.jsonl"}));
+        // The host answers a layout preparation with its ticket and placements, which the placement of the debug view in the top
+        // layer sends ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
+        host.answer("syncSurfaces", json!({"ticket": 1, "placements": []}));
         host
     }
 

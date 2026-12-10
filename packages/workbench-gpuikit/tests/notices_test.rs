@@ -434,6 +434,38 @@ fn a_shown_error_is_an_error_entry_that_its_withdrawal_marks_read() {
     assert_eq!(entry(&model, &withdrawn)["read"], true);
 }
 
+/// A show of a place with the text that the place showed last is a redraw of its own occurrence: it writes no log line, adds no
+/// count and changes no notice, so a redraw that the change of a notice starts ends after one pass; another text of the place, or
+/// the text that it showed before its last, is a new occurrence ([notices](../../../docs/spec/notifications.md#notices)).
+#[test]
+fn a_show_of_the_text_that_its_place_shows_last_is_a_redraw_of_its_occurrence() {
+    let mut model = model();
+    let records = |model: &Model| {
+        model
+            .events
+            .iter()
+            .filter(|event| event.event == "workbench.record.error")
+            .count()
+    };
+    model.fail("surface placement", "the host refused the layout".into());
+    let (shown, written) = (model.failures.clone(), records(&model));
+    let id = shown[0].notice.clone();
+    model.fail("surface placement", "the host refused the layout".into());
+    assert_eq!(model.failures, shown, "a redraw shows no other error");
+    assert_eq!(records(&model), written, "a redraw writes no log line");
+    assert_eq!(entry(&model, &id)["title"], "the host refused the layout");
+
+    model.fail("surface placement", "the host refused the layout again".into());
+    assert_eq!(model.failures.len(), 2, "another text is a new occurrence");
+    model.fail("surface placement", "the host refused the layout".into());
+    assert_eq!(
+        model.failures.len(),
+        3,
+        "the text that the place showed before its last is a new occurrence"
+    );
+    assert_eq!(records(&model), written + 2);
+}
+
 /// A stored entry whose `at` is no ISO 8601 time is refused when the window reads it, and the `at` of a notice that the window
 /// makes from its clock parses, so a notice never stops a frame on its time.
 #[test]

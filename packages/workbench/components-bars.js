@@ -2,6 +2,8 @@
 // of the project home are the bars of statusBar in docs/spec/components/status.json (F1987-7.05), so the items of a bar keep one structure
 // in every screen that shows them.
 import { cardToolRowElement } from "./components-card.js";
+import { drawActivity } from "./activity.js";
+import { designIcon } from "./icons.js";
 
 // generated:begin statusBar by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 /** Creates the div of the status bar of a window in the document doc and returns it. */
@@ -130,6 +132,31 @@ export function statusDotElement(doc, { state = null } = {}) {
   return el;
 }
 // generated:end statusDot
+
+// generated:begin statusLayerIcon by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+/** Creates the button for one layer in the status bar, with its plugin icon, title and declared activity in the document doc, showing label, exposed as the element name. */
+export function statusLayerIconElement(doc, { name, label, icon, bounds = "0 0 16 16", item = "", activity = "idle", pressed = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "statusbar__layer";
+  el.type = "button";
+  el.setAttribute("aria-pressed", String(pressed));
+  el.dataset.activity = activity;
+  el.dataset.activity = activity;
+  if (!["attention","running","failed","idle"].includes(activity)) throw new Error("statusLayerIcon activity must be attention, running, failed, or idle");
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  const iconEl = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+  iconEl.setAttribute("viewBox", bounds);
+  iconEl.setAttribute("aria-hidden", "true");
+  iconEl.innerHTML = icon;
+  const labelEl = doc.createElement("span");
+  labelEl.className = "statusbar__layer__label";
+  labelEl.textContent = label;
+  el.append(iconEl, labelEl);
+  return el;
+}
+// generated:end statusLayerIcon
+
 
 /** Creates the toolbar of the card tools in the document doc, the row of the acts of a card header. */
 export function cardToolbarElement(doc) {

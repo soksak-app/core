@@ -1259,13 +1259,19 @@ fn an_apply_with_owner_records_the_calling_tab_as_the_owner_and_only_that_caller
             "core.layout.plan",
             with(json!("yes")),
             "tab-aaaaa1",
-            "owner must be true",
+            "owner yes is not a tab",
         ),
         (
             "core.layout.apply",
             with(json!(false)),
             "tab-aaaaa1",
-            "owner must be true",
+            "owner must be true or a tab identifier",
+        ),
+        (
+            "core.layout.apply",
+            with(json!("")),
+            "tab-aaaaa1",
+            "owner must be true or a tab identifier",
         ),
         (
             "core.layout.apply",
@@ -1308,6 +1314,139 @@ fn an_apply_with_owner_records_the_calling_tab_as_the_owner_and_only_that_caller
     assert_eq!(
         run(&shell, cx, "core.layout.apply", with(json!(true))),
         Err("owner needs a caller tab; core is not a tab".to_string())
+    );
+}
+
+/// PLAIN_SERVICE is the service surface of the plugin plain in the window main, which [served] gives a service.
+const PLAIN_SERVICE: &str = "service/main/plain";
+
+/// served returns the model of the cards a and b with tabs of plain beside the card c with a tab of term, in which plain runs a service
+/// ([services](../../../docs/spec/plugins.md#services)).
+fn served() -> Model {
+    let mut model = model(
+        json!({"cut": "x", "kids": [
+            {"share": 0.3, "node": card("a", vec![tab("tab-aaaaa1", PLAIN, Value::Null)])},
+            {"share": 0.4, "node": card("b", vec![tab("tab-aaaaa2", PLAIN, Value::Null)])},
+            {"share": 0.3, "node": card("c", vec![tab("tab-ccccc1", TERM, Value::Null)])},
+        ]}),
+        "a",
+    );
+    model
+        .plugins
+        .iter_mut()
+        .find(|plugin| plugin.id == PLAIN)
+        .expect("the plugin plain")
+        .service = Some("service.html".to_string());
+    model
+}
+
+// contract: layout.apply.group-owner-for-tab
+#[test]
+fn an_apply_with_owner_naming_a_tab_records_that_tab_for_a_caller_of_its_plugin() {
+    let mut app = TestAppContext::single();
+    let (shell, cx) = open(&mut app, served());
+    let tree = json!({"direction": "column", "children": [{"tabs": [{"tab": "tab-aaaaa2"}]}, {"tabs": [{"plugin": TERM}]}]});
+    let request = |owner: Value| json!({"group": {"name": "Room", "card": "b"}, "tree": tree, "owner": owner});
+    let before = layout(&shell, cx);
+    // The refusals of a named owner, the same for the plan and the apply; none changes the layout.
+    let not_a_tab = format!("owner needs a caller tab; {PLAIN_SERVICE} is not a tab");
+    for (command, owner, caller, want) in [
+        (
+            "core.layout.apply",
+            json!("tab-zzzzz9"),
+            PLAIN_SERVICE,
+            "owner tab-zzzzz9 is not a tab",
+        ),
+        (
+            "core.layout.plan",
+            json!("tab-zzzzz9"),
+            PLAIN_SERVICE,
+            "owner tab-zzzzz9 is not a tab",
+        ),
+        (
+            "core.layout.apply",
+            json!("tab-ccccc1"),
+            PLAIN_SERVICE,
+            "owner tab-ccccc1 is a tab of plugin term, not of the caller plugin plain",
+        ),
+        (
+            "core.layout.plan",
+            json!("tab-aaaaa1"),
+            "tab-ccccc1",
+            "owner tab-aaaaa1 is a tab of plugin plain, not of the caller plugin term",
+        ),
+        (
+            "core.layout.apply",
+            json!(true),
+            PLAIN_SERVICE,
+            not_a_tab.as_str(),
+        ),
+    ] {
+        assert_eq!(
+            run_as(&shell, cx, caller, command, request(owner)),
+            Err(want.to_string())
+        );
+        assert_eq!(layout(&shell, cx), before, "{want}");
+    }
+    // A caller that is no surface of a plugin cannot ask for a tab.
+    assert_eq!(
+        run(
+            &shell,
+            cx,
+            "core.layout.apply",
+            request(json!("tab-aaaaa1"))
+        ),
+        Err("owner tab-aaaaa1 needs a caller surface of its plugin".to_string())
+    );
+    assert_eq!(layout(&shell, cx), before);
+    // The plan of the service takes the named owner and changes nothing; the apply records the named tab.
+    let planned = run_as(
+        &shell,
+        cx,
+        PLAIN_SERVICE,
+        "core.layout.plan",
+        request(json!("tab-aaaaa1")),
+    )
+    .expect("the plan of the service");
+    assert_eq!(planned["feasible"], true);
+    assert_eq!(layout(&shell, cx), before);
+    let applied = run_as(
+        &shell,
+        cx,
+        PLAIN_SERVICE,
+        "core.layout.apply",
+        request(json!("tab-aaaaa1")),
+    )
+    .expect("the apply of the service");
+    let room = applied["group"].as_str().expect("the group").to_string();
+    let data = box_data(&layout(&shell, cx)["state"]["root"], &room);
+    assert_eq!(
+        data,
+        json!({"name": "Room", "leader": data["leader"], "owner": "tab-aaaaa1"})
+    );
+    // The service applies again for its owner tab, and a tab may name itself; another tab of the plugin is refused as another owner.
+    let again = |owner: &str| json!({"group": room, "tree": applied["tree"], "owner": owner});
+    for caller in [PLAIN_SERVICE, "tab-aaaaa1"] {
+        run_as(&shell, cx, caller, "core.layout.apply", again("tab-aaaaa1"))
+            .expect("the apply for the owner tab");
+    }
+    let owned = layout(&shell, cx);
+    assert_eq!(
+        run_as(
+            &shell,
+            cx,
+            PLAIN_SERVICE,
+            "core.layout.apply",
+            again("tab-aaaaa2")
+        ),
+        Err(format!("group {room} is owned by tab-aaaaa1"))
+    );
+    assert_eq!(layout(&shell, cx), owned);
+    // The named owner ends with its tab as any owner does.
+    run(&shell, cx, "core.tab.close", json!({"tab": "tab-aaaaa1"})).expect("the close");
+    assert_eq!(
+        cx.update(|_, cx| shell.read(cx).model().group_owner(&room)),
+        None
     );
 }
 

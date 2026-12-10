@@ -1043,3 +1043,16 @@ ELEMENTS.set("sok-controls-slider-range", (Base) => class extends Base {
   }
 });
 // generated:end controlsSliderRange
+
+// generated:begin controlsActivityDot by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-activity-dot>: the activity dot of a layer tab chip. */
+ELEMENTS.set("sok-controls-activity-dot", (Base) => class extends Base {
+  static observedAttributes = ["activity"];
+  static required = [];
+  get activity() { return this.getAttribute("activity"); }
+  set activity(value) { if (value === null) this.removeAttribute("activity"); else this.setAttribute("activity", value); }
+  draw(doc) {
+    return shapes.controlsActivityDotElement(doc, { activity: this.activity });
+  }
+});
+// generated:end controlsActivityDot

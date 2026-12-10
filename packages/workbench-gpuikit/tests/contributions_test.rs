@@ -92,6 +92,9 @@ fn a_window_reports_the_contributions_and_shows_an_invalid_item() {
                                     "starter": null, "held": [], "installed": {"format": 3, "plugins": {}, "sidecars": {}}}),
         ),
         "sidecarsOutdated" => Ok(json!([])),
+        // The host answers a layout preparation with its ticket and placements
+        // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
+        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         _ => Ok(Value::Null),
     });
     let binder = Rc::new(Binder::default());

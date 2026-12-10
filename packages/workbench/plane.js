@@ -3707,25 +3707,40 @@ function ownedAfter(scope, owner) {
 const CORE_CALLER = Object.freeze({ kind: "core" });
 
 /**
- * The owner that a request of core.layout.plan or core.layout.apply records for its group card, the calling tab, or null without owner
- * (docs/spec/groups.md#owned-groups). owner is the member of the request, group its group and scope the group card of planScope. The
- * refusals come before the plan, so a refused request changes nothing.
+ * The owner that a request of core.layout.plan or core.layout.apply records for its group card, or null without owner
+ * (docs/spec/groups.md#owned-groups): owner true names the calling tab, and a tab identifier names a tab of the layout for a caller
+ * that is a surface of the plugin of that tab, such as its service. owner is the member of the request, group its group and scope the
+ * group card of planScope. The refusals come before the plan, so a refused request changes nothing.
  */
 function requestOwner(owner, group, scope, caller) {
   if (owner === undefined) return null;
-  if (owner !== true) throw new Error("owner must be true");
+  if (owner !== true && (typeof owner !== "string" || owner === "")) throw new Error("owner must be true or a tab identifier");
   if (group === undefined) throw new Error("owner needs group");
   const surface = caller?.kind === "surface" ? caller.surface : null;
-  // default: a caller that is no surface is named by its kind.
-  if (surface === null || !layoutTabIds().has(surface)) throw new Error(`owner needs a caller tab; ${surface ?? caller?.kind} is not a tab`);
+  const tabs = layoutTabPlugins();
+  let named;
+  if (owner === true) {
+    // default: a caller that is no surface is named by its kind.
+    if (surface === null || !tabs.has(surface)) throw new Error(`owner needs a caller tab; ${surface ?? caller?.kind} is not a tab`);
+    named = surface;
+  } else {
+    if (!tabs.has(owner)) throw new Error(`owner ${owner} is not a tab`);
+    // default: a surface whose plugin the window does not know is no surface of the plugin of the tab.
+    const plugin = surface === null ? null : registry.surfacePlugin(surface);
+    if (plugin === null) throw new Error(`owner ${owner} needs a caller surface of its plugin`);
+    if (surface !== owner && plugin !== tabs.get(owner)) {
+      throw new Error(`owner ${owner} is a tab of plugin ${tabs.get(owner)}, not of the caller plugin ${plugin}`);
+    }
+    named = owner;
+  }
   const held = scope?.box !== undefined ? groupOwner(scope.box) : null;
-  if (held !== null && held !== surface) throw new Error(`group ${scope.box} is owned by ${held}`);
-  return surface;
+  if (held !== null && held !== named) throw new Error(`group ${scope.box} is owned by ${held}`);
+  return named;
 }
 
-/** The identifiers of the tabs of the content cards of the shown space. */
-function layoutTabIds() {
-  return new Set(contentCards().flatMap((card) => tabsOf(card).map((t) => t.id)));
+/** The plugin of each tab of the content cards of the shown space, by the tab identifier. */
+function layoutTabPlugins() {
+  return new Map(contentCards().flatMap((card) => tabsOf(card).map((t) => [t.id, t.plugin])));
 }
 
 /**

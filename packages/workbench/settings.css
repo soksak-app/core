@@ -886,3 +886,11 @@ input.set-range::-webkit-slider-thumb{width:var(--set-range-thumb);height:var(--
 input.set-range:disabled{opacity:var(--alpha-4);cursor:not-allowed}
 input.set-range:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end controlsSliderRange */
+
+/* generated:begin controlsActivityDot by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
+.set-activity-dot{flex:none;width:var(--notice-dot-size);height:var(--notice-dot-size);border-radius:var(--circle);background:var(--muted)}
+.set-activity-dot[data-activity="attention"]{background:var(--focus)}
+.set-activity-dot[data-activity="running"]{background:var(--rail)}
+.set-activity-dot[data-activity="failed"]{background:var(--fail)}
+.set-activity-dot[data-activity="idle"]{background:var(--muted)}
+/* generated:end controlsActivityDot */

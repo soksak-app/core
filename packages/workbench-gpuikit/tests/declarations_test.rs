@@ -160,10 +160,15 @@ fn exposure(commands: Vec<Value>) -> Value {
     let command = |name: &str| json!({"name": name, "params": {}});
     let mut declared = vec![command("core.surface.hit"), command("core.surface.clock")];
     declared.extend(commands);
+    let elements = [
+        "core.modal.place", "core.modal.places", "core.modal.close", "core.layer.chip", "core.layer.move", "core.layer.resize",
+        "core.layer.home", "core.layer.hide", "core.layer.off", "core.tab.overlay",
+    ]
+    .map(named);
     json!({"exposes": {
         "status": [named("core.surface.document"), named("core.surface.input")],
         "commands": declared,
-        "element": [named("core.modal.place"), named("core.modal.places"), named("core.modal.close")],
+        "element": elements,
     }})
 }
 
@@ -426,11 +431,24 @@ fn an_unknown_badge_tone_or_activity_draws_neutral() {
         soksak_workbench_gpuikit::card_badge::tone("purple"),
         soksak_workbench_gpuikit::components_controls::Tone::Neutral
     );
+    // The activity icon is activityIcon of docs/spec/components/status.json: an activity that it does not hold draws as idle, in
+    // the muted color.
+    let _ = soksak_workbench_gpuikit::components_activity::ActivityIcon::new(
+        &std::rc::Rc::new(soksak_workbench_gpuikit::binder::Binder::default()),
+        ("core.activity.tab", "t"),
+        "busy",
+        "",
+        px(12.),
+        soksak_workbench_gpuikit::components::Look {
+            palette,
+            size: 13.,
+        },
+    );
     assert_eq!(
         take_draw_errors(),
         [
             "a card badge has no tone \"purple\"",
-            "workbench.json declares no activity busy"
+            "activityIcon activity busy is not one of attention, failed, running, idle"
         ]
     );
 }

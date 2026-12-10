@@ -453,7 +453,10 @@ impl Element for Bound {
             (style.visibility != Visibility::Hidden
                 && bounds.size.width > Pixels::ZERO
                 && bounds.size.height > Pixels::ZERO
-                && !window.content_mask().bounds.intersect(&bounds).is_empty())
+                // An ancestor that clips to no area, such as a hidden reveal row, draws nothing of the element; an element only
+                // scrolled out of a clip that has an area keeps its box, as the page lists it
+                // ([window snapshot](../../../docs/spec/exposure.md#window-snapshot)).
+                && !window.content_mask().bounds.is_empty())
                 .then_some(bounds)
         });
         self.record(bounds, window);

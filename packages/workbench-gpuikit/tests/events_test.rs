@@ -44,6 +44,9 @@ fn open(
     let calls: Calls = Arc::new(move |name, argument| match name {
         _ if roles::is_read(name, &argument) => Ok(roles::status()),
         "appearance" => Ok(json!({"mode": "dark"})),
+        // The host answers a layout preparation with its ticket and placements
+        // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
+        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         "log" => {
             let mut host = host.lock().expect("the host");
             host.logs.push(argument["request"].clone());

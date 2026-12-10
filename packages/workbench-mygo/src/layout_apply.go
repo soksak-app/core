@@ -684,14 +684,14 @@ func (s *Shell) checkPlannedSessions(node *planNode) error {
 	return nil
 }
 
-// requestOwnerValue refuses a member owner of core.layout.plan or core.layout.apply other than true, and owner without group
-// (docs/spec/groups.md#owned-groups). The refusals come before the plan, so a refused request changes nothing.
+// requestOwnerValue refuses a member owner of core.layout.plan or core.layout.apply other than true or a tab identifier, and owner
+// without group (docs/spec/groups.md#owned-groups). The refusals come before the plan, so a refused request changes nothing.
 func requestOwnerValue(owner, group json.RawMessage) error {
 	if len(owner) == 0 {
 		return nil
 	}
-	if string(bytes.TrimSpace(owner)) != "true" {
-		return errors.New("owner must be true")
+	if _, err := ownerRequest(owner); err != nil {
+		return err
 	}
 	if len(group) == 0 {
 		return errors.New("owner needs group")
@@ -699,11 +699,29 @@ func requestOwnerValue(owner, group json.RawMessage) error {
 	return nil
 }
 
-// requestOwner is the owner that a request with owner records for the group card of scope: the calling tab, which must be a tab of the
-// layout, and no other tab than the owner of a group card that one already owns; "" without owner (docs/spec/groups.md#owned-groups).
+// ownerRequest reads the member owner: "" for true, which names the calling tab, or the tab identifier that it names.
+func ownerRequest(owner json.RawMessage) (string, error) {
+	if string(bytes.TrimSpace(owner)) == "true" {
+		return "", nil
+	}
+	var named string
+	if json.Unmarshal(owner, &named) != nil || named == "" {
+		return "", errors.New("owner must be true or a tab identifier")
+	}
+	return named, nil
+}
+
+// requestOwner is the owner that a request with owner records for the group card of scope, and no other tab than the owner of a group
+// card that one already owns; "" without owner (docs/spec/groups.md#owned-groups). owner true names the calling tab, which must be a
+// tab of the layout; a tab identifier names a tab of the layout for a caller that is a surface of the plugin of that tab, such as its
+// service, or the tab itself.
 func (s *Shell) requestOwner(owner json.RawMessage, scope *planScope, caller json.RawMessage) (string, error) {
 	if len(owner) == 0 {
 		return "", nil
+	}
+	named, err := ownerRequest(owner)
+	if err != nil {
+		return "", err
 	}
 	var from struct {
 		Kind    string `json:"kind"`
@@ -713,19 +731,41 @@ func (s *Shell) requestOwner(owner json.RawMessage, scope *planScope, caller jso
 		return "", fmt.Errorf("owner: the caller does not decode: %w", err)
 	}
 	tabs := s.layoutTabPlugins()
-	if _, held := tabs[from.Surface]; from.Kind != "surface" || !held {
-		name := from.Kind
-		if from.Kind == "surface" {
-			name = from.Surface
+	if named == "" {
+		if _, held := tabs[from.Surface]; from.Kind != "surface" || !held {
+			name := from.Kind
+			if from.Kind == "surface" {
+				name = from.Surface
+			}
+			return "", fmt.Errorf("owner needs a caller tab; %s is not a tab", name)
 		}
-		return "", fmt.Errorf("owner needs a caller tab; %s is not a tab", name)
+		named = from.Surface
+	} else {
+		plugin, held := tabs[named]
+		if !held {
+			return "", fmt.Errorf("owner %s is not a tab", named)
+		}
+		// A caller that is no surface, or a surface that the window does not hold, is no surface of the plugin of the tab.
+		caller := ""
+		if from.Kind == "surface" {
+			caller = tabs[from.Surface]
+			if caller == "" {
+				caller = s.surfacePlugin(from.Surface)
+			}
+		}
+		if caller == "" {
+			return "", fmt.Errorf("owner %s needs a caller surface of its plugin", named)
+		}
+		if from.Surface != named && caller != plugin {
+			return "", fmt.Errorf("owner %s is a tab of plugin %s, not of the caller plugin %s", named, plugin, caller)
+		}
 	}
 	if scope != nil && scope.Box != "" {
-		if held := s.GroupOwner(scope.Box); held != "" && held != from.Surface {
+		if held := s.GroupOwner(scope.Box); held != "" && held != named {
 			return "", fmt.Errorf("group %s is owned by %s", scope.Box, held)
 		}
 	}
-	return from.Surface, nil
+	return named, nil
 }
 
 // layoutTabPlugins is the plugin of each tab of the content cards of the shown space, by tab.

@@ -210,6 +210,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["controlsAppliedMark"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsAppliedMark(c, n.Expose, specCommand(n, "press"), n.Item, specText(n, "label"), specParams(n, "press"))
 	}
+	kinds["controlsActivityDot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsActivityDot(c, specTextOr(n, "activity", "muted"))
+	}
 	kinds["debugCaption"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugCaption(c, specText(n, "text"))
 	}
@@ -999,6 +1002,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["statusButton"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.statusButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specParams(n, "press"), specColorOr(s, n, "color", "fg2"))
 	}
+	kinds["statusLayerIcon"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.statusLayerIcon(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), specTextOr(n, "bounds", "0 0 16 16"), n.Item, specTextOr(n, "activity", "idle"), specParams(n, "press"), specFlag(n, "pressed"))
+	}
 	kinds["statusSpacer"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		statusSpacer(c)
 	}
@@ -1229,6 +1235,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["statusBar"] = []SpecProp{{Name: "size", Kind: "size", Required: true}}
 	props["statusText"] = []SpecProp{{Name: "color", Kind: "color", Required: true}}
 	props["statusButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "color", Kind: "color"}}
+	props["statusLayerIcon"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "svg", Required: true}}
 	props["toastMark"] = []SpecProp{{Name: "icon", Kind: "icon", Required: true}}
 	props["toastTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}, {Name: "color", Kind: "color", Required: true}}
 	props["toastText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
