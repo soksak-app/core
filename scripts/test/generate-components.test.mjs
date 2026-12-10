@@ -1867,6 +1867,20 @@ test("a textAs label modifier draws no text and names the button on every host",
   assert.match(block(text(".rs")), /accessible\(/);
 });
 
+// The label of a button whose modifier of textAs label hides its text is its title on every host, as the page writes el.title = label:
+// mygo gives the pressed element the tooltip of its label while the flag is set, and gpuikit tips it with the label (F1987-47.10).
+test("a textAs label modifier tips the button with its label on every host", () => {
+  const controls = JSON.parse(read("docs/spec/components/controls.json"));
+  const button = controls.components.find((component) => component.name === "controlsButton");
+  const [component] = readSpec({ ...controls, components: [button] }, DECLARATION);
+  const { files } = componentOutputs([component]);
+  const text = (end) => Object.entries(files).filter(([path]) => path.endsWith(end)).map(([, body]) => body).join("\n");
+  const block = (body) => body.slice(body.indexOf("generated:begin controlsButton"), body.indexOf("generated:end controlsButton"));
+  assert.match(block(text(".js")), /el\.title = label/);
+  assert.match(block(text(".go")), /if iconOnly \{\s*button\.Tooltip\(label\)/);
+  assert.match(block(text(".rs")), /if self\.icon_only \{\s*self\.label\.clone\(\)/);
+});
+
 // A long let of a mix splits its arguments at the commas outside the quotes, so a quoted argument with a comma stays one argument
 // (F1987-7.108).
 test("a long mix let keeps a quoted argument with a comma whole", async () => {
