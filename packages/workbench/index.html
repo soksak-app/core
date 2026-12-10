@@ -71,7 +71,7 @@ import { onTabReports, reportTabState, reportTitle, setMountedTab, settleLeftTab
 
 /* One plane. This document does not know how the plane renders and only receives the render completion. */
 import {
-  activeTab, currentGrid, groupRenames, placeholderOf, hiddenLayer, looseLayerTabs, seatedId, shownLayerIds, unseatedOverlays, nameOfWindow, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, setGap, settle,
+  activeTab, currentGrid, groupRenames, placeholderOf, hiddenLayer, layersState, looseLayerTabs, seatedId, shownLayerIds, unseatedOverlays, nameOfWindow, nameWindow, onLayout, onRender, plane, redrawActivities, setActivityReader, setGap, settle,
   setSurfacesHidden, settleModifiedTabsToClose, tabsOf, useGroupRename,
 } from "./plane.js";
 import { observePlaneGrid } from "./device-grid.js";
@@ -416,6 +416,8 @@ onCommit((record) => {
    so they are connected in this document. */
 let presented = Promise.resolve();
 onRender(() => {
+  // A draw of the plane may show, hide, add or remove a layer, so the status bar draws its layer buttons again (F1983).
+  statusBar.draw(!projects.inHome());
   const done = publish();
   presented = Promise.resolve(done);
   const record = latest();
@@ -594,6 +596,9 @@ const statusBar = createWorkStatusBar(document.getElementById("statusBar"), {
     theme: value("theme"),
     mode: value("mode"),
     settingsKey: shortcutText("core.settings.open") ?? "",
+    // The layers of the shown space, core.layers, each with the declared icon of its plugin (F1983); a plugin that is not loaded draws
+    // an empty icon, as its tab does.
+    layers: layersState().map((layer) => ({ ...layer, icon: registry.hasPlugin(layer.plugin) ? registry.plugin(layer.plugin).svg : "" })),
   }),
   bind,
 });

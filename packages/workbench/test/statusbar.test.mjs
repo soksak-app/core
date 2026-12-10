@@ -66,3 +66,16 @@ test("the status bar starts with the entry Home, element core.statusbar.home", (
   assert.equal(entry?.textContent, "홈", "the status bar has no entry 홈");
   assert.equal(root.firstElementChild, entry, "the entry 홈 is not the first item of the status bar");
 });
+
+// A draw that changes no layer leaves the layer buttons as they are, so a draw of the plane adds no work (docs/spec/activity.md#drawing).
+test("the status bar keeps its layer buttons while no layer changes", () => {
+  const { document } = new JSDOM('<div id="bar" hidden></div>').window;
+  globalThis.document = document;
+  const root = document.getElementById("bar");
+  const layers = [{ tab: "t-a", plugin: "alpha", title: "Alpha", icon: "", activity: "idle", shown: false }];
+  const bar = createWorkStatusBar(root, { values: () => ({ project: "", cards: 0, theme: "t", mode: "m", settingsKey: "", layers }), bind: () => {} });
+  bar.draw(true);
+  const first = root.querySelector('[data-expose="core.statusbar.layer"]');
+  bar.draw(true);
+  assert.equal(root.querySelector('[data-expose="core.statusbar.layer"]'), first, "the bar drew a layer button again without a change");
+});
