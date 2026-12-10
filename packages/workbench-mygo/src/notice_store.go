@@ -85,7 +85,7 @@ func (e *ShownErrors) reopen(toast *errorToast) {
 type NoticeFields = noticeFields
 
 // NotifyFrom shows a notice of fields from source for origin: a shown notice of the same origin and key takes the new content and adds
-// no count; a redraw of the same content of a closed occurrence leaves it closed; a new content of a closed occurrence merges into its
+// no count; a redraw of the same content changes no notice and leaves a closed occurrence closed; a new content of a closed occurrence merges into its
 // entry as Notify does (docs/spec/notifications.md#notices).
 func (e *ShownErrors) NotifyFrom(origin string, fields NoticeFields, source NoticeSource) string {
 	if origin != "" && fields.Kind != "progress" {
@@ -95,7 +95,9 @@ func (e *ShownErrors) NotifyFrom(origin string, fields NoticeFields, source Noti
 				continue
 			}
 			if noticeKey(toast.kind, toast.title, toast.source) == key {
-				if toast.closed && toast.title == fields.Title && toast.text == fields.Text {
+				// A show of the kind, title and text that the origin showed last is a redraw of its occurrence: it changes no notice,
+				// shown or closed, so it neither moves the entry to the newest nor makes it unread (docs/spec/notifications.md#notices).
+				if toast.title == fields.Title && toast.text == fields.Text {
 					return toast.id
 				}
 				if !toast.closed {
