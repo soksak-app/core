@@ -853,6 +853,28 @@
       }
     },
     {
+      "name": "layerSeat",
+      "family": "menu",
+      "summary": "the seat of a layer of the plane, at the frame of the layer over the cards and under a dialog",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "seat"
+      },
+      "look": {
+        "layer": "layer-seat-z",
+        "top": "frame"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "layer-seat"
+        }
+      }
+    },
+    {
       "name": "pickerHead",
       "family": "menu",
       "summary": "the question line at the top of a picker layer, in the caption size spaced by the tracking of a section",

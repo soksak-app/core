@@ -91,6 +91,9 @@ test("the seat of a layer of the plane is layerSeat of menu.json, and no hand ru
   const menu = JSON.parse(read("docs/spec/components/menu.json")).components.find((each) => each.name === "layerSeat");
   assert.deepEqual(menu?.look, { layer: "layer-seat-z", top: "frame" });
   assert.doesNotMatch(read("packages/workbench/app.css"), /\.slot\.layer-seat\{/);
+  // The block reads the chrome metric that the page root sets, the layer 20 that the hand rule wrote (installChromeMetrics).
+  assert.match(read("packages/workbench/app.css"), /^\.layer-seat\{position:fixed;z-index:var\(--layer-seat-z\)\}$/m);
+  assert.match(read("packages/workbench/chrome-metrics.js"), /for \(const \[name, value\] of Object\.entries\(CHROME\)\) root\.style\.setProperty\(`--\$\{name\}`, value\);/);
   assert.match(read("packages/workbench/plane.js"), /layerSeatElement\(document\)/);
   assert.doesNotMatch(read("packages/workbench/plane.js"), /const LAYER_SEAT = /);
   assert.match(read("packages/workbench-gpuikit/src/placement.rs"), /LAYER_SEAT_LAYER/);

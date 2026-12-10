@@ -2525,7 +2525,8 @@ export function readSpec(spec, declaration) {
       // The seat lies below the title bar (top chrome), over the full width and down to the bottom of the window, at a chrome layer.
       onlyKeys(name, "the look", component.look, ["layer", "top"]);
       if (!/^\d+$/.test(chrome[component.look.layer] ?? "")) refuse(name, `the look layer ${component.look.layer} is no chrome z-index`);
-      if (component.look.top !== "chrome") refuse(name, `the look top ${component.look.top} of a seat is not chrome, the bottom of the title bar`);
+      // top frame stands the seat at the frame its host gives it, as the seat of a layer of the plane at the frame of the layer (F1987-48.05).
+      if (!["chrome", "frame"].includes(component.look.top)) refuse(name, `the look top ${component.look.top} of a seat is not chrome or frame, the bottom of the title bar or the frame its host gives it`);
       if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a seat has no state and no modifier");
     } else if (kind === "body") {
       onlyKeys(name, "the look", component.look, BODY_LOOK_KEYS);
@@ -5996,14 +5997,22 @@ function pageSeatFactory(component) {
   ].join("\n");
 }
 
-/** The rule of a seat on the page: fixed in the window below the title bar row (--chrome-row), to its sides and bottom, at its layer. */
+/**
+ * The rule of a seat on the page: fixed in the window below the title bar row (--chrome-row), to its sides and bottom, at its layer; a
+ * seat of top frame is fixed at its layer alone, and its host sets its frame on the element.
+ */
 function pageSeatRules(component) {
+  if (component.look.top === "frame") return `.${component.targets.page.class}{position:fixed;z-index:var(--${component.look.layer})}`;
   return `.${component.targets.page.class}{position:fixed;left:0;right:0;bottom:0;top:var(--chrome-row);z-index:var(--${component.look.layer})}`;
 }
 
 /** The box of a seat on the Shell of mygo: the content of a window of width by height below the title bar. */
 function goSeat(component) {
-  return [
+  const layer = [...commentLines("//", `${component.name}Layer is the layer of ${component.summary}, ${component.look.layer}, which orders its surface host among the hosts of the window.`),
+    `const ${component.name}Layer = ${seatLayer(component)}`];
+  // A seat of top frame stands at the frame of its surface, which mygo places, so it writes its layer alone.
+  if (component.look.top === "frame") return layer.join("\n");
+  return [...layer, "",
     ...commentLines("//", `${component.name} is ${component.summary}: the box of the content of a window of width by height below the title bar, at which mygo places the native view of the seat over every other element.`),
     `func (s *Shell) ${component.name}(width, height float32) layout.Rect {`,
     "\ttop := s.chromeHeight()",
@@ -6018,11 +6027,12 @@ function rustSeat(component) {
   return [
     ...rustDoc("", `${snake.toUpperCase()}_LAYER is the layer of ${component.summary}, ${component.look.layer}.`),
     `pub const ${snake.toUpperCase()}_LAYER: u8 = ${seatLayer(component)};`,
-    "",
+    // A seat of top frame stands at the frame of its surface, which gpuikit places, so it writes its layer alone.
+    ...(component.look.top === "frame" ? [] : ["",
     ...rustDoc("", `${snake} returns the frame (x, y, w, h) of ${component.summary}: the content of a window of width by height below its title bar of row high.`),
     `pub fn ${snake}(row: f64, width: f64, height: f64) -> (f64, f64, f64, f64) {`,
     "    (0., row, width, (height - row).max(0.))",
-    "}",
+    "}"]),
   ].join("\n");
 }
 

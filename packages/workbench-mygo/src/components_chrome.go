@@ -413,6 +413,10 @@ func (s *Shell) dialogBackdropBlur() float32 {
 // generated:end dialogBackdrop
 // generated:begin dialogSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
+// dialogSeatLayer is the layer of the seat of a plugin dialog or a modal surface, the content of the window below the title bar over every
+// other surface, dialog-seat-z, which orders its surface host among the hosts of the window.
+const dialogSeatLayer = 30
+
 // dialogSeat is the seat of a plugin dialog or a modal surface, the content of the window below the title bar over every other surface: the
 // box of the content of a window of width by height below the title bar, at which mygo places the native view of the seat over every other
 // element.
@@ -422,6 +426,14 @@ func (s *Shell) dialogSeat(width, height float32) layout.Rect {
 }
 
 // generated:end dialogSeat
+// generated:begin layerSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// layerSeatLayer is the layer of the seat of a layer of the plane, at the frame of the layer over the cards and under a dialog,
+// layer-seat-z, which orders its surface host among the hosts of the window.
+const layerSeatLayer = 20
+
+// generated:end layerSeat
+
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 // pickerHead draws the question line at the top of a picker layer, in the caption size spaced by the tracking of a section, showing text in

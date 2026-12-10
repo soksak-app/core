@@ -149,10 +149,6 @@ export function activityIconElement(doc, { name, activity = "idle", label, iconO
 }
 // generated:end activityIcon
 
-/** The seat of a layer: the slot that the surface of a layer is placed in, at the frame of the layer (docs/spec/plugins.md#layers). */
-export function layerSeat() {
-  return element("div", "layer-seat slot");
-}
 
 /** The question of a picker, the generated pickerHead, shown above its groups; a layer with no question has no head. */
 export function pickerHead(ask, doc = document) {
@@ -200,6 +196,18 @@ export function dialogSeatElement(doc) {
   return el;
 }
 // generated:end dialogSeat
+// generated:begin layerSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/**
+ * Creates the seat of a layer of the plane, at the frame of the layer over the cards and under a dialog in the document doc, whose native
+ * surface stands at the layer layer-seat-z.
+ */
+export function layerSeatElement(doc) {
+  const el = doc.createElement("div");
+  el.className = "layer-seat";
+  el.dataset.nativeLayer = "20";
+  return el;
+}
+// generated:end layerSeat
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the question line at the top of a picker layer, in the caption size spaced by the tracking of a section in the document doc, showing text. */
 export function pickerHeadElement(doc, { text } = {}) {

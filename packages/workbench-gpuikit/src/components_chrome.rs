@@ -1629,6 +1629,14 @@ pub fn dialog_seat(row: f64, width: f64, height: f64) -> (f64, f64, f64, f64) {
 }
 
 // generated:end dialogSeat
+// generated:begin layerSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// LAYER_SEAT_LAYER is the layer of the seat of a layer of the plane, at the frame of the layer over the cards and under a dialog,
+/// layer-seat-z.
+pub const LAYER_SEAT_LAYER: u8 = 20;
+
+// generated:end layerSeat
+
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// PickerHead is the question line at the top of a picker layer, in the caption size spaced by the tracking of a section, showing text in
