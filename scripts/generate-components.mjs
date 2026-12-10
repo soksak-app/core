@@ -106,7 +106,7 @@ const WIDTH_KEYS = Object.freeze(["width", "minWidth", "maxWidth"]);
 // The structure fields of a look of a row and of a text (docs/spec/host-parity.md#components-from-one-spec): the padding of one to four
 // sides, each a space step or u-0 for no space, as the CSS shorthand reads them. shrink lets the part shrink below its content in width,
 // height or both: its least size in that axis is zero, as min-width:0 and min-height:0 give on the page (F1987-13.03).
-const STRUCTURE_KEYS = Object.freeze(["padding", "paddingBlock", "alignItems", "justifyContent", "shrink", ...WIDTH_KEYS]);
+const STRUCTURE_KEYS = Object.freeze(["padding", "paddingBlock", "alignItems", "justifyContent", "position", "pointerEvents", "scrollbarWidth", "shrink", ...WIDTH_KEYS]);
 const SHRINKS = Object.freeze(["width", "height", "both"]);
 
 // The structure fields of a row only: direction column stacks its items from the top, and columns lays its items in one track each, fr
@@ -1607,6 +1607,11 @@ export function readSpec(spec, declaration) {
         if (!Object.hasOwn(JUSTIFIES, value.justifyContent)) refuse(name, `${where} justifyContent ${value.justifyContent} is not start, center or end`);
         if (value.justify !== undefined) refuse(name, `${where} has both justify and justifyContent`);
       }
+      // The place, the pointer and the scrollbar of a part (F1987-45.32): relative and absolute are the two places that every host draws.
+      if (value.position !== undefined && !["relative", "absolute"].includes(value.position)) refuse(name, `${where} position ${value.position} is not relative or absolute`);
+      if (value.pointerEvents !== undefined && !["none", "auto"].includes(value.pointerEvents)) refuse(name, `${where} pointerEvents ${value.pointerEvents} is not none or auto`);
+      if (value.pointerEvents === "none" && !["text", "row"].includes(kind)) refuse(name, `${where} pointerEvents none needs a text or a row: a part with a gesture takes the pointer`);
+      if (value.scrollbarWidth !== undefined && !["none", "thin", "auto"].includes(value.scrollbarWidth)) refuse(name, `${where} scrollbarWidth ${value.scrollbarWidth} is not none, thin or auto`);
       if (value.margin !== undefined) {
         if (!Array.isArray(value.margin) || value.margin.length < 1 || value.margin.length > 4) refuse(name, `${where} margin holds one to four sides`);
         for (const side of value.margin) {
@@ -9180,6 +9185,31 @@ const LOOK_PROPERTIES = [
     page: (look) => [`justify-content:${JUSTIFIES[look.justifyContent].page}`],
     go: (look) => `.Justify(${JUSTIFIES[look.justifyContent].mygo})`,
     rust: (look) => [`.${JUSTIFIES[look.justifyContent].gpuikit}()`],
+  },
+  {
+    // The place of a part: relative is the default of mygo, whose absolute children lie in the box of their parent.
+    key: "position",
+    fields: ["position"],
+    page: (look) => [`position:${look.position}`],
+    go: (look) => (look.position === "absolute" ? ".Absolute()" : ""),
+    rust: (look) => [`.${look.position}()`],
+  },
+  {
+    // None lets the pointer through: PassThrough in mygo. A div of gpui has a hitbox only where it has a handler or occludes, and the
+    // validator lets none stand only on a text or a row, which have none, so gpuikit draws no call. auto is the default of each host.
+    key: "pointerEvents",
+    fields: ["pointerEvents"],
+    page: (look) => [`pointer-events:${look.pointerEvents}`],
+    go: (look) => (look.pointerEvents === "none" ? ".PassThrough()" : ""),
+    rust: () => [],
+  },
+  {
+    // None hides the scrollbar. thin and auto are the scrollbar that the hosts draw: both draw one thin overlay bar, so they have no call.
+    key: "scrollbarWidth",
+    fields: ["scrollbarWidth"],
+    page: (look) => [`scrollbar-width:${look.scrollbarWidth}`],
+    go: (look) => (look.scrollbarWidth === "none" ? ".Scrollbars(false)" : ""),
+    rust: (look) => (look.scrollbarWidth === "none" ? [".scrollbar_width(gpui_kit::px(0.))"] : []),
   },
   {
     // A part that shrinks has the least size zero in that axis; a ui node keeps the least size of its content otherwise, as flex items do.

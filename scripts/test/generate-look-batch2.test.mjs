@@ -75,11 +75,11 @@ test("pointerEvents none lets the pointer through on the page and in mygo, and g
 });
 
 test("scrollbarWidth none hides the scrollbar in each host and thin is the scrollbar that the hosts draw", () => {
-  const none = one(row({ gap: "u-1", scroll: true, scrollbarWidth: "none" }));
+  const none = one(row({ gap: "u-1", direction: "column", scroll: true, scrollbarWidth: "none" }));
   assert.match(pageCss(none), /scrollbar-width:none/);
   assert.match(mygo(none), /\.Scrollbars\(false\)/);
   assert.match(gpuikit(none), /\n {12}\.scrollbar_width\(gpui_kit::px\(0\.\)\)\n/);
-  const thin = one(row({ gap: "u-1", scroll: true, scrollbarWidth: "thin" }));
+  const thin = one(row({ gap: "u-1", direction: "column", scroll: true, scrollbarWidth: "thin" }));
   assert.match(pageCss(thin), /scrollbar-width:thin/);
   assert.doesNotMatch(mygo(thin), /Scrollbars\(/);
   assert.doesNotMatch(gpuikit(thin), /scrollbar_width/);
