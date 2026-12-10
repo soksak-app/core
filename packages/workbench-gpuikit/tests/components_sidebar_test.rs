@@ -53,10 +53,13 @@ fn counted(count: &Rc<Cell<usize>>) -> Press {
 fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold_button() {
     let presses = Rc::new(Cell::new(0));
     let press = counted(&presses);
+    let card_hovered = Rc::new(Cell::new(false));
+    let card_hover_state = card_hovered.clone();
     let (binder, mut cx) = draw(move |binder| {
         // The card is the group whose hover shows the fold (sidebarFoldHold of the spec).
         div()
             .group("card")
+            .on_hover(move |hovered, _, _| card_hover_state.set(*hovered))
             .w(px(200.))
             .h(px(28.))
             .child(
@@ -91,6 +94,7 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
     cx.hover(point(px(500.), px(500.)));
     cx.draw_next_frame();
     cx.hover(point(px(100.), px(14.)));
+    assert!(card_hovered.get(), "pointer should hover the card before fold bounds are inspected");
     cx.draw_next_frame();
     // The pointer over the card shows the fold.
     let fold = find(&binder, "core.sidebar.fold", 0);
