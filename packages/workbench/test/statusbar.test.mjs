@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 
-import { createWorkStatusBar } from "../components-bars.js";
+import { createLayerStatusIcons, createWorkStatusBar } from "../components-bars.js";
 import { shortcutText } from "../settings-components.js";
 import { platformKey } from "./support/platform-keys.mjs";
 
@@ -65,4 +65,40 @@ test("the status bar starts with the entry Home, element core.statusbar.home", (
   const entry = root.querySelector('[data-expose="core.statusbar.home"]');
   assert.equal(entry?.textContent, "홈", "the status bar has no entry 홈");
   assert.equal(root.firstElementChild, entry, "the entry 홈 is not the first item of the status bar");
+});
+
+// The right end of the status bar holds one button of each layer of the shown space before the key hint, each the plugin icon and the
+// title of its layer; a press shows a hidden layer and hides a shown one (F1983).
+function layerBar() {
+  const { document } = new JSDOM('<div id="bar" hidden></div>').window;
+  globalThis.document = document;
+  const root = document.getElementById("bar");
+  const bound = [];
+  const bind = (element, command, params) => bound.push([element.dataset.key ?? element.dataset.expose, command, params]);
+  const bar = createWorkStatusBar(root, { values: () => ({ project: "p", cards: 1, theme: "t", mode: "m", settingsKey: "" }), bind });
+  bar.draw(true);
+  return { root, bound, icons: createLayerStatusIcons(root, bind) };
+}
+
+test("the status bar draws a layer button of each layer of the space before the key hint", () => {
+  const { root, bound, icons } = layerBar();
+  const buttons = () => [...root.querySelectorAll('[data-expose="core.statusbar.layer"]')];
+  icons.draw([{ tab: "t-a", plugin: "alpha", title: "Alpha", icon: "<path d='M0 0'/>", activity: "running", shown: false }]);
+  assert.deepEqual(buttons().map((button) => button.dataset.key), ["t-a"]);
+  assert.equal(buttons()[0].nextElementSibling.className, "statusbar__spacer", "the layer buttons stand before the spacer of the key hint");
+  assert.deepEqual(bound.at(-1), ["t-a", "core.layer.show", { tab: "t-a" }]);
+  icons.draw([{ tab: "t-a", plugin: "alpha", title: "Alpha", icon: "<path d='M0 0'/>", activity: "running", shown: true },
+    { tab: "t-b", plugin: "beta", title: "Beta", icon: "", activity: null, shown: false }]);
+  assert.deepEqual(buttons().map((button) => [button.dataset.key, button.getAttribute("aria-pressed")]), [["t-a", "true"], ["t-b", "false"]]);
+  assert.deepEqual(bound.slice(-2), [["t-a", "core.layer.hide", { tab: "t-a" }], ["t-b", "core.layer.show", { tab: "t-b" }]]);
+});
+
+// A draw that changes no layer leaves the layer buttons as they are, so a draw of the plane adds no work (docs/spec/activity.md#drawing).
+test("the status bar keeps its layer buttons while no layer changes", () => {
+  const { root, icons } = layerBar();
+  const layers = [{ tab: "t-a", plugin: "alpha", title: "Alpha", icon: "", activity: "idle", shown: false }];
+  icons.draw(layers);
+  const first = root.querySelector('[data-expose="core.statusbar.layer"]');
+  icons.draw(layers.map((layer) => ({ ...layer })));
+  assert.equal(root.querySelector('[data-expose="core.statusbar.layer"]'), first, "the bar drew a layer button again without a change");
 });

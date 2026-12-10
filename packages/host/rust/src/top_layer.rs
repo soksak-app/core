@@ -14,12 +14,30 @@ use crate::platform::{Handle, TopLayerPlatform};
 use crate::surfaces::Rect;
 
 /// An item of the member `topLayer` of a layout request: the bounds of one drawn object of the top layer, in the coordinates
-/// of the surface rectangles, with the corner radius of the object in points.
+/// of the surface rectangles, with the corner radius of the object in points. Its draw area is that shape; its input area is the
+/// same shape unless `input` is false, so an item of no input is drawn and takes no point.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct TopLayerItem {
     pub id: String,
     pub rect: Rect,
     pub radius: f64,
+    /// `Some(false)` for an item of no input, and `None` or `Some(true)` for an item that takes input; the status writes it only
+    /// when false.
+    #[serde(default, skip_serializing_if = "takes_input_field")]
+    pub input: Option<bool>,
+}
+
+impl TopLayerItem {
+    /// takes_input tells whether the input area of the item is its shape.
+    pub fn takes_input(&self) -> bool {
+        // default: an item without input takes input, as every item did before items of no input.
+        self.input.unwrap_or(true)
+    }
+}
+
+/// takes_input_field tells whether the field input of an item leaves the item taking input, which the status does not write.
+fn takes_input_field(input: &Option<bool>) -> bool {
+    input.unwrap_or(true)
 }
 
 /// check refuses the items of a layout request before its transaction begins: an id that is empty or repeated, a rectangle
@@ -72,15 +90,28 @@ fn go_number(value: f64) -> String {
     format!("{mantissa}e{sign}{:02}", exponent.abs())
 }
 
-/// hit tells whether the point (x, y) of the window goes to the top layer: whether it lies inside one of the items.
+/// hit tells whether the point (x, y) of the window goes to the top layer: whether it lies inside the input area of one of the
+/// items.
 pub fn hit(items: &[TopLayerItem], x: f64, y: f64) -> bool {
-    items.iter().any(|item| holds(item, x, y))
+    items
+        .iter()
+        .any(|item| item.takes_input() && holds(item, x, y))
 }
 
-/// holds tells whether the point lies inside the item: in its rectangle, with the left and top edges inside and the right
+/// input_area returns the items that take input, the input area of the layer that the hit test or the input region of a
+/// platform takes; the layer draws every item.
+pub fn input_area(items: &[TopLayerItem]) -> Vec<TopLayerItem> {
+    items
+        .iter()
+        .filter(|item| item.takes_input())
+        .cloned()
+        .collect()
+}
+
+/// holds tells whether the point lies inside the shape of the item, its draw area: in its rectangle, with the left and top edges inside and the right
 /// and bottom edges outside, and, in a corner square whose side is the radius limited to half the shorter side, within the
 /// radius of the centre of that corner.
-fn holds(item: &TopLayerItem, x: f64, y: f64) -> bool {
+pub fn holds(item: &TopLayerItem, x: f64, y: f64) -> bool {
     let r = item.rect;
     if x < r.x || y < r.y || x >= r.x + r.w || y >= r.y + r.h {
         return false;

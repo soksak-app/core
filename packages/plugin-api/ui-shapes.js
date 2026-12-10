@@ -856,7 +856,8 @@ function cutAtLength(input, maxLength) {
  * (docs/spec/settings.md#controls): the minimum height follows the content at each input and after each change of the width, which
  * changes the wrap of the lines; the handle makes the field taller and never shorter than its content. The fit after a change of the
  * width runs in the next frame, so the change of the height that it makes is not a change inside the observation of the width. A
- * maximum height caps the fit, past which the field scrolls.
+ * maximum height caps the fit, past which the field scrolls. An empty field fits its placeholder, so a hint longer than its rows shows
+ * whole at any width (F2150.1).
  */
 export function fitLines(doc, input) {
   const view = doc.defaultView;
@@ -864,7 +865,11 @@ export function fitLines(doc, input) {
     const kept = input.style.height;
     input.style.minHeight = "0px";
     input.style.height = "0px";
+    // An empty field holds its whole placeholder, wrapped at its width as a textarea wraps it: it measures the placeholder as its value.
+    const hint = input.value === "" && input.placeholder !== "";
+    if (hint) input.value = input.placeholder;
     const content = input.scrollHeight;
+    if (hint) input.value = "";
     input.style.height = kept;
     // A field of a maximum height (the maxRows of a TextArea) stops growing there and scrolls its content.
     const edges = input.offsetHeight - input.clientHeight;

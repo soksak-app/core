@@ -14,6 +14,7 @@ use std::ffi::{c_char, c_void};
 use std::sync::{Mutex, OnceLock};
 
 use gpui_kit as gpui;
+use gpui::AppContext as _;
 use soksak_host::platform::{Handle, TopLayerPlatform};
 use soksak_host::top_layer::TopLayerItem;
 
@@ -24,10 +25,11 @@ unsafe extern "C" {
     fn free(pointer: *mut c_void);
 }
 
-/// numbers returns the five numbers of each item that `sp_top_view_set_items` takes: x, y, width, height and the corner radius,
-/// in points from the top left of the content view, which is the top left of the window content on macOS (top inset 0).
+/// numbers returns the five numbers of each item that takes input, which `sp_top_view_set_items` takes for the hit test of the view:
+/// x, y, width, height and the corner radius, in points from the top left of the content view, which is the top left of the window
+/// content on macOS (top inset 0). GPUI draws every item in the view.
 fn numbers(items: &[TopLayerItem]) -> Vec<f64> {
-    items
+    soksak_host::top_layer::input_area(items)
         .iter()
         .flat_map(|item| {
             [

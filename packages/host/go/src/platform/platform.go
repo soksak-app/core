@@ -841,8 +841,8 @@ type Platform interface {
 	// the platform has none (docs/spec/native-surfaces.md#top-layer). Call the top layer operations on the UI thread inside the
 	// layout transaction of the frame.
 	CreateTopLayer(window Window) (unsafe.Pointer, error)
-	// SetTopLayerItems gives the layer the items of an applied request, back to front: its drawn bounds and its hit region. An
-	// empty list leaves the layer without a drawing and without a point.
+	// SetTopLayerItems gives the layer the items of an applied request that take input, back to front: its hit region. An empty
+	// list leaves the layer without a point.
 	SetTopLayerItems(layer unsafe.Pointer, items []TopLayerItem)
 	// TopLayerBlended answers whether the system shows the alpha of the layer.
 	TopLayerBlended(layer unsafe.Pointer) bool

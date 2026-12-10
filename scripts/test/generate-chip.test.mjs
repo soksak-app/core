@@ -175,6 +175,7 @@ test("gpuikit draws the icon of a child in the color of the states and the heigh
 });
 
 test("gpuikit draws the activity icon with its accessible label and text size", () => {
+  // spaceTab is read as the generator reads it, from every family, since a holder of a part of card.json may be of another family.
   const drawn = writerOf("gpuikit")(repositorySpec().find((component) => component.name === "spaceTab"));
   assert.ok(drawn.includes("declarations().activity_name(&activity).to_string()"), drawn);
   assert.ok(drawn.includes("                        size,\n                        crate::components::Look {"), drawn);
@@ -209,11 +210,15 @@ test("the writers draw the square icon box from the steps and the chrome radius 
 // ---- the settings chip of the title bar --------------------------------------------------------------------------------------------------
 
 const text = (path) => readFileSync(join(REPOSITORY, path), "utf8");
-/** The components of menu.json with planeGutter of card.json, the holder of pickerLayer (F1987-60.08). */
+/**
+ * The components of menu.json with their holders of other families: planeGutter of card.json, which holds pickerLayer (F1987-60.08), and
+ * cardFrame, which zooms surfaceModuleHost, with sidebarCard and the parts it holds, which its sidebars name (F1987-62.01).
+ */
 const menuWithHolders = (read) => {
   const menu = JSON.parse(read("docs/spec/components/menu.json"));
-  const gutter = JSON.parse(read("docs/spec/components/card.json")).components.find((each) => each.name === "planeGutter");
-  return { ...menu, components: [...menu.components, gutter] };
+  const card = JSON.parse(read("docs/spec/components/card.json")).components.filter((each) => ["planeGutter", "cardFrame"].includes(each.name));
+  const sidebar = JSON.parse(read("docs/spec/components/sidebar.json")).components.filter((each) => ["sidebarCard", "sidebarSet", "sidebarStatus"].includes(each.name));
+  return { ...menu, components: [...menu.components, ...card, ...sidebar] };
 };
 const menu = () => readSpec(menuWithHolders(text), DECLARATION);
 

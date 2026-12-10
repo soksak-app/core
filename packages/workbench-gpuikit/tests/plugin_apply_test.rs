@@ -95,6 +95,8 @@ fn open(
             "appearance" => json!({"mode": "dark"}),
             "appUpdateState" => json!({"version": "1.0.0", "available": null}),
             "syncSurfaces" => json!({"ticket": 1, "placements": []}),
+            // The tab state store that the window reads when it opens is empty.
+            "workspace" if argument["kind"] == "tabState" => Value::Null,
             "workspace" => json!({"projects": [record()], "common": {}, "pluginData": {}}),
             "pluginsState" => json!({
                 "core": "1.0.0", "registry": null, "index": null, "folders": 1, "firstRun": false, "starter": null, "held": [],

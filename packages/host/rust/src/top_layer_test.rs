@@ -58,6 +58,7 @@ fn the_top_layer_refuses_numbers_that_are_not_finite() {
         id: "a".into(),
         rect,
         radius,
+        input: None,
     };
     let square = Rect {
         x: 0.0,
@@ -182,6 +183,7 @@ fn the_hit_reads_the_items_from_the_origin_of_the_layer() {
             h: 40.0,
         },
         radius: 0.0,
+        input: None,
     };
     apply(&layer, &platform, 7, &[card]).expect("the request applies");
     let top = Some(serde_json::json!({"kind": "workbench", "topLayer": true}));
@@ -315,6 +317,34 @@ fn the_top_layer_applies() {
         }
     }
     assert!(failures.is_empty(), "{failures:#?}");
+}
+
+// The status states every item with the input false of an item of no input, and the input area of the layer holds only the
+// items that take input, which the hit test or the input region of a platform takes (docs/spec/native-surfaces.md#top-layer).
+// contract: surfaces.top-layer.platform-layer-follows-the-items
+#[test]
+fn the_input_area_holds_the_items_that_take_input() {
+    let platform = Calls::new(true, false);
+    let layer = Layer::default();
+    let request = items(&serde_json::json!([
+        {"id": "menu", "rect": {"x": 1, "y": 2, "w": 30, "h": 40}, "radius": 4},
+        {"id": "drop", "rect": {"x": 50, "y": 60, "w": 70, "h": 80}, "radius": 8, "input": false},
+        {"id": "ghost", "rect": {"x": 55, "y": 65, "w": 10, "h": 10}, "radius": 2, "input": true}
+    ]));
+    apply(&layer, &platform, 7, &request).expect("the request applies");
+    let area: Vec<String> = super::input_area(&request)
+        .into_iter()
+        .map(|item| item.id)
+        .collect();
+    assert_eq!(area, ["menu", "ghost"]);
+    assert_eq!(
+        serde_json::to_value(status(&layer, &platform)).expect("JSON"),
+        serde_json::json!({"items": [
+            {"id": "menu", "rect": {"x": 1.0, "y": 2.0, "w": 30.0, "h": 40.0}, "radius": 4.0},
+            {"id": "drop", "rect": {"x": 50.0, "y": 60.0, "w": 70.0, "h": 80.0}, "radius": 8.0, "input": false},
+            {"id": "ghost", "rect": {"x": 55.0, "y": 65.0, "w": 10.0, "h": 10.0}, "radius": 2.0}
+        ], "blended": true})
+    );
 }
 
 // A creation that the platform refuses is the error of the transaction, and the top layer does not exist after it.

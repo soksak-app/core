@@ -22,10 +22,10 @@ use soksak_host::theme::Theme;
 use soksak_host::windows::{OpenProject, ProjectShown, Windows};
 use soksak_host::workspace::Workspace;
 use soksak_host::{
-    account_run, app_update, appearance, clipboard, composition, debug, documents, event_record,
-    event_relay, exposure, images, link, menu, motion, notifications, performance, plugins,
-    program_run, project_activity, projects, secret, setup, sidecar_routes, surfaces, theme,
-    windows, workspace,
+    account_run, app_update, appearance, clipboard, composition, data_file, debug, documents,
+    event_record, event_relay, exposure, images, link, menu, motion, notifications, performance,
+    plugins, program_run, project_activity, projects, secret, setup, sidecar_routes, surfaces,
+    theme, windows, workspace,
 };
 
 /// HostCall runs one host handler for window with the argument of its call and answers its result as JSON.
@@ -238,6 +238,25 @@ pub static HOST_CALLS: &[(&str, HostCall)] = &[
         let environment = sidecars.program_environment()?;
         documents::program_run(&data, environment, &sidecars.config_directory(), request)
             .map(|reply| json!(reply))
+    }),
+    // The data files of the plugin of a view surface ([data files](../../../docs/spec/native-surfaces.md#data-files)).
+    ("dataFileAppend", |window, argument| {
+        let request: data_file::AppendCall = take("request", &argument)?;
+        let data = windows::window_data(window)?;
+        let config = window.state::<WindowSidecars>().config_directory();
+        data_file::append_call(&data, &config, request)
+    }),
+    ("dataFileRead", |window, argument| {
+        let request: data_file::ReadCall = take("request", &argument)?;
+        let data = windows::window_data(window)?;
+        let config = window.state::<WindowSidecars>().config_directory();
+        data_file::read_call(&data, &config, request)
+    }),
+    ("dataFileRemove", |window, argument| {
+        let request: data_file::RemoveCall = take("request", &argument)?;
+        let data = windows::window_data(window)?;
+        let config = window.state::<WindowSidecars>().config_directory();
+        data_file::remove_call(&data, &config, request).map(|()| Value::Null)
     }),
     ("appUpdateState", |window, _| {
         app_update::state(&workspace_directory(window)).map(|state| json!(state))

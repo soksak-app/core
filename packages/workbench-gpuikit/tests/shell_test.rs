@@ -138,6 +138,11 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
         "log" | "performance" => {
             decode::<serde_json::Map<String, Value>>("request", argument).map(drop)
         }
+        // The data file calls take the params of the view call with the surface of the view
+        // ([data files](../../../docs/spec/native-surfaces.md#data-files)), which the replay of the shared case compares member by member.
+        "dataFileAppend" | "dataFileRead" | "dataFileRemove" => {
+            decode::<serde_json::Map<String, Value>>("request", argument).map(drop)
+        }
         "sidecarsRetain" => match argument.as_object() {
             Some(members) if members.len() == 1 => {
                 decode::<Vec<sidecars::RetainedSurface>>("surfaces", &members["surfaces"]).map(drop)
@@ -254,6 +259,12 @@ impl Host {
                     return Ok(json!({"projects": *stored, "common": {}, "pluginData": {}}));
                 }
                 ("workspace", Some("tabStatePut")) => return Ok(json!(120)),
+                // The folders of tab files: the listing answers the answer of the name `tabFiles` or `[]`, and a removal null.
+                ("workspace", Some("tabFiles")) => {
+                    let answers = host.answers.lock().expect("the answers");
+                    return Ok(answers.get("tabFiles").cloned().unwrap_or(json!([])));
+                }
+                ("workspace", Some("tabFilesRemove")) => return Ok(Value::Null),
                 ("workspace", Some("tabState")) => {
                     let answers = host.answers.lock().expect("the answers");
                     return Ok(answers.get("tabState").cloned().unwrap_or(Value::Null));
@@ -291,9 +302,9 @@ impl Host {
     }
 
     /// made returns the host calls that the shell made for its commands, in their order: every call but the reads of the appearance
-    /// of the system, of the application update, of the plugin state, of the notification state and of the role status and the theme
-    /// placement that the shell makes when the window opens, the tellings of the diagnostic settings, the layout requests of the frames,
-    /// which a shown error changes too because an error toast is an item of the top layer
+    /// of the system, of the application update, of the plugin state, of the notification state, of the role status and of the tab
+    /// state store and the theme placement that the shell makes when the window opens, the tellings of the diagnostic settings, the
+    /// layout requests of the frames, which a shown error changes too because an error toast is an item of the top layer
     /// ([top layer](../../../docs/spec/native-surfaces.md#top-layer)) and which [placed](Self::placed) returns, and the checks of the
     /// folders of the projects of the workspace, which the project home makes each time it is shown.
     fn made(&self) -> Vec<(String, Value)> {
@@ -313,6 +324,7 @@ impl Host {
                     && name != "performance"
                     && !name.ends_with("Surfaces")
                     && !roles::is_read(name, argument)
+                    && !(name == "workspace" && argument["kind"] == "tabState")
                     && !checks_folder(name, argument)
             })
             .collect()
@@ -741,6 +753,16 @@ fn data_window<'a>(
     app: &'a mut TestAppContext,
     host: &Host,
 ) -> (Entity<Shell>, &'a mut VisualTestContext) {
+    data_window_of(app, host, false)
+}
+
+/// data_window_of opens the window of data_window, whose plugin notes declares surface.unload when unload is true, so its view keeps
+/// tab files ([data files](../../../docs/spec/native-surfaces.md#data-files)).
+fn data_window_of<'a>(
+    app: &'a mut TestAppContext,
+    host: &Host,
+    unload: bool,
+) -> (Entity<Shell>, &'a mut VisualTestContext) {
     let environment = json!({"workspace": {"focus": "a", "grid": {
         "root": {"card": "a", "tabs": [{"plugin": "notes", "title": "Notes"}]},
     }}});
@@ -751,6 +773,10 @@ fn data_window<'a>(
         "count": {"schema": {"type": "number"}, "default": 0, "format": 2},
     },
     "exposes": {"status": [{"name": "notes.state"}], "commands": [{"name": "notes.save", "params": {}}]}});
+    let mut notes = notes;
+    if unload {
+        notes["surface"]["unload"] = json!({"format": 1, "maxBytes": 1024});
+    }
     let mut model = Model::declared("main", &environment, &[notes]).expect("the declared model");
     let mut shown = project("p", true);
     for card in shown.record["spaces"][0]["layout"]["state"]["root"]["kids"]
@@ -941,7 +967,7 @@ fn a_tab_overlay_keeps_its_state_in_the_tab_state_store() {
         "the first read answers the stored state"
     );
     let reads = host
-        .made()
+        .all()
         .iter()
         .filter(|(name, argument)| name == "workspace" && argument["kind"] == "tabState")
         .count();
@@ -5862,5 +5888,256 @@ fn a_file_drop_runs_the_drop_command_of_the_view_under_the_point() {
         last(&shell, cx),
         json!({"urls": urls, "x": x, "y": y, "surface": "a1", "command": "notes.take",
                "error": "notes.take: the disk is full"})
+    );
+}
+
+/// Each view call of the shared case of the data files (`docs/spec/cases/page-wire/view-calls-data-file.json`) reaches the host as
+/// its host call with the request of the case and the surface of the view, and the view gets the answer of the host, or the refusal
+/// of the workbench before any host call, as the page and the mygo workbench answer it
+/// ([data files](../../../docs/spec/native-surfaces.md#data-files)).
+#[test]
+fn each_shared_data_file_call_reaches_the_host() {
+    replay_data_file_case("view-calls-data-file", false, 6);
+}
+
+/// A view of a plugin that declares surface.unload reaches the tab files of its surface with tab true, as the page does.
+#[test]
+fn each_shared_tab_file_call_reaches_the_host() {
+    replay_data_file_case("view-calls-data-file-tab", true, 4);
+}
+
+/// A view of a plugin that declares no surface.unload keeps no tab files, as the page refuses them.
+#[test]
+fn a_shared_tab_file_call_of_a_plugin_without_tab_state_is_refused() {
+    replay_data_file_case("view-calls-data-file-tab-refused", false, 2);
+}
+
+/// replay_data_file_case replays the view calls of the shared case name, of which there are count, on the view a1 of the plugin notes,
+/// which declares surface.unload when unload is true.
+fn replay_data_file_case(name: &str, unload: bool, count: usize) {
+    let path = format!(
+        "{}/../../docs/spec/cases/page-wire/{name}.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let text = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("{path}: {error}"));
+    let shared: Value =
+        serde_json::from_str(&text).unwrap_or_else(|error| panic!("{path}: {error}"));
+    let steps = shared["steps"].as_array().expect("the steps of the case");
+    let host = Host::default();
+    let mut app = TestAppContext::single();
+    let (shell, cx) = data_window_of(&mut app, &host, unload);
+    let mut replayed = 0;
+    let mut index = 0;
+    while index < steps.len() {
+        let notice = &steps[index]["notice"];
+        index += 1;
+        if notice["event"] != "view-call" {
+            continue;
+        }
+        let case_surface = notice["payload"]["surface"].clone();
+        let case_plugin = notice["payload"]["plugin"].as_str().expect("the plugin");
+        let id = notice["payload"]["id"].clone();
+        let command = notice["payload"]["command"].as_str().expect("the command");
+        // The host calls of the view call, each with its answer, up to the reply of the view.
+        let mut wanted = Vec::new();
+        let reply = loop {
+            let call = &steps[index]["call"];
+            index += 1;
+            if call["name"] == "viewReply" {
+                index += 1;
+                break call["payload"].clone();
+            }
+            let answer = steps[index]["reply"].clone();
+            index += 1;
+            let mut request = call["payload"].clone();
+            if request["surface"] == case_surface {
+                request["surface"] = json!("a1");
+            }
+            wanted.push((
+                call["name"].as_str().expect("the name").to_string(),
+                request,
+                answer,
+            ));
+        };
+        for (name, _, answer) in &wanted {
+            host.refused.lock().expect("the refusals").remove(name);
+            match answer["error"].as_str() {
+                Some(error) => host.refuse(name, error),
+                None => host.answer(name, answer["result"].clone()),
+            }
+        }
+        let before = host.made().len();
+        let call = json!({"surface": "a1", "plugin": "notes", "generation": 2, "id": id,
+            "command": command, "params": notice["payload"]["params"]});
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_call(&call, cx)));
+        redraw(cx);
+        cx.run_until_parked();
+        redraw(cx);
+        let made: Vec<(String, Value)> = host.made().into_iter().skip(before).collect();
+        let calls: Vec<(String, Value)> = made
+            .iter()
+            .filter(|(name, _)| name.starts_with("dataFile"))
+            .map(|(name, argument)| (name.clone(), argument.clone()))
+            .collect();
+        let wanted_calls: Vec<(String, Value)> = wanted
+            .iter()
+            .map(|(name, request, _)| (name.clone(), request.clone()))
+            .collect();
+        assert_eq!(
+            calls, wanted_calls,
+            "the host calls of the view call {id} {command}"
+        );
+        let replies: Vec<&Value> = made
+            .iter()
+            .filter(|(name, argument)| name == "viewReply" && argument["id"] == id)
+            .map(|(_, argument)| argument)
+            .collect();
+        assert_eq!(
+            replies.len(),
+            1,
+            "the replies of the view call {id} {command}: {made:?}"
+        );
+        let got = replies[0];
+        assert_eq!(got["surface"], json!("a1"), "{got}");
+        match reply.get("error") {
+            Some(error) => assert_eq!(
+                (&got["error"]["code"], &got["error"]["message"]),
+                (
+                    &error["code"],
+                    &json!(
+                        error["message"]
+                            .as_str()
+                            .expect("a message")
+                            .replace(&format!("plugin {case_plugin} "), "plugin notes ")
+                    )
+                ),
+                "the reply of the view call {id} {command}"
+            ),
+            None => {
+                assert_eq!(
+                    got.get("error"),
+                    None,
+                    "the reply of the view call {id} {command}"
+                );
+                assert_eq!(
+                    got["result"], reply["result"],
+                    "the reply of the view call {id} {command}"
+                );
+            }
+        }
+        replayed += 1;
+    }
+    assert_eq!(replayed, count, "the view calls of the case {name}");
+}
+
+/// The tab files of a surface live as long as its tab state ([data files](../../../docs/spec/native-surfaces.md#data-files),
+/// [persistence](../../../docs/spec/projects.md#persistence)): the start removes the folders of the surfaces that no layout keeps, and the
+/// close of a tab removes the folders of the tab and of its tab overlays after the layout write, as the page does.
+#[test]
+fn the_start_and_the_close_of_a_tab_remove_its_tab_files() {
+    let host = Host::default();
+    host.answer(
+        "tabFiles",
+        json!([
+            "a1",
+            "a2",
+            "overlay/a1/lens.gui",
+            "overlay/tab-gone/lens.gui",
+            "tab-gone"
+        ]),
+    );
+    let mut app = TestAppContext::single();
+    let (shell, cx) = data_window(&mut app, &host);
+    let removed = |host: &Host| {
+        let mut removed: Vec<Value> = host
+            .made()
+            .into_iter()
+            .filter(|(name, argument)| name == "workspace" && argument["kind"] == "tabFilesRemove")
+            .map(|(_, argument)| argument["tab"].clone())
+            .collect();
+        removed.sort_by_key(|tab| tab.to_string());
+        removed
+    };
+    assert_eq!(
+        removed(&host),
+        [json!("overlay/tab-gone/lens.gui"), json!("tab-gone")],
+        "the start removes the folders of the surfaces in no layout"
+    );
+    host.answer("tabFiles", json!(["a1", "a2", "overlay/a1/lens.gui"]));
+    let closed = cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.answer("core.tab.close", &json!({"tab": "a1"}), cx)
+        })
+    });
+    assert!(closed.is_ok(), "core.tab.close: {closed:?}");
+    redraw(cx);
+    cx.run_until_parked();
+    assert_eq!(
+        removed(&host),
+        [
+            json!("a1"),
+            json!("overlay/a1/lens.gui"),
+            json!("overlay/tab-gone/lens.gui"),
+            json!("tab-gone")
+        ],
+        "the close of a1 removes its folder and the folder of its tab overlay"
+    );
+}
+
+/// The entry of a tab in the tab state store lives as long as its tab ([persistence](../../../docs/spec/projects.md#persistence),
+/// [overlay state](../../../docs/spec/plugins.md#overlay-state)): the start removes the entries that the layouts do not keep, and the
+/// close of a tab removes the entries of the tab and of its tab overlays after the layout write, as the page and mygo do (F2049).
+#[test]
+fn the_start_and_the_close_of_a_tab_remove_its_tab_state() {
+    let host = Host::default();
+    host.answer(
+        "tabState",
+        json!({"format": 1, "tabs": {
+            "a1": {"kept": true},
+            "overlay/a1/lens.gui": {"label": "GUI"},
+            "a2": {"kept": true},
+            "tab-gone": {"kept": true},
+            "overlay/tab-gone/lens.gui": {"label": "GUI"},
+        }}),
+    );
+    let mut app = TestAppContext::single();
+    let (shell, cx) = data_window(&mut app, &host);
+    let removed = |host: &Host| {
+        let mut removed: Vec<Value> = puts(host)
+            .into_iter()
+            .filter(|put| put["entry"].is_null())
+            .map(|put| put["tab"].clone())
+            .collect();
+        removed.sort_by_key(|tab| tab.to_string());
+        removed
+    };
+    cx.executor()
+        .advance_clock(std::time::Duration::from_secs(1));
+    cx.run_until_parked();
+    assert_eq!(
+        removed(&host),
+        [json!("overlay/tab-gone/lens.gui"), json!("tab-gone")],
+        "the start removes the entries of the surfaces in no layout"
+    );
+    let closed = cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.answer("core.tab.close", &json!({"tab": "a1"}), cx)
+        })
+    });
+    assert!(closed.is_ok(), "core.tab.close: {closed:?}");
+    redraw(cx);
+    cx.run_until_parked();
+    cx.executor()
+        .advance_clock(std::time::Duration::from_secs(1));
+    cx.run_until_parked();
+    assert_eq!(
+        removed(&host),
+        [
+            json!("a1"),
+            json!("overlay/a1/lens.gui"),
+            json!("overlay/tab-gone/lens.gui"),
+            json!("tab-gone")
+        ],
+        "the close of a1 removes its entry and the entry of its tab overlay"
     );
 }

@@ -40,6 +40,15 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["cardOverlayRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.cardOverlayRow(c, children)
 	}
+	kinds["layerDropTarget"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.layerDropTarget(c, n.Expose, specText(n, "label"), children)
+	}
+	kinds["planeDropLabel"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.planeDropLabel(c, specText(n, "text"))
+	}
+	kinds["layerChipGhost"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.layerChipGhost(c, n.Expose, specText(n, "label"), specText(n, "title"), specTextOr(n, "grip", "settings-grip"), children, specFlag(n, "lifted"))
+	}
 	kinds["groupHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.groupHead(c, n.Expose, n.Item, specLength(n, "height"), specColor(s, n, "head"), specColor(s, n, "line"), children)
 	}
@@ -813,6 +822,12 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsThemeDot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsThemeDot(c, specColor(s, n, "fill"), children)
 	}
+	kinds["settingsPreview"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPreview(c, specText(n, "label"), children)
+	}
+	kinds["settingsPreviewCard"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsPreviewCard(c, children, specFlag(n, "aftersettingspreviewcardinrootseamline"))
+	}
 	kinds["settingsFoot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsFoot(c, children)
 	}
@@ -1075,6 +1090,9 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["cardButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["cardHeadButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["cardToolPair"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["layerDropTarget"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["planeDropLabel"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
+	props["layerChipGhost"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "title", Kind: "text", Required: true}}
 	props["groupHead"] = []SpecProp{{Name: "height", Kind: "length", Required: true}, {Name: "head", Kind: "color", Required: true}, {Name: "line", Kind: "color", Required: true}}
 	props["cardTabClose"] = []SpecProp{{Name: "color", Kind: "color", Required: true}}
 	props["controlsLink"] = []SpecProp{{Name: "text", Kind: "text", Required: true}, {Name: "url", Kind: "text", Required: true}}
@@ -1219,6 +1237,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["settingsThemeRail"] = []SpecProp{{Name: "fill", Kind: "color", Required: true}}
 	props["settingsThemeCard"] = []SpecProp{{Name: "fill", Kind: "color", Required: true}, {Name: "edge", Kind: "color", Required: true}}
 	props["settingsThemeDot"] = []SpecProp{{Name: "fill", Kind: "color", Required: true}}
+	props["settingsPreview"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["settingsFootOk"] = []SpecProp{{Name: "icon", Kind: "icon", Required: true}}
 	props["settingsFootSaved"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["settingsSearchCrumb"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}

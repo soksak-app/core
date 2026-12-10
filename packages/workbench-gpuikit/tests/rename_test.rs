@@ -81,6 +81,8 @@ fn open(app: &mut TestAppContext) -> Window<'_> {
         move |name, args| match name {
             _ if roles::is_read(name, &args) => Ok(roles::status()),
             "appearance" => Ok(json!({"mode": "dark"})),
+            // The tab state store that the window reads when it opens is empty.
+            "workspace" if args["kind"] == "tabState" => Ok(Value::Null),
             "workspace" => {
                 writes.lock().expect("the writes").push(args);
                 Ok(Value::Null)

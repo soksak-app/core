@@ -1497,6 +1497,32 @@ func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, pane setti
 	}, &w.scroll)
 }
 
+// generated:begin settingsPreview by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPreview draws the box of the look preview, set-preview-height high on bg0 in the rule line at the set-preview-radius corner,
+// which lays its two sample cards side by side twice the half gap apart and inside its edge, so at the gap 0 the cards share one line; a
+// group named by its label, which no text shows: a row of no element name, and cards draws its items.
+func (s *Shell) settingsPreview(c *ui.Context, label string, cards func()) {
+	ui.Row(c).Height(float32(s.options.Declared.ChromeNumber("set-preview-height", "px"))).Padding(2*s.palette.HalfGap(), 2*s.palette.HalfGap(), 2*s.palette.HalfGap(), 2*s.palette.HalfGap()).Gap(2*s.palette.HalfGap()).Background(s.palette.Bg0).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(float32(s.options.Declared.ChromeNumber("set-preview-radius", "px"))).Role(ui.RoleGroup).Label(label).Children(cards)
+}
+
+// generated:end settingsPreview
+
+// generated:begin settingsPreviewCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPreviewCard draws one sample card of the look preview, which takes an equal share of the width of the box: a column on bg1 in the
+// edge line at the radius of a card, square at the seam, clipped to it, that holds the head and the body; at the seam it stands one line
+// back over the card before it, so the two share one line: a row of no element name, and children draws its items.
+func (s *Shell) settingsPreviewCard(c *ui.Context, children func(), aftersettingspreviewcardinrootseamline bool) {
+	row := ui.Column(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Background(s.palette.Bg1).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.palette.CardRadius()).Clip()
+	if aftersettingspreviewcardinrootseamline {
+		row.Margin(0, 0, 0, -s.palette.BorderWidth)
+	}
+	row.Children(children)
+}
+
+// generated:end settingsPreviewCard
+
 // drawSettingsGroup draws a section of a page as the group of the design (.c-grp, .c-grp-t, .c-grp-d): its label in the text color and
 // its description above the box (.c-card) that holds its rows, with one edge line between two rows. Every section of every page has
 // this drawing, and each group has set-grp-gap under it, the last one too, as the design draws .c-grp (docs/spec/settings.md#pages).

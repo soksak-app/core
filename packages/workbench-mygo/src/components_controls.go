@@ -297,7 +297,9 @@ func (s *Shell) controlsSelect(c *ui.Context, name, option, current, label, item
 			}
 		})
 	})
-	// A press inside the box or its list holds it open until its option chooses.
+	// The list closes as the focus leaves the box for anything but its own options, as by Tab, Shift+Tab or a command; a press on an
+	// option chooses it before the list closes.
+	// A press inside the box or its list leaves the focus nowhere until its option chooses, so it holds the list open.
 	pressing := ui.Local(trigger, "pressing", func() bool { return false })
 	*pressing = selector.Open() && !trigger.Focused() && (*pressing || trigger.PressedInside())
 	within := trigger.Focused() || panel.FocusWithin() || *pressing
@@ -461,6 +463,9 @@ func (s *Shell) controlsTextInput(c *ui.Context, name string, now *string, place
 		opacity = s.step("alpha-5")
 	}
 	field.Height(s.metrics.fieldH).Padding(0, s.metrics.setInputPad, 0, s.metrics.setInputPad).FillWidth().Font(font).FontSize(size).TextColor(s.palette.Fg).PlaceholderColor(s.palette.Muted).Background(s.palette.Bg).Border(s.palette.BorderWidth, edge).Radius(s.metrics.setR).Opacity(opacity).Placeholder(placeholder).Disabled(disabled).DimDisabled(false)
+	if rows >= 1 && *now == "" && placeholder != "" {
+		s.fitHint(c, field, placeholder, font, size, rows, rows, s.metrics.setInputPad+s.metrics.setInputPad+2*s.palette.BorderWidth)
+	}
 	if disabled {
 		field.Cursor(ui.CursorNotAllowed)
 	}

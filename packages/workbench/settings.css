@@ -295,31 +295,16 @@ button.set-button--name:focus-visible{outline:var(--bw) solid var(--rail);outlin
 .set-removal{display:flex;align-items:center;gap:var(--u-4)}
 /* generated:end settingsPluginRemoval */
 
-.set-preview {
-  display: flex;
-  gap: calc(var(--half-gap) + var(--half-gap));
-  padding: calc(var(--half-gap) + var(--half-gap));
-  height: var(--set-preview-height);
-  background: var(--bg0);
-  border: var(--bw) solid var(--rule);
-  border-radius: var(--set-preview-radius);
-}
+/* generated:begin settingsPreview by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-preview{display:flex;gap:calc(var(--half-gap) + var(--half-gap));height:var(--set-preview-height);padding:calc(var(--half-gap) + var(--half-gap));border:var(--bw) solid var(--rule);border-radius:var(--set-preview-radius);background:var(--bg0)}
+/* generated:end settingsPreview */
 
-.set-preview__card {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: var(--bw) solid var(--edge);
-  border-radius: var(--r);
-  background: var(--bg1);
-}
+/* generated:begin settingsPreviewCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-preview__card{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;position:relative;overflow:hidden;border:var(--bw) solid var(--edge);border-radius:var(--r);background:var(--bg1)}
+:root[data-seam=line] .set-preview__card{border-radius:0}
+:root[data-seam="line"] .set-preview__card:not([hidden]) + .set-preview__card{margin:0 0 0 calc(0px - var(--bw))}
+/* generated:end settingsPreviewCard */
 
-/* The cards share one line when the gap is 0 (docs/spec/settings.md#look): root carries the seam, set on every change. */
-:root[data-seam="line"] .set-preview__card + .set-preview__card {
-  margin-left: calc(0px - var(--bw));
-}
 
 .set-preview__head {
   display: flex;

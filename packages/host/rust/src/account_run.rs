@@ -26,7 +26,7 @@ pub struct HomeCall {
 }
 
 /// Whether the text has the form `[a-z][a-z0-9-]*`.
-fn identifier(text: &str) -> bool {
+pub(crate) fn identifier(text: &str) -> bool {
     text.as_bytes().first().is_some_and(u8::is_ascii_lowercase)
         && text
             .bytes()

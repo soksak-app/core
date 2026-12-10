@@ -106,7 +106,7 @@ func (s *Shell) genericRow(c *ui.Context, children func()) {
 func (s *Shell) genericColumn(c *ui.Context, children func(), fill bool, align, scroll string) {
 	align = s.choiceOr("genericColumn", "align", align, "stretch", "stretch", "start", "center", "end")
 	scroll = s.choiceOr("genericColumn", "scroll", scroll, "none", "none", "y")
-	row := ui.Column(c).Gap(s.step("u-3"))
+	row = ui.Column(c).Gap(s.step("u-3"))
 	if scroll == "y" {
 		row = ui.Scroll(c).Column().Gap(s.step("u-3"))
 	}
@@ -306,7 +306,9 @@ func (s *Shell) genericSelect(c *ui.Context, name, option, current, label, item 
 			}
 		})
 	})
-	// A press inside the box or its list holds it open until its option chooses.
+	// The list closes as the focus leaves the box for anything but its own options, as by Tab, Shift+Tab or a command; a press on an
+	// option chooses it before the list closes.
+	// A press inside the box or its list leaves the focus nowhere until its option chooses, so it holds the list open.
 	pressing := ui.Local(trigger, "pressing", func() bool { return false })
 	*pressing = selector.Open() && !trigger.Focused() && (*pressing || trigger.PressedInside())
 	within := trigger.Focused() || panel.FocusWithin() || *pressing
@@ -344,6 +346,9 @@ func (s *Shell) genericTextArea(c *ui.Context, name string, draft *string, hint 
 		opacity = s.step("alpha-4")
 	}
 	field.Padding(0, s.metrics.setInputPad, 0, s.metrics.setInputPad).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).TextColor(s.palette.Fg).PlaceholderColor(s.palette.Muted).Background(s.palette.Bg).Border(s.palette.BorderWidth, edge).Radius(s.metrics.setR).Opacity(opacity).Placeholder(hint).Disabled(disabled).DimDisabled(false)
+	if rows >= 1 && *draft == "" && hint != "" {
+		s.fitHint(c, field, hint, s.options.Declared.ChromeValue("ui-font"), s.metrics.setText, rows, max(rows, maxRows), s.metrics.setInputPad+s.metrics.setInputPad+2*s.palette.BorderWidth)
+	}
 	s.edgeFocus(field, field.Focused(), s.metrics.setR, ring)
 	return field
 }
