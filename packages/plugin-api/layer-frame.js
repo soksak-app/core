@@ -23,6 +23,8 @@ const ACTIVITY_BADGES = Object.freeze({
   failed: { text: "실패", tone: "err" },
 });
 
+const LAYER_ELEMENTS = ["core.layer.chip", "core.layer.move", "core.layer.resize", "core.layer.home", "core.tab.overlay", "core.layer.hide", "core.layer.off"];
+
 // The edges of the frame, each with the sides of the frame that its drag moves.
 const EDGES = [["n", "ns"], ["s", "ns"], ["e", "ew"], ["w", "ew"], ["ne", "nesw"], ["nw", "nwse"], ["se", "nwse"], ["sw", "nesw"]];
 
@@ -346,9 +348,8 @@ export function installLayerFrame(bridge, { window: win = globalThis.window, rep
     }
   };
 
-  // Each control of the head is an element of the window, as every operable element of core is; a view that is no layer has none.
-  for (const name of ["core.layer.chip", "core.layer.move", "core.layer.resize", "core.layer.home", "core.tab.overlay", "core.layer.hide",
-    "core.layer.off"]) {
+  // Each control of the head of a layer is an element of the window; register its names as entries of this view document.
+  for (const name of LAYER_ELEMENTS) {
     // default: a view that shows no head has no element of the head.
     expose.element(name, () => (shadow === null ? [] : [...shadow.querySelectorAll(`[data-expose="${name}"]`)])).catch(report);
   }

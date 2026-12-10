@@ -199,7 +199,11 @@ fn the_surface_document_entries_are_the_core_entries_of_a_view_in_declared_order
     );
     assert_eq!(
         names("element"),
-        ["core.modal.place", "core.modal.places", "core.modal.close"]
+        [
+            "core.modal.place", "core.modal.places", "core.modal.close",
+            "core.layer.chip", "core.layer.move", "core.layer.resize", "core.layer.home", "core.layer.hide", "core.layer.off",
+            "core.tab.overlay",
+        ]
     );
 }
 

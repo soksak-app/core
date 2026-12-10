@@ -21,16 +21,13 @@ const GRID = { cards: [
 const start = (extra = {}) => ({ surface: TAB, params: null, origin: { directory: null }, project: null, section: null, dialog: null,
   icon: ICON, ...extra });
 
-/** Opens the view of the tab with the statuses, installs the head and returns the view, the commands it ran and its exposed elements. */
-async function open({ layers = [layer()], commands = {}, startValues = start(), grid = GRID } = {}) {
+/** Opens the view of the tab with the statuses and returns the view, the commands it ran and its exposed elements. */
+async function open({ layers = [layer()], commands = {}, startValues = start(), grid = GRID, install = true } = {}) {
   const ran = [];
   const record = (name) => (params) => { ran.push([name, params]); return null; };
   const view = await openView("probe", { start: startValues, host: {
-    // core.layers and the commands of a layer are not core entries of the exposure before the layer commands, so the fixture declares
-    // them as entries of the plugin of the view.
-    declarations: { status: [{ name: "core.layers" }],
-      commands: ["core.layer.hide", "core.layer.off", "core.layer.place", "core.layer.drag", "core.tab.overlay"].map((name) => ({ name })),
-      element: [] },
+    // core.layers and the commands of a layer are core entries in the view exposure.
+    declarations: {},
     contributions: [],
     statuses: { "core.layers": layers, "core.grid": grid },
     commands: {
@@ -46,7 +43,7 @@ async function open({ layers = [layer()], commands = {}, startValues = start(), 
   const exposed = new Map();
   const errors = [];
   const expose = { element: (name, elements) => { exposed.set(name, elements); return Promise.resolve(); } };
-  const stop = installLayerFrame(view.bridge, { window: view.window, report: (error) => errors.push(error), expose });
+  const stop = install ? installLayerFrame(view.bridge, { window: view.window, report: (error) => errors.push(error), expose }) : null;
   await view.settled();
   return { view, ran, exposed, errors, stop };
 }
@@ -62,6 +59,19 @@ const press = async (view, el) => {
   await view.settled();
 };
 const pointer = (view, el, type, init) => el.dispatchEvent(new view.window.MouseEvent(type, { bubbles: true, ...init }));
+
+test("the view bridge installs the layer head when core.layers lists its tab", { timeout: 5000 }, async () => {
+  const { view } = await open({ install: false });
+  void view.bridge;
+  await view.settled();
+  const registered = view.calls.filter(({ command, params }) => command === "runtime.native.call" && params.name === "registered"
+    && params.payload.kind === "element").map(({ params }) => params.payload.name);
+  for (const name of ["core.layer.chip", "core.layer.move", "core.layer.resize", "core.layer.home", "core.tab.overlay", "core.layer.hide", "core.layer.off"]) {
+    assert.ok(registered.includes(name), `${name} was not registered by the bridge`);
+  }
+  assert.ok(headOf(view), "the view bridge did not install the layer head");
+  await view.close();
+});
 
 test("the view of a layer draws the head of the layer from core.layers and core.grid", { timeout: 5000 }, async () => {
   const { view, exposed, errors } = await open();

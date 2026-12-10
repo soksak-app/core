@@ -2,14 +2,17 @@
 import { auditDocument, documentRoots, onDocumentBinding } from "./binder.js";
 
 const NAMES = new Set(["core.surface.document", "core.surface.input", "core.surface.hit", "core.surface.clock"]);
-// The elements of the frame that the view bridge draws in the view of a modal (docs/spec/plugins.md#presentations). Only the elements are
-// the document's: core.modal.place and core.modal.close are commands of the main page too.
+// The elements of the frames that the view bridge draws in a modal or layer view. Only the elements belong to that document; the
+// corresponding commands remain entries of the main page.
 const FRAME_ELEMENTS = new Set(["core.modal.place", "core.modal.places", "core.modal.close"]);
+// The elements of the head of a layer, drawn by the view bridge in the tab or shown-overlay document.
+const LAYER_ELEMENTS = new Set(["core.layer.chip", "core.layer.move", "core.layer.resize", "core.layer.home", "core.layer.hide", "core.layer.off", "core.tab.overlay"]);
 /**
  * Whether a core name of kind is owned by a surface document, excluding main-document commands such as core.surface.menu. Without kind
  * it tells whether a request for the name goes to the document: an element request names an element of the frame.
  */
-export const surfaceDocumentEntry = (name, kind) => NAMES.has(name) || (FRAME_ELEMENTS.has(name) && (kind === undefined || kind === "element"));
+export const surfaceDocumentEntry = (name, kind) => NAMES.has(name)
+  || ((FRAME_ELEMENTS.has(name) || LAYER_ELEMENTS.has(name)) && (kind === undefined || kind === "element"));
 
 const INPUT_TYPES = ["pointerdown", "pointerup", "pointermove", "click", "wheel", "keydown"];
 const MODIFIERS = [["shiftKey", "shift"], ["altKey", "alt"], ["ctrlKey", "control"], ["metaKey", "command"]];

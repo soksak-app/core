@@ -211,6 +211,14 @@ test("the core declaration file is valid and every main-page entry is registered
   // The core view bridge registers the common document entries and the elements of the frame of a modal in the document of a view.
   const main = (list, kind) => list.filter(({ name }) => !surfaceDocumentEntry(name, kind));
   assert.ok(file.exposes.status.some(({ name }) => surfaceDocumentEntry(name, "status")), "surface document entries are declared");
+  for (const name of ["core.layers", "core.layer.place", "core.layer.show", "core.layer.hide", "core.layer.off", "core.layer.drag"]) {
+    const kind = name === "core.layers" ? "status" : "commands";
+    assert.ok(file.exposes[kind].some((entry) => entry.name === name), `${name} is not a core ${kind} entry`);
+  }
+  for (const name of ["core.layer.chip", "core.layer.move", "core.layer.resize", "core.layer.home", "core.layer.hide", "core.layer.off", "core.tab.overlay"]) {
+    assert.ok(file.exposes.element.some((entry) => entry.name === name), `${name} is not a core element entry`);
+    assert.equal(surfaceDocumentEntry(name, "element"), true, `${name} is not owned by a view document`);
+  }
   for (const { name } of main(file.exposes.status, "status")) assert.match(code, new RegExp(`status\\("${name}"`), name);
   for (const { name } of main(file.exposes.commands, "command")) assert.match(code, new RegExp(`command\\("${name}"`), name);
   const markup = ["index.html", ...modules].map(source).join("\n");

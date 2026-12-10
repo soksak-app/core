@@ -262,10 +262,9 @@ const READERS = Object.freeze({
       owner: "core",
       where: packages.join(", "),
       exposes,
-      // The frame of a modal is core: the view bridge draws it in the view of a modal and registers its elements there
-      // (docs/spec/plugins.md#presentations).
+      // Modal and layer frames are core: the view bridge draws them and registers their elements in view documents.
       sources: [...packages.flatMap((dir) => readSources(dir, (name) => /\.(js|html)$/.test(name) && !name.endsWith(".mjs"))),
-        ...readSources("packages/plugin-api", (name) => name === "modal-frame.js")],
+        ...readSources("packages/plugin-api", (name) => ["modal-frame.js", "layer-frame.js"].includes(name))],
       // The core document entries are registered by the view bridge in the actual surface document.
       registrations: [bridge],
     });
