@@ -2463,3 +2463,30 @@ test("a gpuikit button of children states the command that it holds", () => {
   const rust = writerOf("gpuikit")(repositorySpec().find((component) => component.name === "settingsThemeSwatch"));
   assert.ok(rustTokens(rust).includes(".held(self.commands.press()).disabled(self.disabled||self.press.is_none());"), rust);
 });
+
+// The rule line of an Order row is the top line of the row itself, inside its set-order-row-h, as every element of the design sizes by
+// its border box: the rows are set-order-row-h apart and the first row draws no line (docs/spec/settings.md#order-rows, F1987-63.01).
+test("a gpuikit order row draws its top line inside its height and its list draws no line of its own", () => {
+  const spec = repositorySpec();
+  const row = rustTokens(writerOf("gpuikit")(spec.find((component) => component.name === "settingsOrderRow")));
+  assert.ok(row.includes('.h(self.look.length("set-order-row-h"))'), row);
+  assert.ok(row.includes(".border_t(self.top_line).border_color(p.rule)"), row);
+  const list = rustTokens(writerOf("gpuikit")(spec.find((component) => component.name === "settingsOrderList")));
+  assert.ok(!list.includes(".border_t(p.bw).border_color(p.rule)"), list);
+});
+
+// The number of an Order row is the design's .c-order-n, an element set-order-n wide, so the text of the number fills its column
+// (docs/design/settings-projects-plugins.html .c-order-n, F1987-63.02).
+test("the number of a gpuikit order row fills its column", () => {
+  const row = rustTokens(writerOf("gpuikit")(repositorySpec().find((component) => component.name === "settingsOrderRow")));
+  assert.match(row, /\.w\(self\.look\.length\("set-order-n"\)\)\.flex_none\(\)\.child\(div\(\)[^;]*\.w_full\(\)[^;]*\.test_text\(self\.number\.clone\(\)\)/, row);
+});
+
+// A text child of a button of children records the text that it shows, where it paints it, as a text of a row does (F1987-58.09); the
+// button records none of its own, so the name of a theme swatch is the line under its preview (F1987-63.03).
+test("a gpuikit button of children records its text on the text child that shows it", () => {
+  const rust = writerOf("gpuikit")(repositorySpec().find((component) => component.name === "settingsThemeSwatch"));
+  const tokens = rustTokens(rust);
+  assert.ok(tokens.includes('.text_size(declarations().length("set-text-xs")).child(self.label.clone()).test_text(self.label.clone())'), rust);
+  assert.ok(!tokens.includes("TestTextExt::test_text(self.drawn(window,cx),shown)"), rust);
+});
