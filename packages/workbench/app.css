@@ -230,6 +230,9 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 :root[data-focus-ind=border] [data-card-id][data-focused=true]{border-color:var(--focus)}
 :root[data-seam=line] .card{border-width:0;border-radius:0}
 :root[data-seam=line][data-focus-ind=border] [data-card-id][data-focused=true]{outline:var(--bw) solid var(--focus)}
+.card > *{min-width:0}
+.card > .chrome,.card > .status{background:var(--card)}
+.card > .status{grid-row:-2 / -1}
 .card:has(> .card-sidebar){grid-template-columns:var(--pl,0px) minmax(0,1fr) var(--pr,0px);grid-template-rows:minmax(0,var(--head-h)) var(--pt,0px) minmax(0,1fr) var(--pb,0px) minmax(0,var(--foot-h))}
 .card:has(> .card-sidebar) > .chrome{grid-column:1 / -1}
 .card:has(> .card-sidebar) > .status{grid-column:2}
@@ -238,10 +241,8 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* The default min-width auto of a grid child expands the column to min-content, and
    overflow:hidden only clips the display and does not shrink the rect. Then the native surface
    would be drawn outside the card. The declared rect cannot be larger than the clip area. */
-.card > *{min-width:0}
 /* Native composition opens the card body as an exact hole. The chrome and the status row
    each own their background, so they are not covered again with the card background. */
-.card > .chrome,.card > .status{background:var(--card)}
 /* A sidebar has the same quiet border as a card. With the same color as the rail, the rail stroke and the
    border would be two layers with one passage between them. The stroke does the joining.
    Focus is shown by the color of the existing border, without adding a border. A ring on top would make the line
@@ -371,7 +372,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* Places the sidebars on four sides and the content slot inside a card in rows and columns. */
 /* The left and right sidebars continue from below the head to the bottom edge of the card, and the content column is the top sidebar, the content, the bottom sidebar and the content foot.
    The bottom edge of the card is a band of foot height in which the status lines of the left and right sidebars and the content foot lie in one line. */
-.card > .status{grid-row:-2 / -1}
 /* Sidebars on four sides (V5-115). The top and bottom ones span the full card width (1/-1), and the left and right ones stand in the columns beside the center cell. */
 /* The look of a side is the generated sidebarCard; its place in the grid of the card is the layout of the page (F1987-42.16). */
 /* generated:begin sidebarCard by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */

@@ -1312,12 +1312,12 @@
           "head-h",
           "foot-h"
         ],
-        "sides": {
-          "part": "card-sidebar",
+        "children": {
           "head": "chrome",
           "foot": "status",
           "slot": "slot"
-        }
+        },
+        "sides": "card-sidebar"
       },
       "states": [],
       "behaviors": [],

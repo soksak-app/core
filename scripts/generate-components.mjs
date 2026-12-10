@@ -218,7 +218,7 @@ const TAB_LOOK_KEYS = Object.freeze(["color", "hover", "on", "focus", "padY", "p
 // A frame is the box of a content card: its fill, its border of the theme width in its edge color and its radius, clipped, with its rows
 // head, body and foot; the focus ring colors its border in the focus color, and at the seam, where the card has no border of its own,
 // the ring paints the line of the plane around it (F1987-32.28).
-const FRAME_LOOK_KEYS = Object.freeze(["fill", "edge", "focus", "rows", "sides"]);
+const FRAME_LOOK_KEYS = Object.freeze(["fill", "edge", "focus", "rows", "children", "sides"]);
 // A gutter is the room of the stage around the plane: the stage pads the plane by its gap, the gap less the line of the stage, and by the
 // insets that put the plane on the device pixel grid; at the seam the plane stands at the line. The plane is the element of the role
 // group under every card (F1987-32.26).
@@ -2591,12 +2591,19 @@ export function readSpec(spec, declaration) {
       for (const key of ["fill", "edge", "focus"]) if (!tokens.has(value[key])) refuse(name, `the look ${key} ${value[key]} is no theme token`);
       if (!Array.isArray(value.rows) || value.rows.length !== 2 || value.rows.some((row) => !Object.hasOwn(chrome, row))) refuse(name, "the look rows of a frame are the chrome heights of its head and its foot");
       if (typeof component.targets?.page?.focused !== "string") refuse(name, "the page target of a frame names the flag of its focus");
-      // sides: the class of the parts that stand on the four sides of the frame, as the sidebars of a card (F1987-52.03); while the frame
-      // holds one, the page lays the head over the whole width, the sides in the tracks of their sizes --pl, --pr, --pt and --pb, which the
-      // page sets, the slot and the foot of the content between them. mygo and gpuikit place each part by its rectangle.
+      // children: the classes of the head, the foot and the content slot of the frame (F1987-52.04). The page lets no child widen its
+      // column, paints the head and the foot with the fill of the frame, because the native body is a hole, and keeps the foot in the
+      // last row. sides: the class of the parts that stand on the four sides of the frame, as the sidebars of a card (F1987-52.03); while
+      // the frame holds one, the page lays the head over the whole width, the sides in the tracks of their sizes --pl, --pr, --pt and --pb,
+      // which the page sets, the slot and the foot of the content between them. mygo and gpuikit place each part by its rectangle.
+      const isClass = (text) => typeof text === "string" && /^[a-z][a-z0-9-]*$/.test(text);
+      if (value.children !== undefined) {
+        onlyKeys(name, "the look children", value.children, ["head", "foot", "slot"]);
+        for (const key of ["head", "foot", "slot"]) if (!isClass(value.children[key])) refuse(name, `the look children ${key} is the class of a part`);
+      }
       if (value.sides !== undefined) {
-        onlyKeys(name, "the look sides", value.sides, ["part", "head", "foot", "slot"]);
-        for (const key of ["part", "head", "foot", "slot"]) if (typeof value.sides[key] !== "string" || !/^[a-z][a-z0-9-]*$/.test(value.sides[key])) refuse(name, `the look sides ${key} is the class of a part`);
+        if (!isClass(value.sides)) refuse(name, "the look sides is the class of the parts on the sides");
+        if (value.children === undefined) refuse(name, "the look sides needs the children of the frame");
       }
       if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a frame has no state and no modifier");
     } else if (kind === "gutter") {
@@ -7038,20 +7045,27 @@ function pageFrameRules(component) {
     `:root[data-focus-ind=border] ${focused}{border-color:${cssColor(focus)}}`,
     `:root[data-seam=line] ${selector}{border-width:0;border-radius:0}`,
     `:root[data-seam=line][data-focus-ind=border] ${focused}{outline:var(--bw) solid ${cssColor(focus)}}`,
-    ...frameSideRules(component, selector, head, foot),
+    ...frameChildRules(component, selector, head, foot),
   ].join("\n");
 }
 
-/** The grid of a frame that holds parts on its sides (F1987-52.03): five rows and three columns while one of them is a child. */
-function frameSideRules(component, selector, head, foot) {
-  const sides = component.look.sides;
-  if (sides === undefined) return [];
-  const held = `${selector}:has(> .${sides.part})`;
+/** The rules of the children of a frame (F1987-52.04) and its grid while it holds parts on its sides (F1987-52.03). */
+function frameChildRules(component, selector, head, foot) {
+  const { children, sides, fill } = component.look;
+  if (children === undefined) return [];
+  const rules = [
+    `${selector} > *{min-width:0}`,
+    `${selector} > .${children.head},${selector} > .${children.foot}{background:${cssColor(fill)}}`,
+    `${selector} > .${children.foot}{grid-row:-2 / -1}`,
+  ];
+  if (sides === undefined) return rules;
+  const held = `${selector}:has(> .${sides})`;
   return [
+    ...rules,
     `${held}{grid-template-columns:var(--pl,0px) minmax(0,1fr) var(--pr,0px);grid-template-rows:minmax(0,var(--${head})) var(--pt,0px) minmax(0,1fr) var(--pb,0px) minmax(0,var(--${foot}))}`,
-    `${held} > .${sides.head}{grid-column:1 / -1}`,
-    `${held} > .${sides.foot}{grid-column:2}`,
-    `${held} > .${sides.slot}{grid-row:3;grid-column:2}`,
+    `${held} > .${children.head}{grid-column:1 / -1}`,
+    `${held} > .${children.foot}{grid-column:2}`,
+    `${held} > .${children.slot}{grid-row:3;grid-column:2}`,
   ];
 }
 
