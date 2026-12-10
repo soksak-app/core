@@ -1244,7 +1244,7 @@ impl RenderOnce for GenericSelect {
 pub struct GenericTextArea {
     binder: Rc<Binder>,
     name: SharedString,
-    state: gpui_kit::Entity<gpui_kit::base::input::InputState>,
+    state: gpui_kit::Entity<gpui_kit::base::input::TextareaState>,
     disabled: bool,
     look: FrameLook,
     key: SharedString,
@@ -1255,7 +1255,7 @@ impl GenericTextArea {
     pub fn new(
         binder: &Rc<Binder>,
         name: impl Into<SharedString>,
-        state: &gpui_kit::Entity<gpui_kit::base::input::InputState>,
+        state: &gpui_kit::Entity<gpui_kit::base::input::TextareaState>,
         disabled: bool,
         look: FrameLook,
     ) -> Self {
@@ -1290,9 +1290,14 @@ impl RenderOnce for GenericTextArea {
         let ring = self.look.palette.acc_soft;
         let ring = crate::components::edge_ring(ring, declarations().length("set-focus-ring"));
         let color = self.look.palette.fg;
+        let hint = {
+            let state = self.state.read(cx);
+            Some(state.placeholder().clone())
+                .filter(|hint| state.value().is_empty() && !hint.is_empty())
+        };
         let editor = gpui_kit::base::input::InputEditorStyle {
             foreground: color.into(),
-            muted_foreground: self.look.palette.muted.into(),
+            muted_foreground: crate::components::transparent().into(),
             caret: color.into(),
             ..Default::default()
         };
@@ -1318,7 +1323,31 @@ impl RenderOnce for GenericTextArea {
                 field.opacity(self.look.opacity("alpha-4"))
             })
             .when(focused, |field| field.shadow(ring))
-            .child(gpui_kit::base::input::Input::new(&self.state));
+            .pt(self.look.step("u-3"))
+            .pb(self.look.step("u-3"))
+            .child(
+                div()
+                    .grid()
+                    .grid_cols(1)
+                    .w_full()
+                    .min_w_0()
+                    .child(
+                        div()
+                            .row_start(1)
+                            .col_start(1)
+                            .child(gpui_kit::base::input::Textarea::new(&self.state)),
+                    )
+                    .when_some(hint, |cell, hint| {
+                        cell.child(
+                            div()
+                                .row_start(1)
+                                .col_start(1)
+                                .min_w_0()
+                                .text_color(self.look.palette.muted)
+                                .child(hint),
+                        )
+                    }),
+            );
         let bound = Bound::new(self.binder, self.name, field)
             .role("textbox")
             .focus(&focus)
