@@ -2448,3 +2448,10 @@ test("a text whose look wraps keep draws word_break_keep_all on its element", ()
   const text = generator.TARGETS.find((entry) => entry.target === "gpuikit").write(readSpec({ components: [keepText] }, DECLARATION)[0]);
   assert.match(text, /\.word_break_keep_all\(\)/);
 });
+
+// A press part of an icon states the command that it holds on its element, pressed or disabled, as the page writes data-command on the
+// button and an item of a window snapshot carries the command of its element (docs/spec/exposure.md#window-snapshot, F1987-58.16).
+test("a gpuikit icon button states the command that it holds", () => {
+  const rust = writerOf("gpuikit")(repositorySpec().find((component) => component.name === "cardHeadButton"));
+  assert.ok(rustTokens(rust).includes('.text(self.label).held(self.commands.press()).disabled(self.disabled||self.press.is_none());'), rust);
+});
