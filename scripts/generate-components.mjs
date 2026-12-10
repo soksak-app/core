@@ -11788,7 +11788,11 @@ function goRow(component) {
   else if (scrollX) chain = `${end}${scroller}.Children(func() {\n\t\t${chain}.FillHeight().Children(${items})\n\t})`;
   else chain = `${end}${chain}.Children(${items})`;
   // A row over the window stands in an overlay of mygo, the top layer of the window, and returns its element (F1987-36.11).
-  if (component.place?.over === "window") chain = `var row ui.Element\n\tui.Overlay(c, func() {\n\t\trow = ${chain.replace(/^return /, "")}\n\t})\n\treturn row`;
+  // A block that declares its row (row := ...) assigns it to the row of the overlay, and its lines indent into the closure (F1982-3).
+  if (component.place?.over === "window") {
+    const inner = chain.replace(/^return /, "").replace(/^row := /, "").replace(/\n\treturn row\.Children\(/, "\n\trow.Children(").replace(/\n\t/g, "\n\t\t");
+    chain = `var row ui.Element\n\tui.Overlay(c, func() {\n\t\trow = ${inner}\n\t})\n\treturn row`;
+  }
   const drawer = list === undefined ? component.parts.children : "each nested part";
   const comment = (bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${drawer} draws its items.`
     : `${component.name} draws ${component.summary} as the element ${component.element}${component.parts.label === undefined ? ", which is also its label" : ` labelled by ${component.parts.label}`}${item === undefined ? "" : ` of the item ${item.name}`}: a row${paramsOf(component, "size").length > 0 ? " of the size width by height" : ""}${look.borderTop === undefined ? "" : ` whose top line has the width ${look.borderTop.width}`}, and ${drawer} draws its items.`)
