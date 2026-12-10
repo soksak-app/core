@@ -842,14 +842,19 @@ fn the_look_preview_takes_the_fonts_of_the_font_setting() {
     };
     let sans = PreviewLook::declared("midnight", "dark", 8., 8., "sans-system", 13.)
         .expect("the declaration holds the look");
-    assert_eq!(
-        (sans.head_font, sans.body_font),
-        (stack("mono-system"), stack("sans-system"))
-    );
+    // The head font is the theme token set-preview-font and the body font the token font of the palette (F1987-61.06).
+    let fonts = |look: &PreviewLook| {
+        let palette = look.look.palette;
+        (
+            palette.font_token("set-preview-font"),
+            palette.font_token("font"),
+        )
+    };
+    assert_eq!(fonts(&sans), (stack("mono-system"), stack("sans-system")));
     let mono = PreviewLook::declared("midnight", "dark", 8., 8., "mono-d2coding", 13.)
         .expect("the declaration holds the look");
     assert_eq!(
-        (mono.head_font, mono.body_font),
+        fonts(&mono),
         (stack("mono-d2coding"), stack("mono-d2coding"))
     );
 }
@@ -937,7 +942,7 @@ fn a_status_is_a_list_named_by_the_label_of_its_item(app: &mut TestAppContext) {
 fn the_look_preview_draws_its_two_cards_in_its_box_at_the_applied_gap() {
     let look = PreviewLook::declared("midnight", "light", 8., 0., "mono-system", 13.)
         .expect("the declaration holds the look");
-    let border = look.border;
+    let border = look.look.palette.bw;
     let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
         let card = |name: &str| PreviewCard {
             name: name.to_string().into(),
@@ -3929,13 +3934,15 @@ fn the_required_plugins_of_the_row_needs_stand_on_one_line() {
 fn the_look_preview_draws_the_generated_preview_parts() {
     let look = PreviewLook::declared("midnight", "dark", 8., 0., "mono-d2coding", 15.)
         .expect("the declaration holds the look");
+    let palette = look.look.palette;
     assert_eq!(
-        (look.look.palette.r, look.look.palette.gap, look.look.palette.font, look.look.size),
+        (palette.r, palette.gap, palette.font, look.look.size),
         (px(8.), px(0.), "mono-d2coding", 15.)
     );
     let source = include_str!("../src/components_settings.rs");
     let start = source.find("pub fn look_preview(").expect("look_preview");
-    let drawn = &source[start..start + source[start..].find("\n}\n").expect("the end of look_preview")];
+    let end = source[start..].find("\n}\n").expect("the end of look_preview");
+    let drawn = &source[start..start + end];
     for part in [
         "SettingsPreview::new(",
         "SettingsPreviewCard::new(",
@@ -3946,7 +3953,16 @@ fn the_look_preview_draws_the_generated_preview_parts() {
     ] {
         assert!(drawn.contains(part), "look_preview does not call {part}");
     }
-    for setter in [".bg(", ".border(", ".rounded(", ".gap(", ".p(", ".text_size(", ".text_color(", ".stack_font("] {
+    for setter in [
+        ".bg(",
+        ".border(",
+        ".rounded(",
+        ".gap(",
+        ".p(",
+        ".text_size(",
+        ".text_color(",
+        ".stack_font(",
+    ] {
         assert!(!drawn.contains(setter), "look_preview sets the look {setter} itself");
     }
 }
