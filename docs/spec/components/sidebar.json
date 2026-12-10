@@ -638,6 +638,70 @@
           "class": "sidebar-tabs-box"
         }
       }
+    },
+    {
+      "name": "sidebarGrip",
+      "family": "sidebar",
+      "summary": "the grip band on the inner edge of a card sidebar: a drag sizes the side and a press folds or opens it, and a folded side shows three dots at its center",
+      "element": "name",
+      "role": "separator",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "key",
+          "kind": "item"
+        },
+        {
+          "name": "side",
+          "kind": "choice",
+          "values": [
+            "top",
+            "bottom",
+            "left",
+            "right"
+          ],
+          "default": "left"
+        },
+        {
+          "name": "folded",
+          "kind": "flag"
+        },
+        {
+          "name": "title",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "seam",
+        "side": "side",
+        "fold": "folded",
+        "label": "title"
+      },
+      "look": {
+        "thick": "divider",
+        "dot": "grip-dot",
+        "spacing": "grip-dot-spacing",
+        "fill": {
+          "of": "muted",
+          "alpha": "sp-grip-mix"
+        },
+        "active": "focus",
+        "transition": "grip-transition"
+      },
+      "states": [],
+      "behaviors": [
+        "press",
+        "drag"
+      ],
+      "modifiers": [],
+      "targets": {
+        "page": {
+          "class": "card-sidebar__grip"
+        }
+      }
     }
   ]
 }

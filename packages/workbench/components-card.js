@@ -135,14 +135,6 @@ function cardSidebarStatus() {
   return status;
 }
 
-/** The grip that sizes a card sidebar. */
-export function cardSidebarGrip(side) {
-  const handle = element("div", "card-sidebar__grip");
-  handle.dataset.sideOf = side;
-  handle.dataset.expose = "core.card.sidebar.grip";
-  return handle;
-}
-
 /* The fatal page of a version mismatch between the document and the soksak library: the title and the list of the missing members. */
 
 /** The title and the note of the version mismatch page; the missing members are named in code elements. */

@@ -196,17 +196,17 @@ func (s *Shell) drawCardSide(c *ui.Context, id string, sides cardSides, side lay
 func (s *Shell) drawGrip(c *ui.Context, id string, side layout.Side, shown layout.PresentedSidebar, x, y, width, height, extent float32) {
 	divider := float32(s.sidebars.divider)
 	border := s.palette.BorderWidth
-	left, top, w, h := float32(0), float32(0), width, height
+	left, top := float32(0), float32(0)
 	var edges [4]float32
 	switch side {
 	case "left":
-		left, w, edges = width-divider, divider, [4]float32{0, border, 0, 0}
+		left, edges = width-divider, [4]float32{0, border, 0, 0}
 	case "right":
-		w, edges = divider, [4]float32{0, 0, 0, border}
+		edges = [4]float32{0, 0, 0, border}
 	case "top":
-		top, h, edges = height-divider, divider, [4]float32{0, 0, border, 0}
+		top, edges = height-divider, [4]float32{0, 0, border, 0}
 	case "bottom":
-		h, edges = divider, [4]float32{border, 0, 0, 0}
+		edges = [4]float32{border, 0, 0, 0}
 	}
 	name := layout.SideName(side)
 	title := "끌어 크기 바꾸기 · 눌러 " + name + " 사이드바 접기"
@@ -216,11 +216,13 @@ func (s *Shell) drawGrip(c *ui.Context, id string, side layout.Side, shown layou
 	case shown.Collapsed:
 		title = "눌러 " + name + " 사이드바 펼치기"
 	}
-	run := s.binder.Control(c, "core.card.sidebar.grip", "core.card.sidebar.size", id+":"+side)
-	box := s.gripBox(c, title, gripCursor(side, shown.Collapsed), left, top, w, h, edges, s.gripInput(id, side, float64(x+left), float64(y+top), float64(extent), shown.Collapsed, run))
-	if shown.Collapsed {
-		s.drawGripDots(box, side)
-	}
+	// The grip is the generated sidebarGrip on the inner edge of the side (F1987-42.15).
+	band := s.sidebarGrip(c, ui.Rect{W: width, H: height}, "core.card.sidebar.grip", "core.card.sidebar.size", id+":"+string(side), string(side), title, shown.Collapsed,
+		func(run func(params any)) func(ui.InputEvent) bool {
+			return s.gripInput(id, side, float64(x+left), float64(y+top), float64(extent), shown.Collapsed, run)
+		})
+	// The inner edge of the side is a line of the border width in edge under the grip.
+	band.BorderWidth(edges[0], edges[1], edges[2], edges[3]).BorderColor(s.palette.Edge)
 }
 
 // gripInput handles the pointer on the grip of a side that stands at x and y of the window. The position of an event is relative to

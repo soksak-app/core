@@ -3734,7 +3734,7 @@
       "name": "sidebarGrip",
       "family": "sidebar",
       "summary": "the grip band on the inner edge of a card sidebar: drag sizes the side, press folds or opens it; a folded side shows three dots",
-      "spec": null,
+      "spec": "sidebarGrip",
       "design": [],
       "page": [
         {
@@ -3742,53 +3742,22 @@
           "symbol": ".card-sidebar__grip"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".card-sidebar__grip[data-side-of=top]"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".card-sidebar__grip[data-side-of=left]"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".card-sidebar__grip[data-side-of=top]::after"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".card-sidebar__grip[data-side-of=left]::after"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".card-sidebar__grip:hover::after"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "cardSidebarGrip"
-        },
-        {
-          "file": "packages/workbench/sidebar-grip.js",
-          "symbol": "bindSidebarGrip"
+          "file": "packages/workbench/components-sidebar.js",
+          "symbol": "sidebarGripElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "gripBox"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "drawGripDots"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "gripCursor"
-        },
-        {
-          "file": "packages/workbench-mygo/src/shell_sidebars.go",
-          "symbol": "drawGrip"
+          "symbol": "sidebarGrip"
         }
       ],
-      "gpuikit": []
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
+          "symbol": "SidebarGrip"
+        }
+      ]
     },
     {
       "name": "sidebarEdge",

@@ -121,6 +121,31 @@ export function sidebarStatusApply(root, { name, label = "" } = {}) {
   return root;
 }
 // generated:end sidebarStatus
+
+// generated:begin sidebarGrip by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/**
+ * Creates the grip band on the inner edge of a card sidebar: a drag sizes the side and a press folds or opens it, and a folded side shows
+ * three dots at its center in the document doc, the element name keyed by key of the role separator on the inner edge of side, named and
+ * titled by title, with three dots while folded is set.
+ */
+export function sidebarGripElement(doc, { name, key = "", side = "left", folded = false, title = "" } = {}) {
+  const el = doc.createElement("div");
+  el.className = "card-sidebar__grip";
+  el.setAttribute("role", "separator");
+  el.dataset.expose = name;
+  if (key !== "") el.dataset.key = key;
+  return sidebarGripDraw(el, { side, folded, title });
+}
+
+/** Sets side, folded and title of a seam that sidebarGripElement made, and returns it. */
+export function sidebarGripDraw(el, { side, folded = false, title = "" } = {}) {
+  el.dataset.sideOf = side;
+  el.dataset.folded = String(folded);
+  el.setAttribute("aria-label", title);
+  el.title = title;
+  return el;
+}
+// generated:end sidebarGrip
 // generated:begin sidebarTabStrip by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 /** Creates the div of the strip of section chips of a tabs set, wrapping at the width in the document doc and returns it. */
 export function sidebarTabStripElement(doc) {

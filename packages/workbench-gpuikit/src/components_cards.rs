@@ -2531,12 +2531,6 @@ impl RenderOnce for CardButton {
 // and colours are the tokens of the page workbench (`.card-sidebar`, `.card-sidebar__grip` and `.card-sidebar__status` of
 // packages/workbench/app.css).
 
-/// GripDrag is the value that GPUI carries while the grip of the side `key`, `<card>:<side>`, is dragged.
-#[derive(Clone, Debug)]
-pub struct GripDrag {
-    pub key: String,
-}
-
 /// SideColumn is one side of a content card as it draws: the card and the side, whether it is folded and whether for lack of space,
 /// its extent in the card, the text of its status line, the press that folds or opens it, the handler that sizes it and the minimum
 /// and maximum size of a side, and the set of the sections that it shows.
@@ -2602,11 +2596,6 @@ impl SideColumn {
         self
     }
 
-    /// across returns whether the side lies across the card, top or bottom, whose extent is a height.
-    fn across(&self) -> bool {
-        matches!(self.side, "top" | "bottom")
-    }
-
     /// title returns the title of the grip, as the page titles `.card-sidebar__grip`.
     fn title(&self) -> String {
         let name = match self.side {
@@ -2646,74 +2635,25 @@ impl SideColumn {
         .part(part)
     }
 
-    /// grip draws the grip of the side on its inner edge, `divider` thick: a press folds or opens the side, a drag sizes it, and a
-    /// folded side draws three dots of `grip-dot` `grip-dot-spacing` apart at its centre in the grip colour, the muted colour at
-    /// `sp-grip-mix`, and in the focus colour while the pointer is over it.
+    /// grip draws the grip of the side on its inner edge, the generated sidebarGrip keyed by the side `<card>:<side>`: a press folds or
+    /// opens the side and a drag sizes it (F1987-42.15).
     fn grip(&self) -> impl IntoElement {
-        let d = declarations();
-        let (divider, dot, spacing) = (
-            d.length("divider"),
-            d.length("grip-dot"),
-            d.length("grip-dot-spacing"),
-        );
-        let rest = mix(
-            self.look.palette.muted,
-            d.share("sp-grip-mix"),
-            transparent(),
-        );
-        let active = self.look.palette.focus;
         let key = format!("{}:{}", self.card, self.side);
-        let group = SharedString::from(format!("core.card.sidebar.grip:{key}"));
-        let across = self.across();
         let toggle = self.toggle.clone();
-        let strip = div()
-            .id(group.clone())
-            .group(group.clone())
-            .absolute()
-            .map(|strip| match self.side {
-                "top" => strip.left_0().right_0().bottom_0().h(divider),
-                "bottom" => strip.left_0().right_0().top_0().h(divider),
-                "left" => strip.top_0().bottom_0().right_0().w(divider),
-                _ => strip.top_0().bottom_0().left_0().w(divider),
-            })
-            .map(|strip| match (self.folded, across) {
-                (true, _) => strip.cursor_pointer(),
-                (false, true) => strip.cursor_row_resize(),
-                (false, false) => strip.cursor_col_resize(),
-            })
-            .tipped(self.title(), self.look)
-            .on_click(move |_, window, cx| toggle(window, cx))
-            .on_drag(GripDrag { key }, |_, _, _, cx| {
-                // The side follows the pointer, so the pointer carries no view.
-                cx.new(|_| EmptyView)
-            })
-            .when(self.folded, |strip| {
-                // The dots stand `grip-dot-spacing` apart from centre to centre along the side, as the shadows of the page dot do.
-                let dots = (0..3).map(|_| {
-                    div()
-                        .flex_shrink_0()
-                        .size(dot)
-                        .rounded(dot / 2.)
-                        .bg(rest)
-                        .group_hover(group.clone(), |dot| dot.bg(active))
-                });
-                strip.flex().items_center().justify_center().child(
-                    div()
-                        .flex()
-                        .map(|row| match across {
-                            true => row.flex_row(),
-                            false => row.flex_col(),
-                        })
-                        .gap(spacing - dot)
-                        .children(dots),
-                )
-            });
-        let size = json!({"card": self.card.as_ref(), "side": self.side});
-        Bound::new(self.binder.clone(), "core.card.sidebar.grip", strip)
-            .role("separator")
-            .on_press(self.toggle.clone())
-            .command("core.card.sidebar.size")
-            .params(size)
+        crate::components_sidebar::SidebarGrip::new(
+            &self.binder,
+            "core.card.sidebar.grip",
+            key,
+            self.side,
+            self.folded,
+            self.title(),
+            self.look.unframed(),
+        )
+        .on_press(toggle)
+        .size(
+            "core.card.sidebar.size",
+            json!({"card": self.card.as_ref(), "side": self.side}),
+        )
     }
 }
 
@@ -2766,7 +2706,7 @@ impl RenderOnce for SideColumn {
             .border_color(p.edge);
         column
             .id(SharedString::from(format!("core.card.sidebar/{key}")))
-            .on_drag_move::<GripDrag>(move |event, window, cx| {
+            .on_drag_move::<crate::components_sidebar::SidebarGripDrag>(move |event, window, cx| {
                 if event.drag(cx).key != key {
                     return;
                 }

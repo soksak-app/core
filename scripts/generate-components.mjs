@@ -448,6 +448,11 @@ const BORDER_RADII = Object.freeze({
 // The look of a seam: the chrome lengths of its grip across and along the line, the fill of the grip at rest and its color while the
 // pointer is over it, the keys focus it or a drag holds it, and the chrome time of the change between the two.
 const SEAM_LOOK_KEYS = Object.freeze(["thick", "length", "fill", "active", "transition"]);
+// The look of a seam of a side: the band of thick on the inner edge of its side, and the three dots of dot, spacing apart, of a folded side
+// in its fill and its active color, which a chrome time changes (F1987-42.15).
+const EDGE_SEAM_LOOK_KEYS = Object.freeze(["thick", "dot", "spacing", "fill", "active", "transition"]);
+/** Whether a seam stands on the inner edge of a side: the grip of a card sidebar (F1987-42.15). */
+const edgeSeam = (component) => component.parts.kind === "seam" && component.parts.side !== undefined;
 // The look of a handle: the text scale of its name, the theme token of its text and the chrome length of the padding at its ends, which
 // its start drops beside a lead (F1987-8.36).
 const HANDLE_LOOK_KEYS = Object.freeze(["scale", "color", "pad"]);
@@ -1285,6 +1290,19 @@ export function readSpec(spec, declaration) {
       for (const param of component.params.filter((each) => each.name !== component.element && each.name !== component.parts.label)) {
         if (param.kind !== "flag" || param.state !== undefined) refuse(name, `a plate takes flag parameters only, and ${param.name} is no flag`);
       }
+    } else if (kind === "seam" && component.parts.side !== undefined) {
+      // A seam of a side is an element of the role separator on the inner edge of its side, a choice of the four sides, named by its
+      // label, which shows three dots while its fold flag is set; a press folds or opens the side and a drag sizes it (F1987-42.15).
+      onlyKeys(name, "the part", component.parts, ["kind", "side", "fold", "label"]);
+      if (component.role !== "separator") refuse(name, "a seam has the role separator");
+      const side = params.get(component.parts.side);
+      if (side?.kind !== "choice" || side.values.join(",") !== "top,bottom,left,right") refuse(name, "the side of a seam is a choice parameter of the values top, bottom, left and right");
+      if (params.get(component.parts.fold)?.kind !== "flag") refuse(name, "the fold of a seam is a flag parameter");
+      if (params.get(component.parts.label)?.kind !== "text") refuse(name, "the label of a seam is a text parameter");
+      if (paramsOf(component, "item").length !== 1) refuse(name, "a seam is keyed by an item parameter");
+      const known = [component.element, component.parts.side, component.parts.fold, component.parts.label, ...paramsOf(component, "item").map((param) => param.name)];
+      for (const param of component.params) if (!known.includes(param.name)) refuse(name, `a seam takes no parameter ${param.name}`);
+      if (component.behaviors.join(",") !== "press,drag") refuse(name, "a seam of a side has the gestures press and drag");
     } else if (kind === "seam") {
       // A seam is an element of the role separator: its axis is a choice of x and y, its grip and held flags (F1987-8.32).
       onlyKeys(name, "the part", component.parts, ["kind", "axis", "grip", "held"]);
@@ -2396,6 +2414,14 @@ export function readSpec(spec, declaration) {
       if (!Object.hasOwn(chrome, component.look.pad)) refuse(name, `the look pad ${component.look.pad} is no chrome metric`);
       if (component.states.length > 0) refuse(name, "a handle has no state");
       if ((component.modifiers ?? []).length > 0) refuse(name, "a handle has no modifier");
+    } else if (kind === "seam" && component.parts.side !== undefined) {
+      onlyKeys(name, "the look", component.look, EDGE_SEAM_LOOK_KEYS);
+      if (EDGE_SEAM_LOOK_KEYS.some((key) => component.look[key] === undefined)) refuse(name, `the look of a seam of a side needs ${EDGE_SEAM_LOOK_KEYS.join(", ")}`);
+      for (const key of ["thick", "dot", "spacing", "transition"]) if (!Object.hasOwn(chrome, component.look[key])) refuse(name, `the look ${key} ${component.look[key]} is no chrome metric`);
+      color("the look", component.look.fill);
+      color("the look active", component.look.active);
+      if (component.states.length > 0) refuse(name, "a seam has no state");
+      if ((component.modifiers ?? []).length > 0) refuse(name, "a seam has no modifier");
     } else if (kind === "seam") {
       // The grip of a seam is two chrome lengths, a fill at rest and an active color, which a chrome time changes (F1987-8.32).
       onlyKeys(name, "the look", component.look, SEAM_LOOK_KEYS);
@@ -3008,12 +3034,12 @@ export function readSpec(spec, declaration) {
       const secret = kind === "field" && component.parts.secret === param.name;
       if (secret && (stated || modified(param))) refuse(name, `the flag parameter ${param.name} masks the field and is read by no state and no modifier`);
       if (!stated && !modified(param) && !revealed && !secret && !(kind === "mark" && component.parts.turn === param.name) && !(kind === "chip" && component.parts.on === param.name) && !(kind === "countdown" && component.parts.hold === param.name)
-        && !(kind === "stack" && component.parts.spread === param.name) && !(kind === "seam" && [component.parts.grip, component.parts.held].includes(param.name))
+        && !(kind === "stack" && component.parts.spread === param.name) && !(kind === "seam" && [component.parts.grip, component.parts.held, component.parts.fold].includes(param.name))
         && !(kind === "handle" && [component.parts.lead, component.parts.fold].includes(param.name)) && component.follow !== param.name) {
         refuse(name, `the flag parameter ${param.name} is read by no state, no modifier and no reveal`);
       }
     }
-    for (const param of paramsOf(component, "choice")) if (!modified(param) && component.parts.icon !== param.name && !(kind === "stack" && component.parts.form === param.name) && !(kind === "seam" && component.parts.axis === param.name)) refuse(name, `the choice parameter ${param.name} is read by no modifier`);
+    for (const param of paramsOf(component, "choice")) if (!modified(param) && component.parts.icon !== param.name && !(kind === "stack" && component.parts.form === param.name) && !(kind === "seam" && [component.parts.axis, component.parts.side].includes(param.name))) refuse(name, `the choice parameter ${param.name} is read by no modifier`);
     // files: the file of each host in the directory of the family file that holds the block, when it is not the family file (F1987-24.00).
     if (component.files !== undefined) {
       onlyKeys(name, "the files", component.files, ["page", "css", "mygo", "gpuikit"]);
@@ -3472,6 +3498,7 @@ function pageFactoryOfKind(component) {
   if (component.parts.kind === "tab") return pageTabFactory(component);
   if (component.parts.kind === "border") return pageBorderFactory(component);
   if (component.parts.kind === "plate") return pagePlateFactory(component);
+  if (edgeSeam(component)) return pageEdgeSeamFactory(component);
   if (component.parts.kind === "seam") return pageSeamFactory(component);
   if (component.parts.kind === "handle") return pageHandleFactory(component);
   if (component.parts.icon !== undefined) return pageIconFactory(component);
@@ -6837,6 +6864,268 @@ function rustSeam(component) {
   ].join("\n");
 }
 
+// ---- seam of a side (F1987-42.15) ------------------------------------------------------------------------------------------------------
+
+/**
+ * The factory of a seam of a side on the page (F1987-42.15): a div of the role separator, the element of its name keyed by its item,
+ * named and titled by its label, which marks its side and its fold flag for its rules; and <name>Draw, which changes them on a seam that
+ * stands. Its caller binds its press and its drag.
+ */
+function pageEdgeSeamFactory(component) {
+  const { side, fold, label } = component.parts;
+  const item = paramsOf(component, "item")[0].name;
+  const element = component.element;
+  return [
+    "/**",
+    ...commentLines(" *", `Creates ${component.summary} in the document doc, the element ${element} keyed by ${item} of the role separator on the inner edge of ${side}, named and titled by ${label}, with three dots while ${fold} is set.`),
+    " */",
+    `export function ${component.name}Element(doc, { ${element}, ${item} = "", ${side} = ${JSON.stringify(paramsOf(component, "choice").find((param) => param.name === side).default)}, ${fold} = false, ${label} = "" } = {}) {`,
+    '  const el = doc.createElement("div");',
+    `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+    '  el.setAttribute("role", "separator");',
+    `  el.dataset.expose = ${element};`,
+    `  if (${item} !== "") el.dataset.key = ${item};`,
+    `  return ${component.name}Draw(el, { ${side}, ${fold}, ${label} });`,
+    "}",
+    "",
+    `/** Sets ${side}, ${fold} and ${label} of a seam that ${component.name}Element made, and returns it. */`,
+    `export function ${component.name}Draw(el, { ${side}, ${fold} = false, ${label} = "" } = {}) {`,
+    `  el.dataset.sideOf = ${side};`,
+    `  el.dataset.folded = String(${fold});`,
+    `  el.setAttribute("aria-label", ${label});`,
+    `  el.title = ${label};`,
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The rules of a seam of a side on the page: the band of its thickness on the inner edge of its side over the side, with the resize cursor
+ * of the side, the pointer while folded, and then three dots at its center: a dot and its two shadows along the side, in its fill and in
+ * its active color under the pointer.
+ */
+function pageEdgeSeamRules(component) {
+  const s = `.${component.targets.page.class}`;
+  const { thick, dot, spacing, fill, active, transition } = component.look;
+  const at = (...sides) => sides.map((side) => `${s}[data-side-of=${side}]`).join(",");
+  return [
+    // The band stands over the inner edge of its side, above the set of the side (z-index 2 of the sheet).
+    `${s}{position:absolute;z-index:2;background:transparent}`,
+    `${at("top", "bottom")}{left:0;right:0;height:var(--${thick});cursor:row-resize}`,
+    `${at("top")}{bottom:0}`,
+    `${at("bottom")}{top:0}`,
+    `${at("left", "right")}{top:0;bottom:0;width:var(--${thick});cursor:col-resize}`,
+    `${at("left")}{right:0}`,
+    `${at("right")}{left:0}`,
+    `${s}[data-folded=true]{cursor:pointer}`,
+    `${s}[data-folded=true]::after{content:"";position:absolute;inset:0;margin:auto;width:var(--${dot});height:var(--${dot});border-radius:var(--circle);color:${cssColor(fill)};background:currentColor;transition:color var(--${transition})}`,
+    `${at("top", "bottom").split(",").map((each) => `${each}::after`).join(",")}{box-shadow:calc(0px - var(--${spacing})) 0 currentColor,var(--${spacing}) 0 currentColor}`,
+    `${at("left", "right").split(",").map((each) => `${each}::after`).join(",")}{box-shadow:0 calc(0px - var(--${spacing})) currentColor,0 var(--${spacing}) currentColor}`,
+    `${s}:hover::after,${s}:active::after{color:${cssColor(active)}}`,
+    `@media (prefers-reduced-motion:reduce){${s}::after{transition:none}}`,
+  ].join("\n");
+}
+
+/**
+ * The method of a seam of a side on the Shell of mygo (F1987-42.15): the element of its name of the role splitter, named and tipped by its
+ * label, on the inner edge of the side rect, bound to the press command under its item, with the resize cursor of the side and the pointer
+ * while folded; input takes its gestures. A folded seam draws three dots at its center in its fill and in its active color under the
+ * pointer or a press.
+ */
+function goEdgeSeam(component) {
+  const { fold, label } = component.parts;
+  const item = paramsOf(component, "item")[0].name;
+  const { thick, dot, spacing, fill, active, transition } = component.look;
+  // The side of the seam is edge in Go, as side names the rect of the side.
+  return [
+    ...commentLines("//", `${component.name} draws ${component.summary} on the inner edge of the side rect, the edge of a card sidebar, in c: the element ${component.element} of the role splitter that the press of command binds under ${item}, named and tipped by ${label}, ${thick} thick, with the resize cursor of edge and the pointer while ${fold}; input makes the handler of its gestures from the run of its binding. A folded seam draws three dots of ${dot}, ${spacing} apart, at its center in ${colorWords(fill)} and in ${active} under the pointer. It returns the band.`),
+    `func (s *Shell) ${component.name}(c *ui.Context, side ui.Rect, ${component.element}, command, ${item}, edge, ${label} string, ${fold} bool, input func(run func(params any)) func(ui.InputEvent) bool) ui.Element {`,
+    `\trun := s.binder.Control(c, ${component.element}, command, ${item})`,
+    `\tthick := ${goLength(thick)}`,
+    "\tband, cursor := ui.Rect{X: side.X, Y: side.Y, W: thick, H: side.H}, ui.CursorResizeEW",
+    "\tswitch edge {",
+    '\tcase "left":',
+    "\t\tband.X = side.X + side.W - thick",
+    '\tcase "top":',
+    "\t\tband, cursor = ui.Rect{X: side.X, Y: side.Y + side.H - thick, W: side.W, H: thick}, ui.CursorResizeNS",
+    '\tcase "bottom":',
+    "\t\tband, cursor = ui.Rect{X: side.X, Y: side.Y, W: side.W, H: thick}, ui.CursorResizeNS",
+    "\t}",
+    `\tif ${fold} {`,
+    "\t\tcursor = ui.CursorPointer",
+    "\t}",
+    `\tbox := ui.Box(c).Role(ui.RoleSplitter).Label(${label}).Tooltip(${label}).Absolute().Left(band.X).Top(band.Y).Size(band.W, band.H).Cursor(cursor).HandleInput(input(run))`,
+    `\tif !${fold} {`,
+    "\t\treturn box",
+    "\t}",
+    `\tcolor := ${goColor(component, fill)}`,
+    "\tif box.Hovered() || box.Pressed() {",
+    `\t\tcolor = ${goColor(component, active)}`,
+    "\t}",
+    `\tcolor = box.AnimateColor("dots", color, ui.Animation{Duration: s.metrics.${goName(transition)}})`,
+    `\tdot, spacing := ${goLength(dot)}, ${goLength(spacing)}`,
+    "\tbox.Draw(func(p *ui.Painter, r ui.Rect) {",
+    "\t\tdx, dy := spacing, float32(0)",
+    '\t\tif edge == "left" || edge == "right" {',
+    "\t\t\tdx, dy = 0, spacing",
+    "\t\t}",
+    "\t\tfor at := float32(-1); at <= 1; at++ {",
+    "\t\t\tp.Fill(ui.Rect{X: r.X + (r.W-dot)/2 + at*dx, Y: r.Y + (r.H-dot)/2 + at*dy, W: dot, H: dot}, color, dot/2)",
+    "\t\t}",
+    "\t})",
+    "\treturn box",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The component of a seam of a side in gpuikit (F1987-42.15): the element of its name of the role separator keyed by its item, named and
+ * tipped by its label, the band on the inner edge of its side of its parent, with the resize cursor of the side and the pointer while
+ * folded. A press runs its press, and a drag carries a <Type>Drag of its item, which its caller follows; a folded seam draws three dots
+ * at its center in its fill and in its active color under the pointer.
+ */
+function rustEdgeSeam(component) {
+  const type = rustType(component.name);
+  const { side, fold, label } = component.parts;
+  const item = paramsOf(component, "item")[0].name;
+  const { thick, dot, spacing, fill, active } = component.look;
+  const element = component.element;
+  return [
+    ...rustDoc("", `${type}Drag is the value that GPUI carries while a ${type} is dragged: the ${item} of the seam.`),
+    "#[derive(Clone, Debug)]",
+    `pub struct ${type}Drag {`,
+    `    pub ${item}: String,`,
+    "}",
+    "",
+    ...rustDoc("", `${type} is ${component.summary}, the band on the inner edge of its side of its parent, the element of its name of the role separator.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    "    binder: Rc<Binder>,",
+    `    ${element}: SharedString,`,
+    `    ${item}: SharedString,`,
+    `    ${side}: SharedString,`,
+    `    ${fold}: bool,`,
+    `    ${label}: SharedString,`,
+    "    press: Option<Press>,",
+    "    size: Option<(SharedString, serde_json::Value)>,",
+    "    look: FrameLook,",
+    "}",
+    "",
+    `impl ${type} {`,
+    ...rustDoc("    ", `new returns ${component.summary}, the element ${element} keyed by ${item} on the inner edge of ${side}, top, bottom, left or right, folded while ${fold} is set and named by ${label}.`),
+    ...rustSignature(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`, `${item}: impl Into<SharedString>`, `${side}: impl Into<SharedString>`,
+      `${fold}: bool`, `${label}: impl Into<SharedString>`, "look: FrameLook"]),
+    "        Self {",
+    "            binder: binder.clone(),",
+    `            ${element}: ${element}.into(),`,
+    `            ${item}: ${item}.into(),`,
+    `            ${side}: ${side}.into(),`,
+    `            ${fold},`,
+    `            ${label}: ${label}.into(),`,
+    "            press: None,",
+    "            size: None,",
+    "            look,",
+    "        }",
+    "    }",
+    "",
+    "    /// on_press sets the handler that a press runs.",
+    "    pub fn on_press(mut self, press: Press) -> Self {",
+    "        self.press = Some(press);",
+    "        self",
+    "    }",
+    "",
+    "    /// size records command with params as the command that a drag of the seam runs.",
+    "    pub fn size(mut self, command: impl Into<SharedString>, params: serde_json::Value) -> Self {",
+    "        self.size = Some((command.into(), params));",
+    "        self",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    "        let d = declarations();",
+    "        let (thick, dot, spacing) = (",
+    `            d.length(${JSON.stringify(thick)}),`,
+    `            d.length(${JSON.stringify(dot)}),`,
+    `            d.length(${JSON.stringify(spacing)}),`,
+    "        );",
+    ...rustAssignAt("        ", "let rest", rustColor(component, fill)),
+    `        let active = ${rustColor(component, active)};`,
+    `        let across = matches!(self.${side}.as_ref(), "top" | "bottom");`,
+    `        let group = SharedString::from(format!("{}:{}", self.${element}, self.${item}));`,
+    "        let look = crate::components::Look {",
+    "            palette: self.look.palette,",
+    "            size: self.look.size,",
+    "        };",
+    "        let press = self.press.clone();",
+    "        let strip = crate::components::accessible(",
+    "            div().id(ElementId::Name(group.clone())),",
+    '            "separator",',
+    `            self.${label}.clone(),`,
+    "        )",
+    "        .group(group.clone())",
+    "        .absolute()",
+    `        .map(|strip| match self.${side}.as_ref() {`,
+    '            "top" => strip.left_0().right_0().bottom_0().h(thick),',
+    '            "bottom" => strip.left_0().right_0().top_0().h(thick),',
+    '            "left" => strip.top_0().bottom_0().right_0().w(thick),',
+    "            _ => strip.top_0().bottom_0().left_0().w(thick),",
+    "        })",
+    `        .map(|strip| match (self.${fold}, across) {`,
+    "            (true, _) => strip.cursor_pointer(),",
+    "            (false, true) => strip.cursor_row_resize(),",
+    "            (false, false) => strip.cursor_col_resize(),",
+    "        })",
+    `        .tipped(self.${label}.clone(), look)`,
+    "        .when_some(press.clone(), |strip, press| {",
+    "            strip.on_click(move |_, window, cx| press(window, cx))",
+    "        })",
+    "        .on_drag(",
+    `            ${type}Drag {`,
+    `                ${item}: self.${item}.to_string(),`,
+    "            },",
+    "            |_, _, _, cx| {",
+    "                // The side follows the pointer, so the pointer carries no view.",
+    "                gpui_kit::AppContext::new(cx, |_| gpui_kit::EmptyView)",
+    "            },",
+    "        )",
+    `        .when(self.${fold}, |strip| {`,
+    "            // The dots stand spacing apart from center to center along the side, as the shadows of the page dot do.",
+    "            let dots = (0..3).map(|_| {",
+    "                div()",
+    "                    .flex_shrink_0()",
+    "                    .size(dot)",
+    "                    .rounded(dot / 2.)",
+    "                    .bg(rest)",
+    "                    .group_hover(group.clone(), |dot| dot.bg(active))",
+    "            });",
+    "            strip.flex().items_center().justify_center().child(",
+    "                div()",
+    "                    .flex()",
+    "                    .map(|row| match across {",
+    "                        true => row.flex_row(),",
+    "                        false => row.flex_col(),",
+    "                    })",
+    "                    .gap(spacing - dot)",
+    "                    .children(dots),",
+    "            )",
+    "        });",
+    `        let bound = Bound::new(self.binder.clone(), self.${element}.clone(), strip)`,
+    `            .item(self.${item}.clone())`,
+    '            .role("separator");',
+    "        let bound = match self.size {",
+    "            Some((command, params)) => bound.command(command).params(params),",
+    "            None => bound,",
+    "        };",
+    "        match press {",
+    "            Some(press) => bound.on_press(press),",
+    "            None => bound,",
+    "        }",
+    "    }",
+    "}",
+  ].join("\n");
+}
+
 // ---- handle (F1987-8.36) --------------------------------------------------------------------------------------------------------------
 
 /**
@@ -8273,6 +8562,7 @@ function pagePartRules(component) {
   if (component.parts.kind === "tab") return pageTabRules(component);
   if (component.parts.kind === "border") return pageBorderRules(component);
   if (component.parts.kind === "plate") return pagePlateRules(component);
+  if (edgeSeam(component)) return pageEdgeSeamRules(component);
   if (component.parts.kind === "seam") return pageSeamRules(component);
   if (component.parts.kind === "handle") return pageHandleRules(component);
   if (component.parts.icon !== undefined) return pageIconRules(component);
@@ -9387,6 +9677,7 @@ function goMethodOf(component) {
   if (component.parts.kind === "tab") return goTab(component);
   if (component.parts.kind === "border") return goBorder(component);
   if (component.parts.kind === "plate") return goPlate(component);
+  if (edgeSeam(component)) return goEdgeSeam(component);
   if (component.parts.kind === "seam") return goSeam(component);
   if (component.parts.kind === "handle") return goHandle(component);
   if (component.parts.icon !== undefined) return goIconMethod(component);
@@ -12118,6 +12409,7 @@ function rustComponentOf(component) {
   if (component.parts.kind === "tab") return rustTab(component);
   if (component.parts.kind === "border") return rustBorder(component);
   if (component.parts.kind === "plate") return rustPlate(component);
+  if (edgeSeam(component)) return rustEdgeSeam(component);
   if (component.parts.kind === "seam") return rustSeam(component);
   if (component.parts.kind === "handle") return rustHandle(component);
   if (component.parts.icon !== undefined) return rustIconComponent(component);

@@ -423,6 +423,8 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .card-sidebar[data-side-of=right] > .set{margin-left:var(--divider)}
 .card-sidebar[data-side-of=top] > .set{margin-bottom:var(--divider)}
 .card-sidebar[data-side-of=bottom] > .set{margin-top:var(--divider)}
+/* The grip of a card sidebar is the generated sidebarGrip, a seam on the inner edge of its side (F1987-42.15). */
+/* generated:begin sidebarGrip by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .card-sidebar__grip{position:absolute;z-index:2;background:transparent}
 .card-sidebar__grip[data-side-of=top],.card-sidebar__grip[data-side-of=bottom]{left:0;right:0;height:var(--divider);cursor:row-resize}
 .card-sidebar__grip[data-side-of=top]{bottom:0}
@@ -430,24 +432,13 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .card-sidebar__grip[data-side-of=left],.card-sidebar__grip[data-side-of=right]{top:0;bottom:0;width:var(--divider);cursor:col-resize}
 .card-sidebar__grip[data-side-of=left]{right:0}
 .card-sidebar__grip[data-side-of=right]{left:0}
-/* The boundary line of a collapsed sidebar makes the remaining strip pressable. */
-.card[data-sidebar-top=folded] > .card-sidebar > .card-sidebar__grip[data-side-of=top],
-.card[data-sidebar-bottom=folded] > .card-sidebar > .card-sidebar__grip[data-side-of=bottom],
-.card[data-sidebar-left=folded] > .card-sidebar > .card-sidebar__grip[data-side-of=left],
-.card[data-sidebar-right=folded] > .card-sidebar > .card-sidebar__grip[data-side-of=right]{cursor:pointer}
-/* A collapsed side draws only three dots at its center. This is distinguished from the bar grip of the card divider, and a line along the whole side is not drawn because it
-   would look like one more card boundary. The dots are a center circle and its shadows on both sides, all in currentColor. */
-.card[data-sidebar-top=folded] > .card-sidebar > .card-sidebar__grip[data-side-of=top]::after,
-.card[data-sidebar-bottom=folded] > .card-sidebar > .card-sidebar__grip[data-side-of=bottom]::after,
-.card[data-sidebar-left=folded] > .card-sidebar > .card-sidebar__grip[data-side-of=left]::after,
-.card[data-sidebar-right=folded] > .card-sidebar > .card-sidebar__grip[data-side-of=right]::after{content:"";
-  position:absolute;inset:0;margin:auto;width:var(--grip-dot);height:var(--grip-dot);border-radius:var(--circle);color:color-mix(in srgb,var(--muted) var(--sp-grip-mix),transparent);background:currentColor;
-  transition:color var(--grip-transition)}
-.card-sidebar__grip[data-side-of=top]::after,.card-sidebar__grip[data-side-of=bottom]::after{
-  box-shadow:calc(0px - var(--grip-dot-spacing)) 0 currentColor,var(--grip-dot-spacing) 0 currentColor}
-.card-sidebar__grip[data-side-of=left]::after,.card-sidebar__grip[data-side-of=right]::after{
-  box-shadow:0 calc(0px - var(--grip-dot-spacing)) currentColor,0 var(--grip-dot-spacing) currentColor}
+.card-sidebar__grip[data-folded=true]{cursor:pointer}
+.card-sidebar__grip[data-folded=true]::after{content:"";position:absolute;inset:0;margin:auto;width:var(--grip-dot);height:var(--grip-dot);border-radius:var(--circle);color:color-mix(in srgb, var(--muted) var(--sp-grip-mix), transparent);background:currentColor;transition:color var(--grip-transition)}
+.card-sidebar__grip[data-side-of=top]::after,.card-sidebar__grip[data-side-of=bottom]::after{box-shadow:calc(0px - var(--grip-dot-spacing)) 0 currentColor,var(--grip-dot-spacing) 0 currentColor}
+.card-sidebar__grip[data-side-of=left]::after,.card-sidebar__grip[data-side-of=right]::after{box-shadow:0 calc(0px - var(--grip-dot-spacing)) currentColor,0 var(--grip-dot-spacing) currentColor}
 .card-sidebar__grip:hover::after,.card-sidebar__grip:active::after{color:var(--focus)}
+@media (prefers-reduced-motion:reduce){.card-sidebar__grip::after{transition:none}}
+/* generated:end sidebarGrip */
 /* generated:begin cardBody by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .slot{position:relative}
 .surface{position:absolute;z-index:var(--surface-z);background:var(--card);color:var(--fg);font-size:var(--text-small);padding:var(--surface-pad-y) var(--surface-pad-x);overflow:hidden;pointer-events:none}

@@ -49,7 +49,7 @@ import { emitEvent } from "./page-log.js";
 import { formBadge, TONES } from "./components-form.js";
 import shortcutTable from "./shortcuts.json" with { type: "json" };
 import * as parts from "./components-card.js";
-import { sidebarFoldElement, sidebarFoldHoldElement, sidebarHeadApply } from "./components-sidebar.js";
+import { sidebarFoldElement, sidebarFoldHoldElement, sidebarGripDraw, sidebarGripElement, sidebarHeadApply } from "./components-sidebar.js";
 import { trace } from "./performance.js";
 import { onPluginOperations, pluginOperations } from "./installed-plugins.js";
 import { setSurfaceStatus, setTabError, surfaceErrorText } from "./surface-status.js";
@@ -1492,7 +1492,8 @@ function drawCardSidebars(el, card, rect) {
     if (!body) {
       // A sidebar ends with a status line that describes its own side and set (docs/spec/example-model.md).
       body = parts.cardSidebarBody(side);
-      const handle = parts.cardSidebarGrip(side);
+      // The grip is the generated sidebarGrip, keyed by the side <card>:<side> as mygo and gpuikit key it (F1987-42.15).
+      const handle = sidebarGripElement(document, { name: "core.card.sidebar.grip", key: `${card.id}:${side}`, side });
       body.appendChild(handle);
       // What follows the drawing area is the sidebar frame and not a surface, so it is placed at the end of the card and not after .slot.
       const status = el.querySelector(".status");
@@ -1508,7 +1509,8 @@ function drawCardSidebars(el, card, rect) {
     const handle = body.querySelector(".card-sidebar__grip");
     mark(handle, "core.card.sidebar.size", { card: card.id, side });
     const name = sideName(side);
-    handle.title = state.autoCollapsed ? `공간 부족으로 ${name} 사이드바 자동 접힘` : state.collapsed ? `눌러 ${name} 사이드바 펼치기` : `끌어 크기 바꾸기 · 눌러 ${name} 사이드바 접기`;
+    const title = state.autoCollapsed ? `공간 부족으로 ${name} 사이드바 자동 접힘` : state.collapsed ? `눌러 ${name} 사이드바 펼치기` : `끌어 크기 바꾸기 · 눌러 ${name} 사이드바 접기`;
+    sidebarGripDraw(handle, { side, folded: state.collapsed, title });
     el.dataset[`sidebar${side[0].toUpperCase()}${side.slice(1)}`] = state.collapsed ? "folded" : "open";
     el.style.setProperty(`--p${side[0]}`, state.collapsed ? "var(--divider)" : `${deviceGridSize(state.shownSize, gridScale())}px`);
     // default: a sidebar section of a card with no tabs has no surface context (null) — it is the same context as the left window sidebar.

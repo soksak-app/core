@@ -28,12 +28,6 @@ func (s *Shell) sideSurface(c *ui.Context, place layout.Rect, children func()) {
 	ui.Box(c).Absolute().Left(float32(place.X)).Top(float32(place.Y)).Size(float32(place.W), float32(place.H)).Background(s.palette.Card).Children(children)
 }
 
-// gripBox draws the grip of a side: the splitter that sizes the side and folds it, with the edge of the side and its cursor.
-func (s *Shell) gripBox(c *ui.Context, title string, cursor ui.Cursor, left, top, w, h float32, edges [4]float32, input func(ui.InputEvent) bool) ui.Element {
-	return ui.Box(c).Role(ui.RoleSplitter).Label(title).Tooltip(title).Absolute().Left(left).Top(top).Size(w, h).Cursor(cursor).
-		BorderWidth(edges[0], edges[1], edges[2], edges[3]).BorderColor(s.palette.Edge).HandleInput(input)
-}
-
 // sideToggleIcon draws the panel icon of a side in the header control of the side, in color.
 func (s *Shell) sideToggleIcon(c *ui.Context, side layout.Side, color ui.Color) {
 	ui.Icon(c, s.panelIcon(side)).Size(s.metrics.cardIcon, s.metrics.cardIcon).TextColor(color)
@@ -281,6 +275,52 @@ func (s *Shell) sidebarStatus(c *ui.Context, name, label, item string, topLine f
 
 // generated:end sidebarStatus
 
+// generated:begin sidebarGrip by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarGrip draws the grip band on the inner edge of a card sidebar: a drag sizes the side and a press folds or opens it, and a folded
+// side shows three dots at its center on the inner edge of the side rect, the edge of a card sidebar, in c: the element name of the role
+// splitter that the press of command binds under key, named and tipped by title, divider thick, with the resize cursor of edge and the
+// pointer while folded; input makes the handler of its gestures from the run of its binding. A folded seam draws three dots of grip-dot,
+// grip-dot-spacing apart, at its center in muted at sp-grip-mix and in focus under the pointer. It returns the band.
+func (s *Shell) sidebarGrip(c *ui.Context, side ui.Rect, name, command, key, edge, title string, folded bool, input func(run func(params any)) func(ui.InputEvent) bool) ui.Element {
+	run := s.binder.Control(c, name, command, key)
+	thick := float32(s.options.Declared.ChromeNumber("divider", "px"))
+	band, cursor := ui.Rect{X: side.X, Y: side.Y, W: thick, H: side.H}, ui.CursorResizeEW
+	switch edge {
+	case "left":
+		band.X = side.X + side.W - thick
+	case "top":
+		band, cursor = ui.Rect{X: side.X, Y: side.Y + side.H - thick, W: side.W, H: thick}, ui.CursorResizeNS
+	case "bottom":
+		band, cursor = ui.Rect{X: side.X, Y: side.Y, W: side.W, H: thick}, ui.CursorResizeNS
+	}
+	if folded {
+		cursor = ui.CursorPointer
+	}
+	box := ui.Box(c).Role(ui.RoleSplitter).Label(title).Tooltip(title).Absolute().Left(band.X).Top(band.Y).Size(band.W, band.H).Cursor(cursor).HandleInput(input(run))
+	if !folded {
+		return box
+	}
+	color := faded(s.palette.Muted, s.chromePercent("sp-grip-mix"))
+	if box.Hovered() || box.Pressed() {
+		color = s.palette.Focus
+	}
+	color = box.AnimateColor("dots", color, ui.Animation{Duration: s.metrics.gripTransition})
+	dot, spacing := s.metrics.gripDot, s.metrics.gripDotSpacing
+	box.Draw(func(p *ui.Painter, r ui.Rect) {
+		dx, dy := spacing, float32(0)
+		if edge == "left" || edge == "right" {
+			dx, dy = 0, spacing
+		}
+		for at := float32(-1); at <= 1; at++ {
+			p.Fill(ui.Rect{X: r.X + (r.W-dot)/2 + at*dx, Y: r.Y + (r.H-dot)/2 + at*dy, W: dot, H: dot}, color, dot/2)
+		}
+	})
+	return box
+}
+
+// generated:end sidebarGrip
+
 // generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 // sidebarSectionName draws the name of a section in its caption, in one line that ends in an ellipsis where the caption cuts it, showing
@@ -369,25 +409,6 @@ func (s *Shell) drawSidebarEdges(c *ui.Context, stage layout.Rect) {
 	}
 }
 
-// drawGripDots draws the three dots of a folded side at the center of its grip.
-func (s *Shell) drawGripDots(box ui.Element, side layout.Side) {
-	m := s.metrics
-	color := faded(s.palette.Muted, m.gripMix)
-	if box.Hovered() || box.Pressed() {
-		color = s.palette.Focus
-	}
-	color = box.AnimateColor("dots", color, ui.Animation{Duration: m.gripTransition})
-	box.Draw(func(p *ui.Painter, r ui.Rect) {
-		dx, dy := m.gripDotSpacing, float32(0)
-		if side == "left" || side == "right" {
-			dx, dy = 0, m.gripDotSpacing
-		}
-		for at := float32(-1); at <= 1; at++ {
-			p.Fill(ui.Rect{X: r.X + (r.W-m.gripDot)/2 + at*dx, Y: r.Y + (r.H-m.gripDot)/2 + at*dy, W: m.gripDot, H: m.gripDot}, color, m.gripDot/2)
-		}
-	})
-}
-
 // SidebarMetrics are the chrome metrics of workbench.json that the frame reads, in points.
 type SidebarMetrics struct {
 	// The title and the layout word of a head are the generated sidebarHeadTitle and sidebarHeadLayout
@@ -464,18 +485,6 @@ func tabStripHeight(c *ui.Context, frame SidebarFrame, metrics SidebarMetrics, w
 func sidebarColors(metrics *SidebarMetrics, palette Palette) {
 	metrics.SectionTabText, metrics.TabBg = palette.Fg2, palette.Bg4
 	metrics.Warn, metrics.Rail = palette.Focus, palette.Rail
-}
-
-// gripCursor is the cursor over the grip of side: the pointer over a folded side, which a press opens, and otherwise the resize cursor
-// across the side, east-west for a left or right side and north-south for a top or bottom side.
-func gripCursor(side layout.Side, collapsed bool) ui.Cursor {
-	switch {
-	case collapsed:
-		return ui.CursorPointer
-	case side == "top" || side == "bottom":
-		return ui.CursorResizeNS
-	}
-	return ui.CursorResizeEW
 }
 
 // generated:begin sidebarHead by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block

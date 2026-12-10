@@ -1037,6 +1037,157 @@ impl RenderOnce for SidebarStatus {
 
 // generated:end sidebarStatus
 
+// generated:begin sidebarGrip by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarGripDrag is the value that GPUI carries while a SidebarGrip is dragged: the key of the seam.
+#[derive(Clone, Debug)]
+pub struct SidebarGripDrag {
+    pub key: String,
+}
+
+/// SidebarGrip is the grip band on the inner edge of a card sidebar: a drag sizes the side and a press folds or opens it, and a folded side
+/// shows three dots at its center, the band on the inner edge of its side of its parent, the element of its name of the role separator.
+#[derive(IntoElement)]
+pub struct SidebarGrip {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    side: SharedString,
+    folded: bool,
+    title: SharedString,
+    press: Option<Press>,
+    size: Option<(SharedString, serde_json::Value)>,
+    look: FrameLook,
+}
+
+impl SidebarGrip {
+    /// new returns the grip band on the inner edge of a card sidebar: a drag sizes the side and a press folds or opens it, and a folded
+    /// side shows three dots at its center, the element name keyed by key on the inner edge of side, top, bottom, left or right, folded
+    /// while folded is set and named by title.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        key: impl Into<SharedString>,
+        side: impl Into<SharedString>,
+        folded: bool,
+        title: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            key: key.into(),
+            side: side.into(),
+            folded,
+            title: title.into(),
+            press: None,
+            size: None,
+            look,
+        }
+    }
+
+    /// on_press sets the handler that a press runs.
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// size records command with params as the command that a drag of the seam runs.
+    pub fn size(mut self, command: impl Into<SharedString>, params: serde_json::Value) -> Self {
+        self.size = Some((command.into(), params));
+        self
+    }
+}
+
+impl RenderOnce for SidebarGrip {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let (thick, dot, spacing) = (
+            d.length("divider"),
+            d.length("grip-dot"),
+            d.length("grip-dot-spacing"),
+        );
+        let rest = crate::components::mix(
+            self.look.palette.muted,
+            declarations().share("sp-grip-mix"),
+            crate::components::transparent(),
+        );
+        let active = self.look.palette.focus;
+        let across = matches!(self.side.as_ref(), "top" | "bottom");
+        let group = SharedString::from(format!("{}:{}", self.name, self.key));
+        let look = crate::components::Look {
+            palette: self.look.palette,
+            size: self.look.size,
+        };
+        let press = self.press.clone();
+        let strip = crate::components::accessible(
+            div().id(ElementId::Name(group.clone())),
+            "separator",
+            self.title.clone(),
+        )
+        .group(group.clone())
+        .absolute()
+        .map(|strip| match self.side.as_ref() {
+            "top" => strip.left_0().right_0().bottom_0().h(thick),
+            "bottom" => strip.left_0().right_0().top_0().h(thick),
+            "left" => strip.top_0().bottom_0().right_0().w(thick),
+            _ => strip.top_0().bottom_0().left_0().w(thick),
+        })
+        .map(|strip| match (self.folded, across) {
+            (true, _) => strip.cursor_pointer(),
+            (false, true) => strip.cursor_row_resize(),
+            (false, false) => strip.cursor_col_resize(),
+        })
+        .tipped(self.title.clone(), look)
+        .when_some(press.clone(), |strip, press| {
+            strip.on_click(move |_, window, cx| press(window, cx))
+        })
+        .on_drag(
+            SidebarGripDrag {
+                key: self.key.to_string(),
+            },
+            |_, _, _, cx| {
+                // The side follows the pointer, so the pointer carries no view.
+                gpui_kit::AppContext::new(cx, |_| gpui_kit::EmptyView)
+            },
+        )
+        .when(self.folded, |strip| {
+            // The dots stand spacing apart from center to center along the side, as the shadows of the page dot do.
+            let dots = (0..3).map(|_| {
+                div()
+                    .flex_shrink_0()
+                    .size(dot)
+                    .rounded(dot / 2.)
+                    .bg(rest)
+                    .group_hover(group.clone(), |dot| dot.bg(active))
+            });
+            strip.flex().items_center().justify_center().child(
+                div()
+                    .flex()
+                    .map(|row| match across {
+                        true => row.flex_row(),
+                        false => row.flex_col(),
+                    })
+                    .gap(spacing - dot)
+                    .children(dots),
+            )
+        });
+        let bound = Bound::new(self.binder.clone(), self.name.clone(), strip)
+            .item(self.key.clone())
+            .role("separator");
+        let bound = match self.size {
+            Some((command, params)) => bound.command(command).params(params),
+            None => bound,
+        };
+        match press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end sidebarGrip
+
 // generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 /// SidebarSectionName is the name of a section in its caption, in one line that ends in an ellipsis where the caption cuts it, showing text
