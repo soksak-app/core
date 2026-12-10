@@ -276,7 +276,8 @@ const RANGE_THUMB_KEYS = Object.freeze(["diameter", "ring", "color", "ringColor"
 const FIELD_TYPES = Object.freeze(["text", "number"]);
 // The look of a field over the look of a text: its height (the line of a text step and twice a space step), its border, its background
 // and its radius, the color of its placeholder, and the end of the line that its text keeps to, as the value box of a slider (F1987-6.12).
-const FIELD_LOOK_KEYS = Object.freeze(["height", "border", "background", "radius", "placeholder", "align"]);
+// spin none hides the spin buttons that the page draws inside an input of the type number; mygo and gpuikit draw none (F1987-55.01).
+const FIELD_LOOK_KEYS = Object.freeze(["height", "border", "background", "radius", "placeholder", "align", "spin"]);
 // The text look of a field: its font, its size, its weight, its color and its structure; a field is one line, so it takes no wrap, no line
 // and no box.
 const FIELD_TEXT_KEYS = Object.freeze(["font", "size", "weight", "color", "mono", ...STRUCTURE_KEYS]);
@@ -634,7 +635,8 @@ const SELECT_LIST_KEYS = Object.freeze(["padding", "border", "radius", "backgrou
 const SHADOW_METRICS = Object.freeze(["y", "blur", "opacity"]);
 /** The fields of a shadow of steps: its offset below and its blur, steps u- of the scale, and its opacity of black, a chrome alpha (F1987-8.65). */
 const STEP_SHADOW_KEYS = Object.freeze(["x", "y", "blur", "opacity"]);
-const ITEM_STATE_KEYS = Object.freeze(["color", "weight", "background", "ring", "opacity", "border"]);
+// The state focus of an item draws only a ring of ringWidth, a chrome length, inside its edge while the keys focus it (F1987-55.02).
+const ITEM_STATE_KEYS = Object.freeze(["color", "weight", "background", "ring", "opacity", "border", "ringWidth"]);
 // A modifier also draws the size of a button part: its text size, its height, its padding, its width and a square box, each a step of the
 // scale, so two modifiers add up as their fields do, and a square box takes the height of every modifier as its width.
 const SIZE_KEYS = Object.freeze(["size", "height", "padding", "width", "square"]);
@@ -2850,8 +2852,10 @@ export function readSpec(spec, declaration) {
       }
     } else if (kind === "field") {
       // A field draws its text look, its height, its border, its background, its radius and the color of its placeholder.
-      const { height, border, background, radius, placeholder, align, ...rest } = component.look;
+      const { height, border, background, radius, placeholder, align, spin, ...rest } = component.look;
       onlyKeys(name, "the look", component.look, [...FIELD_TEXT_KEYS, ...FIELD_LOOK_KEYS]);
+      if (spin !== undefined && spin !== "none") refuse(name, `the look spin ${spin} is not none`);
+      if (spin !== undefined && component.parts.type !== "number") refuse(name, "the look spin needs a field of the type number");
       look("the look", rest);
       // A height and a radius may also be chrome metrics, as the field of a text of the settings is field-h high with the radius set-r,
       // as the box of a select (F1987-7.70).
@@ -3078,11 +3082,16 @@ export function readSpec(spec, declaration) {
       }
       for (const state of component.parts.item.states ?? []) {
         onlyKeys(name, `the item state ${state.state}`, state, ["state", "look", "design"]);
-        if (!["hover", "checked", "disabled"].includes(state.state)) refuse(name, `the item has the state ${state.state}`);
+        if (!["hover", "checked", "disabled", "focus"].includes(state.state)) refuse(name, `the item has the state ${state.state}`);
+        if (state.state === "focus") {
+          if (Object.keys(state.look).some((key) => key !== "ring" && key !== "ringWidth")) refuse(name, "the item state focus draws only its ring");
+          if (state.look.ring === undefined || state.look.ringWidth === undefined) refuse(name, "the item state focus needs a ring and a ringWidth");
+          if (!/^-?\d*\.?\d+px$/.test(chrome[state.look.ringWidth] ?? "")) refuse(name, `the item state focus ringWidth ${state.look.ringWidth} is no chrome length`);
+        } else if (state.look.ringWidth !== undefined) refuse(name, `the item state ${state.state} has no ringWidth`);
         // A choice is disabled by the flag disabled of the group or by its own field disabled, so the state needs no flag (F1987-17.01).
         if (state.look.opacity !== undefined && !/^\.?\d/.test(chrome[state.look.opacity] ?? "")) refuse(name, `the item state ${state.state} opacity ${state.look.opacity} is no chrome ratio`);
         onlyKeys(name, `the item state ${state.state} look`, state.look, ITEM_STATE_KEYS);
-        const { background, ring, opacity, border, ...rest } = state.look;
+        const { background, ring, opacity, border, ringWidth, ...rest } = state.look;
         look(`the item state ${state.state}`, rest);
         if (background !== undefined) color(`the item state ${state.state} background`, background);
         if (border !== undefined) color(`the item state ${state.state} border`, border);
@@ -4123,8 +4132,10 @@ function pageRadiosRules(component) {
     return out.join(";");
   };
   const marks = { hover: ":hover:not(:disabled)", checked: '[aria-checked="true"]', disabled: ":disabled" };
+  // The focus of an item is a line of its width inside its edge, the outline of the design at the negative offset (F1987-55.02).
+  const focused = (state) => `${button}:focus-visible{outline:var(--${state.look.ringWidth}) solid ${cssColor(state.look.ring)};outline-offset:calc(0px - var(--${state.look.ringWidth}))}`;
   const rules = [`.${component.targets.page.class}{${box.join(";")}}`, `${button}{${text.join(";")}}`,
-    ...(item.states ?? []).map((state) => `${button}${marks[state.state]}{${over(state)}}`),
+    ...(item.states ?? []).map((state) => (state.state === "focus" ? focused(state) : `${button}${marks[state.state]}{${over(state)}}`)),
     ...(item.look.icon === undefined ? [] : [`${button} svg{flex:none;width:var(--${item.look.icon});height:var(--${item.look.icon})}`])];
   // The count is a text of its look after the text of the item, in figures of one width, recolored on a checked item (F1987-17.01).
   if (item.count !== undefined) {
@@ -9854,6 +9865,8 @@ function pageFieldRules(component) {
   if (look.radius !== undefined) declarations.push(`border-radius:var(--${look.radius})`);
   const rules = [`${selector}{${declarations.join(";")}}`];
   if (look.placeholder !== undefined) rules.push(`${selector}::placeholder{color:${pageColor(component, look.placeholder)}}`);
+  // A number field of spin none hides the spin buttons of the input (F1987-55.01).
+  if (look.spin === "none") rules.push(`${selector}::-webkit-inner-spin-button,${selector}::-webkit-outer-spin-button{margin:0;-webkit-appearance:none}`);
   // The rows of a field of several lines wrap their content, which the field holds whole, and grow downward by the handle.
   if (several !== undefined) {
     rules.push(`textarea.${component.targets.page.class}{display:block;height:auto;padding-top:var(--${several.padding});padding-bottom:var(--${several.padding});`
@@ -10903,7 +10916,7 @@ function goRadios(component) {
   const label = component.params.find((param) => param.kind === "text");
   const disabled = flagOf(component, "disabled");
   const state = (name) => (item.states ?? []).find((each) => each.state === name)?.look ?? {};
-  const [hover, checked, dim] = [state("hover"), state("checked"), state("disabled")];
+  const [hover, checked, dim, focus] = [state("hover"), state("checked"), state("disabled"), state("focus")];
   const args = [[component.element, "string"], [item.element, "string"], ...(label === undefined ? [] : [[label.name, "string"]]), ["item", "string"],
     [options, "[]RadioChoice"], [now, "*string"], ...(disabled === undefined ? [] : [[disabled.name, "bool"]]), ["command", "string"],
     ["press", "func(value string) map[string]any"]];
@@ -10945,12 +10958,24 @@ function goRadios(component) {
   if (checked.color !== undefined) lines.push(`\t\t\t\tcolor = ${goColor(component, checked.color)}`);
   if (checked.border !== undefined && itemLook.border !== undefined) lines.push(`\t\t\t\tborder = ${goColor(component, checked.border)}`);
   if (countChecked?.color !== undefined) lines.push(`\t\t\t\tcountColor = ${goColor(component, countChecked.color)}`);
-  if (checked.ring !== undefined) {
-    lines.push(`\t\t\t\tring := ${goColor(component, checked.ring)}`);
-    lines.push(`\t\t\t\tbutton.${checked.background === undefined ? "" : `Background(${goColor(component, checked.background)}).`}DrawOver(func(painter *ui.Painter, box ui.Rect) {`,
-      `\t\t\t\t\tpainter.Stroke(box, ring, ${itemLook.radius === undefined ? "0" : goLength(itemLook.radius)}, s.palette.BorderWidth)`, "\t\t\t\t})");
-  } else if (checked.background !== undefined) lines.push(`\t\t\t\tbutton.Background(${goColor(component, checked.background)})`);
-  lines.push("\t\t\t}");
+  const corner = itemLook.radius === undefined ? "0" : goLength(itemLook.radius);
+  // The focus of an item takes the place of the ring of the theme: one paint strokes the ring of a checked item, then the focus over it
+  // while the keys focus the item (F1987-55.02).
+  if (focus.ring !== undefined) {
+    if (checked.background !== undefined) lines.push(`\t\t\t\tbutton.Background(${goColor(component, checked.background)})`);
+    lines.push("\t\t\t}");
+    lines.push("\t\t\tfocused := button.FocusVisible()", ...(checked.ring === undefined ? [] : [`\t\t\tring := ${goColor(component, checked.ring)}`]),
+      "\t\t\tbutton.FocusRing(false).DrawOver(func(painter *ui.Painter, box ui.Rect) {",
+      ...(checked.ring === undefined ? [] : ["\t\t\t\tif on {", `\t\t\t\t\tpainter.Stroke(box, ring, ${corner}, s.palette.BorderWidth)`, "\t\t\t\t}"]),
+      "\t\t\t\tif focused {", `\t\t\t\t\tpainter.Stroke(box, ${goColor(component, focus.ring)}, ${corner}, ${goLength(focus.ringWidth)})`, "\t\t\t\t}", "\t\t\t})");
+  } else {
+    if (checked.ring !== undefined) {
+      lines.push(`\t\t\t\tring := ${goColor(component, checked.ring)}`);
+      lines.push(`\t\t\t\tbutton.${checked.background === undefined ? "" : `Background(${goColor(component, checked.background)}).`}DrawOver(func(painter *ui.Painter, box ui.Rect) {`,
+        `\t\t\t\t\tpainter.Stroke(box, ring, ${corner}, s.palette.BorderWidth)`, "\t\t\t\t})");
+    } else if (checked.background !== undefined) lines.push(`\t\t\t\tbutton.Background(${goColor(component, checked.background)})`);
+    lines.push("\t\t\t}");
+  }
   const hovered = [...(hover.color === undefined ? [] : [`\t\t\t\tcolor = ${goColor(component, hover.color)}`]),
     ...(hover.border === undefined || itemLook.border === undefined ? [] : [`\t\t\t\tborder = ${goColor(component, hover.border)}`])];
   if (hovered.length > 0) lines.push(`\t\t\tif !on && !dead && button.Hovered() {`, ...hovered, "\t\t\t}");
@@ -12931,7 +12956,7 @@ function rustRadios(component) {
   const label = component.params.find((param) => param.kind === "text");
   const disabled = flagOf(component, "disabled");
   const state = (name) => (item.states ?? []).find((each) => each.state === name)?.look ?? {};
-  const [hover, checked, dim] = [state("hover"), state("checked"), state("disabled")];
+  const [hover, checked, dim, focus] = [state("hover"), state("checked"), state("disabled"), state("focus")];
   const length = (value) => rustLength(value, (name) => `d.length(${JSON.stringify(name)})`);
   const color = (value) => rustColor(component, value, "p");
   const side = (value) => (value === "u-0" ? "px(0.)" : length(value));
@@ -12955,6 +12980,9 @@ function rustRadios(component) {
     ...(itemLook.height === undefined ? [] : [`.h(${length(itemLook.height)})`]),
     ...(itemLook.border === undefined ? [] : [".border(p.bw)", ".border_color(line)"]),
     ...(itemLook.background === undefined ? [] : [`.bg(${color(itemLook.background)})`]),
+    // The focus of an item is an inset line of its width while the keys focus it, as the outline of the page inside the edge; it covers
+    // the narrower ring of a checked item, which the shadow of the focus takes the place of (F1987-55.02).
+    ...(focus.ring === undefined ? [] : [".focus_visible(move |style| style.shadow(focus_ring))"]),
   ];
   const lines = [
     ...rustDoc("", `${type} draws ${component.summary}: the box of the role radiogroup under the element name ${component.element} and a radio under the element name ${item.element} per choice of ${options}, the one of ${now} checked; item tells the radios of one group apart, and on_choose gives the press of a radio by its value. The arrows move the focus and choose (the RadioGroup of gpui-base), and Home and End move it to the first and the last radio and choose. A ${now} that is no value and an empty list are reported once through Binder::fail, and the group is then disabled with no radio checked.`),
@@ -13095,6 +13123,8 @@ function rustRadios(component) {
     `            let ink = if on { ${color(checked.color ?? itemLook.color)} } else { ${color(itemLook.color)} };`,
     ...(itemLook.border === undefined ? [] : rustChoiceLines("line", color(checked.border ?? itemLook.border), color(itemLook.border), 12)),
     ...(count === undefined ? [] : rustChoiceLines("count_ink", color(countChecked?.color ?? count.look?.color ?? itemLook.color), color(count.look?.color ?? itemLook.color), 12)),
+    ...(focus.ring === undefined ? [] : ["            let focus_ring = vec![BoxShadow {", `                color: ${color(focus.ring)}.into(),`, "                offset: point(px(0.), px(0.)),",
+      "                blur_radius: px(0.),", `                spread_radius: ${length(focus.ringWidth)},`, "                inset: true,", "            }];"]),
     "            let radio = Radio::new(ElementId::Name(format!(\"{id}/{index}/radio\").into()))",
     ...radioCalls.map((call) => `                ${call}`),
   );

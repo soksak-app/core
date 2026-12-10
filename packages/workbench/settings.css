@@ -438,14 +438,6 @@ button.set-menu-item:focus-visible{outline:var(--bw) solid var(--rail);outline-o
   stroke-linejoin: round;
 }
 
-/* The focus ring of the name and the chip buttons of the tab, the switch and the segments: the ring of the design
-   (:focus-visible{outline:2px solid var(--acc)}), stated for a document that does not load app.css. */
-.set-button--chip:focus-visible,
-.set-segmented__b:focus-visible {
-  outline: var(--focus-outline) solid var(--rail);
-  outline-offset: calc(0px - var(--focus-outline));
-}
-
 /* generated:begin controlsOverlayToggle by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 button.set-overlay-toggle{font:inherit;letter-spacing:inherit;display:flex;align-items:center;padding:0 var(--u-4);border:var(--bw) solid var(--edge);background:var(--bg);border-radius:var(--r-2);height:var(--card-button);box-sizing:border-box;color:var(--fg);cursor:pointer}
 .set-overlay-toggle__label{font-size:var(--text-small);flex:none;white-space:nowrap}
@@ -460,6 +452,7 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
 .set-segmented__b:hover:not(:disabled){color:var(--fg)}
 .set-segmented__b[aria-checked="true"]{background:var(--acc-soft);box-shadow:inset 0 0 0 var(--bw) color-mix(in srgb, var(--rail) var(--set-seg-on-mix), transparent);color:var(--fg);font-weight:var(--weight-strong)}
 .set-segmented__b:disabled{opacity:var(--set-input-disabled-opacity)}
+.set-segmented__b:focus-visible{outline:var(--focus-outline) solid var(--rail);outline-offset:calc(0px - var(--focus-outline))}
 .set-segmented__b svg{flex:none;width:var(--set-menu-icon);height:var(--set-menu-icon)}
 /* generated:end controlsSegmented */
 
@@ -557,6 +550,7 @@ button.set-step:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 
 /* generated:begin controlsStepValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 input.set-num{box-sizing:border-box;font:inherit;letter-spacing:inherit;font-family:var(--ui-mono-font);font-size:var(--set-text-sm);padding:0 var(--u-1);width:var(--w-step-number);text-align:right;border:0;background:none;color:var(--fg)}
+input.set-num::-webkit-inner-spin-button,input.set-num::-webkit-outer-spin-button{margin:0;-webkit-appearance:none}
 input.set-num:focus{outline:none}
 input.set-num:disabled{cursor:not-allowed}
 /* generated:end controlsStepValue */
@@ -578,6 +572,7 @@ input.set-num:disabled{cursor:not-allowed}
 
 /* generated:begin controlsSliderValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 input.set-num-box{box-sizing:border-box;font:inherit;letter-spacing:inherit;font-family:var(--ui-mono-font);font-size:var(--set-text-sm);padding:0 var(--u-1) 0 var(--u-3);width:var(--fill);text-align:right;min-width:0;border:0;background:none;color:var(--fg)}
+input.set-num-box::-webkit-inner-spin-button,input.set-num-box::-webkit-outer-spin-button{margin:0;-webkit-appearance:none}
 input.set-num-box:focus{outline:none}
 input.set-num-box:disabled{cursor:not-allowed}
 /* generated:end controlsSliderValue */
@@ -610,14 +605,6 @@ input.set-search-input:focus{outline:none}
 /* generated:begin controlsSearchKeyText by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-kbd__text{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);flex:none;white-space:nowrap;color:var(--muted)}
 /* generated:end controlsSearchKeyText */
-
-.set-num-box::-webkit-inner-spin-button,
-.set-num-box::-webkit-outer-spin-button,
-.set-num::-webkit-inner-spin-button,
-.set-num::-webkit-outer-spin-button {
-  margin: 0;
-  -webkit-appearance: none;
-}
 
 /* generated:begin controlsSelect by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-select-w{position:relative;width:var(--fill)}
