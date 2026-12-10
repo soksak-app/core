@@ -13,6 +13,8 @@ use std::{
 
 use gpui_kit::{App, Bounds, FocusHandle, Pixels, SharedString, Window};
 
+use crate::components_binder::Prepainting;
+
 /// Pressing is the closure of a [Press].
 type Pressing = dyn Fn(&mut Window, &mut App);
 
@@ -231,15 +233,24 @@ impl Binder {
         mem::take(&mut *self.failures.borrow_mut())
     }
 
-    /// report adds to the frame the value that the component of the element of the name name reports for the object key.
-    pub fn report(&self, name: SharedString, key: SharedString, value: serde_json::Value) {
-        self.report_at(name, key, value, None);
+    /// report adds to the frame the value that the component of the element of the name name reports for the object key. Only an
+    /// element in its prepaint holds a [Prepainting]: the frame starts its reports when the root prepaints, so a report of a render
+    /// would be cleared before the frame commits.
+    pub fn report(
+        &self,
+        prepainting: &Prepainting,
+        name: SharedString,
+        key: SharedString,
+        value: serde_json::Value,
+    ) {
+        self.report_at(prepainting, name, key, value, None);
     }
 
     /// report_at adds to the frame the value that the component of the element of the name name reports for the object key, with the
     /// bounds that GPUI gave that element in window points, None for an element out of the layout.
     pub fn report_at(
         &self,
+        _: &Prepainting,
         name: SharedString,
         key: SharedString,
         value: serde_json::Value,
