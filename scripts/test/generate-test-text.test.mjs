@@ -52,3 +52,12 @@ test("every text part of the spec records the text it shows, and no other part k
     assert.match(written, new RegExp(`let shown = self\\.${text}\\.clone\\(\\);\\n {8}gpui_kit::base::TestTextExt::test_text\\(self\\.drawn\\(window, cx\\), shown\\)`), component.name);
   }
 });
+
+// A text child of a row draws a text the same way, so it records its text too: the number and the name of a side row of the settings
+// (settingsSideRow) are found by their texts, as the page finds their text nodes (F1987-58.09).
+test("a text child of a gpuikit row records the text it shows", () => {
+  const written = rust(generator.repositorySpec().find((component) => component.name === "settingsSideRow"));
+  for (const text of ["number", "label"]) {
+    assert.match(written, new RegExp(`\\.child\\(self\\.${text}\\.clone\\(\\)\\)\\s*\\.test_text\\(self\\.${text}\\.clone\\(\\)\\)`), written);
+  }
+});
