@@ -4,7 +4,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { readFileSync } from "node:fs";
 import * as coverageModule from "../component-coverage.mjs";
 import { coverage, families, repositoryCoverage, symbolLength, symbolLine } from "../component-coverage.mjs";
 

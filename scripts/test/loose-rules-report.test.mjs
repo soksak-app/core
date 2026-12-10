@@ -8,13 +8,20 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { RECORD, reportRow, repositoryLooseRules } from "../loose-rules.mjs";
+import { RECORD, classOfSelector, componentOf, reportRow, repositoryLooseRules, worldOf } from "../loose-rules.mjs";
+
+const worldParts = () => worldOf().parts;
 import { unplacedRules } from "../component-coverage.mjs";
 
-// The component an override moves into: a row with a hover state and a fill modifier, of the page class tab.
-const component = { name: "sidebarTab", family: "sidebar", parts: { kind: "row" }, states: [{ state: "hover", look: {} }], modifiers: [{ modifier: "fill", look: {} }], targets: { page: { class: "tab" } } };
+// The component an override moves into: a row with a children parameter, a hover state and a fill modifier, of the page class tab,
+// as the reader of the generator reads a component and as a spec file writes it.
+const component = {
+  name: "sidebarTab", family: "sidebar", summary: "the tab of a sidebar", element: null, role: null, params: [{ name: "children", kind: "children" }, { name: "fill", kind: "flag" }],
+  parts: { kind: "row", children: "children" }, look: {}, states: [{ state: "hover", look: { background: "bg4" } }], modifiers: [{ modifier: "fill", look: { background: "acc-soft" } }], behaviors: [], targets: { page: { class: "tab" } },
+};
 const world = {
   componentOf: () => component,
+  rawOf: () => component,
   handDraftOf: (name) => (name === "groupCard" ? { group: "C", missing: ["look field for align-items"] } : null),
   classDraftOf: (cls) => (cls === "tabs" ? { group: "A", missing: [] } : { group: "C", missing: ["look field for align-self"] }),
 };
@@ -28,6 +35,8 @@ test("an override row gives the draft status of its declarations in the look of 
   assert.deepEqual(row(".tab", "gap:var(--u-1)"), { rule: ".tab", at: "packages/workbench/app.css:7", class: "override", target: "sidebarTab", status: "A", missing: "" });
   const lacks = row(".tab", "align-items:stretch");
   assert.deepEqual([lacks.status, lacks.missing], ["C", "look field for align-items"]);
+  // A field the reader of the generator refuses waits for a generator key: a level needs a place or a stage.
+  assert.deepEqual([row(".tab", "z-index:4").status, row(".tab", "z-index:4").missing], ["C", "generator refuses: the look level needs place or stage, as only a placed or staged part has an order"]);
   // A rule of a state the component has is the look of that state; one of a state it lacks waits for its flag.
   assert.equal(row(".tab:hover", "background:var(--bg)").status, "A");
   assert.equal(row(".tab:focus-visible", "outline:0").status, "B");
@@ -52,12 +61,20 @@ test("every loose rule of the repository has one of the four classes and a draft
     assert.ok(["dead", "override", "holder", "base"].includes(rule.class), `${rule.file}:${rule.line} ${rule.selector}`);
     assert.ok(["A", "B", "C", "-", "base", "no draft"].includes(reportRow(rule).status), `${rule.file}:${rule.line} ${rule.selector}`);
   }
+  // What each class names: an override a component of the spec, a holder of a part a part of the inventory, a holder of a new part
+  // its class, and a holder a class for the draft of that part.
+  for (const rule of rules) {
+    if (rule.class === "override") assert.ok(componentOf(rule.target) !== undefined, `${rule.selector}: ${rule.target}`);
+    if (rule.class === "holder" && rule.target !== null) assert.ok(worldParts().some((part) => part.name === rule.target), `${rule.selector}: ${rule.target}`);
+    if (rule.class === "holder" && rule.target === null) assert.equal(typeof rule.subject, "string", rule.selector);
+  }
   const bySelector = new Map(rules.map((rule) => [rule.selector, rule]));
   assert.equal(bySelector.get(".tabs").class, "holder");
   assert.equal(bySelector.get(".tabs").target, null);
-  assert.equal(bySelector.get(".text-field").class, "dead");
-  // The project tab close button: page code barTabClose builds it, also when the generated block of spaceTabClose names the class.
-  assert.equal(bySelector.get(".project-column .bar-tab:hover .bar-tab__x").target, "projectColumnTab");
+  // The twelve dead rules of the repository left with the apply of 27.103 (.text-field, .sr-only among them).
+  assert.equal(rules.filter((rule) => rule.class === "dead").length, 0);
+  // The project tab close button is drawn by the generated blocks on the integrate tip, so no loose rule names bar-tab__x any more.
+  assert.equal(rules.some((rule) => rule.selector.includes("bar-tab__x")), false);
 });
 
 test("the report prints the loose rules, their classes and their draft statuses and writes nothing", () => {
@@ -77,4 +94,15 @@ test("the report prints the loose rules, their classes and their draft statuses 
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
+});
+
+// A contextual rule (a descendant or child of a generated class) draws a look of the part of that class, so it is an override of
+// that part, not a holder that needs a part of its own (F1987-27.113).
+test("a contextual rule under a generated class is an override of that class's component", () => {
+  const world = { code: "", generated: new Map([["card", "cardFrame"]]), carried: new Set(["card", "side"]), creators: () => [], parts: [], hand: null };
+  const contextual = classOfSelector(".card > .side", world);
+  assert.deepEqual([contextual.class, contextual.target], ["override", "cardFrame"]);
+  // Without a generated ancestor the rule stays a holder of its own subject.
+  const alone = classOfSelector(".side .inner", { ...world, carried: new Set(["side", "inner"]), generated: new Map() });
+  assert.equal(alone.class, "holder");
 });

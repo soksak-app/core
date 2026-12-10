@@ -106,7 +106,7 @@ const WIDTH_KEYS = Object.freeze(["width", "minWidth", "maxWidth"]);
 // The structure fields of a look of a row and of a text (docs/spec/host-parity.md#components-from-one-spec): the padding of one to four
 // sides, each a space step or u-0 for no space, as the CSS shorthand reads them. shrink lets the part shrink below its content in width,
 // height or both: its least size in that axis is zero, as min-width:0 and min-height:0 give on the page (F1987-13.03).
-const STRUCTURE_KEYS = Object.freeze(["padding", "shrink", ...WIDTH_KEYS]);
+const STRUCTURE_KEYS = Object.freeze(["padding", "paddingBlock", "alignItems", "justifyContent", "position", "pointerEvents", "scrollbarWidth", "shrink", ...WIDTH_KEYS]);
 const SHRINKS = Object.freeze(["width", "height", "both"]);
 
 // The structure fields of a row only: direction column stacks its items from the top, and columns lays its items in one track each, fr
@@ -206,7 +206,7 @@ const RICH_BLOCKS = Object.freeze(["paragraph", "item", "code"]);
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
 // An icon draws one declared icon of its look, as the search icon at the start of a search box (F1987-7.87).
 const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "toggle", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "rich",
-  "divider", "suggest", "icon", "corners", "plate", "seam", "seat", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab", "group", "head"]);
+  "divider", "suggest", "icon", "corners", "plate", "seam", "seat", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab", "group", "head", "box"]);
 // A head is the head row of a content card: its padding, its gap, its line, its dot first, and the stages of its fold (F1987-32.34).
 const HEAD_LOOK_KEYS = Object.freeze(["pad", "gap", "line"]);
 // A group is the frame and the body of a group card: the body fill of its level, its frame line over its header, the frame of an owned
@@ -607,6 +607,12 @@ const COMPONENT_KEYS = Object.freeze(["name", "family", "summary", "element", "r
   "targets", "title", "bars", "kind", "provides", "holders", "files", "follow", "place"]);
 /** The fields of a look that a state of a flag and a modifier draw over the look. */
 const OVER_KEYS = Object.freeze(["color", "weight", "background", "border"]);
+/** The fields that a holder draws over a row it holds: its fills, its margin and whether it shows (F1987-45.33). */
+const ROW_HOLDER_KEYS = Object.freeze(["background", "border", "margin", "hidden"]);
+/** The fields that a holder draws over a text or a button it holds: its colors and its place in the holder (F1987-45.39). */
+const PART_HOLDER_KEYS = Object.freeze([...OVER_KEYS, "fixed", "margin", "alignSelf"]);
+/** The fields of the place of a text or a button that only a holder draws over it, as a modifier of the part draws none. */
+const HELD_PLACE_KEYS = Object.freeze(["fixed", "margin"]);
 /** The fields of a state of the item of radios: over the text look, its background and an inset ring of the width bw. */
 /** The fields of the list of a select, each needed: its box, its shadow, its distance from the box and from the edge of the window. */
 const SELECT_LIST_KEYS = Object.freeze(["padding", "border", "radius", "background", "maxHeight", "shadow", "gap", "edge"]);
@@ -656,7 +662,8 @@ function holdersOf(components) {
     if (component.holders === undefined) return component;
     const { name } = component;
     if (!Array.isArray(component.holders) || component.holders.length === 0) refuse(name, "the holders are no list of holder rules");
-    if (!["text", "button"].includes(component.parts?.kind)) refuse(name, "a holder rule draws over a text or a button part");
+    if (!["text", "button", "row"].includes(component.parts?.kind)) refuse(name, "a holder rule draws over a text, a button or a row part");
+    const row = component.parts.kind === "row";
     if (["controls", "room"].includes(component.family)) refuse(name, "a holder rule draws no part of a kit family");
     const params = [...component.params];
     const modifiers = [...(component.modifiers ?? [])];
@@ -672,7 +679,12 @@ function holdersOf(components) {
       if (typeof holder.targets?.page?.class !== "string") refuse(name, `${where} has no page class`);
       if (entry.direct !== undefined && entry.direct !== true) refuse(name, `${where} direct is not true`);
       if (entry.look === null || typeof entry.look !== "object" || Object.keys(entry.look).length === 0) refuse(name, `${where} draws no look`);
-      if (Object.keys(entry.look).some((key) => !OVER_KEYS.includes(key))) refuse(name, `${where} draws only color, weight, background and border`);
+      // A holder draws the color of a text or a button, and the place of a row it holds: its fills, its margin and whether it shows
+      // (F1987-45.33).
+      if (row && Object.keys(entry.look).some((key) => !ROW_HOLDER_KEYS.includes(key))) refuse(name, `${where} draws over a row only background, border, margin and hidden`);
+      if (!row && Object.keys(entry.look).some((key) => !PART_HOLDER_KEYS.includes(key))) refuse(name, `${where} draws over a ${component.parts.kind} only color, weight, background, border, fixed, margin and alignSelf`);
+      if (!row && entry.look.fixed !== undefined && entry.look.fixed !== true) refuse(name, `${where} fixed is not true`);
+      if (row && entry.look.hidden !== undefined && entry.look.hidden !== true) refuse(name, `${where} hidden is not true`);
       if (entry.flag !== undefined && Object.hasOwn(HOLDER_GESTURES, entry.flag)) {
         if (entry.value !== undefined) refuse(name, `${where} ${entry.flag} takes no value`);
       } else if (entry.flag !== undefined && spec === undefined) {
@@ -973,7 +985,7 @@ export function readSpec(spec, declaration) {
     // A plate takes no pointer and its caller places it (F1987-8.26); a named plate is an element of the role group (F1987-8.29).
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
       || kind === "countdown" || kind === "stack" || kind === "rich" || kind === "divider"
-      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "seat" || kind === "gutter" || kind === "frame" || kind === "tab" || kind === "group" || kind === "head");
+      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "seat" || kind === "gutter" || kind === "frame" || kind === "tab" || kind === "group" || kind === "head" || kind === "box");
     // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
     const plain = kind === "space" || kind === "rule";
     if (plain ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
@@ -1333,6 +1345,14 @@ export function readSpec(spec, declaration) {
       if (component.params.length !== 1 || component.params[0].kind !== "children" || component.parts.children !== component.params[0].name) {
         refuse(name, "a body takes one children parameter, which its part draws");
       }
+    } else if (kind === "box") {
+      // A box holds one children part at an inset from the top left of its parent in a size: its parameters are the children, one length and one size (F1987-45.16).
+      onlyKeys(name, "the part", component.parts, ["kind", "children"]);
+      const kinds = component.params.map((param) => param.kind).sort().join(",");
+      if (kinds !== "children,length,size" || component.parts.children !== component.params.find((param) => param.kind === "children").name) {
+        refuse(name, "a box takes one children parameter, which its part draws, one length for its inset and one size");
+      }
+      if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a box has no state and no modifier");
     } else if (kind === "head") {
       onlyKeys(name, "the part", component.parts, ["kind", "dot"]);
       if (component.element !== null || component.role !== null || component.params.length > 0) refuse(name, "a head has no element name, no role and no parameter: it is the element core.card.header");
@@ -1580,6 +1600,30 @@ export function readSpec(spec, declaration) {
         }
         if (value.padX !== undefined) refuse(name, `${where} has both padding and padX`);
       }
+      // The block padding is the top and bottom sides: one step for both or one each (F1987-45.31).
+      if (value.paddingBlock !== undefined) {
+        if (!Array.isArray(value.paddingBlock) || value.paddingBlock.length < 1 || value.paddingBlock.length > 2) refuse(name, `${where} paddingBlock holds one or two sides`);
+        for (const side of value.paddingBlock) {
+          if (side !== "u-0" && !(steps.has(side) && side.startsWith("u-")) && !Object.hasOwn(chrome, side)) {
+            refuse(name, `${where} paddingBlock ${side} is no step u- of the scale and no chrome metric`);
+          }
+        }
+        if (value.padding !== undefined) refuse(name, `${where} has both padding and paddingBlock`);
+      }
+      // The items of a part lie on its cross axis by alignItems and on its main axis by justifyContent, as the properties of a flex box.
+      if (value.alignItems !== undefined) {
+        if (!Object.hasOwn(BREAKPOINT_ALIGNS, value.alignItems)) refuse(name, `${where} alignItems ${value.alignItems} is not start, center, end or stretch`);
+        if (value.align !== undefined && kind === "row") refuse(name, `${where} has both align and alignItems`);
+      }
+      if (value.justifyContent !== undefined) {
+        if (!Object.hasOwn(JUSTIFIES, value.justifyContent)) refuse(name, `${where} justifyContent ${value.justifyContent} is not start, center or end`);
+        if (value.justify !== undefined) refuse(name, `${where} has both justify and justifyContent`);
+      }
+      // The place, the pointer and the scrollbar of a part (F1987-45.32): relative and absolute are the two places that every host draws.
+      if (value.position !== undefined && !["relative", "absolute"].includes(value.position)) refuse(name, `${where} position ${value.position} is not relative or absolute`);
+      if (value.pointerEvents !== undefined && !["none", "auto"].includes(value.pointerEvents)) refuse(name, `${where} pointerEvents ${value.pointerEvents} is not none or auto`);
+      if (value.pointerEvents === "none" && !["text", "row"].includes(kind)) refuse(name, `${where} pointerEvents none needs a text or a row: a part with a gesture takes the pointer`);
+      if (value.scrollbarWidth !== undefined && !["none", "thin", "auto"].includes(value.scrollbarWidth)) refuse(name, `${where} scrollbarWidth ${value.scrollbarWidth} is not none, thin or auto`);
       if (value.margin !== undefined) {
         if (!Array.isArray(value.margin) || value.margin.length < 1 || value.margin.length > 4) refuse(name, `${where} margin holds one to four sides`);
         for (const side of value.margin) {
@@ -2499,6 +2543,9 @@ export function readSpec(spec, declaration) {
       const page = component.targets?.page ?? {};
       if (typeof page.surface !== "string" || typeof page.standIn !== "string") refuse(name, "the page target of a body names its surface and its standIn classes");
       if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a body has no state and no modifier");
+    } else if (kind === "box") {
+      onlyKeys(name, "the look", component.look, []);
+      if (typeof component.targets?.page?.class !== "string") refuse(name, "the page target of a box names its class");
     } else if (kind === "head") {
       const value = component.look;
       onlyKeys(name, "the look", value, HEAD_LOOK_KEYS);
@@ -3085,7 +3132,13 @@ export function readSpec(spec, declaration) {
         if ((param.kind === "choice") !== (modifier.value !== undefined)) refuse(name, `${where} takes a value exactly for a choice`);
         if (param.kind === "choice" && !param.values.includes(modifier.value)) refuse(name, `${where} has the value ${modifier.value}, which is none of its values`);
         if (modifier.hover !== undefined) refuse(name, `${where} of a row draws no hover`);
-        onlyKeys(name, where, modifier.look, ROW_MODIFIER_KEYS);
+        onlyKeys(name, where, modifier.look, modifier.held === undefined ? ROW_MODIFIER_KEYS : [...ROW_MODIFIER_KEYS, "margin", "hidden"]);
+        if (modifier.look.margin !== undefined) {
+          if (!Array.isArray(modifier.look.margin) || modifier.look.margin.length < 1 || modifier.look.margin.length > 4) refuse(name, `${where} margin holds one to four sides`);
+          for (const side of modifier.look.margin) {
+            if (side !== "u-0" && !(steps.has(side) && side.startsWith("u-")) && !Object.hasOwn(chrome, side)) refuse(name, `${where} margin ${side} is no step u- of the scale and no chrome metric`);
+          }
+        }
         if (modifier.look.align !== undefined && !["start", "center", "end"].includes(modifier.look.align)) refuse(name, `${where} align ${modifier.look.align} is not start, center or end`);
         if (modifier.look.grow !== undefined && modifier.look.grow !== true) refuse(name, `${where} grow is not true`);
         if (modifier.look.scroll !== undefined && modifier.look.scroll !== "y") refuse(name, `${where} scroll is not y`);
@@ -3178,6 +3231,8 @@ export function readSpec(spec, declaration) {
           if (!component.behaviors.includes("press") || namedChildren(component)) refuse(name, `${where} writing needs a pressed button of children, which names none of them`);
           continue;
         }
+        // A modifier of a holder rule also places the part in its holder (F1987-45.39).
+        if (modifier.held !== undefined && HELD_PLACE_KEYS.includes(key)) continue;
         if (!OVER_KEYS.includes(key) && !SIZE_KEYS.includes(key) && !FONT_KEYS.includes(key) && key !== "alignSelf") {
           refuse(name, `${where} draws only ${[...OVER_KEYS, ...SIZE_KEYS, ...FONT_KEYS, "alignSelf"].join(", ").replace(/, (\w+)$/, " and $1")}`);
         }
@@ -3185,7 +3240,14 @@ export function readSpec(spec, declaration) {
       // A modifier aligns the part itself, as the room ends the bubble of its owner (F1987-6.84); a row draws no modifier.
       selfAlign(where, modifier.look);
       // The width fill is the width of the container, which a modifier takes beside the width steps.
-      const { background, border, size, height, square, slot, ring, alignSelf, wrap, writing, ...rest } = modifier.look;
+      const { background, border, size, height, square, slot, ring, alignSelf, wrap, writing, ...placed } = modifier.look;
+      // The place that a holder gives the part, fixed and a margin of one to four sides of steps u- or chrome metrics (F1987-45.39); the
+      // loop above refuses both on any other modifier.
+      const { fixed, margin, ...rest } = placed;
+      if (margin !== undefined) {
+        if (!Array.isArray(margin) || margin.length < 1 || margin.length > 4) refuse(name, `${where} margin holds one to four sides`);
+        for (const side of margin) if (side !== "u-0" && !(steps.has(side) && side.startsWith("u-")) && !Object.hasOwn(chrome, side)) refuse(name, `${where} margin ${side} is no step u- of the scale and no chrome metric`);
+      }
       if (ring !== undefined) {
         color(`${where} ring`, ring);
         if (component.look.border === undefined) refuse(name, `${where} ring needs a field of a border, which draws its focus`);
@@ -3802,6 +3864,7 @@ function pageFactoryOfKind(component) {
   if (component.parts.kind === "frame") return pageFrameFactory(component);
   if (component.parts.kind === "tab") return pageTabFactory(component);
   if (component.parts.kind === "group") return pageGroupFactory(component);
+  if (component.parts.kind === "box") return pageBoxFactory(component);
   if (component.parts.kind === "head") return pageHeadFactory(component);
   if (component.parts.kind === "border") return pageBorderFactory(component);
   if (component.parts.kind === "plate") return pagePlateFactory(component);
@@ -4229,6 +4292,8 @@ function pageKitFactory(component) {
 const rowModifiers = (component) => (component.parts.kind !== "row" ? [] : (component.modifiers ?? [])
   .filter((modifier) => !ROW_BOUND_KEYS.some((key) => modifier.look[key] !== undefined)).map((modifier) => ({
   look: modifier.look,
+  // A modifier of a holder rule is a flag that the holder sets; the page reads it from the selector of the holder before the row (F1987-45.33).
+  held: modifier.held,
   ...(modifier.value === undefined
     ? { page: `.${component.targets.page.class}--${kebab(modifier.modifier)}`, go: modifier.modifier, rust: `self.${rustSnake(modifier.modifier)}` }
     : { page: `[data-${kebab(modifier.modifier)}=${JSON.stringify(modifier.value)}]`, go: `${modifier.modifier} == ${JSON.stringify(modifier.value)}`,
@@ -4363,7 +4428,8 @@ const rowMark = (state) => (state === "disabled" ? ROW_DISABLED.mark : FLAG_STAT
 
 function pageRowFactory(component) {
   // A row of a flag state takes its flags and marks root by each, as a part marks its element; a row of a label is a group of that name.
-  const flags = paramsOf(component, "flag");
+  // A flag of a holder rule is the context of the row on the page, which it takes no option of and marks nothing (F1987-45.33).
+  const flags = paramsOf(component, "flag").filter((param) => param.held !== true);
   // A row of an indent takes its depth after its flags and sets it on root, which its start side reads (docs/spec/host-parity.md).
   // A listbox takes its element name and its label, which root exposes with the role listbox and as its accessible name (F1987-6.61);
   // a group of a label does the same with the role group, as the lines of the debug view are named on mygo and gpuikit (F1987-8.46).
@@ -6041,6 +6107,10 @@ function goBody(component) {
 
 /** The component of a body in gpuikit: a box that fills the width of its column and grows into its height; the native view draws itself. */
 function rustBody(component) {
+  return withChildBuilders(rustType(component.name), rustBodyText(component));
+}
+
+function rustBodyText(component) {
   const type = rustType(component.name);
   return [
     ...rustDoc("", `${type} is ${component.summary}: a box that fills the width of its column and grows into its height, which holds its children.`),
@@ -6078,6 +6148,87 @@ function rustBody(component) {
 // ---- head (F1987-32.34) -------------------------------------------------------------------------------------------------------------------
 
 /** Sets the class of root, the head row of a content card, puts its dot first, and returns root. */
+// The parameters of a box: its children part, its one length (the inset) and its one size (the width and the height).
+function boxParams(component) {
+  return {
+    length: component.params.find((param) => param.kind === "length").name,
+    size: component.params.find((param) => param.kind === "size").name,
+  };
+}
+
+/** The factory of a box on the page: it sets the class of root and returns it, and its caller appends the children to it. */
+function pageBoxFactory(component) {
+  return [
+    `/** Sets the class of root to ${component.summary} and returns root; its caller appends the children to it. */`,
+    `export function ${component.name}Apply(root) {`,
+    `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    "  return root;",
+    "}",
+  ].join("\n");
+}
+
+/** The rule of a box on the page: it is absolute and takes no pointer, and its caller places it. */
+function pageBoxRules(component) {
+  return `.${component.targets.page.class}{position:absolute;pointer-events:none}`;
+}
+
+/** The box of a component in mygo: it places its children at the inset of its parent in the width and the height. */
+function goBox(component) {
+  const { length, size } = boxParams(component);
+  return [
+    ...commentLines("//", `${component.name} draws ${component.summary}: its children at the inset ${length} from the top left of its parent, in the size ${size}.`),
+    `func (s *Shell) ${component.name}(c *ui.Context, ${length}, ${size}W, ${size}H float32, children func()) {`,
+    `\tui.Column(c).Absolute().Left(${length}).Top(${length}).Width(${size}W).Height(${size}H).Children(children)`,
+    "}",
+  ].join("\n");
+}
+
+/** The box of a component in gpuikit: an absolute div at the inset of its parent in the size, which holds the children that its caller adds. */
+function rustBox(component) {
+  const type = rustType(component.name);
+  const { length, size } = boxParams(component);
+  const field = rustSnake(length);
+  const dims = rustSnake(size);
+  return withChildBuilders(type, [
+    ...rustDoc("", `${type} is ${component.summary}: an absolute box at the inset ${length} from the top left of its parent, in the size ${size}, which holds the children that its caller adds.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    `    ${field}: Pixels,`,
+    `    ${dims}: (Pixels, Pixels),`,
+    "    children: Vec<gpui_kit::AnyElement>,",
+    "}",
+    "",
+    `impl ${type} {`,
+    ...rustDoc("    ", `new returns the box of the inset ${field} in the size ${dims}, of no child.`),
+    `    pub fn new(${field}: Pixels, ${dims}: (Pixels, Pixels)) -> Self {`,
+    "        Self {",
+    `            ${field},`,
+    `            ${dims},`,
+    "            children: Vec::new(),",
+    "        }",
+    "    }",
+    "}",
+    "",
+    `impl ParentElement for ${type} {`,
+    "    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {",
+    "        self.children.extend(elements);",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {",
+    "        div()",
+    "            .absolute()",
+    `            .left(self.${field})`,
+    `            .top(self.${field})`,
+    `            .w(self.${dims}.0)`,
+    `            .h(self.${dims}.1)`,
+    "            .children(self.children)",
+    "    }",
+    "}",
+  ].join("\n"));
+}
+
 function pageHeadFactory(component) {
   return [
     `/** Sets the class of root to ${component.summary}, puts the dot ${component.parts.dot} first in it, and returns root; its caller names it. */`,
@@ -7942,6 +8093,8 @@ function rustEdgeSeamText(component) {
     `    ${fold}: bool,`,
     `    ${label}: SharedString,`,
     "    press: Option<Press>,",
+    // A seam that presses holds the command of its press, which the draw makes the press from (F2083).
+    ...(component.behaviors.includes("press") ? ["    commands: crate::settings_controls::Gestures,"] : []),
     "    size: Option<(SharedString, serde_json::Value)>,",
     "    look: FrameLook,",
     "}",
@@ -7958,6 +8111,7 @@ function rustEdgeSeamText(component) {
     `            ${fold},`,
     `            ${label}: ${label}.into(),`,
     "            press: None,",
+    ...(component.behaviors.includes("press") ? ["            commands: crate::settings_controls::Gestures::default(),"] : []),
     "            size: None,",
     "            look,",
     "        }",
@@ -7968,6 +8122,7 @@ function rustEdgeSeamText(component) {
     "        self.press = Some(press);",
     "        self",
     "    }",
+    ...(component.behaviors.includes("press") ? rustCommandMethods({ name: element, label, behaviors: ["press"] }) : []),
     "",
     "    /// size records command with params as the command that a drag of the seam runs.",
     "    pub fn size(mut self, command: impl Into<SharedString>, params: serde_json::Value) -> Self {",
@@ -7977,7 +8132,8 @@ function rustEdgeSeamText(component) {
     "}",
     "",
     `impl RenderOnce for ${type} {`,
-    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    ...(component.behaviors.includes("press") ? ["    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {", ...rustCommandPress(false)]
+      : ["    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {"]),
     "        let d = declarations();",
     "        let (thick, dot, spacing) = (",
     `            d.length(${JSON.stringify(thick)}),`,
@@ -9013,29 +9169,167 @@ function pageDeclarations(component, look) {
   return out;
 }
 
-/** The CSS declarations of the structure fields of a look on the page: each step is its custom property, and u-0 is 0. */
+/** The CSS declarations of the structure fields of a look on the page: each row of LOOK_PROPERTIES writes its own, in the order of the table. */
 function pageStructure(look) {
-  const out = [];
-  const length = (step) => (step === "u-0" ? "0" : `var(--${step})`);
-  if (look.padding !== undefined) out.push(`padding:${look.padding.map(length).join(" ")}`);
-  if (look.margin !== undefined) out.push(`margin:${look.margin.map(length).join(" ")}`);
-  // An indent grows the start side by its step for each level of --depth; the start side follows the writing direction.
-  if (look.indent !== undefined) {
-    const start = paddingSides(look.padding)[3];
-    out.push(`padding-inline-start:calc(${start === "u-0" ? "" : `var(--${start}) + `}var(--depth) * var(--${look.indent}))`);
-  }
-  for (const key of WIDTH_KEYS) {
-    if (look[key] === undefined) continue;
-    const value = typeof look[key] === "object" ? `calc(var(--${look[key].ratio}) * 100%)` : `var(--${look[key]})`;
-    out.push(`${key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}:${value}`);
-  }
-  if (look.alignSelf !== undefined) out.push(`align-self:${SELF_ALIGNS[look.alignSelf].page}`);
-  if (look.shrink === "width" || look.shrink === "both") out.push("min-width:0");
-  if (look.shrink === "height" || look.shrink === "both") out.push("min-height:0");
-  // The opacity of a button of children is a chrome ratio of its look, the opacity of its box (F1987-20.00).
-  if (look.opacity !== undefined) out.push(`opacity:var(--${look.opacity})`);
-  return out;
+  return LOOK_PROPERTIES.flatMap((row) => (row.page === undefined || !row.fields.some((key) => look[key] !== undefined) ? [] : row.page(look)));
 }
+
+/**
+ * The one table of the look properties of the structure of a part (F1987-45.30): each row is a field of a look and the declaration of the
+ * page, the call of mygo and the calls of gpuikit that draw it; the plugin kit takes the page CSS. A host writer reads a row, never a field
+ * by name, so a field drawn on one host is drawn on every host. A row with outer is drawn by the caller on the outer element (goSelf and
+ * rustSelf), not in the structure chain. The rows keep the order of the declarations of the page.
+ */
+const LOOK_PROPERTIES = [
+  {
+    key: "padding",
+    fields: ["padding", "indent", "titleBar"],
+    page: (look) => (look.padding === undefined ? [] : [`padding:${look.padding.map(pageSide).join(" ")}`]),
+    go: (look, { frame, depth, box }) => {
+      const length = (step) => (step === "u-0" ? "0" : goLength(step, frame));
+      const whole = Array.isArray(look.padding) && look.padding.length === 1 && GO_METRIC_SIDES.has(goName(look.padding[0])) ? goName(look.padding[0]) : null;
+      const sides = look.padding === undefined ? [] : whole !== null
+        ? [0, 1, 2, 3].map((side) => (frame ? `s.frameLength(s.metrics.${whole}[${side}])` : `s.metrics.${whole}[${side}]`))
+        : paddingSides(look.padding).map(length);
+      // An indent grows the left side by its step for each level of the depth: mygo has no writing direction, so the start side is the left.
+      // gofmt writes a sum among the arguments of a call without spaces.
+      if (look.indent !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}float32(${depth})*${goLength(look.indent, frame)}`;
+      // A title bar keeps the width of the window controls, its length parameter, beyond the start of its padding (F1987-27.81).
+      if (look.titleBar !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}${look.titleBar}`;
+      return look.padding !== undefined && !box ? `.Padding(${sides.join(", ")})` : "";
+    },
+    rust: (look, { step, depth }) => {
+      const calls = [];
+      if (look.padding === undefined) return calls;
+      paddingSides(look.padding).forEach((side, at) => {
+        const indent = at === 3 && look.indent !== undefined ? `${step(look.indent)} * self.${rustSnake(depth)} as f32` : null;
+        if (indent !== null) calls.push(`.pl(${side === "u-0" ? "" : `${step(side)} + `}${indent})`);
+        // A title bar keeps the width of the window controls, its length parameter, beyond the start of its padding (F1987-27.81).
+        else if (at === 3 && look.titleBar !== undefined) calls.push(`.pl(${side === "u-0" ? "" : `${step(side)} + `}self.${rustSnake(look.titleBar)})`);
+        else if (side !== "u-0") calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${step(side)})`);
+      });
+      return calls;
+    },
+  },
+  {
+    // The top and the bottom padding: one side for both, or the top and the bottom. mygo has PaddingY for both, and the two sides as the
+    // top and the bottom of Padding, which the validator lets stand only where the look has no padding of the four sides.
+    key: "paddingBlock",
+    fields: ["paddingBlock"],
+    page: (look) => [`padding-block:${look.paddingBlock.map(pageSide).join(" ")}`],
+    go: (look, { frame }) => {
+      const [top, bottom = top] = look.paddingBlock.map((step) => (step === "u-0" ? "0" : goLength(step, frame)));
+      return top === bottom ? `.PaddingY(${top})` : `.Padding(${top}, 0, ${bottom}, 0)`;
+    },
+    rust: (look, { step }) => {
+      const [top, bottom = top] = look.paddingBlock;
+      return [...(top === "u-0" ? [] : [`.pt(${step(top)})`]), ...(bottom === "u-0" ? [] : [`.pb(${step(bottom)})`])];
+    },
+  },
+  {
+    key: "margin",
+    fields: ["margin"],
+    page: (look) => [`margin:${look.margin.map(pageSide).join(" ")}`],
+    go: (look, { frame }) => `.Margin(${paddingSides(look.margin).map((step) => (step === "u-0" ? "0" : goLength(step, frame))).join(", ")})`,
+    rust: (look, { step }) => paddingSides(look.margin).flatMap((side, at) => (side === "u-0" ? [] : [`.${["mt", "mr", "mb", "ml"][at]}(${step(side)})`])),
+  },
+  {
+    // An indent grows the start side by its step for each level of --depth; the start side follows the writing direction. mygo and gpuikit
+    // draw it inside the padding row, which reads the indent too.
+    key: "indent",
+    fields: ["indent"],
+    page: (look) => {
+      const start = paddingSides(look.padding)[3];
+      return [`padding-inline-start:calc(${start === "u-0" ? "" : `var(--${start}) + `}var(--depth) * var(--${look.indent}))`];
+    },
+  },
+  ...WIDTH_KEYS.map((key) => ({
+    key,
+    fields: [key],
+    page: (look) => {
+      const value = typeof look[key] === "object" ? `calc(var(--${look[key].ratio}) * 100%)` : `var(--${look[key]})`;
+      return [`${key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`)}:${value}`];
+    },
+    // The widths of a box are those of the box, which the method draws around the text.
+    go: (look, { frame, box }) => (box ? "" : goWidth(look, key, frame)),
+    rust: (look, { step }) => {
+      // A ratio width is the relative length of the ratio, which reads no frame factor (F1987-6.85); the width fill is w_full (F1987-6.68).
+      const width = (value) => (typeof value === "object" ? `gpui_kit::relative(self.look.ratio(${JSON.stringify(value.ratio)}))` : step(value));
+      const call = { width: "w", minWidth: "min_w", maxWidth: "max_w" }[key];
+      return [look[key] === "fill" ? ".w_full()" : `.${call}(${width(look[key])})`];
+    },
+  })),
+  {
+    // The self alignment of a text or a row on the cross axis of its holder (F1987-6.83).
+    key: "alignSelf",
+    fields: ["alignSelf"],
+    outer: true,
+    page: (look) => [`align-self:${SELF_ALIGNS[look.alignSelf].page}`],
+    go: (look) => `.AlignSelf(ui.${SELF_ALIGNS[look.alignSelf].mygo})`,
+    rust: (look) => [`.${SELF_ALIGNS[look.alignSelf].gpuikit}()`],
+  },
+  {
+    // The cross axis alignment of the items of a part, as align-items.
+    key: "alignItems",
+    fields: ["alignItems"],
+    page: (look) => [`align-items:${BREAKPOINT_ALIGNS[look.alignItems].page}`],
+    go: (look) => `.AlignItems(${BREAKPOINT_ALIGNS[look.alignItems].mygo})`,
+    rust: (look) => [`.${BREAKPOINT_ALIGNS[look.alignItems].gpuikit}()`],
+  },
+  {
+    // The main axis alignment of the items of a part, as justify-content.
+    key: "justifyContent",
+    fields: ["justifyContent"],
+    page: (look) => [`justify-content:${JUSTIFIES[look.justifyContent].page}`],
+    go: (look) => `.Justify(${JUSTIFIES[look.justifyContent].mygo})`,
+    rust: (look) => [`.${JUSTIFIES[look.justifyContent].gpuikit}()`],
+  },
+  {
+    // The place of a part: relative is the default of mygo, whose absolute children lie in the box of their parent.
+    key: "position",
+    fields: ["position"],
+    page: (look) => [`position:${look.position}`],
+    go: (look) => (look.position === "absolute" ? ".Absolute()" : ""),
+    rust: (look) => [`.${look.position}()`],
+  },
+  {
+    // None lets the pointer through: PassThrough in mygo. A div of gpui has a hitbox only where it has a handler or occludes, and the
+    // validator lets none stand only on a text or a row, which have none, so gpuikit draws no call. auto is the default of each host.
+    key: "pointerEvents",
+    fields: ["pointerEvents"],
+    page: (look) => [`pointer-events:${look.pointerEvents}`],
+    go: (look) => (look.pointerEvents === "none" ? ".PassThrough()" : ""),
+    rust: () => [],
+  },
+  {
+    // None hides the scrollbar. thin and auto are the scrollbar that the hosts draw: both draw one thin overlay bar, so they have no call.
+    key: "scrollbarWidth",
+    fields: ["scrollbarWidth"],
+    page: (look) => [`scrollbar-width:${look.scrollbarWidth}`],
+    go: (look) => (look.scrollbarWidth === "none" ? ".Scrollbars(false)" : ""),
+    rust: (look) => (look.scrollbarWidth === "none" ? [".scrollbar_width(gpui_kit::px(0.))"] : []),
+  },
+  {
+    // A part that shrinks has the least size zero in that axis; a ui node keeps the least size of its content otherwise, as flex items do.
+    key: "shrink",
+    fields: ["shrink"],
+    page: (look) => [...(look.shrink === "width" || look.shrink === "both" ? ["min-width:0"] : []), ...(look.shrink === "height" || look.shrink === "both" ? ["min-height:0"] : [])],
+    go: (look) => `${look.shrink === "width" || look.shrink === "both" ? ".MinWidth(0)" : ""}${look.shrink === "height" || look.shrink === "both" ? ".MinHeight(0)" : ""}`,
+    rust: (look) => [...(look.shrink === "width" || look.shrink === "both" ? [".min_w_0()"] : []), ...(look.shrink === "height" || look.shrink === "both" ? [".min_h_0()"] : [])],
+  },
+  {
+    // The opacity of a button of children is a chrome ratio of its look, the opacity of its box (F1987-20.00).
+    key: "opacity",
+    fields: ["opacity"],
+    page: (look) => [`opacity:var(--${look.opacity})`],
+    go: (look) => `.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.opacity)}, "")))`,
+    rust: (look) => [`.opacity(declarations().number(${JSON.stringify(look.opacity)}))`],
+  },
+];
+/** The rows of LOOK_PROPERTIES by key. */
+const LOOK_PROPERTY = Object.freeze(Object.fromEntries(LOOK_PROPERTIES.map((row) => [row.key, row])));
+/** One side of a padding or a margin on the page: its custom property, and u-0 is 0. */
+const pageSide = (step) => (step === "u-0" ? "0" : `var(--${step})`);
 
 /** The CSS value of a length of a look: a step or a metric of the root, or a named ratio of one as their product. */
 function pageLength(value) {
@@ -9575,6 +9869,7 @@ function pagePartRulesOf(component) {
   if (component.parts.kind === "frame") return pageFrameRules(component);
   if (component.parts.kind === "tab") return pageTabRules(component);
   if (component.parts.kind === "group") return pageGroupRules(component);
+  if (component.parts.kind === "box") return pageBoxRules(component);
   if (component.parts.kind === "head") return pageHeadRules(component);
   if (component.parts.kind === "border") return pageBorderRules(component);
   if (component.parts.kind === "plate") return pagePlateRules(component);
@@ -9736,8 +10031,9 @@ function pagePartRulesOf(component) {
       // The sides of a modifier draw the line of the look on those sides alone.
       sides: () => `border-width:${BORDER_SIDES.map((side) => (value.includes(side) ? "var(--bw)" : "0")).join(" ")};border-style:${look.border?.style ?? "solid"}${look.border === undefined ? "" : `;border-color:${cssColor(look.border.color)}`}`,
       opacity: () => `opacity:var(--${value})`, padEnd: () => `padding-right:var(--${value})`, padStart: () => `padding-left:var(--${value})`,
-      strike: () => `text-decoration:line-through;text-decoration-color:${pageColor(component, value)}` })[key]?.() ?? rowCss[key][String(value)];
-    const modified = rowModifiers(component).map((each) => `${selector}${each.page}{${Object.entries(each.look).map(([key, value]) => rowCssOf(key, value)).join(";")}}`);
+      strike: () => `text-decoration:line-through;text-decoration-color:${pageColor(component, value)}`,
+      margin: () => `margin:${value.map(pageSide).join(" ")}`, hidden: () => "display:none" })[key]?.() ?? rowCss[key][String(value)];
+    const modified = rowModifiers(component).map((each) => `${each.held === undefined ? `${selector}${each.page}` : `${each.held} ${selector}`}{${Object.entries(each.look).map(([key, value]) => rowCssOf(key, value)).join(";")}}`);
     // The line between two items is the top line of each item after the first, which the page draws in the box of the item.
     const between = look.between === undefined ? [] : [`${selector}>*+*{border-top:var(--bw) solid ${cssColor(look.between)}}`];
     // The hover of a framed row draws its border while the row is not disabled, before the focus of a field, which draws over it (F1987-7.84).
@@ -9930,6 +10226,8 @@ function pageTextRules(component) {
     // A height of a chrome metric is the height that the design gives a placement; the width fill is the chrome metric fill.
     if (look.height !== undefined) out.push(pageHeight(look.height));
     out.push(...pageStructure(look));
+    // A holder keeps the part at its own size in the holder (F1987-45.39).
+    if (look.fixed === true) out.push("flex:0 0 auto");
     if (look.square === true) out.push("aspect-ratio:1");
     // A wrap of a modifier cuts the text to one line, at its start in a box that runs right to left (F1987-9.25).
     if (ELIDES.includes(look.wrap)) out.push("min-width:0", "overflow:hidden", "text-overflow:ellipsis", "white-space:nowrap");
@@ -10135,31 +10433,12 @@ const goWidth = (look, key, frame) => {
 // The padding of a box is drawn by its box (a text or a button of a box), and a field or a row draws its own padding inside its border, so a
 // caller names box (F1987-9.02).
 function goStructure(look, frame = false, depth = "depth", box = false) {
-  let chain = "";
-  const length = (step) => (step === "u-0" ? "0" : goLength(step, frame));
-  const whole = Array.isArray(look.padding) && look.padding.length === 1 && GO_METRIC_SIDES.has(goName(look.padding[0])) ? goName(look.padding[0]) : null;
-  const sides = look.padding === undefined ? [] : whole !== null
-    ? [0, 1, 2, 3].map((side) => (frame ? `s.frameLength(s.metrics.${whole}[${side}])` : `s.metrics.${whole}[${side}]`))
-    : paddingSides(look.padding).map(length);
-  // An indent grows the left side by its step for each level of the depth: mygo has no writing direction, so the start side is the left.
-  // gofmt writes a sum among the arguments of a call without spaces.
-  if (look.indent !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}float32(${depth})*${goLength(look.indent, frame)}`;
-  // A title bar keeps the width of the window controls, its length parameter, beyond the start of its padding (F1987-27.81).
-  if (look.titleBar !== undefined) sides[3] = `${sides[3] === "0" ? "" : `${sides[3]}+`}${look.titleBar}`;
-  if (look.padding !== undefined && !box) chain += `.Padding(${sides.join(", ")})`;
-  if (look.margin !== undefined) chain += `.Margin(${paddingSides(look.margin).map(length).join(", ")})`;
-  // The widths of a box are those of the box, which the method draws around the text.
-  if (!box) for (const key of WIDTH_KEYS) if (look[key] !== undefined) chain += goWidth(look, key, frame);
-  // A part that shrinks has the least size zero in that axis; a ui node keeps the least size of its content otherwise, as flex items do.
-  if (look.shrink === "width" || look.shrink === "both") chain += ".MinWidth(0)";
-  if (look.shrink === "height" || look.shrink === "both") chain += ".MinHeight(0)";
-  // The opacity of a button of children is a chrome ratio of its look, as the page and gpuikit draw it (F1987-20.00).
-  if (look.opacity !== undefined) chain += `.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.opacity)}, "")))`;
-  return chain;
+  const ctx = { frame, depth, box };
+  return LOOK_PROPERTIES.map((row) => (row.go === undefined || row.outer === true || !row.fields.some((key) => look[key] !== undefined) ? "" : row.go(look, ctx))).join("");
 }
 
 /** The call of the self alignment of a look in mygo, on the outer element of a text or a row (F1987-6.83). */
-const goSelf = (look) => (look.alignSelf === undefined ? "" : `.AlignSelf(ui.${SELF_ALIGNS[look.alignSelf].mygo})`);
+const goSelf = (look) => (look.alignSelf === undefined ? "" : LOOK_PROPERTY.alignSelf.go(look, {}));
 
 /** The Go value of a weight of a look: a step of the scale of the shell, a declared chrome metric, or a number. */
 const goWeight = (value) => (isStep(value) ? `s.weight(${JSON.stringify(value)})`
@@ -10552,7 +10831,6 @@ function goSelect(component) {
     // its children.
     ...(current === undefined ? [] : ["\ttrigger.ShowChildren()"]),
     "\topen := selector.Open()",
-    '\tfocused := ui.Local(trigger, "focused", func() bool { return false })',
     "\t// Down and Up move the highlight round at the ends while the list is open; ui.SelectBase stops at the ends.",
     '\tat := ui.Local(trigger, "at", func() int { return 0 })',
     `\tif open && len(${options}) > 0 {`,
@@ -10609,16 +10887,10 @@ function goSelect(component) {
     "\t\t\t}",
     "\t\t})",
     "\t})",
-    "\t// The list closes as the focus leaves the box for anything but its own options, as by Tab, Shift+Tab or a command; a press on an",
-    "\t// option chooses it before the list closes.",
-    "\t// A press inside the box or its list leaves the focus nowhere until its option chooses, so it holds the list open.",
-    '\tpressing := ui.Local(trigger, "pressing", func() bool { return false })',
-    "\t*pressing = selector.Open() && !trigger.Focused() && (*pressing || trigger.PressedInside())",
-    "\twithin := trigger.Focused() || panel.FocusWithin() || *pressing",
-    "\tif selector.Open() && *focused && !within && !trigger.Changed() {",
+    // Tab closes the open list and hands the focus on; a press on an option chooses it before the list closes (F1987-25.61).
+    "\tif open && trigger.Shortcut(0, ui.KeyTab) && !trigger.Changed() {",
     "\t\tselector.SetOpen(false)",
     "\t}",
-    "\t*focused = within",
     "\tif trigger.Changed() && !off {",
     "\t\trun(press(value))",
     "\t}",
@@ -10728,6 +11000,7 @@ function goMethodOf(component) {
   if (component.parts.kind === "frame") return goFrame(component);
   if (component.parts.kind === "tab") return goTab(component);
   if (component.parts.kind === "group") return goGroup(component);
+  if (component.parts.kind === "box") return goBox(component);
   if (component.parts.kind === "head") return goHead(component);
   if (component.parts.kind === "border") return goBorder(component);
   if (component.parts.kind === "plate") return goPlate(component);
@@ -10954,6 +11227,8 @@ function goRow(component) {
         ...(each.look.opacity === undefined ? [] : [`.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(each.look.opacity)}, "")))`]),
         ...(each.look.strike === undefined ? [] : [`.Strikethrough().DecorationColor(${goColor(component, each.look.strike)})`]),
         ...(each.look.padEnd === undefined ? [] : [`.PaddingEnd(${goLength(each.look.padEnd, look.frame === true)})`]),
+        ...(each.look.margin === undefined ? [] : [`.Margin(${paddingSides(each.look.margin).map((step) => (step === "u-0" ? "0" : goLength(step, look.frame === true))).join(", ")})`]),
+        ...(each.look.hidden === true ? [".Hidden(true)"] : []),
         // Its radius and its shadow change the corners and the shadow of the look (F1987-42.07).
         ...(each.look.radius === undefined ? [] : [`.Radius(${each.look.radius === "u-0" ? "0" : length(each.look.radius)})`]),
         ...(each.look.shadow === undefined ? [] : [`.Shadow(${each.look.shadow.x === undefined ? "0" : length(each.look.shadow.x)}, ${length(each.look.shadow.y)}, ${length(each.look.shadow.blur)}, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber(${JSON.stringify(each.look.shadow.opacity)}, ""))))`])];
@@ -11573,6 +11848,9 @@ function goTextMethod(component) {
       if (each.look.width === "fill") calls.push(".FillWidth()");
       else if (each.look.width !== undefined) calls.push(`.Width(${length(each.look.width)})`);
       if (each.look.square === true) calls.push(".AspectRatio(1)");
+      // The place that a holder gives the part: its margin and a size of its own in the holder (F1987-45.39).
+      if (each.look.margin !== undefined) calls.push(`.Margin(${paddingSides(each.look.margin).map((side) => (side === "u-0" ? "0" : length(side))).join(", ")})`);
+      if (each.look.fixed === true) calls.push(".Shrink(0)");
       calls.push(goSelf(each.look));
       if (calls.join("") !== "") lines.push(`\tif ${each.go} {`, `\t\t${local}${calls.join("")}`, "\t}");
     }
@@ -11624,9 +11902,11 @@ function goTextMethod(component) {
       lines.push("\tat := c", `\tif ${element.name} != "" {`, `\t\tat = s.binder.Name(c, ${element.name}, ${item === undefined ? '""' : item.name})`, "\t}");
       at = "at";
     }
-    // A modifier of a self alignment aligns the element while the caller chooses it (F1987-6.84).
-    const aligned = overs.filter((each) => each.state === undefined && each.look.alignSelf !== undefined);
-    const alignLines = (local) => aligned.flatMap((each) => [`\tif ${each.go} {`, `\t\t${local}${goSelf(each.look)}`, "\t}"]);
+    // A modifier of a self alignment aligns the element while the caller chooses it (F1987-6.84), and a holder gives it its margin and a
+    // size of its own in the holder (F1987-45.39).
+    const aligned = overs.filter((each) => each.state === undefined && (each.look.alignSelf !== undefined || each.look.margin !== undefined || each.look.fixed === true));
+    const heldPlace = (place) => `${place.margin === undefined ? "" : `.Margin(${paddingSides(place.margin).map((side) => (side === "u-0" ? "0" : length(side))).join(", ")})`}${place.fixed === true ? ".Shrink(0)" : ""}`;
+    const alignLines = (local) => aligned.flatMap((each) => [`\tif ${each.go} {`, `\t\t${local}${heldPlace(each.look)}${goSelf(each.look)}`, "\t}"]);
     // A modifier of a wrap cuts the text while the caller chooses it, and the text wraps by its look otherwise (F1987-9.25).
     const wraps = overs.filter((each) => each.state === undefined && each.look.wrap !== undefined);
     const wrapLines = (local) => {
@@ -12034,39 +12314,12 @@ function rustRowBlock(over) {
 /** The opacity of a look: a step of the scale reads the scale, and a chrome number such as set-disabled-opacity reads its number (F1987-29.05). */
 
 function rustStructure(look, metric = (name) => `declarations().length(${JSON.stringify(name)})`, depth = "depth") {
-  const calls = [];
-  const step = (value) => (isStep(value) ? `self.look.step(${JSON.stringify(value)})` : metric(value));
-  if (look.padding !== undefined) {
-    paddingSides(look.padding).forEach((side, at) => {
-      const indent = at === 3 && look.indent !== undefined ? `${step(look.indent)} * self.${rustSnake(depth)} as f32` : null;
-      if (indent !== null) calls.push(`.pl(${side === "u-0" ? "" : `${step(side)} + `}${indent})`);
-      // A title bar keeps the width of the window controls, its length parameter, beyond the start of its padding (F1987-27.81).
-      else if (at === 3 && look.titleBar !== undefined) calls.push(`.pl(${side === "u-0" ? "" : `${step(side)} + `}self.${rustSnake(look.titleBar)})`);
-      else if (side !== "u-0") calls.push(`.${["pt", "pr", "pb", "pl"][at]}(${step(side)})`);
-    });
-  }
-  // A ratio width is the relative length of the ratio, which reads no frame factor (F1987-6.85).
-  const width = (value) => (typeof value === "object" ? `gpui_kit::relative(self.look.ratio(${JSON.stringify(value.ratio)}))` : step(value));
-  if (look.margin !== undefined) {
-    paddingSides(look.margin).forEach((side, at) => {
-      if (side !== "u-0") calls.push(`.${["mt", "mr", "mb", "ml"][at]}(${step(side)})`);
-    });
-  }
-  // The width fill is w_full, as wide as the holder (F1987-6.68).
-  for (const [key, call] of [["width", "w"], ["minWidth", "min_w"], ["maxWidth", "max_w"]]) {
-    if (look[key] === "fill") calls.push(".w_full()");
-    else if (look[key] !== undefined) calls.push(`.${call}(${width(look[key])})`);
-  }
-  // A part that shrinks has the least size zero in that axis, as min-width:0 and min-height:0 give on the page.
-  if (look.shrink === "width" || look.shrink === "both") calls.push(".min_w_0()");
-  if (look.shrink === "height" || look.shrink === "both") calls.push(".min_h_0()");
-  // The opacity of a button of children is a chrome ratio of its look (F1987-20.00).
-  if (look.opacity !== undefined) calls.push(`.opacity(declarations().number(${JSON.stringify(look.opacity)}))`);
-  return calls;
+  const ctx = { metric, depth, step: (value) => (isStep(value) ? `self.look.step(${JSON.stringify(value)})` : metric(value)) };
+  return LOOK_PROPERTIES.flatMap((row) => (row.rust === undefined || row.outer === true || !row.fields.some((key) => look[key] !== undefined) ? [] : row.rust(look, ctx)));
 }
 
 /** The call of the self alignment of a look in gpuikit, on the div of a text or a row (F1987-6.83). */
-const rustSelf = (look) => (look.alignSelf === undefined ? [] : [`.${SELF_ALIGNS[look.alignSelf].gpuikit}()`]);
+const rustSelf = (look) => (look.alignSelf === undefined ? [] : LOOK_PROPERTY.alignSelf.rust(look, {}));
 
 /**
  * The value of the field look in new: the look that the caller passes for a part of the frame, and that look at the frame factor 1 for
@@ -13560,6 +13813,7 @@ function rustComponentOf(component) {
   if (component.parts.kind === "frame") return rustFrame(component);
   if (component.parts.kind === "tab") return rustTab(component);
   if (component.parts.kind === "group") return rustGroup(component);
+  if (component.parts.kind === "box") return rustBox(component);
   if (component.parts.kind === "head") return rustHead(component);
   if (component.parts.kind === "border") return rustBorder(component);
   if (component.parts.kind === "plate") return rustPlate(component);
@@ -13957,6 +14211,10 @@ function rustRowChildCall(component, child, indent, rowLength, ids = []) {
  * look and its children, which a page adds through part, as a page names no trait that adds a child to an element.
  */
 function rustRow(component) {
+  return withChildBuilders(rustType(component.name), rustRowText(component));
+}
+
+function rustRowText(component) {
   const type = rustType(component.name);
   const look = component.look;
   const element = component.element;
@@ -14190,7 +14448,9 @@ function rustRow(component) {
       ...(each.look.sides === undefined ? [] : BORDER_SIDES.map((side, at) => `.${["border_t", "border_r", "border_b", "border_l"][at]}(${each.look.sides.includes(side) ? "p.bw" : "gpui_kit::px(0.)"})`)),
       ...(each.look.opacity === undefined ? [] : [`.opacity(d.number(${JSON.stringify(each.look.opacity)}))`]),
       ...(each.look.strike === undefined ? [] : [".line_through()", `.text_decoration_color(${rustColor(component, each.look.strike, "p")})`]),
-      ...(each.look.padEnd === undefined ? [] : [`.pr(${rowLength(each.look.padEnd)})`])];
+      ...(each.look.padEnd === undefined ? [] : [`.pr(${rowLength(each.look.padEnd)})`]),
+      ...(each.look.margin === undefined ? [] : paddingSides(each.look.margin).flatMap((side, at) => (side === "u-0" ? [] : [`.${["mt", "mr", "mb", "ml"][at]}(${rowLength(side)})`]))),
+      ...(each.look.hidden === true ? [".hidden()"] : [])];
     if (over.length === 0) continue;
     const args = `${each.rust}, |row| row${over.join("")}`;
     if (args.length <= 60) calls.push(`.when(${args})`);
@@ -14468,6 +14728,29 @@ function rustRow(component) {
       `    ${padded.map((term) => (typeof term === "string" ? (term === "bw" ? "look.palette.bw" : isStep(term) ? `look.step(${JSON.stringify(term)})` : `look.length(${JSON.stringify(term)})`) : `look.line_up(look.text(${JSON.stringify(term.scale)}), ${JSON.stringify(term.line)})`)).join(" + ")}`,
       "}"]),
   ].join("\n") + rustBars(component);
+}
+
+// A component whose part holds children (its ParentElement) takes them through the builders children and child in its one inherent impl
+// block, the same elements as its ParentElement, so a page needs no hand impl of its own beside the generated block (F1987-45.16).
+function withChildBuilders(type, text) {
+  if (!text.includes(`impl ParentElement for ${type} {`)) return text;
+  const at = text.indexOf(`impl ${type} {\n`);
+  if (at < 0) throw new Error(`the component ${type} holds children and no inherent impl`);
+  const close = text.indexOf("\n}\n", at);
+  const builders = [
+    "    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.",
+    "    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {",
+    "        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));",
+    "        self",
+    "    }",
+    "",
+    "    /// child adds child as the next child of the component, as its ParentElement does.",
+    "    pub fn child(mut self, child: impl IntoElement) -> Self {",
+    "        ParentElement::extend(&mut self, [child.into_any_element()]);",
+    "        self",
+    "    }",
+  ];
+  return text.slice(0, close) + "\n\n" + builders.join("\n") + text.slice(close);
 }
 
 /** A call of head on args in the form of rustfmt at indent: on one line while its arguments take at most 60 columns and the line fits. */
@@ -15384,6 +15667,11 @@ function rustTextComponent(component) {
     if (each.look.width === "fill") calls.push(".w_full()");
     else if (each.look.width !== undefined) calls.push(`.w(${isStep(each.look.width) ? step(each.look.width) : metric(each.look.width)})`);
     if (each.look.square === true) calls.push(".aspect_square()");
+    // The place that a holder gives the part: its margin and a size of its own in the holder (F1987-45.39).
+    if (each.look.margin !== undefined) {
+      paddingSides(each.look.margin).forEach((side, at) => { if (side !== "u-0") calls.push(`.${["mt", "mr", "mb", "ml"][at]}(${isStep(side) ? step(side) : metric(side)})`); });
+    }
+    if (each.look.fixed === true) calls.push(".flex_none()");
     if (each.look.opacity !== undefined) calls.push(`.opacity(${rustOpacity(each.look.opacity)})`);
     if (each.look.cursor !== undefined) calls.push(rustCursor(each.look.cursor));
     if (each.look.strike === true) calls.push(".line_through()");
@@ -16380,6 +16668,8 @@ function rustSpecCall(component) {
   const optional = [];
   const each = [];
   for (const [, method, name, kind] of text.matchAll(/^ {4}pub fn (\w+)\(mut self, (\w+): ([^)\n]*\)?[^)\n]*)\) -> Self/gm)) {
+    // The child builders of withChildBuilders take the children of the caller as its ParentElement does, and no spec part.
+    if ((method === "children" && name === "children" && kind.trim().startsWith("impl IntoIterator")) || (method === "child" && name === "child")) continue;
     const builder = rustSpecBuilder(component, method, name, kind.trim());
     if (builder === null) continue;
     if (builder.each !== undefined) each.push(builder.each);
@@ -16579,7 +16869,7 @@ function pageSpecKinds(components) {
 export const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
   && component.parts.kind !== "stack" && component.parts.kind !== "countdown" && component.parts.kind !== "suggest"
   && component.parts.kind !== "corners" && component.parts.kind !== "outline" && component.parts.kind !== "body" && component.parts.kind !== "rename" && component.parts.kind !== "chip" && component.parts.kind !== "chipClose" && component.parts.kind !== "gutter" && component.parts.kind !== "frame" && component.parts.kind !== "tab" && component.parts.kind !== "group" && component.parts.kind !== "head" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border" && component.parts.kind !== "seat"
-  && component.parts.kind !== "handle" && component.parts.kind !== "image" && !component.params.some((param) => param.kind === "scroll")
+  && component.parts.kind !== "handle" && component.parts.kind !== "image" && component.parts.kind !== "box" && !component.params.some((param) => param.kind === "scroll")
   && !(component.parts.kind === "row" && component.behaviors.includes("press")) && !(component.parts.kind === "icon" && component.element !== null) && !(component.family === "generic" && component.kind === undefined);
 
 /**

@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import test from "node:test";
-import { drawnDifferences } from "../loose-rules.mjs";
+import { drawn, drawnDifferences } from "../loose-rules.mjs";
 
 const markup = ['<div class="a" id="x"><span class="b"></span></div>'];
 const row = ({ element, state, property, before, after }) => ({ element, state, property, before, after });
@@ -99,4 +99,24 @@ test("the elements of a record stand in for documents of markup, with the names 
 test("a record taken without a selector of the stylesheets is refused: it holds no match of that selector", () => {
   const record = { selectors: [".a"], contexts: [] };
   assert.throws(() => drawnDifferences({ record, before: ".a{color:red} .late{gap:0}", after: ".a{color:blue}" }), /\.late/);
+});
+
+test("the element of a selector of the rule stands in when no element of the record matches it", () => {
+  // A case draws a part of the page only: the element built for the selector is read beside the elements of the record.
+  const record = { selectors: [".late"], classes: [], contexts: [] };
+  const { found, unbuilt } = drawn({ record, before: ".late{color:red}", after: ".late{color:blue}", selectors: [".late", ".x:lang(ko)"] });
+  assert.deepEqual(found, [{ element: ".late => div.late < body < html", state: "rest", property: "color", before: "red", after: "blue" }]);
+  // A selector whose element cannot be built is named: the apply leaves its rule.
+  assert.deepEqual(unbuilt, [".x:lang(ko)"]);
+});
+
+// A shorthand of four sides and its longhands set the same sides (F1987-45.34): the oracle reads each side by its longhand, so
+// margin:0 var(--divider) 0 0 draws what margin-right:var(--divider) draws, as a side no declaration sets is at its initial value 0;
+// a side that changes is a difference named by its longhand.
+test("a shorthand of four sides and its longhands draw the same side by side", () => {
+  assert.deepEqual(drawnDifferences({ before: ".a{margin-right:var(--divider)}", after: ".a{margin:0 var(--divider) 0 0}", markup }), []);
+  assert.deepEqual(drawnDifferences({ before: ".a{margin-right:var(--divider)}", after: ".a{margin:0 var(--u-1) 0 0}", markup }), [
+    { element: "div.a < body < html", state: "rest", property: "margin-right", before: "var(--divider)", after: "var(--u-1)" },
+  ]);
+  assert.deepEqual(drawnDifferences({ before: ".a{padding:var(--u-1)} .a{padding-left:0}", after: ".a{padding:var(--u-1) var(--u-1) var(--u-1) 0}", markup }), []);
 });

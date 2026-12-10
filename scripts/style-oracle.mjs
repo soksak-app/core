@@ -124,6 +124,36 @@ export function compoundsOf(selector) {
   return out;
 }
 
+/**
+ * The compounds of a selector with the combinator that stands before each: [{compound, combinator}], the first with the combinator
+ * null and " " for a descendant.
+ */
+export function partsOf(selector) {
+  const out = [];
+  let depth = 0;
+  let quote = null;
+  let start = 0;
+  let combinator = null;
+  for (let at = 0; at <= selector.length; at += 1) {
+    const ch = selector[at] ?? " ";
+    if (quote !== null) {
+      if (ch === "\\") at += 1;
+      else if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === "(" || ch === "[") depth += 1;
+    else if (ch === ")" || ch === "]") depth -= 1;
+    else if (depth === 0 && /[\s>+~]/.test(ch)) {
+      const compound = selector.slice(start, at).trim();
+      if (compound !== "") out.push({ compound, combinator });
+      const mark = /^[\s]*([>+~])?/.exec(selector.slice(at));
+      combinator = mark[1] ?? " ";
+      while (/[\s>+~]/.test(selector[at + 1] ?? "")) at += 1;
+      start = at + 1;
+    }
+  }
+  return out;
+}
+
 /** The state pseudo-classes that a document with no pointer and no focus matches on no element. */
 export const STATES = Object.freeze(["hover", "active", "focus", "focus-within", "focus-visible"]);
 const STATE = new RegExp(`:(${[...STATES].sort((a, b) => b.length - a.length).join("|")})(?![\\w-])`, "g");
@@ -242,25 +272,77 @@ export function cascadeOf(rules, matched, inline = null) {
       || (priority === held.priority && (compare(rank, held.rank) > 0 || (compare(rank, held.rank) === 0 && order >= held.order)));
     if (wins) winners.set(name, { value, priority, rank, order });
   };
+  // A shorthand of the sides of the box sets each side by its longhand, so the two forms cascade side by side (F1987-45.34).
+  const setAll = (name, value, priority, rank, order) => {
+    const sides = boxSidesOf(name, value);
+    if (sides === null) set(name, value, priority, rank, order);
+    else for (const [side, each] of sides) set(side, each, priority, rank, order);
+  };
   for (const rule of rules) {
     const rank = rule.selectors.filter(([text]) => matched.has(text)).map(([, spec]) => spec).sort(compare).at(-1);
     if (rank === undefined) continue;
     rule.decls.forEach(([name, value, important], index) => {
-      if (name !== "") set(name, value, important ? 2 : 0, rank, rule.order * 65536 + index);
+      if (name !== "") setAll(name, value, important ? 2 : 0, rank, rule.order * 65536 + index);
     });
   }
   if (inline !== null) {
     inline.forEach(([name, value, important], index) => {
-      if (name !== "") set(name, value, important ? 3 : 1, [0, 0, 0], index);
+      if (name !== "") setAll(name, value, important ? 3 : 1, [0, 0, 0], index);
     });
   }
+
   return new Map([...winners].map(([name, { value }]) => [name, value]));
+}
+
+/** The longhands of the sides of the box. */
+const SIDE_LONGHANDS = new Set(["margin-top", "margin-right", "margin-bottom", "margin-left", "padding-top", "padding-right", "padding-bottom", "padding-left"]);
+/** The logical properties that may set the same side as a physical longhand of the box, in a writing mode of either direction. */
+const logicalOf = (property) => {
+  const [box, side] = property.split("-");
+  const axis = side === "left" || side === "right" ? "inline" : "block";
+  return [`${box}-${axis}-start`, `${box}-${axis}-end`, `${box}-${axis}`, `${box}-inline`, `${box}-block`];
+};
+
+/** The longhands of the shorthands of the sides of the box that the cascade reads side by side, in the order top, right, bottom, left. */
+const BOX_SIDES = Object.freeze({ margin: ["margin-top", "margin-right", "margin-bottom", "margin-left"], padding: ["padding-top", "padding-right", "padding-bottom", "padding-left"] });
+
+/** The longhand of each side of a shorthand of the box with its value, or null for another property or a value of no one to four sides. */
+function boxSidesOf(name, value) {
+  const longhands = BOX_SIDES[name];
+  if (longhands === undefined) return null;
+  const parts = splitTop(value, " ");
+  if (parts.length === 0 || parts.length > 4) return null;
+  const [top, right = top, bottom = top, left = right] = parts;
+  return [top, right, bottom, left].map((each, at) => [longhands[at], each]);
+}
+
+/** The shorthands that take the values of four sides (top, right, bottom, left) or of two axes, and how many. */
+const SIDES = Object.freeze(Object.fromEntries(["margin", "padding", "inset", "border-width", "border-style", "border-color", "border-radius", "scroll-margin", "scroll-padding"].map((name) => [name, 4])));
+const AXES = Object.freeze(Object.fromEntries(["gap", "overflow", "overscroll-behavior", "place-items", "place-content", "place-self"].map((name) => [name, 2])));
+
+/**
+ * Whether two written values of a property draw the same when they differ only in the form of a shorthand: one value of a shorthand
+ * of four sides or of two axes names them all, two name top and bottom then left and right, three top, left and right, bottom.
+ */
+export function alike(property, a, b) {
+  if (a === b) return true;
+  const count = SIDES[property] ?? AXES[property];
+  if (count === undefined || a === null || b === null) return false;
+  const expand = (value) => {
+    const parts = splitTop(value, " ");
+    if (parts.length === 0 || parts.length > count) return null;
+    const [top, right = top, bottom = top, left = right] = parts;
+    return (count === 4 ? [top, right, bottom, left] : [top, right]).join(" ");
+  };
+  const [x, y] = [expand(a), expand(b)];
+  return x !== null && x === y;
 }
 
 /**
  * What two states of the stylesheets draw apart: for each element, in each state and for each pseudo element, the properties whose
  * cascaded value differs. before and after map the name of an element to {state → Map(property → value)}; a state one side lacks
- * reads as empty. Returns [{element, state, property, before, after}].
+ * reads as empty. Two values of one property that differ only in the form of a shorthand draw the same. Returns
+ * [{element, state, property, before, after}].
  */
 export function differences(before, after) {
   const out = [];
@@ -270,7 +352,12 @@ export function differences(before, after) {
       const a = before.get(element)?.[state] ?? new Map();
       const b = after.get(element)?.[state] ?? new Map();
       for (const property of new Set([...a.keys(), ...b.keys()])) {
-        if (a.get(property) !== b.get(property)) out.push({ element, state, property, before: a.get(property) ?? null, after: b.get(property) ?? null });
+        const [x, y] = [a.get(property) ?? null, b.get(property) ?? null];
+        // A side of a margin or a padding at 0 draws what no declaration of it draws, its initial value, while the element has no
+        // declaration of the side in another form, as margin-inline-start (F1987-45.34).
+        const initial = (value, other) => value === "0" && other === null && SIDE_LONGHANDS.has(property) && !logicalOf(property).some((name) => a.has(name) || b.has(name));
+        if (initial(x, y) || initial(y, x)) continue;
+        if (!alike(property, x, y)) out.push({ element, state, property, before: x, after: y });
       }
     }
   }

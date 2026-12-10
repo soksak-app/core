@@ -18,7 +18,7 @@ use crate::{
     components_cards::{
         CardBody, CardButton, CardHead, CardLineHold, CardStatus, CardStatusText, CardTab, Frame,
         GroupChoices, GroupColors, GroupHeader, GroupPresses, HeadPresses, HeadTool, OverlayToggle,
-        PlaneDivider, PlaneDropPreview, PlaneFocusMark, PlaneGutter, PlaneRule, plane_rail_box, plane_rail_from_path,
+        PlaneDivider, PlaneDropPreview, PlaneFocusMark, PlaneGutter, PlaneRule, plane_rail_from_path, PlaneRailBox,
         PlaneStage, SideColumn, SpaceRow, SpaceTab, SpaceTabClose, TAB_LIST, card_frame,
         card_place, card_status, dragged, group_card, group_focus_color, head_dot_look, sided,
         space_row_height,
@@ -408,12 +408,8 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
             );
             if let Some((path, _)) = rail_drawn {
                 parts.push(
-                    plane_rail_box(
-                        inset,
-                        plane.width,
-                        plane.height,
-                        plane_rail_from_path(path, head_dot_look(draw.look)),
-                    )
+                    PlaneRailBox::new(px(inset), (plane.width, plane.height))
+                        .child(plane_rail_from_path(path, head_dot_look(draw.look)))
                     .into_any_element(),
                 );
             }

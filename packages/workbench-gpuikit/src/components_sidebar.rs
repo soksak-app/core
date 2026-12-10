@@ -421,6 +421,21 @@ impl SidebarSection {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for SidebarSection {
@@ -487,6 +502,21 @@ impl SidebarSectionBody {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -759,6 +789,21 @@ impl SidebarFoldHold {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for SidebarFoldHold {
@@ -996,6 +1041,21 @@ impl SidebarSectionHeader {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for SidebarSectionHeader {
@@ -1079,6 +1139,21 @@ impl SidebarStatus {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -1176,25 +1251,11 @@ impl SidebarGrip {
         self
     }
 
-    /// size records command with params as the command that a drag of the seam runs.
-    pub fn size(mut self, command: impl Into<SharedString>, params: serde_json::Value) -> Self {
-        self.size = Some((command.into(), params));
-        self
-    }
-
     /// command makes the part run command, whose press the part makes from the command when it draws.
     pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
         self.commands = self
             .commands
             .on(crate::settings_controls::Gesture::Press, command);
-        self
-    }
-
-    /// drag_command makes a drag of the part run command.
-    pub fn drag_command(mut self, command: crate::settings_controls::Command) -> Self {
-        self.commands = self
-            .commands
-            .on(crate::settings_controls::Gesture::Drag, command);
         self
     }
 
@@ -1206,10 +1267,16 @@ impl SidebarGrip {
         control.disabled = self.press.is_none() && self.commands.press().is_none();
         vec![control]
     }
+
+    /// size records command with params as the command that a drag of the seam runs.
+    pub fn size(mut self, command: impl Into<SharedString>, params: serde_json::Value) -> Self {
+        self.size = Some((command.into(), params));
+        self
+    }
 }
 
 impl RenderOnce for SidebarGrip {
-    fn render(mut self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         if self.press.is_none() {
             self.press = self
                 .commands
@@ -1337,6 +1404,21 @@ impl SidebarCard {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for SidebarCard {
@@ -1413,6 +1495,21 @@ impl SidebarEdge {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -1744,6 +1841,21 @@ impl SidebarTabStrip {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for SidebarTabStrip {
@@ -1920,6 +2032,79 @@ impl RenderOnce for SidebarTab {
 }
 
 // generated:end sidebarTab
+
+/// sidebar_edge_button draws the button at the edge of a hidden side in its place (element `core.sidebar.edge`), the design `.edge`:
+/// the card background and the line2 border, the focus border on the soft accent under the pointer, and the plus icon with the side
+/// name, whose characters stand one per line on a left or right edge. The side name identifies the button, one for each side.
+pub fn sidebar_edge_button(
+    binder: &Rc<Binder>,
+    place: Bounds<Pixels>,
+    label: &str,
+    vertical: bool,
+    look: &SidebarLook,
+    press: Press,
+    icon: impl IntoElement,
+) -> impl IntoElement {
+    let (focus, soft) = (look.focus, look.acc_soft);
+    let icon = div().size(px(look.edge_icon)).flex_shrink_0().child(icon);
+    let text = |text: SharedString| {
+        div()
+            .whitespace_nowrap()
+            .text_size(px(look.edge_text))
+            .text_color(look.fg3)
+            .child(text)
+    };
+    let content = if vertical {
+        div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(px(look.edge_gap))
+            .child(icon)
+            .children(label.chars().map(|c| text(c.to_string().into())))
+    } else {
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(look.edge_gap))
+            .child(icon)
+            .child(text(SharedString::from(label.to_string())))
+    };
+    Bound::new(
+        binder.clone(),
+        "core.sidebar.edge",
+        div()
+            .absolute()
+            .left(place.origin.x)
+            .top(place.origin.y)
+            .child(
+                Button::new(ElementId::Name(format!("sidebar-edge-{label}").into()))
+                    .accessibility_label(SharedString::from(label.to_string()))
+                    .w(place.size.width)
+                    .h(place.size.height)
+                    .p(px(look.edge_gap))
+                    .border(px(look.border_width))
+                    .border_color(look.line2)
+                    .rounded(px(look.edge_radius))
+                    .bg(look.card)
+                    .hover(move |style| style.border_color(focus).bg(soft))
+                    .on_click(pressed(&press))
+                    .child(content),
+            ),
+    )
+    .role("button")
+    .text(label)
+    .disabled(false)
+    .on_press(press)
+}
+
+/// sidebar_edge_absent is the button of a hidden side while the pointer is outside the content area, which keeps it out of the layout.
+pub fn sidebar_edge_absent(binder: &Rc<Binder>, press: Press) -> impl IntoElement {
+    Bound::absent(binder.clone(), "core.sidebar.edge")
+        .role("button")
+        .on_press(press)
+}
 
 /// caption_h is the height of the caption of section in a list set: the caption row when the section declares it and none otherwise.
 pub fn caption_h(section: &DrawnSection, look: &SidebarLook) -> f32 {
@@ -2299,6 +2484,21 @@ impl SidebarWindow {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for SidebarWindow {
@@ -2378,6 +2578,21 @@ impl SidebarHead {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for SidebarHead {
@@ -2432,6 +2647,21 @@ impl SidebarLineHold {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
         self
     }
 }
@@ -2506,6 +2736,21 @@ impl SidebarTabsBox {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
 impl ParentElement for SidebarTabsBox {
@@ -2534,19 +2779,3 @@ impl RenderOnce for SidebarTabsBox {
 }
 
 // generated:end sidebarTabsBox
-
-impl SidebarWindow {
-    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
-    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
-        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));
-        self
-    }
-}
-
-impl SidebarHead {
-    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
-    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
-        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));
-        self
-    }
-}

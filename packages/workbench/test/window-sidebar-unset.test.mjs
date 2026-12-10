@@ -37,7 +37,7 @@ test("core.sidebars reports a window sidebar that shows no set with its rectangl
   document.head.appendChild(style);
   // JSDOM lays out nothing, so the set of a sidebar takes the rectangle of the card that holds it.
   dom.window.HTMLElement.prototype.getBoundingClientRect = function rect() {
-    const card = this.closest(".card");
+    const card = this.closest("[data-card-id]");
     const box = card ? { x: 10, y: 20, width: 120, height: 300 } : { x: 0, y: 0, width: 0, height: 0 };
     return { ...box, left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height };
   };
@@ -73,7 +73,7 @@ test("core.sidebars reports a window sidebar that shows no set with its rectangl
     plane.onLayout((made, draw) => { held = draw; });
     plane.adopt(plane.fresh(), "spc-aaaaaa");
     held?.();
-    const top = planeEl.querySelector('.card[data-card-id="top"]');
+    const top = planeEl.querySelector('[data-card-id="top"]');
     assert.ok(top, "the top sidebar stands");
     // Without a set the head shows the side name and no layout word (docs/spec/external-sidebars.md#sidebar-head-and-edge).
     assert.equal(top.querySelector(".sidebar-head__name").textContent, "위", "the head of the top sidebar does not show the side name");

@@ -236,7 +236,6 @@ func (s *Shell) controlsSelect(c *ui.Context, name, option, current, label, item
 	}
 	trigger.ShowChildren()
 	open := selector.Open()
-	focused := ui.Local(trigger, "focused", func() bool { return false })
 	// Down and Up move the highlight round at the ends while the list is open; ui.SelectBase stops at the ends.
 	at := ui.Local(trigger, "at", func() int { return 0 })
 	if open && len(options) > 0 {
@@ -290,16 +289,9 @@ func (s *Shell) controlsSelect(c *ui.Context, name, option, current, label, item
 			}
 		})
 	})
-	// The list closes as the focus leaves the box for anything but its own options, as by Tab, Shift+Tab or a command; a press on an
-	// option chooses it before the list closes.
-	// A press inside the box or its list leaves the focus nowhere until its option chooses, so it holds the list open.
-	pressing := ui.Local(trigger, "pressing", func() bool { return false })
-	*pressing = selector.Open() && !trigger.Focused() && (*pressing || trigger.PressedInside())
-	within := trigger.Focused() || panel.FocusWithin() || *pressing
-	if selector.Open() && *focused && !within && !trigger.Changed() {
+	if open && trigger.Shortcut(0, ui.KeyTab) && !trigger.Changed() {
 		selector.SetOpen(false)
 	}
-	*focused = within
 	if trigger.Changed() && !off {
 		run(press(value))
 	}

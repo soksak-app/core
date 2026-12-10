@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { scaleOf } from "../packages/workbench/scale.js";
 import { blocksOf, FAMILIES } from "./generate-components.mjs";
+import { splitTop } from "./style-oracle.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 // The key of the plugin kit among the hosts of a part: the state of the kit that the plugin binding draws (F1987-6.x).
@@ -340,7 +341,8 @@ export function unplacedRules(inventory, read, paths) {
           const close = plain.indexOf("}", at);
           const body = plain.slice(at + 1, close);
           const draws = body.split(";").some((declaration) => declaration.trim() !== "" && !declaration.trim().startsWith("--"));
-          const first = selector.split(",")[0].trim();
+          // The first selector of the list, split outside the parentheses: :is(.a, .b) .c is one selector.
+          const first = splitTop(selector, ",")[0].trim();
           if (selector !== "" && !selector.startsWith("@") && draws && !inside.has(line) && !named.has(`${path} ${first}`)) {
             found.push({ file: path, line: line + 1, selector: first, head: selector, body: body.trim() });
           }
@@ -371,7 +373,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log(`plugin kit: ${kit.filter((state) => state.hosts[PLUGIN_HOST] === "hand").length} of ${kit.length} parts by hand`);
   console.log(`${hand} of ${states.length} parts are drawn by hand`);
   const loose = unplacedRules();
-  console.log(`${loose.length} rules of the stylesheets are drawn by hand and named by no part`);
+  console.log(`${loose.length} loose hand rules`);
   const { repositorySpec } = await import("./generate-components.mjs");
   const outside = outsideScale(repositorySpec());
   for (const finding of outside) console.log(`outside the scale: ${finding}`);
@@ -379,5 +381,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const written = literals(repositorySpec());
   for (const finding of written) console.log(`literal: ${finding}`);
   console.log(`${written.length} values of the spec are literals`);
-  process.exitCode = hand === 0 && outside.length === 0 && written.length === 0 ? 0 : 1;
+  // The goal of F1987: no part and no rule of the stylesheets drawn by hand (docs/spec/host-parity.md#components-from-one-spec).
+  process.exitCode = hand === 0 && loose.length === 0 && outside.length === 0 && written.length === 0 ? 0 : 1;
 }

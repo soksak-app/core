@@ -4,7 +4,7 @@
 // only.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cascadeOf, declarationsOf, differences, specificity } from "../style-oracle.mjs";
+import { alike, cascadeOf, declarationsOf, differences, specificity } from "../style-oracle.mjs";
 
 const rule = (selectors, decls, order = 0) => ({ selectors: selectors.map((text) => [text, specificity(text)]), decls: declarationsOf(decls), order });
 
@@ -60,4 +60,17 @@ test("elements differ where a property has two values, or a value on one side on
     { element: "div.a", state: "rest after", property: "content", before: null, after: "x" },
   ]);
   assert.deepEqual(differences(before, before), []);
+});
+
+test("two values of a shorthand that differ only in their form draw the same", () => {
+  assert.equal(alike("margin", "var(--u-1)", "var(--u-1) var(--u-1) var(--u-1) var(--u-1)"), true);
+  assert.equal(alike("margin", "1px 2px", "1px 2px 1px 2px"), true);
+  assert.equal(alike("margin", "1px 2px 3px", "1px 2px 3px 2px"), true);
+  assert.equal(alike("gap", "var(--u-1)", "var(--u-1) var(--u-1)"), true);
+  assert.equal(alike("margin", "1px", "2px"), false);
+  // A value of a property that is no shorthand of sides or axes, or with a calc() of spaces, is read as written.
+  assert.equal(alike("border", "1px solid red", "1px solid red"), true);
+  assert.equal(alike("margin", "calc(1px + 2px) 0", "calc(1px + 2px) 0 0 0"), false);
+  assert.equal(alike("color", "red", "blue"), false);
+  assert.equal(alike("gap", "1px", null), false);
 });
