@@ -21,9 +21,10 @@ use soksak_workbench_gpuikit::{
     components_sidebar::{
         CardSurface, SetInsets, SidebarFold, SidebarFoldHold, SidebarHead, SidebarHeadLayout,
         SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarSectionHeader, SidebarSectionName,
-        SidebarStatus, SidebarTab, SidebarTabStrip, hidden_section_header, hidden_set,
-        hidden_status, section_column, sidebar_edge_absent, sidebar_edge_button, sidebar_named_set,
+        SidebarSection, SidebarStatus, SidebarTab, SidebarTabStrip, hidden_section_header,
+        hidden_set, hidden_status, sidebar_edge_absent, sidebar_edge_button, sidebar_named_set,
     },
+    components_spec::SpecLength,
     declarations::declarations,
 };
 
@@ -222,10 +223,15 @@ fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_header
                 bottom: 0.,
                 left: 4.,
             },
-            [section_column(
+            [SidebarSection::new(
                 binder,
+                "core.sidebar.section",
                 "파일",
-                [SidebarSectionHeader::new(
+                "left/files",
+                (SpecLength::Content, SpecLength::Content),
+                look.frame,
+            )
+            .children([SidebarSectionHeader::new(
                     binder,
                     "core.sidebar.section.header",
                     "파일",
@@ -238,8 +244,7 @@ fn a_named_set_stands_inside_its_insets_and_holds_its_sections_with_their_header
                     "파일",
                     "left/files",
                     look.frame,
-                ))],
-            )],
+                ))])],
         )
         .into_any_element()
     });

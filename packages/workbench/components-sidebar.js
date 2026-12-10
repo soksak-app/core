@@ -199,17 +199,54 @@ export function setTabStrip(sidebar) {
   return strip;
 }
 
-/** The section of a set, which holds its header or its tab, its actions and its body. */
-export function setSection(sectionId) {
-  const section = element("section", "set__section");
-  section.dataset.expose = "core.sidebar.section";
-  section.dataset.section = sectionId;
-  return section;
+// generated:begin sidebarSection by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the section of one section of a set: a column of its element name, labelled by its name, that holds its caption and its body, at the size its layout measures, a group labelled by label in the document doc and returns it. */
+export function sidebarSectionElement(doc, { name, label = "", size = null } = {}) {
+  return sidebarSectionApply(doc.createElement("section"), { name, label, size });
 }
+
+/** Sets the class and the attributes of sidebarSection on root, an element that the caller holds, and returns root. */
+export function sidebarSectionApply(root, { name, label = "", size = null } = {}) {
+  root.className = "set__section";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "group");
+  if (label !== "") root.setAttribute("aria-label", label);
+  if (size !== null && size[0] === "fill") {
+    root.style.flex = "1 1 0";
+    root.style.minWidth = "0";
+  } else if (size !== null && size[0] !== null) root.style.width = `${size[0]}px`;
+  if (size !== null && size[1] === "fill") {
+    root.style.flex = "1 1 0";
+    root.style.minHeight = "0";
+  } else if (size !== null && size[1] !== null) root.style.height = `${size[1]}px`;
+  return root;
+}
+// generated:end sidebarSection
+
+// generated:begin sidebarSectionBody by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the div of the body of a section: the slot where the view of its section surface is placed, at the size its layout measures in the document doc and returns it. */
+export function sidebarSectionBodyElement(doc, { size = null } = {}) {
+  return sidebarSectionBodyApply(doc.createElement("div"), { size });
+}
+
+/** Sets the class and the attributes of sidebarSectionBody on root, an element that the caller holds, and returns root. */
+export function sidebarSectionBodyApply(root, { size = null } = {}) {
+  root.className = "set__body";
+  if (size !== null && size[0] === "fill") {
+    root.style.flex = "1 1 0";
+    root.style.minWidth = "0";
+  } else if (size !== null && size[0] !== null) root.style.width = `${size[0]}px`;
+  if (size !== null && size[1] === "fill") {
+    root.style.flex = "1 1 0";
+    root.style.minHeight = "0";
+  } else if (size !== null && size[1] !== null) root.style.height = `${size[1]}px`;
+  return root;
+}
+// generated:end sidebarSectionBody
 
 /** The body of a section: the slot of its view surface, which the section surface fills. */
 export function setBody({ surfaceId, plugin, name }) {
-  const body = element("div", "set__body slot");
+  const body = sidebarSectionBodyElement(document, { size: null });
   body.dataset.nativeSurface = "view";
   body.dataset.nativeSurfaceId = surfaceId;
   body.dataset.nativeLayer = "10";
@@ -270,8 +307,14 @@ export function sidebarTabsBoxElement(doc, { size = null } = {}) {
 /** Sets the class and the attributes of sidebarTabsBox on root, an element that the caller holds, and returns root. */
 export function sidebarTabsBoxApply(root, { size = null } = {}) {
   root.className = "sidebar-tabs-box";
-  if (size !== null && size[0] !== null) root.style.width = `${size[0]}px`;
-  if (size !== null && size[1] !== null) root.style.height = `${size[1]}px`;
+  if (size !== null && size[0] === "fill") {
+    root.style.flex = "1 1 0";
+    root.style.minWidth = "0";
+  } else if (size !== null && size[0] !== null) root.style.width = `${size[0]}px`;
+  if (size !== null && size[1] === "fill") {
+    root.style.flex = "1 1 0";
+    root.style.minHeight = "0";
+  } else if (size !== null && size[1] !== null) root.style.height = `${size[1]}px`;
   return root;
 }
 // generated:end sidebarTabsBox
