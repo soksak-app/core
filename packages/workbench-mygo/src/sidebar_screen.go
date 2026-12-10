@@ -405,6 +405,7 @@ func (s *Shell) drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFram
 	top := strip + metrics.TabsMb
 	// The set is the column of its strip and the section of the selected tab (sidebarSet): the strip has its content height, and the section
 	// fills the room that the strip leaves.
+	// The column of the tabs stands in the set that holds the margin of the side, so it takes none of its own.
 	s.sidebarSet(c, width, room, func() {
 		// The generated strip holds the margin below it, so the box of the strip takes the strip and its margin at its content height.
 		s.sidebarTabsBox(c, width, 0, func() {
@@ -431,7 +432,7 @@ func (s *Shell) drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFram
 				s.drawSidebarSeat(c, frame, section, layout.Rect{Y: float64(top), W: float64(width), H: float64(room - top)}, seat)
 			})
 		}
-	})
+	}, false, false, false, false)
 }
 
 // tabChipHeight is the height of a section tab chip: one line of its text between its vertical padding.

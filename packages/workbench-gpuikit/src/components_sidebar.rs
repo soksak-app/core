@@ -2357,7 +2357,15 @@ fn tabs_set(
             .into_any_element()])
         .into_any_element()
     });
-    SidebarSet::new((SpecLength::Px(width), SpecLength::Px(room)), look.frame)
+    // The column of the tabs stands in the set of its side column, which holds the margin of the side, so it takes none of its own.
+    SidebarSet::new(
+        (SpecLength::Px(width), SpecLength::Px(room)),
+        false,
+        false,
+        false,
+        false,
+        look.frame,
+    )
         .children([strip].into_iter().chain(sections))
         .into_any_element()
 }
