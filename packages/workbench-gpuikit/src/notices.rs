@@ -216,10 +216,8 @@ impl Notice {
     fn instant(&self) -> Timestamp {
         match self.at.parse() {
             Ok(instant) => instant,
-            Err(error) => crate::components::fell_back(
-                format!("the notice {} holds the at {}: {error}", self.id, self.at),
-                Timestamp::UNIX_EPOCH,
-            ),
+            // invariant: every notice takes its at from stamp, which writes a time that parses.
+            Err(error) => panic!("the notice {} holds the at {}: {error}", self.id, self.at),
         }
     }
 

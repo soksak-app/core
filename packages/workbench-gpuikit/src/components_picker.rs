@@ -204,13 +204,8 @@ fn run_key(
     let Some((_, press)) = keys.iter().find(|(key, _)| {
         let key = match Keystroke::parse_with_os(key, os) {
             Ok(key) => key,
-            // A key that does not parse matches no press.
-            Err(error) => {
-                return crate::components::fell_back(
-                    format!("the key {key} of the layer: {error}"),
-                    false,
-                );
-            }
+            // invariant: the keys of a layer come from the built-in shortcuts.json, whose keys a test presses.
+            Err(error) => panic!("the key {key} of the layer: {error}"),
         };
         key.modifiers == pressed.modifiers && key.key == pressed.key
     }) else {

@@ -136,31 +136,23 @@ pub fn effective_sidebar(
 }
 
 fn entry<'a>(data: &'a mut Value, side: &str) -> &'a mut Map<String, Value> {
-    // Stored data of another form is replaced by an object, whose error is queued once, so a write of a side never stops the
-    // window.
-    fn object<'b>(value: &'b mut Value, what: &str) -> &'b mut Map<String, Value> {
-        if !value.is_object() {
-            *value = crate::components::fell_back(
-                format!("{what} is {value}, not an object"),
-                Value::Object(Map::new()),
-            );
-        }
-        // invariant: the value was made an object above.
-        value.as_object_mut().expect("an object")
-    }
-    let members = object(data, "the data of a content card");
-    let sidebars = object(
-        members
-            .entry("sidebars")
-            .or_insert_with(|| Value::Object(Map::new())),
-        "the stored sidebars",
-    );
-    object(
-        sidebars
-            .entry(side)
-            .or_insert_with(|| Value::Object(Map::new())),
-        "a stored side",
-    )
+    // invariant: every writer runs stored_choice on data first, which refuses data, sidebars or a side that is no object.
+    let members = data
+        .as_object_mut()
+        .expect("the data of a content card is an object");
+    let sidebars = members
+        .entry("sidebars")
+        .or_insert_with(|| Value::Object(Map::new()));
+    // invariant: as above, stored_choice checked the stored sidebars.
+    let sidebars = sidebars
+        .as_object_mut()
+        .expect("the stored sidebars are an object");
+    sidebars
+        .entry(side)
+        .or_insert_with(|| Value::Object(Map::new()))
+        .as_object_mut()
+        // invariant: as above, stored_choice checked each stored side.
+        .expect("a stored side is an object")
 }
 
 /// Chooses the set of `side`: a known set, `off`, or `inherit`, which removes the explicit set and keeps the size

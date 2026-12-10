@@ -2201,19 +2201,13 @@ fn account_lists(
             // The plugins are those that declare accounts, so their declaration and their row New account are read.
             let declared = match model.account_plugin(&plugin) {
                 Ok(declared) => declared,
-                Err(error) => {
-                    crate::components::draw_error(format!("the account list of {plugin}: {error}"));
-                    return None;
-                }
+                // invariant: account_plugins lists only plugins that declare accounts.
+                Err(error) => panic!("the account list of {plugin}: {error}"),
             };
             let (id, kind) = match model.new_account(&plugin) {
                 Ok(fields) => fields,
-                Err(error) => {
-                    crate::components::draw_error(format!(
-                        "the row New account of {plugin}: {error}"
-                    ));
-                    return None;
-                }
+                // invariant: account_plugins lists only plugins that declare accounts, whose row new_account reads.
+                Err(error) => panic!("the row New account of {plugin}: {error}"),
             };
             let name = match headed {
                 true => model
@@ -2295,11 +2289,9 @@ fn account_lists(
                     ));
                 }
             };
+            // invariant: the shell makes the identifier field of each plugin of account_plugins before the frame draws it.
             let Some(field) = draw.fields.account_ids.get(&plugin) else {
-                crate::components::draw_error(format!(
-                    "the window keeps no identifier field of {plugin}"
-                ));
-                return None;
+                panic!("the window keeps no identifier field of {plugin}");
             };
             let field = field.state();
             let typed = draw.entry(
@@ -2323,12 +2315,8 @@ fn account_lists(
             // The records of the plugin were read for its rows above, so the check of the typed identifier reads them.
             let error = match model.new_account_error(&plugin) {
                 Ok(error) => error,
-                Err(error) => {
-                    crate::components::draw_error(format!(
-                        "the row New account of {plugin}: {error}"
-                    ));
-                    return None;
-                }
+                // invariant: the records of the plugin read above, or the row returned with their error before this line.
+                Err(error) => panic!("the row New account of {plugin}: {error}"),
             };
             let form = NewAccount {
                 plugin: plugin.clone().into(),

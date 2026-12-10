@@ -11836,12 +11836,8 @@ impl Render for Shell {
                 // The plugins are those that declare accounts, so their row New account is read.
                 let (id, _) = match model.new_account(&plugin) {
                     Ok(fields) => fields,
-                    Err(error) => {
-                        crate::components::draw_error(format!(
-                            "the row New account of {plugin}: {error}"
-                        ));
-                        continue;
-                    }
+                    // invariant: account_plugins lists only plugins that declare accounts, whose row new_account reads.
+                    Err(error) => panic!("the row New account of {plugin}: {error}"),
                 };
                 let field = self
                     .fields
