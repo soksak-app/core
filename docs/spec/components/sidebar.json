@@ -823,6 +823,13 @@
           "look": {
             "hidden": true
           }
+        },
+        {
+          "holder": "cardFrame",
+          "direct": true,
+          "look": {
+            "zoom": "text"
+          }
         }
       ]
     },

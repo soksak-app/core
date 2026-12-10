@@ -210,7 +210,8 @@ const RICH_BLOCKS = Object.freeze(["paragraph", "item", "code"]);
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
 // An icon draws one declared icon of its look, as the search icon at the start of a search box (F1987-7.87).
 const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "toggle", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "rich",
-  "divider", "suggest", "icon", "corners", "plate", "seam", "seat", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab", "group", "head", "box", "document"]);
+  "divider", "suggest", "icon", "corners", "plate", "seam", "seat", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab", "group", "head", "box", "document", "host"]);
+// A host is the box of a native surface in its slot, which its host fills with the view of the surface id that its part names (F1987-62.01).
 // A head is the head row of a content card: its padding, its gap, its line, its dot first, and the stages of its fold (F1987-32.34).
 // tools names the stage of the tools of a head (F1987-60.02): the classes of its tool row (row), of the menu button ⋯ that replaces it
 // (more) and of the owner badge before it (badge), the heads that fold the same way (also, as a group head), and the tools that stay
@@ -688,11 +689,13 @@ function holdersOf(components) {
     if (component.holders === undefined) return component;
     const { name } = component;
     if (!Array.isArray(component.holders) || component.holders.length === 0) refuse(name, "the holders are no list of holder rules");
-    if (!["text", "button", "row"].includes(component.parts?.kind)) refuse(name, "a holder rule draws over a text, a button or a row part");
+    if (!["text", "button", "row", "host"].includes(component.parts?.kind)) refuse(name, "a holder rule draws over a text, a button, a row or a host part");
     const row = component.parts.kind === "row";
     if (["controls", "room"].includes(component.family)) refuse(name, "a holder rule draws no part of a kit family");
     const params = [...component.params];
     const modifiers = [...(component.modifiers ?? [])];
+    // The selector of the holder condition of each zoom entry, which the read entry keeps as zoomed.
+    const zoomed = new Map();
     for (const entry of component.holders) {
       // A holder of the document context is the root or the body in a data condition, which the shell passes from its document state,
       // as the screen of the window or the frame text factor (F1987-51.03).
@@ -702,6 +705,12 @@ function holdersOf(components) {
       }
       onlyKeys(name, "a holder rule", entry, ["holder", "page", "flag", "value", "direct", "after", "look"]);
       const where = `the holder ${entry.holder}`;
+      // A zoom of a holder is the text factor of the content of a card, which the frame of the card identity writes on the page; mygo and
+      // gpuikit send that factor to the view of the part, so the entry gives the part no flag (F1987-62.01).
+      if (entry.look?.zoom !== undefined || component.parts.kind === "host") {
+        zoomed.set(entry, zoomHolder(name, entry, byName.get(entry.holder), component.parts.kind));
+        continue;
+      }
       // A holder entry after: true is the sibling directly before the part, which draws over the part while it shows (F1987-46.2).
       if (entry.after !== undefined && entry.after !== true) refuse(name, `${where} after is not true`);
       if (entry.after === true && (entry.direct !== undefined || entry.flag !== undefined || entry.value !== undefined)) refuse(name, `${where} after takes no direct and no flag`);
@@ -741,9 +750,32 @@ function holdersOf(components) {
       const held = entry.after ? `.${holder.targets.page.class}:not([hidden]) +` : `.${holder.targets.page.class}${mark}${entry.direct ? " >" : ""}`;
       modifiers.push({ modifier: flag, look: entry.look, held });
     }
-    return { ...component, params, modifiers };
+    const holders = component.holders.map((entry) => (zoomed.has(entry) ? { ...entry, zoomed: zoomed.get(entry) } : entry));
+    return { ...component, params, modifiers, holders };
   });
 }
+
+/** The zoom of a holder: the factor of a holder look zoom on the page, the text factor of the content of a card. */
+const ZOOMS = Object.freeze({ text: { mark: "[data-text-zoom]", factor: "--text-zoom" } });
+
+/**
+ * Reads a holder entry {holder, direct?, look: {zoom}} of a part that the content of a card holds (F1987-62.01): the holder is a frame of
+ * the card identity, whose element the page marks while the factor is not 1, and the entry keeps the selector of that condition as held.
+ */
+function zoomHolder(name, entry, holder, kind) {
+  const where = `the holder ${entry.holder}`;
+  if (kind === "host" && Object.keys(entry.look ?? {}).some((key) => key !== "zoom")) refuse(name, `${where} draws over a host only zoom`);
+  if (Object.keys(entry.look).some((key) => key !== "zoom")) refuse(name, `${where} draws a zoom alone`);
+  if (!Object.hasOwn(ZOOMS, entry.look.zoom)) refuse(name, `${where} zoom ${entry.look.zoom} is not ${Object.keys(ZOOMS).join(" or ")}`);
+  if (holder?.parts?.kind !== "frame" || holder.targets?.page?.identity !== "card-id") refuse(name, `${where} zooms no part: it is no frame of an identity`);
+  if (entry.flag !== undefined || entry.value !== undefined || entry.after !== undefined || entry.page !== undefined) refuse(name, `${where} of a zoom takes no flag, no value, no after and no page`);
+  if (entry.direct !== undefined && entry.direct !== true) refuse(name, `${where} direct is not true`);
+  return `[data-${holder.targets.page.identity}]${ZOOMS[entry.look.zoom].mark}${entry.direct ? " >" : ""}`;
+}
+
+/** The page rules of the zoom holders of a part: its selector under each holder condition takes the zoom factor (F1987-62.01). */
+const pageZooms = (component) => (component.holders ?? []).filter((entry) => entry.look?.zoom !== undefined)
+  .map((entry) => `${entry.zoomed} .${component.targets.page.class}{zoom:var(${ZOOMS[entry.look.zoom].factor})}`);
 
 /** The selector of a context of the document on the page: the root or the body. */
 const CONTEXTS = Object.freeze({ root: ":root", body: "body" });
@@ -1054,6 +1086,8 @@ export function readSpec(spec, declaration) {
     if (kind === "body" && (component.element !== null || component.role !== null)) refuse(name, "a body has no element name and no role");
     // A seat is no element: a host stands a native surface of its own at it (F1987-27.79).
     if (kind === "seat" && (component.element !== null || component.role !== null)) refuse(name, "a seat has no element name and no role");
+    // A host is no element: the view of its surface fills it (F1987-62.01).
+    if (kind === "host" && (component.element !== null || component.role !== null)) refuse(name, "a host has no element name and no role");
     // A document is no element: it is the root of the window that holds every other part (F1987-49.01).
     if (kind === "document" && (component.element !== null || component.role !== null)) refuse(name, "a document has no element name and no role");
     // An outline is no element: it draws a line over other elements and takes no pointer (F1987-32.12).
@@ -1061,7 +1095,7 @@ export function readSpec(spec, declaration) {
     // A plate takes no pointer and its caller places it (F1987-8.26); a named plate is an element of the role group (F1987-8.29).
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
       || kind === "countdown" || kind === "stack" || kind === "rich" || kind === "divider"
-      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "seat" || kind === "gutter" || kind === "frame" || kind === "tab" || kind === "group" || kind === "head" || kind === "box" || kind === "document");
+      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "seat" || kind === "gutter" || kind === "frame" || kind === "tab" || kind === "group" || kind === "head" || kind === "box" || kind === "document" || kind === "host");
     // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
     const plain = kind === "space" || kind === "rule";
     if (plain ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
@@ -1424,6 +1458,11 @@ export function readSpec(spec, declaration) {
     } else if (kind === "document") {
       onlyKeys(name, "the part", component.parts, ["kind"]);
       if (component.params.length > 0) refuse(name, "a document takes no parameter: it holds the window");
+    } else if (kind === "host") {
+      onlyKeys(name, "the part", component.parts, ["kind", "surface"]);
+      if (component.params.length !== 1 || component.params[0].kind !== "text" || component.parts.surface !== component.params[0].name) {
+        refuse(name, "a host takes one text parameter, the surface id that its part names");
+      }
     } else if (kind === "seat") {
       onlyKeys(name, "the part", component.parts, ["kind"]);
       if (component.params.length > 0) refuse(name, "a seat takes no parameter: its host places its own surface at it");
@@ -2636,6 +2675,10 @@ export function readSpec(spec, declaration) {
       if (!/^\d*\.?\d+$/.test(chrome[look.line] ?? "")) refuse(name, `the look line ${look.line} is no chrome number`);
       if (!/^\d*\.?\d+px$/.test(chrome[look.ring] ?? "")) refuse(name, `the look ring ${look.ring} is no chrome metric of a length`);
       if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a document has no state and no modifier");
+    } else if (kind === "host") {
+      // A host fills its slot and clips the view in it; it has no look of its own (F1987-62.01).
+      if (Object.keys(component.look).length > 0) refuse(name, "a host has no look: it fills its slot");
+      if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a host has no state and no modifier");
     } else if (kind === "seat") {
       // The seat lies below the title bar (top chrome), over the full width and down to the bottom of the window, at a chrome layer.
       onlyKeys(name, "the look", component.look, ["layer", "top"]);
@@ -4035,6 +4078,7 @@ function pageFactoryOfKind(component) {
   if (component.parts.kind === "outline") return pageOutlineFactory(component);
   if (component.parts.kind === "body") return pageBodyFactory(component);
   if (component.parts.kind === "seat") return pageSeatFactory(component);
+  if (component.parts.kind === "host") return pageHostFactory(component);
   if (component.parts.kind === "document") return pageDocumentFactory(component);
   if (component.parts.kind === "rename") return pageRenameFactory(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return pageChipFactory(component);
@@ -6211,6 +6255,30 @@ function pageSeatFactory(component) {
 function pageSeatRules(component) {
   if (component.look.top === "frame") return `.${component.targets.page.class}{position:fixed;z-index:var(--${component.look.layer})}`;
   return `.${component.targets.page.class}{position:fixed;left:0;right:0;bottom:0;top:var(--chrome-row);z-index:var(--${component.look.layer})}`;
+}
+
+// ---- host (F1987-62.01) -----------------------------------------------------------------------------------------------------------------
+
+/** Creates the host of a surface on the page: a div of its class that names the surface id, which the caller attaches the view to. */
+function pageHostFactory(component) {
+  const surface = component.parts.surface;
+  return [
+    ...["/**", ...commentLines(" *", `Creates ${component.summary} in the document doc, a box that fills its slot and names the surface id ${surface}, which a right click and a command of an element read to find the surface that holds it.`), " */"],
+    `export function ${component.name}Element(doc, { ${surface} }) {`,
+    '  const el = doc.createElement("div");',
+    `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+    `  el.dataset.${surface} = ${surface};`,
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The block of a host in mygo and gpuikit: a comment alone, since each places the native view of the surface at the slot that holds it and
+ * sends the view its text factor, which the page writes as the zoom of the host (docs/spec/text-size.md#rendering).
+ */
+function nativeHost(component, style, host) {
+  return commentLines(style, `${component.name} is ${component.summary}: ${host} draws no element of it; it places the native view of the surface at its slot and sends the view the text factor of the card, which the page writes as the zoom of the host.`).join("\n");
 }
 
 /** The box of a seat on the Shell of mygo: the content of a window of width by height below the title bar. */
@@ -10058,7 +10126,9 @@ const placedPart = (component) => !["row", "radios", "seam", "plate"].includes(c
 
 /** The rules of a component on the page, one per line as app.css writes them. */
 function pageRules(component) {
-  const rules = pageRulesOf(component);
+  const zoomed = pageZooms(component);
+  const own = pageRulesOf(component);
+  const rules = zoomed.length === 0 ? own : [own, ...zoomed].filter((each) => each !== "").join("\n");
   return component.targets.page.frame === "carried" ? rules.split("\n").map(carryFrame).join("\n") : rules;
 }
 
@@ -10176,6 +10246,7 @@ function pagePartRulesOf(component) {
   if (component.parts.kind === "outline") return pageOutlineRules(component);
   if (component.parts.kind === "body") return pageBodyRules(component);
   if (component.parts.kind === "seat") return pageSeatRules(component);
+  if (component.parts.kind === "host") return `.${component.targets.page.class}{position:absolute;inset:0;overflow:hidden}`;
   if (component.parts.kind === "document") return pageDocumentRules(component);
   if (component.parts.kind === "rename") return pageRenameRules(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return pageChipRules(component);
@@ -11340,6 +11411,7 @@ function goMethodOf(component) {
   if (component.parts.kind === "outline") return goOutline(component);
   if (component.parts.kind === "body") return goBody(component);
   if (component.parts.kind === "seat") return goSeat(component);
+  if (component.parts.kind === "host") return nativeHost(component, "//", "mygo");
   if (component.parts.kind === "document") return goDocument(component);
   if (component.parts.kind === "rename") return goRename(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return goChip(component);
@@ -14155,6 +14227,7 @@ function rustComponentOf(component) {
   if (component.parts.kind === "outline") return rustOutline(component);
   if (component.parts.kind === "body") return rustBody(component);
   if (component.parts.kind === "seat") return rustSeat(component);
+  if (component.parts.kind === "host") return nativeHost(component, "//", "gpuikit");
   if (component.parts.kind === "document") return rustDocument(component);
   if (component.parts.kind === "rename") return rustRename(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return rustChip(component);
@@ -17241,7 +17314,7 @@ function pageSpecKinds(components) {
 export const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
   && component.parts.kind !== "stack" && component.parts.kind !== "countdown" && component.parts.kind !== "suggest"
   && component.parts.kind !== "corners" && component.parts.kind !== "outline" && component.parts.kind !== "body" && component.parts.kind !== "rename" && component.parts.kind !== "chip" && component.parts.kind !== "chipClose" && component.parts.kind !== "gutter" && component.parts.kind !== "frame" && component.parts.kind !== "tab" && component.parts.kind !== "group" && component.parts.kind !== "head" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border" && component.parts.kind !== "seat" && component.parts.kind !== "document"
-  && component.parts.kind !== "handle" && component.parts.kind !== "image" && component.parts.kind !== "box" && !component.params.some((param) => param.kind === "scroll")
+  && component.parts.kind !== "handle" && component.parts.kind !== "image" && component.parts.kind !== "box" && component.parts.kind !== "host" && !component.params.some((param) => param.kind === "scroll")
   && !(component.parts.kind === "row" && component.behaviors.includes("press")) && !(component.parts.kind === "icon" && component.element !== null) && !(component.family === "generic" && component.kind === undefined);
 
 /**

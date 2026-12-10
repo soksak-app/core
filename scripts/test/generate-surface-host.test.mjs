@@ -50,13 +50,14 @@ test("the module host of a surface is surfaceModuleHost of the spec, which the c
   const block = sheet.slice(begin, sheet.indexOf("/* generated:end surfaceModuleHost */"));
   assert.ok(begin >= 0, "app.css holds no block surfaceModuleHost");
   assert.match(block, /^\[data-card-id\]\[data-text-zoom\] \.surface-module-host\{zoom:var\(--text-zoom\)\}$/m);
-  assert.doesNotMatch(sheet.replace(block, ""), /\.surface-module-host/);
+  assert.doesNotMatch(sheet.replace(block, "").replace(/\/\*[\s\S]*?\*\//g, ""), /\.surface-module-host/);
   // The set of a window sidebar is the other content of a card that the card zooms, directly in the frame (sidebarSet).
   const set = JSON.parse(read("docs/spec/components/sidebar.json")).components.find((each) => each.name === "sidebarSet");
   assert.deepEqual(set.holders.filter((each) => each.look.zoom !== undefined), [{ holder: "cardFrame", direct: true, look: { zoom: "text" } }]);
   const setBlock = sheet.slice(sheet.indexOf("/* generated:begin sidebarSet"), sheet.indexOf("/* generated:end sidebarSet */"));
   assert.match(setBlock, /^\[data-card-id\]\[data-text-zoom\] > \.set\{zoom:var\(--text-zoom\)\}$/m);
-  assert.doesNotMatch(sheet.replace(block, "").replace(setBlock, ""), /data-text-zoom/);
+  // No hand rule outside the two blocks zooms by the text factor; a comment may name it.
+  assert.doesNotMatch(sheet.replace(block, "").replace(setBlock, "").replace(/\/\*[\s\S]*?\*\//g, ""), /data-text-zoom/);
   const shell = read("packages/workbench/components-shell.js");
   assert.doesNotMatch(shell, /export function surfaceModuleHost\(/);
   assert.match(shell, /generated:begin surfaceModuleHost/);

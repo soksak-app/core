@@ -1298,6 +1298,39 @@
       }
     },
     {
+      "name": "surfaceModuleHost",
+      "family": "menu",
+      "summary": "the host of the view of a surface in its slot",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "surface",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "host",
+        "surface": "surface"
+      },
+      "look": {},
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "surface-module-host"
+        }
+      },
+      "holders": [
+        {
+          "holder": "cardFrame",
+          "look": {
+            "zoom": "text"
+          }
+        }
+      ]
+    },
+    {
       "name": "projectTabs",
       "family": "menu",
       "summary": "the row of the project tabs in the title bar, as high as the chrome row less its block padding, which clips the tabs it has no room for",
