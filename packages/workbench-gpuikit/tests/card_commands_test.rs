@@ -3167,11 +3167,13 @@ fn the_base_window_takes_the_keys_of_the_selection_layer_of_the_top_layer() {
 fn the_tool_menu_of_a_narrow_group_header_opens_from_its_reported_tools() {
     let mut app = TestAppContext::single();
     let (binder, shell, cx) = open(&mut app, model(grouped()), 560.);
+    let report = || {
+        binder
+            .reported("core.group.header", "card-3")
+            .expect("the header of card-3 reports its tools")
+    };
     // A wide group header shows every tool and no ⋯, so it refuses the press of ⋯.
-    assert_eq!(
-        binder.reported("core.group.header", "card-3")["tools"],
-        "bar"
-    );
+    assert_eq!(report()["tools"], "bar");
     assert_eq!(
         refused(&shell, cx, "core.card.tools", json!({"card": "card-3"})).as_deref(),
         Some("card card-3 has no tool menu button")
@@ -3179,9 +3181,9 @@ fn the_tool_menu_of_a_narrow_group_header_opens_from_its_reported_tools() {
     assert_eq!(status(&shell, cx, "core.picker")["open"], false);
     cx.simulate_resize(size(px(320.), px(800.)));
     redraw(cx);
-    let head = binder.reported("core.group.header", "card-3");
-    assert_neq!(
-        head["tools"], "bar",
+    let head = report();
+    assert!(
+        head["tools"] != "bar",
         "the header of card-3 folds its tools: {head}"
     );
     assert_eq!(drawn(&binder, "core.card.tools"), 4, "⋯ is in the layout");
