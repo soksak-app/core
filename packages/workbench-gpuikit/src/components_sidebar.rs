@@ -685,33 +685,36 @@ impl RenderOnce for SidebarHeadTitle {
 // generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 /// SidebarHeadLayout is the layout word of the head of a window sidebar, the tab or the list word for the layout of its set, in one line,
-/// showing text in the color fg3. It is the element of its name.
+/// showing text in the color fg3. A named item is the element of its name, whose text the commands read; an item without a name is no
+/// element.
 #[derive(IntoElement)]
 pub struct SidebarHeadLayout {
-    binder: Rc<Binder>,
-    name: SharedString,
+    named: Option<(Rc<Binder>, SharedString)>,
     text: SharedString,
     look: FrameLook,
 }
 
 impl SidebarHeadLayout {
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        text: impl Into<SharedString>,
-        look: FrameLook,
-    ) -> Self {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
         Self {
-            binder: binder.clone(),
-            name: name.into(),
+            named: None,
             text: text.into(),
             look: look.unframed(),
         }
     }
 
+    /// named records the item as the element name name.
+    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
+        self.named = Some((binder.clone(), name.into()));
+        self
+    }
+
     /// controls returns the control that the part shows for the status walk of the settings tab.
     pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
-        let control = crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        let Some((_, name)) = &self.named else {
+            return Vec::new();
+        };
+        let control = crate::settings_controls::Control::new(name.clone(), self.text.clone());
         vec![control]
     }
 }
@@ -728,7 +731,12 @@ impl SidebarHeadLayout {
             ))
             .text_color(self.look.palette.fg3)
             .child(self.text.clone());
-        Bound::new(self.binder, self.name, text).text(self.text)
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, text)
+                .text(self.text)
+                .into_any_element(),
+            None => text.into_any_element(),
+        }
     }
 }
 

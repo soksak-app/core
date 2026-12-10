@@ -340,7 +340,7 @@ export const generatedSpecKinds = () => ({
   "sidebarHead": (doc, n, children, ctx) => specParent(sidebarHeadElement(doc, { name: n.expose, label: specText(n, "label") }), children),
   "sidebarHeadOrder": (doc, n, children, ctx) => sidebarHeadOrderElement(doc, { text: specText(n, "text") }),
   "sidebarHeadTitle": (doc, n, children, ctx) => sidebarHeadTitleElement(doc, { text: specText(n, "text") }),
-  "sidebarHeadLayout": (doc, n, children, ctx) => sidebarHeadLayoutElement(doc, { name: n.expose, text: specText(n, "text") }),
+  "sidebarHeadLayout": (doc, n, children, ctx) => sidebarHeadLayoutElement(doc, { name: specOwn(n), text: specText(n, "text") }),
   "sidebarFoldHold": (doc, n, children, ctx) => specParent(sidebarFoldHoldElement(doc), children),
   "sidebarFold": (doc, n, children, ctx) => sidebarFoldElement(doc, { name: n.expose, label: specText(n, "label"), icon: specText(n, "icon"), item: n.item }),
   "sidebarNoSet": (doc, n, children, ctx) => sidebarNoSetElement(doc, { text: specText(n, "text") }),

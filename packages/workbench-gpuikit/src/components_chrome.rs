@@ -2351,6 +2351,7 @@ impl RenderOnce for ClosedHint {
             }])
             .child(
                 div()
+                    .stack_font(&FontStack::declared(declarations().token("ui-font")))
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(declarations().length("set-text-sm"))

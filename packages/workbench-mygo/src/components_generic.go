@@ -39,6 +39,18 @@ func (s *Shell) genericText(c *ui.Context, name, text string, mono, accented boo
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
+	if tone == "muted" {
+		color = s.palette.Fg3
+	}
+	if tone == "warn" {
+		color = s.palette.Warn
+	}
+	if tone == "accent" {
+		color = s.palette.Rail
+	}
+	if accented {
+		color = s.palette.AccFg
+	}
 	ui.Text(at, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(font).FontSize(size).FontWeight(weight).TextColor(color)
 }
 
@@ -83,6 +95,18 @@ func (s *Shell) genericElapsedText(c *ui.Context, name, label string, accented b
 	at := c
 	if name != "" {
 		at = s.binder.Name(c, name, "")
+	}
+	if tone == "muted" {
+		color = s.palette.Fg3
+	}
+	if tone == "warn" {
+		color = s.palette.Warn
+	}
+	if tone == "accent" {
+		color = s.palette.Rail
+	}
+	if accented {
+		color = s.palette.AccFg
 	}
 	ui.Text(at, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.step("size-small")).TextColor(color)
 }
@@ -671,7 +695,7 @@ func (s *Shell) genericListRow(c *ui.Context, children func()) ui.Element {
 // genericListScroll draws the scroll of a list of a spec surface: the rows of its window between the space of the rows before and after it,
 // in one column that takes the room of its container and scrolls them: a row of no element name, and children draws its items.
 func (s *Shell) genericListScroll(c *ui.Context, children func(), position *ui.ScrollState) {
-	ui.Scroll(c).TrackScroll(position).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Children(children)
+	ui.Scroll(c).TrackScroll(position).Grow(1).MinWidth(0).MinHeight(0).Children(children)
 }
 
 // generated:end genericListScroll

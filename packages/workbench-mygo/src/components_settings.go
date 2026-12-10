@@ -2651,11 +2651,9 @@ func (s *Shell) drawSettingsFoot(c *ui.Context, pane settingsPane) {
 // spec with its text and the primary sm reopen Button, in a holder of no size at the bottom right of the work screen above the status
 // bar, so the spec places the hint u-8 from the right and the bottom of the work screen.
 func (s *Shell) drawClosedHint(c *ui.Context) {
-	ui.Box(c).Absolute().Right(0).Bottom(s.statusBarHeight()).Size(0, 0).Children(func() {
-		s.closedHint(c, "설정이 닫혀 있다", func() {
-			s.settingsButton(c, &SettingsControl{Name: "core.settings-tab.reopen", Label: "설정 열기", Icon: "settings", Primary: true, small: true,
-				Command: &ControlCommand{Name: "core.settings.open"}})
-		})
+	s.closedHint(c, "설정이 닫혀 있다", func() {
+		s.settingsButton(c, &SettingsControl{Name: "core.settings-tab.reopen", Label: "설정 열기", Icon: "settings", Primary: true, small: true,
+			Command: &ControlCommand{Name: "core.settings.open"}})
 	})
 }
 
@@ -2819,7 +2817,7 @@ func (s *Shell) settingsMain(c *ui.Context, children func()) {
 // settingsBody draws the pane of the settings tab (.c-scroll): the sections of the page or the search result in one column that takes the
 // room between the head and the foot and scrolls them: a row of no element name, and children draws its items.
 func (s *Shell) settingsBody(c *ui.Context, children func(), position *ui.ScrollState) {
-	ui.Scroll(c).TrackScroll(position).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Padding(s.step("u-8"), s.metrics.setPadX, s.metrics.setPanePadB, s.metrics.setPadX).Children(children)
+	ui.Scroll(c).TrackScroll(position).Grow(1).MinWidth(0).MinHeight(0).Padding(s.step("u-8"), s.metrics.setPadX, s.metrics.setPanePadB, s.metrics.setPadX).Children(children)
 }
 
 // generated:end settingsBody
