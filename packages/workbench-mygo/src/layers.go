@@ -693,13 +693,14 @@ func (s *Shell) moveLooseTab(entry *layerEntry, card layout.Target, zone string,
 	return err
 }
 
-// layerDragging is the drag of the chip of the head of a layer: its tab, whether a move came after its start, and the card of its drop
-// target with the rectangle of that card on the plane, or none.
+// layerDragging is the drag of the chip of the head of a layer: its tab, whether a move came after its start, the card of its drop
+// target with the rectangle of that card on the plane, or none, and the last point of the drag in the window.
 type layerDragging struct {
 	tab     string
 	moved   bool
 	card    string
 	preview *layout.Rect
+	x, y    float64
 }
 
 type layerDragParam struct {
@@ -779,7 +780,7 @@ func (s *Shell) dragLayer(value layerDragParam) (any, error) {
 		}
 		return map[string]any{"tab": value.Tab, "card": moved["card"]}, nil
 	}
-	s.layerDrag = &layerDragging{tab: value.Tab, moved: value.Phase == "move", card: card, preview: rect}
+	s.layerDrag = &layerDragging{tab: value.Tab, moved: value.Phase == "move", card: card, preview: rect, x: value.X, y: value.Y}
 	s.options.Invalidate()
 	if card == "" {
 		return none, nil
@@ -930,4 +931,30 @@ func (s *Shell) registerLayers() {
 		return s.dragLayer(value)
 	})
 	s.registry.Status("core.layers", s.layersStatus)
+}
+
+// layerDropLabel is the label of the drop target of a chip drag, which canvas 9 of Main.dc.html writes.
+const layerDropLabel = "여기에 놓으면 이 카드의 탭"
+
+// drawLayerDrop draws the drop target of the drag of the chip of a layer over the card under the point, with its label, and the chip
+// ghost at the point, as canvas 9 of Main.dc.html draws them. The surface of mygo lies above the native views and paints both over them;
+// they take no pointer, so they give no cover and the view under them keeps the pointer of the drag (docs/spec/native-surfaces.md#top-layer).
+func (s *Shell) drawLayerDrop(c *ui.Context) {
+	drag := s.currentLayerDrag()
+	if drag == nil || s.plane == nil || s.browsing || s.opened() == nil || s.settingsTabInFront() {
+		return
+	}
+	if rect := drag.preview; rect != nil {
+		origin := s.planeOrigin()
+		s.layerDropTarget(c, "core.layer.drop", layerDropLabel, func() {
+			s.planeDropLabel(c, layerDropLabel)
+		}, float32(origin.X+rect.X), float32(origin.Y+rect.Y), float32(rect.W), float32(rect.H))
+	}
+	entry := s.layerOf(drag.tab)
+	// The ghost copies the chip, which names the tab by its plugin before the tab reports a title (docs/spec/plugins.md#layers).
+	title := entry.tab.Plugin
+	if report := s.surfaces.reports[drag.tab]; report != nil && report.Title != "" {
+		title = report.Title
+	}
+	s.layerChipGhost(c, "core.layer.ghost", title, title, "settings-grip", func() {}, float32(drag.x), float32(drag.y), true)
 }
