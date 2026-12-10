@@ -93,9 +93,10 @@ test("the props of each kind: a prop whose param has no default is required, and
 });
 
 test("the picker and the select read the depth, the highlight, the icon and the options of a node", () => {
-  assert.match(go, /\ts\.pickerGroup\(c, children, specDepth\(n, "depth"\)\)\n/);
+  // The heading of a group reads the key of its row as its group, whatever the name of that parameter (F1987-27.68, F1987-27.73).
+  assert.match(go, /\ts\.pickerGroup\(c, n\.Item, specText\(n, "plane"\), specTextOr\(n, "bounds", "0 0 16 10"\), specText\(n, "label"\), children, specDepth\(n, "depth"\)\)\n/);
   assert.match(go, /specFlag\(n, "grouped"\), specDepth\(n, "depth"\), specHighlight\(n, "highlighted"\)\)/);
-  assert.match(rust, /PickerGroup::new\(spec_depth\(n, "depth"\), look\)\.children\(children\)/);
+  assert.match(rust, /PickerGroup::new\(&binder, n\.item\.clone\(\), spec_text\(n, "label"\), spec_optional_text\(n, "plane"\), spec_depth\(n, "depth"\), look\)\.children\(children\)/);
   assert.match(rust, /PickerItem::new\([^;]*spec_optional_text\(n, "icon"\)[^;]*spec_depth\(n, "depth"\), look\)\.on_press\(spec_press\(&press, n, "press"\)\)\.into_any_element\(\)/);
   assert.match(rust, /ControlsSelect::new\(&binder, n\.expose\.clone\(\), spec_name\(n, "option"\), spec_name\(n, "current"\), spec_select_options\(n, "options"\), look\)/);
 });
@@ -138,7 +139,7 @@ test("a drawer of the page calls the generated factory of the page with the elem
   assert.match(page, /"statusText": \(doc, n, children, ctx\) => statusTextElement\(doc, \{ name: specOwn\(n\), text: specText\(n, "text"\) \}\),/);
   assert.match(page, /"noticeProgressBar": \(doc, n, children, ctx\) => noticeProgressBarElement\(doc, specFraction\(n, "fraction"\)\),/);
   assert.match(page, /"statusDot": \(doc, n, children, ctx\) => statusDotElement\(doc, \{ state: specNow\(n, "state"\) \}\),/);
-  assert.match(page, /"pickerGroup": \(doc, n, children, ctx\) => specParent\(pickerGroupElement\(doc, \{ depth: specDepth\(n, "depth"\) \}\), children\),/);
+  assert.match(page, /"pickerGroup": \(doc, n, children, ctx\) => pickerGroupElement\(doc, \{ group: n\.item, plane: specText\(n, "plane"\), bounds: specTextOr\(n, "bounds", "0 0 16 10"\), label: specText\(n, "label"\), children: children, depth: specDepth\(n, "depth"\) \}\),/);
   assert.match(page, /bounds: specTextOr\(n, "bounds", "0 0 16 16"\)/);
   assert.match(page, /"pickerItem": [^\n]*key: n\.item,/);
   assert.match(page, /"controlsLink": \(doc, n, children, ctx\) => formLink\(doc, \{ text: specText\(n, "text"\), url: specText\(n, "url"\) \}\),/);
