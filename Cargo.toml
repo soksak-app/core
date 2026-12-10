@@ -80,9 +80,6 @@ strip = false
 # override is removed when a gpui-pre release on crates.io gives the gpuikit host an interface for the rate and for the
 # focus proxy and paces its windows on a connection that no driver thread reads.
 [patch.crates-io]
-# gpui-pre carries the inherited word-break keep-all style (TextStyle.word_break, Styled::word_break_keep_all) that the
-# generated settings text uses.
-gpui-pre = { git = "https://github.com/min-0-max/gpui-pre", tag = "gpui-pre-v0.3.15-soksak.3" }
 gpui-pre-linux = { git = "https://github.com/min-0-max/gpui-pre", tag = "gpui-pre-v0.3.15-soksak.2" }
 muda = { git = "https://github.com/min-0-max/muda", tag = "muda-v0.22.1-soksak.1" }
 tao = { git = "https://github.com/min-0-max/tao", tag = "tao-v0.38.0-soksak.1" }
