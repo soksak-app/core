@@ -427,10 +427,6 @@ fn an_unknown_badge_tone_or_activity_draws_neutral() {
         soksak_workbench_gpuikit::components_controls::Tone::Neutral
     );
     assert_eq!(
-        soksak_workbench_gpuikit::components_activity::activity_color(&palette, "busy"),
-        palette.muted
-    );
-    assert_eq!(
         take_draw_errors(),
         [
             "a card badge has no tone \"purple\"",

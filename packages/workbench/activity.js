@@ -5,7 +5,7 @@
 // and the Rust host meet the cases of records.
 import { ACTIVITIES } from "@soksak/plugin-api";
 import declaration from "./workbench.json" with { type: "json" };
-import { declaredIcons } from "./icons.js";
+import { declaredIcons, designIcon } from "./icons.js";
 import { layoutTabs } from "./layout-tree.js";
 import * as parts from "./components-shell.js";
 
@@ -381,19 +381,23 @@ export function programValue(value) {
  * activity keeps the drawn icon.
  */
 export function drawActivity(holder, before, activity, expose) {
-  let icon = holder.querySelector(":scope > .activity");
+  const icon = holder.querySelector(":scope > .activity");
   if (activity === null) {
     icon?.remove();
     return;
   }
-  if (!icon) {
-    icon = parts.activityIcon(expose);
+  // The icon is activityIcon of the spec; a holder keeps its icon while its activity stays.
+  if (icon?.dataset.activity === activity && icon.dataset.expose === expose) {
+    if (icon.nextElementSibling !== before) holder.insertBefore(icon, before);
+    return;
   }
+  const drawn = parts.activityIconElement(document, { name: expose, activity, label: declaration.activities[activity], iconOf: designIcon });
+  if (!icon) {
+    holder.insertBefore(drawn, before);
+    return;
+  }
+  // A held icon takes the attributes and the glyph of the drawn one, so its holder keeps the one element.
+  for (const { name, value } of drawn.attributes) icon.setAttribute(name, value);
+  icon.innerHTML = drawn.innerHTML;
   if (icon.nextElementSibling !== before) holder.insertBefore(icon, before);
-  if (icon.dataset.activity === activity) return;
-  const name = declaration.activities[activity];
-  icon.dataset.activity = activity;
-  icon.setAttribute("aria-label", name);
-  icon.title = name;
-  parts.activityGlyph(icon, `activity-${activity}`);
 }

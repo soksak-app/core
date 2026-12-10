@@ -348,7 +348,7 @@ func (s *Shell) homeRowMain(c *ui.Context, children func()) {
 // homeRowName draws the name button of a project row, which opens the project, in the home name text, bold, with the Open badge of an open
 // project after it, showing label in the color fg. It presses the command command with params under the element name name.
 func (s *Shell) homeRowName(c *ui.Context, name, command, label, item string, params any, badge func()) ui.Element {
-	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).ShowChildren().AlignItems(ui.Center).Gap(s.step("u-3")).AlignSelf(ui.Start)
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).ShowChildren().AlignItems(ui.Center).Gap(s.metrics.homeNameGap).AlignSelf(ui.Start)
 	s.partFocus(button, button.FocusVisible(), 0)
 	button.Children(func() {
 		ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.metrics.homeNameText).FixedLineHeight(lineBox(s.metrics.homeNameText, s.metrics.lineHeight)).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg)
@@ -675,7 +675,7 @@ func (s *Shell) projectRow(c *ui.Context, children func(), label string) {
 // nothing, in fg on [object Object] while on, and on the hover fill while the pointer stands on it. decorate adds the gestures of its
 // caller to the chip; activity draws the icon of the activity before the title, and close makes the close button that projectTabClose draws
 // over the room that the chip keeps for it after the title.
-func (s *Shell) projectTab(c *ui.Context, key, title string, on bool, tint ui.Color, pick func() ui.Element, decorate func(ui.Element), activity func(icon float32), close func() ui.Element) {
+func (s *Shell) projectTab(c *ui.Context, key, title string, on bool, tint ui.Color, pick func() ui.Element, decorate func(ui.Element), activity func(text float32), close func() ui.Element) {
 	size := s.frameFont(s.textControl())
 	pad := s.frameLength(s.metrics.projectChipPad)
 	high := s.frameLength(s.metrics.projectChipH)
@@ -709,7 +709,7 @@ func (s *Shell) projectTab(c *ui.Context, key, title string, on bool, tint ui.Co
 			})
 		})
 		if activity != nil {
-			ui.Box(c).Absolute().Left(pad).Top((high - icon) / 2).Children(func() { activity(icon) })
+			ui.Box(c).Absolute().Left(pad).Top((high - icon) / 2).Children(func() { activity(size) })
 		}
 		if close != nil {
 			s.projectTabClose(c, close(), color, size, high, pad)
@@ -745,7 +745,7 @@ func (s *Shell) projectTabClose(c *ui.Context, closing ui.Element, color ui.Colo
 // an ellipsis, in fg3 on nothing, in fg on [object Object] while on, and on the hover fill while the pointer stands on it. decorate adds
 // the gestures of its caller to the button; activity draws the icon of the activity before the title, and close makes the close button that
 // projectColumnTabClose draws over the top right corner of the chip.
-func (s *Shell) projectColumnTab(c *ui.Context, key, title string, on bool, tint ui.Color, width float32, pick func() ui.Element, decorate func(ui.Element), activity func(icon float32), close func() ui.Element) {
+func (s *Shell) projectColumnTab(c *ui.Context, key, title string, on bool, tint ui.Color, width float32, pick func() ui.Element, decorate func(ui.Element), activity func(text float32), close func() ui.Element) {
 	size := s.frameFont(s.barTabText())
 	pad := s.frameLength(s.metrics.projectTabPad)
 	high := s.frameLength(s.metrics.projectTabH)
@@ -774,7 +774,7 @@ func (s *Shell) projectColumnTab(c *ui.Context, key, title string, on bool, tint
 		if activity != nil {
 			// The icon and the title stand in the middle together: the title is in the middle of the room after the icon and its gap.
 			text := min(spanWidth(c, ui.Span{Text: title, Size: size, Font: s.metrics.barTabFont}), width-2*pad-lead)
-			ui.Box(c).Absolute().Left((width - lead - text) / 2).Top((high - icon) / 2).Children(func() { activity(icon) })
+			ui.Box(c).Absolute().Left((width - lead - text) / 2).Top((high - icon) / 2).Children(func() { activity(size) })
 		}
 		if close != nil {
 			s.projectColumnTabClose(c, close(), color, size, inset, chip.Hovered())

@@ -1575,7 +1575,7 @@ impl HomeRowName {
             .cursor_pointer()
             .flex()
             .items_center()
-            .gap(self.look.step("u-3"))
+            .gap(self.look.length("home-name-gap"))
             .text_color(self.look.palette.fg)
             .self_start()
             .focus_visible(move |style| style.shadow(ring))
@@ -2945,6 +2945,7 @@ pub struct ProjectTab {
     activity: Option<(SharedString, SharedString)>,
     look: FrameLook,
     press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
     rename: Option<Press>,
     close: Option<ProjectTabClose>,
 }
@@ -2968,6 +2969,7 @@ impl ProjectTab {
             activity: None,
             look,
             press: None,
+            commands: crate::settings_controls::Gestures::default(),
             rename: None,
             close: None,
         }
@@ -3002,6 +3004,23 @@ impl ProjectTab {
         self
     }
 
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.title.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+
     /// on_rename sets the handler that a double press runs.
     pub fn on_rename(mut self, rename: Press) -> Self {
         self.rename = Some(rename);
@@ -3016,7 +3035,13 @@ impl ProjectTab {
 }
 
 impl RenderOnce for ProjectTab {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
         let look = self.look;
         let p = look.palette;
         let d = declarations();
@@ -3049,7 +3074,7 @@ impl RenderOnce for ProjectTab {
             look.length("project-chip-pad"),
         );
         let size = look.text("text-control-at-base");
-        let (icon, gap) = crate::components_activity::activity_mark(size);
+        let (_, gap) = crate::components_activity::activity_mark(size);
         let key = self.key.clone();
         let close = self
             .close
@@ -3080,8 +3105,9 @@ impl RenderOnce for ProjectTab {
                     crate::components_activity::ActivityIcon::new(
                         &self.binder,
                         (name, self.key.clone()),
-                        activity,
-                        icon,
+                        activity.clone(),
+                        d.activity_name(&activity).to_string(),
+                        size,
                         crate::components::Look {
                             palette: look.palette,
                             size: look.size,
@@ -3207,6 +3233,7 @@ pub struct ProjectColumnTab {
     activity: Option<(SharedString, SharedString)>,
     look: FrameLook,
     press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
     rename: Option<Press>,
     close: Option<ProjectColumnTabClose>,
 }
@@ -3230,6 +3257,7 @@ impl ProjectColumnTab {
             activity: None,
             look,
             press: None,
+            commands: crate::settings_controls::Gestures::default(),
             rename: None,
             close: None,
         }
@@ -3264,6 +3292,23 @@ impl ProjectColumnTab {
         self
     }
 
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.title.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+
     /// on_rename sets the handler that a double press runs.
     pub fn on_rename(mut self, rename: Press) -> Self {
         self.rename = Some(rename);
@@ -3278,7 +3323,13 @@ impl ProjectColumnTab {
 }
 
 impl RenderOnce for ProjectColumnTab {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
         let look = self.look;
         let p = look.palette;
         let d = declarations();
@@ -3308,7 +3359,7 @@ impl RenderOnce for ProjectColumnTab {
         };
         let (high, pad) = (look.length("project-tab-h"), look.length("project-tab-pad"));
         let size = look.text("text-control-at-base");
-        let (icon, gap) = crate::components_activity::activity_mark(size);
+        let (_, gap) = crate::components_activity::activity_mark(size);
         let key = self.key.clone();
         let group = SharedString::from(format!("{}/{}", self.name, self.key));
         let close = self.close.map(|close| {
@@ -3352,8 +3403,9 @@ impl RenderOnce for ProjectColumnTab {
                     crate::components_activity::ActivityIcon::new(
                         &self.binder,
                         (name, self.key.clone()),
-                        activity,
-                        icon,
+                        activity.clone(),
+                        d.activity_name(&activity).to_string(),
+                        size,
                         crate::components::Look {
                             palette: look.palette,
                             size: look.size,

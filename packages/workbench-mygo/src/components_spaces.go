@@ -28,9 +28,9 @@ func (s *Shell) drawSpaceTab(c *ui.Context, project *projectRecord, space layout
 		return
 	}
 	_, _, _, activities := s.shownActivities()
-	var activity func(icon float32)
+	var activity func(text float32)
 	if act := activities[space.ID]; act != "" {
-		activity = func(icon float32) { s.drawActivity(c, "core.activity.space", space.ID, act, icon) }
+		activity = func(text float32) { s.drawActivity(c, "core.activity.space", space.ID, act, text) }
 	}
 	var closing func() ui.Element
 	if len(project.Spaces) > 1 {

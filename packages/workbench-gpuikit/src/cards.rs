@@ -14,7 +14,6 @@ use crate::{
     card_sidebars::DrawnSides,
     components_bars::StatusSpacer,
     components_binder::Bound,
-    components_activity::{ActivityIcon, activity_mark},
     components_binder::Reported,
     components_cards::{
         CardBody, CardButton, CardHead, CardLineHold, CardStatus, CardStatusText, CardTab, Frame,
@@ -25,17 +24,15 @@ use crate::{
         space_row_height,
     },
     components_chrome::ChromeBarAdd,
-    components_home::{ProjectColumn, ProjectRow},
+    components_home::{ProjectColumn, ProjectColumnTab, ProjectColumnTabClose, ProjectRow},
     components_notice::{
         NoticeCardAction, NoticeCardClose, NoticeCardLine, NoticeCardMark, NoticeCardText,
         NoticeCardTitle,
     },
-    components_projects::{ProjectTab, ProjectsLook, column_tab},
     components_sidebar::{
         CardSurface, SetCalls, SidebarFold, SidebarFoldHold, SidebarHead, SidebarHeadLayout,
         SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarNoSet, sidebar_set,
     },
-    components_tabs::{TabKind, tab_colors},
     components_work::{ProjectTabs, WorkParts, empty_state, placeholder, work_area, work_column},
     declarations::declarations,
     layout::{
@@ -118,7 +115,6 @@ pub fn work(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> im
 /// with a tab of the column for each project of the window, or its rename field while it is renamed, then the add button.
 fn project_column(draw: &Draw, place: &str) -> impl IntoElement {
     let model = draw.model;
-    let look = ProjectsLook::declared(&draw.frame);
     let mut column = ProjectColumn::new(
         draw.binder,
         "core.projects.column",
@@ -134,30 +130,36 @@ fn project_column(draw: &Draw, place: &str) -> impl IntoElement {
             column = column.part(crate::chrome::rename_field(draw, false));
             continue;
         }
-        let on = model.shown.as_deref() == Some(project.id.as_str());
-        let (color, fill) = tab_colors(&draw.frame, TabKind::Project, on, None, false);
-        let tab = ProjectTab {
-            id: project.id.clone().into(),
-            title: project.title.clone().into(),
-            color: color.into(),
-            fill: fill.into(),
-            open: draw.press("core.project.activate", json!({"id": project.id})),
-            close: draw.press("core.project.close", json!({"id": project.id})),
-        };
-        let size = draw.frame.text("text-control-at-base");
-        let activity = model.project_activity(&project.id).map(|activity| {
-            ActivityIcon::new(
+        // The tab is projectColumnTab of the spec, and its close control projectColumnTabClose.
+        column = column.part(
+            ProjectColumnTab::new(
                 draw.binder,
-                ("core.activity.project", project.id.clone()),
-                activity.to_string(),
-                activity_mark(size).0,
-                crate::components::Look {
-                    palette: draw.frame.palette,
-                    size: draw.frame.size,
-                },
+                "core.project-tab",
+                project.id.clone(),
+                project.title.clone(),
+                draw.frame,
             )
-        });
-        column = column.part(column_tab(draw.binder, &tab, &look, activity));
+            .on(model.shown.as_deref() == Some(project.id.as_str()))
+            .tint(crate::chrome::project_tint(project))
+            .activity(
+                "core.activity.project",
+                model.project_activity(&project.id).map(str::to_string),
+            )
+            .command(Command::new(
+                "core.project.activate",
+                json!({"id": project.id}),
+            ))
+            .on_rename(draw.press(
+                "core.rename.begin",
+                json!({"kind": "project", "id": project.id}),
+            ))
+            .close(ProjectColumnTabClose::new(
+                draw.binder,
+                "core.project-tab.close",
+                draw.press("core.project.close", json!({"id": project.id})),
+                draw.frame,
+            )),
+        );
     }
     column.part(
         ChromeBarAdd::new(
@@ -219,7 +221,7 @@ fn spaces(draw: &Draw, project: &Project) -> impl IntoElement {
                     .space_activity(&project.id, &id)
                     .map(str::to_string),
             )
-            .on_press(draw.press("core.space.activate", json!({"id": id})))
+            .command(Command::new("core.space.activate", json!({"id": id})))
             .on_rename(draw.press("core.rename.begin", json!({"kind": "space", "id": id})));
         if closable {
             tab = tab.close(SpaceTabClose::new(
@@ -1886,7 +1888,7 @@ fn card(
             .on(key == active_id)
             .focused(focused == Some(id))
             .activity(activity)
-            .on_press(draw.press("core.tab.select", json!({"tab": key})))
+            .command(Command::new("core.tab.select", json!({"tab": key})))
             .on_menu(draw.tab_menu(&key));
         match closes {
             true => chip.on_close(draw.press("core.tab.close", json!({"tab": key}))),

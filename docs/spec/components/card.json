@@ -1123,7 +1123,8 @@
       "targets": {
         "page": {
           "class": "bar-tab__root",
-          "grow": "group__rename"
+          "grow": "group__rename",
+          "fill": "project-column"
         }
       }
     },

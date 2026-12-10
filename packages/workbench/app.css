@@ -194,7 +194,6 @@ button.tb-tg:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;
 /* When the project tabs are placed on the left. They start above the space row and continue to the bottom. */
 .workarea{display:flex;flex:1 1 auto;min-height:0}
 .work{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;min-height:0}
-.project-column .bar-tab__root{width:var(--fill)}
 /* The bottom row stands under the space row and the plane, across the work area (settings projectTabs = bottom). It is hidden in the other places. */
 /* The hint of a closed settings tab, at the bottom right of the work screen (docs/spec/settings.md#opening-and-closing). */
 .work{position:relative}
@@ -348,11 +347,10 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .tab .activity{--activity-text:var(--text-small);--activity-holder-gap:var(--tab-gap)}
 .group__head .activity{--activity-text:var(--text-small);--activity-holder-gap:var(--card-head-gap)}
 .bar-tab .activity{--activity-text:var(--text-control);--activity-holder-gap:var(--bar-tab-gap)}
-.activity svg{width:var(--fill);height:var(--fill);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-activity);stroke-linecap:round;stroke-linejoin:round}
-.activity[data-activity=attention]{color:var(--focus)}
-.activity[data-activity=failed]{color:var(--fail)}
-.activity[data-activity=running]{color:var(--rail)}
-.activity[data-activity=idle]{color:var(--muted)}
+.activity[data-activity="attention"]{color:var(--focus)}
+.activity[data-activity="failed"]{color:var(--fail)}
+.activity[data-activity="running"]{color:var(--rail)}
+/* generated:end activityIcon */
 /* At the one level, the active tab uses only the remaining width and truncates the title with an ellipsis.
    Showing it only when the whole title fits would hide the tab unnecessarily. */
 /* The overlay toggles of the shown tab stand after the tab strip and before the card tools, at the end that cardOverlayRow of the spec
@@ -468,6 +466,7 @@ button.sidebar-edge__button:focus-visible{outline:var(--bw) solid var(--rail);ou
 .bar-tab__root{padding:0 var(--bar-tab-root-pad);border:var(--bw) solid var(--focus);border-radius:var(--r-2);background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control);width:var(--bar-tab-root-w);height:var(--bar-tab-root-h)}
 .bar-tab__root::selection{background:color-mix(in srgb,var(--focus) var(--rename-selection-mix),var(--bg));color:var(--fg)}
 .group__rename{flex:1 1 0px;min-width:0;width:auto;font-size:var(--text-small);margin-left:calc(var(--tab-pad-x) - var(--bw) - var(--bar-tab-root-pad))}
+.project-column .bar-tab__root{width:var(--fill)}
 /* generated:end tabRenameField */
 /* generated:begin spaceTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .tabs--space .bar-tab{display:flex;align-items:center;gap:var(--bar-tab-gap);height:var(--space-tab-h);padding:0 var(--space-tab-pad);border:0;border-radius:var(--bar-tab-radius);background:none;color:var(--fg3);font-family:var(--bar-tab-font-stack);font-size:var(--bar-tab-font-size);cursor:pointer;max-width:var(--bar-tab-max-w);white-space:nowrap}

@@ -49,7 +49,6 @@ test("the shown project tab is in front on the color of its project, and another
   const [shown, other] = projectBar.children;
   assert.equal(shown.dataset.on, "true");
   assert.equal(shown.style.getPropertyValue("--bar-tab-tint"), "#111");
-  assert.equal(shown.style.getPropertyValue("--bar-tab-tint-at-project-tab-mix"), "color-mix(in srgb, #111 var(--project-tab-mix), transparent)");
   assert.equal(other.dataset.on, "false");
 });
 

@@ -77,7 +77,7 @@ button.home-action:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* generated:end homeRowMain */
 
 /* generated:begin homeRowName by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-button.home-row__name{display:flex;align-items:center;gap:var(--u-3);align-self:flex-start;border:0;background:none;padding:0;color:var(--fg);cursor:pointer}
+button.home-row__name{display:flex;align-items:center;gap:var(--home-name-gap);align-self:flex-start;border:0;background:none;padding:0;color:var(--fg);cursor:pointer}
 .home-row__name__label{font-size:var(--home-name-text);font-weight:var(--weight-strong);line-height:var(--line-height);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .home-row__name__badge{display:flex;align-items:center;margin-inline-start:auto}
 button.home-row__name:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
@@ -172,6 +172,7 @@ body[data-screen=home] .chrome-bar__acts{margin-left:auto}
 .bar-tab:hover{background:var(--chip-hover)}
 .bar-tab[data-on=true]{background:var(--bar-tab-tint-at-project-tab-mix, color-mix(in srgb, var(--rail) var(--alpha-3), transparent));color:var(--fg)}
 .bar-tab__name{overflow:hidden;text-overflow:ellipsis}
+.bar-tab{--bar-tab-tint-at-project-tab-mix:color-mix(in srgb, var(--bar-tab-tint) var(--project-tab-mix), transparent)}
 /* generated:end projectTab */
 
 /* generated:begin projectTabClose by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
@@ -184,6 +185,7 @@ body[data-screen=home] .chrome-bar__acts{margin-left:auto}
 .project-column .bar-tab:hover{background:var(--chip-hover)}
 .project-column .bar-tab[data-on=true]{background:var(--bar-tab-tint-at-project-tab-mix, color-mix(in srgb, var(--rail) var(--alpha-3), transparent));color:var(--fg)}
 .project-column .bar-tab__name{overflow:hidden;text-overflow:ellipsis;max-width:var(--fill);text-align:center}
+.project-column .bar-tab{--bar-tab-tint-at-project-tab-mix:color-mix(in srgb, var(--bar-tab-tint) var(--project-tab-mix), transparent)}
 /* generated:end projectColumnTab */
 
 /* generated:begin projectColumnTabClose by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */

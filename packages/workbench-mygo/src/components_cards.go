@@ -132,7 +132,7 @@ func (s *Shell) tabRenameField(c *ui.Context, name string, value *string, width,
 // ellipsis and at most bar-tab-max-w wide, in fg3 on nothing, in fg on acc-soft while on, and on the hover fill while the pointer stands on
 // it. decorate adds the gestures of its caller to the chip; activity draws the icon of the activity before the title, and close makes the
 // close button that spaceTabClose draws over the room that the chip keeps for it after the title.
-func (s *Shell) spaceTab(c *ui.Context, key, title string, on bool, pick func() ui.Element, decorate func(ui.Element), activity func(icon float32), close func() ui.Element) {
+func (s *Shell) spaceTab(c *ui.Context, key, title string, on bool, pick func() ui.Element, decorate func(ui.Element), activity func(text float32), close func() ui.Element) {
 	size := s.frameFont(s.textControl())
 	pad := s.frameLength(s.metrics.spaceTabPad)
 	high := s.frameLength(s.metrics.spaceTabH)
@@ -166,7 +166,7 @@ func (s *Shell) spaceTab(c *ui.Context, key, title string, on bool, pick func() 
 			})
 		})
 		if activity != nil {
-			ui.Box(c).Absolute().Left(pad).Top((high - icon) / 2).Children(func() { activity(icon) })
+			ui.Box(c).Absolute().Left(pad).Top((high - icon) / 2).Children(func() { activity(size) })
 		}
 		if close != nil {
 			s.spaceTabClose(c, close(), color, size, high, pad)
@@ -359,7 +359,7 @@ func (s *Shell) cardTab(c *ui.Context, card string, tab layout.Tab, on bool, siz
 		})
 		if activity != "" {
 			ui.Box(c).Absolute().Left(iconAt).Top(padY + (line-icon)/2).Children(func() {
-				s.drawActivity(c, "core.activity.tab", tab.ID, activity, icon)
+				s.drawActivity(c, "core.activity.tab", tab.ID, activity, size)
 			})
 		}
 		// owned-held: a tab of a card of an owned group shows its close button only when it is closable (docs/spec/example-model.md#card-tools).

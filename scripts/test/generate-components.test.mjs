@@ -1333,7 +1333,7 @@ test("the writers draw chromeBarAdd with the corner and the font of the design a
 });
 
 test("the page draws every add button of the strips and of the column through chromeBarAdd", () => {
-  assert.ok(!read("packages/workbench/components-bar.js").includes("barAddButton"), "components-bar.js keeps the hand-written barAddButton");
+  assert.equal(existsSync(join(REPOSITORY, "packages/workbench/components-bar.js")), false, "the hand-written components-bar.js remains");
   assert.ok(!read("packages/workbench/app.css").includes(".bar-tab--add"), "app.css keeps the rules of .bar-tab--add");
   assert.ok(read("packages/workbench/bar-tabs.js").includes("chromeBarAddElement(document, {"), "bar-tabs.js draws no add button through chromeBarAdd");
 });
@@ -1345,11 +1345,11 @@ test("mygo draws every add button of the strips and of the column through chrome
   for (const place of ['"project")', '"space")', '"column")']) assert.ok(files.join("\n").includes(place), `no add button of mygo takes the place ${place}`);
 });
 
-test("gpuikit draws every add button of the strips and of the column through ChromeBarAdd", () => {
-  const files = ["components_chrome.rs", "chrome.rs", "cards.rs", "components_projects.rs"].map((name) => read(`packages/workbench-gpuikit/src/${name}`));
+test("gpuikit draws every add button of the strips through ChromeBarAdd and keeps no hand module of the project column", () => {
+  const files = ["components_chrome.rs", "chrome.rs", "cards.rs"].map((name) => read(`packages/workbench-gpuikit/src/${name}`));
   assert.ok(!files[0].includes("pub struct BarAdd"), "gpuikit keeps the hand-written BarAdd");
-  assert.ok(!files[3].includes("add_h"), "the column of gpuikit keeps its hand-written add button");
-  for (const [at, place] of [[1, '"project"'], [2, '"space"'], [3, '"column"']]) assert.ok(files[at].includes("ChromeBarAdd::new(") && files[at].includes(place), `gpuikit draws no add button of the place ${place}`);
+  assert.equal(existsSync(join(REPOSITORY, "packages/workbench-gpuikit/src/components_projects.rs")), false, "gpuikit keeps the hand-written project column module");
+  for (const [at, place] of [[1, '"project"'], [2, '"space"']]) assert.ok(files[at].includes("ChromeBarAdd::new(") && files[at].includes(place), `gpuikit draws no add button of the place ${place}`);
 });
 
 // F2083: a generated press part of gpuikit holds the command that it runs as data, as MenuItem holds it, lists the control that it shows
@@ -2227,4 +2227,53 @@ test("the generated gpuikit blocks call no unwrap, expect, panic or unreachable"
   }
   assert.ok(blocks > 0, "the gpuikit sources hold generated blocks");
   assert.deepEqual(found, []);
+});
+
+// F2083: the chips and the tab of a card head declare the command of their press in every host: the page binds it on the chip, mygo
+// presses it through its binder, and gpuikit holds it as data, lists the control of the chip and makes the press from it (F1987-34.36).
+test("the chips and the card tab declare the command of their press in every host", () => {
+  const missing = [];
+  for (const name of ["spaceTab", "cardTab", "projectTab", "projectColumnTab"]) {
+    const rust = writerOf("gpuikit")(repositorySpec().find((component) => component.name === name));
+    for (const line of ["    commands: crate::settings_controls::Gestures,", "    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {",
+      "    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {", "        control.command = self.commands.press().cloned();", "        if self.press.is_none() {"]) {
+      if (!rust.includes(line)) missing.push(`${name}: ${line.trim()}`);
+    }
+  }
+  const page = read("packages/workbench/bar-tabs.js");
+  if (!page.includes("bind(el, pick.command, pick.params);")) missing.push("page: the chip binds its command");
+  const mygo = ["components_spaces.go", "chrome.go", "cards.go"].map((file) => read(`packages/workbench-mygo/src/${file}`)).join("\n")
+    + read("packages/workbench-mygo/src/components_cards.go");
+  for (const command of ["core.space.activate", "core.project.activate", "core.tab.select"]) {
+    if (!new RegExp(`s\\.binder\\.Press\\(c, "[^"]+", "${command.replaceAll(".", "\\.")}"`).test(mygo)) missing.push(`mygo: ${command}`);
+  }
+  const gpuikit = ["cards.rs", "chrome.rs"].map((file) => read(`packages/workbench-gpuikit/src/${file}`)).join("\n");
+  for (const command of ["core.space.activate", "core.project.activate", "core.tab.select"]) {
+    // The formatter may break the call after its open parenthesis.
+    if (!new RegExp(`\\.command\\(\\s*Command::new\\(\\s*"${command.replaceAll(".", "\\.")}"`).test(gpuikit)) missing.push(`gpuikit: .command(Command::new("${command}"`);
+    if (gpuikit.includes(`.on_press(draw.press("${command}"`)) missing.push(`gpuikit: on_press of ${command}`);
+  }
+  assert.deepEqual(missing, []);
+});
+
+// The icon of an activity is a named icon of a table (F1987-34.37): the image of its element name and item, its label as its name and
+// its tooltip, at the share activity-icon-em of the text of its holder, in the color of its activity, in every host.
+test("activityIcon is a named icon of a table of its activity in every host", () => {
+  const component = repositorySpec().find((each) => each.name === "activityIcon");
+  assert.ok(component, "the spec has no activityIcon");
+  const page = writerOf("page")(component);
+  for (const line of ['el.setAttribute("role", "img");', "el.dataset.expose = name;", 'el.setAttribute("aria-label", label);', "el.title = label;"]) {
+    assert.ok(page.includes(line), `page: ${line}`);
+  }
+  const rules = writerOf("page", 1)(component);
+  for (const rule of [".activity{", "width:var(--activity-icon-em)", "font-size:var(--activity-text)", ".tab .activity{--activity-text:var(--text-small);--activity-holder-gap:var(--tab-gap)}",
+    '.activity[data-activity="failed"]{color:var(--fail)}']) {
+    assert.ok(rules.includes(rule), `page rules: ${rule} in ${rules}`);
+  }
+  const go = writerOf("mygo")(component);
+  for (const line of ["func (s *Shell) activityIcon(c *ui.Context, name, item, activity, label string, text float32) ui.Element {", ".Role(ui.RoleImage).Label(label).Tooltip(label)", "s.binder.Name(c, name, item)"]) {
+    assert.ok(go.includes(line), `mygo: ${line}`);
+  }
+  const rust = writerOf("gpuikit")(component);
+  for (const line of ["pub struct ActivityIcon {", ".role(\"img\")", ".tipped(", "activity_mark(self.text)"]) assert.ok(rust.includes(line), `gpuikit: ${line}`);
 });

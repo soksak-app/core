@@ -1,4 +1,4 @@
-//! The icon of an activity in a window of the GPUI test platform: its color, its share of the text size, its element and the name of
+//! The icon of an activity in a window of the GPUI test platform, the generated ActivityIcon of the spec activityIcon: its share of the text size, its element and the name of
 //! its activity as its accessible name and its tooltip ([drawing](../../../docs/spec/activity.md#drawing)).
 
 // Each test crate uses a part of the shared window support.
@@ -9,7 +9,7 @@ mod window;
 use gpui_kit::{IntoElement, Role, TestAppContext, base::test_support, point, px};
 use soksak_workbench_gpuikit::{
     components::Look,
-    components_activity::{ActivityIcon, activity_color, activity_mark},
+    components_activity::{ActivityIcon, activity_mark},
     declarations::declarations,
 };
 use window::{draw, frame_look, named};
@@ -20,22 +20,6 @@ fn look() -> Look {
         palette: frame_look(1.).palette,
         size: 13.,
     }
-}
-
-#[test]
-fn each_activity_has_its_color() {
-    let p = frame_look(1.).palette;
-    assert_eq!(activity_color(&p, "attention"), p.focus);
-    assert_eq!(activity_color(&p, "failed"), p.fail);
-    assert_eq!(activity_color(&p, "running"), p.rail);
-    assert_eq!(activity_color(&p, "idle"), p.muted);
-}
-
-/// An undeclared activity, as a plugin may report, draws muted and queues its error once.
-#[test]
-fn an_undeclared_activity_draws_muted() {
-    let palette = frame_look(1.).palette;
-    assert_eq!(activity_color(&palette, "busy"), palette.muted);
 }
 
 #[test]
@@ -53,7 +37,8 @@ fn an_activity_icon_is_an_image_of_its_size(app: &mut TestAppContext) {
                 binder,
                 ("core.activity.space", "s1"),
                 "running",
-                px(14.),
+                declarations().activity_name("running").to_string(),
+                px(10.),
                 look(),
             )
             .into_any_element(),
@@ -63,7 +48,8 @@ fn an_activity_icon_is_an_image_of_its_size(app: &mut TestAppContext) {
     assert_eq!(icons.len(), 1);
     assert_eq!(icons[0].role, Some("img"));
     let bounds = icons[0].bounds.unwrap();
-    assert_eq!((bounds.size.width, bounds.size.height), (px(14.), px(14.)));
+    // The icon is the share activity-icon-em, 1.2em, of the text 10 of its holder.
+    assert_eq!((bounds.size.width, bounds.size.height), (px(12.), px(12.)));
 }
 
 /// Each icon carries the declared name of its activity, `activities` of `workbench.json`, as its accessible name and shows it as its
@@ -79,7 +65,8 @@ fn an_activity_icon_carries_the_name_of_its_activity(app: &mut TestAppContext) {
                     binder,
                     ("core.activity.tab", *activity),
                     *activity,
-                    px(14.),
+                    declarations().activity_name(activity).to_string(),
+                    px(12.),
                     look(),
                 )
                 .into_any_element()

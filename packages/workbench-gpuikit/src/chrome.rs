@@ -14,6 +14,7 @@ use crate::{
     },
     components_home::{ProjectTab, ProjectTabClose},
     declarations::declarations,
+    settings_controls::Command,
     shell::{Draw, Screen},
     shortcuts::shortcut_hint,
 };
@@ -179,18 +180,15 @@ pub fn bar_tabs(draw: &Draw) -> Vec<AnyElement> {
                 draw.frame,
             )
             .on(model.shown.as_deref() == Some(project.id.as_str()))
-            .tint(
-                project
-                    .record
-                    .get("color")
-                    .and_then(Value::as_str)
-                    .and_then(|color| hex(color).ok()),
-            )
+            .tint(project_tint(project))
             .activity(
                 "core.activity.project",
                 model.project_activity(&project.id).map(str::to_string),
             )
-            .on_press(draw.press("core.project.activate", json!({"id": project.id})))
+            .command(Command::new(
+                "core.project.activate",
+                json!({"id": project.id}),
+            ))
             .on_rename(draw.press(
                 "core.rename.begin",
                 json!({"kind": "project", "id": project.id}),
@@ -205,6 +203,15 @@ pub fn bar_tabs(draw: &Draw) -> Vec<AnyElement> {
         );
     }
     tabs
+}
+
+/// project_tint returns the color of the project record, which a project tab is in front on, and None for a project of no color.
+pub fn project_tint(project: &crate::shell::Project) -> Option<gpui_kit::Rgba> {
+    project
+        .record
+        .get("color")
+        .and_then(Value::as_str)
+        .and_then(|color| hex(color).ok())
 }
 
 /// renamed returns whether the rename in progress renames the target kind id.
