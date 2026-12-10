@@ -174,4 +174,3 @@ func (s *Shell) statusLayerIcon(c *ui.Context, name, command, label, icon, bound
 }
 
 // generated:end statusLayerIcon
-

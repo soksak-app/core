@@ -535,7 +535,7 @@ fn last_write(host: &Shared) -> Option<Value> {
     host.lock().expect("the host").writes.last().cloned()
 }
 
-/// The group Sidebar of the workspace page draws its Order as the side list: one row core.settings-tab.side for each side in the
+/// The group Sidebar of the workspace page draws its Order as the side list: one row core.settings-tab.side-row for each side in the
 /// stored order, each with the set select core.settings-tab.link of its place, disabled while the switch of the side is off, the
 /// switch of the side and the buttons ↑ and ↓. A choice of the select runs `core.settings.link` and a move writes the whole new order
 /// ([order rows](../../../docs/spec/settings.md#order-rows)).
@@ -551,7 +551,7 @@ fn the_workspace_sidebar_order_draws_each_side_with_its_set_select() {
         "core.settings-tab.nav",
         json!({"page": "workspace"}),
     );
-    assert_eq!(role(&binder, "core.settings-tab.side", "listitem").len(), 4);
+    assert_eq!(role(&binder, "core.settings-tab.side-row", "listitem").len(), 4);
     assert_eq!(role(&binder, "core.settings-tab.side", "switch").len(), 4);
     let links = role(&binder, "core.settings-tab.link", "combobox");
     assert_eq!(links.len(), 4, "one set select for each side");
@@ -602,7 +602,7 @@ fn a_plugin_page_draws_its_window_and_card_orders_with_their_set_selects() {
         "core.settings-tab.plugin",
         json!({"plugin": "acme"}),
     );
-    assert_eq!(role(&binder, "core.settings-tab.side", "listitem").len(), 8);
+    assert_eq!(role(&binder, "core.settings-tab.side-row", "listitem").len(), 8);
     assert!(
         role(&binder, "core.settings-tab.side", "switch").is_empty(),
         "a plugin list has no switches"
@@ -687,7 +687,7 @@ fn a_search_result_draws_the_sidebar_order_card() {
         "core.settings-tab.find",
         json!({"query": "사이드바 순서"}),
     );
-    assert_eq!(role(&binder, "core.settings-tab.side", "listitem").len(), 4);
+    assert_eq!(role(&binder, "core.settings-tab.side-row", "listitem").len(), 4);
     assert_eq!(role(&binder, "core.settings-tab.link", "combobox").len(), 4);
 }
 

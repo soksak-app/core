@@ -13,7 +13,7 @@ import { formIcon } from "../components-form.js";
 import { toastMarkElement } from "../components-notice.js";
 import { cardHeadButtonElement } from "../components-card.js";
 import { sidebarFoldElement } from "../components-sidebar.js";
-import { activityIconElement } from "../components-shell.js";
+import { activityIconElement, chromeSwitchElement } from "../components-shell.js";
 
 const css = ["../app.css", "../home.css", "../settings.css"].map((file) => readFileSync(new URL(file, import.meta.url), "utf8")).join("\n");
 
@@ -70,7 +70,8 @@ function lineWidth(markup, size) {
 }
 
 const places = [
-  { place: "a switch of the title bar", markup: `<button class="act">${icon("panel-left")}</button>`, width: (1.5 * 16) / 24 },
+  // A side switch of the title bar is chromeSwitch of the spec, which draws the declared icon at the stroke act (F1987-6.9).
+  { place: "a switch of the title bar", markup: (doc) => chromeSwitchElement(doc, { name: "core.chrome.side", label: "", icon: "panel-left" }), width: (1.5 * 16) / 24 },
   { place: "the gear of the settings chip", markup: `<button class="settings-chip__open">${designIcon("settings", "act")}</button>`, width: (1.5 * 16) / 24 },
   { place: "the side fold of a card", markup: (doc) => cardHeadButtonElement(doc, { name: "core.card.sidebar.fold", label: "", icon: "panel-left" }), width: (1.3 * 14) / 24 },
   { place: "a tool of a card head", markup: (doc) => cardHeadButtonElement(doc, { name: "core.card.split", label: "", icon: "card-split-x" }), width: (1.3 * 14) / 16 },

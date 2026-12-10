@@ -1098,7 +1098,7 @@ async function mountSurfaceNow(slot, surface, { onState = () => {}, retainedText
         other.host.remove();
       }
     }
-    const host = parts.surfaceModuleHost(surface.surfaceId);
+    const host = parts.surfaceModuleHostElement(document, { surface: surface.surfaceId });
     slot.append(host);
     const shadow = host.attachShadow({ mode: "open" });
     const scoped = surfaceContextRuntime(surface, surface.declarations);

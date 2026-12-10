@@ -548,6 +548,13 @@ func (s *Shell) workScreen(c *ui.Context, children func()) {
 
 // generated:end workScreen
 
+// generated:begin surfaceModuleHost by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// surfaceModuleHost is the host of the view of a surface in its slot: mygo draws no element of it; it places the native view of the surface
+// at its slot and sends the view the text factor of the card, which the page writes as the zoom of the host.
+
+// generated:end surfaceModuleHost
+
 // generated:begin projectTabs by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 // projectTabs draws the row of the project tabs in the title bar, as high as the chrome row less its block padding, which clips the tabs it

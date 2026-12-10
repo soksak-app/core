@@ -38,13 +38,26 @@ pub const DEFAULT_FRAME: Frame = Frame {
 pub const LEAST: (f64, f64) = (200., 120.);
 
 /// LayerDrag is the drag of the chip of the head of a layer: its tab, whether a move came after its start, and the card of its drop
-/// target with the rectangle of that card in plane points, or none.
+/// target with the rectangle of that card in plane points, or none, that rectangle in points of the window, and the last point of the
+/// drag in the window.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LayerDrag {
     pub tab: String,
     pub moved: bool,
     pub card: Option<String>,
     pub preview: Option<crate::layout::outline::Rect>,
+    pub target: Option<crate::layout::outline::Rect>,
+    pub point: (f64, f64),
+}
+
+/// LayerDropDrawing is what the top layer draws for the drag of the chip of a layer, as canvas 9 of Main.dc.html draws it: the drop
+/// target over the card under the point in points of the window, or none, and the chip ghost at the point with the title of the chip
+/// ([layers](../../../docs/spec/plugins.md#layers)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct LayerDropDrawing {
+    pub target: Option<crate::layout::outline::Rect>,
+    pub point: (f64, f64),
+    pub title: String,
 }
 
 /// Frame is the frame of a layer in points of the content of the window, from its top-left corner.
@@ -534,11 +547,21 @@ impl Model {
             return Ok(json!({"tab": tab, "card": moved["card"]}));
         }
         let card = target.as_ref().map(|(card, _)| card.clone());
+        // The drop target of the top layer stands over the card in points of the window: its rectangle from the place of the plane.
+        let origin = drawn.map_or((0., 0.), |drawn| {
+            (f64::from(f32::from(drawn.origin.x)), f64::from(f32::from(drawn.origin.y)))
+        });
         self.layer_drag = Some(LayerDrag {
             tab: tab.to_string(),
             moved: phase == "move",
             card: card.clone(),
-            preview: target.map(|(_, rect)| rect),
+            preview: target.as_ref().map(|(_, rect)| *rect),
+            target: target.map(|(_, rect)| crate::layout::outline::Rect {
+                x: origin.0 + rect.x,
+                y: origin.1 + rect.y,
+                ..rect
+            }),
+            point: (x, y),
         });
         Ok(json!({"tab": tab, "card": card}))
     }
@@ -554,6 +577,31 @@ impl Model {
             self.layer_drag = None;
         }
         self.layer_drag.as_ref()
+    }
+
+    /// layer_drop_preview returns the rectangle of the drop target of the drag of the chip of a layer in plane points, the card
+    /// under the point, which the plane draws as its drop preview, or None without such a drag or while it has no target.
+    pub fn layer_drop_preview(&self) -> Option<crate::layout::outline::Rect> {
+        self.layer_drag
+            .as_ref()
+            .filter(|drag| self.shown_layer(&drag.tab).is_ok())?
+            .preview
+    }
+
+    /// layer_drop_drawing returns what the top layer draws for the drag of the chip of a layer of the shown space, or None without
+    /// one. The ghost copies the chip, which names the tab by its plugin before the tab reports a title.
+    pub fn layer_drop_drawing(&self) -> Option<LayerDropDrawing> {
+        let drag = self.layer_drag.as_ref()?;
+        let layer = self.shown_layer(&drag.tab).ok()?;
+        let title = self.labels.get(layer.id()).cloned().unwrap_or_else(|| {
+            // default: a tab record without a plugin is named by the empty text, as the chip names it.
+            layer.tab["plugin"].as_str().unwrap_or_default().to_string()
+        });
+        Some(LayerDropDrawing {
+            target: drag.target,
+            point: drag.point,
+            title: title.to_string(),
+        })
     }
 
     /// layer_drag_status returns the value of `core.drag` for the drag of the chip of a layer, which has no card and drops on the

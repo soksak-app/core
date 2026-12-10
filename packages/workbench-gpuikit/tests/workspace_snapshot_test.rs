@@ -78,6 +78,9 @@ fn open(
         // The tab files that the window lists when it opens are none.
         "workspace" if argument["kind"] == "tabFiles" => Ok(json!([])),
         "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+        // The host answers a layout preparation with its ticket and placements
+        // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
+        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         "workspace" if argument["kind"] == "snapshot" => {
             Ok(snapshot.lock().expect("the snapshot").clone())
         }

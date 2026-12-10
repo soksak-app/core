@@ -129,13 +129,9 @@ func (s *Shell) sidebarHeadTitle(c *ui.Context, text string) {
 // generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 // sidebarHeadLayout draws the layout word of the head of a window sidebar, the tab or the list word for the layout of its set, in one line,
-// showing text in the color fg3. A nonempty name exposes the item as the element of that name, whose text the commands read.
+// showing text in the color fg3. It is the element name.
 func (s *Shell) sidebarHeadLayout(c *ui.Context, name, text string) {
-	at := c
-	if name != "" {
-		at = s.binder.Name(c, name, "")
-	}
-	ui.Text(at, text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.step("size-control")).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg3)
+	ui.Text(s.binder.Name(c, name, ""), text).SingleLine().Font(s.fontStack("mono-system")).FontSize(s.step("size-control")).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg3)
 }
 
 // generated:end sidebarHeadLayout
@@ -341,6 +337,7 @@ func (s *Shell) sidebarEdgeButton(c *ui.Context, name, command, label, icon, ite
 	hovered := button.Hovered()
 	if hovered {
 		color, background, edge = s.palette.Fg, s.palette.AccSoft, s.palette.Rail
+		button.BorderStyle(ui.BorderDashed)
 	}
 	button.Background(background).Border(s.palette.BorderWidth, edge)
 	button.Children(func() {
@@ -396,7 +393,7 @@ func (s *Shell) sidebarTab(c *ui.Context, name, command, label, item string, par
 	}
 	button.Background(background)
 	button.Children(func() {
-		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px"))).FixedLineHeight(s.lineUp(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px")), s.metrics.sidebarSectionLine)).FontWeight(weight).TextColor(color)
+		ui.Text(c, label).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px"))).FixedLineHeight(lineBox(float32(s.options.Declared.ChromeNumber("sidebar-tab-text", "px")), s.metrics.sidebarSectionLine)).FontWeight(weight).TextColor(color)
 	})
 	return button
 }
@@ -430,7 +427,7 @@ type SidebarMetrics struct {
 	// and weight-strong). SectionHeadFont is the font stack of the name of a section, which the page draws in the font of the system
 	// whatever font the settings choose.
 	TabWeight, TabWeightOn float32
-	// TabLine is the line height of the text of a chip as a share of its size (sidebar-section-line), rounded up as sidebarTab draws it.
+	// TabLine is the line height of the text of a chip as a share of its size (sidebar-section-line), whose line box sidebarTab draws.
 	TabLine         float32
 	SectionHeadFont string
 	// SectionHeadLine is the line height of the name of a section, the ratio of the chrome metrics that every text of the workbench has.
@@ -524,11 +521,16 @@ func (s *Shell) sidebarTabsBox(c *ui.Context, width, height float32, children fu
 // generated:end sidebarTabsBox
 // generated:begin sidebarSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
-// sidebarSet draws the set of a sidebar, a column in its size: a tabs set holds its tab strip at the content height and then the section of
-// the selected tab, which fills the rest, and a list set holds its sections in order: a row of no element name, and children draws its
-// items.
-func (s *Shell) sidebarSet(c *ui.Context, width, height float32, children func(), insidebarcardsideleft, insidebarcardsideright, insidebarcardsidetop, insidebarcardsidebottom, insidebarcardfolded bool) {
-	row := sizeAxes(ui.Column(c), width, height)
+// sidebarSet draws the set of a sidebar, which fills its size and scrolls its sections in a column, or lays a horizontal list out in a row;
+// a tabs set holds its tab strip and selected section: a row of no element name, and children draws its items.
+func (s *Shell) sidebarSet(c *ui.Context, width, height float32, children func(), horizontalList, insidebarcardsideleft, insidebarcardsideright, insidebarcardsidetop, insidebarcardsidebottom, insidebarcardfolded bool) {
+	row := sizeAxes(ui.Scroll(c), width, height).Grow(1).Shrink(1)
+	if horizontalList {
+		row = sizeAxes(ui.Scroll(c), width, height).Grow(1).Shrink(1)
+	}
+	if horizontalList {
+		row.Row()
+	}
 	if insidebarcardsideleft {
 		row.Margin(0, float32(s.options.Declared.ChromeNumber("divider", "px")), 0, 0)
 	}

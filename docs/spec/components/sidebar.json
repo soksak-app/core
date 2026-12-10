@@ -211,8 +211,7 @@
       "params": [
         {
           "name": "name",
-          "kind": "element",
-          "optional": true
+          "kind": "element"
         },
         {
           "name": "text",
@@ -732,10 +731,14 @@
     {
       "name": "sidebarSet",
       "family": "sidebar",
-      "summary": "the set of a sidebar, a column in its size: a tabs set holds its tab strip at the content height and then the section of the selected tab, which fills the rest, and a list set holds its sections in order",
+      "summary": "the set of a sidebar, which fills its size and scrolls its sections in a column, or lays a horizontal list out in a row; a tabs set holds its tab strip and selected section",
       "element": null,
       "role": null,
       "params": [
+        {
+          "name": "horizontalList",
+          "kind": "flag"
+        },
         {
           "name": "size",
           "kind": "size"
@@ -750,7 +753,9 @@
         "children": "children"
       },
       "look": {
-        "direction": "column"
+        "direction": "column",
+        "flex": "auto",
+        "scroll": true
       },
       "states": [],
       "behaviors": [],
@@ -822,6 +827,21 @@
           "direct": true,
           "look": {
             "hidden": true
+          }
+        },
+        {
+          "holder": "cardFrame",
+          "direct": true,
+          "look": {
+            "zoom": "text"
+          }
+        }
+      ],
+      "modifiers": [
+        {
+          "modifier": "horizontalList",
+          "look": {
+            "flow": "row"
           }
         }
       ]
@@ -1166,7 +1186,8 @@
           "look": {
             "color": "fg",
             "background": "acc-soft",
-            "border": "rail"
+            "border": "rail",
+            "dashed": true
           },
           "design": "docs/design/settings-projects-plugins.html, .edge:hover and .edge:focus-visible"
         }

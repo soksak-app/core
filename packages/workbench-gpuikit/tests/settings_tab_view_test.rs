@@ -47,6 +47,9 @@ fn host(writes: Arc<Mutex<Vec<Value>>>, chosen: Arc<Mutex<Value>>) -> Calls {
         }
         // The event writer of the workbench delivers its batches through log, which the host answers with null.
         // The host holds the theme that the workbench sends before a placement and answers null.
+        // The host answers a layout preparation with its ticket and placements
+        // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
+        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         "setTheme" => Ok(Value::Null),
         "log" => Ok(Value::Null),
         _ => Err(format!(
@@ -615,13 +618,15 @@ fn core_focus_set_gives_the_keyboard_focus_to_an_exposed_element() {
         focus_set(&tab, cx, json!({"name": field, "index": 9})),
         Err(format!("element {field} has no element at index 9"))
     );
+    // The title of the page is a heading, which takes no keyboard focus; the step − is a press part, which takes it
+    // (docs/spec/host-parity.md#components-from-one-spec, docs/spec/settings.md#page-head).
     assert_eq!(
         focus_set(
             &tab,
             cx,
-            json!({"name": "core.settings-tab.step", "index": 0})
+            json!({"name": "core.settings-tab.title", "index": 0})
         ),
-        Err("element core.settings-tab.step at index 0 takes no keyboard focus".to_string())
+        Err("element core.settings-tab.title at index 0 takes no keyboard focus".to_string())
     );
     // A refusal leaves the focus where it was.
     assert_eq!(focused(&tab), Some((field.to_string(), 0)));

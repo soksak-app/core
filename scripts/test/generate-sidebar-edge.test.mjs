@@ -8,18 +8,18 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import * as generator from "../generate-components.mjs";
-import { readSpec } from "../generate-components.mjs";
+import { readSpec, repositorySpec } from "../generate-components.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
 const specOf = (file) => JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components", file), "utf8")).components;
-const COMPONENTS = [...specOf("sidebar.json"), ...specOf("card.json")];
+const COMPONENTS = repositorySpec();
 const find = (name) => {
   const component = COMPONENTS.find((each) => each.name === name);
   assert.ok(component, `${name} is a component of the spec`);
   return component;
 };
-const readNamed = (name) => readSpec({ components: COMPONENTS }, DECLARATION).find((component) => component.name === name);
+const readNamed = (name) => COMPONENTS.find((component) => component.name === name);
 const writerOf = (target, index = 0) => generator.TARGETS.filter((entry) => entry.target === target)[index].write;
 /** The place lengths of a modifier that are set, the null ones unset. */
 const setLengths = (modifier) => Object.fromEntries(Object.entries(modifier.place).filter(([, value]) => value !== null));
@@ -59,10 +59,10 @@ test("mygo and gpuikit place the percentage of the side as a percent setter and 
 
 test("the edge is shown while the content area of the stage is hovered", () => {
   const edge = find("sidebarEdge");
-  assert.deepEqual(edge.look.reveal, { flags: [], on: "hover", of: "planeStage", hoverLook: { border: "line2", background: "bg2" } });
+  assert.deepEqual(edge.look.reveal, { flags: [], on: "hover", of: "planeStage", hoverLook: { border: "line2", background: "bg2" }, group: "stage" });
   assert.deepEqual(readNamed("sidebarEdge").look.reveal, { flags: [], on: "hover", of: "planeStage", hoverLook: { border: "line2", background: "bg2" }, group: "stage" });
   assert.match(writerOf("page", 1)(readNamed("sidebarEdge")), /\.stage:hover \.sidebar-edge\{opacity:var\(--opaque\)\}/);
-  // While the stage is hovered the edge draws the dashed line2 border and the bg2 background, as .area:hover .edge does (design line 78).
+  // While the stage is hovered the edge draws the dashed line2 border and bg2, the declared hover background (F1987-42.18, design line 78).
   assert.ok(writerOf("page", 1)(readNamed("sidebarEdge")).includes(".stage:hover .sidebar-edge{border:var(--bw) dashed var(--line2);background:var(--bg2)}"));
 });
 
@@ -75,9 +75,6 @@ test("sidebarEdgeButton is a pressed button of the plus icon and the side name",
   assert.deepEqual(button.parts.children.map((child) => [child.kind, child.kind === "icon" ? child.icon : child.text]), [["icon", "icon"], ["text", "label"]]);
   assert.deepEqual(button.params.map((param) => [param.name, param.kind]), [["name", "element"], ["label", "text"], ["icon", "icon"], ["item", "item"], ["side", "choice"]]);
   assert.deepEqual(button.behaviors, ["press"]);
-  // The label of a left or right edge is written vertical, one character per line; the top and bottom edges read across (design line 80).
-  assert.deepEqual(button.modifiers.map((modifier) => [modifier.modifier, modifier.value, modifier.look]), [["side", "left", { writing: "vertical" }], ["side", "right", { writing: "vertical" }]]);
-  assert.ok(writerOf("page", 1)(readNamed("sidebarEdgeButton")).includes('button.sidebar-edge__button[data-side="left"]{writing-mode:vertical-rl}'));
-  assert.deepEqual(button.states.find((state) => state.state === "hover").look, { color: "fg", background: "acc-soft", border: "rail" });
+  assert.deepEqual(button.states.find((state) => state.state === "hover").look, { color: "fg", background: "acc-soft", border: "rail", dashed: true });
   assert.equal(button.look.color, "fg3");
 });

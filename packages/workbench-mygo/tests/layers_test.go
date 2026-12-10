@@ -377,6 +377,37 @@ func TestADragOfTheChipOfALayerDropsTheTabIntoTheCardUnderThePoint(t *testing.T)
 		!sameJSON(t, mustJSON(t, state["target"]), `{"card":"main","zone":"centre"}`) || state["preview"] == nil {
 		t.Fatalf("core.drag is %v", state)
 	}
+	// The drop target of the card under the point is drawn as the drop preview core.drop (F1980-3).
+	if drop, drawn := exposedNode(f.tester.ElementTree(), "core.drop", ""); !drawn || drop.Bounds.W <= 0 || drop.Bounds.H <= 0 {
+		t.Fatal("the drag over main draws no drop preview core.drop")
+	}
+	// Canvas 9 of Main.dc.html: the dashed drop target with its label over the card and the chip ghost at the point, painted over the
+	// native view and taking no pointer, so the view of main keeps the pointer under them (docs/spec/native-surfaces.md#top-layer, F1982-3).
+	tree := f.tester.ElementTree()
+	target, drawn := exposedNode(tree, "core.layer.drop", "")
+	if !drawn || target.Bounds.W <= 0 || target.Bounds.H <= 0 {
+		t.Fatal("the drag over main draws no drop target core.layer.drop")
+	}
+	if !strings.Contains(target.Text, "여기에 놓으면 이 카드의 탭") {
+		t.Fatalf("the drop target reads %q, want its label", target.Text)
+	}
+	ghost, drawn := exposedNode(tree, "core.layer.ghost", "")
+	if !drawn || ghost.Bounds.X != 900 || ghost.Bounds.Y != 650 {
+		t.Fatalf("the chip ghost is %+v (drawn %v), want it at the point 900, 650", ghost.Bounds, drawn)
+	}
+	// The ghost copies the chip: the title of core.layers, or the plugin id before the tab reports one (docs/spec/plugins.md#layers).
+	shown := f.layers()[0]
+	title, _ := shown["title"].(string)
+	if title == "" {
+		title, _ = shown["plugin"].(string)
+	}
+	if !strings.Contains(ghost.Text, title) {
+		t.Fatalf("the chip ghost reads %q, want %q", ghost.Text, title)
+	}
+	if f.tester.WebViewAt(target.Bounds.X+target.Bounds.W/2, target.Bounds.Y+target.Bounds.H/2) == nil ||
+		f.tester.WebViewAt(ghost.Bounds.X+2, ghost.Bounds.Y+2) == nil {
+		t.Fatal("the drop target or the chip ghost covers the view of main, which loses the pointer of the drag")
+	}
 	// A point over a window sidebar and a point over the shown layer name no card.
 	for _, point := range [][2]float64{{100, 650}, {300, 300}} {
 		if result, failure := drag(point[0], point[1], "move"); failure != "" || !sameJSON(t, mustJSON(t, result), `{"tab":"tab-aaaaaa","card":null}`) {
@@ -385,6 +416,15 @@ func TestADragOfTheChipOfALayerDropsTheTabIntoTheCardUnderThePoint(t *testing.T)
 	}
 	if state := f.dragOf(); state["moved"] != true || state["target"] != nil || state["preview"] != nil {
 		t.Fatalf("core.drag over no card is %v", state)
+	}
+	if drop, drawn := exposedNode(f.tester.ElementTree(), "core.drop", ""); drawn && (drop.Bounds.W > 0 || drop.Bounds.H > 0) {
+		t.Fatal("the drag over no card draws the drop preview core.drop")
+	}
+	if _, drawn := exposedNode(f.tester.ElementTree(), "core.layer.drop", ""); drawn {
+		t.Fatal("the drag over no card draws the drop target core.layer.drop")
+	}
+	if _, drawn := exposedNode(f.tester.ElementTree(), "core.layer.ghost", ""); !drawn {
+		t.Fatal("the drag over no card draws no chip ghost core.layer.ghost")
 	}
 	if result, failure := drag(900, 650, "drop"); failure != "" || !sameJSON(t, mustJSON(t, result), `{"tab":"tab-aaaaaa","card":"main"}`) {
 		t.Fatalf("the drop over main answered %v %q", result, failure)

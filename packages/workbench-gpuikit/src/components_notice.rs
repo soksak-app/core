@@ -880,7 +880,6 @@ impl RenderOnce for NoticeUnreadDot {
 #[derive(IntoElement)]
 pub struct NoticeEntryMark {
     named: Option<(Rc<Binder>, SharedString)>,
-    item: SharedString,
     icon: SharedString,
     kind: SharedString,
     turning: bool,
@@ -889,7 +888,6 @@ pub struct NoticeEntryMark {
 
 impl NoticeEntryMark {
     pub fn new(
-        item: impl Into<SharedString>,
         icon: impl Into<SharedString>,
         kind: impl Into<SharedString>,
         turning: bool,
@@ -897,7 +895,6 @@ impl NoticeEntryMark {
     ) -> Self {
         Self {
             named: None,
-            item: item.into(),
             icon: icon.into(),
             kind: kind.into(),
             turning,
@@ -1516,6 +1513,7 @@ impl RenderOnce for NoticeHeadButton {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.disabled || self.press.is_none());
         match self.press {
             Some(press) if !self.disabled => bound.on_press(press),
@@ -1620,6 +1618,7 @@ impl RenderOnce for NoticeHeadGear {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2091,6 +2090,7 @@ impl NoticeClearAllButton {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2197,6 +2197,7 @@ impl NoticeClearButton {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2302,6 +2303,7 @@ impl NoticeCardAction {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2859,6 +2861,7 @@ impl NoticeCardClose {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),

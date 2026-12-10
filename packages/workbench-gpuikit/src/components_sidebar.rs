@@ -685,36 +685,33 @@ impl RenderOnce for SidebarHeadTitle {
 // generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 /// SidebarHeadLayout is the layout word of the head of a window sidebar, the tab or the list word for the layout of its set, in one line,
-/// showing text in the color fg3. A named item is the element of its name, whose text the commands read; an item without a name is no
-/// element.
+/// showing text in the color fg3. It is the element of its name.
 #[derive(IntoElement)]
 pub struct SidebarHeadLayout {
-    named: Option<(Rc<Binder>, SharedString)>,
+    binder: Rc<Binder>,
+    name: SharedString,
     text: SharedString,
     look: FrameLook,
 }
 
 impl SidebarHeadLayout {
-    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
         Self {
-            named: None,
+            binder: binder.clone(),
+            name: name.into(),
             text: text.into(),
             look: look.unframed(),
         }
     }
 
-    /// named records the item as the element name name.
-    pub fn named(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
-        self.named = Some((binder.clone(), name.into()));
-        self
-    }
-
     /// controls returns the control that the part shows for the status walk of the settings tab.
     pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
-        let Some((_, name)) = &self.named else {
-            return Vec::new();
-        };
-        let control = crate::settings_controls::Control::new(name.clone(), self.text.clone());
+        let control = crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
         vec![control]
     }
 }
@@ -731,12 +728,7 @@ impl SidebarHeadLayout {
             ))
             .text_color(self.look.palette.fg3)
             .child(self.text.clone());
-        match self.named {
-            Some((binder, name)) => Bound::new(binder, name, text)
-                .text(self.text)
-                .into_any_element(),
-            None => text.into_any_element(),
-        }
+        Bound::new(self.binder, self.name, text).text(self.text)
     }
 }
 
@@ -942,6 +934,7 @@ impl RenderOnce for SidebarFold {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -1569,6 +1562,7 @@ impl RenderOnce for SidebarEdge {
 // generated:end sidebarEdge
 // generated:begin sidebarEdgeButton by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
+use gpui_kit::base::TestTextExt as _;
 /// SidebarEdgeButton is the button of the edge of a hidden window side: the plus icon, then the side name, which runs the side switch on in
 /// one line and takes the focus; its name stands fg3 at rest and fg on hover, showing label in the color fg3, which the hover draws in fg
 /// and the background in acc-soft and the border in rail. It is the element of its name with the role button.
@@ -1683,6 +1677,7 @@ impl SidebarEdgeButton {
                     .text_color(fg)
                     .bg(hover_background)
                     .border_color(hover_border)
+                    .border_dashed()
             })
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
@@ -1713,13 +1708,15 @@ impl SidebarEdgeButton {
                     })
                     .when(!(&*self.side == "left" || &*self.side == "right"), |text| {
                         text.child(self.label.clone())
-                    }),
+                    })
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -1730,8 +1727,7 @@ impl SidebarEdgeButton {
 
 impl RenderOnce for SidebarEdgeButton {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -2006,17 +2002,19 @@ impl SidebarTab {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(declarations().length("sidebar-tab-text"))
-                    .line_height(self.look.line_up(
+                    .line_height(self.look.line_of(
                         declarations().length("sidebar-tab-text"),
                         "sidebar-section-line",
                     ))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())
             .focus(&focus)
             .role("tab")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2027,8 +2025,7 @@ impl SidebarTab {
 
 impl RenderOnce for SidebarTab {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -2790,15 +2787,15 @@ impl RenderOnce for SidebarTabsBox {
 // generated:end sidebarTabsBox
 // generated:begin sidebarSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
-/// SidebarSet is the set of a sidebar, a column in its size: a tabs set holds its tab strip at the content height and then the section of
-/// the selected tab, which fills the rest, and a list set holds its sections in order: a row of no element name. Its children are its
-/// items.
+/// SidebarSet is the set of a sidebar, which fills its size and scrolls its sections in a column, or lays a horizontal list out in a row; a
+/// tabs set holds its tab strip and selected section: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SidebarSet {
     size: (
         crate::components_spec::SpecLength,
         crate::components_spec::SpecLength,
     ),
+    horizontal_list: bool,
     insidebarcardsideleft: bool,
     insidebarcardsideright: bool,
     insidebarcardsidetop: bool,
@@ -2806,15 +2803,18 @@ pub struct SidebarSet {
     insidebarcardfolded: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
+    scroll: Option<gpui_kit::ScrollHandle>,
 }
 
 impl SidebarSet {
-    /// new returns the set of a sidebar, a column in its size: a tabs set holds its tab strip at the content height and then the section of the selected tab, which fills the rest, and a list set holds its sections in order.
+    /// new returns the set of a sidebar, which fills its size and scrolls its sections in a column, or lays a horizontal list out in a row; a tabs set holds its tab strip and selected section.
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         size: (
             crate::components_spec::SpecLength,
             crate::components_spec::SpecLength,
         ),
+        horizontal_list: bool,
         insidebarcardsideleft: bool,
         insidebarcardsideright: bool,
         insidebarcardsidetop: bool,
@@ -2824,6 +2824,7 @@ impl SidebarSet {
     ) -> Self {
         Self {
             size,
+            horizontal_list,
             insidebarcardsideleft,
             insidebarcardsideright,
             insidebarcardsidetop,
@@ -2831,6 +2832,7 @@ impl SidebarSet {
             insidebarcardfolded,
             look: look.unframed(),
             children: Vec::new(),
+            scroll: None,
         }
     }
 
@@ -2838,6 +2840,12 @@ impl SidebarSet {
     /// child to an element.
     pub fn part(mut self, part: impl IntoElement) -> Self {
         self.children.push(part.into_any_element());
+        self
+    }
+
+    /// scrolled_by makes the row scroll by the scroll handle scroll of its caller, which the rows inside it scroll into view.
+    pub fn scrolled_by(mut self, scroll: &gpui_kit::ScrollHandle) -> Self {
+        self.scroll = Some(scroll.clone());
         self
     }
 
@@ -2866,8 +2874,12 @@ impl ParentElement for SidebarSet {
 impl RenderOnce for SidebarSet {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         div()
+            .id("sidebarSet")
             .flex()
             .flex_col()
+            .overflow_y_scroll()
+            .when_some(self.scroll.clone(), |row, scroll| row.track_scroll(&scroll))
+            .when(self.horizontal_list, |row| row.flex_row())
             .when_some(self.size.0.px(), |row, width| row.w(width))
             .when(
                 self.size.0 == crate::components_spec::SpecLength::Fill,
@@ -2878,6 +2890,7 @@ impl RenderOnce for SidebarSet {
                 self.size.1 == crate::components_spec::SpecLength::Fill,
                 |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_h_0(),
             )
+            .flex_auto()
             .when(self.insidebarcardsideleft, |row| {
                 row.mr(self.look.length("divider"))
             })

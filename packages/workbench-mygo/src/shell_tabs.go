@@ -389,9 +389,10 @@ func (s *Shell) activityProjects() ([]ActivityProject, error) {
 			stored := space.Layout
 			if project.ID == s.active && space.ID == project.ActiveSpaceID && s.plane != nil && s.planes != nil {
 				// silent: the activities read the cards and tabs of the state; the leader and the last card number name no activity.
-				// The tab of a layer counts in its home card, which holds it (docs/spec/plugins.md#layers).
+				// The tab of a layer counts in its home card, which holds it, and the tabs of the layers without a home count in the
+				// member layers of the space (docs/spec/plugins.md#layers).
 				state, _, _ := s.planes.Stored()
-				drawn, err := json.Marshal(map[string]any{"state": state})
+				drawn, err := json.Marshal(map[string]any{"state": state, "layers": s.looseLayers})
 				if err != nil {
 					return nil, fmt.Errorf("the drawn layout of space %s: %w", space.ID, err)
 				}

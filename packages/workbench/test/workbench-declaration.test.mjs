@@ -131,7 +131,9 @@ test("every chrome metric is a CSS value that a stylesheet or a module of the wo
   for (const [name, value] of Object.entries(declaration.chrome)) {
     assert.match(name, /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/, `chrome metric ${name} is not a custom property name`);
     assert.equal(typeof value, "string", `chrome metric ${name} is not a CSS value`);
-    assert.ok(sheets.includes(`var(--${name})`) || modules.includes(`CHROME["${name}"]`), `nothing reads the chrome metric ${name}`);
+    // A module reads a metric from the declaration, or sets it in the value of a style of an element, as the generated place of
+    // sidebarEdge (sidebarEdgePlace of components-sidebar.js, F1987-42.18) and the most height of the notice center do.
+    assert.ok(sheets.includes(`var(--${name})`) || modules.includes(`CHROME["${name}"]`) || modules.includes(`var(--${name})`), `nothing reads the chrome metric ${name}`);
     assert.ok(!declaredHere.has(`--${name}`), `a stylesheet declares the chrome metric ${name} again`);
   }
   // Every custom property that a stylesheet reads comes from one of three declared sources: a stylesheet declares it, a chrome metric

@@ -3,20 +3,40 @@
 // layer document drew, and the relay of an activation in a copy to the real part. The main page stays the only owner of the state
 // and of the real elements; the layer document holds copies.
 
-/** The parts of the top layer of doc: each error toast and the open notice center panel, back to front, with ids by their place. */
+/**
+ * The parts of the top layer of doc, back to front, with ids by their place and whether they take input: each shown layer of a spec tab,
+ * lowest raise first, the drop target and the chip ghost of a chip drag, which take none, then each error toast and the open notice
+ * center panel. A spec layer has no view, so the page draws its tree in the seat of the layer,
+ * under the native views of the cards; the gpuikit workbench sends the same layer as `spec <surface>`
+ * (docs/spec/spec-renderer.md#elements-of-a-spec-surface). The picker and the debug panel are native modals, which the host draws
+ * above the surfaces (docs/spec/native-modals.md), and the layer of a view is a view that the host raises, so neither is a part.
+ */
 export function topLayerParts(doc) {
+  const layers = [...doc.querySelectorAll(".layer-seat:not([hidden])")]
+    .filter((seat) => seat.querySelector(":scope > .spec-surface") !== null)
+    // default: a seat without a raise was never raised.
+    .sort((a, b) => Number(a.dataset.nativeRaise ?? 0) - Number(b.dataset.nativeRaise ?? 0));
+  // The drop target and the chip ghost of a chip drag stand over the cards and under the toasts, and take no pointer (F1982-3).
+  const drags = [["layer drop", "core.layer.drop"], ["layer ghost", "core.layer.ghost"]]
+    .map(([id, name]) => [id, doc.querySelector(`[data-expose="${name}"]:not([hidden])`)])
+    .filter(([, element]) => element !== null);
   const holder = doc.getElementById("toasts");
   const toasts = holder && holder.parentElement === doc.body ? [...holder.querySelectorAll(":scope > .toast")] : [];
   const panels = [...doc.body.querySelectorAll(":scope > section.notice-center")];
   return [
-    ...toasts.map((element, index) => ({ id: `toast ${index}`, element })),
-    ...panels.map((element, index) => ({ id: index === 0 ? "notice-center" : `notice-center ${index}`, element })),
+    ...layers.map((element) => ({ id: `spec ${element.dataset.nativeSurfaceId}`, element, input: true })),
+    ...drags.map(([id, element]) => ({ id, element, input: false })),
+    ...toasts.map((element, index) => ({ id: `toast ${index}`, element, input: true })),
+    ...panels.map((element, index) => ({ id: index === 0 ? "notice-center" : `notice-center ${index}`, element, input: true })),
   ];
 }
 
-/** The drawing of the parts for the layer document: {id, rect, radius, className, html} of each part with a box. */
+/**
+ * The drawing of the parts for the layer document: {id, rect, radius, input?, className, html} of each part with a box, input false
+ * for a part of no input.
+ */
 export function partDrawings(parts) {
-  return parts.flatMap(({ id, element }) => {
+  return parts.flatMap(({ id, element, input = true }) => {
     const box = element.getBoundingClientRect();
     if (!(box.width > 0 && box.height > 0)) return [];
     // default: a radius that does not parse, as an empty value, is the square corner.
@@ -25,19 +45,24 @@ export function partDrawings(parts) {
       id,
       rect: { x: box.left, y: box.top, w: box.width, h: box.height },
       radius,
+      ...(input ? {} : { input: false }),
       className: element.className,
       html: element.innerHTML,
     }];
   });
 }
 
-/** The items of the layout request for the drawings that the layer document drew, and the cut overlays of every other drawing. */
+/**
+ * The items of the layout request for the drawings that the layer document drew, and the cut overlays of every other drawing that takes
+ * input. A drawing of no input is no cut, because a cut takes the pointer and hides the view below it, so it shows from the revision
+ * that draws it (docs/spec/native-surfaces.md#top-layer).
+ */
 export function splitTopLayer(drawings, drawn) {
   const items = [];
   const cuts = [];
-  for (const { id, rect, radius } of drawings) {
-    if (drawn.has(id)) items.push({ id, rect, radius });
-    else cuts.push({ x: rect.x, y: rect.y, w: rect.w, h: rect.h, cut: true });
+  for (const { id, rect, radius, input } of drawings) {
+    if (drawn.has(id)) items.push({ id, rect, radius, ...(input === false ? { input } : {}) });
+    else if (input !== false) cuts.push({ x: rect.x, y: rect.y, w: rect.w, h: rect.h, cut: true });
   }
   return { items, cuts };
 }

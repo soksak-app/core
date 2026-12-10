@@ -125,11 +125,13 @@ pub fn item_text(text: &str) -> String {
 }
 
 /// Recorded is an element of the frame with whether it lies in a dialog, the dialog element itself or an element that GPUI
-/// prepainted inside it, and whether it lies above a dialog surface, as an error toast does.
+/// prepainted inside it, whether it lies above a dialog surface, as an error toast does, and whether it belongs to the page of a tab
+/// behind the shown screen, which the frame lays out without drawing it.
 struct Recorded {
     element: Element,
     in_dialog: bool,
     above: bool,
+    behind: bool,
 }
 
 /// Report is a value that the component of an element of the name name reported in a frame for the object key that the element
@@ -168,6 +170,8 @@ pub struct Binder {
     dialogs: Cell<usize>,
     covered: Cell<bool>,
     above: Cell<usize>,
+    behind: Cell<usize>,
+    last_behind: RefCell<Vec<Element>>,
     commands: RefCell<HashMap<usize, Commanded>>,
     /// layer is the binder of the top layer of the window, whose elements follow those of the window in the tree
     /// ([top layer](../../../docs/spec/native-surfaces.md#top-layer)).
@@ -193,6 +197,7 @@ impl Binder {
         self.reports.borrow_mut().clear();
         self.dialogs.set(0);
         self.above.set(0);
+        self.behind.set(0);
     }
 
     /// cover states whether a dialog surface stands over the workbench in the frame, which makes each element that lies below it
@@ -212,6 +217,20 @@ impl Binder {
         // invariant: close_above runs only in the draw function that ran open_above before it.
         assert!(open > 0, "close_above ran without open_above");
         self.above.set(open - 1);
+    }
+
+    /// open_behind starts the elements of the page of a tab behind the shown screen: each element that the frame records until
+    /// close_behind stays out of the tree of the window and goes to the tree of the tab behind ([behind_tree](Binder::behind_tree)).
+    pub fn open_behind(&self) {
+        self.behind.set(self.behind.get() + 1);
+    }
+
+    /// close_behind ends the elements of a tab behind that open_behind started.
+    pub fn close_behind(&self) {
+        let open = self.behind.get();
+        // invariant: close_behind runs only in the prepaint that ran open_behind before it.
+        assert!(open > 0, "close_behind ran without open_behind");
+        self.behind.set(open - 1);
     }
 
     /// set_layer makes layer the binder of the top layer of the window.
@@ -261,6 +280,10 @@ impl Binder {
         value: serde_json::Value,
         bounds: Option<Bounds<Pixels>>,
     ) {
+        // A component of the page of a tab behind reports nothing of the window, which does not draw it.
+        if self.behind.get() > 0 {
+            return;
+        }
         self.reports.borrow_mut().push(Report {
             name,
             key,
@@ -306,9 +329,11 @@ impl Binder {
         facts: Facts,
     ) {
         let mut frame = self.frame.borrow_mut();
+        // An element of a tab behind counts among the elements of that tab, and an element of the window among those of the window.
+        let behind = self.behind.get() > 0;
         let index = frame
             .iter()
-            .filter(|recorded| recorded.element.name == name)
+            .filter(|recorded| recorded.element.name == name && recorded.behind == behind)
             .count();
         let in_dialog = self.dialogs.get() > 0 || (role == Some("dialog") && bounds.is_some());
         frame.push(Recorded {
@@ -331,6 +356,7 @@ impl Binder {
             },
             in_dialog,
             above: self.above.get() > 0,
+            behind,
         });
     }
 
@@ -405,6 +431,12 @@ impl Binder {
             recorded.element.role == Some("dialog") && recorded.element.bounds.is_some()
         });
         let covered = self.covered.get();
+        let (behind, frame): (Vec<Recorded>, Vec<Recorded>) =
+            frame.into_iter().partition(|recorded| recorded.behind);
+        *self.last_behind.borrow_mut() = behind
+            .into_iter()
+            .map(|recorded| recorded.element)
+            .collect();
         *self.last.borrow_mut() = frame
             .into_iter()
             .map(|recorded| Element {
@@ -444,6 +476,12 @@ impl Binder {
             tree.extend(layer.tree());
         }
         tree
+    }
+
+    /// behind_tree returns the elements of the page of a tab behind the shown screen that the last frame laid out, in the order of
+    /// their prepaints, or none when the frame laid out no tab behind. They are not drawn, so they are not elements of the window.
+    pub fn behind_tree(&self) -> Vec<Element> {
+        self.last_behind.borrow().clone()
     }
 
     /// audit returns the rows of `core.workbench.audit` for the last frame

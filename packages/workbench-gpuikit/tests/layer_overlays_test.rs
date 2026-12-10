@@ -6,8 +6,11 @@
 use gpui_kit::{point, px, size};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
+    binder::Binder,
+    cards,
     commands::ModelCommand,
     placement::{Built, Held, build},
+    program_state::{ProgramState, State},
     shell::{Model, Project},
     surfaces::{Placement, Slot},
 };
@@ -221,4 +224,48 @@ fn the_overlay_of_the_tab_of_a_layer_without_a_home_takes_the_seat_of_the_layer(
         at(true),
         "a hide of the overlay gives the seat back to the tab"
     );
+}
+
+/// The offer stores `overlays` on the tab of a layer without a home as on the tab of a card, and `core.grid` reports `overlays` for
+/// each entry of its member `layers`, whose show the entry reports ([tab overlays](../../../docs/spec/plugins.md#tab-overlays),
+/// [layers](../../../docs/spec/plugins.md#layers)). The page and mygo run the same check.
+#[test]
+fn the_offer_stores_the_overlays_of_a_layer_without_a_home_and_the_grid_reports_them() {
+    let mut model = model(false);
+    model.appearance = Some("dark".into());
+    model.take_program(
+        "l1",
+        Some(ProgramState {
+            state: State::Working,
+            pid: Some(7),
+            app: None,
+        }),
+    );
+    assert_eq!(
+        model.projects[0].record["spaces"][0]["layout"]["layers"][0]["overlays"],
+        json!(["lens.gui"]),
+        "the offer stores the overlays on the tab of a layer without a home"
+    );
+    let grid = |model: &Model| {
+        cards::grid(model, &Binder::default(), Some(size(px(1200.), px(760.))))
+            .expect("the grid")
+    };
+    let overlays = |model: &Model| grid(model)["layers"][0]["overlays"].clone();
+    assert_eq!(grid(&model)["layers"][0]["tab"], json!("l1"));
+    assert_eq!(
+        overlays(&model),
+        json!([{"overlay": "lens.gui", "label": "GUI", "shown": false}]),
+        "core.grid reports the overlays of the entry of layers"
+    );
+    overlay_of(&mut model, true);
+    assert_eq!(
+        overlays(&model),
+        json!([{"overlay": "lens.gui", "label": "GUI", "shown": true}]),
+        "core.grid reports the shown overlay of the entry of layers"
+    );
+}
+
+/// overlay_of shows or hides lens.gui on l1 and checks the answer.
+fn overlay_of(model: &mut Model, shown: bool) {
+    assert_eq!(overlay(model, shown), answer(shown));
 }

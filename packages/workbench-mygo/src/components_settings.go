@@ -1497,6 +1497,43 @@ func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, pane setti
 	}, &w.scroll)
 }
 
+// generated:begin settingsPreview by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPreview draws the box of the look preview, set-preview-height high on bg0 in the rule line at the set-preview-radius corner,
+// which lays its two sample cards side by side the gutter apart and inside its edge, so at the gap 0 the cards share one line; a group
+// named by its label, which no text shows: a row of no element name, and cards draws its items.
+func (s *Shell) settingsPreview(c *ui.Context, label string, cards func()) {
+	ui.Row(c).Height(float32(s.options.Declared.ChromeNumber("set-preview-height", "px"))).Padding(s.palette.Gutter(), s.palette.Gutter(), s.palette.Gutter(), s.palette.Gutter()).Gap(s.palette.Gutter()).Background(s.palette.Bg0).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(float32(s.options.Declared.ChromeNumber("set-preview-radius", "px"))).Role(ui.RoleGroup).Label(label).Children(cards)
+}
+
+// generated:end settingsPreview
+
+// generated:begin settingsPreviewCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPreviewCard draws one sample card of the look preview, which takes an equal share of the width of the box: a column on bg1 in the
+// edge line at the radius of a card, square at the seam, clipped to it, that holds the head and the body; at the seam it stands one line
+// back over the card before it, so the two share one line: a row of no element name, and children draws its items.
+func (s *Shell) settingsPreviewCard(c *ui.Context, children func(), aftersettingspreviewcardinrootseamline bool) {
+	row := ui.Column(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Background(s.palette.Bg1).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.palette.CardRadius()).Clip()
+	if aftersettingspreviewcardinrootseamline {
+		row.Margin(0, 0, 0, s.palette.BwBack())
+	}
+	row.Children(children)
+}
+
+// generated:end settingsPreviewCard
+
+// generated:begin settingsPreviewHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPreviewHead draws the head of a sample card of the look preview, the metrics of a card head: head-h high, padded by card-head-pad
+// at each side, with the dot of a card head and the name card-head-gap apart, which its caller gives, over its rule line, in the mono font
+// of the font setting at card-tab-at-base in fg2: a row of no element name, and children draws its items.
+func (s *Shell) settingsPreviewHead(c *ui.Context, children func()) {
+	ui.Row(c).Height(s.metrics.headH).Padding(0, s.metrics.cardHeadPad, 0, s.metrics.cardHeadPad).AlignItems(ui.Center).Gap(s.metrics.cardHeadGap).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Rule).Font(s.fontToken("set-preview-font")).FontSize(s.textAt(s.metrics.cardTabAtBase)).TextColor(s.palette.Fg2).Children(children)
+}
+
+// generated:end settingsPreviewHead
+
 // drawSettingsGroup draws a section of a page as the group of the design (.c-grp, .c-grp-t, .c-grp-d): its label in the text color and
 // its description above the box (.c-card) that holds its rows, with one edge line between two rows. Every section of every page has
 // this drawing, and each group has set-grp-gap under it, the last one too, as the design draws .c-grp (docs/spec/settings.md#pages).
@@ -2041,14 +2078,19 @@ func (s *Shell) drawSideRow(c *ui.Context, row settingsRow, pane settingsPane) {
 // the label with its note and badges, the buttons up and down, and the further controls of a side (F1987-31.03).
 func (s *Shell) drawOrderList(c *ui.Context, name string, rows []settingsRow, pane settingsPane) {
 	s.settingsOrderList(c, name+" 순서", func() {
-		for _, row := range rows {
-			s.drawOrderRow(c, row, pane)
+		for index, row := range rows {
+			// The first row draws no rule line, as the page's :first-child does (F1987-63.01).
+			topLine := s.palette.BorderWidth
+			if index == 0 {
+				topLine = 0
+			}
+			s.drawOrderRow(c, row, topLine, pane)
 		}
 	})
 }
 
 // drawOrderRow draws one row of an Order through settingsOrderRow of the spec.
-func (s *Shell) drawOrderRow(c *ui.Context, row settingsRow, pane settingsPane) {
+func (s *Shell) drawOrderRow(c *ui.Context, row settingsRow, topLine float32, pane settingsPane) {
 	var moves, rest []*SettingsControl
 	for _, control := range row.controls {
 		switch {
@@ -2069,7 +2111,7 @@ func (s *Shell) drawOrderRow(c *ui.Context, row settingsRow, pane settingsPane) 
 			}
 		}
 	}
-	s.settingsOrderRow(c, "core.settings-tab.order-row", row.number, row.number, row.name, marks, func() {
+	s.settingsOrderRow(c, "core.settings-tab.order-row", row.number, topLine, row.number, row.name, marks, func() {
 		for _, control := range moves {
 			s.drawControl(c, control, pane)
 		}
@@ -2829,13 +2871,14 @@ func (s *Shell) settingsStatusRow(c *ui.Context, name, item, title, path string,
 // generated:end settingsStatusRow
 // generated:begin settingsOrderRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
-// settingsOrderRow draws one row of an Order (.c-order-row): its number in the mono font, its label that fills the row with its marks, its
-// buttons up and down side by side, and the further controls of the caller, u-4 apart as the element name labelled by label of the item
-// item: a row, and each nested part draws its items.
-func (s *Shell) settingsOrderRow(c *ui.Context, name, item, number, label string, marks, moves, children func()) {
-	ui.Row(s.binder.Name(c, name, item)).Height(float32(s.options.Declared.ChromeNumber("set-order-row-h", "px"))).Shrink(0).Padding(0, float32(s.options.Declared.ChromeNumber("set-order-pad-end", "px")), 0, float32(s.options.Declared.ChromeNumber("set-order-pad-start", "px"))).FillWidth().AlignItems(ui.Center).Gap(s.step("u-4")).Role(ui.RoleListItem).Label(label).Children(func() {
+// settingsOrderRow draws one row of an Order (.c-order-row): its top rule line of topLine inside its height, none on the first row, its
+// number in the mono font, its label that fills the row with its marks, its buttons up and down side by side, and the further controls of
+// the caller, u-4 apart as the element name labelled by label of the item item: a row whose top line has the width topLine, and each nested
+// part draws its items.
+func (s *Shell) settingsOrderRow(c *ui.Context, name, item string, topLine float32, number, label string, marks, moves, children func()) {
+	ui.Row(s.binder.Name(c, name, item)).Height(float32(s.options.Declared.ChromeNumber("set-order-row-h", "px"))).Shrink(0).Padding(0, float32(s.options.Declared.ChromeNumber("set-order-pad-end", "px")), 0, float32(s.options.Declared.ChromeNumber("set-order-pad-start", "px"))).FillWidth().AlignItems(ui.Center).Gap(s.step("u-4")).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Rule).Role(ui.RoleListItem).Label(label).Children(func() {
 		ui.Row(c).Width(float32(s.options.Declared.ChromeNumber("set-order-n", "px"))).Shrink(0).Children(func() {
-			ui.Text(c, number).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted)
+			ui.Text(c, number).FillWidth().SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted)
 		})
 		ui.Row(c).MinWidth(0).Grow(1).Basis(0).MinWidth(0).MinHeight(0).AlignItems(ui.Center).Gap(s.step("u-2")).Children(func() {
 			ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).TextColor(s.palette.Fg)
@@ -2852,9 +2895,9 @@ func (s *Shell) settingsOrderRow(c *ui.Context, name, item, number, label string
 // generated:begin settingsOrderList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsOrderList draws the box of the rows of an Order (.c-order): its rows one under the other in the edge border and the set-r corner
-// on the background color, the rule line between two: a row of no element name, and children draws its items.
+// on the background color, each row after the first with its own top rule line: a row of no element name, and children draws its items.
 func (s *Shell) settingsOrderList(c *ui.Context, label string, children func()) {
-	ui.Column(c).FillWidth().Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Clip().Gap(s.palette.BorderWidth).Dividers(s.palette.BorderWidth, s.palette.Rule).Role(ui.RoleList).Label(label).Children(children)
+	ui.Column(c).FillWidth().Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setR).Clip().Role(ui.RoleList).Label(label).Children(children)
 }
 
 // generated:end settingsOrderList

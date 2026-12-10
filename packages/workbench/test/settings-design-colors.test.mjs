@@ -273,7 +273,8 @@ const RULES = [
   { css: ".set-order", design: ".c-order" },
   { css: ".set-keys__label", design: ".lay-cap" },
   { css: ".set-keys__key", design: ".lay-cap kbd" },
-  { css: ".set-order>*+*", design: ".c-order-row", only: ["border-top"] },
+  // settingsOrderRow draws its own top line, which its first row takes off as .c-order-row:first-child does (F1987-63.01).
+  { css: ".set-order-row", design: ".c-order-row", only: ["border-top"] },
   { css: ".set-order-row__number", design: ".c-order-n" },
   { css: ".set-order-row__label", design: ".c-order-l", inherit: true },
   { css: ".set-side-list>*+*", design: ".sl-r", only: ["border-top"] },
@@ -301,6 +302,12 @@ const RULES = [
   { css: '.set-cats__b[aria-checked="true"]', design: ".bl-cat.on" },
   { css: ".set-cats__n", design: ".bl-cat span" },
   { css: '.set-cats__b[aria-checked="true"] .set-cats__n', design: ".bl-cat.on span" },
+  // The activity dot of a layer tab chip is a part of the kit in settings.css, of no settings design object (F1995-3).
+  { css: ".set-activity-dot", why: "the settings design draws no activity; the dot of a layer chip (controlsActivityDot, F1995-3) takes the color of its activity, as the activity of a card and of the status bar do" },
+  { css: '.set-activity-dot[data-activity="attention"]', why: "the settings design draws no activity; the dot of a layer chip (controlsActivityDot, F1995-3) takes the color of its activity, as the activity of a card and of the status bar do" },
+  { css: '.set-activity-dot[data-activity="running"]', why: "the settings design draws no activity; the dot of a layer chip (controlsActivityDot, F1995-3) takes the color of its activity, as the activity of a card and of the status bar do" },
+  { css: '.set-activity-dot[data-activity="failed"]', why: "the settings design draws no activity; the dot of a layer chip (controlsActivityDot, F1995-3) takes the color of its activity, as the activity of a card and of the status bar do" },
+  { css: '.set-activity-dot[data-activity="idle"]', why: "the settings design draws no activity; the dot of a layer chip (controlsActivityDot, F1995-3) takes the color of its activity, as the activity of a card and of the status bar do" },
 ];
 
 /** The colors of a design object by channel: its rules in order, with the text color of body when it inherits one. */
@@ -336,8 +343,17 @@ test("the head comment of settings.css states the mapping of the design colors",
 
 test("every color that settings.css names is a design color through the mapping", () => {
   const allowed = new Set([...Object.values(MAPPING), "mark-fg"]);
+  // The activity colors of the theme, attention focus and failed fail, which only the activity dot of a layer chip names (F1995-3).
+  const activity = new Set(["focus", "fail"]);
   const named = [];
   for (const [selector, declarations] of OUR_RULES) {
+    if (selector.startsWith(".set-activity-dot")) {
+      for (const [property, value] of declarations) {
+        if (channelOf(property) === null) continue;
+        for (const color of colorsOf(value, "ours")) if (OURS.has(color) && !allowed.has(color) && !activity.has(color)) named.push(`${selector} ${property}: var(--${color})`);
+      }
+      continue;
+    }
     for (const [property, value] of declarations) {
       if (channelOf(property) === null) continue;
       for (const color of colorsOf(value, "ours")) if (OURS.has(color) && !allowed.has(color)) named.push(`${selector} ${property}: var(--${color})`);

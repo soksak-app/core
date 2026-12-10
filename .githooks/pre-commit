@@ -8,12 +8,9 @@ own="$root/.githooks/pre-commit"
 if [ -f "$own" ] && [ "$(cd "$(dirname "$0")" && pwd -P)/pre-commit" != "$(cd "$root/.githooks" && pwd -P)/pre-commit" ]; then
   exec sh "$own" "$@"
 fi
-# pnpm takes a node_modules that is a symbolic link into another checkout for the install of that checkout and removes it for the
-# install of this one, so the hook refuses that form before it runs pnpm (#F918).
-if [ -L "$root/node_modules" ]; then
-  echo "$root/node_modules is a symbolic link to $(readlink "$root/node_modules"); this checkout needs its own install: run pnpm install" >&2
-  exit 1
-fi
+# The checks read the installed packages through node_modules, which may be the install of this checkout or a symbolic link to the
+# install of another checkout of the same lockfile; both are read the same way. The kit check runs with node, not pnpm exec, because
+# pnpm exec first brings the install in line with the lockfile and removes a linked install for one of its own (#F918, #F2151).
 # Each sentence of the specification that states a number of characters has its entry in docs/spec/text-limits.json, so a new limit
 # comes with its class and its unit (docs/spec/text-limits.md, #F2048).
 node "$root/scripts/check-text-limits.mjs" "$root" --units || exit 1
@@ -29,4 +26,8 @@ node "$root/scripts/check-module-names.mjs" "$root" > /dev/null || exit 1
 # The document check of this repository runs before the check of the kit, so the commit refuses each record that `make check-docs` refuses, by the same
 # rules in every worktree (#F1987).
 (cd "$root" && node scripts/check-docs.mjs) || exit 1
-exec pnpm --dir "$root" exec sok-check docs "$root"
+if [ ! -f "$root/node_modules/@soksak/kit/check.js" ]; then
+  echo "$root has no install of the lockfile: run pnpm install --frozen-lockfile there, or scripts/link-install.sh <a checkout of the same lockfile>" >&2
+  exit 1
+fi
+exec node "$root/node_modules/@soksak/kit/check.js" docs "$root"

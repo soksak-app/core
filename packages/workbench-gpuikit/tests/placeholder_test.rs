@@ -107,6 +107,9 @@ fn open_with(
             "projectOpen" => Ok(json!({"local": true, "staged": false})),
             "pluginsState" => read.clone(),
             "sidecarsOutdated" => Ok(json!([])),
+        // The host answers a layout preparation with its ticket and placements
+        // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
+        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
             "pluginsRun" => Ok(json!({"plugin": argument["plugin"]})),
             _ => Ok(Value::Null),
         }

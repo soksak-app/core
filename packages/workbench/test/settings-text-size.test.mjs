@@ -11,7 +11,6 @@ const declaration = JSON.parse(read("../workbench.json"));
 const chrome = declaration.chrome;
 const SCALE_TEXT = new Set(Object.keys(declaration.scale.text.steps).map((step) => `size-${step}`));
 const sheets = { "app.css": read("../app.css"), "settings.css": read("../settings.css"), "home.css": read("../home.css") };
-const settingsSheets = [sheets["settings.css"], sheets["home.css"]];
 
 /** The custom property of the root that the page gives a text at the base size: --text-caption of text-caption-at-base. */
 const atBaseProperty = (name) => `--${name.replace(/-at-base$/, "")}`;
@@ -52,9 +51,25 @@ test("the page writes a text at the base size as the size setting times its metr
   }
 });
 
+// The project bar is frame chrome, which zooms by the frame factor in each of its places (docs/spec/text-size.md#rendering), so its tabs
+// are no text of the project home. Its parts are of the family home of the spec and their generated blocks stand in home.css.
+const PROJECT_BAR = ["projectRow", "projectColumn", "projectTab", "projectTabClose", "projectColumnTab", "projectColumnTabClose"];
+
+/** css without the generated blocks of names, which each must hold. */
+function withoutBlocks(css, names) {
+  let out = css;
+  for (const name of names) {
+    const begin = out.indexOf(`/* generated:begin ${name} `);
+    const end = out.indexOf(`/* generated:end ${name} */`);
+    assert.ok(begin >= 0 && end > begin, `home.css holds no generated block ${name}`);
+    out = out.slice(0, begin) + out.slice(end);
+  }
+  return out;
+}
+
 test("every text size of the settings tab and of the project home is a metric of the case", () => {
   const metrics = new Set(Object.keys(CASE.cases[0].texts));
-  for (const css of settingsSheets) {
+  for (const css of [sheets["settings.css"], withoutBlocks(sheets["home.css"], PROJECT_BAR)]) {
     for (const [selector, body] of rulesWith(css, "font-size")) {
       const value = body.match(/font-size\s*:\s*([^;]+)/)[1].trim();
       const named = value.match(/^var\(--([a-z0-9-]+)\)$/);

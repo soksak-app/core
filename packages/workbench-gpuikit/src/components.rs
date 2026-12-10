@@ -189,14 +189,18 @@ pub struct Palette {
     pub bw: Pixels,
     /// r is the radius of a card of the theme (`--r`).
     pub r: Pixels,
+    /// gap is the gap between two cards, the gap setting; 0 when the cards share one line.
+    pub gap: Pixels,
+    /// font is the id of the font of the font setting, a font of the declaration (`--font`).
+    pub font: &'static str,
     /// mode is the mode of the colors, `dark` or `light`, which names the chrome value of a mode color `<name>-<mode>`
     /// (F1987-6.24).
     pub mode: &'static str,
 }
 
 impl Palette {
-    /// declared returns the colors of the theme theme in the mode mode (`dark` or `light`), with the border width and the radius of the
-    /// theme.
+    /// declared returns the colors of the theme theme in the mode mode (`dark` or `light`), with the border width, the radius, the gap
+    /// and the font of the theme.
     pub fn declared(theme: &str, mode: &str) -> Result<Self, String> {
         let declarations = declarations();
         let color = |token: &str| {
@@ -242,8 +246,51 @@ impl Palette {
             acc_fg: accent_foreground(rail),
             bw: px(declarations.theme_shape(theme, "bw")?),
             r: px(declarations.theme_shape(theme, "r")?),
+            gap: px(declarations.theme_shape(theme, "gap")?),
+            font: declarations
+                .theme_shape_value(theme, "font")?
+                .as_str()
+                .ok_or_else(|| format!("workbench.json: theme {theme} shape font is no text"))?,
             mode,
         })
+    }
+
+    /// font_token returns the font stack of the font theme token name, as the settings set it on the root
+    /// ([theme tokens](../../../docs/spec/settings.md#theme-tokens)): `font` is the font of the font setting, `font-mono` the
+    /// font mono-system, and `set-preview-font` the font setting when it is a mono font, else mono-system. Another name draws the
+    /// font of the setting and queues its error once.
+    pub fn font_token(&self, name: &str) -> FontStack {
+        let declared = declarations();
+        let id = match name {
+            "font" => self.font,
+            "font-mono" => "mono-system",
+            "set-preview-font" if self.font.starts_with("mono-") => self.font,
+            "set-preview-font" => "mono-system",
+            other => {
+                draw_error(format!("{other} is no font theme token"));
+                self.font
+            }
+        };
+        FontStack::declared(declared.font_stack(id))
+    }
+
+    /// gutter is the whole gap between two cards, twice the half gap (`--gutter`, F1987-61.04).
+    pub fn gutter(&self) -> Pixels {
+        self.half_gap() * 2.
+    }
+
+    /// bw_back is the border width back, the margin by which a card stands over the line of the card before it (`--bw-back`).
+    pub fn bw_back(&self) -> Pixels {
+        -self.bw
+    }
+
+    /// half_gap is half the distance between two adjacent cards (`--half-gap`, halfGap of packages/workbench/settings.js): half the
+    /// gap, and at the seam, the gap 0, half the border width, so the cards stand one line apart and that line is the border they share.
+    pub fn half_gap(&self) -> Pixels {
+        match self.gap == Pixels::ZERO {
+            true => self.bw / 2.,
+            false => self.gap / 2.,
+        }
     }
 
     /// chip_on is the fill of a chosen choice: rail mixed with transparent at the alpha step alpha-3 (`--chip-on`).
@@ -687,15 +734,15 @@ pub fn set_reduce_motion(window: &mut Window, payload: &Value, cx: &mut App) {
     window.refresh();
 }
 
-/// natural_size restores the natural size and visible overflow of a leaving row under group hover, so its contents are laid out and not clipped.
+/// natural_size restores the natural size of a row that leaves with no width and no height at rest (the generated reveal of a leaving
+/// row): both sides of the refinement take Length::Auto, so the row is laid out at the size of its content under the hover of its group.
 pub fn natural_size(mut style: gpui_kit::StyleRefinement) -> gpui_kit::StyleRefinement {
     style.size.width = Some(gpui_kit::Length::Auto);
     style.size.height = Some(gpui_kit::Length::Auto);
-    style.overflow.x = Some(gpui_kit::Overflow::Visible);
-    style.overflow.y = Some(gpui_kit::Overflow::Visible);
     style
 }
 
+/// hovered returns whether the pointer stood on the element id in the last frame and the listener that keeps it: a component whose
 /// children change with the hover, such as the color of an icon, reads it while it draws.
 pub fn hovered(
     id: impl Into<ElementId>,
@@ -867,17 +914,6 @@ impl FontStack {
     /// choose returns the family and the fallbacks of the stack over the families held: the first family that the text system
     /// holds, with the sans family of gpui-base held always, and the held families after it. A stack without a held family takes its
     /// first family, which GPUI replaces with its own fallback stack and logs.
-    /// choose_unchecked returns the first family of the stack and the others as its fallbacks, without the held families.
-    pub fn choose_unchecked(&self) -> (SharedString, FontFallbacks) {
-        // invariant: read refuses a stack that names no family, so the first family exists.
-        let first = self.families[0].clone();
-        let rest = self.families[1..]
-            .iter()
-            .map(SharedString::to_string)
-            .collect();
-        (first, FontFallbacks::from_fonts(rest))
-    }
-
     pub fn choose(&self, held: &HashSet<String>) -> (SharedString, FontFallbacks) {
         let sans = TypographyTokens::default().sans;
         let is_held = |family: &SharedString| *family == sans || held.contains(family.as_ref());
@@ -964,11 +1000,11 @@ pub trait StackFont: Styled + Sized {
     fn stack_font(mut self, stack: &FontStack) -> Self {
         let (family, fallbacks) = FONT_FAMILIES.with(|held| match &*held.borrow() {
             Some(held) => stack.choose(held),
-            // The families were not read on this thread yet: the stack draws as written, without the check of the held families.
-            None => fell_back(
+            // invariant: the shell of a window reads the families on the thread of the window before a component draws, so no runtime
+            // data reaches this arm; a component that draws before that read stops with the error
+            // ([gpuikit host](../../../docs/spec/hosts.md#gpuikit-host)).
+            None => panic!(
                 "the font families of the text system were not read on this thread: read_font_families runs before a component draws"
-                    .to_string(),
-                stack.choose_unchecked(),
             ),
         });
         let style = self.text_style();

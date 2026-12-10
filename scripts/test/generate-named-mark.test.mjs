@@ -44,8 +44,7 @@ test("a mark takes an optional element name and an item, which each writer expos
   const gpuikit = writerOf("gpuikit")(component);
   assert.match(gpuikit, /named: Option<\(Rc<Binder>, SharedString\)>,/);
   assert.match(gpuikit, /pub fn named\(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>\) -> Self \{/);
-  // The div of the named mark takes the role img of the accessibility tree through accessible, as every part of an element and a role
-  // does, and keeps no accessible name, as the page and mygo give it the role and no name.
+  // The div of the named mark takes the role img of the accessibility tree through accessible, as each component does (F1987-46.03).
   assert.ok(gpuikit.includes([
     "            Some((binder, name)) => {",
     '                let id = ElementId::Name(format!("{}/{}", name, self.item).into());',

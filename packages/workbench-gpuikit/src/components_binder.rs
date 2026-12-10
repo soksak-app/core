@@ -260,6 +260,18 @@ impl Bound {
         self
     }
 
+    /// held states the command that a part holds for its press ([Gestures::press](crate::settings_controls::Gestures::press)) and its
+    /// params as the command and the params of the element, pressed or disabled, as the page writes data-command on the button; a press
+    /// that runs a command that the binder keeps states its own in [Bound::on_press].
+    pub fn held(self, command: Option<&crate::settings_controls::Command>) -> Self {
+        match command {
+            // A command of no params states no params, as a button without data-params.
+            Some(command) if command.params.is_null() => self.command(command.name.clone()),
+            Some(command) => self.command(command.name.clone()).params(command.params.clone()),
+            None => self,
+        }
+    }
+
     /// on_press sets the handler that the component runs on a press of the element. A press that runs a command that the binder
     /// keeps ([Binder::command_press]) makes that command and its params the command and the params of the element.
     pub fn on_press(mut self, press: Press) -> Self {
@@ -732,5 +744,100 @@ impl Element for Above {
         if let Some(child) = child {
             child.paint(window, cx);
         }
+    }
+}
+
+/// Behind is the element of the page of a tab behind the shown screen, the settings tab behind the work screen or the project home:
+/// it lays out the page at origin in the size size apart from the layout of the window, records its elements as the elements of that
+/// tab, which the status of the tab lists as the page shows them in front, and draws nothing. It takes no room of its parent, and the
+/// empty clip of its page gives its elements no box and no point of the window ([status](../../../docs/spec/settings.md#status)).
+pub struct Behind {
+    binder: Rc<Binder>,
+    origin: gpui_kit::Point<Pixels>,
+    size: gpui_kit::Size<Pixels>,
+    child: Option<AnyElement>,
+}
+
+impl Behind {
+    /// new returns the element that lays out child at origin in size as the page of a tab behind.
+    pub fn new(
+        binder: Rc<Binder>,
+        origin: gpui_kit::Point<Pixels>,
+        size: gpui_kit::Size<Pixels>,
+        child: impl IntoElement,
+    ) -> Self {
+        Self {
+            binder,
+            origin,
+            size,
+            child: Some(child.into_any_element()),
+        }
+    }
+}
+
+impl Element for Behind {
+    type RequestLayoutState = Option<AnyElement>;
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    // The element stands out of the flow of its parent at no size, so the screen in front keeps its layout.
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, Option<AnyElement>) {
+        let style = Style {
+            position: gpui_kit::Position::Absolute,
+            ..Style::default()
+        };
+        (window.request_layout(style, [], cx), self.child.take())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        child: &mut Option<AnyElement>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let Some(child) = child else {
+            return;
+        };
+        let space = gpui_kit::size(
+            gpui_kit::AvailableSpace::Definite(self.size.width),
+            gpui_kit::AvailableSpace::Definite(self.size.height),
+        );
+        let hidden = gpui_kit::ContentMask {
+            bounds: Bounds::default(),
+        };
+        self.binder.open_behind();
+        window.with_content_mask(Some(hidden), |window| {
+            child.prepaint_as_root(self.origin, space, window, cx);
+        });
+        self.binder.close_behind();
+    }
+
+    // The page of a tab behind is laid out and recorded, never drawn: it shows nothing and registers no key stop.
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut Option<AnyElement>,
+        _: &mut (),
+        _: &mut Window,
+        _: &mut App,
+    ) {
     }
 }

@@ -65,8 +65,15 @@ fn model() -> Model {
 /// open opens a window of 1200 by 800 whose shell shows the model and calls a host that answers every call with null, and draws a
 /// frame.
 fn open(app: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext) {
+    let (_, shell, cx) = open_drawn(app);
+    (shell, cx)
+}
+
+/// open_drawn opens the window of open and also returns its binder, which holds the element tree of the last frame.
+fn open_drawn(app: &mut TestAppContext) -> (Rc<Binder>, Entity<Shell>, &mut VisualTestContext) {
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
+    let drawn = binder.clone();
     let calls: Calls = Arc::new(|name, _| match name {
         "appearance" => Ok(json!({"mode": "dark"})),
         _ => Ok(Value::Null),
@@ -75,7 +82,16 @@ fn open(app: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext) {
         app.add_window_view(move |window, cx| Shell::new(binder, model(), calls, window, cx));
     cx.simulate_resize(size(px(1200.), px(800.)));
     redraw(cx);
-    (shell, cx)
+    (drawn, shell, cx)
+}
+
+/// drawn_drops returns the number of the drop previews core.drop that the last frame laid out.
+fn drawn_drops(binder: &Binder) -> usize {
+    binder
+        .tree()
+        .iter()
+        .filter(|element| element.name == "core.drop" && element.bounds.is_some())
+        .count()
 }
 
 /// redraw runs the pending work of the window and draws the next frame.
@@ -544,7 +560,7 @@ fn drag(
 fn a_drag_of_the_chip_of_a_layer_drops_the_tab_into_the_card_under_the_point(
     app: &mut TestAppContext,
 ) {
-    let (shell, cx) = open(app);
+    let (binder, shell, cx) = open_drawn(app);
     answer(&shell, cx, "core.layer.place", json!({"tab": "a1"})).expect("the place");
     assert_eq!(
         drag(&shell, cx, 1000., 600., "start"),
@@ -569,12 +585,46 @@ fn a_drag_of_the_chip_of_a_layer_drops_the_tab_into_the_card_under_the_point(
         "core.drag reports the drag of the layer: {started}"
     );
     assert!(started["preview"].is_object(), "the target has a preview");
+    // The drop target of the card under the point is drawn as the drop preview core.drop (F1980-3).
+    assert_eq!(drawn_drops(&binder), 1, "the drag over b draws no drop preview");
+    // Canvas 9 of Main.dc.html: the dashed drop target with its label over b and the chip ghost at the point, objects of the top layer
+    // of no input above the native views (docs/spec/native-surfaces.md#top-layer, F1982-3).
+    let tree = binder.tree();
+    let target = tree
+        .iter()
+        .find(|element| element.name == "core.layer.drop" && element.bounds.is_some())
+        .expect("the drag over b draws no drop target core.layer.drop");
+    let ghost = tree
+        .iter()
+        .find(|element| element.name == "core.layer.ghost" && element.bounds.is_some())
+        .expect("the drag draws no chip ghost core.layer.ghost");
+    let at = ghost.bounds.expect("bounds").origin;
+    assert_eq!((f32::from(at.x), f32::from(at.y)), (1000., 600.), "the ghost stands at the point of the drag");
+    let items: Vec<(String, bool)> = shell.read_with(cx, |shell, _| {
+        shell
+            .surfaces()
+            .top_items()
+            .into_iter()
+            .map(|item| (item.id.to_string(), item.input))
+            .collect()
+    });
+    assert!(items.contains(&("layer drop".to_string(), false)), "the top items {items:?} hold no drop target of no input");
+    assert!(items.contains(&("layer ghost".to_string(), false)), "the top items {items:?} hold no chip ghost of no input");
+    assert!(
+        target.bounds.expect("bounds").size.width > px(0.),
+        "the drop target has no width"
+    );
     assert_eq!(
         drag(&shell, cx, 300., 300., "move"),
         Ok(json!({"tab": "a1", "card": null})),
         "a point over the shown layer names no card"
     );
     assert_eq!(drag_status(&shell, cx)["target"], Value::Null);
+    assert_eq!(drawn_drops(&binder), 0, "the drag over no card draws a drop preview");
+    assert!(
+        !binder.tree().iter().any(|element| element.name == "core.layer.drop" && element.bounds.is_some()),
+        "the drag over no card draws a drop target"
+    );
     assert_eq!(
         drag(&shell, cx, 1000., 600., "drop"),
         Ok(json!({"tab": "a1", "card": "b"}))

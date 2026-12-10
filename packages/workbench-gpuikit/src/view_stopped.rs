@@ -5,8 +5,6 @@
 //! the host then closes, end the failed state and withdraw its error
 //! ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), [tab memory](../../../docs/spec/exposure.md#tab-memory)).
 
-use std::collections::HashSet;
-
 use serde_json::Value;
 
 use crate::shell::Model;
@@ -59,13 +57,13 @@ impl Model {
         self.end_stopped(surface);
     }
 
-    /// forget_left_stopped ends the failed state of each surface that the last placement left out, whose view the host closed and
-    /// creates again when the surface is placed again.
-    pub(crate) fn forget_left_stopped(&mut self, placed: &HashSet<&str>) {
+    /// forget_left_stopped ends the failed state of each surface that left gives, a surface whose view the host closed and creates
+    /// again when the surface is placed again.
+    pub(crate) fn forget_left_stopped(&mut self, left: impl Fn(&str) -> bool) {
         let left: Vec<String> = self
             .stopped_views
             .keys()
-            .filter(|surface| !placed.contains(surface.as_str()))
+            .filter(|surface| left(surface))
             .cloned()
             .collect();
         for surface in left {

@@ -63,7 +63,6 @@ test("the status bar and the status line of the project home are bars of statusB
 
 test("a bar of the page creates its slots once, binds the command of each button and writes the values on each draw", () => {
   const written = writer("page", "js")(statusBar());
-  // The bar applies the look of its row to the root that the caller holds (F1987-36.08).
   assert.match(written, /export function createWorkStatusBar\(root, \{ values, bind \}\) \{\n {2}const doc = root\.ownerDocument;\n {2}statusBarApply\(root\);/);
   assert.ok(written.includes('    statusButtonElement(doc, { name: "core.statusbar.home", label: "홈" }),'), written);
   assert.ok(written.includes('  bind(slots[0], "core.home.show", {});'), written);
