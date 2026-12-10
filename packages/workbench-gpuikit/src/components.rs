@@ -1631,3 +1631,43 @@ pub fn range_change(
     });
     *events.read(cx).change.borrow_mut() = Some(change);
 }
+
+#[cfg(test)]
+mod choice_tests {
+    use super::{SharedString, choice_or, take_draw_errors};
+
+    /// A choice param of a generated component takes one of its values in every host: a value that is none of them queues one error of
+    /// the drawing and draws the default, and the same wrong value again queues nothing (F1987-38.47).
+    #[test]
+    fn an_out_of_choice_value_queues_one_error_and_draws_the_fallback() {
+        take_draw_errors();
+        let choices = ["secondary", "primary", "ghost", "danger"];
+        let drawn = choice_or(
+            "controlsButton",
+            "variant",
+            SharedString::from("loud-f1987-38-47"),
+            "secondary",
+            &choices,
+        );
+        assert_eq!(drawn.as_ref(), "secondary");
+        let kept = choice_or(
+            "controlsButton",
+            "variant",
+            SharedString::from("ghost"),
+            "secondary",
+            &choices,
+        );
+        assert_eq!(kept.as_ref(), "ghost");
+        choice_or(
+            "controlsButton",
+            "variant",
+            SharedString::from("loud-f1987-38-47"),
+            "secondary",
+            &choices,
+        );
+        assert_eq!(
+            take_draw_errors(),
+            ["controlsButton variant loud-f1987-38-47 is not one of secondary, primary, ghost, danger"]
+        );
+    }
+}
