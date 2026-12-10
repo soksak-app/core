@@ -27,3 +27,11 @@ for (const [family, name, param, fallback] of [["controls", "controlsButton", "v
     assert.match(flat(writerOf("gpuikit")(component)), new RegExp(flat(`${param}: crate::components::choice_or("${name}", "${param}", ${param}.into(), "${fallback}", &[${values.map((v) => JSON.stringify(v)).join(", ")}]`).replace(/[().[\]]/g, "\\$&")));
   });
 }
+
+// A seam names its side by a choice of its spec, which mygo takes as the rectangle side ui.Rect and the edge as a string (F1987-45.44):
+// mygo checks only a choice that its method takes as a string, so the rectangle stays the rectangle and the method compiles.
+test("mygo checks a choice only where its method takes it as a string", () => {
+  const go = writerOf("mygo")(specOf("sidebar", "sidebarGrip"));
+  assert.match(go, /func \(s \*Shell\) sidebarGrip\(c \*ui\.Context, side ui\.Rect,/);
+  assert.doesNotMatch(go, /side = s\.choiceOr\(/);
+});
