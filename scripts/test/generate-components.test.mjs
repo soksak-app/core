@@ -2455,3 +2455,10 @@ test("a gpuikit icon button states the command that it holds", () => {
   const rust = writerOf("gpuikit")(repositorySpec().find((component) => component.name === "cardHeadButton"));
   assert.ok(rustTokens(rust).includes('.text(self.label).held(self.commands.press()).disabled(self.disabled||self.press.is_none());'), rust);
 });
+
+// A press button of children states the command that it holds too, as the swatch of a theme runs core.settings.theme from the command of
+// its swatch (docs/spec/settings.md#theme, F1987-58.18).
+test("a gpuikit button of children states the command that it holds", () => {
+  const rust = writerOf("gpuikit")(repositorySpec().find((component) => component.name === "settingsThemeSwatch"));
+  assert.ok(rustTokens(rust).includes(".held(self.commands.press()).disabled(self.disabled||self.press.is_none());"), rust);
+});
