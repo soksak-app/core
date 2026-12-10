@@ -363,7 +363,11 @@ const SELF_ALIGNS = Object.freeze({
   end: { page: "flex-end", mygo: "End", gpuikit: "self_end" },
   stretch: { page: "stretch", mygo: "Stretch", gpuikit: "self_stretch" },
 });
-const WRAPS = Object.freeze(["none", "wrap", "anywhere", "ellipsis", "elide-start", "pre", "keep"]);
+// lines keeps each line break of a text and breaks no line (F1987-61.05): the text of a row is a block of runs of such lines, and a text
+// part is one run of them, which the page writes as white-space pre and mygo and gpuikit as one line, since their caller lays the lines.
+const WRAPS = Object.freeze(["none", "wrap", "anywhere", "ellipsis", "elide-start", "pre", "keep", "lines"]);
+// size is the size setting itself, a theme token that no scale holds, which only the text of a row of lines takes (F1987-61.05).
+const isSizeSetting = (value) => value === "size";
 /** The wraps that cut a text to one line that shrinks. */
 const ELIDES = Object.freeze(["ellipsis", "elide-start"]);
 // A text or a button may also draw a box around its text: its fill (a theme token), its padding (a chrome metric of the CSS padding
@@ -1930,7 +1934,10 @@ export function readSpec(spec, declaration) {
       // The row gap gapY is the second gap of a row of a gap: the column gap is gap (F1987-25.35).
       if (value.gapY !== undefined && (kind !== "row" || value.gap === undefined)) refuse(name, `${where} gapY needs a row with a gap`);
       if (value.gapY !== undefined) metric(name, "gapY", value.gapY, where);
-      for (const key of ["font", "size", "line"]) if (value[key] !== undefined) metric(name, key, value[key], where);
+      // The size setting is the text size of a row of lines alone, its sample text at the size that the person sets (F1987-61.05).
+      const lines = where === "the look text" && kind === "row" && value.wrap === "lines";
+      if (value.wrap === "lines" && !lines && !(kind === "text" && where === "the look")) refuse(name, `${where} wrap lines needs the text of a row or the look of a text part`);
+      for (const key of ["font", "size", "line"]) if (value[key] !== undefined && !(key === "size" && lines && isSizeSetting(value.size))) metric(name, key, value[key], where);
       // A size of the scale has its line of the scale, and a line of the scale its size of the scale.
       if (steps.has(value.size) && value.line !== undefined && !steps.has(value.line)) {
         refuse(name, `${where} line ${value.line} of a size of the scale is no step line- of the scale`);
@@ -9092,7 +9099,8 @@ function goPlate(component) {
     ...fill,
     border !== undefined && radius !== undefined ? `\tborder, radius := ${width}, ${round}` : `\tvar border, radius float32 = ${width}, ${round}`,
     ...(seam === undefined ? [] : ["\tif s.palette.Seam() {", "\t\tborder, radius = s.palette.BorderWidth, 0", "\t}"]),
-    `\tui.Box(s.binder.Name(c, ${component.element}, "")).Role(ui.RoleGroup).Label(${component.parts.label}).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H)${component.look.level === undefined ? "" : `.ZIndex(${LAYERS[component.look.level]})`}.`,
+    // A plate takes no pointer, so the drag goes on over it and a native view under it keeps the pointer (F1982-3).
+    `\tui.Box(s.binder.Name(c, ${component.element}, "")).Role(ui.RoleGroup).Label(${component.parts.label}).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H)${component.look.level === undefined ? "" : `.ZIndex(${LAYERS[component.look.level]})`}.IgnoreInput(true).`,
     `\t\tRadius(radius).Background(fill).Border(border, ${edge === undefined ? "ui.Transparent" : goColor(component, edge)})`,
     "}",
   ].join("\n");
@@ -9791,6 +9799,7 @@ function pageDeclarations(component, look) {
   if (look.breaks === "keep") out.push("white-space:pre-line");
   if (look.wrap === "pre") out.push("white-space:pre-wrap", "overflow-wrap:anywhere");
   if (look.wrap === "keep") out.push("word-break:keep-all");
+  if (look.wrap === "lines") out.push("white-space:pre");
   if (look.selectable === true) out.push("user-select:text");
   if (look.underline === true) out.push("text-decoration:underline");
   if (ELIDES.includes(look.wrap)) out.push("min-width:0", "overflow:hidden", "text-overflow:ellipsis", "white-space:nowrap");
@@ -9926,12 +9935,13 @@ const LOOK_PROPERTIES = [
     rust: (look) => [`.${look.position}()`],
   },
   {
-    // None lets the pointer through: PassThrough in mygo. A div of gpui has a hitbox only where it has a handler or occludes, and the
+    // None lets the pointer through the part and its children, which inherit it on the page: IgnoreInput in mygo, as PassThrough lets it
+    // through the box alone (F1982-3). A div of gpui has a hitbox only where it has a handler or occludes, and the
     // validator lets none stand only on a text or a row, which have none, so gpuikit draws no call. auto is the default of each host.
     key: "pointerEvents",
     fields: ["pointerEvents"],
     page: (look) => [`pointer-events:${look.pointerEvents}`],
-    go: (look) => (look.pointerEvents === "none" ? ".PassThrough()" : ""),
+    go: (look) => (look.pointerEvents === "none" ? ".IgnoreInput(true)" : ""),
     rust: () => [],
   },
   {
@@ -10542,12 +10552,14 @@ function pagePartRulesOf(component) {
     const look = component.look;
     const track = (value) => (isShrinkTrack(value) ? `minmax(0,var(--${value.shrink}))` : typeof value === "object" ? `repeat(auto-fill,minmax(var(--${value.fill}),1fr))`
       : value === "fr" ? "minmax(0,1fr)" : value === "auto" ? "auto" : `var(--${value})`);
-    const out = look.columns === undefined ? ["display:flex"] : ["display:grid", `grid-template-columns:${look.columns.map(track).join(" ")}`];
+    // A row of text lines is a block whose runs stand inline and keep their line breaks (F1987-61.05).
+    const lined = look.text?.wrap === "lines";
+    const out = lined ? ["display:block"] : look.columns === undefined ? ["display:flex"] : ["display:grid", `grid-template-columns:${look.columns.map(track).join(" ")}`];
     const seamRules = [];
     // A layer covers the window over every other layer of the page at its chrome z-index (F1987-8.64).
     if (look.layer !== undefined) out.push("position:fixed", "inset:0", `z-index:var(--${look.layer})`);
     if (look.rows !== undefined) out.push(`grid-template-rows:${look.rows.map(track).join(" ")}`);
-    if (look.direction === "column") out.push(look.reverse === true ? "flex-direction:column-reverse" : "flex-direction:column");
+    if (look.direction === "column" && !lined) out.push(look.reverse === true ? "flex-direction:column-reverse" : "flex-direction:column");
     if (look.reverse === true) out.push("align-content:flex-start");
     // A list resets the margin, the indent and the marks of an ol or a ul that the page gives it (F1987-17.04).
     if (component.role === "list") out.push("margin:0", ...(look.padding === undefined ? ["padding:0"] : []), "list-style:none");
@@ -10559,7 +10571,9 @@ function pagePartRulesOf(component) {
     if (look.justify === "center") out.push("justify-content:center");
     out.push(...pageGaps(look));
     if (look.fixed === true) out.push("flex:0 0 auto");
-    if (look.grow === true) out.push(look.basis === undefined ? "flex:1 1 0" : `flex:1 1 var(--${look.basis})`, "min-width:0", "min-height:0");
+    // A column that scrolls grows from the height of its content (flex:1 1 auto), so in a holder of no definite height, as a card of a
+    // most height, it is as high as its items up to the room; from the basis 0 it took no room there (F1987-66.17).
+    if (look.grow === true) out.push(look.basis !== undefined ? `flex:1 1 var(--${look.basis})` : look.scroll === true ? "flex:1 1 auto" : "flex:1 1 0", "min-width:0", "min-height:0");
     if (look.push === "end") out.push("margin-inline-start:auto");
     if (look.wrap !== undefined) out.push("flex-wrap:wrap");
     // A placed row keeps the position of its place, which holds an absolute part as well.
@@ -11066,7 +11080,7 @@ function goText(component, look, weight = undefined, size = undefined, font = un
   const length = (value) => goLength(value, frame);
   const scaled = (value) => (frame ? `s.frameLength(${value})` : value);
   if (look.grow === 1) chain += ".Grow(1)";
-  if (look.wrap === "none") chain += ".SingleLine()";
+  if (look.wrap === "none" || look.wrap === "lines") chain += ".SingleLine()";
   if (look.wrap === "wrap") chain += ".Wrap()";
   // A text anywhere shrinks to any width, and its lines break a word that no line holds, as overflow-wrap anywhere; across a column
   // that aligns it at the start it is at most as wide as the column, as the fit-content width of the page (F1987-25.51).
@@ -11830,7 +11844,9 @@ function goRow(component) {
   if (look.fixed === true) chain += ".Shrink(0)";
   if (look.span === "all") chain += ".ColumnSpan(-1)";
   // A row that grows takes the room that its container leaves, from no least size or from its basis (flex:1 1 0 of the page).
-  const grown = look.grow !== true ? "" : look.basis === undefined ? ".Grow(1).Basis(0).MinWidth(0).MinHeight(0)" : `.Grow(1).Shrink(1).MinWidth(0).Basis(${length(look.basis)}).MinHeight(0)`;
+  // A column that scrolls grows from the height of its content, as the page does (flex:1 1 auto, F1987-66.17).
+  const grown = look.grow !== true ? "" : look.basis !== undefined ? `.Grow(1).Shrink(1).MinWidth(0).Basis(${length(look.basis)}).MinHeight(0)`
+    : look.scroll === true ? ".Grow(1).Shrink(1).MinWidth(0).MinHeight(0)" : ".Grow(1).Basis(0).MinWidth(0).MinHeight(0)";
   if (scrollX) scroller += grown;
   else chain += grown;
   // A row pushed to the end takes the free room of its line before it (margin-inline-start:auto of the page).
@@ -11907,8 +11923,10 @@ function goRow(component) {
   // A row of a font theme token gives its texts that font, its size and its color, as a surface gives its font (F1987-61.03).
   if (look.text?.fontToken !== undefined) {
     chain += `.Font(s.fontToken(${JSON.stringify(look.text.fontToken)}))`;
-    if (look.text.size !== undefined) chain += `.FontSize(${length(look.text.size)})`;
+    // The size setting is the text size of a row of lines, which the shell reads from its settings (F1987-61.05).
+    if (look.text.size !== undefined) chain += `.FontSize(${isSizeSetting(look.text.size) ? 'float32(s.settings.Value("size").(float64))' : length(look.text.size)})`;
     if (look.text.scale !== undefined) chain += `.FontSize(${goScale(look.text.scale)})`;
+    if (look.text.line !== undefined) chain += `.LineHeight(float32(s.options.Declared.ChromeNumber(${JSON.stringify(look.text.line)}, "")))`;
     if (look.text.color !== undefined) chain += `.TextColor(${goColor(component, look.text.color)})`;
   }
   if (look.text?.font !== undefined && look.text.line !== undefined && surfaceLine(look.text.line)) {
@@ -13000,7 +13018,7 @@ function rustLook(component, look, indent) {
   // A chrome font is the declared stack of its metric, as mono_font draws ui-mono-font.
   if (look.font !== undefined) calls.push(`.stack_font(&FontStack::declared(declarations().token(${JSON.stringify(look.font)})))`);
   if (look.grow === 1) calls.push(".flex_1()");
-  if (look.wrap === "none") calls.push(".flex_none()", ".whitespace_nowrap()");
+  if (look.wrap === "none" || look.wrap === "lines") calls.push(".flex_none()", ".whitespace_nowrap()");
   // A text anywhere wraps, as every text of GPUI, and shrinks to any width, where its lines break a word that no line holds.
   if (look.wrap === "anywhere") calls.push(".min_w_0()");
   // A text pre keeps its lines, as every text of GPUI does, and wraps each as anywhere. A selectable text is the SelectableText of
@@ -15159,8 +15177,9 @@ function rustRowText(component) {
   if (look.justify === "center") calls.push(".justify_center()");
   // The box of a row: a row of grow takes the room of its container from no least size or from its basis. A column of a scroll parameter
   // draws its box around the div that scrolls, so the bar of gpui_base stands over its items.
-  const grown = look.basis === undefined ? [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".min_h_0()"]
-    : [".flex_1()", ".min_w_0()", `.flex_basis(${rowLength(look.basis)})`, ".min_h_0()"];
+  // A column that scrolls grows from the height of its content, as the page does (flex:1 1 auto, F1987-66.17).
+  const grown = look.basis !== undefined ? [".flex_1()", ".min_w_0()", `.flex_basis(${rowLength(look.basis)})`, ".min_h_0()"]
+    : look.scroll === true ? [".flex_auto()", ".min_w_0()", ".min_h_0()"] : [".flex_grow(1.)", ".flex_basis(gpui_kit::px(0.))", ".min_w_0()", ".min_h_0()"];
   const box = [...(look.grow === true ? grown : []),
     ...(look.fixed === true ? [".flex_none()"] : []), ...(look.span === "all" ? [".col_span_full()"] : []), ...(look.fillHeight === true ? [".h_full()"] : [])];
   // A row of scroll x scrolls its own div along its line, in its box (F1987-32.00); gpui draws no bar of an overflow scroll.
@@ -15264,8 +15283,10 @@ function rustRowText(component) {
   // A row of a font theme token gives its texts the font of the token on the palette of its look, its size and its color (F1987-61.03).
   if (look.text?.fontToken !== undefined) {
     calls.push(`.stack_font(&self.look.palette.font_token(${JSON.stringify(look.text.fontToken)}))`);
-    if (look.text.size !== undefined) calls.push(`.text_size(${rowLength(look.text.size)})`);
+    // The size setting is the size of the look of the row, at the frame factor 1 (F1987-61.05).
+    if (look.text.size !== undefined) calls.push(`.text_size(${isSizeSetting(look.text.size) ? "px(self.look.size)" : rowLength(look.text.size)})`);
     if (look.text.scale !== undefined) calls.push(`.text_size(self.look.text(${JSON.stringify(look.text.scale)}))`);
+    if (look.text.line !== undefined) calls.push(`.line_height(gpui_kit::relative(declarations().number(${JSON.stringify(look.text.line)})))`);
     if (look.text.color !== undefined) calls.push(`.text_color(${rustColor(component, look.text.color, "p")})`);
   }
   if (surface) {

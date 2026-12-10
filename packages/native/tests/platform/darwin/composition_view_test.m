@@ -1,6 +1,7 @@
 // The window composition of a gpuikit window on macOS (packages/native/src/platform/darwin/composition_view.h,
 // docs/spec/hosts.md#gpuikit-decisions, K2). The content view of a window of the check stands for the view of GPUI: a layer-backed
-// view that takes the first responder, as the view of GPUI does. The library puts the native view of the window above it, and a
+// view that takes the first responder, as the view of GPUI does; checkGpuiLayout lays a window out as GPUI does, with the view of
+// GPUI as a subview of a plain content view and the dragged types on the window. The library puts the native view of the window above it, and a
 // web view in a surface host stands for a view. The windows are not put on screen.
 #import <Cocoa/Cocoa.h>
 #import <QuartzCore/QuartzCore.h>
@@ -69,6 +70,47 @@ static void check(BOOL ok, NSString *message) {
 - (void)concludeDragOperation:(id<NSDraggingInfo>)sender { [self record:@"concluded" sender:sender]; }
 @end
 
+// The stand-in for the window of GPUI as a drag destination: GPUI registers its dragged types on its NSWindow and answers the
+// dragging messages there, while its view registers none. It records each dragging message with the dragging information it received.
+@interface SPDropGpuiWindow : NSWindow
+@property(nonatomic, retain) NSMutableArray<NSString *> *messages;
+@property(nonatomic, assign) id senders;
+@end
+@implementation SPDropGpuiWindow
+- (instancetype)initWithContentRect:(NSRect)rect styleMask:(NSWindowStyleMask)style backing:(NSBackingStoreType)backing
+                              defer:(BOOL)defer {
+    if (!(self = [super initWithContentRect:rect styleMask:style backing:backing defer:defer])) return nil;
+    _messages = [[NSMutableArray alloc] init];
+    [self registerForDraggedTypes:@[NSPasteboardTypeFileURL]];
+    return self;
+}
+- (void)dealloc {
+    [_messages release];
+    [super dealloc];
+}
+- (void)record:(NSString *)message sender:(id)sender {
+    [self.messages addObject:sender == self.senders ? message : [message stringByAppendingString:@" with other information"]];
+}
+- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
+    [self record:@"entered" sender:sender];
+    return NSDragOperationCopy;
+}
+- (NSDragOperation)draggingUpdated:(id<NSDraggingInfo>)sender {
+    [self record:@"updated" sender:sender];
+    return NSDragOperationLink;
+}
+- (void)draggingExited:(id<NSDraggingInfo>)sender { [self record:@"exited" sender:sender]; }
+- (BOOL)prepareForDragOperation:(id<NSDraggingInfo>)sender {
+    [self record:@"prepared" sender:sender];
+    return YES;
+}
+- (BOOL)performDragOperation:(id<NSDraggingInfo>)sender {
+    [self record:@"performed" sender:sender];
+    return YES;
+}
+- (void)concludeDragOperation:(id<NSDraggingInfo>)sender { [self record:@"concluded" sender:sender]; }
+@end
+
 // The dragging information of a check: a pasteboard and a location in window coordinates.
 @interface SPTestDraggingInfo : NSObject
 @property(nonatomic, retain) NSPasteboard *draggingPasteboard;
@@ -88,14 +130,27 @@ static NSDictionary *parsed(char *json) {
     return value;
 }
 
-// A window of 400 by 300 points whose content view is content.
-static NSWindow *makeWindow(NSView *content) {
-    NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 400, 300) styleMask:NSWindowStyleMaskTitled
+// A window of the class kind of 400 by 300 points whose content view is content.
+static NSWindow *makeWindowOf(Class kind, NSView *content) {
+    NSWindow *window = [[kind alloc] initWithContentRect:NSMakeRect(0, 0, 400, 300) styleMask:NSWindowStyleMaskTitled
         backing:NSBackingStoreBuffered defer:NO];
     window.releasedWhenClosed = NO;
     window.animationBehavior = NSWindowAnimationBehaviorNone;
     if (content) window.contentView = content;
     return window;
+}
+
+// A window of 400 by 300 points whose content view is content.
+static NSWindow *makeWindow(NSView *content) { return makeWindowOf(NSWindow.class, content); }
+
+// A window of the class kind laid out as GPUI lays out its window: the content view is the plain NSView of AppKit, which takes no
+// first responder, and the view of GPUI, gpui, fills it as its subview.
+static NSWindow *makeGpuiWindowOf(Class kind, NSView *gpui) {
+    NSView *content = [[[NSView alloc] initWithFrame:NSMakeRect(0, 0, 400, 300)] autorelease];
+    gpui.frame = content.bounds;
+    gpui.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    [content addSubview:gpui];
+    return makeWindowOf(kind, content);
 }
 
 static void closeWindow(NSWindow *window) {
@@ -122,10 +177,14 @@ static void checkRefusals(void) {
     NSView *notWindow = [[[NSView alloc] initWithFrame:NSZeroRect] autorelease];
     checkRefused(notWindow, nil, @"a handle that is no window");
 
-    // A content view that takes no first responder leaves no view of the framework for the keyboard of the workbench.
+    // A window in which no view below the content view takes the first responder leaves no view of the framework for the keyboard
+    // of the workbench, whether the content view is alone or holds views that take none.
     NSWindow *plain = makeWindow([[[NSView alloc] initWithFrame:NSMakeRect(0, 0, 400, 300)] autorelease]);
-    checkRefused(plain, plain, @"a window whose content view takes no first responder");
+    checkRefused(plain, plain, @"a window whose content view takes no first responder and holds no view");
     closeWindow(plain);
+    NSWindow *nested = makeGpuiWindowOf(NSWindow.class, [[[NSView alloc] initWithFrame:NSZeroRect] autorelease]);
+    checkRefused(nested, nested, @"a window in which no view below the content view takes the first responder");
+    closeWindow(nested);
 
     // A window with a registered main web view already holds its surface hosts in the composition of that web view.
     SPGpuiView *gpui = [[[SPGpuiView alloc] initWithFrame:NSMakeRect(0, 0, 400, 300)] autorelease];
@@ -323,6 +382,88 @@ static void checkFileDrop(void) {
     closeWindow(window);
 }
 
+// Sends the entry, update, exit, a second entry, the preparation, the performance and the conclusion of a drag of a file at the page
+// point (300, 150) of composition to forward, whose target records them in messages with senders set to the information, and checks
+// that each message reaches the target with the same information and that the answers of the target come back.
+static void checkForwardedDrag(NSView *forward, NSView *composition, id recorder, NSString *name) {
+    NSPasteboard *board = [NSPasteboard pasteboardWithUniqueName];
+    [board clearContents];
+    [board writeObjects:@[[NSURL fileURLWithPath:@"/"]]];
+    SPTestDraggingInfo *info = [[[SPTestDraggingInfo alloc] init] autorelease];
+    info.draggingPasteboard = board;
+    info.draggingLocation = [composition convertPoint:NSMakePoint(300, 150) toView:nil];
+    [recorder setSenders:info];
+    id<NSDraggingDestination> destination = (id<NSDraggingDestination>)forward;
+    id<NSDraggingInfo> sender = (id<NSDraggingInfo>)info;
+    NSDragOperation entered = [destination draggingEntered:sender];
+    NSDragOperation updated = [destination draggingUpdated:sender];
+    [destination draggingExited:sender];
+    [destination draggingEntered:sender];
+    BOOL prepared = [destination prepareForDragOperation:sender];
+    BOOL performed = [destination performDragOperation:sender];
+    [destination concludeDragOperation:sender];
+    NSArray *messages = [recorder messages];
+    NSArray *expected = @[@"entered", @"updated", @"exited", @"entered", @"prepared", @"performed", @"concluded"];
+    check([messages isEqualToArray:expected] && entered == NSDragOperationCopy && updated == NSDragOperationLink && prepared && performed,
+        [NSString stringWithFormat:@"%@: each dragging message reaches the drag destination of GPUI with the same information and its "
+            "answer comes back (%@, entered %lu, updated %lu)", name, messages, (unsigned long)entered, (unsigned long)updated]);
+    [recorder setSenders:nil];
+}
+
+// GPUI keeps the plain content view of AppKit and adds its view as a subview of it. The open finds the view of GPUI below the content
+// view, puts the composition into the content view above it, and passes drags to the drag destination of GPUI: the view of GPUI when
+// it registered dragged types, or else the window, on which GPUI registers them (docs/spec/hosts.md#gpuikit-decisions).
+// contract: gpuikit.platform.darwin-composition-lies-above-the-gpui-view
+static void checkGpuiLayout(void) {
+    SPDropGpuiView *gpui = [[[SPDropGpuiView alloc] initWithFrame:NSZeroRect] autorelease];
+    NSWindow *window = makeGpuiWindowOf(NSWindow.class, gpui);
+    NSView *content = window.contentView;
+    char *error = NULL;
+    NSView *composition = (NSView *)sp_composition_view_open(window, &error);
+    check(composition != nil && error == NULL,
+        [NSString stringWithFormat:@"GPUI layout: the composition opens over a content view that holds the view of GPUI (%s)",
+            error ? error : "no error"]);
+    free(error);
+    if (!composition) {
+        closeWindow(window);
+        return;
+    }
+    check(composition.superview == content && content.subviews.lastObject == composition
+            && [content.subviews indexOfObject:gpui] < [content.subviews indexOfObject:composition],
+        @"GPUI layout: the composition lies in the content view above the view of GPUI");
+    check(NSEqualRects(composition.frame, content.bounds), @"GPUI layout: the composition has the bounds of the content view");
+    NSView *forward = composition.subviews.lastObject;
+    check([forward valueForKey:@"target"] == gpui
+            && [[NSSet setWithArray:forward.registeredDraggedTypes] isEqualToSet:[NSSet setWithArray:gpui.registeredDraggedTypes]],
+        [NSString stringWithFormat:@"GPUI layout: the drag forwarding target is the view of GPUI with its types (%@)",
+            [forward valueForKey:@"target"]]);
+    NSDictionary *workbench = parsed(sp_window_hit(window, composition, 100, 150));
+    check([workbench[@"main"] boolValue] && [workbench[@"hit"][@"class"] isEqual:@"SPDropGpuiView"],
+        [NSString stringWithFormat:@"GPUI layout: a point outside every surface host goes to the view of GPUI (%@)", workbench]);
+    NSView *other = [[[NSView alloc] initWithFrame:NSMakeRect(0, 0, 10, 10)] autorelease];
+    [window makeFirstResponder:nil];
+    sp_window_focus_workbench(window);
+    check(window.firstResponder == gpui, @"GPUI layout: the keyboard of the workbench goes to the view of GPUI");
+    [content addSubview:other];
+    check(sp_composition_view_open(window, NULL) == composition && content.subviews.lastObject == composition,
+        @"GPUI layout: a second open gives the same composition above a later view");
+    [other removeFromSuperview];
+    checkForwardedDrag(forward, composition, gpui, @"GPUI layout");
+    closeWindow(window);
+
+    // GPUI registers its dragged types on its window and answers the dragging messages there; its view registers none.
+    SPGpuiView *plainGpui = [[[SPGpuiView alloc] initWithFrame:NSZeroRect] autorelease];
+    SPDropGpuiWindow *gpuiWindow = (SPDropGpuiWindow *)makeGpuiWindowOf(SPDropGpuiWindow.class, plainGpui);
+    composition = (NSView *)sp_composition_view_open(gpuiWindow, NULL);
+    forward = composition.subviews.lastObject;
+    check(composition != nil && [forward valueForKey:@"target"] == gpuiWindow
+            && [forward.registeredDraggedTypes isEqualToArray:@[NSPasteboardTypeFileURL]],
+        [NSString stringWithFormat:@"GPUI window: the drag forwarding target is the window of GPUI with its types (%@, %@)",
+            composition ? [forward valueForKey:@"target"] : nil, composition ? forward.registeredDraggedTypes : nil]);
+    if (composition) checkForwardedDrag(forward, composition, gpuiWindow, @"GPUI window");
+    closeWindow(gpuiWindow);
+}
+
 // The direct subviews of the composition that blur what lies behind them.
 static NSArray<NSView *> *blurViews(NSView *composition) {
     return [composition.subviews filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(id view, NSDictionary *bindings) {
@@ -403,6 +544,7 @@ int main(void) { @autoreleasepool {
     checkRefusals();
     checkComposition();
     checkFileDrop();
+    checkGpuiLayout();
     checkDialogBackground();
     checkNativeViewBelowFramework();
     return failures == 0 ? 0 : 1;
