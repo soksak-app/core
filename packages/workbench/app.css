@@ -106,6 +106,7 @@ body[data-screen="home"] .chrome-bar__acts{margin-left:auto}
 /* generated:end chromeToolSeparator */
 /* generated:begin chromeSettingsChip by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .settings-chip{display:flex;align-items:center;flex:0 0 auto;padding:0 var(--u-1) 0 0;border-radius:var(--r-2)}
+.settings-chip[hidden]{display:none}
 :root[data-frame-text] .settings-chip{zoom:var(--frame-text)}
 .settings-chip[data-active]{background:var(--bg4);border:var(--bw) solid var(--line2)}
 /* generated:end chromeSettingsChip */
@@ -536,6 +537,7 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 /* generated:end workArea */
 /* generated:begin workScreen by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .work{display:flex;flex-direction:column;position:relative;flex:1 1 auto;min-width:0;min-height:0}
+.work[hidden]{display:none}
 /* generated:end workScreen */
 /* generated:begin projectTabs by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .tabs{display:flex;gap:var(--tabs-gap);position:relative;overflow:hidden;height:var(--chrome-row-h);padding-block:var(--tabs-pad);align-self:center;align-items:stretch;flex:1 1 auto;min-width:0}

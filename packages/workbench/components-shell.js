@@ -119,10 +119,13 @@ export function statusBars(doc = document) {
   return [bar, home];
 }
 
-/** The shell of the workbench page in its order: the background, the project home, the chrome bar, the work area and the status bars. */
+/**
+ * The shell of the workbench page in its order: the background, the chrome bar, the project home, the work area and the status bars. The
+ * chrome bar stands first in the document, so the title bar is on top on every screen without a flex order (F1987-60.03).
+ */
 export function shell(doc = document) {
   const fragment = doc.createDocumentFragment();
-  fragment.append(appBackground(doc), projectHome(doc), chromeBar(doc), workArea(doc), ...statusBars(doc));
+  fragment.append(appBackground(doc), chromeBar(doc), projectHome(doc), workArea(doc), ...statusBars(doc));
   return fragment;
 }
 
