@@ -51,6 +51,11 @@ impl Frame {
         self.cx.update(|window, cx| window.draw(cx).clear(cx));
     }
 
+    /// painted_quads returns the quads of the last rendered frame.
+    pub fn painted_quads(&mut self) -> Vec<gpui_kit::Quad> {
+        self.cx.update(|window, _| window.painted_quads())
+    }
+
     /// hover moves the pointer to at and lets the window draw the frame that follows, as a pointer that stands there does.
     pub fn hover(&mut self, at: Point<Pixels>) {
         self.cx.simulate_mouse_move(at, None, Modifiers::none());

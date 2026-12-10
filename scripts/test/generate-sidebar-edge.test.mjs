@@ -73,6 +73,13 @@ test("sidebarEdgeButton draws a dashed hover border on every host", () => {
   assert.match(writerOf("gpuikit")(button), /\.border_dashed\(\)/);
 });
 
+test("sidebarEdgeButton has a generated focus-visible style on every host", () => {
+  const button = readNamed("sidebarEdgeButton");
+  assert.match(writerOf("page", 1)(button), /button\.sidebar-edge__button:focus-visible\{/);
+  assert.match(writerOf("mygo")(button), /FocusVisible\(\)/);
+  assert.match(writerOf("gpuikit")(button), /\.focus_visible\(/);
+});
+
 test("sidebarEdgeButton is a pressed button of the plus icon and the side name", () => {
   const button = find("sidebarEdgeButton");
   assert.equal(button.role, "button");
@@ -85,6 +92,6 @@ test("sidebarEdgeButton is a pressed button of the plus icon and the side name",
   // The label of a left or right edge is written vertical, one character per line; the top and bottom edges read across (design line 80).
   assert.deepEqual(button.modifiers.map((modifier) => [modifier.modifier, modifier.value, modifier.look]), [["side", "left", { writing: "vertical" }], ["side", "right", { writing: "vertical" }]]);
   assert.ok(writerOf("page", 1)(readNamed("sidebarEdgeButton")).includes('button.sidebar-edge__button[data-side="left"]{writing-mode:vertical-rl}'));
-  assert.deepEqual(button.states.find((state) => state.state === "hover").look, { color: "fg", background: "acc-soft", border: "rail" });
+  assert.deepEqual(button.states.find((state) => state.state === "hover").look, { color: "fg", background: "acc-soft", border: "rail", dashed: true });
   assert.equal(button.look.color, "fg3");
 });

@@ -1043,7 +1043,7 @@ test("the hover of a button of children underlines its text children, and after 
   assert.match(rust, /\.mb\(declarations\(\)\.length\("set-back-space"\)\)\.hover\(move\|style\|style\.underline\(\)\)/);
   const { components } = JSON.parse(read("docs/spec/components/settings.json"));
   const pressed = { ...components.find((component) => component.name === "settingsBackLink"), states: [{ state: "hover", look: { weight: 600 } }] };
-  assert.throws(() => readSpec({ components: [pressed] }, DECLARATION), /the state hover of a button of children draws only color, background, border, underline, opacity and cursor/);
+  assert.throws(() => readSpec({ components: [pressed] }, DECLARATION), /the state hover of a button of children draws only color, background, border, underline, dashed, opacity and cursor/);
 });
 
 test("a column of scroll scrolls its items in the height of its container, and a row may be as wide as a chrome metric", () => {

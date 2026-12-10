@@ -409,6 +409,34 @@ fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_
 }
 
 #[test]
+fn the_edge_button_draws_a_dashed_border_only_while_hovered() {
+    let (binder, mut cx) = draw(move |binder| {
+        div()
+            .size(px(400.))
+            .child(SidebarEdge::new("left", frame_look()).part(
+                SidebarEdgeButton::new(
+                    binder,
+                    "core.sidebar.edge",
+                    "왼쪽",
+                    "plus",
+                    "left",
+                    "left",
+                    frame_look(),
+                ),
+            ))
+            .into_any_element()
+    });
+    let edge = find(&binder, "core.sidebar.edge", 0);
+    let before = cx.painted_quads();
+    assert!(!before.iter().any(|quad| quad.border_style == gpui_kit::BorderStyle::Dashed));
+    let bounds = edge.bounds.expect("edge button bounds");
+    cx.hover(bounds.center());
+    cx.draw_next_frame();
+    let after = cx.painted_quads();
+    assert!(after.iter().any(|quad| quad.border_style == gpui_kit::BorderStyle::Dashed));
+}
+
+#[test]
 fn the_edge_button_of_a_hidden_side_is_pressed_in_its_strip() {
     let presses = Rc::new(Cell::new(0));
     let press = counted(&presses);
