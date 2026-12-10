@@ -221,6 +221,63 @@ test("settingsRow, settingsRowControl and settingsTab are drawn from the spec in
   }
 });
 
+// The scope marks of a row, the scopeChips of the design, are placements of the controls of the component set, which draw them in every
+// host (F1987-31.22, docs/spec/settings.md#scope-of-a-control): the badge `<project> 값` of a setting that the project overrides and the
+// badge `전역 전용` of a global setting are placements of controlsBadge, the reset control of an override is a placement of controlsButton
+// and the applied chip `<project>: <value>` is a placement of controlsAppliedMark. Each host picks the label, the tone and the command
+// from its model, which draws nothing, so the inventory names no such caller: it named the composing functions as places, so the part
+// counted as drawn by hand.
+test("the scope marks of a row are placements of the controls of the spec, drawn from it in every host", async () => {
+  const { coverage } = await import("../component-coverage.mjs");
+  const inventory = JSON.parse(read("docs/spec/component-inventory.json"));
+  const placements = [["settingsRowScopeBadge", "controlsBadge"], ["settingsRowReset", "controlsButton"], ["settingsRowAppliedMark", "controlsAppliedMark"]];
+  for (const [name, spec] of placements) {
+    const part = inventory.parts.find((each) => each.name === name);
+    assert.ok(part, `the inventory names the part ${name}`);
+    assert.equal(part.spec, spec, name);
+    for (const host of ["page", "mygo", "gpuikit"]) assert.deepEqual(part[host], [], `${name} names a place of ${host}`);
+  }
+  assert.equal(inventory.parts.some((each) => each.name === "settingsRowScopeMarks"), false, "the inventory keeps settingsRowScopeMarks");
+  for (const state of coverage(inventory, read)) {
+    if (placements.some(([name]) => name === state.name)) assert.ok(state.fromSpec, state.name);
+  }
+  // The definition name of text, from its head to the brace that closes it.
+  const body = (text, head) => text.slice(text.indexOf(head)).split("\n}\n")[0];
+  // The page picks the marks in scopeMarks and gives them to the generated controls; no rule of a mark is written by hand.
+  const controls = read("packages/workbench/settings-controls.js");
+  const components = read("packages/workbench/settings-components.js");
+  const marks = body(controls, "export function scopeMarks(");
+  assert.match(marks, /badge\(\{ text: "전역 전용" \}\)/);
+  assert.match(marks, /tone: "acc", expose: "core\.settings-tab\.override"/);
+  assert.match(marks, /resetButton\(key, label\)/);
+  assert.match(marks, /appliedChip\(/);
+  assert.doesNotMatch(marks, /createElement|className|\.style\b/);
+  assert.match(body(components, "export function badge("), /formBadge\(document,/);
+  assert.match(body(components, "export function appliedChip("), /controlsAppliedMarkElement\(document,/);
+  assert.match(body(components, "export function button("), /controlsButtonElement\(document,/);
+  assert.match(body(controls, "export function resetButton("), /iconButton\(/);
+  assert.match(body(controls, "export function iconButton("), /componentButton\(/);
+  assert.doesNotMatch(handOf(read("packages/workbench/settings.css")), /\.set-applied|\.set-badge|\.set-reset/);
+  // mygo adds the marks to the model of the row as controls, which drawControl draws through the generated controls.
+  const view = read("packages/workbench-mygo/src/settings_tab_view.go");
+  const override = body(view, "func (s *Shell) overrideControls(");
+  assert.match(override, /Name: "core\.settings-tab\.override"/);
+  assert.match(override, /Name: "core\.settings-tab\.applied"/);
+  assert.match(override, /b\.resetButton\(key, /);
+  assert.doesNotMatch(override, /\bui\.[A-Z]/);
+  assert.match(body(view, "func (b *settingsBuilder) resetButton("), /iconControl\(/);
+  const drawn = body(handOf(GO), "func (s *Shell) drawControl(");
+  assert.match(drawn, /s\.controlsAppliedMark\(/);
+  assert.match(drawn, /s\.controlsBadge\(/);
+  assert.match(drawn, /s\.settingsButton\(/);
+  // gpuikit picks the marks in scope_marks and scope_mark gives each to the generated control.
+  const scope = body(read("packages/workbench-gpuikit/src/components_settings.rs"), "pub fn scope_mark(");
+  assert.match(scope, /controls::Badge::new\(/);
+  assert.match(scope, /controls::ControlsButton::new\(/);
+  assert.match(scope, /controls::ControlsAppliedMark::new\(/);
+  assert.doesNotMatch(scope, /div\(\)|\.flex\(\)|\.gap\(/);
+});
+
 // One width decides both the layout of a settings row and its padding, the width of the box, as the container query of the design
 // .c-card does (F1987-31.15, docs/spec/settings.md#rows). Each host measures the box that a part fills: the page asks the container of
 // its holder, mygo and gpuikit the box of the part. A holder that changed its padding at a breakpoint left the row inside it a width
