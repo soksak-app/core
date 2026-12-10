@@ -3811,7 +3811,9 @@ fn the_menu_item_is_settings_menu_item_with_its_end_at_the_end() {
 }
 
 /// Two sections without a title are two boxes: the box of each is keyed by the key of its section, so GPUI keeps one accessible group
-/// for each and not one for both under the empty name (docs/spec/settings.md#controls, F1987-7.39).
+/// for each and not one for both under the empty name (docs/spec/settings.md#controls, F1987-7.39). Each section is a group named after its
+/// title too, settingsSection of the spec (F1987-31.07), keyed by its section, so the two untitled sections are two groups and their boxes
+/// two more, each the last element of its own key.
 #[gpui_kit::test]
 fn two_sections_without_a_title_are_two_groups(app: &mut TestAppContext) {
     app.update(|cx| read_font_families(cx));
@@ -3854,18 +3856,28 @@ fn two_sections_without_a_title_are_two_groups(app: &mut TestAppContext) {
     });
     cx.simulate_resize(size(px(SHEET_WINDOW.0), px(SHEET_WINDOW.1)));
     cx.run_until_parked();
-    let groups = cx.update(|window, cx| {
+    let groups: Vec<String> = cx.update(|window, cx| {
         window.refresh();
         window.draw(cx).clear(cx);
-        test_support::snapshots(window)
+        let mut keys: Vec<String> = test_support::snapshots(window)
             .into_iter()
             .filter(|snapshot| {
                 snapshot.role() == Some(gpui_kit::Role::Group)
                     && snapshot.label().unwrap_or("").is_empty()
             })
-            .count()
+            .filter_map(|snapshot| match snapshot.path().last() {
+                Some(ElementId::Name(name)) => Some(name.to_string()),
+                _ => None,
+            })
+            .collect();
+        keys.sort();
+        keys
     });
-    assert_eq!(groups, 2);
+    assert_eq!(
+        groups,
+        ["group:first", "group:second", "section:first", "section:second"],
+        "two sections and their two boxes, each its own group"
+    );
 }
 
 /// The row Requires of the page before installation is the line SettingsPluginNeeds of the required plugins, the .pl-v of the design
