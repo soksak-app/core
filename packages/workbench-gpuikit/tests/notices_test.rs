@@ -27,7 +27,7 @@ use soksak_workbench_gpuikit::{
     cards,
     commands::ModelCommand,
     components_notice::effective_reduce_motion,
-    notices::{CardNotice, Clock, NoticePlace, SideNotice},
+    notices::{CardNotice, Clock, Notice, NoticePlace, SideNotice},
     registry::{Changed, INVALID_PARAMS},
     shell::{Model, Project, Shell},
 };
@@ -432,6 +432,27 @@ fn a_shown_error_is_an_error_entry_that_its_withdrawal_marks_read() {
     model.settle_folder("/projects/p", round[0].1, None);
     assert_eq!(model.failures, []);
     assert_eq!(entry(&model, &withdrawn)["read"], true);
+}
+
+/// A stored entry whose `at` is no ISO 8601 time is refused when the window reads it, and the `at` of a notice that the window
+/// makes from its clock parses, so a notice never stops a frame on its time.
+#[test]
+fn a_stored_entry_whose_at_is_no_time_is_refused_and_a_made_notice_keeps_a_time() {
+    let stored = json!({"id": "n1", "kind": "error", "title": "Title", "text": "Text",
+        "source": {"kind": "core"}, "actions": [], "at": "yesterday", "count": 1, "read": false});
+    let refused = Notice::read(&stored).expect_err("an entry whose at is no time");
+    assert!(
+        refused.starts_with("the entry n1: the at \"yesterday\" is no ISO 8601 time:"),
+        "{refused}"
+    );
+    let mut model = model();
+    let id = add(&mut model, json!({"card": "a", "kind": "info", "title": "On a"}));
+    let at = entry(&model, &id)["at"]
+        .as_str()
+        .expect("the at of the entry")
+        .to_string();
+    at.parse::<jiff::Timestamp>()
+        .expect("the at of a notice that the window makes is a time");
 }
 
 #[test]
