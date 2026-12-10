@@ -148,3 +148,12 @@ test("a row of reveal of a part shows while the pointer is over the page class o
   assert.ok(writerOf("page", 1)(row).includes(',.sample-frame:hover .sample-actions{opacity:var(--opaque)}'), writerOf("page", 1)(row));
   assert.ok(writerOf("gpuikit")(row).includes('group_hover("sample-frame", |style| style.opacity(1.))'), writerOf("gpuikit")(row));
 });
+
+// A row of reveal that has a hover and no flag, as the edge of a hidden side, is at no opacity until the hover of its part shows it: gpuikit
+// keeps no hovered parameter, so it writes the rest and the group hover without a condition, not a when of no term.
+test("gpuikit shows a row of reveal of a hover and no flag by the group hover alone, with no empty condition", () => {
+  const row = read(actions({ flags: [] }, { params: [{ name: "items", kind: "children" }] }));
+  const rust = writerOf("gpuikit")(row).replace(/\s+/g, "");
+  assert.doesNotMatch(rust, /when\(!\(\)/);
+  assert.ok(rust.includes('.opacity(0.).group_hover("sample-row",|style|style.opacity(1.))'), rust);
+});

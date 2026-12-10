@@ -1312,10 +1312,8 @@ impl RenderOnce for SidebarEdge {
                     row
                 }
             })
-            .when(!(), |row| {
-                row.opacity(0.)
-                    .group_hover("stage", |style| style.opacity(1.))
-            })
+            .opacity(0.)
+            .group_hover("stage", |style| style.opacity(1.))
             .children(self.children)
     }
 }
