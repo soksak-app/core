@@ -14176,11 +14176,13 @@ function rustPlacedTop(component, part) {
   if (structAt < 0) fail("struct");
   const structEnd = block.indexOf("\n}\n", structAt);
   const held = component.hold === true;
-  let out = `${block.slice(0, structEnd)}\n    top: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,${held ? "\n    hold: Option<crate::components::Hold>," : ""}${block.slice(structEnd)}`;
+  // A place length top keeps the field top, so the slots of the top layer take the field top_item (F1982-3).
+  const slots = component.params.some((param) => param.name === "top") ? "top_item" : "top";
+  let out = `${block.slice(0, structEnd)}\n    ${slots}: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,${held ? "\n    hold: Option<crate::components::Hold>," : ""}${block.slice(structEnd)}`;
   const literalAt = out.indexOf("        Self {\n", out.indexOf(`impl ${type} {\n`));
   if (literalAt < 0) fail("literal of new on its lines");
   const literalEnd = out.indexOf("\n        }\n", literalAt);
-  out = `${out.slice(0, literalEnd)}\n            top: None,${held ? "\n            hold: None," : ""}${out.slice(literalEnd)}`;
+  out = `${out.slice(0, literalEnd)}\n            ${slots}: None,${held ? "\n            hold: None," : ""}${out.slice(literalEnd)}`;
   const render = `impl RenderOnce for ${type} {\n    fn render(self, `;
   if (!out.includes(render)) fail("render");
   // The radius of the box as the row and the button read it: a step of the frame look, a chrome metric of the declarations, or none.
@@ -14203,7 +14205,7 @@ function rustPlacedTop(component, part) {
     "        top: Option<&std::rc::Rc<crate::surfaces::SurfaceSlots>>,",
     "        id: impl Into<SharedString>,",
     "    ) -> Self {",
-    "        self.top = top.map(|slots| (slots.clone(), id.into()));",
+    `        self.${slots} = top.map(|slots| (slots.clone(), id.into()));`,
     "        self",
     "    }",
     ...(held ? ["", "    /// hold reports the pointer on the object to the handler of hold and keeps its focus handle, which holds the focus of its items.",
@@ -14212,7 +14214,7 @@ function rustPlacedTop(component, part) {
     "",
     `impl RenderOnce for ${type} {`,
     "    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
-    "        let top = self.top.take();",
+    `        let top = self.${slots}.take();`,
     ...(held ? ["        let hold = self.hold.take();"] : []),
     `        let radius = ${radius};`,
     ...(held ? ["        let object = self.object(window, cx);", "        crate::components_top::TopShape::of(top, radius, crate::components::Hold::on(hold, object))"]

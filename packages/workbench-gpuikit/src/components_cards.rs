@@ -3394,7 +3394,7 @@ pub struct LayerDropTarget {
     height: Pixels,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
-    top: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,
+    top_item: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,
 }
 
 impl LayerDropTarget {
@@ -3423,7 +3423,7 @@ impl LayerDropTarget {
             height,
             look: look.unframed(),
             children: Vec::new(),
-            top: None,
+            top_item: None,
         }
     }
 
@@ -3493,14 +3493,14 @@ impl LayerDropTarget {
         top: Option<&std::rc::Rc<crate::surfaces::SurfaceSlots>>,
         id: impl Into<SharedString>,
     ) -> Self {
-        self.top = top.map(|slots| (slots.clone(), id.into()));
+        self.top_item = top.map(|slots| (slots.clone(), id.into()));
         self
     }
 }
 
 impl RenderOnce for LayerDropTarget {
     fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let top = self.top.take();
+        let top = self.top_item.take();
         let radius = self.look.step("r-1");
         crate::components_top::TopShape::of(top, radius, self.object(window, cx)).no_input()
     }
@@ -3572,7 +3572,7 @@ pub struct LayerChipGhost {
     lifted: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
-    top: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,
+    top_item: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,
 }
 
 impl LayerChipGhost {
@@ -3603,7 +3603,7 @@ impl LayerChipGhost {
             lifted,
             look: look.unframed(),
             children: Vec::new(),
-            top: None,
+            top_item: None,
         }
     }
 
@@ -3700,14 +3700,14 @@ impl LayerChipGhost {
         top: Option<&std::rc::Rc<crate::surfaces::SurfaceSlots>>,
         id: impl Into<SharedString>,
     ) -> Self {
-        self.top = top.map(|slots| (slots.clone(), id.into()));
+        self.top_item = top.map(|slots| (slots.clone(), id.into()));
         self
     }
 }
 
 impl RenderOnce for LayerChipGhost {
     fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let top = self.top.take();
+        let top = self.top_item.take();
         let radius = self.look.length("set-r-chip");
         crate::components_top::TopShape::of(top, radius, self.object(window, cx)).no_input()
     }
