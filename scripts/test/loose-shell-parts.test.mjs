@@ -45,3 +45,15 @@ test("the project home is homeScreen, whose look hides it while it is hidden", (
   const markup = ['<body data-screen="home"><section id="home" class="home-screen" hidden></section><section id="home2" class="home-screen"></section></body>'];
   assert.deepEqual(apartFromHand("packages/workbench/home.css", "#home[hidden]{display:none}", markup), []);
 });
+
+test("the work area and the work screen are workArea and workScreen, which grow from their content as flex auto", () => {
+  assert.deepEqual(specOf("menu", "workArea").look, { flex: "auto", shrink: "height" });
+  assert.deepEqual(specOf("menu", "workScreen").look, { direction: "column", flex: "auto", shrink: "both", position: "relative" });
+  assert.match(blockOf("packages/workbench/app.css", "workArea") ?? "", /^\.workarea\{display:flex;flex:1 1 auto;min-height:0\}$/m);
+  assert.match(read("packages/workbench-mygo/src/components_chrome.go"), /func \(s \*Shell\) workScreen\(c \*ui\.Context, children func\(\)\) \{\n\tui\.Column\(c\)\.Grow\(1\)\.Shrink\(1\)\.MinWidth\(0\)\.MinHeight\(0\)/);
+  assert.match(read("packages/workbench-gpuikit/src/components_chrome.rs"), /pub struct WorkScreen \{/);
+  const shell = read("packages/workbench/components-shell.js");
+  assert.match(shell, /workAreaApply\(part\("div", "workarea"/);
+  assert.match(shell, /workScreenApply\(part\("div", "work"/);
+  for (const selector of [".workarea", ".work"]) assert.ok(!looseSelectors().includes(selector), `the loose rule ${selector} stays`);
+});
