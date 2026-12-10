@@ -320,13 +320,15 @@ func (s *Shell) drawSectionHeader(c *ui.Context, frame SidebarFrame, section Sid
 	})
 }
 
-// drawSidebarSeat draws the body of the section, which is the seat of its section surface, at box: the generated body of the size of box holds
-// the seat of the surface.
-func (s *Shell) drawSidebarSeat(c *ui.Context, frame SidebarFrame, section SidebarSection, box layout.Rect, seat seatDrawer) {
+// drawSidebarSeat draws the body of the section, which is the seat of its section surface, in a body of width and height (sizeFill
+// fills the room). The seat box is laid out by the frame, which reports it to the surface (standSeat), so the body keeps no position here.
+func (s *Shell) drawSidebarSeat(c *ui.Context, frame SidebarFrame, section SidebarSection, width, height float32, seat seatDrawer) {
 	place := seatOf(frame, section)
-	place.Box = box
-	s.sidebarSectionBody(c, float32(box.W), float32(box.H), func() {
-		seatBox(c, place, func() { seat(c, place) })
+	s.sidebarSectionBody(c, width, height, func() {
+		seatBox(c, place, func(box ui.Rect) {
+			place.Box = layout.Rect{X: float64(box.X), Y: float64(box.Y), W: float64(box.W), H: float64(box.H)}
+			seat(c, place)
+		}, func() { seat(c, place) })
 	})
 }
 
@@ -338,7 +340,7 @@ func (s *Shell) drawVerticalList(c *ui.Context, frame SidebarFrame, metrics Side
 			for i, section := range frame.Sections {
 				s.sidebarSection(c, "core.sidebar.section", section.Name, sectionItem(frame, section), width, metrics.captionH(section)+heights[i], func() {
 					s.drawSectionHeader(c, frame, section)
-					s.drawSidebarSeat(c, frame, section, layout.Rect{Y: float64(y + metrics.captionH(section)), W: float64(width), H: float64(heights[i])}, seat)
+					s.drawSidebarSeat(c, frame, section, width, heights[i], seat)
 				})
 				y += metrics.captionH(section) + heights[i]
 			}
@@ -356,7 +358,7 @@ func (s *Shell) drawHorizontalList(c *ui.Context, frame SidebarFrame, metrics Si
 		for _, section := range frame.Sections {
 			s.sidebarSection(c, "core.sidebar.section", section.Name, sectionItem(frame, section), share, room, func() {
 				s.drawSectionHeader(c, frame, section)
-				s.drawSidebarSeat(c, frame, section, layout.Rect{X: float64(x), Y: float64(metrics.captionH(section)), W: float64(share), H: float64(room - metrics.captionH(section))}, seat)
+				s.drawSidebarSeat(c, frame, section, share, room-metrics.captionH(section), seat)
 			})
 			x += share
 		}
@@ -371,10 +373,8 @@ func (s *Shell) drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFram
 			panic(fmt.Sprintf("sidebar %s: section %s is not in Order", frame.Sidebar, section.ID))
 		}
 	}
-	strip := tabStripHeight(c, frame, metrics, width)
-	top := strip + metrics.TabsMb
 	// The set is the column of its strip and the section of the selected tab (sidebarSet): the strip has its content height, and the section
-	// fills the room that the strip leaves.
+	// fills the room that the strip leaves; the seat takes its box from the layout.
 	s.sidebarSet(c, width, room, func() {
 		// The generated strip holds the margin below it, so the box of the strip takes the strip and its margin at its content height.
 		s.sidebarTabsBox(c, width, 0, func() {
@@ -398,7 +398,7 @@ func (s *Shell) drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFram
 			}
 			// The section of the selected tab is a fill section below the strip, whatever height its plugin declares.
 			s.sidebarSection(c, "core.sidebar.section", section.Name, sectionItem(frame, section), width, sizeFill, func() {
-				s.drawSidebarSeat(c, frame, section, layout.Rect{Y: float64(top), W: float64(width), H: float64(room - top)}, seat)
+				s.drawSidebarSeat(c, frame, section, width, sizeFill, seat)
 			})
 		}
 	})

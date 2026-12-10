@@ -545,6 +545,10 @@ func (s *Sidebars) CardFrame(set *SidebarSet, space, side string, owner FocusedS
 func (s *Sidebars) Hide(c *ui.Context, frame SidebarFrame) {
 	HideSidebar(c, s.options.Binder, frame, func(c *ui.Context, seat SidebarSeat) {
 		if s.options.Seat != nil {
+			if !seat.Visible {
+				s.options.Seat(c, seat)
+				return
+			}
 			s.options.Seat(c, seat)
 		}
 	})
@@ -655,10 +659,6 @@ func (s *Sidebars) Draw(c *ui.Context, frame SidebarFrame, box layout.Rect) {
 	s.options.Shell.DrawSidebar(c, s.options.Binder, frame, s.drawnMetrics(), float32(box.W), float32(box.H), func(c *ui.Context, seat SidebarSeat) {
 		if s.options.Seat == nil {
 			return
-		}
-		if seat.Visible {
-			seat.Box.X += box.X
-			seat.Box.Y += box.Y
 		}
 		s.options.Seat(c, seat)
 	})

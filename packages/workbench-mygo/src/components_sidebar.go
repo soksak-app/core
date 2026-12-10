@@ -128,10 +128,8 @@ func hiddenSection(c *ui.Context, binder *Binder, item, name string, children fu
 	ui.Box(binder.Name(c, "core.sidebar.section.header", item)).Size(0, 0).Role(ui.RoleListItem).Label(name).Children(children)
 }
 
-// seatBox draws the seat of a section, the element of the surface that the body of the section holds: it fills the body, which is sized
-// by sidebarSectionBody, and keeps the key, the group and the label of its surface.
-func seatBox(c *ui.Context, place SidebarSeat, children func()) {
-	ui.Box(c).Key(place.SurfaceID).Role(ui.RoleGroup).Label(place.Title).Fill().Children(children)
+func seatBox(c *ui.Context, place SidebarSeat, afterLayout func(ui.Rect), children func()) {
+	ui.Box(c).Key(place.SurfaceID).Role(ui.RoleGroup).Label(place.Title).Fill().AfterLayout(afterLayout).Children(children)
 }
 
 // verticalScroll draws the scroll area of a vertical list in its size.
@@ -434,31 +432,6 @@ type SidebarMetrics struct {
 	// Warn is the color of a warning in a status line, and Rail the color of the selected tab of a tabs set, its background at ChipOnMix
 	// and its ring at TabRingMix.
 	Warn, Rail ui.Color
-}
-
-// tabStripHeight is the height of the row of the chips of a tabs set of the width: the rows that the chips fill when they wrap at the
-// width, the tab gap apart. The body of the selected section starts below it, so the height is computed before the row is drawn.
-func tabStripHeight(c *ui.Context, frame SidebarFrame, metrics SidebarMetrics, width float32) float32 {
-	rows, x := float32(1), float32(0)
-	for _, id := range frame.Order {
-		name, weight := id, int(metrics.SectionHeadWeight)
-		if section, ok := sectionOf(frame, id); ok {
-			name = section.Name
-			if section.ID == frame.Tab {
-				weight = 600
-			}
-		}
-		chip := spanWidth(c, ui.Span{Text: name, Size: metrics.TabText, Font: metrics.TabFont, Weight: weight}) + 2*metrics.TabPadX
-		switch {
-		case x == 0:
-			x = chip
-		case x+metrics.TabGap+chip > width:
-			rows, x = rows+1, chip
-		default:
-			x += metrics.TabGap + chip
-		}
-	}
-	return rows*tabChipHeight(metrics) + (rows-1)*metrics.TabGap
 }
 
 // sidebarColors sets the colors of metrics from the tokens of palette: the caption of a section fg3, the label of an unselected tab fg2 on bg4, a warning the focus color, and the selected tab

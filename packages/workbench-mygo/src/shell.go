@@ -873,7 +873,7 @@ type Shell struct {
 	tabs          *shellTabs
 	installed     []InstalledPlugin
 
-	settings    *SettingsStore
+	settings      *SettingsStore
 	settingsState settingsTab
 	// dialog is the open dialog surface of the window, or nil (docs/spec/plugins.md#dialogs).
 	dialog *dialogSurface
@@ -1586,6 +1586,7 @@ func (s *Shell) View(c *ui.Context) {
 	clear(s.picker.drawn)
 	clear(s.heads)
 	clear(s.surfaces.seated)
+	clear(s.surfaces.seatBoxes)
 	s.surfaces.drawnPlane, s.surfaces.drawnHome = nil, false
 	s.surfaces.row = s.chromeHeight()
 	width, height := c.Size()
