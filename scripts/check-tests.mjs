@@ -54,7 +54,7 @@ const MATRIX = [
   lane("sok agent guidance", "document", ["packages/sok/go/src/agents/SKILL.md", "packages/sok/go/src/agents/mcp.json", "docs/spec/cli.md"], ["scripts/test/submit-guidance.test.mjs", "scripts/test/skill-groups.test.mjs", "scripts/test/message-report-guidance.test.mjs", "scripts/test/skill-captures.test.mjs", "scripts/test/skill-web-pages.test.mjs", "scripts/test/skill-delegation.test.mjs"], { testLanguage: "js-ts" }),
   lane("preflight check", "js-ts", ["scripts/check-preflight.mjs"], ["scripts/test/check-preflight.test.mjs"]),
   lane("Windows test manifest of the Go host", "js-ts", ["scripts/windows-test-manifest.mjs"], ["scripts/test/windows-test-manifest.test.mjs"]),
-  lane("git hooks", "shell", [".githooks/pre-commit", ".githooks/commit-msg"], ["scripts/test/githooks.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("git hooks", "shell", [".githooks/pre-commit", ".githooks/commit-msg", "scripts/link-install.sh"], ["scripts/test/githooks.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("wording of the documents at a commit", "js-ts", ["scripts/check-doc-wording.mjs"], ["scripts/test/githooks.test.mjs"], { sharedTests: true }),
   lane("word check of a commit message", "js-ts", ["scripts/check-message-words.mjs"], ["scripts/test/githooks.test.mjs", "scripts/test/check-message-words.test.mjs"], { sharedTests: true }),
   lane("CI workflows", "workflow", [".github/workflows/*.yml"], ["scripts/test/workflows.test.mjs", "scripts/test/test-kinds.test.mjs"], { testLanguage: "js-ts" }),
@@ -1101,10 +1101,25 @@ const FEATURE_LINKS = [
       { file: "scripts/generate-components.mjs", symbol: "const activity = params.get(component.parts.activity);" },
     ],
     tests: [
+      { file: "packages/workbench/test/layer-statusbar.test.mjs", id: "the status bar draws one plugin icon and activity for each layer" },
       { file: "scripts/test/generate-status-layer-icon.test.mjs", id: "the layer status icon accepts the plugin SVG and activity for each tab" },
       { file: "scripts/test/generate-status-layer-icon.test.mjs", id: "page, mygo, and gpuikit write one item-keyed activity icon with a press" },
     ],
-    expected: "statusLayerIcon of the status component is generated for page, mygo and gpuikit, with a per-tab SVG icon, declared activity, shown state, and key.",
+    expected: "Each layer status item draws the plugin icon and title, and its declared activity icon before the title, with the accessible name of the activity icon kept distinct from the button label.",
+    levels: ["unit"],
+  },
+  {
+    id: "F2140",
+    implementation: [
+      { file: "packages/workbench-mygo/src/layout_apply.go", symbol: "func (s *Shell) applyLayout(value layoutApplyParam, caller json.RawMessage) (map[string]any, error) {" },
+      { file: "packages/workbench-gpuikit/src/layout_plan.rs", symbol: "\"core.layout.apply\" => {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/layout-operations.test.mjs", id: "core.layout.apply with owner naming a tab records that tab as the owner when the caller is a surface of its plugin" },
+      { file: "packages/workbench-mygo/tests/group_owner_test.go", id: "TestALayoutApplyWithOwnerNamingATabRecordsThatTabForACallerOfItsPlugin" },
+      { file: "packages/workbench-gpuikit/tests/layout_plan_test.rs", id: "an_apply_with_owner_naming_a_tab_records_that_tab_for_a_caller_of_its_plugin" },
+    ],
+    expected: "A plugin service may name a tab of its plugin as the owner for an applied or planned group, while refusals remain consistent across page, mygo and gpuikit.",
     levels: ["unit"],
   },
   {
@@ -7845,13 +7860,29 @@ const FEATURE_LINKS = [
   {
     id: "F918",
     implementation: [
-      { file: ".githooks/pre-commit", symbol: "if [ -L \"$root/node_modules\" ]; then" },
-      { file: ".githooks/commit-msg", symbol: "if [ -L \"$root/node_modules\" ]; then" },
+      { file: ".githooks/pre-commit", symbol: "exec node \"$root/node_modules/@soksak/kit/check.js\" docs \"$root\"" },
+      { file: ".githooks/commit-msg", symbol: "exec node \"$root/node_modules/@soksak/kit/check.js\" commits \"$1\"" },
+      { file: "scripts/link-install.sh", symbol: "ln -s \"$target\" \"$link\" || exit 1" },
     ],
     tests: [
-      { file: "scripts/test/githooks.test.mjs", id: "every git hook refuses a node_modules that is a symbolic link into another checkout before it runs pnpm" },
+      { file: "scripts/test/githooks.test.mjs", id: "every git hook checks a checkout whose node_modules is a symbolic link to another install and leaves that install" },
+      { file: "scripts/test/githooks.test.mjs", id: "every git hook names the install that a checkout without node_modules needs" },
     ],
-    expected: "Every git hook refuses a node_modules that is a symbolic link into another checkout with an error that names the link before pnpm runs, because pnpm takes such a link for the install of the linked checkout and removes it for its own.",
+    expected: "Every git hook reads the installed packages through node_modules, the install of its checkout or a symbolic link to another install, and runs the kit check with node, so it checks a linked install and leaves it as it is; a checkout without an install is told to install or link one (F918, F2151).",
+    levels: ["unit"],
+  },
+  {
+    id: "F2151",
+    implementation: [
+      { file: ".githooks/pre-commit", symbol: "exec node \"$root/node_modules/@soksak/kit/check.js\" docs \"$root\"" },
+      { file: ".githooks/commit-msg", symbol: "exec node \"$root/node_modules/@soksak/kit/check.js\" commits \"$1\"" },
+    ],
+    tests: [
+      { file: "scripts/test/githooks.test.mjs", id: "every git hook checks a checkout whose node_modules is a symbolic link to another install and leaves that install" },
+      { file: "scripts/test/githooks.test.mjs", id: "every git hook names the install that a checkout without node_modules needs" },
+      { file: "scripts/test/githooks.test.mjs", id: "link-install links each node_modules of the other checkout of the same lockfile and a second run changes nothing" },
+    ],
+    expected: "Every git hook reads the installed packages through node_modules, the install of its checkout or a symbolic link to another install, and runs the kit check with node, so it checks a linked install and leaves it as it is; a checkout without an install is told to install or link one; scripts/link-install.sh links each node_modules of a checkout of the same lockfile, refuses another lockfile and changes nothing on a second run (F2151).",
     levels: ["unit"],
   },
   {
