@@ -40,7 +40,7 @@ use crate::{
         Drawn, FontStack, FrameLook, Look, Palette, fill, nothing, part_focus_handle,
         read_font_families,
     },
-    components_binder::{Above, Root},
+    components_binder::{Above, Behind, Root},
     components_cards::{StageDrag, TabMenu},
     components_chrome::{WindowRoot, chrome_height},
     components_controls::FieldState,
@@ -3095,6 +3095,10 @@ pub struct Shell {
     /// setup_shown is whether the last frame showed the SetupStatus group of the agents page, whose appearance reads the setup parts
     /// and while which `window-active` and `setup-changed` read them again ([agents](../../../docs/spec/settings.md#agents)).
     setup_shown: bool,
+    /// behind_read holds the requests `status.get core.settings-tab` that came while the settings tab stands behind the shown screen,
+    /// which the window answers after the next frame, as it lays out the page of the tab then
+    /// ([status](../../../docs/spec/settings.md#status)).
+    behind_read: Vec<u64>,
     /// statuses holds the watched statuses of the window.
     statuses: Statuses,
     /// changes holds the arguments of the host call `exposureChanged` for the values of the watches of the host that the statuses gave
@@ -3269,6 +3273,7 @@ impl Shell {
             logins: HashMap::new(),
             accounts_shown: Vec::new(),
             setup_shown: false,
+            behind_read: Vec::new(),
             statuses: Statuses::default(),
             changes: Rc::default(),
             replies: Vec::new(),
@@ -4649,6 +4654,11 @@ impl Shell {
             &|name| read_status(model, binder, plane, held, verifying, name),
             &|name, surface| read_surface_status(model, name, surface),
         );
+        // The reads of the status of the settings tab behind answer from the page that this frame laid out behind the shown screen.
+        let behind: Vec<(u64, Result<Value, Refusal>)> = std::mem::take(&mut self.behind_read)
+            .into_iter()
+            .map(|id| (id, Ok(model.settings_tab_status_behind(binder))))
+            .collect();
         failures.extend(
             self.surfaces
                 .take_failures()
@@ -4659,6 +4669,9 @@ impl Shell {
         // A part that met an error in the frame, such as radios whose value is no choice, queued it in the binder.
         failures.extend(self.binder.take_failures());
         self.send_changes(cx);
+        for (id, answer) in behind {
+            self.send_reply(id, &answer, cx);
+        }
         self.follow_statuses(cx);
         self.follow_text_sizes(cx);
         self.follow_settings(cx);
@@ -5448,6 +5461,18 @@ impl Shell {
                 }
                 Err(refusal) => self.send_reply(request.id, &Err(refusal), cx),
             }
+            return;
+        }
+        // The settings tab behind the shown screen lists the elements of its page as the page shows them in front, so a read of its
+        // status lays out that page in the next frame and answers after it ([status](../../../docs/spec/settings.md#status)).
+        if request.method == "status.get"
+            && request.params["name"] == "core.settings-tab"
+            && request.params.get("surface").is_none()
+            && self.model.settings.open
+            && self.model.screen() != Screen::Settings
+        {
+            self.behind_read.push(request.id);
+            cx.notify();
             return;
         }
         let changes = self.changes.clone();
@@ -9135,23 +9160,32 @@ impl Shell {
     }
 
     /// read_secrets reads the stored state of each declared secret key with the host call `secretGet`, in the order of the secret
-    /// calls; a read that fails leaves its key without a state and shows its error at the place of the key.
+    /// calls; a read that fails leaves its key without a state and shows its error at the place of the key. The read of the page is
+    /// an origin of its own beside the commands of the key, so a command that fails with the text of a failed read is a new
+    /// occurrence, not a redraw of the read ([notices](../../../docs/spec/notifications.md#notices)).
     fn read_secrets(&mut self, cx: &mut Context<Self>) {
         for key in secrets::declared_keys(&self.model.plugin_settings) {
             let argument = json!({"plugin": key.plugin, "key": key.key});
             let name = key.name();
+            let place = key.place();
+            let origin = format!("{place} read");
+            let order_place = place.clone();
             self.call_in_order(
                 "secrets",
-                &key.place(),
+                &order_place,
                 move |calls| calls("secretGet", argument),
                 move |model, read| {
-                    let stored = read
-                        .and_then(|answer| secrets::stored_value(&answer))
-                        .inspect_err(|error| {
+                    match read.and_then(|answer| secrets::stored_value(&answer)) {
+                        // A read that succeeds recovers the place of the key and so the origin of the read.
+                        Ok(stored) => {
+                            model.secrets.states.insert(name, stored.is_some());
+                        }
+                        Err(error) => {
                             model.secrets.states.remove(&name);
-                            model.secrets.failed(error);
-                        })?;
-                    model.secrets.states.insert(name, stored.is_some());
+                            model.secrets.failed(&error);
+                            model.fail_from(&place, &origin, error);
+                        }
+                    }
                     Ok(())
                 },
                 cx,
@@ -12049,6 +12083,17 @@ impl Render for Shell {
             _ => root.part(home_page::home(&page, width, content)),
         };
         let root = root.part(chrome::status_bar(&draw, width, bar));
+        // A read of the status of the settings tab behind the shown screen lays out its page without drawing it, so the status lists
+        // the elements of the page as the page shows them when the tab comes to the front ([status](../../../docs/spec/settings.md#status)).
+        let root = match !self.behind_read.is_empty() && model.settings.open && screen != Screen::Settings {
+            true => root.part(Behind::new(
+                self.binder.clone(),
+                gpui_kit::point(px(0.), top),
+                gpui_kit::size(width, content),
+                settings_tab_host(width, content, settings_tab_view::settings_tab(&page)),
+            )),
+            false => root,
+        };
         // A dialog surface, the open dialog or the shown modal, stands over the workbench: every element below it is inert and takes
         // no pointer, the title bar included, which the seat of the dialog leaves out, while the error toasts lie above it
         // ([exposure](../../../docs/spec/exposure.md)). The generated backdrop covers the window and occludes it; the host blurs it.
