@@ -3165,7 +3165,7 @@ fn the_base_window_takes_the_keys_of_the_selection_layer_of_the_top_layer() {
 #[test]
 fn the_tool_menu_of_a_narrow_group_header_opens_from_its_reported_tools() {
     let mut app = TestAppContext::single();
-    let (_, shell, cx) = open(&mut app, model(grouped()), 560.);
+    let (_, shell, cx) = open(&mut app, model(grouped()), 320.);
     redraw(cx);
     perform(&shell, cx, "core.card.tools", json!({"card": "card-3"}));
     assert_eq!(failures(&shell, cx), [], "the tool menu of card-3 opens");
