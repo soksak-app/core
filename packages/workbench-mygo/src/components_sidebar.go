@@ -423,7 +423,7 @@ type SidebarMetrics struct {
 	// the system whatever font the settings choose.
 	SectionHeadWeight float32
 	SectionHeadFont   string
-	// SectionHeadLine is the line height of the name of a section, the ratio of the chrome metrics that every text of the workbench has.
+	// SectionHeadLine is the line height of the name of a section and of a tab chip, the sidebar-section-line metric (app.css .set__name and .set__tab__label).
 	SectionHeadLine float32
 	// ChipOnMix is the share of the accent that the selected tab of a `tabs` set takes as its background (the design .c-seg-b.on).
 	ChipOnMix float32

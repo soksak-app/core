@@ -14,7 +14,7 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
-var sidebarMetrics = workbench.SidebarMetrics{SectionHeadWeight: 600, SectionHeadFont: "system-ui", SectionHeadLine: 1.45, StatusPad: 8, BorderWidth: 1, StatusText: 10, ChipOnMix: 0.22, HeadH: 28, SidebarHeadGap: 6, FootH: 22, SectionMinH: 32, SectionHeadMix: 0.03, SectionHeadHoverMix: 0.07, SectionCapH: 24,
+var sidebarMetrics = workbench.SidebarMetrics{SectionHeadWeight: 600, SectionHeadFont: "system-ui", SectionHeadLine: 1.5, StatusPad: 8, BorderWidth: 1, StatusText: 10, ChipOnMix: 0.22, HeadH: 28, SidebarHeadGap: 6, FootH: 22, SectionMinH: 32, SectionHeadMix: 0.03, SectionHeadHoverMix: 0.07, SectionCapH: 24,
 	TabsMb: 6, TabText: 10.5, TabPadY: 1, TabPadX: 6, TabRadius: 4, TabGap: 4, TabMissOpacity: 0.5, TabRingW: 1, TabRingMix: 0.5, TabFont: "monospace", TabBg: ui.RGB(0x21, 0x23, 0x31)}
 
 func pixels(v int) *int { return &v }
@@ -440,7 +440,7 @@ func TestTheSectionCaptionIsATextLineWithoutABand(t *testing.T) {
 // line of its mono text between its vertical padding, on the chip background, the chips stand the tab gap apart, and the body of the
 // selected section starts the tab margin below the last row of chips.
 func TestATabsSetIsARowOfChipsAboveTheSeat(t *testing.T) {
-	chip := float32(math.Floor(float64(sidebarMetrics.TabText*sidebarMetrics.SectionHeadLine)+1e-3)) + 2*sidebarMetrics.TabPadY
+	chip := float32(math.Ceil(float64(sidebarMetrics.TabText*sidebarMetrics.SectionHeadLine))) + 2*sidebarMetrics.TabPadY
 	for _, width := range []float32{240, 70} {
 		var calls []call
 		frame := listFrame()

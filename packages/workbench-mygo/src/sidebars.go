@@ -184,7 +184,7 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 	read("foot-h", &m.FootH)
 	read("section-min-h", &m.SectionMinH)
 	read("section-head-weight", &m.SectionHeadWeight)
-	read("line-height", &m.SectionHeadLine)
+	read("sidebar-section-line", &m.SectionHeadLine)
 	read("sidebar-tab-text", &m.TabText)
 	read("sidebar-tab-pad-y", &m.TabPadY)
 	read("sidebar-tab-pad-x", &m.TabPadX)
