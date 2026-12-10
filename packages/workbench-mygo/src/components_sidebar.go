@@ -341,6 +341,7 @@ func (s *Shell) sidebarEdgeButton(c *ui.Context, name, command, label, icon, ite
 	hovered := button.Hovered()
 	if hovered {
 		color, background, edge = s.palette.Fg, s.palette.AccSoft, s.palette.Rail
+		button.BorderStyle(ui.BorderDashed)
 	}
 	button.Background(background).Border(s.palette.BorderWidth, edge)
 	button.Children(func() {
@@ -524,11 +525,16 @@ func (s *Shell) sidebarTabsBox(c *ui.Context, width, height float32, children fu
 // generated:end sidebarTabsBox
 // generated:begin sidebarSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
-// sidebarSet draws the set of a sidebar, a column in its size: a tabs set holds its tab strip at the content height and then the section of
-// the selected tab, which fills the rest, and a list set holds its sections in order: a row of no element name, and children draws its
-// items.
-func (s *Shell) sidebarSet(c *ui.Context, width, height float32, children func(), insidebarcardsideleft, insidebarcardsideright, insidebarcardsidetop, insidebarcardsidebottom, insidebarcardfolded bool) {
-	row := sizeAxes(ui.Column(c), width, height)
+// sidebarSet draws the set of a sidebar, which fills its size and scrolls its sections in a column, or lays a horizontal list out in a row;
+// a tabs set holds its tab strip and selected section: a row of no element name, and children draws its items.
+func (s *Shell) sidebarSet(c *ui.Context, width, height float32, children func(), horizontalList, insidebarcardsideleft, insidebarcardsideright, insidebarcardsidetop, insidebarcardsidebottom, insidebarcardfolded bool) {
+	row := sizeAxes(ui.Scroll(c), width, height).Grow(1).Shrink(1)
+	if horizontalList {
+		row = sizeAxes(ui.Scroll(c), width, height).Grow(1).Shrink(1)
+	}
+	if horizontalList {
+		row.Row()
+	}
 	if insidebarcardsideleft {
 		row.Margin(0, float32(s.options.Declared.ChromeNumber("divider", "px")), 0, 0)
 	}

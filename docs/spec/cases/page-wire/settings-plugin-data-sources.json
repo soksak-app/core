@@ -2,7 +2,7 @@
   "name": "settings-plugin-data-sources",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-ae336283",
+  "start": "start-877ca8fa",
   "steps": [
     {
       "call": {
@@ -908,42 +908,42 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "197533b9-2afa-4076-9818-442a57634236",
+      "example": "a5d4ace1-7b44-4841-9471-80aadad8f7a8",
       "source": "page"
     },
     "notice-at-1": {
       "type": "string",
-      "example": "2026-12-09T15:22:46.069+09:00",
+      "example": "2026-12-11T06:32:50.839+09:00",
       "source": "page"
     },
     "notice-at-2": {
       "type": "string",
-      "example": "2026-12-09T15:22:46.103+09:00",
+      "example": "2026-12-11T06:32:50.880+09:00",
       "source": "page"
     },
     "notice-at-3": {
       "type": "string",
-      "example": "2026-12-09T15:22:46.119+09:00",
+      "example": "2026-12-11T06:32:50.896+09:00",
       "source": "page"
     },
     "notice-at-4": {
       "type": "string",
-      "example": "2026-12-09T15:22:46.133+09:00",
+      "example": "2026-12-11T06:32:50.916+09:00",
       "source": "page"
     },
     "notice-at-5": {
       "type": "string",
-      "example": "2026-12-09T15:22:46.151+09:00",
+      "example": "2026-12-11T06:32:50.934+09:00",
       "source": "page"
     },
     "notice-at-6": {
       "type": "string",
-      "example": "2026-12-09T15:22:46.165+09:00",
+      "example": "2026-12-11T06:32:50.965+09:00",
       "source": "page"
     },
     "notice-at-7": {
       "type": "string",
-      "example": "2026-12-09T15:22:46.197+09:00",
+      "example": "2026-12-11T06:32:50.980+09:00",
       "source": "page"
     },
     "notices-bytes": {

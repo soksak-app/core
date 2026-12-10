@@ -35,13 +35,55 @@ export function folderPath(text) {
   return formPath(document, { text });
 }
 
+// generated:begin settingsPreview by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the box of the look preview, set-preview-height high on bg0 in the rule line at the set-preview-radius corner, which lays its two sample cards side by side the gutter apart and inside its edge, so at the gap 0 the cards share one line; a group named by its label, which no text shows, a group named label, in the document doc and returns it. */
+export function settingsPreviewElement(doc, { label = "" } = {}) {
+  return settingsPreviewApply(doc.createElement("div"), { label });
+}
+
+/** Sets the class and the attributes of settingsPreview on root, an element that the caller holds, and returns root. */
+export function settingsPreviewApply(root, { label = "" } = {}) {
+  root.className = "set-preview";
+  if (label !== "") {
+    root.setAttribute("role", "group");
+    root.setAttribute("aria-label", label);
+  }
+  return root;
+}
+// generated:end settingsPreview
+
+// generated:begin settingsPreviewCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of one sample card of the look preview, which takes an equal share of the width of the box: a column on bg1 in the edge line at the radius of a card, square at the seam, clipped to it, that holds the head and the body; at the seam it stands one line back over the card before it, so the two share one line in the document doc and returns it. */
+export function settingsPreviewCardElement(doc) {
+  return settingsPreviewCardApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsPreviewCard on root, an element that the caller holds, and returns root. */
+export function settingsPreviewCardApply(root) {
+  root.className = "set-preview__card";
+  return root;
+}
+// generated:end settingsPreviewCard
+
+// generated:begin settingsPreviewHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the head of a sample card of the look preview, the metrics of a card head: head-h high, padded by card-head-pad at each side, with the dot of a card head and the name card-head-gap apart, which its caller gives, over its rule line, in the mono font of the font setting at card-tab-at-base in fg2 in the document doc and returns it. */
+export function settingsPreviewHeadElement(doc) {
+  return settingsPreviewHeadApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsPreviewHead on root, an element that the caller holds, and returns root. */
+export function settingsPreviewHeadApply(root) {
+  root.className = "set-preview__head";
+  return root;
+}
+// generated:end settingsPreviewHead
+
 /**
  * The preview of the look page: the cards with the applied values. The label of its group is its accessible name and no title shows it
  * (docs/spec/settings.md#look).
  */
 export function previewBox(label, children) {
-  const preview = element("div", "set-preview");
-  preview.setAttribute("aria-label", label);
+  const preview = settingsPreviewElement(document, { label });
   preview.append(...children);
   return preview;
 }
@@ -72,14 +114,14 @@ export function lookPreviewBox(label) {
 
 /** One card of the look preview (docs/spec/settings.md#pages). */
 export function previewCard(children) {
-  const card = element("div", "set-preview__card");
+  const card = settingsPreviewCardElement(document);
   card.append(...children);
   return card;
 }
 
 /** The head of a card of the look preview: the accent dot of a card head and the name of the card (docs/spec/settings.md#look). */
 export function previewHead(name) {
-  const head = element("div", "set-preview__head");
+  const head = settingsPreviewHeadElement(document);
   head.append(cardHeadDotElement(document), name);
   return head;
 }

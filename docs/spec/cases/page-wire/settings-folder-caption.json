@@ -2,7 +2,7 @@
   "name": "settings-folder-caption",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-1e01b797",
+  "start": "start-659bd806",
   "steps": [
     {
       "call": {
@@ -48,7 +48,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "01c7c92a-2fa2-484d-8779-ac5c937e049e",
+      "example": "2160f3f2-acdf-4b54-aac5-72aeff511449",
       "source": "page"
     }
   }

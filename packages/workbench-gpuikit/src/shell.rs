@@ -40,7 +40,7 @@ use crate::{
         Drawn, FontStack, FrameLook, Look, Palette, fill, nothing, part_focus_handle,
         read_font_families,
     },
-    components_binder::{Above, Root},
+    components_binder::{Above, Behind, Root},
     components_cards::{StageDrag, TabMenu},
     components_chrome::{WindowRoot, chrome_height},
     components_controls::FieldState,
@@ -249,6 +249,8 @@ impl Applied {
         let palette = Palette::declared(&self.theme, &self.scheme)?;
         Ok(Palette {
             r: px(self.radius),
+            gap: px(self.gap),
+            font: declarations().font_id(&self.font)?,
             ..palette
         })
     }
@@ -256,10 +258,7 @@ impl Applied {
     /// half_gap returns half the gap between two cards (`--half-gap`): half the gap setting, or at a gap of 0, where the cards share
     /// one line, half the border width of the applied theme.
     pub fn half_gap(&self) -> Result<f32, String> {
-        Ok(match self.gap {
-            0. => declarations().theme_shape(&self.theme, "bw")? / 2.,
-            gap => gap / 2.,
-        })
+        Ok(f32::from(self.palette()?.half_gap()))
     }
 
     /// stage_inset returns the inset of the stage drawn with palette, the palette of this look: the distance from the outer edge of
@@ -409,6 +408,9 @@ pub struct Model {
     /// projects_read is whether the window took its first workspace snapshot: the apply of a plugin change saves the projects, so
     /// the window follows `plugins-changed` only after it.
     pub projects_read: bool,
+    /// tab_states_reconciled is whether the window reconciled its tab state store with the layouts of the workspace, which it does
+    /// once ([persistence](../../../docs/spec/projects.md#persistence)).
+    pub tab_states_reconciled: bool,
     pub settings: SettingsTab,
     /// notices is the notice center of the window ([notice center](../../../docs/spec/notifications.md#notice-center)).
     pub notices: Notices,
@@ -756,6 +758,7 @@ impl Model {
             left: BTreeMap::new(),
             plugins_apply: PluginsApply::default(),
             projects_read: false,
+            tab_states_reconciled: false,
             settings: SettingsTab {
                 open: false,
                 front: false,
@@ -2664,6 +2667,11 @@ fn top_parts(
             }),
         );
     }
+    if Part::LayerDrop.lies_in_the_layer(covered)
+        && let Some(drop) = model.layer_drop_drawing()
+    {
+        parts.extend(layer_drop_parts(draw, surfaces, drop));
+    }
     if Part::Picker.lies_in_the_layer(covered)
         && let Some(layer) = picker_part(draw, anchor, Some(surfaces))
     {
@@ -2684,6 +2692,54 @@ fn top_parts(
     if model.debug.open {
         parts.push(screens::debug(draw, window, cx).into_any_element());
     }
+    parts
+}
+
+/// LAYER_DROP_LABEL is the label of the drop target of a chip drag, which canvas 9 of Main.dc.html writes.
+const LAYER_DROP_LABEL: &str = "여기에 놓으면 이 카드의 탭";
+
+/// layer_drop_parts returns the drop target of the drag of the chip of a layer over the card under the point, with its label, and the
+/// chip ghost at the point, as canvas 9 of Main.dc.html draws them: objects of the top layer of the slots surfaces that take no input,
+/// so the drag goes on over them ([layers](../../../docs/spec/plugins.md#layers), F1982-3).
+fn layer_drop_parts(
+    draw: &Draw,
+    surfaces: &Rc<SurfaceSlots>,
+    drop: crate::layers::LayerDropDrawing,
+) -> Vec<gpui_kit::AnyElement> {
+    let mut parts = Vec::new();
+    if let Some(target) = drop.target {
+        parts.push(
+            crate::components_cards::LayerDropTarget::new(
+                draw.binder,
+                "core.layer.drop",
+                LAYER_DROP_LABEL,
+                px(target.x as f32),
+                px(target.y as f32),
+                px(target.w as f32),
+                px(target.h as f32),
+                draw.frame,
+            )
+            .part(crate::components_cards::PlaneDropLabel::new(LAYER_DROP_LABEL, draw.frame))
+            .top(Some(surfaces), "layer drop")
+            .into_any_element(),
+        );
+    }
+    let (x, y) = drop.point;
+    parts.push(
+        crate::components_cards::LayerChipGhost::new(
+            draw.binder,
+            "core.layer.ghost",
+            drop.title.clone(),
+            drop.title,
+            "settings-grip",
+            px(x as f32),
+            px(y as f32),
+            true,
+            draw.frame,
+        )
+        .top(Some(surfaces), "layer ghost")
+        .into_any_element(),
+    );
     parts
 }
 
@@ -3002,6 +3058,10 @@ type SettleDone = Box<dyn FnOnce(&mut Shell, bool, &mut Context<Shell>)>;
 /// modified tabs ([Shell::hold]).
 const HELD: &str = "held";
 
+/// DATA_FILE_ORDER is the order of the data file calls of the views, which reach the host in the order of the calls
+/// ([data files](../../../docs/spec/native-surfaces.md#data-files)).
+const DATA_FILE_ORDER: &str = "data-file";
+
 /// NOTIFICATIONS is the order of the calls of the notification center, so its posts and removals keep the order of the frames.
 const NOTIFICATIONS: &str = "notifications";
 
@@ -3097,6 +3157,10 @@ pub struct Shell {
     /// setup_shown is whether the last frame showed the SetupStatus group of the agents page, whose appearance reads the setup parts
     /// and while which `window-active` and `setup-changed` read them again ([agents](../../../docs/spec/settings.md#agents)).
     setup_shown: bool,
+    /// behind_read holds the requests `status.get core.settings-tab` that came while the settings tab stands behind the shown screen,
+    /// which the window answers after the next frame, as it lays out the page of the tab then
+    /// ([status](../../../docs/spec/settings.md#status)).
+    behind_read: Vec<u64>,
     /// statuses holds the watched statuses of the window.
     statuses: Statuses,
     /// changes holds the arguments of the host call `exposureChanged` for the values of the watches of the host that the statuses gave
@@ -3271,6 +3335,7 @@ impl Shell {
             logins: HashMap::new(),
             accounts_shown: Vec::new(),
             setup_shown: false,
+            behind_read: Vec::new(),
             statuses: Statuses::default(),
             changes: Rc::default(),
             replies: Vec::new(),
@@ -3365,7 +3430,32 @@ impl Shell {
         shell.read_notification_state(cx);
         shell.read_plugins(cx);
         shell.read_roles(cx);
+        shell.open_tab_states(cx);
         shell
+    }
+
+    /// open_tab_states reads the tab state store through `workspace {kind: "tabState"}` when the window starts, in the order of the
+    /// store, opens it, and reconciles it once the window holds the projects of the workspace; a store that the window opened before
+    /// it started is only reconciled ([persistence](../../../docs/spec/projects.md#persistence)). A store that fails to open shows
+    /// its error, and the next view call of the state reads it again ([state_call](Self::state_call)).
+    fn open_tab_states(&mut self, cx: &mut Context<Self>) {
+        if self.model.tab_states.is_open() {
+            self.model.reconcile_tab_states();
+            return;
+        }
+        self.call_in_order(
+            tab_state::ORDER,
+            "tab state",
+            |calls| calls("workspace", json!({"kind": "tabState"})),
+            |model, read| {
+                if !model.tab_states.is_open() {
+                    read.and_then(|document| model.tab_states.open(&document))?;
+                }
+                model.reconcile_tab_states();
+                Ok(())
+            },
+            cx,
+        );
     }
 
     /// read_workspace reads the workspace snapshot through `workspace {kind: snapshot}`, one read after the other, and the model
@@ -3379,6 +3469,7 @@ impl Shell {
             |model, answer| {
                 let changed = answer.and_then(|snapshot| model.take_snapshot(&snapshot))?;
                 model.projects_read = true;
+                model.reconcile_tab_states();
                 // The read layouts open with the groups whose owner they do not hold released
                 // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
                 model.release_groups();
@@ -4651,6 +4742,11 @@ impl Shell {
             &|name| read_status(model, binder, plane, held, verifying, name),
             &|name, surface| read_surface_status(model, name, surface),
         );
+        // The reads of the status of the settings tab behind answer from the page that this frame laid out behind the shown screen.
+        let behind: Vec<(u64, Result<Value, Refusal>)> = std::mem::take(&mut self.behind_read)
+            .into_iter()
+            .map(|id| (id, Ok(model.settings_tab_status_behind(binder))))
+            .collect();
         failures.extend(
             self.surfaces
                 .take_failures()
@@ -4661,6 +4757,9 @@ impl Shell {
         // A part that met an error in the frame, such as radios whose value is no choice, queued it in the binder.
         failures.extend(self.binder.take_failures());
         self.send_changes(cx);
+        for (id, answer) in behind {
+            self.send_reply(id, &answer, cx);
+        }
         self.follow_statuses(cx);
         self.follow_text_sizes(cx);
         self.follow_settings(cx);
@@ -5450,6 +5549,18 @@ impl Shell {
                 }
                 Err(refusal) => self.send_reply(request.id, &Err(refusal), cx),
             }
+            return;
+        }
+        // The settings tab behind the shown screen lists the elements of its page as the page shows them in front, so a read of its
+        // status lays out that page in the next frame and answers after it ([status](../../../docs/spec/settings.md#status)).
+        if request.method == "status.get"
+            && request.params["name"] == "core.settings-tab"
+            && request.params.get("surface").is_none()
+            && self.model.settings.open
+            && self.model.screen() != Screen::Settings
+        {
+            self.behind_read.push(request.id);
+            cx.notify();
             return;
         }
         let changes = self.changes.clone();
@@ -6335,6 +6446,27 @@ impl Shell {
                 Ok(()) => return,
                 Err(error) => Err(view_calls::failed(error)),
             },
+            // The data files of the plugin of the view run in their own order, so the calls of a view reach the host in the order of
+            // the view ([data files](../../../docs/spec/native-surfaces.md#data-files)).
+            Route::DataFile => match view_calls::data_file(&call) {
+                Ok((name, argument)) => {
+                    let call = call.clone();
+                    self.call_in_order(
+                        DATA_FILE_ORDER,
+                        &format!("view call {name}"),
+                        move |calls| calls(name, argument),
+                        move |model, taken| {
+                            model
+                                .view_replies
+                                .push((call, taken.map_err(view_calls::failed)));
+                            Ok(())
+                        },
+                        cx,
+                    );
+                    return;
+                }
+                Err(error) => Err(view_calls::failed(error)),
+            },
             Route::NativeOn => view_calls::native_on(&call.params)
                 .map(|()| {
                     // default: native_on accepts only a text name, so the empty name is not reached.
@@ -6766,10 +6898,11 @@ impl Shell {
     }
 
     /// state_call answers the view call `tab.state.*` or `overlay.state.*` of call from the tab state store of the window: a call
-    /// before the store is open waits for its read, `workspace {kind: "tabState"}`, in the order of the store, so a read at the start
-    /// of a view answers the stored value ([memory saver](../../../docs/spec/plugins.md#memory-saver),
-    /// [overlay state](../../../docs/spec/plugins.md#overlay-state)). A store that fails to open answers the call with its error and
-    /// shows it.
+    /// before the store is open waits, in the order of the store, for the read that the start of the window made
+    /// ([open_tab_states](Self::open_tab_states)), so a read at the start of a view answers the stored value and the window reads the
+    /// store once ([memory saver](../../../docs/spec/plugins.md#memory-saver),
+    /// [overlay state](../../../docs/spec/plugins.md#overlay-state)). A store that the read at the start did not open is read again;
+    /// a store that fails to open answers the call with its error and shows it.
     fn state_call(&mut self, call: Call, cx: &mut Context<Self>) {
         self.stored_call(call, cx, |model, call| {
             match call.command.starts_with("tab.") {
@@ -6781,9 +6914,30 @@ impl Shell {
     }
 
     /// stored_call answers the view call call with answer on the open tab state store of the window: a call before the store is
-    /// open waits for its read, `workspace {kind: "tabState"}`, in the order of the store. A store that fails to open answers the
-    /// call with its error and shows it.
+    /// open waits, in the order of the store, for the read that the start of the window made
+    /// ([open_tab_states](Self::open_tab_states)), so the window reads the store once. A store that the read at the start did not
+    /// open is read again, `workspace {kind: "tabState"}`; a store that fails to open answers the call with its error and shows it.
     fn stored_call(
+        &mut self,
+        call: Call,
+        cx: &mut Context<Self>,
+        answer: impl FnOnce(&mut Model, &Call) -> Result<Value, Refusal> + 'static,
+    ) {
+        if self.model.tab_states.is_open() {
+            self.stored_call_open(call, cx, answer);
+            return;
+        }
+        self.then_in_order(
+            tab_state::ORDER,
+            |_| (),
+            move |shell, (), cx| shell.stored_call_open(call, cx, answer),
+            cx,
+        );
+    }
+
+    /// stored_call_open answers call with answer on the open tab state store, and reads the store first when it is not open
+    /// ([stored_call](Self::stored_call)).
+    fn stored_call_open(
         &mut self,
         call: Call,
         cx: &mut Context<Self>,
@@ -6804,6 +6958,7 @@ impl Shell {
                     true => Ok(()),
                     false => read.and_then(|document| model.tab_states.open(&document)),
                 };
+                model.reconcile_tab_states();
                 let answered = match &opened {
                     Ok(()) => answer(model, &call),
                     Err(error) => Err(view_calls::failed(error.clone())),
@@ -9137,23 +9292,32 @@ impl Shell {
     }
 
     /// read_secrets reads the stored state of each declared secret key with the host call `secretGet`, in the order of the secret
-    /// calls; a read that fails leaves its key without a state and shows its error at the place of the key.
+    /// calls; a read that fails leaves its key without a state and shows its error at the place of the key. The read of the page is
+    /// an origin of its own beside the commands of the key, so a command that fails with the text of a failed read is a new
+    /// occurrence, not a redraw of the read ([notices](../../../docs/spec/notifications.md#notices)).
     fn read_secrets(&mut self, cx: &mut Context<Self>) {
         for key in secrets::declared_keys(&self.model.plugin_settings) {
             let argument = json!({"plugin": key.plugin, "key": key.key});
             let name = key.name();
+            let place = key.place();
+            let origin = format!("{place} read");
+            let order_place = place.clone();
             self.call_in_order(
                 "secrets",
-                &key.place(),
+                &order_place,
                 move |calls| calls("secretGet", argument),
                 move |model, read| {
-                    let stored = read
-                        .and_then(|answer| secrets::stored_value(&answer))
-                        .inspect_err(|error| {
+                    match read.and_then(|answer| secrets::stored_value(&answer)) {
+                        // A read that succeeds recovers the place of the key and so the origin of the read.
+                        Ok(stored) => {
+                            model.secrets.states.insert(name, stored.is_some());
+                        }
+                        Err(error) => {
                             model.secrets.states.remove(&name);
-                            model.secrets.failed(error);
-                        })?;
-                    model.secrets.states.insert(name, stored.is_some());
+                            model.secrets.failed(&error);
+                            model.fail_from(&place, &origin, error);
+                        }
+                    }
                     Ok(())
                 },
                 cx,
@@ -10406,7 +10570,9 @@ impl Shell {
 
     /// write_layout stores the layout of the shown project through the host when it differs from before, the layout write of the
     /// model before a change, and shows a refused write as an error of place. A write that drops a tab or a space of the same
-    /// project makes a retain due, which follows the write in its order ([send_retain](Shell::send_retain)).
+    /// project makes a retain due, which follows the write in its order ([send_retain](Shell::send_retain)). The entries of the tab
+    /// state store of the tabs that the write drops, and of their tab overlays, are removed once the host confirms the write; a
+    /// refused write removes none ([persistence](../../../docs/spec/projects.md#persistence)).
     fn write_layout(&mut self, before: Option<Value>, place: &str, cx: &mut Context<Self>) {
         // A change of the layout that removed the owner of a group releases the group, and the write stores it so
         // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
@@ -10416,14 +10582,27 @@ impl Shell {
             .layout_write()
             .filter(|after| before.as_ref() != Some(after))
         {
+            let mut dropped = Vec::new();
             if let Some(before) = before.filter(|before| before["id"] == write["id"]) {
                 self.model.sessions.retain |= session_recovery::left_layouts(&before, &write);
+                // A layout that the window cannot read drops no tab that it knows, so the write removes no entry; the
+                // reconcile of the next load removes the entries of the tabs that no layout holds.
+                if let (Ok(held), Ok(kept)) = (
+                    space_tab_ids(&before["patch"]),
+                    space_tab_ids(&write["patch"]),
+                ) {
+                    dropped = held.into_iter().filter(|tab| !kept.contains(tab)).collect();
+                }
             }
             self.call_in_order(
                 "layout",
                 place,
                 move |calls| calls("workspace", write),
-                |_, written| written.map(drop),
+                move |model, written| {
+                    written?;
+                    model.tab_states.remove_tabs(&dropped);
+                    Ok(())
+                },
                 cx,
             );
         }
@@ -12051,6 +12230,17 @@ impl Render for Shell {
             _ => root.part(home_page::home(&page, width, content)),
         };
         let root = root.part(chrome::status_bar(&draw, width, bar));
+        // A read of the status of the settings tab behind the shown screen lays out its page without drawing it, so the status lists
+        // the elements of the page as the page shows them when the tab comes to the front ([status](../../../docs/spec/settings.md#status)).
+        let root = match !self.behind_read.is_empty() && model.settings.open && screen != Screen::Settings {
+            true => root.part(Behind::new(
+                self.binder.clone(),
+                gpui_kit::point(px(0.), top),
+                gpui_kit::size(width, content),
+                settings_tab_host(width, content, settings_tab_view::settings_tab(&page)),
+            )),
+            false => root,
+        };
         // A dialog surface, the open dialog or the shown modal, stands over the workbench: every element below it is inert and takes
         // no pointer, the title bar included, which the seat of the dialog leaves out, while the error toasts lie above it
         // ([exposure](../../../docs/spec/exposure.md)). The generated backdrop covers the window and occludes it; the host blurs it.

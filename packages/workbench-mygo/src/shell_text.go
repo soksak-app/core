@@ -171,6 +171,22 @@ func (s *Shell) fontFamily() string {
 	return s.settings.Catalog.Stack(s.settings.Value("font").(string))
 }
 
+// fontToken is the font stack of the font theme token name, as the settings set it on the root (docs/spec/settings.md#theme-tokens):
+// font is the font setting, font-mono the font mono-system, and set-preview-font the font setting when it is a mono font, else
+// mono-system. Another name is a bug of the generator, which refuses it.
+func (s *Shell) fontToken(name string) string {
+	font := s.settings.Value("font").(string)
+	switch name {
+	case "font":
+		return s.fontStack(font)
+	case "font-mono":
+		return s.fontStack("mono-system")
+	case "set-preview-font":
+		return s.fontStack(monoPreviewFont(font))
+	}
+	panic("fontToken: " + name + " is no font theme token")
+}
+
 // stripPlace is the scroll of a tab strip and the target it was last given.
 type stripPlace struct {
 	state  *ui.ScrollState

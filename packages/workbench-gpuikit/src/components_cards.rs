@@ -1908,10 +1908,11 @@ pub fn card_frame(
 pub struct PlaneGutter;
 
 impl PlaneGutter {
-    /// stage returns the stage width by height that reaches share over the line above it, with the edge edge and the parts parts.
+    /// stage returns the stage width by height that lies on the lines of its neighbours by share, its top, right, bottom and left, which it
+    /// reaches over, with the edge edge and the parts parts (F1987-62.02).
     pub fn stage(
         edge: impl IntoElement,
-        share: Pixels,
+        share: [Pixels; 4],
         width: Pixels,
         height: Pixels,
         parts: impl IntoIterator<Item = impl IntoElement>,
@@ -1919,7 +1920,10 @@ impl PlaneGutter {
         div()
             .relative()
             .flex_shrink_0()
-            .mt(-share)
+            .mt(-share[0])
+            .mr(-share[1])
+            .mb(-share[2])
+            .ml(-share[3])
             .w(width)
             .h(height)
             .overflow_hidden()
@@ -2814,6 +2818,7 @@ impl RenderOnce for SideColumn {
                     crate::components_spec::SpecLength::Content,
                     crate::components_spec::SpecLength::Fill,
                 ),
+                false,
                 self.side == "left",
                 self.side == "right",
                 self.side == "top",
@@ -3383,6 +3388,344 @@ impl RenderOnce for PlaneDropPreview {
 
 // generated:end planeDropPreview
 
+// generated:begin layerDropTarget by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// LayerDropTarget is the drop target of a drag of the chip of a layer: a dashed line of rail around the body of the card under the point
+/// on acc-soft, which holds the label at its centre and takes no pointer: a row in acc-soft, recorded as the element of its name with the
+/// role group and the label label. Its children are its items.
+#[derive(IntoElement)]
+pub struct LayerDropTarget {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    left: Pixels,
+    top: Pixels,
+    width: Pixels,
+    height: Pixels,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    top_item: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,
+}
+
+impl LayerDropTarget {
+    /// LEVEL is the level of LAYERS of the part: its holder adds the siblings in the order of their LEVEL.
+    pub const LEVEL: u8 = 40;
+
+    /// new returns the drop target of a drag of the chip of a layer: a dashed line of rail around the body of the card under the point on acc-soft, which holds the label at its centre and takes no pointer of the element name name.
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        left: Pixels,
+        top: Pixels,
+        width: Pixels,
+        height: Pixels,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            left,
+            top,
+            width,
+            height,
+            look: look.unframed(),
+            children: Vec::new(),
+            top_item: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for LayerDropTarget {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl LayerDropTarget {
+    fn object(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        let id = ElementId::Name(self.name.clone());
+        let row = crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .items_center()
+            .justify_center()
+            .absolute()
+            .left(self.left)
+            .top(self.top)
+            .w(self.width)
+            .h(self.height)
+            .bg(p.acc_soft)
+            .border_t(self.look.length("drop-border"))
+            .border_r(self.look.length("drop-border"))
+            .border_b(self.look.length("drop-border"))
+            .border_l(self.look.length("drop-border"))
+            .border_color(p.rail)
+            .border_dashed()
+            .rounded(self.look.step("r-1"))
+            .children(self.children);
+        let layered = Bound::new(self.binder, self.name, row)
+            .role("group")
+            .text(self.label);
+        gpui_kit::deferred(layered).with_priority(40)
+    }
+}
+
+impl LayerDropTarget {
+    /// top makes the component an object of the top layer of the window of the slots top: its frames record its box with the radius
+    /// of its look as the item id of the layer. Without slots it records nothing.
+    pub fn top(
+        mut self,
+        top: Option<&std::rc::Rc<crate::surfaces::SurfaceSlots>>,
+        id: impl Into<SharedString>,
+    ) -> Self {
+        self.top_item = top.map(|slots| (slots.clone(), id.into()));
+        self
+    }
+}
+
+impl RenderOnce for LayerDropTarget {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let top = self.top_item.take();
+        let radius = self.look.step("r-1");
+        crate::components_top::TopShape::of(top, radius, self.object(window, cx)).no_input()
+    }
+}
+
+// generated:end layerDropTarget
+
+// generated:begin planeDropLabel by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// PlaneDropLabel is the label at the centre of the drop target of a drag of the chip of a layer: its text in rail on bg in a box of a line
+/// of rail, showing text in the color rail. It is no element.
+#[derive(IntoElement)]
+pub struct PlaneDropLabel {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl PlaneDropLabel {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl PlaneDropLabel {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .font_weight(self.look.weight("weight-strong"))
+            .text_color(self.look.palette.rail)
+            .pt(self.look.step("u-2"))
+            .pr(declarations().length("drop-label-pad-x"))
+            .pb(self.look.step("u-2"))
+            .pl(declarations().length("drop-label-pad-x"))
+            .rounded(self.look.step("r-2"))
+            .bg(self.look.palette.bg)
+            .border(self.look.palette.bw)
+            .border_color(self.look.palette.rail)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for PlaneDropLabel {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end planeDropLabel
+
+// generated:begin layerChipGhost by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+/// LayerChipGhost is the chip ghost of a drag of the chip of a layer: a copy of the chip, its grip and the title of the layer, at the point
+/// of the drag, which takes no pointer: a row in bg, recorded as the element of its name with the role group and the label label. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct LayerChipGhost {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    title: SharedString,
+    grip: SharedString,
+    left: Pixels,
+    top: Pixels,
+    lifted: bool,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    top_item: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,
+}
+
+impl LayerChipGhost {
+    /// LEVEL is the level of LAYERS of the part: its holder adds the siblings in the order of their LEVEL.
+    pub const LEVEL: u8 = 40;
+
+    /// new returns the chip ghost of a drag of the chip of a layer: a copy of the chip, its grip and the title of the layer, at the point of the drag, which takes no pointer of the element name name.
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        title: impl Into<SharedString>,
+        grip: impl Into<SharedString>,
+        left: Pixels,
+        top: Pixels,
+        lifted: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            title: title.into(),
+            grip: grip.into(),
+            left,
+            top,
+            lifted,
+            look: look.unframed(),
+            children: Vec::new(),
+            top_item: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for LayerChipGhost {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl LayerChipGhost {
+    fn object(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let id = ElementId::Name(self.name.clone());
+        let row = crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .items_center()
+            .gap(self.look.length("set-chip-gap"))
+            .absolute()
+            .left(self.left)
+            .top(self.top)
+            .pt(self.look.step("u-1"))
+            .pr(self.look.step("u-4"))
+            .pb(self.look.step("u-1"))
+            .pl(self.look.step("u-3"))
+            .bg(p.bg)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.edge)
+            .rounded(self.look.length("set-r-chip"))
+            .shadow(vec![gpui_kit::BoxShadow {
+                color: gpui_kit::black().opacity(d.number("ghost-shadow-opacity")),
+                offset: gpui_kit::point(gpui_kit::px(0.), self.look.length("ghost-shadow-y")),
+                blur_radius: self.look.length("ghost-shadow-blur"),
+                spread_radius: gpui_kit::px(0.),
+                inset: false,
+            }])
+            .when(self.lifted, |row| row.opacity(d.number("ghost-opacity")))
+            .child(
+                crate::components::Icon::new(
+                    self.grip.clone(),
+                    declarations().length("set-text-help"),
+                    self.look.palette.muted,
+                )
+                .drawn("design"),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(declarations().length("set-text-xs"))
+                    .font_weight(self.look.weight("weight-strong"))
+                    .text_color(self.look.palette.fg)
+                    .child(self.title.clone())
+                    .test_text(self.title.clone()),
+            )
+            .children(self.children);
+        let layered = Bound::new(self.binder, self.name, row)
+            .role("group")
+            .text(self.label);
+        gpui_kit::deferred(layered).with_priority(40)
+    }
+}
+
+impl LayerChipGhost {
+    /// top makes the component an object of the top layer of the window of the slots top: its frames record its box with the radius
+    /// of its look as the item id of the layer. Without slots it records nothing.
+    pub fn top(
+        mut self,
+        top: Option<&std::rc::Rc<crate::surfaces::SurfaceSlots>>,
+        id: impl Into<SharedString>,
+    ) -> Self {
+        self.top_item = top.map(|slots| (slots.clone(), id.into()));
+        self
+    }
+}
+
+impl RenderOnce for LayerChipGhost {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let top = self.top_item.take();
+        let radius = self.look.length("set-r-chip");
+        crate::components_top::TopShape::of(top, radius, self.object(window, cx)).no_input()
+    }
+}
+
+// generated:end layerChipGhost
+
 // generated:begin planeDivider by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 /// PlaneDivider is the grab area of a boundary of the plane over the edges of the cards beside it, with its grip at its center, placed by
@@ -3574,6 +3917,20 @@ impl PlaneStage {
     /// new returns the edge of the stage around the plane at the gap of the plane gap.
     pub fn new(gap: Pixels, look: FrameLook) -> Self {
         Self { gap, look }
+    }
+
+    /// share returns how far the edge of the stage around the plane lies on the line of its neighbour on each side, top, right, bottom and
+    /// left: bw on top, left while inworkscreenafterprojectcolumn while seam, and none with a gap.
+    pub fn share(seam: bool, bw: Pixels, inworkscreenafterprojectcolumn: bool) -> [Pixels; 4] {
+        let mut share = [Pixels::ZERO; 4];
+        if !seam {
+            return share;
+        }
+        share[0] = bw;
+        if inworkscreenafterprojectcolumn {
+            share[3] = bw;
+        }
+        share
     }
 }
 

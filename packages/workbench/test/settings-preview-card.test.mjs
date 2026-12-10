@@ -9,9 +9,14 @@ import { fileURLToPath } from "node:url";
 
 const css = readFileSync(fileURLToPath(new URL("../settings.css", import.meta.url)), "utf8");
 
-/** The declarations of the first rule whose selector is the given text. */
+/**
+ * The declarations of the first rule whose selector is the given text: a hand rule `selector {` or a rule that the generator writes from
+ * the spec, `selector{` at the start of a line (F1987-61.01).
+ */
 function declarationsOf(selector) {
-  const start = css.indexOf(`${selector} {`);
+  const hand = css.indexOf(`${selector} {`);
+  const generated = new RegExp(`^${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\{`, "m").exec(css)?.index ?? -1;
+  const start = hand !== -1 ? hand : generated;
   assert.notEqual(start, -1, `no rule for ${selector}`);
   return css.slice(start, css.indexOf("}", start));
 }

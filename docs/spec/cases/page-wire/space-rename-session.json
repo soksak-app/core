@@ -6,7 +6,7 @@
   "variables": {
     "open-cid": {
       "type": "string",
-      "example": "pc006f777-8616-4b50-91bd-56737666e11e.1",
+      "example": "pce056893-1326-446f-98f1-8434f12c1552.1",
       "source": "page"
     },
     "root-prj-one": {
@@ -29,13 +29,13 @@
       "example": "/work/one",
       "source": "page"
     },
-    "page-identity-1": {
+    "page-identity": {
       "type": "string",
-      "example": "c006f777-8616-4b50-91bd-56737666e11e",
+      "example": "ce056893-1326-446f-98f1-8434f12c1552",
       "source": "page"
     }
   },
-  "start": "start-9415f471",
+  "start": "start-2c8505f8",
   "steps": [
     {
       "call": {
@@ -81,7 +81,7 @@
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
-              "start": "$page-identity-1",
+              "start": "$page-identity",
               "level": "info",
               "event": "workbench.project.operation",
               "fields": {

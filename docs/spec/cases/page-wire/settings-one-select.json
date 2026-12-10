@@ -2,7 +2,7 @@
   "name": "settings-one-select",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-f90a4dd3",
+  "start": "start-c236e463",
   "steps": [
     {
       "call": {
@@ -82,7 +82,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "e4dbb5c4-6587-4132-8ad5-2c8a0e549402",
+      "example": "2c55dcac-fa57-47e6-9a6c-d04a187c880b",
       "source": "page"
     }
   }

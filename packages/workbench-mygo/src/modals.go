@@ -161,15 +161,35 @@ func (s *Shell) showModal() {
 	s.options.Invalidate()
 }
 
-// endModal ends the modal entry, shown or waiting, and shows the next one.
-func (s *Shell) endModal(entry *modalEntry) {
+// endModal ends the modal entry, shown or waiting, and shows the next one. Its tab files end with its tab state, or move to the tab filesTo
+// that core.modal.place made of it, which starts with that state (docs/spec/native-surfaces.md#data-files).
+func (s *Shell) endModal(entry *modalEntry, filesTo string) {
 	s.forgetModalState(entry)
+	s.endModalFiles(entry, filesTo)
 	if s.dialog != nil && s.dialog.modal == entry {
 		s.endDialog(s.dialog)
 		return
 	}
 	s.modals = slices.DeleteFunc(s.modals, func(item *modalEntry) bool { return item == entry })
 	s.options.Invalidate()
+}
+
+// endModalFiles removes the tab files of the modal entry, or moves them to the tab filesTo; the removal and the move change nothing for a
+// modal without a folder.
+func (s *Shell) endModalFiles(entry *modalEntry, filesTo string) {
+	if s.tabs == nil || s.tabs.files == nil {
+		return
+	}
+	failed := func(err error) {
+		if err != nil {
+			s.fail(fmt.Errorf("tab files of %s: %w", entry.id, err))
+		}
+	}
+	if filesTo == "" {
+		s.tabs.files.Ended(entry.id, failed)
+		return
+	}
+	s.tabs.files.Move(entry.id, filesTo, failed)
 }
 
 // forgetModalState removes the tab state of the modal entry from the tab state store, which ends with the modal.
@@ -255,14 +275,14 @@ func (s *Shell) placeModal(value modalPlaceParam) (map[string]string, error) {
 			s.tabs.states.Write(placed["tab"], stored.State)
 		}
 	}
-	s.endModal(entry)
+	s.endModal(entry, placed["tab"])
 	return placed, nil
 }
 
 // closeModal serves core.modal.close: it ends the modal, shown or waiting, and a modal that already ended answers closed as well.
 func (s *Shell) closeModal(value tabParam) (any, error) {
 	if entry := s.modalOf(value.Tab); entry != nil {
-		s.endModal(entry)
+		s.endModal(entry, "")
 		return closed(true), nil
 	}
 	if s.modalsOpened[value.Tab] {

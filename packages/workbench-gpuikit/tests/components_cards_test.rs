@@ -319,7 +319,7 @@ fn a_placed_card_records_its_rectangle_in_the_stage_and_its_tabs_run_their_press
             vec![
                 PlaneGutter::stage(
                     PlaneStage::new(px(0.), look.unframed()),
-                    px(0.),
+                    [px(0.); 4],
                     px(300.),
                     px(200.),
                     [card_place(
@@ -1223,7 +1223,7 @@ fn the_stage_draws_its_border_in_the_rule_color(app: &mut TestAppContext) {
                 div().h(px(BAR)).into_any_element(),
                 PlaneGutter::stage(
                     PlaneStage::new(gap, look().unframed()),
-                    share,
+                    [share, px(0.), px(0.), px(0.)],
                     px(300.),
                     px(200.),
                     [div()],

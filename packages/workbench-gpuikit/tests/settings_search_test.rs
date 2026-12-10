@@ -208,6 +208,8 @@ fn open(app: &mut TestAppContext) -> (Entity<Shell>, Rc<Binder>, &mut VisualTest
     let failures = Arc::new(Mutex::new(Vec::<String>::new()));
     let calls: Calls = Arc::new(move |name, argument| match name {
         "appearance" => Ok(json!({"mode": "dark"})),
+        // The tab state store that the window reads when it opens is empty.
+        "workspace" if argument["kind"] == "tabState" => Ok(Value::Null),
         "pluginsState" => Ok(plugins_state()),
         "sidecarsOutdated" => Ok(json!([])),
         _ if roles::is_read(name, &argument) => Ok(roles::status()),

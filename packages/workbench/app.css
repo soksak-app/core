@@ -34,6 +34,10 @@
      pixels at a scale of 1. The value is rounded to whole pixels. */
   --r-sm:round(calc(var(--r) * var(--r-sm-ratio)),var(--pixel));
   --r-rail:calc(var(--r) + var(--half-gap));
+  /* The theme lengths of a look (F1987-61.04): the gutter, the whole gap between two cards, and the border width back, the margin by
+     which a card stands over the line of the card before it at the seam. */
+  --gutter:calc(var(--half-gap) + var(--half-gap));
+  --bw-back:calc(0px - var(--bw));
 
   /* Background of a chip. A literal gray would be the same color in every theme. */
   --chip:color-mix(in srgb,var(--fg) var(--alpha-1),transparent);
@@ -220,6 +224,8 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* generated:begin planeStage by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .stage{border:var(--bw) solid var(--rule);border-radius:var(--r-rail)}
 :root[data-seam=line] .stage{border-radius:0}
+:root[data-seam=line] .stage{margin-top:calc(0px - var(--bw))}
+:root[data-seam=line] .project-column ~ .work > .stage{margin-left:calc(0px - var(--bw))}
 /* generated:end planeStage */
 
 /* There is one kind of card and only the roles differ: whether it takes a ratio or px, and whether it can be moved.
@@ -292,11 +298,10 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    and the box below it in rule, and the mark of a group card that holds the focus paints the line outside the frame, as the focus of a card does.
    A nested group card and the focused card stand later in the paint order, so the innermost mark owns a line that several marked boxes
    end on (docs/spec/groups.md#drawing). The stage starts on the bottom line of the space bar and on the right line of the project
-   column and draws its own line over them, so the edge of the plane is one line on each side. */
+   column and draws its own line over them, so the edge of the plane is one line on each side: the share of the generated planeStage
+   (F1987-62.02). */
 /* An owned group colors the line around it in rail at the seam, as a mark does, and the mark of the focus does not color it
    (docs/spec/groups.md#drawing). */
-:root[data-seam=line] .stage{margin-top:calc(0px - var(--bw))}
-:root[data-seam=line] .project-column + .work > .stage{margin-left:calc(0px - var(--bw))}
 
 /* Card head */
 /* generated:begin cardHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
@@ -386,7 +391,7 @@ button.sidebar-edge__button > svg{width:var(--card-icon);height:var(--card-icon)
 .sidebar-edge__button__label{font-size:var(--text-caption);flex:none;white-space:nowrap}
 button.sidebar-edge__button[data-side="left"]{writing-mode:vertical-rl}
 button.sidebar-edge__button[data-side="right"]{writing-mode:vertical-rl}
-button.sidebar-edge__button:hover{color:var(--fg);background:var(--acc-soft);border-color:var(--rail)}
+button.sidebar-edge__button:hover{color:var(--fg);background:var(--acc-soft);border-color:var(--rail);border-style:dashed}
 button.sidebar-edge__button:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end sidebarEdgeButton */
 .card-sidebar{min-width:0;min-height:0;user-select:none}
@@ -473,6 +478,18 @@ button.sidebar-edge__button:focus-visible{outline:var(--bw) solid var(--rail);ou
 .drop{position:absolute;pointer-events:none;background:color-mix(in srgb, var(--focus) var(--drop-mix), transparent);border:var(--drop-border) solid var(--focus);border-radius:var(--r);z-index:40}
 :root[data-seam=line] .drop{border-radius:0;border-width:var(--bw)}
 /* generated:end planeDropPreview */
+/* generated:begin layerDropTarget by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.layer-drop{position:fixed;display:flex;align-items:center;justify-content:center;z-index:40;pointer-events:none;border:var(--drop-border) dashed var(--rail);border-radius:var(--r-1);background:var(--acc-soft)}
+/* generated:end layerDropTarget */
+/* generated:begin planeDropLabel by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.drop__label{font-weight:var(--weight-strong);flex:none;white-space:nowrap;padding:var(--u-2) var(--drop-label-pad-x);pointer-events:none;border-radius:var(--r-2);background:var(--bg);border:var(--bw) solid var(--rail);color:var(--rail)}
+/* generated:end planeDropLabel */
+/* generated:begin layerChipGhost by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.layer-ghost{position:fixed;display:flex;align-items:center;gap:var(--set-chip-gap);z-index:40;padding:var(--u-1) var(--u-4) var(--u-1) var(--u-3);pointer-events:none;border:var(--bw) solid var(--edge);border-radius:var(--set-r-chip);background:var(--bg);box-shadow:0 var(--ghost-shadow-y) var(--ghost-shadow-blur) rgb(0 0 0 / var(--ghost-shadow-opacity))}
+.layer-ghost.layer-ghost--lifted{opacity:var(--ghost-opacity)}
+.layer-ghost > svg{width:var(--set-text-help);height:var(--set-text-help);flex:none;color:var(--muted)}
+.layer-ghost__title{font-size:var(--set-text-xs);font-weight:var(--weight-strong);flex:none;white-space:nowrap;color:var(--fg)}
+/* generated:end layerChipGhost */
 
 /* generated:begin planeDivider by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .sp-divider{z-index:4}
@@ -885,12 +902,15 @@ button.notice-line__action:focus-visible{outline:var(--bw) solid var(--rail);out
 
 /* The text scale of card content is the product of the frame scale and the card scale (docs/spec/text-size.md). The plane uses data-text-zoom and --text-zoom only when that value is not
    1. WebKit does not enlarge the percentage size of a zoom element, so the host
-   still fills the slot and only the content inside it grows. The slot rectangle and the native layout do not change. */
-[data-card-id][data-text-zoom] .surface-module-host,[data-card-id][data-text-zoom] > .set{zoom:var(--text-zoom)}
+   still fills the slot and only the content inside it grows. The slot rectangle and the native layout do not change. The generated
+   surfaceModuleHost and sidebarSet take the zoom of the card that holds them (F1987-62.01). */
+/* generated:begin surfaceModuleHost by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
+.surface-module-host{position:absolute;inset:0;overflow:hidden}
+[data-card-id][data-text-zoom] .surface-module-host{zoom:var(--text-zoom)}
+/* generated:end surfaceModuleHost */
 /* Sidebar. The section starts at the top without a set title row or a placeholder, and ends with a 26pt status line.
    The section head is a band one step lighter than the sidebar, and a collapsed section keeps only the head. All colors come from theme tokens. */
 /* The warning line of a window sidebar takes the status line; its text is cut at the end and its whole text is the tooltip. */
-.set{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column}
 /* The status line has the same height and text as the card foot, so the bottom lines of the sidebar and the neighboring card lie in one line. */
 /* The head row of a window sidebar: the position of its side, the name and the layout badge of its set, and the × at the right. */
 /* generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
@@ -939,11 +959,10 @@ button.sidebar-head__fold:focus-visible{outline:var(--bw) solid var(--rail);outl
 .set__section[data-height=fill]:not([hidden]){flex:1 1 0;min-height:var(--section-min-h);display:flex;flex-direction:column}
 .set__section[data-height=fill][data-caption]:not([hidden]){min-height:calc(var(--sidebar-section-header-height) + var(--section-min-h))}
 .set__section[data-height=fill] > .set__body{flex:1 1 auto}
-.set[data-orientation=horizontal][data-layout=list] > .set__section{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column}
-.set[data-orientation=horizontal][data-layout=list] > .set__section > .set__body{flex:1 1 auto;min-height:0}
+.set--horizontal-list > .set__section{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column}
+.set--horizontal-list > .set__section > .set__body{flex:1 1 auto;min-height:0}
 /* generated:end sidebarSection */
 /* A horizontal list divides the section width within the same height and scrolls each body. */
-.set[data-orientation=horizontal][data-layout=list]{flex-direction:row;min-width:0}
 
 
 /* generated:begin genericText by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block */
@@ -1242,10 +1261,12 @@ button.tab__x:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0
 .sidebar-tabs-box{display:flex;flex-direction:column}
 /* generated:end sidebarTabsBox */
 /* generated:begin sidebarSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
-.set{display:flex;flex-direction:column}
+.set{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:auto}
+.set.set--horizontal-list{flex-direction:row}
 .card-sidebar[data-side="left"] > .set{margin:0 var(--divider) 0 0}
 .card-sidebar[data-side="right"] > .set{margin:0 0 0 var(--divider)}
 .card-sidebar[data-side="top"] > .set{margin:0 0 var(--divider) 0}
 .card-sidebar[data-side="bottom"] > .set{margin:var(--divider) 0 0 0}
 .card-sidebar.card-sidebar--folded > .set{display:none}
+[data-card-id][data-text-zoom] > .set{zoom:var(--text-zoom)}
 /* generated:end sidebarSet */

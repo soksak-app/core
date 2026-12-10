@@ -2,7 +2,7 @@
   "name": "settings-control-scope",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-b5b9e74c",
+  "start": "start-887f9544",
   "steps": [
     {
       "call": {

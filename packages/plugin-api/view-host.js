@@ -68,6 +68,11 @@ const KINDS = Object.values(EXPOSE_KINDS);
  *     files             {watch(paths, recursive), unwatch(watch)}: the file watches of the host (docs/spec/native-surfaces.md#file-watches).
  *                       Without it the host answers them itself: the same paths and recursion answer the same watch, a positive integer,
  *                       each answer is counted, and an unwatch of a watch that it does not hold is refused with file watch: no watch <watch>
+ *     dataFiles         {append(name, text, tab), read(name, from, to, tab), remove(name, tab)}: the data files of the host, and with tab
+ *                       true the tab files of the surface (docs/spec/native-surfaces.md#data-files). Without it the host keeps the bytes of each
+ *                       name in memory, the tab files apart from the files of the plugin, and answers with the refusals of the host: a name
+ *                       that is not a file name, a range outside the file or longer than 1048576 bytes, and a range that cuts a character.
+ *                       The view keeps tab files when the fixtures hold state, as the tab state store keeps the state of its surface
  *     dialogs           {name: fn(params)}: the result of each dialog that the view opens, which receives the params of the open call
  *                       (docs/spec/plugins.md#dialogs)
  *     dialog            the start value dialog {name, opener} of the view, which openView passes, or null: only a dialog view closes itself
@@ -207,6 +212,46 @@ export function createTestHost(fixtures) {
       if (!entry) throw new Error(`file watch: no watch ${watch}`);
       entry[1].answers -= 1;
       if (entry[1].answers === 0) fileWatches.delete(entry[0]);
+      return null;
+    },
+  };
+
+  // The data files that the host answers without a dataFiles fixture (docs/spec/native-surfaces.md#data-files): the bytes of each name in
+  // memory, with the refusals of the host.
+  // The bytes of each file by its name; a tab file is kept under the key tab:<name>, apart from the file of the plugin of the same name.
+  const fileBytes = new Map();
+  const fileKey = (name, tab) => (tab ? `tab:${name}` : name);
+  const DATA_FILE_NAME = /^[a-z0-9][a-z0-9._-]{0,127}$/u;
+  const DATA_FILE_READ_LIMIT = 1048576;
+  const fileName = (name) => {
+    if (!DATA_FILE_NAME.test(name)) throw new Error(`data file ${name} is not a file name`);
+    return name;
+  };
+  const hostDataFiles = {
+    append: (name, text, tab) => {
+      const key = fileKey(fileName(name), tab);
+      // default: a file that does not exist has no bytes, as the host answers its size 0.
+      const before = fileBytes.get(key) ?? new Uint8Array(0);
+      const added = new TextEncoder().encode(text);
+      const after = new Uint8Array(before.length + added.length);
+      after.set(before);
+      after.set(added, before.length);
+      fileBytes.set(key, after);
+      return { offset: before.length, size: after.length };
+    },
+    read: (name, from, to, tab) => {
+      // default: a file that does not exist has no bytes, as the host answers its size 0.
+      const bytes = fileBytes.get(fileKey(fileName(name), tab)) ?? new Uint8Array(0);
+      if (from > to || to > bytes.length) throw new Error(`data file ${name}: range ${from} to ${to} is outside 0 to ${bytes.length}`);
+      if (to - from > DATA_FILE_READ_LIMIT) throw new Error(`data file ${name}: range ${from} to ${to} is longer than ${DATA_FILE_READ_LIMIT} bytes`);
+      try {
+        return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(from, to)), size: bytes.length };
+      } catch {
+        throw new Error(`data file ${name}: bytes ${from} to ${to} are not UTF-8`);
+      }
+    },
+    remove: (name, tab) => {
+      fileBytes.delete(fileKey(fileName(name), tab));
       return null;
     },
   };
@@ -502,6 +547,16 @@ export function createTestHost(fixtures) {
           observed.programs.push({ name, args });
           return route(`program.${name}`, at("programs", name), [args]);
         },
+      },
+      dataFile: {
+        // The view keeps tab files while its surface keeps a state in the tab state store (docs/spec/native-surfaces.md#data-files).
+        tabFiles: typeof fixtures.state?.read === "function",
+        // default: a fixture without dataFiles answers through the data files of this host.
+        append: (name, text, tab) => route("dataFile.append", at("dataFiles", "append") ?? hostDataFiles.append, [name, text, tab]),
+        // default: a fixture without dataFiles answers through the data files of this host.
+        read: (name, from, to, tab) => route("dataFile.read", at("dataFiles", "read") ?? hostDataFiles.read, [name, from, to, tab]),
+        // default: a fixture without dataFiles answers through the data files of this host.
+        remove: (name, tab) => route("dataFile.remove", at("dataFiles", "remove") ?? hostDataFiles.remove, [name, tab]),
       },
       files: {
         watch: (paths, recursive) => {

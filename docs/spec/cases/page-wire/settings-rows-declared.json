@@ -2,7 +2,7 @@
   "name": "settings-rows-declared",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-206759e3",
+  "start": "start-566413b6",
   "steps": [
     {
       "call": {

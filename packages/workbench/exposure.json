@@ -7695,6 +7695,14 @@
         "description": "The drop preview of the workbench."
       },
       {
+        "name": "core.layer.drop",
+        "description": "The drop target of a drag of the chip of a layer: a dashed line around the card under the point with its label, drawn in the top layer and taking no pointer."
+      },
+      {
+        "name": "core.layer.ghost",
+        "description": "The chip ghost of a drag of the chip of a layer at the point of the drag, drawn in the top layer and taking no pointer."
+      },
+      {
         "name": "core.projects.column",
         "description": "The column that holds the project tabs when they stand on the left or the right of the work area."
       },

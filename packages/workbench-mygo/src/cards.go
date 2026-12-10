@@ -17,17 +17,13 @@ import (
 // The stage of a project: the cards of the plane with their head, tab strip, slot and status line, as packages/workbench/plane.js
 // draws them.
 
-// stageShare is how far the stage reaches over the bottom line of the space bar above it and over the right line of the project column
-// at its left: at the seam the stage shares those lines and draws its own line on them, so the edge of the plane is one line on each
-// side (docs/spec/settings.md#values); with a gap the stage stands beside the bars.
+// stageShare is how far the stage lies on the bottom line of the space bar above it and on the right line of the project column at its
+// left: at the seam the stage shares those lines and draws its own line on them, so the edge of the plane is one line on each side
+// (docs/spec/settings.md#values); with a gap the stage stands beside the bars. The shares are planeStageShare of the spec, whose holder
+// rule holds while the column stands before the work screen (F1987-62.02).
 func (s *Shell) stageShare() (left, top float32) {
-	if !s.palette.Seam() {
-		return 0, 0
-	}
-	if s.projectColumnWidth() > 0 {
-		left = s.palette.BorderWidth
-	}
-	return left, s.palette.BorderWidth
+	top, _, _, left = s.planeStageShare(s.projectColumnWidth() > 0)
+	return left, top
 }
 
 // drawWork draws the spaces and the stage of the shown project.

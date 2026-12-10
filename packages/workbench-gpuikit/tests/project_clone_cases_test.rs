@@ -84,6 +84,8 @@ fn host(destination: Value, clones: Arc<Mutex<Vec<Value>>>) -> Calls {
             ("projectFolder", _) => {
                 Ok(json!({"root": argument, "identity": "identity of the clone"}))
             }
+            // The tab state store that the window reads when it opens is empty.
+            ("workspace", Some("tabState")) => Ok(Value::Null),
             ("workspace", Some("add")) => {
                 stored.push(argument["project"].clone());
                 Ok(argument["project"].clone())

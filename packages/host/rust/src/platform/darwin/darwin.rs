@@ -255,7 +255,8 @@ impl crate::platform::TopLayerPlatform for Darwin {
         layer: Handle,
         items: &[crate::top_layer::TopLayerItem],
     ) -> Result<(), String> {
-        let values: Vec<f64> = items
+        // The layer web view draws every item; its hit test or its input region takes the items that take input.
+        let values: Vec<f64> = crate::top_layer::input_area(items)
             .iter()
             .flat_map(|item| {
                 [

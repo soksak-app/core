@@ -368,6 +368,8 @@ fn the_window_retains_after_a_tab_close_and_a_project_removal() {
         match name {
             _ if roles::is_read(name, &argument) => Ok(roles::status()),
             "appearance" => Ok(json!({"mode": "dark"})),
+            // The tab state store that the window reads when it opens is empty.
+            "workspace" if argument["kind"] == "tabState" => Ok(Value::Null),
             "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
             "workspace" if argument["kind"] == "snapshot" => {
                 let projects = listed.lock().expect("the registry").clone();
@@ -477,6 +479,8 @@ fn the_window_adopts_the_sessions_at_its_start_and_then_retains() {
         match name {
             _ if roles::is_read(name, &argument) => Ok(roles::status()),
             "appearance" => Ok(json!({"mode": "dark"})),
+            // The tab state store that the window reads when it opens is empty.
+            "workspace" if argument["kind"] == "tabState" => Ok(Value::Null),
             "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
             "workspace" if argument["kind"] == "snapshot" => {
                 let mut stored = model().projects[0].record.clone();

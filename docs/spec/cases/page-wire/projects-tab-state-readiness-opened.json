@@ -73,6 +73,19 @@
     },
     {
       "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabFiles"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": []
+      }
+    },
+    {
+      "call": {
         "name": "windowReady"
       }
     },

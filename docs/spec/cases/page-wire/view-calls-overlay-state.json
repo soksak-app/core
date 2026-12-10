@@ -3,7 +3,7 @@
   "description": "A tab overlay that declares state writes and reads its overlay state, which the tab state store keeps under the overlay surface id; a value larger than maxBytes, a stored state of another format and tab.state.read are refused.",
   "replay": false,
   "reason": "The view calls reach the page as the notice view-call of a view that the host runs in a window, which the Go producer does not run (docs/spec/cases/page-wire/README.md#producer-runs).",
-  "start": "start-a7f8c300",
+  "start": "start-b00fb0e8",
   "steps": [
     {
       "call": {
@@ -291,7 +291,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "fd0b21d6-34db-45e2-8b21-0332c81f158a",
+      "example": "7112fde2-a318-4350-be8c-65ff29832f14",
       "source": "page"
     },
     "tab-bytes": {

@@ -130,10 +130,12 @@ type storedHost struct {
 	extra map[string]workbench.HostCall
 	calls []string
 	shown []any
-	// tabState is the document of the tab state store, and sessionTabs the tabs with a stored session.
-	tabState    any
-	notices     any
-	sessionTabs []string
+	// tabState is the document of the tab state store, sessionTabs the tabs with a stored session, and tabFileSurfaces the surfaces with
+	// a folder of tab files (docs/spec/projects.md#persistence).
+	tabState        any
+	notices         any
+	sessionTabs     []string
+	tabFileSurfaces []string
 	// startFails tells that the start of the shell shows an error, so the fixture does not audit it.
 	startFails bool
 	// refusedFiles are the errors of refused stored files that the snapshot carries, projectsError and settingsError.
@@ -679,6 +681,11 @@ func (h *storedHost) workspace(argument json.RawMessage) (any, error) {
 		return &hostRoleAnswer{}, nil
 	case "tabSessions":
 		return []string{}, nil
+	// The folders of tab files: the listing gives the surfaces that have one, and a removal and a move answer null, as the host does.
+	case "tabFiles":
+		return append([]string{}, h.tabFileSurfaces...), nil
+	case "tabFilesRemove", "tabFilesMove":
+		return nil, nil
 	case "roleDefine":
 		if h.roles == nil {
 			h.roles = map[string]map[string]any{}

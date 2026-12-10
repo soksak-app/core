@@ -41,6 +41,8 @@ fn open<'a>(
         // The host answers a layout preparation with its ticket and placements
         // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
         "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
+        // The tab state store that the window reads when it opens is empty.
+        "workspace" if argument["kind"] == "tabState" => Ok(Value::Null),
         _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
     });
     let drawn = binder.clone();

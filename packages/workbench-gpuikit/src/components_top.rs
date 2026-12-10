@@ -22,6 +22,7 @@ use crate::{
 pub struct TopShape {
     top: Option<(Rc<SurfaceSlots>, SharedString)>,
     radius: Pixels,
+    input: bool,
     child: Option<AnyElement>,
 }
 
@@ -47,8 +48,16 @@ impl TopShape {
         Self {
             top,
             radius,
+            input: true,
             child: Some(child.into_any_element()),
         }
+    }
+
+    /// no_input makes the object an item of no input: the layer draws it and takes no point inside it, as the drop target and the
+    /// chip ghost of a chip drag, over which the drag goes on.
+    pub fn no_input(mut self) -> Self {
+        self.input = false;
+        self
     }
 }
 
@@ -93,6 +102,7 @@ impl Element for TopShape {
                 id: id.clone(),
                 bounds,
                 radius: self.radius,
+                input: self.input,
             });
         }
         if let Some(child) = child {

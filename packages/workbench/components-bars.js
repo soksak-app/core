@@ -4,6 +4,7 @@
 import { cardToolRowElement } from "./components-card.js";
 import { drawActivity } from "./activity.js";
 import { designIcon } from "./icons.js";
+import declaration from "./workbench.json" with { type: "json" };
 
 // generated:begin statusBar by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
 /** Creates the div of the status bar of a window in the document doc and returns it. */
@@ -164,5 +165,48 @@ export function cardToolbarElement(doc) {
   return cardToolRowElement(doc);
 }
 
+/** The layer buttons of the status bar root: draw(layers) draws a button of each layer, by drawLayerStatusIcons, only when a layer, its
+ * title, icon, activity or shown state changed since the last draw, so a draw of the plane that changes no layer adds no work
+ * (docs/spec/activity.md#drawing, F1983). */
+export function createLayerStatusIcons(root, bind) {
+  // The key of the layers that the bar drew last, null before its first draw.
+  let drawn = null;
+  return {
+    draw(layers) {
+      const key = JSON.stringify(layers.map(({ tab, plugin, title, icon, activity, shown }) => [tab, plugin, title, icon, activity, shown]));
+      if (key === drawn) return;
+      drawn = key;
+      drawLayerStatusIcons(root, layers, bind);
+    },
+  };
+}
 
-
+/** Draws the button of each layer of layers in root, the status bar, before its spacer: the plugin icon, the icon of the activity and the
+ * title of the layer, named by the name of its activity and its title (docs/spec/activity.md#drawing), whose press runs core.layer.show
+ * while the layer is hidden and core.layer.hide while it is shown (F1983). The buttons of the previous draw leave first. */
+export function drawLayerStatusIcons(root, layers, bind) {
+  for (const previous of root.querySelectorAll(":scope > [data-layer-status-item]")) previous.remove();
+  const spacer = root.querySelector(":scope > .statusbar__spacer");
+  // default: a bar of no spacer, as the status line of the home, draws no layer button.
+  if (!spacer) return;
+  for (const layer of layers) {
+    const button = statusLayerIconElement(root.ownerDocument, {
+      name: "core.statusbar.layer",
+      label: layer.title ?? layer.plugin,
+      icon: "",
+      item: layer.tab,
+      activity: layer.activity ?? "idle",
+      pressed: layer.shown,
+    });
+    button.dataset.layerStatusItem = layer.tab;
+    const glyph = button.querySelector("svg");
+    glyph.setAttribute("data-plugin-icon", layer.tab);
+    // default: a layer whose plugin declares no icon draws an empty glyph.
+    glyph.innerHTML = layer.icon ?? "";
+    const title = button.querySelector(".statusbar__layer__label");
+    drawActivity(button, title, layer.activity ?? null, "core.activity.layer");
+    button.setAttribute("aria-label", layer.activity ? `${declaration.activities[layer.activity]} ${title.textContent}` : title.textContent);
+    bind(button, layer.shown ? "core.layer.hide" : "core.layer.show", { tab: layer.tab });
+    root.insertBefore(button, spacer);
+  }
+}

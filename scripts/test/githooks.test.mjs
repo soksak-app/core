@@ -1,9 +1,9 @@
-// The git hooks of this repository run pnpm in the root of the checkout (#F918). pnpm takes a node_modules that is a symbolic
-// link into another checkout for the install of that checkout and removes it for the install of this one, so every hook refuses
-// that form with an error that names the link before it runs pnpm.
+// The git hooks of this repository read the installed packages through node_modules, which may be the install of the checkout or a
+// symbolic link to the install of another checkout (#F918, #F2151). The hooks run the kit check with node, not pnpm exec, because pnpm
+// exec brings the install in line with the lockfile first and removes a linked install; a checkout with no install is told what to do.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
@@ -11,27 +11,64 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-/** A git repository whose node_modules is a symbolic link into another checkout, the form a worktree takes when its install is linked. */
-function linkedRepository(holder) {
-  const other = join(holder, "other-checkout");
-  mkdirSync(other);
+/** A worktree of HEAD whose node_modules folders link the install of the checkout of this test, by scripts/link-install.sh. */
+function linkedWorktree(t, holder) {
   const repository = join(holder, "repository");
-  execFileSync("git", ["init", "-q", repository]);
-  symlinkSync(other, join(repository, "node_modules"));
+  t.after(() => spawnSync("git", ["-C", ROOT, "worktree", "remove", "--force", repository], { encoding: "utf8" }));
+  execFileSync("git", ["-C", ROOT, "worktree", "add", "-q", "--detach", repository, "HEAD"]);
+  for (const file of [".githooks/pre-commit", ".githooks/commit-msg", "scripts/link-install.sh"]) copyFileSync(join(ROOT, file), join(repository, file));
+  execFileSync("sh", [join(repository, "scripts", "link-install.sh"), ROOT], { cwd: repository });
   return repository;
 }
 
-test("every git hook refuses a node_modules that is a symbolic link into another checkout before it runs pnpm", { timeout: 20_000 }, (t) => {
+test("link-install links each node_modules of the other checkout of the same lockfile and a second run changes nothing", { timeout: 180_000 }, (t) => {
   const holder = mkdtempSync(join(tmpdir(), "soksak-hooks-"));
   t.after(() => rmSync(holder, { recursive: true, force: true }));
-  const repository = linkedRepository(holder);
+  const repository = linkedWorktree(t, holder);
+  assert.equal(readlinkSync(join(repository, "node_modules")), join(realpathSync(ROOT), "node_modules"));
+  assert.equal(readlinkSync(join(repository, "packages", "workbench", "node_modules")), join(realpathSync(ROOT), "packages", "workbench", "node_modules"));
+  const status = () => spawnSync("git", ["-C", repository, "status", "--porcelain", "--untracked-files=no"], { encoding: "utf8" }).stdout;
+  const before = status();
+  const again = spawnSync("sh", [join(repository, "scripts", "link-install.sh"), ROOT], { cwd: repository, encoding: "utf8" });
+  assert.equal(again.status, 0, again.stderr);
+  assert.equal(status(), before, "a second run changed tracked files");
+  const other = join(holder, "other");
+  mkdirSync(other);
+  writeFileSync(join(other, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\n");
+  const refused = spawnSync("sh", [join(repository, "scripts", "link-install.sh"), other], { cwd: repository, encoding: "utf8" });
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /has another pnpm-lock.yaml/);
+});
+
+test("every git hook checks a checkout whose node_modules is a symbolic link to another install and leaves that install", { timeout: 180_000 }, (t) => {
+  const holder = mkdtempSync(join(tmpdir(), "soksak-hooks-"));
+  t.after(() => rmSync(holder, { recursive: true, force: true }));
+  const repository = linkedWorktree(t, holder);
+  const target = realpathSync(join(ROOT, "node_modules"));
+  const before = readdirSync(target).sort();
   const message = join(holder, "message");
-  writeFileSync(message, "test(scope): Subject (#F918)\n");
+  writeFileSync(message, "test(hooks): Check a linked install (#F918)\n\nThe hook reads the packages through the link.\n");
+  const done = spawnSync("sh", [join(repository, ".githooks", "commit-msg"), message], { cwd: repository, encoding: "utf8" });
+  assert.equal(done.status, 0, `the commit-msg hook refused a linked install: ${done.stderr}`);
+  assert.equal(lstatSync(join(repository, "node_modules")).isSymbolicLink(), true, "the hook replaced the link");
+  assert.deepEqual(readdirSync(target).sort(), before, "the hook changed the linked install");
+});
+
+test("every git hook names the install that a checkout without node_modules needs", { timeout: 20_000 }, (t) => {
+  const holder = mkdtempSync(join(tmpdir(), "soksak-hooks-"));
+  t.after(() => rmSync(holder, { recursive: true, force: true }));
+  const repository = join(holder, "repository");
+  execFileSync("git", ["init", "-q", repository]);
+  mkdirSync(join(repository, "scripts"));
+  for (const name of ["check-text-limits.mjs", "check-doc-wording.mjs", "check-tests.mjs", "check-module-names.mjs", "check-docs.mjs", "check-message-words.mjs"]) {
+    writeFileSync(join(repository, "scripts", name), "");
+  }
+  const message = join(holder, "message");
+  writeFileSync(message, "test(hooks): Name the install (#F918)\n");
   for (const [hook, args] of [["pre-commit", []], ["commit-msg", [message]]]) {
     const done = spawnSync("sh", [join(ROOT, ".githooks", hook), ...args], { cwd: repository, encoding: "utf8" });
-    assert.notEqual(done.status, 0, `${hook} passes a linked node_modules`);
-    assert.ok((done.stderr ?? "").includes(`${repository}/node_modules is a symbolic link to`),
-      `${hook} names the link, but answered ${JSON.stringify(done.stderr ?? done.stdout)}`);
+    assert.notEqual(done.status, 0, `${hook} passes a checkout with no install`);
+    assert.ok((done.stderr ?? "").includes(`${repository} has no install of the lockfile`), `${hook}: ${done.stderr}`);
   }
 });
 

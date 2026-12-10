@@ -10,11 +10,20 @@ import (
 )
 
 // TopLayerItem is an item of the member topLayer of a layout request: the bounds of one drawn object of the top layer, in the
-// coordinates of the surface rectangles, with the corner radius of the object in points.
+// coordinates of the surface rectangles, with the corner radius of the object in points. Its draw area is that shape; its input
+// area is the same shape unless Input is false, so an item of no input is drawn and takes no point.
 type TopLayerItem struct {
 	ID     string  `json:"id"`
 	Rect   Rect    `json:"rect"`
 	Radius float64 `json:"radius"`
+	// Input is false for an item of no input and nil or true for an item that takes input; the status writes it only when false.
+	Input *bool `json:"input,omitempty"`
+}
+
+// takesInput tells whether the input area of the item is its shape.
+func (item TopLayerItem) takesInput() bool {
+	// default: an item without input takes input, as every item did before items of no input.
+	return item.Input == nil || *item.Input
 }
 
 // checkTopLayer refuses the items of a layout request before its transaction begins: an id that is empty or repeated, a rectangle
@@ -44,10 +53,11 @@ func checkTopLayer(items []TopLayerItem) error {
 	return nil
 }
 
-// topLayerHit tells whether the point (x, y) of the window goes to the top layer: whether it lies inside one of the items.
+// topLayerHit tells whether the point (x, y) of the window goes to the top layer: whether it lies inside the input area of one of
+// the items.
 func topLayerHit(items []TopLayerItem, x, y float64) bool {
 	for _, item := range items {
-		if topLayerItemHolds(item, x, y) {
+		if item.takesInput() && topLayerItemHolds(item, x, y) {
 			return true
 		}
 	}
@@ -165,10 +175,14 @@ func (s *Surfaces) topLayerStatus() *WindowTopLayer {
 	return &WindowTopLayer{Items: append([]TopLayerItem{}, s.topLayer.items...), Blended: system.TopLayerBlended(s.topLayerHandle)}
 }
 
-// platformTopLayerItems converts the items of a request to the items of the platform.
+// platformTopLayerItems converts the items of a request that take input to the items of the platform, the input area of the layer
+// that its hit test or its input region takes; the layer web view draws every item itself.
 func platformTopLayerItems(items []TopLayerItem) []platform.TopLayerItem {
 	out := make([]platform.TopLayerItem, 0, len(items))
 	for _, item := range items {
+		if !item.takesInput() {
+			continue
+		}
 		out = append(out, platform.TopLayerItem{X: item.Rect.X, Y: item.Rect.Y, W: item.Rect.W, H: item.Rect.H, Radius: item.Radius})
 	}
 	return out
