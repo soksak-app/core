@@ -83,12 +83,14 @@ impl Shape {
 
 /// TopItem is a drawn object of the top layer of the window ([top layer](../../../docs/spec/native-surfaces.md#top-layer)), such as
 /// a picker, a toast or the notice center: the id of the item, the bounds that GPUI gave its element in window points, and its
-/// corner radius. The layout request carries the items of a frame back to front as its member `topLayer`.
+/// corner radius, and whether it takes input: an item of no input, as the drop target and the chip ghost of a chip drag, is drawn and
+/// takes no point. The layout request carries the items of a frame back to front as its member `topLayer`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TopItem {
     pub id: SharedString,
     pub bounds: Bounds<Pixels>,
     pub radius: Pixels,
+    pub input: bool,
 }
 
 /// FrameLayout is the host side of the frame of a window: the layout transaction that a frame opens and the frames of the surface

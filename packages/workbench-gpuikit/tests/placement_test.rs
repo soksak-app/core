@@ -901,6 +901,7 @@ fn a_placement_carries_the_top_layer_of_its_frame_and_leaves_it_out_without_an_i
             size: size(px(240.), px(300.)),
         },
         radius: px(8.),
+        input: true,
     }];
     let placed = built(&model, &drawn, &Held::default());
     assert_eq!(
@@ -908,8 +909,16 @@ fn a_placement_carries_the_top_layer_of_its_frame_and_leaves_it_out_without_an_i
         json!([{"id": "picker", "rect": {"x": 10.5, "y": 20.25, "w": 240., "h": 300.}, "radius": 8.}]),
         "the request carries each item of the top layer"
     );
+    // An item of no input carries input false (docs/spec/native-surfaces.md#top-layer).
+    drawn.top_layer[0].input = false;
+    let ghost = built(&model, &drawn, &placed.held);
+    assert_eq!(
+        ghost.request["topLayer"],
+        json!([{"id": "picker", "rect": {"x": 10.5, "y": 20.25, "w": 240., "h": 300.}, "radius": 8., "input": false}]),
+        "an item of no input carries input false"
+    );
     drawn.top_layer.clear();
-    let cleared = built(&model, &drawn, &placed.held);
+    let cleared = built(&model, &drawn, &ghost.held);
     assert_eq!(
         cleared.request.get("topLayer"),
         None,
