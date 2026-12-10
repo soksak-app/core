@@ -368,15 +368,18 @@ export function surfacePlaceholder(surfaceId, pluginName) {
   return placeholder;
 }
 
-/** The host of a surface in its slot: a native region that the surface fills. */
-export function surfaceModuleHost(surfaceId) {
-  const host = element("div", "surface-module-host");
-  // A right click and a command of an element find the surface that holds the element through this attribute.
-  host.dataset.surface = surfaceId;
-  // The text scale is set by .surface-module-host in app.css (docs/spec/text-size.md).
-  host.style.cssText = "position:absolute;inset:0;overflow:hidden";
-  return host;
+// generated:begin surfaceModuleHost by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/**
+ * Creates the host of the view of a surface in its slot in the document doc, a box that fills its slot and names the surface id surface,
+ * which a right click and a command of an element read to find the surface that holds it.
+ */
+export function surfaceModuleHostElement(doc, { surface }) {
+  const el = doc.createElement("div");
+  el.className = "surface-module-host";
+  el.dataset.surface = surface;
+  return el;
 }
+// generated:end surfaceModuleHost
 
 /** The hidden root of the retained surface mounts, which the document keeps while a surface is unmounted. */
 export function retainedRoot() {

@@ -16,7 +16,9 @@ const SIDEBAR = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/s
 const writerOf = (target, index = 0) => generator.TARGETS.filter((entry) => entry.target === target)[index].write;
 // The side is read with the parts that its flag folded holds, sidebarSet and sidebarStatus, whose holder rules read that flag (F1987-54.02).
 const HELD = ["sidebarCard", "sidebarSet", "sidebarStatus"];
-const card = () => readSpec({ components: HELD.map((name) => SIDEBAR.components.find((each) => each.name === name)) }, DECLARATION)[0];
+// cardFrame of card.json zooms sidebarSet (F1987-62.01), so the card that holds the set comes with it.
+const CARD_FRAME = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/card.json"), "utf8")).components.find((each) => each.name === "cardFrame");
+const card = () => readSpec({ components: [...HELD.map((name) => SIDEBAR.components.find((each) => each.name === name)), CARD_FRAME] }, DECLARATION)[0];
 
 test("the sidebar card is a clipped column on the card color with its line on the inner edge of its side", () => {
   const component = card();

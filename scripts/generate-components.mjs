@@ -218,7 +218,8 @@ const RICH_BLOCKS = Object.freeze(["paragraph", "item", "code"]);
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
 // An icon draws one declared icon of its look, as the search icon at the start of a search box (F1987-7.87).
 const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "toggle", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "rich",
-  "divider", "suggest", "icon", "corners", "plate", "seam", "seat", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab", "group", "head", "box", "document"]);
+  "divider", "suggest", "icon", "corners", "plate", "seam", "seat", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab", "group", "head", "box", "document", "host"]);
+// A host is the box of a native surface in its slot, which its host fills with the view of the surface id that its part names (F1987-62.01).
 // A head is the head row of a content card: its padding, its gap, its line, its dot first, and the stages of its fold (F1987-32.34).
 // tools names the stage of the tools of a head (F1987-60.02): the classes of its tool row (row), of the menu button ⋯ that replaces it
 // (more) and of the owner badge before it (badge), the heads that fold the same way (also, as a group head), and the tools that stay
@@ -508,6 +509,9 @@ const CORNERS_LOOK_KEYS = Object.freeze(["color", "length", "thick"]);
 const PLATE_LOOK_KEYS = Object.freeze(["fill", "border", "edge", "radius", "seam", "cover", "behind", "level"]);
 // The look of a border: the theme token of its line of the theme border width, its radius and the look at the seam, square (F1987-8.35).
 const BORDER_LOOK_KEYS = Object.freeze(["edge", "radius", "seam"]);
+// share: the sides on which the box of a border lies on the line of its neighbour while the cards share one line, a margin of less the line
+// on the page and a share of the line in mygo and gpuikit, as the stage lies on the bottom line of the space bar (F1987-62.02).
+const BORDER_SHARE_KEYS = Object.freeze(["share"]);
 // The radius of a border by its name, in each workbench: r of a card, and r-rail of the rail around the cards, r and half the gap, which
 // --r-rail of the page is (docs/spec/settings.md#values).
 const BORDER_RADII = Object.freeze({
@@ -709,11 +713,15 @@ function holdersOf(components) {
     if (component.holders === undefined) return component;
     const { name } = component;
     if (!Array.isArray(component.holders) || component.holders.length === 0) refuse(name, "the holders are no list of holder rules");
-    if (!["text", "button", "row"].includes(component.parts?.kind)) refuse(name, "a holder rule draws over a text, a button or a row part");
+    if (!["text", "button", "row", "host", "border"].includes(component.parts?.kind)) refuse(name, "a holder rule draws over a text, a button, a row, a host or a border part");
+    // A holder of a border adds the sides that the border shares at the seam while it holds the border (F1987-62.02).
+    if (component.parts.kind === "border") return { ...component, shares: component.holders.map((entry) => shareHolder(name, entry, byName)) };
     const row = component.parts.kind === "row";
     if (["controls", "room"].includes(component.family)) refuse(name, "a holder rule draws no part of a kit family");
     const params = [...component.params];
     const modifiers = [...(component.modifiers ?? [])];
+    // The selector of the holder condition of each zoom entry, which the read entry keeps as zoomed.
+    const zoomed = new Map();
     for (const entry of component.holders) {
       // A holder of the document context is the root or the body in a data condition, which the shell passes from its document state,
       // as the screen of the window or the frame text factor (F1987-51.03).
@@ -725,6 +733,12 @@ function holdersOf(components) {
       // sibling and which the caller of mygo and gpuikit folds into the flag of the sibling (F1987-61.02).
       onlyKeys(name, "a holder rule", entry, ["holder", "page", "flag", "value", "direct", "after", "look", "context"]);
       const where = `the holder ${entry.holder}`;
+      // A zoom of a holder is the text factor of the content of a card, which the frame of the card identity writes on the page; mygo and
+      // gpuikit send that factor to the view of the part, so the entry gives the part no flag (F1987-62.01).
+      if (entry.look?.zoom !== undefined || component.parts.kind === "host") {
+        zoomed.set(entry, zoomHolder(name, entry, byName.get(entry.holder), component.parts.kind));
+        continue;
+      }
       // A holder entry after: true is the sibling directly before the part, which draws over the part while it shows (F1987-46.2).
       if (entry.after !== undefined && entry.after !== true) refuse(name, `${where} after is not true`);
       if (entry.after !== true && entry.context !== undefined) refuse(name, `${where}: a context of a holder needs after`);
@@ -774,9 +788,62 @@ function holdersOf(components) {
       const held = entry.after ? `${contextMark}.${holder.targets.page.class}:not([hidden]) +` : `.${holder.targets.page.class}${mark}${entry.direct ? " >" : ""}`;
       modifiers.push({ modifier: flag, look: entry.look, held });
     }
-    return { ...component, params, modifiers };
+    const holders = component.holders.map((entry) => (zoomed.has(entry) ? { ...entry, zoomed: zoomed.get(entry) } : entry));
+    return { ...component, params, modifiers, holders };
   });
 }
+
+/** Refuses sides that are no list of distinct sides of a box. */
+function shareSides(name, where, sides) {
+  if (!Array.isArray(sides) || sides.length === 0) refuse(name, `${where} names no side`);
+  for (const [at, side] of sides.entries()) {
+    if (!BORDER_SIDES.includes(side)) refuse(name, `${where} side ${side} is not top, right, bottom or left`);
+    if (sides.indexOf(side) !== at) refuse(name, `${where} names the side ${side} twice`);
+  }
+}
+
+/**
+ * Reads a holder entry {holder, direct?, follows?, look: {share}} of a border (F1987-62.02): the border shares the sides of share while the
+ * holder of the spec holds it, after the part follows among the children of their parent when it names one. The page reads the general
+ * sibling, since other parts may stand between the two, as the settings tab stands between the project column and the work screen; mygo
+ * and gpuikit take the flag in<holder>after<follows>, which their caller sets where it lays the two parts.
+ */
+function shareHolder(name, entry, byName) {
+  onlyKeys(name, "a holder rule", entry, ["holder", "direct", "follows", "look"]);
+  const where = `the holder ${entry.holder}`;
+  const holder = byName.get(entry.holder);
+  if (holder === undefined) refuse(name, `${where} is no component of the spec`);
+  if (entry.direct !== undefined && entry.direct !== true) refuse(name, `${where} direct is not true`);
+  if (entry.look === null || typeof entry.look !== "object" || Object.keys(entry.look).some((key) => key !== "share")) refuse(name, `${where} draws over a border only share`);
+  shareSides(name, `${where} share`, entry.look.share);
+  const follows = entry.follows === undefined ? undefined : byName.get(entry.follows);
+  if (entry.follows !== undefined && follows === undefined) refuse(name, `${where} follows ${entry.follows}, which is no component of the spec`);
+  const before = follows === undefined ? "" : `.${follows.targets.page.class} ~ `;
+  const flag = `in${entry.holder}${entry.follows === undefined ? "" : `after${entry.follows}`}`.toLowerCase();
+  return { sides: entry.look.share, flag, held: `${before}.${holder.targets.page.class}${entry.direct ? " >" : ""}` };
+}
+
+/** The zoom of a holder: the factor of a holder look zoom on the page, the text factor of the content of a card. */
+const ZOOMS = Object.freeze({ text: { mark: "[data-text-zoom]", factor: "--text-zoom" } });
+
+/**
+ * Reads a holder entry {holder, direct?, look: {zoom}} of a part that the content of a card holds (F1987-62.01): the holder is a frame of
+ * the card identity, whose element the page marks while the factor is not 1, and the entry keeps the selector of that condition as held.
+ */
+function zoomHolder(name, entry, holder, kind) {
+  const where = `the holder ${entry.holder}`;
+  if (kind === "host" && Object.keys(entry.look ?? {}).some((key) => key !== "zoom")) refuse(name, `${where} draws over a host only zoom`);
+  if (Object.keys(entry.look).some((key) => key !== "zoom")) refuse(name, `${where} draws a zoom alone`);
+  if (!Object.hasOwn(ZOOMS, entry.look.zoom)) refuse(name, `${where} zoom ${entry.look.zoom} is not ${Object.keys(ZOOMS).join(" or ")}`);
+  if (holder?.parts?.kind !== "frame" || holder.targets?.page?.identity !== "card-id") refuse(name, `${where} zooms no part: it is no frame of an identity`);
+  if (entry.flag !== undefined || entry.value !== undefined || entry.after !== undefined || entry.page !== undefined) refuse(name, `${where} of a zoom takes no flag, no value, no after and no page`);
+  if (entry.direct !== undefined && entry.direct !== true) refuse(name, `${where} direct is not true`);
+  return `[data-${holder.targets.page.identity}]${ZOOMS[entry.look.zoom].mark}${entry.direct ? " >" : ""}`;
+}
+
+/** The page rules of the zoom holders of a part: its selector under each holder condition takes the zoom factor (F1987-62.01). */
+const pageZooms = (component) => (component.holders ?? []).filter((entry) => entry.look?.zoom !== undefined)
+  .map((entry) => `${entry.zoomed} .${component.targets.page.class}{zoom:var(${ZOOMS[entry.look.zoom].factor})}`);
 
 /** The selector of a context of the document on the page: the root or the body. */
 const CONTEXTS = Object.freeze({ root: ":root", body: "body" });
@@ -894,7 +961,8 @@ export function readSpec(spec, declaration) {
     if (typeof name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(name)) throw new Error(`${SPEC}: a component has the name ${name}`);
     if (seen.has(name)) refuse(name, "is declared twice");
     seen.add(name);
-    onlyKeys(name, "the component", component, COMPONENT_KEYS);
+    // The reader keeps the holder rules of a border as the field shares of the component (F1987-62.02).
+    onlyKeys(name, "the component", component, [...COMPONENT_KEYS, ...(component.parts?.kind === "border" && component.holders !== undefined ? ["shares"] : [])]);
     // A generic component draws the spec kind of its kind, a name that starts with a capital, once (docs/spec/spec-renderer.md#generic-kinds);
     // the suggestion list is a part of the TextArea and the row box and the scroll box parts of the List, which draw them, and no kinds of
     // their own.
@@ -1095,6 +1163,8 @@ export function readSpec(spec, declaration) {
     if (kind === "body" && (component.element !== null || component.role !== null)) refuse(name, "a body has no element name and no role");
     // A seat is no element: a host stands a native surface of its own at it (F1987-27.79).
     if (kind === "seat" && (component.element !== null || component.role !== null)) refuse(name, "a seat has no element name and no role");
+    // A host is no element: the view of its surface fills it (F1987-62.01).
+    if (kind === "host" && (component.element !== null || component.role !== null)) refuse(name, "a host has no element name and no role");
     // A document is no element: it is the root of the window that holds every other part (F1987-49.01).
     if (kind === "document" && (component.element !== null || component.role !== null)) refuse(name, "a document has no element name and no role");
     // An outline is no element: it draws a line over other elements and takes no pointer (F1987-32.12).
@@ -1102,7 +1172,7 @@ export function readSpec(spec, declaration) {
     // A plate takes no pointer and its caller places it (F1987-8.26); a named plate is an element of the role group (F1987-8.29).
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
       || kind === "countdown" || kind === "stack" || kind === "rich" || kind === "divider"
-      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "seat" || kind === "gutter" || kind === "frame" || kind === "tab" || kind === "group" || kind === "head" || kind === "box" || kind === "document");
+      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "seat" || kind === "gutter" || kind === "frame" || kind === "tab" || kind === "group" || kind === "head" || kind === "box" || kind === "document" || kind === "host");
     // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
     const plain = kind === "space" || kind === "rule";
     if (plain ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
@@ -1472,6 +1542,11 @@ export function readSpec(spec, declaration) {
     } else if (kind === "document") {
       onlyKeys(name, "the part", component.parts, ["kind"]);
       if (component.params.length > 0) refuse(name, "a document takes no parameter: it holds the window");
+    } else if (kind === "host") {
+      onlyKeys(name, "the part", component.parts, ["kind", "surface"]);
+      if (component.params.length !== 1 || component.params[0].kind !== "text" || component.parts.surface !== component.params[0].name) {
+        refuse(name, "a host takes one text parameter, the surface id that its part names");
+      }
     } else if (kind === "seat") {
       onlyKeys(name, "the part", component.parts, ["kind"]);
       if (component.params.length > 0) refuse(name, "a seat takes no parameter: its host places its own surface at it");
@@ -2696,6 +2771,10 @@ export function readSpec(spec, declaration) {
       if (!/^\d*\.?\d+$/.test(chrome[look.line] ?? "")) refuse(name, `the look line ${look.line} is no chrome number`);
       if (!/^\d*\.?\d+px$/.test(chrome[look.ring] ?? "")) refuse(name, `the look ring ${look.ring} is no chrome metric of a length`);
       if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a document has no state and no modifier");
+    } else if (kind === "host") {
+      // A host fills its slot and clips the view in it; it has no look of its own (F1987-62.01).
+      if (Object.keys(component.look).length > 0) refuse(name, "a host has no look: it fills its slot");
+      if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a host has no state and no modifier");
     } else if (kind === "seat") {
       // The seat lies below the title bar (top chrome), over the full width and down to the bottom of the window, at a chrome layer.
       onlyKeys(name, "the look", component.look, ["layer", "top"]);
@@ -2842,8 +2921,9 @@ export function readSpec(spec, declaration) {
       if ((component.modifiers ?? []).length > 0) refuse(name, "corners have no modifier");
     } else if (kind === "border") {
       // The line of a border is of a theme token, the theme border width wide, with the radius of a card or of the rail, square at the seam.
-      onlyKeys(name, "the look", component.look, BORDER_LOOK_KEYS);
+      onlyKeys(name, "the look", component.look, [...BORDER_LOOK_KEYS, ...BORDER_SHARE_KEYS]);
       if (BORDER_LOOK_KEYS.some((key) => component.look[key] === undefined)) refuse(name, `the look of a border needs ${BORDER_LOOK_KEYS.join(", ")}`);
+      if (component.look.share !== undefined) shareSides(name, "the look share", component.look.share);
       if (!tokens.has(component.look.edge)) refuse(name, `the look edge ${component.look.edge} is no theme token`);
       if (!Object.hasOwn(BORDER_RADII, component.look.radius)) refuse(name, `the look radius of a border is ${Object.keys(BORDER_RADII).join(" or ")}`);
       if (component.look.seam !== "square") refuse(name, "the seam look of a border is square: no radius");
@@ -4123,6 +4203,7 @@ function pageFactoryOfKind(component) {
   if (component.parts.kind === "outline") return pageOutlineFactory(component);
   if (component.parts.kind === "body") return pageBodyFactory(component);
   if (component.parts.kind === "seat") return pageSeatFactory(component);
+  if (component.parts.kind === "host") return pageHostFactory(component);
   if (component.parts.kind === "document") return pageDocumentFactory(component);
   if (component.parts.kind === "rename") return pageRenameFactory(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return pageChipFactory(component);
@@ -6308,6 +6389,30 @@ function pageSeatRules(component) {
   return `.${component.targets.page.class}{position:fixed;left:0;right:0;bottom:0;top:var(--chrome-row);z-index:var(--${component.look.layer})}`;
 }
 
+// ---- host (F1987-62.01) -----------------------------------------------------------------------------------------------------------------
+
+/** Creates the host of a surface on the page: a div of its class that names the surface id, which the caller attaches the view to. */
+function pageHostFactory(component) {
+  const surface = component.parts.surface;
+  return [
+    ...["/**", ...commentLines(" *", `Creates ${component.summary} in the document doc, a box that fills its slot and names the surface id ${surface}, which a right click and a command of an element read to find the surface that holds it.`), " */"],
+    `export function ${component.name}Element(doc, { ${surface} }) {`,
+    '  const el = doc.createElement("div");',
+    `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+    `  el.dataset.${surface} = ${surface};`,
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The block of a host in mygo and gpuikit: a comment alone, since each places the native view of the surface at the slot that holds it and
+ * sends the view its text factor, which the page writes as the zoom of the host (docs/spec/text-size.md#rendering).
+ */
+function nativeHost(component, style, host) {
+  return commentLines(style, `${component.name} is ${component.summary}: ${host} draws no element of it; it places the native view of the surface at its slot and sends the view the text factor of the card, which the page writes as the zoom of the host.`).join("\n");
+}
+
 /** The box of a seat on the Shell of mygo: the content of a window of width by height below the title bar. */
 function goSeat(component) {
   const layer = [...commentLines("//", `${component.name}Layer is the layer of ${component.summary}, ${component.look.layer}, which orders its surface host among the hosts of the window.`),
@@ -7594,10 +7699,10 @@ function rustGutter(component) {
     `pub struct ${type};`,
     "",
     `impl ${type} {`,
-    ...rustDoc("    ", "stage returns the stage width by height that reaches share over the line above it, with the edge edge and the parts parts."),
+    ...rustDoc("    ", "stage returns the stage width by height that lies on the lines of its neighbours by share, its top, right, bottom and left, which it reaches over, with the edge edge and the parts parts (F1987-62.02)."),
     "    pub fn stage(",
     "        edge: impl IntoElement,",
-    "        share: Pixels,",
+    "        share: [Pixels; 4],",
     "        width: Pixels,",
     "        height: Pixels,",
     "        parts: impl IntoIterator<Item = impl IntoElement>,",
@@ -7605,7 +7710,10 @@ function rustGutter(component) {
     "        div()",
     "            .relative()",
     "            .flex_shrink_0()",
-    "            .mt(-share)",
+    "            .mt(-share[0])",
+    "            .mr(-share[1])",
+    "            .mb(-share[2])",
+    "            .ml(-share[3])",
     "            .w(width)",
     "            .h(height)",
     "            .overflow_hidden()",
@@ -8053,11 +8161,19 @@ function pageBorderFactory(component) {
 /** The rules of a border on the page: the border of its box, the theme border width in its edge color with its radius, square at the seam. */
 function pageBorderRules(component) {
   const selector = `.${component.targets.page.class}`;
+  // A shared side is a margin of less the line at the seam, so the box lies on the line of its neighbour (F1987-62.02).
+  const shared = (sides) => sides.map((side) => `margin-${side}:calc(0px - var(--bw))`).join(";");
   return [
     `${selector}{border:var(--bw) solid ${cssColor(component.look.edge)};border-radius:${BORDER_RADII[component.look.radius].page}}`,
     `:root[data-seam=line] ${selector}{border-radius:0}`,
+    ...(component.look.share === undefined ? [] : [`:root[data-seam=line] ${selector}{${shared(component.look.share)}}`]),
+    ...(component.shares ?? []).map((each) => `:root[data-seam=line] ${each.held} ${selector}{${shared(each.sides)}}`),
   ].join("\n");
 }
+
+/** Whether a border shares a side at the seam: by its look or by a holder. */
+const sharesOf = (component) => (component.look.share === undefined && (component.shares ?? []).length === 0 ? null
+  : { own: component.look.share ?? [], held: component.shares ?? [] });
 
 /** The method of a border on the Shell of mygo (F1987-8.35): a box at rect in c that draws only its line and takes no pointer. */
 function goBorder(component) {
@@ -8072,7 +8188,24 @@ function goBorder(component) {
     "\tui.Box(c).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).BorderWidth(border, border, border, border).",
     `\t\tBorderColor(${goColor(component, edge)}).Radius(radius).PassThrough()`,
     "}",
+    ...goBorderShare(component),
   ].join("\n");
+}
+
+/** The function <name>Share of mygo: how far the box lies on the lines of its neighbours on each side at the seam (F1987-62.02). */
+function goBorderShare(component) {
+  const shares = sharesOf(component);
+  if (shares === null) return [];
+  const flags = shares.held.map((each) => each.flag);
+  const line = (side, indent) => `${indent}${side} = s.palette.BorderWidth`;
+  return ["",
+    ...commentLines("//", `${component.name}Share is how far ${component.summary} lies on the line of its neighbour on each side while the cards share one line: the border width on ${[...shares.own, ...shares.held.map((each) => `${each.sides.join(" and ")} while ${each.flag}`)].join(", ")}, and none with a gap.`),
+    `func (s *Shell) ${component.name}Share(${flags.length === 0 ? "" : `${flags.join(", ")} bool`}) (top, right, bottom, left float32) {`,
+    "\tif !s.palette.Seam() {", "\t\treturn 0, 0, 0, 0", "\t}",
+    ...shares.own.map((side) => line(side, "\t")),
+    ...shares.held.flatMap((each) => [`\tif ${each.flag} {`, ...each.sides.map((side) => line(side, "\t\t")), "\t}"]),
+    "\treturn top, right, bottom, left",
+    "}"];
 }
 
 /**
@@ -8095,6 +8228,7 @@ function rustBorder(component) {
     "    pub fn new(gap: Pixels, look: FrameLook) -> Self {",
     "        Self { gap, look }",
     "    }",
+    ...rustBorderShare(component),
     "}",
     "",
     `impl RenderOnce for ${type} {`,
@@ -8114,6 +8248,23 @@ function rustBorder(component) {
     "    }",
     "}",
   ].join("\n");
+}
+
+/** The function share of a border in gpuikit: the line bw on each side that the box shares at the seam, top, right, bottom, left (F1987-62.02). */
+function rustBorderShare(component) {
+  const shares = sharesOf(component);
+  if (shares === null) return [];
+  const flags = shares.held.map((each) => each.flag);
+  const at = (side) => `share[${BORDER_SIDES.indexOf(side)}] = bw;`;
+  return ["",
+    ...rustDoc("    ", `share returns how far ${component.summary} lies on the line of its neighbour on each side, top, right, bottom and left: bw on ${[...shares.own, ...shares.held.map((each) => `${each.sides.join(" and ")} while ${each.flag}`)].join(", ")} while seam, and none with a gap.`),
+    `    pub fn share(seam: bool, bw: Pixels${flags.map((flag) => `, ${flag}: bool`).join("")}) -> [Pixels; 4] {`,
+    "        let mut share = [Pixels::ZERO; 4];",
+    "        if !seam {", "            return share;", "        }",
+    ...shares.own.map((side) => `        ${at(side)}`),
+    ...shares.held.flatMap((each) => [`        if ${each.flag} {`, ...each.sides.map((side) => `            ${at(side)}`), "        }"]),
+    "        share",
+    "    }"];
 }
 
 // ---- seam (F1987-8.32) ---------------------------------------------------------------------------------------------------------------
@@ -10218,7 +10369,9 @@ const placedPart = (component) => !["row", "radios", "seam", "plate"].includes(c
 
 /** The rules of a component on the page, one per line as app.css writes them. */
 function pageRules(component) {
-  const rules = pageRulesOf(component);
+  const zoomed = pageZooms(component);
+  const own = pageRulesOf(component);
+  const rules = zoomed.length === 0 ? own : [own, ...zoomed].filter((each) => each !== "").join("\n");
   return component.targets.page.frame === "carried" ? rules.split("\n").map(carryFrame).join("\n") : rules;
 }
 
@@ -10336,6 +10489,7 @@ function pagePartRulesOf(component) {
   if (component.parts.kind === "outline") return pageOutlineRules(component);
   if (component.parts.kind === "body") return pageBodyRules(component);
   if (component.parts.kind === "seat") return pageSeatRules(component);
+  if (component.parts.kind === "host") return `.${component.targets.page.class}{position:absolute;inset:0;overflow:hidden}`;
   if (component.parts.kind === "document") return pageDocumentRules(component);
   if (component.parts.kind === "rename") return pageRenameRules(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return pageChipRules(component);
@@ -11512,6 +11666,7 @@ function goMethodOf(component) {
   if (component.parts.kind === "outline") return goOutline(component);
   if (component.parts.kind === "body") return goBody(component);
   if (component.parts.kind === "seat") return goSeat(component);
+  if (component.parts.kind === "host") return nativeHost(component, "//", "mygo");
   if (component.parts.kind === "document") return goDocument(component);
   if (component.parts.kind === "rename") return goRename(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return goChip(component);
@@ -14371,6 +14526,7 @@ function rustComponentOf(component) {
   if (component.parts.kind === "outline") return rustOutline(component);
   if (component.parts.kind === "body") return rustBody(component);
   if (component.parts.kind === "seat") return rustSeat(component);
+  if (component.parts.kind === "host") return nativeHost(component, "//", "gpuikit");
   if (component.parts.kind === "document") return rustDocument(component);
   if (component.parts.kind === "rename") return rustRename(component);
   if (component.parts.kind === "chip" || component.parts.kind === "chipClose") return rustChip(component);
@@ -17508,7 +17664,7 @@ function pageSpecKinds(components) {
 export const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
   && component.parts.kind !== "stack" && component.parts.kind !== "countdown" && component.parts.kind !== "suggest"
   && component.parts.kind !== "corners" && component.parts.kind !== "outline" && component.parts.kind !== "body" && component.parts.kind !== "rename" && component.parts.kind !== "chip" && component.parts.kind !== "chipClose" && component.parts.kind !== "gutter" && component.parts.kind !== "frame" && component.parts.kind !== "tab" && component.parts.kind !== "group" && component.parts.kind !== "head" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border" && component.parts.kind !== "seat" && component.parts.kind !== "document"
-  && component.parts.kind !== "handle" && component.parts.kind !== "image" && component.parts.kind !== "box" && !component.params.some((param) => param.kind === "scroll")
+  && component.parts.kind !== "handle" && component.parts.kind !== "image" && component.parts.kind !== "box" && component.parts.kind !== "host" && !component.params.some((param) => param.kind === "scroll")
   && !(component.parts.kind === "row" && component.behaviors.includes("press")) && !(component.parts.kind === "icon" && component.element !== null) && !(component.family === "generic" && component.kind === undefined);
 
 /**
