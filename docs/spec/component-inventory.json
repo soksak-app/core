@@ -3122,7 +3122,7 @@
       "name": "sidebarSet",
       "family": "sidebar",
       "summary": "the set container of a sidebar: the scrolling column (or row for a horizontal list) of its sections or its tab strip and selected section",
-      "spec": null,
+      "spec": "sidebarSet",
       "design": [],
       "page": [
         {
@@ -3130,20 +3130,12 @@
           "symbol": ".set"
         },
         {
+          "file": "packages/workbench/app.css",
+          "symbol": ".set.set--horizontal-list"
+        },
+        {
           "file": "packages/workbench/components-sidebar.js",
           "symbol": "sidebarSetApply"
-        },
-        {
-          "file": "packages/workbench/app.css",
-          "symbol": ".set[data-orientation=horizontal][data-layout=list]"
-        },
-        {
-          "file": "packages/workbench/components-card.js",
-          "symbol": "cardSet"
-        },
-        {
-          "file": "packages/workbench/sidebar-sections.js",
-          "symbol": "drawSet"
         }
       ],
       "mygo": [

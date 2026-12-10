@@ -261,7 +261,7 @@ export function drawSet(container, sidebar, set, context, footer = null) {
     // sections start at the top (docs/spec/plugins.md#missing-plugins).
     container.replaceChildren();
     // The set is the column of its strip and its sections, drawn by sidebarSet: a tabs strip at its content height, then the section.
-    parts.sidebarSetApply(container, { size: [null, null] });
+    parts.sidebarSetApply(container, { horizontalList: set.layout === "list" && context.orientation === "horizontal", size: [null, null] });
     let strip = null;
     if (set.layout === "tabs") {
       strip = parts.setTabStrip(sidebar);

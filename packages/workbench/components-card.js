@@ -7,7 +7,7 @@ import { CHROME } from "./chrome-metrics.js";
 import { formOverlayToggle } from "./components-form.js";
 import { keyText } from "./key-text.js";
 import { statusSpacerElement } from "./components-bars.js";
-import { sidebarHeadApply, sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarCardElement, sidebarHeadTitleElement, sidebarStatusElement, sidebarWindowApply } from "./components-sidebar.js";
+import { sidebarHeadApply, sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarCardElement, sidebarHeadTitleElement, sidebarStatusElement, sidebarWindowApply, sidebarSetElement } from "./components-sidebar.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className = "", text = null) {
@@ -51,7 +51,7 @@ export function cardArticle(place) {
 
 /** The section of a card or sidebar: the holder of the set. */
 export function cardSet() {
-  return element("div", "set");
+  return sidebarSetElement(document);
 }
 
 /** The head of a content card. */
