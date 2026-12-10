@@ -5151,8 +5151,12 @@ impl Shell {
                         Ok(_) => {
                             shell.model.recovered("surface placement");
                             if let Some(held) = held {
+                                let before = held_surfaces(&shell.held)
+                                    .into_iter()
+                                    .map(str::to_string)
+                                    .collect();
                                 shell.held = held;
-                                shell.forget_left_surfaces(cx);
+                                shell.forget_left_surfaces(&before, cx);
                                 shell.model.memory_placed(&shell.held);
                             }
                             for surface in reloads {
@@ -7762,16 +7766,9 @@ impl Shell {
     }
 
     /// forget_left_surfaces ends the entries and the follows of the views that the last placement left out, whose surfaces the host
-    /// closed.
-    fn forget_left_surfaces(&mut self, cx: &mut Context<Self>) {
-        // A spec surface has no seat in the request; the placement holds its start values, so it is held too.
-        let placed: HashSet<&str> = self
-            .held
-            .surfaces
-            .iter()
-            .filter_map(|placed| placed["id"].as_str())
-            .chain(self.held.starts.keys().map(String::as_str))
-            .collect();
+    /// closed; before holds the surfaces that the placement before it held.
+    fn forget_left_surfaces(&mut self, before: &HashSet<String>, cx: &mut Context<Self>) {
+        let placed = held_surfaces(&self.held);
         self.model
             .registrations
             .retain(|entry| placed.contains(entry.surface.as_str()));
@@ -7799,7 +7796,11 @@ impl Shell {
         self.model
             .processes
             .keep_views(|surface| placed.contains(surface));
-        self.model.forget_left_stopped(&placed);
+        // The failed state ends with the view that the host closed: a surface that the placement before held and this one left out
+        // ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)). A surface that no placement held has no view to
+        // close, so a placement that its own error toast starts keeps its failed state.
+        self.model
+            .forget_left_stopped(|surface| before.contains(surface) && !placed.contains(surface));
         // The protection keep:busy ends when the surface is disposed.
         self.model.forget_busy(|surface| placed.contains(surface));
         let released = self
@@ -8737,6 +8738,9 @@ impl Shell {
     /// object, a point under no view and a plugin without a drop command run nothing, and those reasons and a refusal of the command
     /// set `error` of `core.drop` and show at `drop` ([input over native views](../../../docs/spec/native-surfaces.md#input-over-native-views)).
     pub fn files_dropped(&mut self, payload: &Value, cx: &mut Context<Self>) {
+        // Each drop is an operation of its own, so its error is a new occurrence and no redraw of the error of the drop before it, as
+        // the page records the error of each drop (`file-drop-records`, [notices](../../../docs/spec/notifications.md#notices)).
+        self.model.recovered("drop");
         let mut record = json!({"urls": null, "x": null, "y": null, "surface": null, "command": null, "error": null});
         let started = self.run_drop(payload, &mut record);
         match started {
@@ -12137,4 +12141,14 @@ pub fn default_look() -> Applied {
         font: text("font", "sans-system"),
         size: number("size", 13.),
     }
+}
+
+/// held_surfaces returns the surfaces that held states that the host holds: the surfaces of the request and each spec surface, which
+/// has no seat in the request and whose start values the placement holds.
+fn held_surfaces(held: &Held) -> HashSet<&str> {
+    held.surfaces
+        .iter()
+        .filter_map(|placed| placed["id"].as_str())
+        .chain(held.starts.keys().map(String::as_str))
+        .collect()
 }
