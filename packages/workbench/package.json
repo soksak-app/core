@@ -178,6 +178,7 @@
     "owned-sessions.js",
     "program-runs.js",
     "file-open.js",
+    "data-files.js",
     "focus-state.js",
     "keep-children.js",
     "bar-tabs.js",
