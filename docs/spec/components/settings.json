@@ -2456,6 +2456,50 @@
       ]
     },
     {
+      "name": "settingsPreviewHead",
+      "family": "settings",
+      "summary": "the head of a sample card of the look preview, the metrics of a card head: head-h high, padded by card-head-pad at each side, with the dot of a card head and the name card-head-gap apart, which its caller gives, over its rule line, in the mono font of the font setting at card-tab-at-base in fg2",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "card-head-gap",
+        "height": "head-h",
+        "padX": "card-head-pad",
+        "border": {
+          "sides": [
+            "bottom"
+          ],
+          "color": "rule"
+        },
+        "text": {
+          "fontToken": "set-preview-font",
+          "scale": "card-tab-at-base",
+          "color": "fg2"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-preview__head"
+        }
+      },
+      "files": {
+        "page": "components-pages.js"
+      }
+    },
+    {
       "name": "settingsFoot",
       "family": "settings",
       "summary": "the foot of the settings tab, set-foot-h high on bg1 under a rule line, padded by u-8 at each side, with the line of saving at its start and the undo toast at its end",

@@ -1523,6 +1523,17 @@ func (s *Shell) settingsPreviewCard(c *ui.Context, children func(), aftersetting
 
 // generated:end settingsPreviewCard
 
+// generated:begin settingsPreviewHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPreviewHead draws the head of a sample card of the look preview, the metrics of a card head: head-h high, padded by card-head-pad
+// at each side, with the dot of a card head and the name card-head-gap apart, which its caller gives, over its rule line, in the mono font
+// of the font setting at card-tab-at-base in fg2: a row of no element name, and children draws its items.
+func (s *Shell) settingsPreviewHead(c *ui.Context, children func()) {
+	ui.Row(c).Height(s.metrics.headH).Padding(0, s.metrics.cardHeadPad, 0, s.metrics.cardHeadPad).AlignItems(ui.Center).Gap(s.metrics.cardHeadGap).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Rule).Font(s.fontToken("set-preview-font")).FontSize(s.textAt(s.metrics.cardTabAtBase)).TextColor(s.palette.Fg2).Children(children)
+}
+
+// generated:end settingsPreviewHead
+
 // drawSettingsGroup draws a section of a page as the group of the design (.c-grp, .c-grp-t, .c-grp-d): its label in the text color and
 // its description above the box (.c-card) that holds its rows, with one edge line between two rows. Every section of every page has
 // this drawing, and each group has set-grp-gap under it, the last one too, as the design draws .c-grp (docs/spec/settings.md#pages).

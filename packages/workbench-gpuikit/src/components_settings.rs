@@ -5263,6 +5263,75 @@ impl RenderOnce for SettingsPreviewCard {
 
 // generated:end settingsPreviewCard
 
+// generated:begin settingsPreviewHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPreviewHead is the head of a sample card of the look preview, the metrics of a card head: head-h high, padded by card-head-pad
+/// at each side, with the dot of a card head and the name card-head-gap apart, which its caller gives, over its rule line, in the mono font
+/// of the font setting at card-tab-at-base in fg2: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsPreviewHead {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPreviewHead {
+    /// new returns the head of a sample card of the look preview, the metrics of a card head: head-h high, padded by card-head-pad at each side, with the dot of a card head and the name card-head-gap apart, which its caller gives, over its rule line, in the mono font of the font setting at card-tab-at-base in fg2.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for SettingsPreviewHead {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPreviewHead {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_center()
+            .h(self.look.length("head-h"))
+            .px(self.look.length("card-head-pad"))
+            .gap(self.look.length("card-head-gap"))
+            .border_b(p.bw)
+            .border_color(p.rule)
+            .stack_font(&self.look.palette.font_token("set-preview-font"))
+            .text_size(self.look.text("card-tab-at-base"))
+            .text_color(p.fg2)
+            .children(self.children)
+    }
+}
+
+// generated:end settingsPreviewHead
+
 /// PreviewCard is a sample card of the look preview: the name of its head and its lines, each a list of spans with their tones.
 pub struct PreviewCard {
     pub name: SharedString,

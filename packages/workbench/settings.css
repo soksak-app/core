@@ -306,17 +306,9 @@ button.set-button--name:focus-visible{outline:var(--bw) solid var(--rail);outlin
 /* generated:end settingsPreviewCard */
 
 
-.set-preview__head {
-  display: flex;
-  align-items: center;
-  gap: var(--card-head-gap);
-  height: var(--head-h);
-  padding: 0 var(--card-head-pad);
-  border-bottom: var(--bw) solid var(--rule);
-  font-family: var(--set-preview-font);
-  font-size: calc(var(--size) * var(--card-tab-at-base) / var(--text-base));
-  color: var(--fg2);
-}
+/* generated:begin settingsPreviewHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-preview__head{display:flex;align-items:center;gap:var(--card-head-gap);height:var(--head-h);padding:0 var(--card-head-pad);border-bottom:var(--bw) solid var(--rule);font-family:var(--set-preview-font);font-size:calc(var(--size) * var(--card-tab-at-base) / var(--text-base));color:var(--fg2)}
+/* generated:end settingsPreviewHead */
 
 .set-preview__body b {
   color: var(--fg);

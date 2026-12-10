@@ -1,7 +1,7 @@
 // A font of a theme token (F1987-61.03, docs/spec/settings.md#theme-tokens): a text look takes fontToken, a theme token of a font that
 // the settings set on the root from the font setting (font, font-mono and set-preview-font), as the head of a sample card of the look
 // preview takes the mono font of the font setting. The page writes the token; a row of mygo gives it to its texts as its font, as a
-// surface gives its font, from fontToken of the shell; gpuikit reads it from the palette of the look. The scale card-tab-at-base is a
+// surface gives its font, from fontToken of the shell; gpuikit reads it from font_token of the palette of the look. The scale card-tab-at-base is a
 // text scale of the size setting, as the card tab takes it.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -48,8 +48,9 @@ test("mygo gives the row the font of the token, its size and its color", () => {
   assert.ok(go.includes('.Font(s.fontToken("set-preview-font")).FontSize(s.textAt(s.metrics.cardTabAtBase)).TextColor(s.palette.Fg2)'), go);
 });
 
-test("gpuikit gives the row the size and the color of the text", () => {
+test("gpuikit gives the row the font of the token on its palette, the size and the color of the text", () => {
   const rust = write("gpuikit", "rust")(read(TEXT));
+  assert.ok(rust.includes('.stack_font(&self.look.palette.font_token("set-preview-font"))'), rust);
   assert.ok(rust.includes('.text_size(self.look.text("card-tab-at-base"))'), rust);
   assert.ok(rust.includes(".text_color(p.fg2)"), rust);
 });

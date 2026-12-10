@@ -299,7 +299,7 @@ const FIELD_TEXT_KEYS = Object.freeze(["font", "size", "weight", "color", "mono"
 // The selection of a selectable text is the focus color mixed into bg at rename-selection-mix, the selection of the rename field, so
 // every selection of the workbench shows one color (F1987-8.61).
 const SELECTION = Object.freeze({ of: "focus", mix: "rename-selection-mix", with: "bg" });
-const LOOK_KEYS = Object.freeze(["font", "size", "line", "wrap", "breaks", "color", "underline", "weight", "scale", "mono", "tracking", "selectable", ...STRUCTURE_KEYS]);
+const LOOK_KEYS = Object.freeze(["font", "fontToken", "size", "line", "wrap", "breaks", "color", "underline", "weight", "scale", "mono", "tracking", "selectable", ...STRUCTURE_KEYS]);
 // The look of a button part that draws an icon (F1987-6.9): the icon, its radius and whether it follows the frame text factor of the title
 // bar, as a row of the frame does.
 // The cursor of a disabled part: the default arrow of a button (mygo ui.CursorDefault, the arrow of gpuikit), else not-allowed (F1987-7.97).
@@ -376,7 +376,10 @@ const isBox = (look) => look.fill !== undefined || (look.border !== undefined &&
 const TEXT_BOX_KEYS = Object.freeze(["height", "align", "frame"]);
 // The text sizes of a step of the size setting: the custom property --text-<scale> of the page. text-control-at-base is the text of a
 // workbench button, the --text-control of the page.
-const SCALES = Object.freeze(["text-caption-at-base", "text-small-at-base", "text-control-at-base", "sidebar-section-at-base"]);
+const SCALES = Object.freeze(["text-caption-at-base", "text-small-at-base", "text-control-at-base", "sidebar-section-at-base", "card-tab-at-base"]);
+// The font theme tokens, which the settings set on the root from the font setting and which every host reads by that name
+// (docs/spec/settings.md#theme-tokens): a text look names one as its fontToken (F1987-61.03).
+const FONT_TOKENS = Object.freeze(["font", "font-mono", "set-preview-font"]);
 /** The step of the size setting that a scale metric names: caption of text-caption-at-base, the --text-caption of the page. */
 const scaleStep = (scale) => scale.replace(/^text-/, "").replace(/-at-base$/, "");
 /** The CSS size of a scale: a text step of the page, or a chrome metric at the base size, which the size setting scales (F1290-14-4n). */
@@ -1871,6 +1874,8 @@ export function readSpec(spec, declaration) {
       if (value.mono !== undefined && value.mono !== true) refuse(name, `${where} mono is not true`);
       if (value.selectable !== undefined && value.selectable !== true) refuse(name, `${where} selectable is not true`);
       if (value.mono !== undefined && value.font !== undefined) refuse(name, `${where} has both font and mono`);
+      if (value.fontToken !== undefined && !(FONT_TOKENS.includes(value.fontToken) && tokens.has(value.fontToken))) refuse(name, `${where} fontToken ${value.fontToken} is no font theme token of ${FONT_TOKENS.join(", ")}`);
+      if (value.fontToken !== undefined && (value.font !== undefined || value.mono !== undefined)) refuse(name, `${where} has both font and fontToken`);
       // A box is a fill or a border, with its padding and its radius.
       const boxed = isBox(value) || value.radius !== undefined;
       if (boxed && (!isBox(value) || value.radius === undefined || value.padding === undefined)) refuse(name, "a box needs a fill or a border, padding and radius");
@@ -9583,6 +9588,7 @@ const textButtonHeight = (component, look) => look.height === component.look?.he
 function pageDeclarations(component, look) {
   const out = [];
   if (look.font !== undefined) out.push(`font-family:var(--${look.font})`);
+  if (look.fontToken !== undefined) out.push(`font-family:var(--${look.fontToken})`);
   if (look.mono === true) out.push("font-family:var(--font-mono)");
   if (look.size !== undefined) out.push(`font-size:${pageLength(look.size)}`);
   if (look.scale !== undefined) out.push(`font-size:${pageScale(look.scale)}`);
@@ -11689,6 +11695,13 @@ function goRow(component) {
   if (look.between !== undefined) chain += `.Gap(s.palette.BorderWidth).Dividers(s.palette.BorderWidth, ${goColor(component, look.between)})`;
   // A surface that names the font of its texts gives them that font, its size, its line and its color, as the settings tab does
   // (F1987-31.10).
+  // A row of a font theme token gives its texts that font, its size and its color, as a surface gives its font (F1987-61.03).
+  if (look.text?.fontToken !== undefined) {
+    chain += `.Font(s.fontToken(${JSON.stringify(look.text.fontToken)}))`;
+    if (look.text.size !== undefined) chain += `.FontSize(${length(look.text.size)})`;
+    if (look.text.scale !== undefined) chain += `.FontSize(${goScale(look.text.scale)})`;
+    if (look.text.color !== undefined) chain += `.TextColor(${goColor(component, look.text.color)})`;
+  }
   if (look.text?.font !== undefined && look.text.line !== undefined && surfaceLine(look.text.line)) {
     chain += `.Font(s.options.Declared.ChromeValue(${JSON.stringify(look.text.font)}))`;
     if (look.text.size !== undefined) chain += `.FontSize(${length(look.text.size)})`;
@@ -14987,6 +15000,13 @@ function rustRowText(component) {
   // a div (F1987-40.33); a surface gives it beside its line.
   const keepAll = look.text?.wrap === "keep" || look.document === true;
   const surface = look.text?.font !== undefined && look.text.line !== undefined && surfaceLine(look.text.line);
+  // A row of a font theme token gives its texts the font of the token on the palette of its look, its size and its color (F1987-61.03).
+  if (look.text?.fontToken !== undefined) {
+    calls.push(`.stack_font(&self.look.palette.font_token(${JSON.stringify(look.text.fontToken)}))`);
+    if (look.text.size !== undefined) calls.push(`.text_size(${rowLength(look.text.size)})`);
+    if (look.text.scale !== undefined) calls.push(`.text_size(self.look.text(${JSON.stringify(look.text.scale)}))`);
+    if (look.text.color !== undefined) calls.push(`.text_color(${rustColor(component, look.text.color, "p")})`);
+  }
   if (surface) {
     if (look.text.size !== undefined) calls.push(`.text_size(${rowLength(look.text.size)})`);
     if (look.text.line !== undefined) calls.push(`.line_height(gpui_kit::relative(d.number(${JSON.stringify(look.text.line)})))`);

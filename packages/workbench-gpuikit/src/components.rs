@@ -191,14 +191,16 @@ pub struct Palette {
     pub r: Pixels,
     /// gap is the gap between two cards, the gap setting; 0 when the cards share one line.
     pub gap: Pixels,
+    /// font is the id of the font of the font setting, a font of the declaration (`--font`).
+    pub font: &'static str,
     /// mode is the mode of the colors, `dark` or `light`, which names the chrome value of a mode color `<name>-<mode>`
     /// (F1987-6.24).
     pub mode: &'static str,
 }
 
 impl Palette {
-    /// declared returns the colors of the theme theme in the mode mode (`dark` or `light`), with the border width and the radius of the
-    /// theme.
+    /// declared returns the colors of the theme theme in the mode mode (`dark` or `light`), with the border width, the radius, the gap
+    /// and the font of the theme.
     pub fn declared(theme: &str, mode: &str) -> Result<Self, String> {
         let declarations = declarations();
         let color = |token: &str| {
@@ -245,8 +247,31 @@ impl Palette {
             bw: px(declarations.theme_shape(theme, "bw")?),
             r: px(declarations.theme_shape(theme, "r")?),
             gap: px(declarations.theme_shape(theme, "gap")?),
+            font: declarations
+                .theme_shape_value(theme, "font")?
+                .as_str()
+                .ok_or_else(|| format!("workbench.json: theme {theme} shape font is no text"))?,
             mode,
         })
+    }
+
+    /// font_token returns the font stack of the font theme token name, as the settings set it on the root
+    /// ([theme tokens](../../../docs/spec/settings.md#theme-tokens)): `font` is the font of the font setting, `font-mono` the
+    /// font mono-system, and `set-preview-font` the font setting when it is a mono font, else mono-system. Another name draws the
+    /// font of the setting and queues its error once.
+    pub fn font_token(&self, name: &str) -> FontStack {
+        let declared = declarations();
+        let id = match name {
+            "font" => self.font,
+            "font-mono" => "mono-system",
+            "set-preview-font" if self.font.starts_with("mono-") => self.font,
+            "set-preview-font" => "mono-system",
+            other => {
+                draw_error(format!("{other} is no font theme token"));
+                self.font
+            }
+        };
+        FontStack::declared(declared.font_stack(id))
     }
 
     /// half_gap is half the distance between two adjacent cards (`--half-gap`, halfGap of packages/workbench/settings.js): half the

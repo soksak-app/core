@@ -959,6 +959,15 @@ impl Declarations {
         }
     }
 
+    /// font_id returns the declared font id id as the declaration holds it, which lives as long as the declaration, or the error that
+    /// names an id that the declaration does not hold.
+    pub fn font_id(&self, id: &str) -> Result<&str, String> {
+        self.fonts
+            .get_key_value(id)
+            .map(|(key, _)| key.as_str())
+            .ok_or_else(|| format!("workbench.json declares no font {id}"))
+    }
+
     /// font_stack returns the font stack of the declared font id.
     pub fn font_stack(&self, id: &str) -> &str {
         match self.fonts.get(id) {
