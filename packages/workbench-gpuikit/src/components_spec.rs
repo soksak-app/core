@@ -615,16 +615,44 @@ pub fn spec_select_options(n: &SpecDrawn, prop: &str) -> Vec<SelectOption> {
         .collect()
 }
 
-/// spec_size is the size prop of n, an array [width, height].
-pub fn spec_size(n: &SpecDrawn, prop: &str) -> (Pixels, Pixels) {
-    let axis = |at: usize| {
-        let size = n.props.get(prop).and_then(Value::as_array);
-        px(size
-            .and_then(|size| size.get(at))
-            .and_then(Value::as_f64)
-            .unwrap_or(0.) as f32) // default: a missing size axis is zero, which draws nothing
-    };
-    (axis(0), axis(1))
+/// SpecLength is one axis of a size parameter of the spec: px, the content (null, which the layout gives) or the fill of the room that
+/// the holder leaves on that axis (docs/spec/host-parity.md#components-from-one-spec).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum SpecLength {
+    Px(f32),
+    Content,
+    Fill,
+}
+
+impl SpecLength {
+    /// px is the px length of the axis, or None for the content and the fill, which the box does not set.
+    pub fn px(self) -> Option<Pixels> {
+        match self {
+            SpecLength::Px(value) => Some(px(value)),
+            SpecLength::Content | SpecLength::Fill => None,
+        }
+    }
+}
+
+/// spec_axis reads one axis of the size prop of n: a number is px, a string fill is the fill, and null or a missing axis is the content.
+fn spec_axis(n: &SpecDrawn, prop: &str, at: usize) -> SpecLength {
+    match n.props.get(prop).and_then(Value::as_array).and_then(|size| size.get(at)) {
+        Some(value) if value.as_str() == Some("fill") => SpecLength::Fill,
+        Some(value) => value.as_f64().map_or(SpecLength::Content, |value| SpecLength::Px(value as f32)),
+        None => SpecLength::Content,
+    }
+}
+
+/// spec_size is the size prop of n, an array [width, height] of an axis per SpecLength.
+pub fn spec_size(n: &SpecDrawn, prop: &str) -> (SpecLength, SpecLength) {
+    (spec_axis(n, prop, 0), spec_axis(n, prop, 1))
+}
+
+/// spec_size_px is the size prop of n of a component that takes px on both axes: the fill has no meaning on a bar, and the content is
+/// zero, which draws nothing.
+pub fn spec_size_px(n: &SpecDrawn, prop: &str) -> (Pixels, Pixels) {
+    let axis = |length: SpecLength| length.px().unwrap_or(px(0.));
+    (axis(spec_axis(n, prop, 0)), axis(spec_axis(n, prop, 1)))
 }
 
 /// spec_color is the color of the theme token that the required color prop of n names. The mount refuses a literal that names no token

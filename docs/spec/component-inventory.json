@@ -3129,7 +3129,7 @@
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "card_surface"
+          "symbol": "CardSurface"
         },
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
@@ -3424,8 +3424,8 @@
     {
       "name": "sidebarSection",
       "family": "sidebar",
-      "summary": "one section of a set: its caption (list) and its body slot where the plugin section view is placed, with its height rule",
-      "spec": null,
+      "summary": "one section of a set: a column of its element name, labelled by its name, that holds its caption and its body, at the size its layout measures",
+      "spec": "sidebarSection",
       "design": [],
       "page": [
         {
@@ -3433,64 +3433,49 @@
           "symbol": ".set__section"
         },
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".set__section:not([data-height=fill]):not([hidden])"
-        },
+          "file": "packages/workbench/components-sidebar.js",
+          "symbol": "sidebarSectionElement"
+        }
+      ],
+      "mygo": [
         {
-          "file": "packages/workbench/app.css",
-          "symbol": ".set__section[data-height=fill]:not([hidden])"
-        },
+          "file": "packages/workbench-mygo/src/components_sidebar.go",
+          "symbol": "sidebarSection"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
+          "symbol": "SidebarSection"
+        }
+      ]
+    },
+    {
+      "name": "sidebarSectionBody",
+      "family": "sidebar",
+      "summary": "the body of a section: the slot where the view of its section surface is placed, at the size its layout measures",
+      "spec": "sidebarSectionBody",
+      "design": [],
+      "page": [
         {
           "file": "packages/workbench/app.css",
           "symbol": ".set__body"
         },
         {
           "file": "packages/workbench/components-sidebar.js",
-          "symbol": "setSection"
-        },
-        {
-          "file": "packages/workbench/components-sidebar.js",
-          "symbol": "setBody"
+          "symbol": "sidebarSectionBodyElement"
         }
       ],
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "sectionColumn"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "sectionColumnWide"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "setSection"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "seatBox"
-        },
-        {
-          "file": "packages/workbench-mygo/src/sidebar_screen.go",
-          "symbol": "SectionHeights"
+          "symbol": "sidebarSectionBody"
         }
       ],
       "gpuikit": [
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "section_column"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "section_column_wide"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "set_section"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "seat_box"
+          "symbol": "SidebarSectionBody"
         }
       ]
     },

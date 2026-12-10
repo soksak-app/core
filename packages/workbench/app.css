@@ -952,8 +952,12 @@ button.sidebar-head__fold:focus-visible{outline:var(--bw) solid var(--rail);outl
 /* generated:end sidebarStatus */
 /* The body of a section is the slot of its section surface: the view of the plugin is placed over it and draws its content
    (docs/spec/plugins.md#sections). */
-.set__body{position:relative;min-width:0;min-height:0}
-.set__section{flex:0 0 auto}
+/* generated:begin sidebarSectionBody by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.set__body{display:flex;flex:1 1 0;min-width:0;min-height:0}
+/* generated:end sidebarSectionBody */
+/* generated:begin sidebarSection by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.set__section{display:flex;flex-direction:column}
+/* generated:end sidebarSection */
 /* An open section with an integer height has that height and gives way when the sidebar is shorter, because a view is a native view
    that no overflow clips (docs/spec/plugins.md#sections). */
 .set__section:not([data-height=fill]):not([hidden]){flex:0 1 auto;min-height:0;display:flex;flex-direction:column}

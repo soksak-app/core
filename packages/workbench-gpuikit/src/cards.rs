@@ -13,6 +13,7 @@ use crate::{
     card_badge,
     card_sidebars::DrawnSides,
     components_bars::StatusSpacer,
+    components_binder::Bound,
     components_activity::{ActivityIcon, activity_mark},
     components_binder::Reported,
     components_cards::{
@@ -31,8 +32,8 @@ use crate::{
     },
     components_projects::{ProjectTab, ProjectsLook, column_tab},
     components_sidebar::{
-        SetCalls, SidebarFold, SidebarFoldHold, SidebarHead, SidebarHeadLayout, SidebarHeadOrder,
-        SidebarHeadTitle, SidebarLook, SidebarNoSet, card_surface, sidebar_set,
+        CardSurface, SetCalls, SidebarFold, SidebarFoldHold, SidebarHead, SidebarHeadLayout,
+        SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarNoSet, sidebar_set,
     },
     components_tabs::{TabKind, tab_colors},
     components_work::{ProjectTabs, WorkParts, empty_state, placeholder, work_area, work_column},
@@ -539,65 +540,83 @@ fn window_sidebar(
             .map(IntoElement::into_any_element)
         });
     let scope = draw.model.applied(side).1;
-    let head = match (
+    let press = draw.press(
+        "core.settings.change",
+        json!({"key": side, "value": false, "scope": scope}),
+    );
+    let (binder, frame_look, error_look) = (draw.binder.clone(), draw.frame, draw.look.unframed());
+    let shown = (
         draw.model.window_sidebar_head(side),
         crate::settings_sets::side_name(side),
-    ) {
-        // The head row is SidebarHead of the spec, keyed by its side as mygo keys it.
-        (Ok(head), Ok(name)) => {
-            // The × is SidebarFold of the spec in SidebarFoldHold, which the hover of the card or the focus of the hold shows; gpui keeps
-            // no focus of a group.
-            let fold = SidebarFoldHold::new(side, draw.frame).part(
-                SidebarFold::new(
-                    draw.binder,
-                    "core.sidebar.fold",
-                    format!("{name} 창 사이드바 숨기기"),
-                    "card-close",
-                    side,
-                    draw.frame,
+    );
+    let key = side.to_string();
+    // The head is drawn with the hover of the card: the × is SidebarFold of the spec in SidebarFoldHold, which the hover of the card or
+    // the focus of the hold shows, and a fold that does not show keeps its element without an area, as the page keeps its button.
+    let head = move |hovered: bool| -> gpui_kit::AnyElement {
+        match shown {
+            // The head row is SidebarHead of the spec, keyed by its side as mygo keys it.
+            (Ok(head), Ok(name)) => {
+                let fold = if hovered {
+                    SidebarFoldHold::new(key.clone(), true, frame_look)
+                        .part(
+                            SidebarFold::new(
+                                &binder,
+                                "core.sidebar.fold",
+                                format!("{name} 창 사이드바 숨기기"),
+                                "card-close",
+                                key.clone(),
+                                frame_look,
+                            )
+                            .on_press(press),
+                        )
+                        .into_any_element()
+                } else {
+                    Bound::absent(binder.clone(), "core.sidebar.fold")
+                        .item(key.clone())
+                        .role("button")
+                        .text(format!("{name} 창 사이드바 숨기기"))
+                        .on_press(press)
+                        .into_any_element()
+                };
+                SidebarHead::new(
+                    &binder,
+                    "core.sidebar.head",
+                    format!("{name} 창 사이드바"),
+                    key.clone(),
+                    frame_look,
                 )
-                .on_press(draw.press(
-                    "core.settings.change",
-                    json!({"key": side, "value": false, "scope": scope}),
-                )),
-            );
-            SidebarHead::new(
-                draw.binder,
-                "core.sidebar.head",
-                format!("{name} 창 사이드바"),
-                side,
-                draw.frame,
-            )
-            .children(
-                [
-                    Some(
-                        SidebarHeadOrder::new(head.number.to_string(), draw.frame)
-                            .into_any_element(),
-                    ),
-                    Some(SidebarHeadTitle::new(head.title, draw.frame).into_any_element()),
-                    head.badge
-                        .map(|badge| SidebarHeadLayout::new(badge, draw.frame).into_any_element()),
-                    Some(StatusSpacer.into_any_element()),
-                    Some(fold.into_any_element()),
-                ]
-                .into_iter()
-                .flatten(),
-            )
-            .into_any_element()
-        }
-        (Err(error), _) | (_, Err(error)) => {
-            CardStatusText::new(error, p.no, draw.look.unframed()).into_any_element()
+                .children(
+                    [
+                        Some(
+                            SidebarHeadOrder::new(head.number.to_string(), frame_look)
+                                .into_any_element(),
+                        ),
+                        Some(SidebarHeadTitle::new(head.title, frame_look).into_any_element()),
+                        head.badge.map(|badge| {
+                            SidebarHeadLayout::new(badge, frame_look).into_any_element()
+                        }),
+                        Some(StatusSpacer.into_any_element()),
+                        Some(fold),
+                    ]
+                    .into_iter()
+                    .flatten(),
+                )
+                .into_any_element()
+            }
+            (Err(error), _) | (_, Err(error)) => {
+                CardStatusText::new(error, p.no, error_look).into_any_element()
+            }
         }
     };
-    card_surface(
+    CardSurface::new(
         draw.binder,
-        side,
+        side.to_string(),
         rect,
-        0.,
         f32::from(frame.border),
         f32::from(frame.radius),
         &look,
-        [head].into_iter().chain(set),
+        head,
+        set,
     )
     .into_any_element()
 }

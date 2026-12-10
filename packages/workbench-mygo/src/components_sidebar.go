@@ -72,9 +72,10 @@ func hiddenSection(c *ui.Context, binder *Binder, item, name string, children fu
 	ui.Box(binder.Name(c, "core.sidebar.section.header", item)).Size(0, 0).Role(ui.RoleListItem).Label(name).Children(children)
 }
 
-// seatBox draws the box of the body of a section, which is the seat of its section surface, in box.
-func seatBox(c *ui.Context, place SidebarSeat, box layout.Rect, children func()) {
-	ui.Box(c).Key(place.SurfaceID).Role(ui.RoleGroup).Label(place.Title).Size(float32(box.W), float32(box.H)).Children(children)
+// seatBox draws the seat of a section, the element of the surface that the body of the section holds: it fills the body, which is sized
+// by sidebarSectionBody, and keeps the key, the group and the label of its surface.
+func seatBox(c *ui.Context, place SidebarSeat, children func()) {
+	ui.Box(c).Key(place.SurfaceID).Role(ui.RoleGroup).Label(place.Title).Fill().Children(children)
 }
 
 // verticalScroll draws the scroll area of a vertical list in its size.
@@ -87,29 +88,35 @@ func listColumn(c *ui.Context, width float32, children func()) {
 	ui.Column(c).Width(width).Children(children)
 }
 
-// sectionColumn draws the column of a section in a vertical list, which fills the width.
-func sectionColumn(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection, children func()) {
-	ui.Column(binder.Name(c, "core.sidebar.section", sectionItem(frame, section))).FillWidth().Role(ui.RoleGroup).Label(section.Name).Children(children)
+// generated:begin sidebarSection by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarSection draws one section of a set: a column of its element name, labelled by its name, that holds its caption and its body, at
+// the size its layout measures as the element name labelled by label of the item item: a row of the size width by height, and children
+// draws its items.
+func (s *Shell) sidebarSection(c *ui.Context, name, label, item string, width, height float32, children func()) {
+	sizeAxes(ui.Column(s.binder.Name(c, name, item)), width, height).Role(ui.RoleGroup).Label(label).Children(children)
 }
+
+// generated:end sidebarSection
+
+// generated:begin sidebarSectionBody by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarSectionBody draws the body of a section: the slot where the view of its section surface is placed, at the size its layout
+// measures: a row of no element name, and children draws its items.
+func (s *Shell) sidebarSectionBody(c *ui.Context, width, height float32, children func()) {
+	sizeAxes(ui.Row(c), width, height).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Children(children)
+}
+
+// generated:end sidebarSectionBody
 
 // sectionRow draws the row of the sections of a horizontal list in its size.
 func sectionRow(c *ui.Context, width, room float32, children func()) {
 	ui.Row(c).Size(width, room).Children(children)
 }
 
-// sectionColumnWide draws the column of a section in a horizontal list at its width, which fills the height.
-func sectionColumnWide(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection, wide float32, children func()) {
-	ui.Column(binder.Name(c, "core.sidebar.section", sectionItem(frame, section))).Width(wide).FillHeight().Role(ui.RoleGroup).Label(section.Name).Children(children)
-}
-
 // setTabs draws the column that holds the tab strip and the body of the selected section.
 func setTabs(c *ui.Context, width, room float32, children func()) {
 	ui.Column(c).Size(width, room).Children(children)
-}
-
-// setSection draws the column of the selected section of a tab list, in which its body is drawn.
-func setSection(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection, children func()) {
-	ui.Column(binder.Name(c, "core.sidebar.section", sectionItem(frame, section))).Role(ui.RoleGroup).Label(section.Name).Children(children)
 }
 
 // generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
@@ -497,7 +504,7 @@ func (s *Shell) sidebarLineHold(c *ui.Context, children func()) {
 // sidebarTabsBox draws the box of the tab strip of a sidebar and the margin below it, at the measured height of the strip: a row of no
 // element name, and children draws its items.
 func (s *Shell) sidebarTabsBox(c *ui.Context, width, height float32, children func()) {
-	ui.Column(c).Size(width, height).Children(children)
+	sizeAxes(ui.Column(c), width, height).Children(children)
 }
 
 // generated:end sidebarTabsBox
