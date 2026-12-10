@@ -36,12 +36,12 @@ test("mygo checks a choice only where its method takes it as a string", () => {
   assert.doesNotMatch(go, /side = s\.choiceOr\(/);
 });
 
-// The list of a mygo select closes on Tab (F1987-45.18), so the method keeps no handle of the popup, which Go refuses as a variable
-// that is declared and not used (F1987-45.44).
-test("a mygo select binds no handle of its popup that it does not read", () => {
+// A mygo select retains its popup to detect focus moving outside it and the trigger (F1987-25.61), while an option press stays open until
+// it chooses (F1987-25.62).
+test("a mygo select retains its popup handle to close on focus leave", () => {
   for (const name of ["controlsSelect", "genericSelect"]) {
     const go = writerOf("mygo")(generator.repositorySpec().find((component) => component.name === name));
-    assert.match(go, /\n\tselector\.Popup\(func\(panel ui\.Element\) \{/, name);
-    assert.doesNotMatch(go, /panel := selector\.Popup/, name);
+    assert.match(go, /\n\tpanel := selector\.Popup\(func\(panel ui\.Element\) \{/, name);
+    assert.match(go, /panel\.FocusWithin\(\)/, name);
   }
 });
