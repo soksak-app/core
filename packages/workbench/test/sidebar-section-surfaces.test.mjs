@@ -251,9 +251,12 @@ test("a section has its declared height and a fill section shares the remaining 
   try {
     drawSet(container, "c5:left", list, { space: "spc-aaaaaa", card: "c5", surface: null, orientation: "vertical" });
     const [tree, marks] = container.querySelectorAll(".set__section");
-    assert.equal(tree.dataset.height, "fill");
-    assert.equal(marks.dataset.height, "120");
-    assert.equal(marks.style.getPropertyValue("--section-height"), "120px");
+    // The size comes from the spec: a fill section takes the room and keeps its least height, and the body of a section with a
+    // height has that height (sidebarSectionApply, sidebarSectionBodyApply).
+    // jsdom drops the flex shorthand, so the flex of each part is read in the stylesheet tests (plane-sidebar-head, card-sidebars).
+    assert.equal(tree.style.minHeight, "var(--section-min-h)");
+    assert.equal(marks.querySelector(":scope > .set__body").style.height, "120px");
+    assert.equal(marks.hasAttribute("data-height"), false, "no data attribute carries the height");
   } finally { clearSet(container); container.remove(); }
 });
 

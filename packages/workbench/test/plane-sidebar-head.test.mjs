@@ -179,11 +179,11 @@ test("the section caption is the design text line without a band or a rule", () 
   assert.match(caption, /height:var\(--sidebar-section-header-height\);box-sizing:border-box/, "the caption is as high as its line and its padding");
   assert.match(caption, /padding:var\(--sidebar-section-mt\) var\(--u-4\) var\(--sidebar-section-mb\) var\(--u-4\)/, "the caption keeps the design margins 6 and 2, the chrome metrics mt and mb");
   assert.doesNotMatch(caption, /background|box-shadow|border[:-](?!box)/, "the caption draws no band and no rule");
-  assert.match(css, /min-height:calc\(var\(--sidebar-section-header-height\) \+ var\(--section-min-h\)\)/,
+  const sections = readFileSync(new URL("../sidebar-sections.js", import.meta.url), "utf8");
+  assert.match(sections, /"calc\(var\(--sidebar-section-header-height\) \+ var\(--section-min-h\)\)"/,
     "a fill section keeps its caption and the minimum height");
-  assert.match(css, /\.set__section\[data-height=fill\]:not\(\[hidden\]\)\{[^}]*min-height:var\(--section-min-h\)/,
-    "a fill section without caption keeps only the minimum height");
-  assert.match(css, /\.set__section\[data-height=fill\]\[data-caption\]:not\(\[hidden\]\)\{min-height:calc\(/,
-    "only a fill section that declares caption counts its caption");
+  assert.match(sections, /"var\(--section-min-h\)"/, "a fill section without caption keeps only the minimum height");
+  assert.match(sections, /entry\.element\.style\.minHeight = entry\.header === null/, "only a fill section that declares caption counts its caption");
+  assert.doesNotMatch(css, /data-height/, "no rule of the stylesheet sizes a section by its height");
   assert.equal(css.match(/\.set__head\{/g).length, 1, "no hand rule draws the caption");
 });

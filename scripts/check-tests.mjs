@@ -22702,8 +22702,8 @@ const FEATURE_LINKS = [
   },
   {
     id: "F408",
-    implementation: [{ file: "packages/workbench/app.css", symbol: "min-height:calc(var(--sidebar-section-header-height) + var(--section-min-h))" }],
-    tests: [{ file: "packages/workbench/test/card-sidebars.test.mjs", id: "a section with an integer height gives way when the sidebar is short, and a fill section keeps its head and minimum height" }],
+    implementation: [{ file: "packages/workbench/sidebar-sections.js", symbol: "entry.element.style.minHeight = entry.header === null" }],
+    tests: [{ file: "packages/workbench/test/card-sidebars.test.mjs", id: "a hidden section has no box, and no rule of the stylesheet sizes a section by its height" }],
     expected: "A section with an integer height gives way when the sidebar is shorter.",
     levels: ["unit"],
   },
