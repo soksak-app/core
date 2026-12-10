@@ -272,19 +272,48 @@ export function cascadeOf(rules, matched, inline = null) {
       || (priority === held.priority && (compare(rank, held.rank) > 0 || (compare(rank, held.rank) === 0 && order >= held.order)));
     if (wins) winners.set(name, { value, priority, rank, order });
   };
+  // A shorthand of the sides of the box sets each side by its longhand, so the two forms cascade side by side (F1987-45.34).
+  const setAll = (name, value, priority, rank, order) => {
+    const sides = boxSidesOf(name, value);
+    if (sides === null) set(name, value, priority, rank, order);
+    else for (const [side, each] of sides) set(side, each, priority, rank, order);
+  };
   for (const rule of rules) {
     const rank = rule.selectors.filter(([text]) => matched.has(text)).map(([, spec]) => spec).sort(compare).at(-1);
     if (rank === undefined) continue;
     rule.decls.forEach(([name, value, important], index) => {
-      if (name !== "") set(name, value, important ? 2 : 0, rank, rule.order * 65536 + index);
+      if (name !== "") setAll(name, value, important ? 2 : 0, rank, rule.order * 65536 + index);
     });
   }
   if (inline !== null) {
     inline.forEach(([name, value, important], index) => {
-      if (name !== "") set(name, value, important ? 3 : 1, [0, 0, 0], index);
+      if (name !== "") setAll(name, value, important ? 3 : 1, [0, 0, 0], index);
     });
   }
+
   return new Map([...winners].map(([name, { value }]) => [name, value]));
+}
+
+/** The longhands of the sides of the box. */
+const SIDE_LONGHANDS = new Set(["margin-top", "margin-right", "margin-bottom", "margin-left", "padding-top", "padding-right", "padding-bottom", "padding-left"]);
+/** The logical properties that may set the same side as a physical longhand of the box, in a writing mode of either direction. */
+const logicalOf = (property) => {
+  const [box, side] = property.split("-");
+  const axis = side === "left" || side === "right" ? "inline" : "block";
+  return [`${box}-${axis}-start`, `${box}-${axis}-end`, `${box}-${axis}`, `${box}-inline`, `${box}-block`];
+};
+
+/** The longhands of the shorthands of the sides of the box that the cascade reads side by side, in the order top, right, bottom, left. */
+const BOX_SIDES = Object.freeze({ margin: ["margin-top", "margin-right", "margin-bottom", "margin-left"], padding: ["padding-top", "padding-right", "padding-bottom", "padding-left"] });
+
+/** The longhand of each side of a shorthand of the box with its value, or null for another property or a value of no one to four sides. */
+function boxSidesOf(name, value) {
+  const longhands = BOX_SIDES[name];
+  if (longhands === undefined) return null;
+  const parts = splitTop(value, " ");
+  if (parts.length === 0 || parts.length > 4) return null;
+  const [top, right = top, bottom = top, left = right] = parts;
+  return [top, right, bottom, left].map((each, at) => [longhands[at], each]);
 }
 
 /** The shorthands that take the values of four sides (top, right, bottom, left) or of two axes, and how many. */
@@ -323,7 +352,12 @@ export function differences(before, after) {
       const a = before.get(element)?.[state] ?? new Map();
       const b = after.get(element)?.[state] ?? new Map();
       for (const property of new Set([...a.keys(), ...b.keys()])) {
-        if (!alike(property, a.get(property) ?? null, b.get(property) ?? null)) out.push({ element, state, property, before: a.get(property) ?? null, after: b.get(property) ?? null });
+        const [x, y] = [a.get(property) ?? null, b.get(property) ?? null];
+        // A side of a margin or a padding at 0 draws what no declaration of it draws, its initial value, while the element has no
+        // declaration of the side in another form, as margin-inline-start (F1987-45.34).
+        const initial = (value, other) => value === "0" && other === null && SIDE_LONGHANDS.has(property) && !logicalOf(property).some((name) => a.has(name) || b.has(name));
+        if (initial(x, y) || initial(y, x)) continue;
+        if (!alike(property, x, y)) out.push({ element, state, property, before: x, after: y });
       }
     }
   }

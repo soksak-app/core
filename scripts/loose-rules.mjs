@@ -284,7 +284,7 @@ export function classDraftOf(cls, family) {
  * context is a todo of its own. look is what the declarations give for the kind of the component. A rule of several selectors moves
  * by the first that names the class of the component.
  */
-export function overrideMove(rule, component) {
+export function overrideMove(rule, component, world = {}) {
   const decls = cssRules(`.x{${rule.body}}`)[0].decls;
   const written = decls.map(([property, value]) => `${property}: ${value}`).join("; ");
   const base = component.targets.page.class;
@@ -311,9 +311,55 @@ export function overrideMove(rule, component) {
     }
     return { todo: [{ kind: "state", where: selector, what: written, why: "a state rule; the spec needs its flag and state" }], into: null, look: {} };
   }
-  if (compounds.length > 1) return { todo: [{ kind: "conditional", where: selector, what: written, why: "a rule of a holder, a descendant or a media query" }], into: null, look: {} };
+  if (compounds.length > 1) {
+    const held = holderMoveOf(selector, compounds, simple, base, decls, component, world);
+    if (held !== null) return held;
+    return { todo: [{ kind: "conditional", where: selector, what: written, why: "a rule of a holder, a descendant or a media query" }], into: null, look: {} };
+  }
   const { look, todo } = lookOf(decls, component.parts.kind, selector);
   return { todo, into: { place: "look" }, look };
+}
+
+/** The holder of a page class: the component of the spec whose page class it is, else undefined. */
+const componentOfClass = (cls, world) => {
+  const components = world.components ?? repositorySpec();
+  return components.find((each) => each.targets?.page?.class === cls);
+};
+
+/**
+ * The move of a rule under one holder into a holder entry of its component (F1987-45.34), or null when the rule is no such rule: the
+ * selector is two compounds, the holder and the part, joined by a child or a descendant combinator; the part is the class of the
+ * component alone; the holder is the class of a component of the spec with at most one condition, a data attribute of a choice or a
+ * flag of it, or a hover or focus within. The look is what the declarations give for the kind of the component.
+ */
+function holderMoveOf(selector, compounds, simple, base, decls, component, world) {
+  if (compounds.length !== 2 || simple.length !== 1 || simple[0].kind !== "class" || simple[0].name !== base) return null;
+  const between = selector.slice(selector.indexOf(compounds[0]) + compounds[0].length, selector.lastIndexOf(compounds[1])).trim();
+  if (between !== "" && between !== ">") return null;
+  const outer = simpleOf(compounds[0]);
+  const classes = outer.filter(({ kind }) => kind === "class");
+  if (classes.length !== 1 || outer.some(({ kind }) => !["class", "attr", "pseudo"].includes(kind))) return null;
+  const holder = componentOfClass(classes[0].name, world);
+  if (holder === undefined || holder.name === component.name) return null;
+  const conditions = outer.filter(({ kind }) => kind !== "class");
+  if (conditions.length > 1) return null;
+  const entry = { holder: holder.name };
+  if (conditions.length === 1) {
+    const [condition] = conditions;
+    if (condition.kind === "pseudo" && condition.name === "hover") entry.flag = "hover";
+    else if (condition.kind === "pseudo" && condition.name === "focus-within") entry.flag = "focus";
+    else if (condition.kind === "attr") {
+      const text = compounds[0].slice(condition.start, condition.end);
+      const match = /^\[data-([a-z][a-z0-9-]*)(?:=(?:"([^"]*)"|([\w-]+)))?\]$/.exec(text);
+      if (match === null) return null;
+      entry.flag = match[1].replace(/-([a-z0-9])/g, (_, letter) => letter.toUpperCase());
+      const value = match[2] ?? match[3];
+      if (value !== undefined) entry.value = value;
+    } else return null;
+  }
+  if (between === ">") entry.direct = true;
+  const { look, todo } = lookOf(decls, component.parts.kind, selector);
+  return { todo, into: { place: "holder", holder: holder.name, entry }, look };
 }
 
 /** What the move of an override rule waits for: the todo of overrideMove. */
@@ -377,6 +423,15 @@ export function specOf(root = ROOT) {
 /** The component with the look of a move written into its place: the look, a state or a modifier. */
 export function mergedComponent(raw, into, look) {
   const component = structuredClone(raw);
+  // A move under a holder adds a holder entry of its condition, or draws its look into the entry of the same condition (F1987-45.34).
+  if (into.place === "holder") {
+    const same = (each) => each.holder === into.entry.holder && each.flag === into.entry.flag && each.value === into.entry.value && each.direct === into.entry.direct;
+    component.holders = [...(component.holders ?? [])];
+    const held = component.holders.find(same);
+    if (held === undefined) component.holders.push({ ...into.entry, look: { ...look } });
+    else Object.assign(held.look, look);
+    return component;
+  }
   const place = into.place === "look" ? component.look
     : (into.place === "state" ? component.states : component.modifiers).find((each) => each[into.place] === into.name).look;
   Object.assign(place, look);
@@ -619,6 +674,16 @@ export function planDead(rules, files, record) {
  * found: what the moves together would draw apart, needs: selectors the record does not hold}; with a finding or a need the plan
  * changes nothing. record, sheets, spec and declaration default to those of the repository.
  */
+/**
+ * The component as the reader of the generator reads it, with the components it names as holders read beside it, which a holder entry
+ * needs (F1987-45.34): each holder as the plan holds it, else as the spec files write it.
+ */
+function readWithHolders(merged, held, spec, declaration) {
+  const names = [...new Set((merged.holders ?? []).map(({ holder }) => holder))].filter((name) => name !== merged.name);
+  const holders = names.map((name) => held.get(name) ?? rawComponentOf(name, spec)).filter((each) => each !== undefined);
+  return readSpec({ components: [...holders, merged] }, declaration).at(-1);
+}
+
 export function planOverride(rules, { record, sheets = stylesheetsOf(), spec = specOf(), declaration = declarationOf() } = {}) {
   const before = sheets.map((file) => file.text);
   const components = new Map(readSpec(readFamilies(Object.fromEntries(Object.entries(spec).map(([path, text]) => [path, JSON.parse(text)]))), declaration).map((component) => [component.name, component]));
@@ -647,7 +712,7 @@ export function planOverride(rules, { record, sheets = stylesheetsOf(), spec = s
       redundant.push(rule);
       continue;
     }
-    const { todo, into, look } = overrideMove(rule, component);
+    const { todo, into, look } = overrideMove(rule, component, { components: [...components.values()] });
     if (todo.length > 0) {
       stays.push({ rule, why: missingOf(todo) });
       continue;
@@ -656,7 +721,7 @@ export function planOverride(rules, { record, sheets = stylesheetsOf(), spec = s
     const merged = mergedComponent(raws.get(rule.target), into, look);
     let read;
     try {
-      [read] = readSpec({ components: [merged] }, declaration);
+      read = readWithHolders(merged, raws, spec, declaration);
     } catch (error) {
       stays.push({ rule, why: [`generator refuses: ${error.message.replace(/^[^:]*: component \w+: /, "")}`] });
       continue;
@@ -684,7 +749,7 @@ export function planOverride(rules, { record, sheets = stylesheetsOf(), spec = s
     const path = specFile(merged.family);
     specAfter.set(path, withComponent(specAfter.get(path), merged));
     for (const file of after) {
-      const text = withBlock(file.text, file.path, readSpec({ components: [merged] }, declaration)[0]);
+      const text = withBlock(file.text, file.path, readWithHolders(merged, mergedByComponent, spec, declaration));
       if (text !== null) file.text = text;
     }
   }
