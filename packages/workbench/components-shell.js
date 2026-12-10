@@ -83,7 +83,7 @@ export function workArea(doc = document) {
   const hint = part("div", "closedHint", null, {}, doc);
   hint.hidden = true;
   const stage = planeStageElement(part("main", null, null, {}, doc));
-  stage.append(part("div", "sidebarEdges", "sidebar-edges", {}, doc), plane(doc));
+  stage.append(plane(doc));
   // The row of the project tabs is projectRow of the spec; bar-tabs.js takes it out of the work screen while the tabs stand elsewhere.
   const bottom = projectRowApply(part("div", "projectRow", null, {}, doc), { label: "프로젝트 탭" });
   work.append(hint, spaceRowApply(part("div", "spaceBar", null, {}, doc)), stage, bottom);

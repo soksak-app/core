@@ -249,25 +249,6 @@ export function missingChip(doc, { sectionId, name, pluginId }) {
   return chip;
 }
 
-/** The edge of a hidden side: a container that shows its + <side> button while the pointer is over the edge. */
-export function sidebarEdge(side) {
-  const edge = element("div", "sidebar-edge");
-  edge.dataset.side = side;
-  return edge;
-}
-
-/** The button of an edge: the plus icon, then the side name. Its press runs the side switch, and the binder is set by the module that owns
- * the edge. The name of a left or right side is stacked by the writing mode of the button (design: .edge.l and .edge.r). */
-export function sidebarEdgeButton(label) {
-  const button = element("button", "sidebar-edge__button");
-  button.innerHTML = designIcon("plus");
-  button.append(label);
-  button.type = "button";
-  button.dataset.expose = "core.sidebar.edge";
-  return button;
-}
-
-
 /** The tab strip of a tabbed set, keyed by its sidebar, as mygo keys it and gpuikit records the item (F2117). */
 export function setTabStrip(sidebar) {
   const strip = sidebarTabStripElement(document);
