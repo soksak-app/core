@@ -211,7 +211,10 @@ export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ s
     || (value !== null && typeof value === "object" && Object.keys(value).sort().join() === "border,metric" && chrome.has(value.metric))
     || onScale(field, value);
   const check = (component, place, look) => {
+    // The line of a group card and of a card head is the color of the rule under its head (F1987-32.32).
+    const ruled = ["group", "head"].includes(component.parts?.kind);
     for (const field of Object.keys(STEP_FIELDS)) {
+      if (field === "line" && ruled) continue;
       if (look[field] !== undefined && !placed(component, field, look[field])) findings.push(`${component.family} ${component.name}: ${place} ${field} ${words(look[field])}`);
     }
     // A row is a chrome metric high, and a progress bar a space step (F1987-6.22).

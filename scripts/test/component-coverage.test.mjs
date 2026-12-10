@@ -185,6 +185,14 @@ test("a length parameter, a padding of a metric and the border, and the half gap
   assert.deepEqual(coverageModule.outsideScale([caller, bordered, gutter, off]), ["card sampleOff: the look height height"]);
 });
 
+// The line of a group card and of a card head is the color of the rule under the head, a theme token, not a line height (F1987-32.32).
+test("the line of a group card and of a card head is a color, not a line step", () => {
+  const group = { name: "sampleGroup", family: "card", parts: { kind: "group" }, params: [], states: [], look: { line: { gap: "edge", seam: "rule" } } };
+  const head = { name: "sampleHead", family: "card", parts: { kind: "head" }, params: [], states: [], look: { line: "line" } };
+  const text = { name: "sampleText", family: "card", parts: { kind: "text" }, params: [], states: [], look: { line: "line" } };
+  assert.deepEqual(coverageModule.outsideScale([group, head, text]), ["card sampleText: the look line line"]);
+});
+
 test("every value of the spec files is a step of the scale", async () => {
   assert.equal(typeof coverageModule.outsideScale, "function", "component-coverage.mjs has no check of the values outside the scale");
   const { repositorySpec } = await import("../generate-components.mjs");
