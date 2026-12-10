@@ -201,6 +201,17 @@ test("every value of the spec files is a step of the scale", async () => {
 
 // The plugin draws the parts of the families controls and room with the plugin binding, a custom element of each component
 // (docs/spec/host-parity.md#targets-of-the-generator), so such a part is done only when its element exists (F1987).
+// A part that the plugin composes from the generic kinds of core has no component of core, so it has no custom element of its own: the
+// elements of the generic kinds that it composes draw it (F1987-6.94).
+test("a room part composed by the plugin needs no custom element of its own", () => {
+  const states = new Map(repositoryCoverage().map((state) => [state.name, state]));
+  for (const name of ["roomView", "roomBubble", "roomComposer", "roomMemberRow"]) {
+    assert.equal(states.get(name)?.composition !== null, true, `${name} names no composition`);
+    assert.equal(states.get(name)?.binding, null, `${name} wants a custom element of its own`);
+  }
+  assert.equal(states.get("roomStateDot")?.binding, true);
+});
+
 test("every part that a plugin draws has its custom element in the plugin binding", () => {
   const missing = repositoryCoverage().filter((state) => ["controls", "room"].includes(state.family) && state.binding !== true);
   assert.deepEqual(missing.map((state) => `${state.family} ${state.name}`), []);
