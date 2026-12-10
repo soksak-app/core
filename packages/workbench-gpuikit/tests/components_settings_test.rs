@@ -2900,10 +2900,11 @@ fn the_swatch_of_the_shown_theme_is_the_one_checked_radio(app: &mut TestAppConte
 
 use soksak_workbench_gpuikit::components_settings::{ScopeMark, scope_mark};
 
-/// A row draws its scope marks after its control at the end of the control column: the badge of a project value and the badge of a
-/// global setting are elements without a press, the reset control is the icon-only button core.settings-tab.reset titled by the label
-/// of its row, and the chip of a project value is the button core.settings-tab.applied; a press of the reset control or of the chip
-/// runs its handler.
+/// A row draws its scope marks after its control in the control column of set-control-w, whose items wrap (.set-row__control flex-wrap,
+/// settingsRow of the spec): each mark stands after the one before it on its line, or at the start of a lower line when the column is full.
+/// The badge of a project value and the badge of a global setting are elements without a press, the reset control is the icon-only button
+/// core.settings-tab.reset titled by the label of its row, and the chip of a project value is the button core.settings-tab.applied; a press
+/// of the reset control or of the chip runs its handler.
 #[test]
 fn a_row_draws_its_scope_marks_after_its_control() {
     let pane = pane();
@@ -2958,14 +2959,15 @@ fn a_row_draws_its_scope_marks_after_its_control() {
             .unwrap_or_else(|| panic!("no element {name} with bounds"))
     };
     let control = shown("control");
-    let mut left = control.origin.x + control.size.width;
+    let mut before = control;
     for name in names {
         let mark = shown(name);
         assert!(
-            mark.origin.x >= left,
-            "{name} stands after the marks before it"
+            mark.origin.x >= before.origin.x + before.size.width
+                || mark.origin.y >= before.origin.y + before.size.height,
+            "{name} stands after the marks before it, on its line or a lower one"
         );
-        left = mark.origin.x + mark.size.width;
+        before = mark;
     }
     for text in ["alpha 값", "전역 전용", "alpha: forest"] {
         assert!(
