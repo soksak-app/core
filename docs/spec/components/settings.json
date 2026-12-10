@@ -3372,6 +3372,36 @@
       }
     },
     {
+      "name": "settingsChips",
+      "family": "settings",
+      "summary": "a row of chips and badges in one line, which the page places as one control: u-2 apart, centered across, wrapping at its width",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-2",
+        "wrap": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-chips",
+          "tag": "span"
+        }
+      }
+    },
+    {
       "name": "settingsPluginWarn",
       "family": "settings",
       "summary": "the warning of the row Requires of an installed plugin, the warn mark and its text u-2 apart on one line",

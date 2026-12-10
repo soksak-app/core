@@ -141,7 +141,8 @@ export function browseCard({ count, names, query }) {
 
 /** A row of chips and badges in one line, which the page places as one control (docs/spec/settings.md#controls). */
 export function chipRow(nodes) {
-  const wrap = element("span", "set-chips");
+  // The line is settingsChips of the spec (F1987-45.47).
+  const wrap = settingsChipsElement(document);
   wrap.append(...nodes);
   return wrap;
 }
@@ -1255,6 +1256,18 @@ export function settingsPluginSectionsApply(root) {
   return root;
 }
 // generated:end settingsPluginSections
+// generated:begin settingsChips by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the span of a row of chips and badges in one line, which the page places as one control: u-2 apart, centered across, wrapping at its width in the document doc and returns it. */
+export function settingsChipsElement(doc) {
+  return settingsChipsApply(doc.createElement("span"));
+}
+
+/** Sets the class and the attributes of settingsChips on root, an element that the caller holds, and returns root. */
+export function settingsChipsApply(root) {
+  root.className = "set-chips";
+  return root;
+}
+// generated:end settingsChips
 
 // generated:begin settingsBrowseBox by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the div of the dashed box of the card that opens Browse, its text and its button set-browse-card-gap apart at both ends of one line, padded by set-browse-card-pad-y and set-browse-card-pad-x with the corner set-browse-card-r in the document doc and returns it. */
