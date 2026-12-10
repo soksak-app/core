@@ -2709,7 +2709,7 @@ impl Draw<'_> {
     /// its right click runs nothing ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
     pub fn tab_menu(&self, tab: &str) -> TabMenu {
         let (shell, tab) = (self.shell.clone(), tab.to_string());
-        Rc::new(move |at: Point<Pixels>, _: &mut Window, cx: &mut App| {
+        TabMenu::new(move |at: Point<Pixels>, _: &mut Window, cx: &mut App| {
             let ran = shell.update(cx, |shell, cx| {
                 let items = shell.model.memory_reasons(&tab).is_ok_and(|reasons| {
                     !reasons
