@@ -463,7 +463,12 @@ fn the_edge_button_draws_a_dashed_border_only_while_hovered() {
     assert!(
         after
             .iter()
-            .any(|quad| quad.border_style == gpui_kit::BorderStyle::Dashed)
+            .any(|quad| quad.border_style == gpui_kit::BorderStyle::Dashed),
+        "edge button bounds {bounds:?}; painted quads {:?}",
+        after
+            .iter()
+            .map(|quad| (quad.bounds, quad.border_widths, quad.border_style))
+            .collect::<Vec<_>>()
     );
 }
 
