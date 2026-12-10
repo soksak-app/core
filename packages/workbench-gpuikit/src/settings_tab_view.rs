@@ -1582,7 +1582,8 @@ fn item_row(
         }
         "Number" | "Slider" => {
             let (min, max) = (item["min"].as_i64()?, item["max"].as_i64()?);
-            let shown = value.as_i64().filter(|shown| (min..=max).contains(shown))?;
+            // A stored value outside the range draws clamped, and the control records it once, as a read of runtime data.
+            let shown = value.as_i64()?;
             let field = draw.fields.settings_numbers.get(&key)?.state();
             // An entry is sent as typed; the store refuses a value that is not an integer inside the range
             // ([controls](../../../docs/spec/settings.md#controls)).
