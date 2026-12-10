@@ -288,9 +288,9 @@ test("section layout rejects an absent or invalid orientation explicitly", () =>
   } finally { clearSet(container); container.remove(); }
 });
 
-test("horizontal list sections use a row while vertical lists use a column", () => {
+test("horizontal list sections use a row while other sets use a column", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
-  const styled = new JSDOM(`<style>${css}</style><div class="set" data-layout="list" data-orientation="horizontal"></div><div class="set" data-layout="list" data-orientation="vertical"></div>`);
+  const styled = new JSDOM(`<style>${css}</style><div class="set set--horizontal-list" data-layout="list"></div><div class="set" data-layout="list"></div>`);
   try {
     const [horizontal, vertical] = styled.window.document.querySelectorAll(".set");
     assert.equal(styled.window.getComputedStyle(horizontal).flexDirection, "row");

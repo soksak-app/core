@@ -243,56 +243,6 @@ pub fn sidebar_content(
     div().w(px(width)).h(px(height)).children(children)
 }
 
-/// SetInsets are the insets of the set of a sidebar inside its column, which keep the room of a card line and a grip.
-#[derive(Clone, Copy, Default)]
-pub struct SetInsets {
-    pub top: f32,
-    pub right: f32,
-    pub bottom: f32,
-    pub left: f32,
-}
-
-/// sidebar_named_set draws the set of the named sidebar sidebar in its size with its insets (element `core.sidebar` keyed by sidebar, as
-/// mygo keys it and the page sets data-key).
-pub fn sidebar_named_set(
-    binder: &Rc<Binder>,
-    sidebar: impl Into<SharedString>,
-    width: f32,
-    room: f32,
-    inset: SetInsets,
-    children: impl IntoIterator<Item = impl IntoElement>,
-) -> Bound {
-    Bound::new(
-        binder.clone(),
-        "core.sidebar",
-        div()
-            .flex()
-            .flex_col()
-            .w(px(width))
-            .h(px(room))
-            .mt(px(inset.top))
-            .mr(px(inset.right))
-            .mb(px(inset.bottom))
-            .ml(px(inset.left))
-            .children(children),
-    )
-    .item(sidebar)
-}
-
-/// sidebar_plain_set draws the set of a sidebar that has no name, in its size.
-pub fn sidebar_plain_set(
-    width: f32,
-    room: f32,
-    children: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_col()
-        .w(px(width))
-        .h(px(room))
-        .children(children)
-}
-
 /// hidden_set draws the set of a folded sidebar without a place: the element `core.sidebar` out of the layout, and its children, which
 /// are the absent elements of its sections.
 pub fn hidden_set(
@@ -356,22 +306,6 @@ pub fn hidden_section_tab(
 /// page takes them ([settings](../../../docs/spec/settings.md)).
 pub fn line_box(size: f32, multiple: f32) -> f32 {
     (size * multiple + 1e-3).floor()
-}
-
-/// list_column draws the column of the sections of a vertical list at its width in a box of the height room, which scrolls the whole
-/// set when the sections do not fit in it ([sections](../../../docs/spec/plugins.md#sections)). id names the scroll state.
-pub fn list_column(
-    id: impl Into<ElementId>,
-    width: f32,
-    room: f32,
-    children: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    div()
-        .id(id)
-        .w(px(width))
-        .h(px(room))
-        .overflow_y_scroll()
-        .child(div().flex().flex_col().w(px(width)).children(children))
 }
 
 // generated:begin sidebarSection by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
@@ -550,20 +484,6 @@ impl RenderOnce for SidebarSectionBody {
 }
 
 // generated:end sidebarSectionBody
-
-/// section_row draws the row of the sections of a horizontal list in its size.
-pub fn section_row(
-    width: f32,
-    room: f32,
-    children: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .w(px(width))
-        .h(px(room))
-        .children(children)
-}
 
 /// CARD_STATUS_NAME is the element name of the status line of a card sidebar; a window sidebar has no status line
 /// ([sidebar head and edge](../../../docs/spec/external-sidebars.md#sidebar-head-and-edge)).
@@ -2223,15 +2143,26 @@ pub fn sidebar_set(
 ) -> Option<AnyElement> {
     if sidebar.set.is_none() {
         return sidebar.open.then(|| {
+            let item = sidebar.sidebar.clone();
             Measured::new(
                 binder.clone(),
                 SET_RECT,
-                sidebar.sidebar.clone(),
-                sidebar_plain_set(
-                    width.max(0.),
-                    room.max(0.),
-                    sidebar.window.then(|| (calls.empty)()),
-                ),
+                item.clone(),
+                SidebarSet::new(
+                    binder,
+                    "",
+                    item,
+                    "",
+                    (SpecLength::Px(width.max(0.)), SpecLength::Px(room.max(0.))),
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    false,
+                    look.frame,
+                )
+                .children(sidebar.window.then(|| (calls.empty)())),
             )
             .into_any_element()
         });
@@ -2240,86 +2171,80 @@ pub fn sidebar_set(
         return Some(folded_set(binder, sidebar, calls.select).into_any_element());
     }
     let (width, room) = (width.max(0.), room.max(0.));
-    let content = match (sidebar.tabs(), sidebar.orientation()) {
+    let content: Vec<AnyElement> = match (sidebar.tabs(), sidebar.orientation()) {
         (true, _) => tabs_set(binder, look, sidebar, (width, room), &calls),
         (false, "horizontal") => {
             let share = match sidebar.sections.len() {
                 0 => 0.,
                 count => width / count as f32,
             };
-            section_row(
-                width,
-                room,
-                sidebar.sections.iter().map(|section| {
-                    let body = room - caption_h(section, look);
-                    SidebarSection::new(
-                        binder,
-                        "core.sidebar.section",
-                        section.section.name.clone(),
-                        format!("{}/{}", sidebar.sidebar, section.section.id),
-                        (SpecLength::Px(share), SpecLength::Px(room)),
-                        look.frame,
-                    )
-                    .children(
-                        section_caption(binder, &sidebar.sidebar, section, look)
-                            .into_iter()
-                            .chain([SidebarSectionBody::new(
-                                (SpecLength::Px(share), SpecLength::Px(body.max(0.))),
-                                look.frame,
-                            )
-                            .children([(calls.seat)(&section.surface_id)])
-                            .into_any_element()]),
-                    )
-                }),
-            )
-            .into_any_element()
+            sidebar.sections.iter().map(|section| {
+                let body = room - caption_h(section, look);
+                SidebarSection::new(
+                    binder,
+                    "core.sidebar.section",
+                    section.section.name.clone(),
+                    format!("{}/{}", sidebar.sidebar, section.section.id),
+                    (SpecLength::Px(share), SpecLength::Px(room)),
+                    look.frame,
+                )
+                .children(
+                    section_caption(binder, &sidebar.sidebar, section, look)
+                        .into_iter()
+                        .chain([SidebarSectionBody::new(
+                            (SpecLength::Px(share), SpecLength::Px(body.max(0.))),
+                            look.frame,
+                        )
+                        .children([(calls.seat)(&section.surface_id)])
+                        .into_any_element()]),
+                )
+                .into_any_element()
+            }).collect()
         }
         (false, _) => {
             let heights = section_heights(&sidebar.sections, look, room);
-            list_column(
-                SharedString::from(format!("core.sidebar/{}", sidebar.sidebar)),
-                width,
-                room,
-                sidebar
-                    .sections
-                    .iter()
-                    .zip(heights)
-                    .map(|(section, height)| {
-                        SidebarSection::new(
-                            binder,
-                            "core.sidebar.section",
-                            section.section.name.clone(),
-                            format!("{}/{}", sidebar.sidebar, section.section.id),
-                            (SpecLength::Px(width), SpecLength::Content),
+            sidebar.sections.iter().zip(heights).map(|(section, height)| {
+                SidebarSection::new(
+                    binder,
+                    "core.sidebar.section",
+                    section.section.name.clone(),
+                    format!("{}/{}", sidebar.sidebar, section.section.id),
+                    (SpecLength::Px(width), SpecLength::Content),
+                    look.frame,
+                )
+                .children(
+                    section_caption(binder, &sidebar.sidebar, section, look)
+                        .into_iter()
+                        .chain([SidebarSectionBody::new(
+                            (SpecLength::Px(width), SpecLength::Px(height)),
                             look.frame,
                         )
-                        .children(
-                            section_caption(binder, &sidebar.sidebar, section, look)
-                                .into_iter()
-                                .chain([SidebarSectionBody::new(
-                                    (SpecLength::Px(width), SpecLength::Px(height)),
-                                    look.frame,
-                                )
-                                .children([(calls.seat)(&section.surface_id)])
-                                .into_any_element()]),
-                        )
-                    }),
-            )
-            .into_any_element()
+                        .children([(calls.seat)(&section.surface_id)])
+                        .into_any_element()]),
+                )
+                .into_any_element()
+            }).collect()
         }
     };
-    Some(
-        sidebar_named_set(
-            binder,
-            sidebar.sidebar.clone(),
-            width,
-            room,
-            SetInsets::default(),
-            [content],
-        )
-        .measure(sidebar.sidebar.clone())
-        .into_any_element(),
+    let mut set = SidebarSet::new(
+        binder,
+        "core.sidebar",
+        sidebar.sidebar.clone(),
+        sidebar.set.as_ref().unwrap().title.clone(),
+        (SpecLength::Px(width), SpecLength::Px(room)),
+        sidebar.orientation() == "horizontal" && !sidebar.tabs(),
+        false,
+        false,
+        false,
+        false,
+        false,
+        look.frame,
     )
+    .measure(sidebar.sidebar.clone());
+    for child in content {
+        set = set.child(child);
+    }
+    Some(set.into_any_element())
 }
 
 /// tabs_set draws the strip of the chips of a tabs set and the body of its selected section; every other section stays without a
@@ -2330,7 +2255,7 @@ fn tabs_set(
     sidebar: &DrawnSidebar,
     (width, room): (f32, f32),
     calls: &SetCalls,
-) -> AnyElement {
+) -> Vec<AnyElement> {
     let loaded = |id: &str| {
         sidebar
             .sections
@@ -2396,19 +2321,7 @@ fn tabs_set(
             .into_any_element()])
         .into_any_element()
     });
-    // The column of the tabs stands in the set of its side column, which holds the margin of the side, so it takes none of its own.
-    SidebarSet::new(
-        (SpecLength::Px(width), SpecLength::Px(room)),
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        look.frame,
-    )
-        .children([strip].into_iter().chain(sections))
-        .into_any_element()
+    vec![strip].into_iter().chain(sections).collect()
 }
 
 /// folded_set draws the set of a folded side as the page keeps it under `display: none`: the set, the strip and the chips of a tabs
@@ -2797,9 +2710,14 @@ impl RenderOnce for SidebarTabsBox {
 // generated:begin sidebarSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 /// SidebarSet is the set of a sidebar, which fills its size and scrolls its sections in a column, or lays a horizontal list out in a row; a
-/// tabs set holds its tab strip and selected section: a row of no element name. Its children are its items.
+/// tabs set holds its tab strip and selected section: a row of its size, recorded as the element of its name keyed by its item with the
+/// role group and the label label. Its children are its items.
 #[derive(IntoElement)]
 pub struct SidebarSet {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
+    label: SharedString,
     size: (
         crate::components_spec::SpecLength,
         crate::components_spec::SpecLength,
@@ -2816,9 +2734,13 @@ pub struct SidebarSet {
 }
 
 impl SidebarSet {
-    /// new returns the set of a sidebar, which fills its size and scrolls its sections in a column, or lays a horizontal list out in a row; a tabs set holds its tab strip and selected section.
+    /// new returns the set of a sidebar, which fills its size and scrolls its sections in a column, or lays a horizontal list out in a row; a tabs set holds its tab strip and selected section of the element name name.
     #[allow(clippy::too_many_arguments)]
     pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        label: impl Into<SharedString>,
         size: (
             crate::components_spec::SpecLength,
             crate::components_spec::SpecLength,
@@ -2832,6 +2754,10 @@ impl SidebarSet {
         look: FrameLook,
     ) -> Self {
         Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            label: label.into(),
             size,
             horizontal_list,
             insidebarcardsideleft,
@@ -2882,8 +2808,8 @@ impl ParentElement for SidebarSet {
 
 impl RenderOnce for SidebarSet {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        div()
-            .id("sidebarSet")
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let row = crate::components::accessible(div().id(id), "group", self.label.clone())
             .flex()
             .flex_col()
             .overflow_y_scroll()
@@ -2913,7 +2839,16 @@ impl RenderOnce for SidebarSet {
                 row.mt(self.look.length("divider"))
             })
             .when(self.insidebarcardfolded, |row| row.hidden())
-            .children(self.children)
+            .children(self.children);
+        if self.name.is_empty() {
+            return row.into_any_element();
+        }
+        Bound::new(self.binder, self.name, row)
+            .item(self.item.clone())
+            .role("group")
+            .text(self.label)
+            .measure(self.item.clone())
+            .into_any_element()
     }
 }
 

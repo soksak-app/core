@@ -3141,38 +3141,10 @@
       "mygo": [
         {
           "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "sidebarNamedSet"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "verticalScroll"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "listColumn"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
-          "symbol": "sectionRow"
-        },
-        {
-          "file": "packages/workbench-mygo/src/components_sidebar.go",
           "symbol": "sidebarSet"
         }
       ],
       "gpuikit": [
-        {
-          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "sidebar_named_set"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "list_column"
-        },
-        {
-          "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
-          "symbol": "section_row"
-        },
         {
           "file": "packages/workbench-gpuikit/src/components_sidebar.rs",
           "symbol": "SidebarSet"

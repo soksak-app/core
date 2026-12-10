@@ -267,13 +267,11 @@ func (s *Shell) DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, m
 				s.drawVerticalList(c, frame, metrics, setWidth, setRoom, body)
 			}
 		}
-		// The named set stands in the generated sidebarSet, which takes the divider on the inner edge of the side of a card sidebar.
+		// The generated sidebarSet records the named set and owns its scroll, orientation, and card-side margin.
 		if named {
-			s.sidebarSet(c, setWidth, setRoom, func() {
-				sidebarNamedSet(c, binder, frame, setWidth, setRoom).Children(sections)
-			}, frame.Layout == "list" && frame.Orientation == "horizontal", frame.CardSide == "left", frame.CardSide == "right", frame.CardSide == "top", frame.CardSide == "bottom", false)
+			s.sidebarSet(c, "core.sidebar", frame.Sidebar, frame.Sidebar, setWidth, setRoom, sections, frame.Layout == "list" && frame.Orientation == "horizontal", frame.CardSide == "left", frame.CardSide == "right", frame.CardSide == "top", frame.CardSide == "bottom", false)
 		} else {
-			sidebarPlainSet(c, width, room).Children(sections)
+			s.sidebarSet(c, "", frame.Sidebar, frame.Sidebar, width, room, sections, false, false, false, false, false, false)
 		}
 		if !window {
 			s.drawSidebarStatus(c, binder, frame, metrics)
@@ -360,18 +358,14 @@ func (s *Shell) drawSidebarSeat(c *ui.Context, frame SidebarFrame, section Sideb
 
 func (s *Shell) drawVerticalList(c *ui.Context, frame SidebarFrame, metrics SidebarMetrics, width, room float32, seat seatDrawer) {
 	heights := SectionHeights(frame.Sections, metrics, room)
-	verticalScroll(c, width, room, func() {
-		listColumn(c, width, func() {
-			y := float32(0)
-			for i, section := range frame.Sections {
-				s.sidebarSection(c, "core.sidebar.section", section.Name, sectionItem(frame, section), width, metrics.captionH(section)+heights[i], func() {
-					s.drawSectionHeader(c, frame, section)
-					s.drawSidebarSeat(c, frame, section, layout.Rect{Y: float64(y + metrics.captionH(section)), W: float64(width), H: float64(heights[i])}, seat)
-				})
-				y += metrics.captionH(section) + heights[i]
-			}
+	y := float32(0)
+	for i, section := range frame.Sections {
+		s.sidebarSection(c, "core.sidebar.section", section.Name, sectionItem(frame, section), width, metrics.captionH(section)+heights[i], func() {
+			s.drawSectionHeader(c, frame, section)
+			s.drawSidebarSeat(c, frame, section, layout.Rect{Y: float64(y + metrics.captionH(section)), W: float64(width), H: float64(heights[i])}, seat)
 		})
-	})
+		y += metrics.captionH(section) + heights[i]
+	}
 }
 
 // drawHorizontalList divides the width equally among the sections within the height of the set.
@@ -380,15 +374,13 @@ func (s *Shell) drawHorizontalList(c *ui.Context, frame SidebarFrame, metrics Si
 	if n := len(frame.Sections); n > 0 {
 		share = width / float32(n)
 	}
-	sectionRow(c, width, room, func() {
-		for _, section := range frame.Sections {
-			s.sidebarSection(c, "core.sidebar.section", section.Name, sectionItem(frame, section), share, room, func() {
-				s.drawSectionHeader(c, frame, section)
-				s.drawSidebarSeat(c, frame, section, layout.Rect{X: float64(x), Y: float64(metrics.captionH(section)), W: float64(share), H: float64(room - metrics.captionH(section))}, seat)
-			})
-			x += share
-		}
-	})
+	for _, section := range frame.Sections {
+		s.sidebarSection(c, "core.sidebar.section", section.Name, sectionItem(frame, section), share, room, func() {
+			s.drawSectionHeader(c, frame, section)
+			s.drawSidebarSeat(c, frame, section, layout.Rect{X: float64(x), Y: float64(metrics.captionH(section)), W: float64(share), H: float64(room - metrics.captionH(section))}, seat)
+		})
+		x += share
+	}
 }
 
 // drawSectionTabs draws the row of tabs and only the section of the selected tab.
@@ -401,36 +393,28 @@ func (s *Shell) drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFram
 	}
 	strip := tabStripHeight(c, frame, metrics, width)
 	top := strip + metrics.TabsMb
-	// The set is the column of its strip and the section of the selected tab (sidebarSet): the strip has its content height, and the section
-	// fills the room that the strip leaves.
-	// The column of the tabs stands in the set that holds the margin of the side, so it takes none of its own.
-	s.sidebarSet(c, width, room, func() {
-		// The generated strip holds the margin below it, so the box of the strip takes the strip and its margin at its content height.
-		s.sidebarTabsBox(c, width, 0, func() {
-			s.sidebarTabStrip(c, "core.sidebar.tabs", frame.Sidebar, func() {
-				// The tabs keep the order of the set. A tab of a missing section is dimmed and its name struck through; it selects nothing
-				// (docs/spec/plugins.md#missing-plugins).
-				for _, id := range frame.Order {
-					if section, ok := sectionOf(frame, id); ok {
-						s.sidebarTab(c, "core.sidebar.section.tab", "core.sidebar.section.select", section.Name, sectionItem(frame, section),
-							sectionParam{frame.Sidebar, section.ID}, section.ID == frame.Tab, false)
-						continue
-					}
-					s.sidebarTab(c, "core.sidebar.section.tab", "", id, frame.Sidebar+"/"+id, nil, false, true)
+	// The generated outer sidebarSet holds the strip and selected section as its children.
+	s.sidebarTabsBox(c, width, 0, func() {
+		s.sidebarTabStrip(c, "core.sidebar.tabs", frame.Sidebar, func() {
+			for _, id := range frame.Order {
+				if section, ok := sectionOf(frame, id); ok {
+					s.sidebarTab(c, "core.sidebar.section.tab", "core.sidebar.section.select", section.Name, sectionItem(frame, section),
+						sectionParam{frame.Sidebar, section.ID}, section.ID == frame.Tab, false)
+					continue
 				}
-			})
-		})
-		for _, section := range frame.Sections {
-			if section.ID != frame.Tab {
-				absentSection(c, binder, frame, section)
-				continue
+				s.sidebarTab(c, "core.sidebar.section.tab", "", id, frame.Sidebar+"/"+id, nil, false, true)
 			}
-			// The section of the selected tab is a fill section below the strip, whatever height its plugin declares.
-			s.sidebarSection(c, "core.sidebar.section", section.Name, sectionItem(frame, section), width, sizeFill, func() {
-				s.drawSidebarSeat(c, frame, section, layout.Rect{Y: float64(top), W: float64(width), H: float64(room - top)}, seat)
-			})
+		})
+	})
+	for _, section := range frame.Sections {
+		if section.ID != frame.Tab {
+			absentSection(c, binder, frame, section)
+			continue
 		}
-	}, false, false, false, false, false, false)
+		s.sidebarSection(c, "core.sidebar.section", section.Name, sectionItem(frame, section), width, sizeFill, func() {
+			s.drawSidebarSeat(c, frame, section, layout.Rect{Y: float64(top), W: float64(width), H: float64(room - top)}, seat)
+		})
+	}
 }
 
 // tabChipHeight is the height of a section tab chip: one line of its text between its vertical padding.

@@ -19,17 +19,6 @@ func (s *Shell) sideToggleIcon(c *ui.Context, side layout.Side, color ui.Color) 
 	ui.Icon(c, s.panelIcon(side)).Size(s.metrics.cardIcon, s.metrics.cardIcon).TextColor(color)
 }
 
-// sidebarNamedSet draws the set of a named sidebar in its size with the name of the sidebar, in the generated sidebarSet that holds its
-// margin.
-func sidebarNamedSet(c *ui.Context, binder *Binder, frame SidebarFrame, width, room float32) ui.Element {
-	return ui.Column(binder.Name(c, "core.sidebar", frame.Sidebar)).Size(width, room).Role(ui.RoleGroup).Label(frame.Sidebar)
-}
-
-// sidebarPlainSet draws the set of a sidebar that has no name, in its size.
-func sidebarPlainSet(c *ui.Context, width, room float32) ui.Element {
-	return ui.Column(c).Size(width, room)
-}
-
 // hiddenSet draws the set of a folded sidebar without a place, which keeps its children under display:none.
 func hiddenSet(c *ui.Context, binder *Binder, frame SidebarFrame, children func()) {
 	ui.Box(binder.Name(c, "core.sidebar", frame.Sidebar)).Size(0, 0).Role(ui.RoleGroup).Label(frame.Sidebar).Children(children)
@@ -66,16 +55,6 @@ func seatBox(c *ui.Context, place SidebarSeat, afterLayout func(ui.Rect), childr
 	ui.Box(c).Key(place.SurfaceID).Role(ui.RoleGroup).Label(place.Title).Fill().AfterLayout(afterLayout).Children(children)
 }
 
-// verticalScroll draws the scroll area of a vertical list in its size.
-func verticalScroll(c *ui.Context, width, room float32, children func()) {
-	ui.Scroll(c).Size(width, room).Children(children)
-}
-
-// listColumn draws the column of the sections of a vertical list at its width.
-func listColumn(c *ui.Context, width float32, children func()) {
-	ui.Column(c).Width(width).Children(children)
-}
-
 // generated:begin sidebarSection by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 // sidebarSection draws one section of a set: a column of its element name, labelled by its name, that holds its caption and its body, at
@@ -96,11 +75,6 @@ func (s *Shell) sidebarSectionBody(c *ui.Context, width, height float32, childre
 }
 
 // generated:end sidebarSectionBody
-
-// sectionRow draws the row of the sections of a horizontal list in its size.
-func sectionRow(c *ui.Context, width, room float32, children func()) {
-	ui.Row(c).Size(width, room).Children(children)
-}
 
 // generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
@@ -526,11 +500,16 @@ func (s *Shell) sidebarTabsBox(c *ui.Context, width, height float32, children fu
 // generated:begin sidebarSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 // sidebarSet draws the set of a sidebar, which fills its size and scrolls its sections in a column, or lays a horizontal list out in a row;
-// a tabs set holds its tab strip and selected section: a row of no element name, and children draws its items.
-func (s *Shell) sidebarSet(c *ui.Context, width, height float32, children func(), horizontalList, insidebarcardsideleft, insidebarcardsideright, insidebarcardsidetop, insidebarcardsidebottom, insidebarcardfolded bool) {
-	row := sizeAxes(ui.Scroll(c), width, height).Grow(1).Shrink(1)
+// a tabs set holds its tab strip and selected section as the element name labelled by label of the item item: a row of the size width by
+// height, and children draws its items.
+func (s *Shell) sidebarSet(c *ui.Context, name, item, label string, width, height float32, children func(), horizontalList, insidebarcardsideleft, insidebarcardsideright, insidebarcardsidetop, insidebarcardsidebottom, insidebarcardfolded bool) {
+	at := c
+	if name != "" {
+		at = s.binder.Name(c, name, item)
+	}
+	row := sizeAxes(ui.Scroll(at), width, height).Grow(1).Shrink(1).Role(ui.RoleGroup).Label(label)
 	if horizontalList {
-		row = sizeAxes(ui.Scroll(c), width, height).Grow(1).Shrink(1)
+		row = sizeAxes(ui.Scroll(at), width, height).Grow(1).Shrink(1).Role(ui.RoleGroup).Label(label)
 	}
 	if horizontalList {
 		row.Row()
