@@ -74,6 +74,12 @@ func specServiceDocument(t *testing.T) string {
 // newServiceWindowOf is a window over document whose host records each viewReload with the calls of the placements.
 func newServiceWindowOf(t *testing.T, stored *surfaceHost, document string) *serviceWindow {
 	t.Helper()
+	return newServiceWindowWith(t, stored, document, nil)
+}
+
+// newServiceWindowWith is newServiceWindowOf whose host also answers the host calls of calls.
+func newServiceWindowWith(t *testing.T, stored *surfaceHost, document string, calls map[string]workbench.HostCall) *serviceWindow {
+	t.Helper()
 	w := &serviceWindow{}
 	stored.extra = map[string]workbench.HostCall{"viewReload": func(_ context.Context, argument json.RawMessage) (any, error) {
 		var request struct {
@@ -88,6 +94,9 @@ func newServiceWindowOf(t *testing.T, stored *surfaceHost, document string) *ser
 		stored.called("viewReload " + request.Surface)
 		return nil, nil
 	}}
+	for name, call := range calls {
+		stored.extra[name] = call
+	}
 	w.viewRelay = newViewRelayWith(t, stored, document)
 	return w
 }
@@ -432,4 +441,52 @@ func removeEntry(t *testing.T, document, plugin string) string {
 		t.Fatal(err)
 	}
 	return string(text)
+}
+
+// A service names the tab files of a spec surface of its plugin with tab true and surface, as the page serves them; the host command
+// names the spec surface, and surface without tab true or of no spec surface is refused before any host call
+// (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+// contract: service.serves-its-spec-surfaces
+func TestTheServiceNamesTheTabFilesOfItsSpecSurfaces(t *testing.T) {
+	stored := &surfaceHost{}
+	var mu sync.Mutex
+	var made []string
+	record := func(name string) workbench.HostCall {
+		return func(_ context.Context, argument json.RawMessage) (any, error) {
+			mu.Lock()
+			made = append(made, name+" "+string(argument))
+			mu.Unlock()
+			return map[string]any{"offset": 0, "size": 2}, nil
+		}
+	}
+	// newServiceWindowOf sets the host calls of extra, so the data file calls join them before the window starts.
+	w := newServiceWindowWith(t, stored, specServiceDocument(t), map[string]workbench.HostCall{
+		"dataFileAppend": record("dataFileAppend"), "dataFileRemove": record("dataFileRemove")})
+	tab := pluginTab(t, w.f, "boxprobe")
+	w.mustCall(boxService, "boxprobe", "runtime.dataFile.append", map[string]any{"name": "room.jsonl", "text": "x\n", "tab": true, "surface": tab})
+	w.mustCall(boxService, "boxprobe", "runtime.dataFile.remove", map[string]any{"name": "room.jsonl", "tab": true, "surface": tab})
+	mu.Lock()
+	got := slices.Clone(made)
+	mu.Unlock()
+	want := []string{
+		`dataFileAppend {"name":"room.jsonl","surface":"` + tab + `","tab":true,"text":"x\n"}`,
+		`dataFileRemove {"name":"room.jsonl","surface":"` + tab + `","tab":true}`,
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("the host calls of the service are %v, want %v", got, want)
+	}
+	refused := func(params any, want string) {
+		t.Helper()
+		reply := w.callOf(boxService, "boxprobe", "runtime.dataFile.append", params)
+		if failure, _ := reply["error"].(map[string]any); failure == nil || failure["message"] != want {
+			t.Errorf("the append %v of the service replied %v, want the error %q", params, reply, want)
+		}
+	}
+	refused(map[string]any{"name": "room.jsonl", "text": "x\n", "surface": tab}, "view call runtime.dataFile.append takes surface only with tab true")
+	refused(map[string]any{"name": "room.jsonl", "text": "x\n", "tab": true, "surface": "tab-none"}, "ui tab-none: not a mounted spec surface of boxprobe")
+	mu.Lock()
+	defer mu.Unlock()
+	if len(made) != 2 {
+		t.Fatalf("a refused call reached the host: %v", made)
+	}
 }
