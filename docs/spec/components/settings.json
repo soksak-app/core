@@ -976,7 +976,8 @@
       },
       "look": {
         "direction": "column",
-        "width": "fill"
+        "width": "fill",
+        "between": "rule"
       },
       "states": [],
       "behaviors": [],

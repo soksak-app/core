@@ -249,6 +249,7 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 /* The list of Installed holds one plugin row under another (docs/spec/settings.md#special-components). */
 /* generated:begin settingsPluginList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-plugin-list{display:flex;flex-direction:column;width:var(--fill)}
+.set-plugin-list>*+*{border-top:var(--bw) solid var(--rule)}
 /* generated:end settingsPluginList */
 /* generated:begin settingsPluginRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-plugin-row{display:flex;align-items:center;gap:var(--set-plugin-row-gap);padding:var(--set-plugin-row-pad-y) var(--set-plugin-row-pad-x);width:var(--fill)}
@@ -278,12 +279,6 @@ button.set-button--name:focus-visible{outline:var(--bw) solid var(--rail);outlin
 /* generated:begin settingsBrowseTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-browse-card__title{font-size:var(--set-text);font-weight:var(--set-browse-title-weight);margin:0;color:var(--fg)}
 /* generated:end settingsBrowseTitle */
-
-/* The rule line between two rows of a plugin list, which mygo and gpuikit draw between the rows of the list as well; the row and its lead
-   are settingsPluginRow of the spec (docs/spec/settings.md#installed). */
-.set-plugin-row:not(:first-child) {
-  border-top: var(--bw) solid var(--rule);
-}
 
 /* The head of a plugin row is settingsPluginHead, the name line with its badges settingsPluginLab, and its name controlsRowName
    (docs/spec/settings.md#installed). */

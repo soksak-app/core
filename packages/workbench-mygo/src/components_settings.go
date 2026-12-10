@@ -1294,7 +1294,7 @@ func (s *Shell) settingsAccountList(c *ui.Context, rows func()) {
 // settingsPluginList draws the list of the plugin rows of Installed and of a search result, one column of rows that fills the width of its
 // box: a row of no element name, and rows draws its items.
 func (s *Shell) settingsPluginList(c *ui.Context, rows func()) {
-	ui.Column(c).FillWidth().Children(rows)
+	ui.Column(c).FillWidth().Gap(s.palette.BorderWidth).Dividers(s.palette.BorderWidth, s.palette.Rule).Children(rows)
 }
 
 // generated:end settingsPluginList
