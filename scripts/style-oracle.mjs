@@ -1,28 +1,16 @@
-// The selectors of the stylesheets of the page (F1987-27.93): their parts, the keys an element must carry for one to match it, and
-// the specificity that ranks them. jsdom matches a selector against an element (scripts/page-dom.mjs reads every element of the
-// recorded page cases); this module reads the text of the selectors, which the cascade of scripts/style-oracle.mjs ranks.
-/** Splits text at each separator outside parentheses, brackets and quotes. */
-export function splitTop(text, separator) {
-  const parts = [];
-  let depth = 0;
-  let quote = null;
-  let start = 0;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (quote !== null) {
-      if (ch === "\\") i++;
-      else if (ch === quote) quote = null;
-    } else if (ch === '"' || ch === "'") quote = ch;
-    else if (ch === "(" || ch === "[") depth++;
-    else if (ch === ")" || ch === "]") depth--;
-    else if (ch === separator && depth === 0) {
-      parts.push(text.slice(start, i));
-      start = i + 1;
-    }
-  }
-  parts.push(text.slice(start));
-  return parts.map((part) => part.trim()).filter((part) => part !== "");
-}
+// The oracle of what a change of the stylesheets draws (F1987-27.95). jsdom computes no value that a page can trust: a shorthand that
+// holds var() falls to its initial value in every longhand (border: var(--bw) solid var(--edge) and border: var(--bw) solid var(--fg)
+// compute the same) and calc() is read in part (padding: 0 calc(4px + 1px) computes 0). So the oracle reads no computed value: for each
+// element it takes the cascaded value of each property, the value of the declaration that wins as written, tokens intact. When two
+// states of the stylesheets give every element the same cascaded values, the declarations that apply are the same, so every theme
+// computes the same values from them, and an element that inherits takes what its parent computes.
+// This module reads the text of the selectors (their parts, the keys an element must carry for one to match it and the specificity that
+// ranks them), the declarations of a rule and the cascade; jsdom matches a selector against an element, which scripts/page-dom.mjs
+// reads for every element of the recorded page cases, and scripts/loose-rules.mjs runs the cascade on what it recorded. splitTop,
+// which splits a selector list and a rule body, scripts/generate-view-ui.mjs holds.
+import { splitTop } from "./generate-view-ui.mjs";
+
+export { splitTop };
 
 const IDENT = /[\\_a-zA-Z\u0080-￿]/;
 const identChar = (ch) => ch !== undefined && /[\\_a-zA-Z0-9-\u0080-￿]/.test(ch);
@@ -224,6 +212,67 @@ export function specificity(selector) {
         out[1] += 1;
       }
     });
+  }
+  return out;
+}
+
+/**
+ * The declarations of the body of a rule or of a style attribute as written: [property, value, important] in the order of the text,
+ * the property in lower case and the value with single spaces and without !important.
+ */
+export function declarationsOf(body) {
+  return splitTop(body, ";").filter((declaration) => declaration.includes(":")).map((declaration) => {
+    const colon = declaration.indexOf(":");
+    return [declaration.slice(0, colon).trim().toLowerCase(), declaration.slice(colon + 1).replace(/!important\s*$/i, "").trim().replace(/\s+/g, " "), /!important\s*$/i.test(declaration)];
+  });
+}
+
+/**
+ * The cascaded value of each property that a declaration sets on one element: property → value. rules are {selectors: [[text,
+ * specificity]], decls}; matched names the selector texts the element matches; inline holds the declarations of its style attribute, or
+ * null. Of two declarations of one property the one of the higher priority wins, and of one priority the one of the more specific
+ * selector, and of one specificity the later: a rule, a style attribute, a rule with !important, a style attribute with it. A property
+ * that no declaration sets is absent: it is inherited or initial, which follows from the parent, read apart.
+ */
+export function cascadeOf(rules, matched, inline = null) {
+  const winners = new Map();
+  const set = (name, value, priority, rank, order) => {
+    const held = winners.get(name);
+    const wins = held === undefined || priority > held.priority
+      || (priority === held.priority && (compare(rank, held.rank) > 0 || (compare(rank, held.rank) === 0 && order >= held.order)));
+    if (wins) winners.set(name, { value, priority, rank, order });
+  };
+  for (const rule of rules) {
+    const rank = rule.selectors.filter(([text]) => matched.has(text)).map(([, spec]) => spec).sort(compare).at(-1);
+    if (rank === undefined) continue;
+    rule.decls.forEach(([name, value, important], index) => {
+      if (name !== "") set(name, value, important ? 2 : 0, rank, rule.order * 65536 + index);
+    });
+  }
+  if (inline !== null) {
+    inline.forEach(([name, value, important], index) => {
+      if (name !== "") set(name, value, important ? 3 : 1, [0, 0, 0], index);
+    });
+  }
+  return new Map([...winners].map(([name, { value }]) => [name, value]));
+}
+
+/**
+ * What two states of the stylesheets draw apart: for each element, in each state and for each pseudo element, the properties whose
+ * cascaded value differs. before and after map the name of an element to {state → Map(property → value)}; a state one side lacks
+ * reads as empty. Returns [{element, state, property, before, after}].
+ */
+export function differences(before, after) {
+  const out = [];
+  for (const element of new Set([...before.keys(), ...after.keys()])) {
+    const states = new Set([...Object.keys(before.get(element) ?? {}), ...Object.keys(after.get(element) ?? {})]);
+    for (const state of states) {
+      const a = before.get(element)?.[state] ?? new Map();
+      const b = after.get(element)?.[state] ?? new Map();
+      for (const property of new Set([...a.keys(), ...b.keys()])) {
+        if (a.get(property) !== b.get(property)) out.push({ element, state, property, before: a.get(property) ?? null, after: b.get(property) ?? null });
+      }
+    }
   }
   return out;
 }

@@ -16,7 +16,8 @@ test("the specificity of a selector counts its ids, its classes and its types", 
   same(".a:not(#b.c)", [1, 2, 0]);
   same(":is(.a, .b.c) .d", [0, 3, 0]);
   same(":where(.a, #b) .d", [0, 1, 0]);
-  same(".a:has(> .b span)", [0, 3, 1]);
+  // :has() takes the specificity of its argument and adds none of its own.
+  same(".a:has(> .b span)", [0, 2, 1]);
   same(".a:nth-child(2n + 1 of .b.c)", [0, 4, 0]);
   same(".a:nth-child(2)", [0, 2, 0]);
   same("::after", [0, 0, 1]);
@@ -31,10 +32,12 @@ test("the declarations of a rule keep their value as written, without !important
   ]);
 });
 
-test("the declaration of the more specific selector wins, and of one specificity the later rule", () => {
+test("the declaration of the more specific selector wins over a later one, and of one specificity the later rule", () => {
   const matched = new Set([".b .a", ".a", ".c"]);
-  assert.deepEqual(cascadeOf([rule([".a"], "color:red"), rule([".b .a"], "color:blue"), rule([".c"], "color:green", 2)], matched), new Map([["color", "green"]]));
-  assert.deepEqual(cascadeOf([rule([".b .a"], "color:blue", 5), rule([".a"], "color:red", 6)], matched), new Map([["color", "blue"]]));
+  // .b .a is the most specific, so it wins over the later .c.
+  assert.deepEqual(cascadeOf([rule([".a"], "color:red"), rule([".b .a"], "color:blue"), rule([".c"], "color:green", 2)], matched), new Map([["color", "blue"]]));
+  // Of one specificity the later rule.
+  assert.deepEqual(cascadeOf([rule([".a"], "color:red", 5), rule([".c"], "color:green", 6)], matched), new Map([["color", "green"]]));
   // Two declarations of one property in one rule: the later.
   assert.deepEqual(cascadeOf([rule([".a"], "color:red;color:blue")], matched), new Map([["color", "blue"]]));
 });
@@ -48,8 +51,9 @@ test("!important ranks over a style attribute, which ranks over a rule; a rule t
 });
 
 test("elements differ where a property has two values, or a value on one side only, in a state either holds", () => {
-  const before = new Map([["div.a", new Map([["rest", new Map([["color", "red"], ["gap", "0"]])], ["on", new Map([["color", "red"]])]])]]);
-  const after = new Map([["div.a", new Map([["rest", new Map([["color", "red"]])], ["rest after", new Map([["content", "x"]])]])]]);
+  const values = (rest, on) => ({ rest: new Map(rest), on: new Map(on) });
+  const before = new Map([["div.a", values([["color", "red"], ["gap", "0"]], [["color", "red"]])]]);
+  const after = new Map([["div.a", { ...values([["color", "red"]], []), "rest after": new Map([["content", "x"]]) }]]);
   assert.deepEqual(differences(before, after), [
     { element: "div.a", state: "rest", property: "gap", before: "0", after: null },
     { element: "div.a", state: "on", property: "color", before: "red", after: null },
