@@ -45,8 +45,9 @@ impl Frame {
         self.cx.update(|window, cx| press(window, cx));
     }
 
-    /// draw_next_frame paints and records the next frame after an input changes state.
+    /// draw_next_frame waits for pending input updates, then paints and records the next frame.
     pub fn draw_next_frame(&mut self) {
+        self.cx.run_until_parked();
         self.cx.update(|window, cx| window.draw(cx).clear(cx));
     }
 

@@ -81,11 +81,6 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
             )
             .into_any_element()
     });
-    let cx = &mut cx;
-    let frame = |cx: &mut VisualTestContext| {
-        cx.run_until_parked();
-        cx.update(|window, cx| window.draw(cx).clear(cx));
-    };
     let head = find(&binder, "core.sidebar.head", 0);
     assert_eq!(head.role, Some("status"));
     assert_eq!(
@@ -93,9 +88,9 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
         Bounds::new(point(px(0.), px(0.)), size(px(200.), px(28.)))
     );
     cx.hover(point(px(500.), px(500.)));
-    frame(cx);
+    cx.draw_next_frame();
     cx.hover(point(px(100.), px(14.)));
-    frame(cx);
+    cx.draw_next_frame();
     // The pointer over the card shows the fold.
     let fold = find(&binder, "core.sidebar.fold", 0);
     assert_eq!(fold.role, Some("button"));
