@@ -64,16 +64,12 @@ pub struct SidebarLook {
     pub tab_gap: f32,
     pub tabs_mb: f32,
     pub tab_miss_opacity: f32,
-    /// tab_ring_w and tab_ring_mix are the width and the accent share of the ring of the selected chip (`set-tab-ring-*`), chip_on_mix
-    /// the accent share of its background, and section_head_hover_mix the text share of the background of a chip under the pointer.
-    pub tab_ring_w: f32,
+    /// tab_ring_mix is the accent share of the ring of the selected chip (`set-tab-ring-mix`), and chip_on_mix the accent share of
+    /// its background.
     pub tab_ring_mix: f32,
     pub chip_on_mix: f32,
-    pub section_head_hover_mix: f32,
-    /// section_head_line is the line height of the text of a chip as a share of its size, and section_head_weight the weight of an
-    /// unselected chip.
+    /// section_head_line is the line height of the text of a chip as a share of its size.
     pub section_head_line: f32,
-    pub section_head_weight: f32,
     /// section_tab_text is the label color of an unselected chip.
     pub section_tab_text: Hsla,
     /// The sidebar notice in the status line of a card sidebar: its gap (the step `u-3`, as the generated sidebarStatus), the width of the top line and its text
@@ -133,12 +129,9 @@ impl SidebarLook {
             tab_gap: f32::from(look.step("u-2")),
             tabs_mb: length("sidebar-tabs-mb"),
             tab_miss_opacity: declared.number("sidebar-tab-miss-opacity"),
-            tab_ring_w: length("set-tab-ring-w"),
             tab_ring_mix: declared.share("set-tab-ring-mix"),
             chip_on_mix: declared.number("alpha-3"),
-            section_head_hover_mix: declared.share("section-head-hover-mix"),
             section_head_line: declared.number("line-height"),
-            section_head_weight: declared.number("section-head-weight"),
             section_tab_text: palette.fg2.into(),
             status_gap: f32::from(look.step("u-3")),
             border_width: f32::from(palette.bw),

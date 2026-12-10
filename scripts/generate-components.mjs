@@ -7978,7 +7978,7 @@ function pageRangeRules(component) {
   const { height, radius, minWidth, cursor, track, fill, thumb } = component.look;
   const rule = ["flex:1 1 auto", ...(minWidth === undefined ? [] : [`min-width:var(--${minWidth})`]), `height:var(--${height})`, "margin:0",
     `border-radius:var(--${radius})`, `background-color:${pageColor(component, track)}`, `background-image:linear-gradient(${pageColor(component, fill)}, ${pageColor(component, fill)})`,
-    "background-repeat:no-repeat", "background-size:var(--fill-to) 100%", ...(cursor === undefined ? [] : [`cursor:${cursor}`]), "appearance:none"];
+    "background-repeat:no-repeat", "background-size:var(--fill-to) var(--fill)", ...(cursor === undefined ? [] : [`cursor:${cursor}`]), "appearance:none"];
   const knob = [`width:var(--${thumb.diameter})`, `height:var(--${thumb.diameter})`, `border:var(--${thumb.ring}) solid ${pageColor(component, thumb.ringColor)}`,
     "border-radius:var(--circle)", `background:${pageColor(component, thumb.color)}`, ...(thumb.edge === undefined ? [] : [`box-shadow:0 0 0 var(--bw) ${pageColor(component, thumb.edge)}`]),
     "-webkit-appearance:none"];

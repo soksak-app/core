@@ -183,7 +183,8 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 	read("sidebar-head-gap", &m.SidebarHeadGap)
 	read("foot-h", &m.FootH)
 	read("section-min-h", &m.SectionMinH)
-	read("section-head-weight", &m.SectionHeadWeight)
+	read("weight-regular", &m.TabWeight)
+	read("weight-strong", &m.TabWeightOn)
 	read("line-height", &m.SectionHeadLine)
 	read("sidebar-tab-text", &m.TabText)
 	read("sidebar-tab-pad-y", &m.TabPadY)
@@ -192,7 +193,6 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 	read("u-2", &m.TabGap)
 	read("sidebar-tabs-mb", &m.TabsMb)
 	read("sidebar-tab-miss-opacity", &m.TabMissOpacity)
-	read("set-tab-ring-w", &m.TabRingW)
 	// The chips draw their text in the system mono font, as the page sets --font-mono to the stack of mono-system whatever font the
 	// settings choose.
 	if catalog, err := ReadSettingsCatalog(); err != nil {
@@ -222,8 +222,6 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 	// The selected tab of a tabs set takes the rail at the alpha step alpha-3, as a chosen chip (--chip-on).
 	m.ChipOnMix = float32(declared.ChromeNumber("alpha-3", ""))
 	share("set-tab-ring-mix", &m.TabRingMix)
-	share("section-head-mix", &m.SectionHeadMix)
-	share("section-head-hover-mix", &m.SectionHeadHoverMix)
 	return m, failed
 }
 

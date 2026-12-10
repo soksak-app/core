@@ -1078,7 +1078,7 @@ button.set-toggle:focus-visible{outline:var(--bw) solid var(--rail);outline-offs
 /* generated:end controlsSlider */
 
 /* generated:begin controlsSliderRange by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-input.set-range{flex:1 1 auto;min-width:var(--set-range-min-w);height:var(--set-range-h);margin:0;border-radius:var(--set-range-r);background-color:var(--edge);background-image:linear-gradient(var(--rail), var(--rail));background-repeat:no-repeat;background-size:var(--fill-to) 100%;cursor:pointer;appearance:none}
+input.set-range{flex:1 1 auto;min-width:var(--set-range-min-w);height:var(--set-range-h);margin:0;border-radius:var(--set-range-r);background-color:var(--edge);background-image:linear-gradient(var(--rail), var(--rail));background-repeat:no-repeat;background-size:var(--fill-to) var(--fill);cursor:pointer;appearance:none}
 input.set-range::-webkit-slider-thumb{width:var(--set-range-thumb);height:var(--set-range-thumb);border:var(--set-range-thumb-ring) solid var(--bg1);border-radius:var(--circle);background:var(--rail);box-shadow:0 0 0 var(--bw) var(--rail);-webkit-appearance:none}
 input.set-range:disabled{opacity:var(--alpha-4);cursor:not-allowed}
 input.set-range:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
