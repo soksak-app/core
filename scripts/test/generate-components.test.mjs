@@ -2179,3 +2179,29 @@ test("a tab of a card head takes its colors in front, under the pointer and at r
   assert.match(rustTokens(writerOf("gpuikit")(tab)), /letcolor=ifself\.on\{p\.fg\}elseifhover\{p\.fg\}else\{p\.fg2\};/);
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, radius: "r-3" } }] }, DECLARATION), /the look radius of a tab is r-2/);
 });
+
+// F2083: the chips and the tab of a card head declare the command of their press in every host: the page binds it on the chip, mygo
+// presses it through its binder, and gpuikit holds it as data, lists the control of the chip and makes the press from it (F1987-34.36).
+test("the chips and the card tab declare the command of their press in every host", () => {
+  const missing = [];
+  for (const name of ["spaceTab", "cardTab", "projectTab", "projectColumnTab"]) {
+    const rust = writerOf("gpuikit")(repositorySpec().find((component) => component.name === name));
+    for (const line of ["    commands: crate::settings_controls::Gestures,", "    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {",
+      "    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {", "        control.command = self.commands.press().cloned();", "        if self.press.is_none() {"]) {
+      if (!rust.includes(line)) missing.push(`${name}: ${line.trim()}`);
+    }
+  }
+  const page = read("packages/workbench/bar-tabs.js");
+  if (!page.includes("bind(el, pick.command, pick.params);")) missing.push("page: the chip binds its command");
+  const mygo = ["components_spaces.go", "chrome.go", "cards.go"].map((file) => read(`packages/workbench-mygo/src/${file}`)).join("\n")
+    + read("packages/workbench-mygo/src/components_cards.go");
+  for (const command of ["core.space.activate", "core.project.activate", "core.tab.select"]) {
+    if (!new RegExp(`s\\.binder\\.Press\\(c, "[^"]+", "${command.replaceAll(".", "\\.")}"`).test(mygo)) missing.push(`mygo: ${command}`);
+  }
+  const gpuikit = ["cards.rs", "chrome.rs"].map((file) => read(`packages/workbench-gpuikit/src/${file}`)).join("\n");
+  for (const command of ["core.space.activate", "core.project.activate", "core.tab.select"]) {
+    if (!gpuikit.includes(`.command(Command::new("${command}"`)) missing.push(`gpuikit: .command(Command::new("${command}"`);
+    if (gpuikit.includes(`.on_press(draw.press("${command}"`)) missing.push(`gpuikit: on_press of ${command}`);
+  }
+  assert.deepEqual(missing, []);
+});
