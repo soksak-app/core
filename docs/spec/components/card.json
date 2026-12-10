@@ -731,6 +731,26 @@
               "alpha": "sp-line-crossing-mix"
             }
           }
+        },
+        {
+          "modifier": "virtual",
+          "root": {
+            "setting": "fullRule",
+            "value": "over"
+          },
+          "look": {
+            "level": 70
+          }
+        },
+        {
+          "modifier": "virtual",
+          "root": {
+            "setting": "fullRule",
+            "value": "none"
+          },
+          "look": {
+            "hidden": true
+          }
         }
       ],
       "targets": {

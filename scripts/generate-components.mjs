@@ -2698,7 +2698,13 @@ export function readSpec(spec, declaration) {
       }
       if (component.states.length > 0) refuse(name, "a plate has no state");
       for (const modifier of component.modifiers ?? []) {
-        onlyKeys(name, `the modifier ${modifier.modifier} look`, modifier.look, PLATE_LOOK_KEYS);
+        // A modifier of a root setting places the plate above the cards (level) or hides it (hidden) while the setting has its value
+        // (F1987-52.02); the hosts place the plate by the same setting where they draw it.
+        onlyKeys(name, `the modifier ${modifier.modifier} look`, modifier.look, modifier.root === undefined ? PLATE_LOOK_KEYS : ["level", "hidden"]);
+        if (modifier.root !== undefined) {
+          if (modifier.look.level !== undefined && !(Number.isInteger(modifier.look.level) && modifier.look.level > 0)) refuse(name, `the modifier ${modifier.modifier} level is a positive whole number`);
+          if (modifier.look.hidden !== undefined && modifier.look.hidden !== true) refuse(name, `the modifier ${modifier.modifier} hidden is true`);
+        }
         if (modifier.look.fill !== undefined) color(`the modifier ${modifier.modifier}`, modifier.look.fill);
       }
     } else if (kind === "stack") {
@@ -3124,7 +3130,15 @@ export function readSpec(spec, declaration) {
     // A modifier draws its look while the caller sets its flag or gives its choice the value of the modifier.
     for (const modifier of component.modifiers ?? []) {
       const where = `the modifier ${modifier.modifier}`;
-      onlyKeys(name, where, modifier, ["modifier", "value", "look", "hover", "design", "textAs", ...(modifier.held === undefined ? [] : ["held"]), ...(kind === "row" && component.place !== undefined ? ["place"] : [])]);
+      onlyKeys(name, where, modifier, ["modifier", "value", "look", "hover", "design", "textAs", "root", ...(modifier.held === undefined ? [] : ["held"]), ...(kind === "row" && component.place !== undefined ? ["place"] : [])]);
+      // root: the modifier holds only while a setting of the workbench has a value, as the page writes it on the document root
+      // (`:root[data-<setting>=<value>]`); mygo and gpuikit read the setting where they draw the part (F1987-52.02).
+      if (modifier.root !== undefined) {
+        onlyKeys(name, `${where} root`, modifier.root, ["setting", "value"]);
+        const values = declaration.settings?.choices?.[modifier.root.setting];
+        if (!Array.isArray(values)) refuse(name, `${where} root setting ${modifier.root.setting} is no choice setting of the workbench`);
+        if (!values.includes(modifier.root.value)) refuse(name, `${where} root value ${modifier.root.value} is none of the values of ${modifier.root.setting}`);
+      }
       // A modifier of a placed row changes the lengths of its place (F1987-42.07).
       if (modifier.place !== undefined) {
         onlyKeys(name, `${where} place`, modifier.place, Object.keys(PLACE_LENGTHS));
@@ -4293,11 +4307,18 @@ const rowModifiers = (component) => (component.parts.kind !== "row" ? [] : (comp
   look: modifier.look,
   // A modifier of a holder rule is a flag that the holder sets; the page reads it from the selector of the holder before the row (F1987-45.33).
   held: modifier.held,
-  ...(modifier.value === undefined
-    ? { page: `.${component.targets.page.class}--${kebab(modifier.modifier)}`, go: modifier.modifier, rust: `self.${rustSnake(modifier.modifier)}` }
-    : { page: `[data-${kebab(modifier.modifier)}=${JSON.stringify(modifier.value)}]`, go: `${modifier.modifier} == ${JSON.stringify(modifier.value)}`,
-      rust: `&*self.${rustSnake(modifier.modifier)} == ${JSON.stringify(modifier.value)}` }),
+  root: modifier.root === undefined ? undefined : `:root[data-${kebab(modifier.root.setting)}=${modifier.root.value}]`,
+  ...(() => {
+    const base = modifier.value === undefined
+      ? { page: `.${component.targets.page.class}--${kebab(modifier.modifier)}`, go: modifier.modifier, rust: `self.${rustSnake(modifier.modifier)}` }
+      : { page: `[data-${kebab(modifier.modifier)}=${JSON.stringify(modifier.value)}]`, go: `${modifier.modifier} == ${JSON.stringify(modifier.value)}`,
+        rust: `&*self.${rustSnake(modifier.modifier)} == ${JSON.stringify(modifier.value)}` };
+    return base;
+  })(),
 })));
+// A modifier of a root setting is a page rule: mygo and gpuikit place or skip the part by the same setting where they draw it, as the
+// boundary lines follow fullRule in drawRules and rule_drawn, so they write no condition for it (F1987-52.02).
+const hostRowModifiers = (component) => rowModifiers(component).filter((each) => each.root === undefined);
 
 /** The choice parameters of a row that a modifier reads. */
 const rowChoices = (component) => paramsOf(component, "choice").filter((param) => (component.modifiers ?? []).some((each) => each.modifier === param.name));
@@ -8373,7 +8394,7 @@ function rustHandle(component) {
 /** The flags of a plate, in the order of its parameters. */
 const plateFlags = (component) => component.params.filter((param) => param.kind === "flag").map((param) => param.name);
 /** The fill of a plate while flag is set, or undefined when its modifier changes no fill. */
-const plateFill = (component, flag) => (component.modifiers ?? []).find((modifier) => modifier.modifier === flag)?.look.fill;
+const plateFill = (component, flag) => (component.modifiers ?? []).find((modifier) => modifier.modifier === flag && modifier.root === undefined)?.look.fill;
 /** A Rust identifier for a name of the spec: a raw identifier for a reserved word. */
 const rustIdent = (name) => (["virtual", "type", "move", "ref", "box", "final", "override", "priv", "abstract"].includes(name) ? `r#${name}` : name);
 
@@ -8409,6 +8430,10 @@ function pagePlateRules(component) {
     ...(seam === undefined ? [] : [`:root[data-seam=line] ${selector}{border-radius:0;border-width:var(--bw)}`]),
     ...plateFlags(component).filter((flag) => plateFill(component, flag) !== undefined)
       .map((flag) => `${selector}[data-${flag}=true]{background:${cssColor(plateFill(component, flag))}}`),
+    ...(component.modifiers ?? []).filter((modifier) => modifier.root !== undefined).map((modifier) => {
+      const decls = [...(modifier.look.level === undefined ? [] : [`z-index:${modifier.look.level}`]), ...(modifier.look.hidden === true ? ["display:none"] : [])];
+      return `:root[data-${kebab(modifier.root.setting)}=${modifier.root.value}] ${selector}[data-${modifier.modifier}=true]{${decls.join(";")}}`;
+    }),
   ].join("\n");
 }
 
@@ -9993,7 +10018,7 @@ function pagePartRulesOf(component) {
       strike: () => `text-decoration:line-through;text-decoration-color:${pageColor(component, value)}`,
       margin: () => `margin:${value.map(pageSide).join(" ")}`, hidden: () => "display:none",
       gridArea: () => LOOK_PROPERTY.gridArea.page({ gridArea: value }).join(";") })[key]?.() ?? rowCss[key][String(value)];
-    const modified = rowModifiers(component).map((each) => `${each.held === undefined ? `${selector}${each.page}` : `${each.held} ${selector}`}{${Object.entries(each.look).map(([key, value]) => rowCssOf(key, value)).join(";")}}`);
+    const modified = rowModifiers(component).map((each) => `${each.root === undefined ? "" : `${each.root} `}${each.held === undefined ? `${selector}${each.page}` : `${each.held} ${selector}`}{${Object.entries(each.look).map(([key, value]) => rowCssOf(key, value)).join(";")}}`);
     // The line between two items is the top line of each item after the first, which the page draws in the box of the item.
     const between = look.between === undefined ? [] : [`${selector}>*+*{border-top:var(--bw) solid ${cssColor(look.between)}}`];
     // The hover of a framed row draws its border while the row is not disabled, before the focus of a field, which draws over it (F1987-7.84).
@@ -11168,7 +11193,7 @@ function goRow(component) {
   const breakpoints = look.breakpoints ?? [];
   // A modifier of a row draws over the look while its flag is set or its choice has its value; a row that scrolls on y is a scroll
   // container of the direction of the row.
-  const modified = rowModifiers(component);
+  const modified = hostRowModifiers(component);
   const scrolls = modified.filter((each) => each.look.scroll === "y");
   // A column that flows wraps its items into lines: a row of wrap in place of the column.
   const flows = modified.filter((each) => each.look.flow === "wrap");
@@ -11237,7 +11262,7 @@ function goRow(component) {
     chain += `\n\t${ranges.map((range) => `if width > 0 && width < s.step(${JSON.stringify(range.below)}) {${range.calls.length === 0 ? "" : `\n\t\trow${range.calls.join("")}`}\n\t}`).join(" else ")}`;
   }
   // The start padding of a modifier draws over the padding of every range (F1987-31.16).
-  for (const each of rowModifiers(component).filter((one) => one.look.padStart !== undefined)) {
+  for (const each of hostRowModifiers(component).filter((one) => one.look.padStart !== undefined)) {
     chain += `\n\tif ${each.go} {\n\t\trow.PaddingStart(${goLength(each.look.padStart, look.frame === true)})\n\t}`;
   }
   // The box of the drawn frame tells whether the width crossed a breakpoint since the frame that the build read; a crossing asks the
@@ -13651,7 +13676,7 @@ function rustPlacedTop(component, part) {
   const base = look.radius === undefined ? "Pixels::ZERO"
     : rustLength(look.radius, (name) => `self.look.length(${JSON.stringify(name)})`);
   // A modifier of a radius changes the radius of the item, as the drawer of the notice center has none (F1987-42.07).
-  const radius = rowModifiers(component).filter((each) => each.look.radius !== undefined).reduceRight((rest, each) => `if ${each.rust} { ${each.look.radius === "u-0" ? "gpui_kit::px(0.)"
+  const radius = hostRowModifiers(component).filter((each) => each.look.radius !== undefined).reduceRight((rest, each) => `if ${each.rust} { ${each.look.radius === "u-0" ? "gpui_kit::px(0.)"
     : rustLength(each.look.radius, (name) => `self.look.length(${JSON.stringify(name)})`)} } else { ${rest} }`, base);
   out = out.replace(render, `impl ${type} {\n    fn object(self, `);
   // A held object gives its div to the Hold, so its object is the div itself.
@@ -14238,7 +14263,7 @@ function rustRowText(component) {
   const focused = look.focusWithin !== undefined;
   // A row of an element name is accessible of its id, which gives the div its id; a row of no element name and a focus is no case.
   // A row that a modifier scrolls on y is stateful by an id, which the scroll of gpui needs: its element name, else its kind.
-  const modified = rowModifiers(component);
+  const modified = hostRowModifiers(component);
   const scrolled = modified.some((each) => each.look.scroll === "y") && !focused;
   // One rule lays the columns of a row: a list of explicit tracks is a grid of the track lists of gpui-pre (rustGridTracks), and a fill
   // track, which repeats, is an AutoFillGrid in a flex row, which takes its count of columns from its width (F1987-14.18, F1987-8.10).
@@ -14483,7 +14508,7 @@ function rustRowText(component) {
   // Each range of the breakpoints draws over the look while the width is in it, one call a line (F1987-31.09).
   calls.push(...rustBreakpointWhens(look, rowLength));
   // The start padding of a modifier draws over the padding of every range (F1987-31.16).
-  for (const each of rowModifiers(component).filter((one) => one.look.padStart !== undefined)) {
+  for (const each of hostRowModifiers(component).filter((one) => one.look.padStart !== undefined)) {
     const args = `${each.rust}, |row| row.pl(${rowLength(each.look.padStart)})`;
     if (args.length <= 60) calls.push(`.when(${args})`);
     else calls.push(`.when(${each.rust}, |row| {`, ...rustRowBlock([`.pl(${rowLength(each.look.padStart)})`]), "})");
