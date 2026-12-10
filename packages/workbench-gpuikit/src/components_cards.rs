@@ -103,6 +103,11 @@ fn head_button(
         }
         .into_any_element();
     }
+    // The button runs command with press, as the hidden one above records it: a press that the binder keeps with no command of its own
+    // takes command, so the element states the command that it runs whatever caller made the press (docs/spec/exposure.md#window-snapshot).
+    if binder.pressed_command(&press).is_none() {
+        binder.command_press(&press, command, Value::Null);
+    }
     div()
         .flex_none()
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
