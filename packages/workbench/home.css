@@ -1,9 +1,10 @@
 /* The project home is the screen of a window with no project in front (docs/spec/projects.md#project-home). Colors come from the theme tokens. */
 .chrome-bar{order:-1}
-#home[hidden],body[data-screen=workspace] #home,body[data-screen=home] #workarea,
+body[data-screen=workspace] #home,body[data-screen=home] #workarea,
 body[data-screen=home] #projectBar{display:none}
 /* generated:begin homeScreen by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home-screen{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;background:var(--bg1);overflow:auto}
+.home-screen[hidden]{display:none}
 /* generated:end homeScreen */
 /* generated:begin homePad by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .home{display:flex;flex-direction:column;align-items:center;padding:var(--home-pad-top) var(--home-pad-x) var(--home-pad-bottom) var(--home-pad-x);width:var(--fill)}

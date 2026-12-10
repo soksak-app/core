@@ -2,7 +2,7 @@
 // status and the surface placeholder and host, and the retained surface mounts. Each object of these modules is drawn here once, and the
 // modules compose these components. A component carries its element name, and a command is bound by the module that owns it.
 import { planeDropPreviewElement, planeFocusMarkElement, planeGutterElement, planeRailElement, planeStageElement, spaceRowApply } from "./components-card.js";
-import { projectRowApply } from "./components-home.js";
+import { homeScreenApply, projectRowApply } from "./components-home.js";
 import { designIcon, iconMarkup } from "./icons.js";
 
 /** Creates an element with a class and a text, in the document that owns the picker or the page. */
@@ -27,9 +27,9 @@ export function appBackground(doc = document) {
   return part("div", null, "app-background", { "aria-hidden": "true" }, doc);
 }
 
-/** The project home, which home.js fills with the launcher. */
+/** The project home, homeScreen of the spec, which home.js fills with the launcher. */
 export function projectHome(doc = document) {
-  return part("section", "home", "", { "aria-label": "프로젝트 홈" }, doc);
+  return homeScreenApply(part("section", "home", "", { "aria-label": "프로젝트 홈" }, doc));
 }
 
 /**
