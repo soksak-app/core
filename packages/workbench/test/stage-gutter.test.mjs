@@ -17,5 +17,7 @@ test("the stage pads the plane by the gap less its border", () => {
 test("the space tab row takes no height of the project tab row", () => {
   const rule = /\.tabs--space\{([^}]*)\}/.exec(css)?.[1];
   assert.ok(rule, "app.css has no .tabs--space rule");
-  assert.match(rule, /height:calc\(var\(--space-tab-h\) /, "the space tab row takes the height of .tabs");
+  // The generated spaceRow holds its height, a space tab and its padding and rule, in the root property space-row-height (F1987-32.04).
+  assert.match(rule, /height:var\(--space-row-height\)/, "the space tab row takes the height of .tabs");
+  assert.match(css, /:root\{--space-row-height:calc\(var\(--space-tab-h\) /, "the space row height is not the height of a space tab");
 });
