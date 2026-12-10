@@ -206,7 +206,7 @@ const RICH_BLOCKS = Object.freeze(["paragraph", "item", "code"]);
 // A select shows the chosen choice of an options parameter in a box and lists the choices under it (F1987-6.19).
 // An icon draws one declared icon of its look, as the search icon at the start of a search box (F1987-7.87).
 const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "toggle", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "rich",
-  "divider", "suggest", "icon", "corners", "plate", "seam", "seat", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab", "group", "head"]);
+  "divider", "suggest", "icon", "corners", "plate", "seam", "seat", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab", "group", "head", "box"]);
 // A head is the head row of a content card: its padding, its gap, its line, its dot first, and the stages of its fold (F1987-32.34).
 const HEAD_LOOK_KEYS = Object.freeze(["pad", "gap", "line"]);
 // A group is the frame and the body of a group card: the body fill of its level, its frame line over its header, the frame of an owned
@@ -973,7 +973,7 @@ export function readSpec(spec, declaration) {
     // A plate takes no pointer and its caller places it (F1987-8.26); a named plate is an element of the role group (F1987-8.29).
     const bare = component.element === null && (kind === "row" || kind === "text" || kind === "dot" || kind === "progress" || kind === "mark"
       || kind === "countdown" || kind === "stack" || kind === "rich" || kind === "divider"
-      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "seat" || kind === "gutter" || kind === "frame" || kind === "tab" || kind === "group" || kind === "head");
+      || kind === "suggest" || kind === "icon" || kind === "corners" || kind === "plate" || kind === "border" || kind === "outline" || kind === "body" || kind === "seat" || kind === "gutter" || kind === "frame" || kind === "tab" || kind === "group" || kind === "head" || kind === "box");
     // A rule is no element either: it marks a seam between parts and names nothing (F1987-7.01).
     const plain = kind === "space" || kind === "rule";
     if (plain ? component.element !== null : !bare && params.get(component.element)?.kind !== "element") {
@@ -1333,6 +1333,14 @@ export function readSpec(spec, declaration) {
       if (component.params.length !== 1 || component.params[0].kind !== "children" || component.parts.children !== component.params[0].name) {
         refuse(name, "a body takes one children parameter, which its part draws");
       }
+    } else if (kind === "box") {
+      // A box holds one children part at an inset from the top left of its parent in a size: its parameters are the children, one length and one size (F1987-45.16).
+      onlyKeys(name, "the part", component.parts, ["kind", "children"]);
+      const kinds = component.params.map((param) => param.kind).sort().join(",");
+      if (kinds !== "children,length,size" || component.parts.children !== component.params.find((param) => param.kind === "children").name) {
+        refuse(name, "a box takes one children parameter, which its part draws, one length for its inset and one size");
+      }
+      if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a box has no state and no modifier");
     } else if (kind === "head") {
       onlyKeys(name, "the part", component.parts, ["kind", "dot"]);
       if (component.element !== null || component.role !== null || component.params.length > 0) refuse(name, "a head has no element name, no role and no parameter: it is the element core.card.header");
@@ -2491,6 +2499,9 @@ export function readSpec(spec, declaration) {
       const page = component.targets?.page ?? {};
       if (typeof page.surface !== "string" || typeof page.standIn !== "string") refuse(name, "the page target of a body names its surface and its standIn classes");
       if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a body has no state and no modifier");
+    } else if (kind === "box") {
+      onlyKeys(name, "the look", component.look, []);
+      if (typeof component.targets?.page?.class !== "string") refuse(name, "the page target of a box names its class");
     } else if (kind === "head") {
       const value = component.look;
       onlyKeys(name, "the look", value, HEAD_LOOK_KEYS);
@@ -3785,6 +3796,7 @@ function pageFactoryOfKind(component) {
   if (component.parts.kind === "frame") return pageFrameFactory(component);
   if (component.parts.kind === "tab") return pageTabFactory(component);
   if (component.parts.kind === "group") return pageGroupFactory(component);
+  if (component.parts.kind === "box") return pageBoxFactory(component);
   if (component.parts.kind === "head") return pageHeadFactory(component);
   if (component.parts.kind === "border") return pageBorderFactory(component);
   if (component.parts.kind === "plate") return pagePlateFactory(component);
@@ -6017,6 +6029,10 @@ function goBody(component) {
 
 /** The component of a body in gpuikit: a box that fills the width of its column and grows into its height; the native view draws itself. */
 function rustBody(component) {
+  return withChildBuilders(rustType(component.name), rustBodyText(component));
+}
+
+function rustBodyText(component) {
   const type = rustType(component.name);
   return [
     ...rustDoc("", `${type} is ${component.summary}: a box that fills the width of its column and grows into its height, which holds its children.`),
@@ -6054,6 +6070,87 @@ function rustBody(component) {
 // ---- head (F1987-32.34) -------------------------------------------------------------------------------------------------------------------
 
 /** Sets the class of root, the head row of a content card, puts its dot first, and returns root. */
+// The parameters of a box: its children part, its one length (the inset) and its one size (the width and the height).
+function boxParams(component) {
+  return {
+    length: component.params.find((param) => param.kind === "length").name,
+    size: component.params.find((param) => param.kind === "size").name,
+  };
+}
+
+/** The factory of a box on the page: it sets the class of root and returns it, and its caller appends the children to it. */
+function pageBoxFactory(component) {
+  return [
+    `/** Sets the class of root to ${component.summary} and returns root; its caller appends the children to it. */`,
+    `export function ${component.name}Apply(root) {`,
+    `  root.className = ${JSON.stringify(component.targets.page.class)};`,
+    "  return root;",
+    "}",
+  ].join("\n");
+}
+
+/** The rule of a box on the page: it is absolute and takes no pointer, and its caller places it. */
+function pageBoxRules(component) {
+  return `.${component.targets.page.class}{position:absolute;pointer-events:none}`;
+}
+
+/** The box of a component in mygo: it places its children at the inset of its parent in the width and the height. */
+function goBox(component) {
+  const { length, size } = boxParams(component);
+  return [
+    ...commentLines("//", `${component.name} draws ${component.summary}: its children at the inset ${length} from the top left of its parent, in the size ${size}.`),
+    `func (s *Shell) ${component.name}(c *ui.Context, ${length}, ${size}W, ${size}H float32, children func()) {`,
+    `\tui.Column(c).Absolute().Left(${length}).Top(${length}).Width(${size}W).Height(${size}H).Children(children)`,
+    "}",
+  ].join("\n");
+}
+
+/** The box of a component in gpuikit: an absolute div at the inset of its parent in the size, which holds the children that its caller adds. */
+function rustBox(component) {
+  const type = rustType(component.name);
+  const { length, size } = boxParams(component);
+  const field = rustSnake(length);
+  const dims = rustSnake(size);
+  return withChildBuilders(type, [
+    ...rustDoc("", `${type} is ${component.summary}: an absolute box at the inset ${length} from the top left of its parent, in the size ${size}, which holds the children that its caller adds.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    `    ${field}: Pixels,`,
+    `    ${dims}: (Pixels, Pixels),`,
+    "    children: Vec<gpui_kit::AnyElement>,",
+    "}",
+    "",
+    `impl ${type} {`,
+    ...rustDoc("    ", `new returns the box of the inset ${field} in the size ${dims}, of no child.`),
+    `    pub fn new(${field}: Pixels, ${dims}: (Pixels, Pixels)) -> Self {`,
+    "        Self {",
+    `            ${field},`,
+    `            ${dims},`,
+    "            children: Vec::new(),",
+    "        }",
+    "    }",
+    "}",
+    "",
+    `impl ParentElement for ${type} {`,
+    "    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {",
+    "        self.children.extend(elements);",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {",
+    "        div()",
+    "            .absolute()",
+    `            .left(self.${field})`,
+    `            .top(self.${field})`,
+    `            .w(self.${dims}.0)`,
+    `            .h(self.${dims}.1)`,
+    "            .children(self.children)",
+    "    }",
+    "}",
+  ].join("\n"));
+}
+
 function pageHeadFactory(component) {
   return [
     `/** Sets the class of root to ${component.summary}, puts the dot ${component.parts.dot} first in it, and returns root; its caller names it. */`,
@@ -9502,6 +9599,7 @@ function pagePartRulesOf(component) {
   if (component.parts.kind === "frame") return pageFrameRules(component);
   if (component.parts.kind === "tab") return pageTabRules(component);
   if (component.parts.kind === "group") return pageGroupRules(component);
+  if (component.parts.kind === "box") return pageBoxRules(component);
   if (component.parts.kind === "head") return pageHeadRules(component);
   if (component.parts.kind === "border") return pageBorderRules(component);
   if (component.parts.kind === "plate") return pagePlateRules(component);
@@ -10655,6 +10753,7 @@ function goMethodOf(component) {
   if (component.parts.kind === "frame") return goFrame(component);
   if (component.parts.kind === "tab") return goTab(component);
   if (component.parts.kind === "group") return goGroup(component);
+  if (component.parts.kind === "box") return goBox(component);
   if (component.parts.kind === "head") return goHead(component);
   if (component.parts.kind === "border") return goBorder(component);
   if (component.parts.kind === "plate") return goPlate(component);
@@ -13472,6 +13571,7 @@ function rustComponentOf(component) {
   if (component.parts.kind === "frame") return rustFrame(component);
   if (component.parts.kind === "tab") return rustTab(component);
   if (component.parts.kind === "group") return rustGroup(component);
+  if (component.parts.kind === "box") return rustBox(component);
   if (component.parts.kind === "head") return rustHead(component);
   if (component.parts.kind === "border") return rustBorder(component);
   if (component.parts.kind === "plate") return rustPlate(component);
@@ -13866,6 +13966,10 @@ function rustRowChildCall(component, child, indent, rowLength, ids = []) {
  * look and its children, which a page adds through part, as a page names no trait that adds a child to an element.
  */
 function rustRow(component) {
+  return withChildBuilders(rustType(component.name), rustRowText(component));
+}
+
+function rustRowText(component) {
   const type = rustType(component.name);
   const look = component.look;
   const element = component.element;
@@ -14377,6 +14481,29 @@ function rustRow(component) {
       `    ${padded.map((term) => (typeof term === "string" ? (term === "bw" ? "look.palette.bw" : isStep(term) ? `look.step(${JSON.stringify(term)})` : `look.length(${JSON.stringify(term)})`) : `look.line_up(look.text(${JSON.stringify(term.scale)}), ${JSON.stringify(term.line)})`)).join(" + ")}`,
       "}"]),
   ].join("\n") + rustBars(component);
+}
+
+// A component whose part holds children (its ParentElement) takes them through the builders children and child in its one inherent impl
+// block, the same elements as its ParentElement, so a page needs no hand impl of its own beside the generated block (F1987-45.16).
+function withChildBuilders(type, text) {
+  if (!text.includes(`impl ParentElement for ${type} {`)) return text;
+  const at = text.indexOf(`impl ${type} {\n`);
+  if (at < 0) throw new Error(`the component ${type} holds children and no inherent impl`);
+  const close = text.indexOf("\n}\n", at);
+  const builders = [
+    "    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.",
+    "    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {",
+    "        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));",
+    "        self",
+    "    }",
+    "",
+    "    /// child adds child as the next child of the component, as its ParentElement does.",
+    "    pub fn child(mut self, child: impl IntoElement) -> Self {",
+    "        ParentElement::extend(&mut self, [child.into_any_element()]);",
+    "        self",
+    "    }",
+  ];
+  return text.slice(0, close) + "\n\n" + builders.join("\n") + text.slice(close);
 }
 
 /** A call of head on args in the form of rustfmt at indent: on one line while its arguments take at most 60 columns and the line fits. */
@@ -16258,6 +16385,8 @@ function rustSpecCall(component) {
   const optional = [];
   const each = [];
   for (const [, method, name, kind] of text.matchAll(/^ {4}pub fn (\w+)\(mut self, (\w+): ([^)\n]*\)?[^)\n]*)\) -> Self/gm)) {
+    // The child builders of withChildBuilders take the children of the caller as its ParentElement does, and no spec part.
+    if ((method === "children" && name === "children" && kind.trim().startsWith("impl IntoIterator")) || (method === "child" && name === "child")) continue;
     const builder = rustSpecBuilder(component, method, name, kind.trim());
     if (builder === null) continue;
     if (builder.each !== undefined) each.push(builder.each);
@@ -16457,7 +16586,7 @@ function pageSpecKinds(components) {
 export const SPEC_DRAWN_FAMILIES = (component) => FAMILIES[component.family].mygo !== null && FAMILIES[component.family].gpuikit !== null
   && component.parts.kind !== "stack" && component.parts.kind !== "countdown" && component.parts.kind !== "suggest"
   && component.parts.kind !== "corners" && component.parts.kind !== "outline" && component.parts.kind !== "body" && component.parts.kind !== "rename" && component.parts.kind !== "chip" && component.parts.kind !== "chipClose" && component.parts.kind !== "gutter" && component.parts.kind !== "frame" && component.parts.kind !== "tab" && component.parts.kind !== "group" && component.parts.kind !== "head" && component.parts.kind !== "plate" && component.parts.kind !== "seam" && component.parts.kind !== "border" && component.parts.kind !== "seat"
-  && component.parts.kind !== "handle" && component.parts.kind !== "image" && !component.params.some((param) => param.kind === "scroll")
+  && component.parts.kind !== "handle" && component.parts.kind !== "image" && component.parts.kind !== "box" && !component.params.some((param) => param.kind === "scroll")
   && !(component.parts.kind === "row" && component.behaviors.includes("press")) && !(component.parts.kind === "icon" && component.element !== null) && !(component.family === "generic" && component.kind === undefined);
 
 /**

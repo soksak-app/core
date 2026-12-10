@@ -590,6 +590,15 @@ func (s *Shell) planeRail(p *ui.Painter, path *ui.Path) {
 }
 
 // generated:end planeRail
+// generated:begin planeRailBox by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// planeRailBox draws the box that places the rail of the plane at its inset, in its size: its children at the inset inset from the top left
+// of its parent, in the size size.
+func (s *Shell) planeRailBox(c *ui.Context, inset, sizeW, sizeH float32, children func()) {
+	ui.Column(c).Absolute().Left(inset).Top(inset).Width(sizeW).Height(sizeH).Children(children)
+}
+
+// generated:end planeRailBox
 // generated:begin planeFocusMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // planeFocusMark paints the focus mark at the four corners of the focused card body around rect with p: at each corner an arm along the top

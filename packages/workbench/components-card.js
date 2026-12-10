@@ -506,6 +506,13 @@ export function planeRailElement(doc) {
   return el;
 }
 // generated:end planeRail
+// generated:begin planeRailBox by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the box that places the rail of the plane at its inset, in its size and returns root; its caller appends the children to it. */
+export function planeRailBoxApply(root) {
+  root.className = "plane-rail-box";
+  return root;
+}
+// generated:end planeRailBox
 // generated:begin planeFocusMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /**
  * Sets the class of root to the focus mark at the four corners of the focused card body, and returns root; its caller places root over the

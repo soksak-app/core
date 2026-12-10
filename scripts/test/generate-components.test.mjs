@@ -489,7 +489,20 @@ impl StatusBar {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
+
 
 impl ParentElement for StatusBar {
     fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
@@ -1148,7 +1161,20 @@ impl SampleTools {
         self.children.push(part.into_any_element());
         self
     }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
+
 
 impl ParentElement for SampleTools {
     fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
@@ -2313,4 +2339,52 @@ test("activityIcon is a named icon of a table of its activity in every host", ()
   }
   const rust = writerOf("gpuikit")(component);
   for (const line of ["pub struct ActivityIcon {", ".role(\"img\")", ".tipped(", "activity_mark(self.text)"]) assert.ok(rust.includes(line), `gpuikit: ${line}`);
+});
+// A component whose part holds children takes them through the builders children and child of its generated impl, as its ParentElement
+// does, so a page passes children without a hand impl beside the generated block (F1987-45.16).
+test("every gpuikit component that holds children has its children and child builders in its generated impl", () => {
+  const sources = readdirSync(join(REPOSITORY, "packages/workbench-gpuikit/src")).filter((name) => /^components_.*\.rs$/.test(name));
+  const builders = /pub fn children\(mut self, children: impl IntoIterator[\s\S]*?pub fn child\(mut self, child: impl IntoElement\)/;
+  const misses = [];
+  for (const file of sources) {
+    const text = read(`packages/workbench-gpuikit/src/${file}`);
+    const spans = [];
+    for (const begin of text.matchAll(/^\/\/ generated:begin (\w+)/gm)) {
+      const end = text.indexOf(`// generated:end ${begin[1]}\n`, begin.index);
+      if (end < 0) misses.push(`${file}: the generated block ${begin[1]} has no end`);
+      else spans.push([begin.index, end]);
+    }
+    const inSpan = (index) => spans.some(([from, to]) => index >= from && index < to);
+    const impls = [...text.matchAll(/^impl (\w+) \{\n([\s\S]*?)\n\}\n/gm)].map((match) => ({ type: match[1], index: match.index, body: match[2] }));
+    for (const [, type] of text.matchAll(/^impl ParentElement for (\w+) \{/gm)) {
+      const index = text.indexOf(`impl ParentElement for ${type} {`);
+      if (!inSpan(index)) continue;
+      const held = impls.some((block) => block.type === type && inSpan(block.index) && builders.test(block.body));
+      if (!held) misses.push(`${file} ${type}: its generated impl holds no children and child builders`);
+    }
+    for (const block of impls) {
+      if (builders.test(block.body) && !inSpan(block.index)) misses.push(`${file} ${block.type}: a hand impl holds the children and child builders outside the generated blocks`);
+    }
+  }
+  assert.deepEqual(misses, []);
+});
+
+// The box kind holds one children part at a placed inset in a size, as the plane rail box does: the spec gives the box part of
+// planeRail, and each host writes the box from it, so no hand function places the rail (F1987-45.16).
+test("the box kind places the children of planeRail in every host, and no hand function places the rail", () => {
+  const spec = JSON.parse(read("docs/spec/components/card.json"));
+  const box = spec.components.find((component) => component.name === "planeRailBox");
+  assert.ok(box, "docs/spec/components/card.json holds no planeRailBox");
+  assert.equal(box.parts.kind, "box");
+  assert.equal(box.parts.children, "rail");
+  assert.deepEqual(box.params.map((param) => param.kind).sort(), ["children", "length", "size"]);
+  const rust = read("packages/workbench-gpuikit/src/components_cards.rs");
+  assert.match(rust, /^pub struct PlaneRailBox \{/m);
+  assert.ok(blocksOf(rust, "components_cards.rs").has("planeRailBox"), "the gpuikit box is not in a generated block");
+  assert.match(read("packages/workbench/components-card.js"), /export function planeRailBoxApply\(/);
+  assert.match(read("packages/workbench-mygo/src/components_cards.go"), /func \(s \*Shell\) planeRailBox\(/);
+  const cards = read("packages/workbench-gpuikit/src/cards.rs");
+  assert.doesNotMatch(read("packages/workbench-gpuikit/src/components_cards.rs"), /pub fn plane_rail_box\(/);
+  assert.match(cards, /PlaneRailBox::new\(/);
+  assert.doesNotMatch(cards, /plane_rail_box\(/);
 });
