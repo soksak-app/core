@@ -65,8 +65,15 @@ fn model() -> Model {
 /// open opens a window of 1200 by 800 whose shell shows the model and calls a host that answers every call with null, and draws a
 /// frame.
 fn open(app: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext) {
+    let (_, shell, cx) = open_drawn(app);
+    (shell, cx)
+}
+
+/// open_drawn opens the window of open and also returns its binder, which holds the element tree of the last frame.
+fn open_drawn(app: &mut TestAppContext) -> (Rc<Binder>, Entity<Shell>, &mut VisualTestContext) {
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
+    let drawn = binder.clone();
     let calls: Calls = Arc::new(|name, _| match name {
         "appearance" => Ok(json!({"mode": "dark"})),
         _ => Ok(Value::Null),
@@ -75,7 +82,16 @@ fn open(app: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext) {
         app.add_window_view(move |window, cx| Shell::new(binder, model(), calls, window, cx));
     cx.simulate_resize(size(px(1200.), px(800.)));
     redraw(cx);
-    (shell, cx)
+    (drawn, shell, cx)
+}
+
+/// drawn_drops returns the number of the drop previews core.drop that the last frame laid out.
+fn drawn_drops(binder: &Binder) -> usize {
+    binder
+        .tree()
+        .iter()
+        .filter(|element| element.name == "core.drop" && element.bounds.is_some())
+        .count()
 }
 
 /// redraw runs the pending work of the window and draws the next frame.
@@ -544,7 +560,7 @@ fn drag(
 fn a_drag_of_the_chip_of_a_layer_drops_the_tab_into_the_card_under_the_point(
     app: &mut TestAppContext,
 ) {
-    let (shell, cx) = open(app);
+    let (binder, shell, cx) = open_drawn(app);
     answer(&shell, cx, "core.layer.place", json!({"tab": "a1"})).expect("the place");
     assert_eq!(
         drag(&shell, cx, 1000., 600., "start"),
@@ -569,12 +585,15 @@ fn a_drag_of_the_chip_of_a_layer_drops_the_tab_into_the_card_under_the_point(
         "core.drag reports the drag of the layer: {started}"
     );
     assert!(started["preview"].is_object(), "the target has a preview");
+    // The drop target of the card under the point is drawn as the drop preview core.drop (F1980-3).
+    assert_eq!(drawn_drops(&binder), 1, "the drag over b draws no drop preview");
     assert_eq!(
         drag(&shell, cx, 300., 300., "move"),
         Ok(json!({"tab": "a1", "card": null})),
         "a point over the shown layer names no card"
     );
     assert_eq!(drag_status(&shell, cx)["target"], Value::Null);
+    assert_eq!(drawn_drops(&binder), 0, "the drag over no card draws a drop preview");
     assert_eq!(
         drag(&shell, cx, 1000., 600., "drop"),
         Ok(json!({"tab": "a1", "card": "b"}))
