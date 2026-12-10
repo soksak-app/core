@@ -938,8 +938,11 @@ export function readSpec(spec, declaration) {
         if (params.get(value.min[1])?.kind !== "length") refuse(name, `${where} min ${value.min[1]} is no length parameter`);
         return;
       }
+      const percent = typeof value === "string" && !steps.has(value) && PERCENT_LENGTH.test(chrome[value] ?? "");
+      // A percentage is the share of the parent axis (F1987-42.17); mygo has no percent setter for minWidth and maxHeight.
+      if (percent && /(minWidth|maxHeight)$/.test(where)) refuse(name, `${where} ${value} is a percentage, which mygo has no setter for`);
       const metric = typeof value === "string" && (value === "u-0" || (steps.has(value) && value.startsWith("u-")) || (!steps.has(value) && /^-?\d*\.?\d+px$/.test(chrome[value] ?? "")));
-      if (params.get(value)?.kind !== "length" && !metric) refuse(name, `${where} ${value} is no length parameter and no chrome length`);
+      if (params.get(value)?.kind !== "length" && !metric && !percent) refuse(name, `${where} ${value} is no length parameter and no chrome length`);
     };
     // A shadow of steps or chrome lengths: its offset on x, 0 when it names none, and below, its blur, and its opacity of black, a chrome
     // alpha (F1987-8.65, F1987-42.07).
@@ -3099,7 +3102,10 @@ export function readSpec(spec, declaration) {
     if (kind === "select" && ["list", "item"].some((key) => typeof component.targets.page[key] !== "string")) {
       refuse(name, "a select names the classes of its list and its option on the page, list and item");
     }
-    return placed === undefined ? component : { ...component, look: placed };
+    const out = placed === undefined ? component : { ...component, look: placed };
+    // The percentages of the place are read here, at generation, for the Go and Rust setters (F1987-42.17).
+    const percents = component.place === undefined ? {} : placePercentsOf(component.place, component.modifiers ?? [], chrome);
+    return Object.keys(percents).length === 0 ? out : { ...out, placePercents: percents };
   }).map(withMixTones), tokens);
 }
 
@@ -3942,6 +3948,21 @@ const PLACE_LENGTHS = Object.freeze({ left: ["left", "Left", "left"], top: ["top
 const PLACE_ANCHOR_STYLES = Object.freeze(["boxSizing", "width", "fontFamily", "fontSize", "fontWeight", "fontStyle", "letterSpacing", "lineHeight",
   "textTransform", "wordSpacing", "tabSize", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "borderTopWidth", "borderRightWidth",
   "borderBottomWidth", "borderLeftWidth", "borderStyle"]);
+// A chrome length of a place that is a percentage of the parent axis, such as sidebar-edge-offset at 30% (F1987-42.17).
+const PERCENT_LENGTH = /^\d*\.?\d+%$/;
+/** The percentage chrome lengths of a place and of its modifiers, each name → its number of percent, read from the declaration (F1987-42.17). */
+const placePercentsOf = (place, modifiers, chrome) => {
+  const values = [...Object.keys(PLACE_LENGTHS).map((key) => place?.[key]), ...modifiers.flatMap((each) => Object.keys(PLACE_LENGTHS).map((key) => each.place?.[key]))];
+  return Object.fromEntries(values.filter((value) => typeof value === "string" && PERCENT_LENGTH.test(chrome[value] ?? ""))
+    .map((value) => [value, Number.parseFloat(chrome[value])]));
+};
+/** The number of percent of a length of a place, or undefined when the length is no percentage. */
+const placePercent = (component, value) => (typeof value === "string" ? component.placePercents?.[value] : undefined);
+/** The fraction of a number of percent, as a Rust float literal, which has a point: 100 is 1.0 and 30 is 0.3. */
+const rustFraction = (percent) => {
+  const fraction = Number((percent / 100).toPrecision(12));
+  return Number.isInteger(fraction) ? `${fraction}.0` : `${fraction}`;
+};
 const placeLengths = (component) => Object.keys(PLACE_LENGTHS).filter((key) => component.place?.[key] !== undefined);
 /** The modifiers of a placed row that change its place, each with its condition on the page, in Go and in Rust. */
 const placeModifiers = (component) => (component.modifiers ?? []).filter((modifier) => modifier.place !== undefined).map((modifier) => ({
@@ -4003,13 +4024,19 @@ function pagePlaceFunction(component) {
     "}",
   ].join("\n");
 }
+/** The Go call of a length of a place: its percent setter for a percentage, else the length (F1987-42.17). */
+const goPlaceCall = (component, key, value) => (placePercent(component, value) === undefined
+  ? `.${PLACE_LENGTHS[key][1]}(${goPlaceValue(component, value)})` : `.${PLACE_LENGTHS[key][1]}Percent(${placePercent(component, value)})`);
+/** The Rust call of a length of a place: a relative length of the fraction for a percentage, else the length (F1987-42.17). */
+const rustPlaceCall = (component, key, value) => (placePercent(component, value) === undefined
+  ? `.${PLACE_LENGTHS[key][2]}(${rustPlaceValue(component, value)})` : `.${PLACE_LENGTHS[key][2]}(gpui_kit::relative(${rustFraction(placePercent(component, value))}))`);
 const goPlaceCalls = (component) => (component.place === undefined ? "" : (component.place.position === undefined ? "" : ".Absolute()")
-  + placeLengths(component).filter((key) => !variedPlace(component).includes(key)).map((key) => `.${PLACE_LENGTHS[key][1]}(${goPlaceValue(component, component.place[key])})`).join(""));
+  + placeLengths(component).filter((key) => !variedPlace(component).includes(key)).map((key) => goPlaceCall(component, key, component.place[key])).join(""));
 const rustPlaceCalls = (component) => (component.place === undefined ? [] : [...(component.place.position === undefined ? [] : [".absolute()"]),
-  ...placeLengths(component).filter((key) => !variedPlace(component).includes(key)).map((key) => `.${PLACE_LENGTHS[key][2]}(${rustPlaceValue(component, component.place[key])})`)]);
+  ...placeLengths(component).filter((key) => !variedPlace(component).includes(key)).map((key) => rustPlaceCall(component, key, component.place[key]))]);
 /** The calls of the lengths of a place that a modifier changes, for one condition: the lengths of the modifier, else of the place. */
 const variedCalls = (component, place, which) => variedPlace(component).filter((key) => place[key] !== undefined && place[key] !== null)
-  .map((key) => `.${PLACE_LENGTHS[key][which === "go" ? 1 : 2]}(${which === "go" ? goPlaceValue(component, place[key]) : rustPlaceValue(component, place[key])})`);
+  .map((key) => (which === "go" ? goPlaceCall(component, key, place[key]) : rustPlaceCall(component, key, place[key])));
 /** The mygo statements that place a row by the modifiers that change its place: one branch for each modifier, then the place itself. */
 function goVariedPlace(component) {
   const modifiers = placeModifiers(component);
