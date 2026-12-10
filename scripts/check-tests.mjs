@@ -7860,13 +7860,27 @@ const FEATURE_LINKS = [
   {
     id: "F918",
     implementation: [
-      { file: ".githooks/pre-commit", symbol: "if [ -L \"$root/node_modules\" ]; then" },
-      { file: ".githooks/commit-msg", symbol: "if [ -L \"$root/node_modules\" ]; then" },
+      { file: ".githooks/pre-commit", symbol: "exec node \"$root/node_modules/@soksak/kit/check.js\" docs \"$root\"" },
+      { file: ".githooks/commit-msg", symbol: "exec node \"$root/node_modules/@soksak/kit/check.js\" commits \"$1\"" },
     ],
     tests: [
-      { file: "scripts/test/githooks.test.mjs", id: "every git hook refuses a node_modules that is a symbolic link into another checkout before it runs pnpm" },
+      { file: "scripts/test/githooks.test.mjs", id: "every git hook checks a checkout whose node_modules is a symbolic link to another install and leaves that install" },
+      { file: "scripts/test/githooks.test.mjs", id: "every git hook names the install that a checkout without node_modules needs" },
     ],
-    expected: "Every git hook refuses a node_modules that is a symbolic link into another checkout with an error that names the link before pnpm runs, because pnpm takes such a link for the install of the linked checkout and removes it for its own.",
+    expected: "Every git hook reads the installed packages through node_modules, the install of its checkout or a symbolic link to another install, and runs the kit check with node, so it checks a linked install and leaves it as it is; a checkout without an install is told to install or link one (F918, F2151).",
+    levels: ["unit"],
+  },
+  {
+    id: "F2151",
+    implementation: [
+      { file: ".githooks/pre-commit", symbol: "exec node \"$root/node_modules/@soksak/kit/check.js\" docs \"$root\"" },
+      { file: ".githooks/commit-msg", symbol: "exec node \"$root/node_modules/@soksak/kit/check.js\" commits \"$1\"" },
+    ],
+    tests: [
+      { file: "scripts/test/githooks.test.mjs", id: "every git hook checks a checkout whose node_modules is a symbolic link to another install and leaves that install" },
+      { file: "scripts/test/githooks.test.mjs", id: "every git hook names the install that a checkout without node_modules needs" },
+    ],
+    expected: "Every git hook reads the installed packages through node_modules, the install of its checkout or a symbolic link to another install, and runs the kit check with node, so it checks a linked install and leaves it as it is; a checkout without an install is told to install or link one (F2151).",
     levels: ["unit"],
   },
   {
