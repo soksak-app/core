@@ -1207,6 +1207,7 @@ pub struct SidebarGrip {
     folded: bool,
     title: SharedString,
     press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
     size: Option<(SharedString, serde_json::Value)>,
     look: FrameLook,
 }
@@ -1238,6 +1239,7 @@ impl SidebarGrip {
             folded,
             title: title.into(),
             press: None,
+            commands: crate::settings_controls::Gestures::default(),
             size: None,
             look,
         }
@@ -1249,6 +1251,23 @@ impl SidebarGrip {
         self
     }
 
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.title.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+
     /// size records command with params as the command that a drag of the seam runs.
     pub fn size(mut self, command: impl Into<SharedString>, params: serde_json::Value) -> Self {
         self.size = Some((command.into(), params));
@@ -1257,7 +1276,13 @@ impl SidebarGrip {
 }
 
 impl RenderOnce for SidebarGrip {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
         let d = declarations();
         let (thick, dot, spacing) = (
             d.length("divider"),
