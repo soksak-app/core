@@ -7,16 +7,10 @@ package host
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io/fs"
-	"os"
 	"path/filepath"
 	"regexp"
 	"sync"
-	"unicode/utf8"
-
-	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
 // dataFileName is the form of the name of a data file: no name leaves the folder files/.
@@ -35,25 +29,25 @@ func dataFileLock(path string) *sync.Mutex {
 	return lock.(*sync.Mutex)
 }
 
-// DataFileRequest names a data file of the plugin of a view surface.
+// DataFileRequest names a data file of the plugin of a view surface, or with Tab a tab file of the surface.
 type DataFileRequest struct {
 	Surface string `json:"surface"`
 	Name    string `json:"name"`
+	Tab     bool   `json:"tab,omitempty"`
 }
 
-// DataFileAppendRequest appends text to a data file of the plugin of a view surface.
+// DataFileAppendRequest appends text to a data file of the plugin of a view surface, or with Tab to a tab file of the surface.
 type DataFileAppendRequest struct {
-	Surface string `json:"surface"`
-	Name    string `json:"name"`
-	Text    string `json:"text"`
+	DataFileRequest
+	Text string `json:"text"`
 }
 
-// DataFileReadRequest reads the bytes from From up to To of a data file of the plugin of a view surface.
+// DataFileReadRequest reads the bytes from From up to To of a data file of the plugin of a view surface, or with Tab of a tab file of the
+// surface.
 type DataFileReadRequest struct {
-	Surface string `json:"surface"`
-	Name    string `json:"name"`
-	From    int64  `json:"from"`
-	To      int64  `json:"to"`
+	DataFileRequest
+	From int64 `json:"from"`
+	To   int64 `json:"to"`
 }
 
 // DataFileAppendReply is the answer of dataFileAppend: the byte offset at which the text starts and the size of the file after it.
@@ -89,27 +83,7 @@ func DataFileAppend(configDir, plugin, name, text string) (DataFileAppendReply, 
 	lock := dataFileLock(path)
 	lock.Lock()
 	defer lock.Unlock()
-	system, err := platform.Current()
-	if err != nil {
-		return DataFileAppendReply{}, fmt.Errorf("data file %s: %w", name, err)
-	}
-	if err := system.CreatePrivateDirectories(filepath.Dir(path)); err != nil {
-		return DataFileAppendReply{}, fmt.Errorf("data file %s: %w", name, err)
-	}
-	file, err := system.AppendPrivateFile(path)
-	if err != nil {
-		return DataFileAppendReply{}, fmt.Errorf("data file %s: %w", name, err)
-	}
-	defer file.Close()
-	info, err := file.Stat()
-	if err != nil {
-		return DataFileAppendReply{}, fmt.Errorf("data file %s: %w", name, err)
-	}
-	offset := info.Size()
-	if _, err := file.WriteString(text); err != nil {
-		return DataFileAppendReply{}, fmt.Errorf("data file %s: %w", name, err)
-	}
-	return DataFileAppendReply{Offset: offset, Size: offset + int64(len(text))}, nil
+	return appendDataFile(path, name, text)
 }
 
 // DataFileRead reads the bytes from from up to to of the data file name of plugin; a file that does not exist has the size 0.
@@ -121,38 +95,7 @@ func DataFileRead(configDir, plugin, name string, from, to int64) (DataFileReadR
 	lock := dataFileLock(path)
 	lock.Lock()
 	defer lock.Unlock()
-	file, err := os.Open(path)
-	if errors.Is(err, fs.ErrNotExist) {
-		file = nil
-	} else if err != nil {
-		return DataFileReadReply{}, fmt.Errorf("data file %s: %w", name, err)
-	}
-	var size int64
-	if file != nil {
-		defer file.Close()
-		info, err := file.Stat()
-		if err != nil {
-			return DataFileReadReply{}, fmt.Errorf("data file %s: %w", name, err)
-		}
-		size = info.Size()
-	}
-	if from < 0 || from > to || to > size {
-		return DataFileReadReply{}, fmt.Errorf("data file %s: range %d to %d is outside 0 to %d", name, from, to, size)
-	}
-	if to-from > dataFileReadMaxBytes {
-		return DataFileReadReply{}, fmt.Errorf("data file %s: range %d to %d is longer than %d bytes", name, from, to, dataFileReadMaxBytes)
-	}
-	if from == to {
-		return DataFileReadReply{Text: "", Size: size}, nil
-	}
-	bytes := make([]byte, to-from)
-	if _, err := file.ReadAt(bytes, from); err != nil {
-		return DataFileReadReply{}, fmt.Errorf("data file %s: %w", name, err)
-	}
-	if !utf8.Valid(bytes) {
-		return DataFileReadReply{}, fmt.Errorf("data file %s: bytes %d to %d are not UTF-8", name, from, to)
-	}
-	return DataFileReadReply{Text: string(bytes), Size: size}, nil
+	return readDataFile(path, name, from, to)
 }
 
 // DataFileRemove removes the data file name of plugin after the operations of the file that started before it; a file that does not exist
@@ -165,10 +108,7 @@ func DataFileRemove(configDir, plugin, name string) error {
 	lock := dataFileLock(path)
 	lock.Lock()
 	defer lock.Unlock()
-	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("data file %s: %w", name, err)
-	}
-	return nil
+	return removeDataFile(path, name)
 }
 
 // dataFilePlugin is the plugin of the view of surface, which owns the data files that the view names. It runs on the main thread, which owns
@@ -194,7 +134,7 @@ func (h *Host) dataFileCall(ctx context.Context, surface string) (string, string
 	return s.sidecars.configDir, plugin, nil
 }
 
-// DataFileAppend appends the text of a view call to a data file of the plugin of its surface.
+// DataFileAppend appends the text of a view call to a data file of the plugin of its surface, or to a tab file of the surface.
 func (h *Host) DataFileAppend(ctx context.Context, reqJSON json.RawMessage) (DataFileAppendReply, error) {
 	req, err := argument[DataFileAppendRequest]("request", reqJSON)
 	if err != nil {
@@ -204,10 +144,13 @@ func (h *Host) DataFileAppend(ctx context.Context, reqJSON json.RawMessage) (Dat
 	if err != nil {
 		return DataFileAppendReply{}, err
 	}
+	if req.Tab {
+		return TabFileAppend(config, req.Surface, req.Name, req.Text)
+	}
 	return DataFileAppend(config, plugin, req.Name, req.Text)
 }
 
-// DataFileRead reads the range of a view call of a data file of the plugin of its surface.
+// DataFileRead reads the range of a view call of a data file of the plugin of its surface, or of a tab file of the surface.
 func (h *Host) DataFileRead(ctx context.Context, reqJSON json.RawMessage) (DataFileReadReply, error) {
 	req, err := argument[DataFileReadRequest]("request", reqJSON)
 	if err != nil {
@@ -217,10 +160,13 @@ func (h *Host) DataFileRead(ctx context.Context, reqJSON json.RawMessage) (DataF
 	if err != nil {
 		return DataFileReadReply{}, err
 	}
+	if req.Tab {
+		return TabFileRead(config, req.Surface, req.Name, req.From, req.To)
+	}
 	return DataFileRead(config, plugin, req.Name, req.From, req.To)
 }
 
-// DataFileRemove removes a data file of the plugin of the surface of a view call.
+// DataFileRemove removes a data file of the plugin of the surface of a view call, or a tab file of the surface.
 func (h *Host) DataFileRemove(ctx context.Context, reqJSON json.RawMessage) error {
 	req, err := argument[DataFileRequest]("request", reqJSON)
 	if err != nil {
@@ -229,6 +175,9 @@ func (h *Host) DataFileRemove(ctx context.Context, reqJSON json.RawMessage) erro
 	config, plugin, err := h.dataFileCall(ctx, req.Surface)
 	if err != nil {
 		return err
+	}
+	if req.Tab {
+		return TabFileRemove(config, req.Surface, req.Name)
 	}
 	return DataFileRemove(config, plugin, req.Name)
 }
