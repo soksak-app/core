@@ -2818,6 +2818,7 @@ impl RenderOnce for SideColumn {
                     crate::components_spec::SpecLength::Content,
                     crate::components_spec::SpecLength::Fill,
                 ),
+                false,
                 self.side == "left",
                 self.side == "right",
                 self.side == "top",

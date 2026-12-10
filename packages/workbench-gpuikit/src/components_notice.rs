@@ -880,6 +880,7 @@ impl RenderOnce for NoticeUnreadDot {
 #[derive(IntoElement)]
 pub struct NoticeEntryMark {
     named: Option<(Rc<Binder>, SharedString)>,
+    item: SharedString,
     icon: SharedString,
     kind: SharedString,
     turning: bool,
@@ -888,6 +889,7 @@ pub struct NoticeEntryMark {
 
 impl NoticeEntryMark {
     pub fn new(
+        item: impl Into<SharedString>,
         icon: impl Into<SharedString>,
         kind: impl Into<SharedString>,
         turning: bool,
@@ -895,6 +897,7 @@ impl NoticeEntryMark {
     ) -> Self {
         Self {
             named: None,
+            item: item.into(),
             icon: icon.into(),
             kind: kind.into(),
             turning,
