@@ -20,10 +20,10 @@ use soksak_workbench_gpuikit::{
     components_cards::CardStatusText,
     components_notice::{NoticeCardAction, NoticeCardClose, NoticeCardLine},
     components_sidebar::{
-        SetInsets, SidebarFold, SidebarFoldHold, SidebarHead, SidebarHeadLayout, SidebarHeadOrder,
-        SidebarHeadTitle, SidebarLook, SidebarSectionHeader, SidebarSectionName, SidebarStatus,
-        SidebarTab, SidebarTabStrip, hidden_section_header, hidden_set, hidden_status,
-        section_column, sidebar_edge_absent, sidebar_edge_button, sidebar_named_set,
+        SetInsets, SidebarEdge, SidebarEdgeButton, SidebarFold, SidebarFoldHold, SidebarHead,
+        SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarSectionHeader,
+        SidebarSectionName, SidebarStatus, SidebarTab, SidebarTabStrip, hidden_section_header,
+        hidden_set, hidden_status, section_column, sidebar_named_set,
     },
     declarations::declarations,
 };
@@ -124,21 +124,35 @@ fn a_hidden_fold_control_is_recorded_without_an_area_and_keeps_its_press() {
                     .on_press(press.clone()),
                 ),
             )
-            .child(sidebar_edge_absent(binder, press.clone()))
+            .child(
+                // The generated edge draws its strip at rest with no opacity, as the design `.edge` does, so it keeps its area and its press.
+                SidebarEdge::new("left", frame_look()).part(
+                    SidebarEdgeButton::new(
+                        binder,
+                        "core.sidebar.edge",
+                        "왼쪽",
+                        "plus",
+                        "left",
+                        "left",
+                        frame_look(),
+                    )
+                    .on_press(press.clone()),
+                ),
+            )
             .into_any_element()
     });
-    for name in ["core.sidebar.fold", "core.sidebar.edge"] {
-        let element = find(&binder, name, 0);
-        assert!(
-            element
-                .bounds
-                .is_none_or(|bounds| bounds.size.width == px(0.) && bounds.size.height == px(0.)),
-            "{name} has an area: {:?}",
-            element.bounds
-        );
-        assert_eq!(element.role, Some("button"));
-        cx.press(&element);
-    }
+    let fold = find(&binder, "core.sidebar.fold", 0);
+    assert!(
+        fold.bounds
+            .is_none_or(|bounds| bounds.size.width == px(0.) && bounds.size.height == px(0.)),
+        "core.sidebar.fold has an area: {:?}",
+        fold.bounds
+    );
+    assert_eq!(fold.role, Some("button"));
+    cx.press(&fold);
+    let edge = find(&binder, "core.sidebar.edge", 0);
+    assert_eq!(edge.role, Some("button"));
+    cx.press(&edge);
     assert_eq!(presses.get(), 2);
 }
 
@@ -389,28 +403,30 @@ fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_
 }
 
 #[test]
-fn the_edge_button_of_a_hidden_side_fills_its_place() {
-    let look = look();
+fn the_edge_button_of_a_hidden_side_is_pressed_in_its_strip() {
     let presses = Rc::new(Cell::new(0));
     let press = counted(&presses);
-    let place = Bounds::new(point(px(2.), px(30.)), size(px(22.), px(140.)));
     let (binder, mut cx) = draw(move |binder| {
         div()
             .size(px(400.))
-            .child(sidebar_edge_button(
-                binder,
-                place,
-                "왼쪽",
-                true,
-                &look,
-                press.clone(),
-                div(),
-            ))
+            .child(
+                SidebarEdge::new("left", frame_look()).part(
+                    SidebarEdgeButton::new(
+                        binder,
+                        "core.sidebar.edge",
+                        "왼쪽",
+                        "plus",
+                        "left",
+                        "left",
+                        frame_look(),
+                    )
+                    .on_press(press.clone()),
+                ),
+            )
             .into_any_element()
     });
     let edge = find(&binder, "core.sidebar.edge", 0);
     assert_eq!(edge.role, Some("button"));
-    assert_eq!(rect(&edge), place);
     assert_eq!(
         (edge.facts.text.as_deref(), edge.facts.disabled),
         (Some("왼쪽"), Some(false))
