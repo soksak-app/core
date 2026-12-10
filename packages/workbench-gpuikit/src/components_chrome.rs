@@ -5,7 +5,7 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, App, ClipboardItem, ElementId, FocusHandle, InteractiveElement, IntoElement,
+    AnyElement, App, Bounds, ClipboardItem, ElementId, FocusHandle, InteractiveElement, IntoElement,
     KeyDownEvent, Keystroke, MouseButton, ParentElement, Pixels, Point, RenderOnce, SharedString,
     StatefulInteractiveElement, Styled, Window,
     base::{TextSelection, TextSelectionLayer, input::Copy},
