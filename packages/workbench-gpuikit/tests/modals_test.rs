@@ -341,6 +341,54 @@ fn a_modal_close_ends_a_shown_or_waiting_modal_and_answers_again(app: &mut TestA
     );
 }
 
+/// settle runs the pending work of the window one step at a time and answers the steps that it took until no work is pending, or the
+/// error that names the work that still ran after limit steps, so a loop of the window fails the test with a message instead of
+/// holding it.
+fn settle(shell: &Entity<Shell>, cx: &mut VisualTestContext, limit: usize) -> Result<usize, String> {
+    for step in 0..limit {
+        if !cx.executor().tick() {
+            return Ok(step);
+        }
+    }
+    let shown = cx.update(|_, cx| shell.read(cx).model().failures.len());
+    Err(format!(
+        "the window still runs work after {limit} steps and shows {shown} errors"
+    ))
+}
+
+/// A host that refuses each placement leaves the window settled after a modal turns into a tab: each refusal shows once, as the
+/// redraw of its occurrence ([notices](../../../docs/spec/notifications.md#notices)), so the toasts and the layout request that
+/// they change place nothing again.
+#[gpui_kit::test]
+fn a_window_whose_placements_fail_settles_after_a_modal_place(app: &mut TestAppContext) {
+    let (shell, cx) = open(app);
+    let tab = answer(
+        &shell,
+        cx,
+        "core.layout.open",
+        json!({"card": "b", "plugin": "sign", "params": {"url": "https://a"}, "presentation": "modal"}),
+    )
+    .expect("the modal open")["tab"]
+        .clone();
+    let placed =
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.answer("core.modal.place", &json!({"tab": tab}), cx)));
+    placed.expect("the place");
+    settle(&shell, cx, 2000).expect("the window settles");
+    let shown: Vec<(String, String)> = cx.update(|_, cx| {
+        shell
+            .read(cx)
+            .model()
+            .failures
+            .iter()
+            .map(|failure| (failure.place.clone(), failure.text.clone()))
+            .collect()
+    });
+    let mut once = shown.clone();
+    once.sort();
+    once.dedup();
+    assert_eq!(once.len(), shown.len(), "an error shows more than once: {shown:?}");
+}
+
 /// open_placing opens a window of 1200 by 800 whose shell shows the model and calls a host that takes each placement and answers every
 /// other call with null, and draws a frame.
 fn open_placing(app: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext) {
