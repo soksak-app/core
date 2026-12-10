@@ -595,7 +595,7 @@ const FEATURE_LINKS = [
   {
     id: "F2009-5",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_controls.go", symbol: "button.Background(s.palette.AccSoft).DrawOver(" },
+      { file: "packages/workbench-mygo/src/components_controls.go", symbol: "button.Background(s.palette.AccSoft)" },
       { file: "packages/workbench-gpuikit/src/components_controls.rs", symbol: ".bg(p.acc_soft)" },
     ],
     tests: [
