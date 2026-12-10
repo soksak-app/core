@@ -121,13 +121,13 @@ type metrics struct {
 	// sidebarEdgeW is the strip width of a hidden side's edge; sidebarEdgeInset is its gap from the window side (design: .edge,
 	// docs/design/settings-projects-plugins.html). The share at each end is the percent of the generated sidebarEdge.
 	sidebarEdgeW, sidebarEdgeInset float32
-	barTabAtBase                                      float32
-	sidebarSectionAtBase                              float32
-	sidebarSectionLine                                float32
-	sidebarSectionMt                                  float32
-	sidebarSectionMb                                  float32
-	barTabFont                                        string
-	barTabRadius                                      float32
+	barTabAtBase                   float32
+	sidebarSectionAtBase           float32
+	sidebarSectionLine             float32
+	sidebarSectionMt               float32
+	sidebarSectionMb               float32
+	barTabFont                     string
+	barTabRadius                   float32
 
 	// The width of the project home column, at most home-w (docs/design/settings-projects-plugins.html, .ln-in).
 	homeW, homeConfirmMix float32
