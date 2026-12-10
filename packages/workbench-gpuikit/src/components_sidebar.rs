@@ -692,9 +692,8 @@ impl RenderOnce for SidebarFoldHold {
                     .w_0()
                     .h_0()
                     .overflow_hidden()
-                    .invisible()
                     .group_hover("card", |style| {
-                        crate::components::natural_size(style.relative().visible())
+                        crate::components::natural_size(style.relative().overflow_visible())
                     })
             })
             .children(self.children)

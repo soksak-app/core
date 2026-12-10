@@ -7065,7 +7065,7 @@ impl RenderOnce for SettingsFoldBox {
             .flex_col()
             .w_full()
             .when(!(self.open), |row| {
-                row.absolute().w_0().h_0().overflow_hidden().invisible()
+                row.absolute().w_0().h_0().overflow_hidden()
             })
             .children(self.children)
     }
