@@ -7,7 +7,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import * as generator from "../generate-components.mjs";
-import { readSpec } from "../generate-components.mjs";
+import { readSpec, repositorySpec } from "../generate-components.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
@@ -175,7 +175,8 @@ test("gpuikit draws the icon of a child in the color of the states and the heigh
 });
 
 test("gpuikit draws the activity icon with its accessible label and text size", () => {
-  const drawn = writerOf("gpuikit")(readSpec(JSON.parse(text("docs/spec/components/card.json")), DECLARATION).find((component) => component.name === "spaceTab"));
+  // spaceTab is read as the generator reads it, from every family, since a holder of a part of card.json may be of another family.
+  const drawn = writerOf("gpuikit")(repositorySpec().find((component) => component.name === "spaceTab"));
   assert.ok(drawn.includes("declarations().activity_name(&activity).to_string()"), drawn);
   assert.ok(drawn.includes("                        size,\n                        crate::components::Look {"), drawn);
 });

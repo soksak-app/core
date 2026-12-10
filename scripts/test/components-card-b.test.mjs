@@ -81,11 +81,18 @@ test("a stretch of a boundary line is the generated planeRule plate in the three
   // a card crosses the line, the flag virtual of the view (docs/spec/groups.md#drawing).
   assert.equal(component.parts.kind, "plate");
   assert.deepEqual(component.look, { fill: "rule" });
-  assert.deepEqual(component.modifiers, [{ modifier: "virtual", look: { fill: { of: "rule", alpha: "sp-line-crossing-mix" } } }]);
+  // The setting fullRule of the root raises a crossing line over the cards or hides it (F1987-52.02, docs/spec/settings.md#values).
+  assert.deepEqual(component.modifiers, [
+    { modifier: "virtual", look: { fill: { of: "rule", alpha: "sp-line-crossing-mix" } } },
+    { modifier: "virtual", root: { setting: "fullRule", value: "over" }, look: { level: 70 } },
+    { modifier: "virtual", root: { setting: "fullRule", value: "none" }, look: { hidden: true } },
+  ]);
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   const css = read("packages/workbench/app.css");
   assert.ok(css.includes(".sp-rule{position:absolute;pointer-events:none;background:var(--rule)}"), "the page fills .sp-rule");
   assert.ok(css.includes(".sp-rule[data-virtual=true]{background:color-mix(in srgb, var(--rule) var(--sp-line-crossing-mix), transparent)}"));
+  assert.ok(css.includes(":root[data-full-rule=over] .sp-rule[data-virtual=true]{z-index:70}"));
+  assert.ok(css.includes(":root[data-full-rule=none] .sp-rule[data-virtual=true]{display:none}"));
   assert.doesNotMatch(css, /--sp-line:|--sp-line-crossing:/);
   assert.match(read("packages/workbench-mygo/src/components_plane.go"), /s\.planeRule\(p, ruleRect\(/);
   assert.doesNotMatch(read("packages/workbench-mygo/src/components_plane.go"), /faded\(color, s\.metrics\.lineCrossingMix\)/);
