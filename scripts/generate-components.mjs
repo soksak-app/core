@@ -14295,6 +14295,11 @@ function rustRowText(component) {
   const rowLength = (value) => rustLength(value, (name) => `self.look.length(${JSON.stringify(name)})`);
   // The id of a named row: its element name, and its item after a slash when it has one.
   const rowId = item === undefined ? `ElementId::Name(self.${element}.clone())` : `ElementId::Name(format!("{}/{}", self.${element}, self.${rustSnake(item)}).into())`;
+  // A bare leaving row needs state so group-hover transitions redraw it from its natural-size rest.
+  const revealStateful = bare && label === undefined && item !== undefined && look.reveal?.leave === true && look.reveal.of !== undefined;
+  const revealStateId = item === undefined ? undefined
+    : `ElementId::Name(format!("{}/{}", ${JSON.stringify(component.name)}, self.${rustSnake(item)}).into())`;
+  const bareReceiver = revealStateful ? "div().id(reveal_id)" : "div()";
   // A row of focusWithin keeps a focus handle of the window under its element name, which holds the focus of its items.
   const focused = look.focusWithin !== undefined;
   // A row of an element name is accessible of its id, which gives the div its id; a row of no element name and a focus is no case.
@@ -14528,18 +14533,22 @@ function rustRowText(component) {
   // A row of reveal is at no opacity until a flag of it or the hover of its group shows it (F1987-6.67).
   if (look.reveal !== undefined) {
     // rustfmt breaks a chain wider than 60 characters, the hover on its own line.
-    // A row that leaves takes no place, display none, until the hover of its group shows it as a flex row (F1987-25.12).
+    // A row that leaves keeps its children laid out and prepainted at the natural size; visibility hides its drawing at rest and the
+    // group hover makes them visible without a display change between prepaint and paint.
     const leave = look.reveal.leave === true;
     // A hover look draws the border and the background of the row over the group hover (F1987-42.19).
     const hoverLook = look.reveal.hoverLook ?? {};
     const look_ = [...(hoverLook.border === undefined ? [] : [".border(self.look.palette.bw)", ".border_dashed()", `.border_color(${rustColor(component, hoverLook.border)})`]), ...(hoverLook.background === undefined ? [] : [`.bg(${rustColor(component, hoverLook.background)})`])].join("");
-    const hover = look.reveal.of === undefined || leave ? "" : `.group_hover(${JSON.stringify(look.reveal.group)}, |style| style.opacity(1.)${look_})`;
-    const rest = leave ? "row.hidden()" : "row.opacity(0.)";
+    // The caller's hovered shows the row as mygo does, and the group hover restores its natural size; at rest the row keeps its layout
+    // at no size, so gpui prepaints it in every frame and no style of the hover paints an element it never prepainted (F1987-35.30,
+    // F1987-42.25).
+    const hover = look.reveal.of === undefined ? "" : `.group_hover(${JSON.stringify(look.reveal.group)}, |style| ${leave ? `crate::components::natural_size(style.relative()${look_})` : `style.opacity(1.)${look_}`})`;
+    const rest = leave ? "row.absolute().w_0().overflow_hidden()" : "row.opacity(0.)";
     const shown = `${rest}${hover}`.length <= 60 ? [`    ${rest}${hover}`] : [`    ${rest}`, `        ${hover}`];
     // A row of reveal focus shows while its focus handle holds the keyboard focus (F1987-34.27).
     const terms = [...look.reveal.flags.map((flag) => `self.${rustSnake(flag)}`), ...(leave && look.reveal.of !== undefined ? ["self.hovered"] : []), ...(look.reveal.focus !== undefined ? ["within"] : [])];
     // A row with no flag shows by the group hover alone: its rest is set on the row, with no condition of no term.
-    if (terms.length === 0) calls.push(`.${leave ? "hidden()" : "opacity(0.)"}${hover}`);
+    if (terms.length === 0) calls.push(`.${leave ? "absolute().w_0().overflow_hidden()" : "opacity(0.)"}${hover}`);
     else calls.push(`.when(!(${terms.join(" || ")}), |row| {`, ...shown, "})");
   }
   // Below each breakpoint the row stacks its items or changes its gap; a canvas over the row measures its width and keeps, in a state of
@@ -14609,7 +14618,7 @@ function rustRowText(component) {
     : `${type} is ${component.summary}: a row${hasSize ? " of its size" : ""}${look.background === undefined ? "" : ` in ${colorWords(look.background)}`}${look.borderTop === undefined ? "" : ` whose top line has the width ${rustSnake(look.borderTop.width)}`}, recorded as the element of its name${item === undefined ? "" : " keyed by its item"} with the role ${component.role}${label === undefined ? "" : ` and the label ${label}`}. Its children are its items.`;
   // The lines of a bare row whose chain is short but for the AutoFillGrid that ends it on lines of its own, as rustfmt writes them.
   const fillAt = calls.indexOf(".child(crate::components::AutoFillGrid::new(");
-  const overflowHead = `div()${calls.slice(0, fillAt).join("")}.child(crate::components::AutoFillGrid::new(`;
+  const overflowHead = `${bareReceiver}${calls.slice(0, fillAt).join("")}.child(crate::components::AutoFillGrid::new(`;
   const overflowLast = bare && fillAt >= 0 && overflowHead.length <= 60 && calls.slice(0, fillAt).every((call) => !call.includes("\n"))
     ? [`        ${overflowHead}`, ...calls.slice(fillAt + 1, -1).map((call) => `        ${call}`), `        ${calls.at(-1)}`] : null;
   // The render of the row; a row whose render reads nothing of its look keeps no look, as rustc warns of a field that is never read,
@@ -14627,6 +14636,7 @@ function rustRowText(component) {
       ...(breakpoints.length > 0 ? [...rustSteps(breakpoints.map((breakpoint) => `self.look.step(${JSON.stringify(breakpoint.below)})`)),
         "        let measured = window.use_keyed_state(", (element === null ? `            ElementId::Name(format!("${component.name}.below.{}", self.place).into()),` : `            ElementId::Name(format!("{}.below", self.${element}).into()),`), "            cx,",
         "            |_, _| 0,", "        );", "        let below = *measured.read(cx);"] : []),
+      ...(revealStateful ? [`        let reveal_id = ${revealStateId};`] : []),
       // A block names a helper of the crate by its path, as it names gpui_kit::AnyElement, so a family file needs no import of it.
       ...(focused ? [`        let id = ${rowId};`, "        let focus = crate::components::part_focus_handle(id.clone(), false, window, cx);",
         "        let within = focus.contains_focused(window, cx) && !focus.is_focused(window);"] : []),
@@ -14666,10 +14676,10 @@ function rustRowText(component) {
         // A bare row of a heading tag of the page is an accessible heading of its level, of the id of its kind (F1987-27.76).
         : bare && headingTag(component) !== undefined ? ["        crate::components::accessible(", `            div().id(ElementId::Name(${JSON.stringify(component.name)}.into())),`,
           '            "heading",', "            SharedString::default(),", "        )", `        .aria_level(${headingTag(component)})`, ...calls.map((call) => `        ${call}`)]
-        : bare ? (`div()${calls.join("")}`.length <= 60 && calls.every((call) => !call.includes("\n")) ? [`        div()${calls.join("")}`]
+        : bare ? (`${bareReceiver}${calls.join("")}`.length <= 60 && calls.every((call) => !call.includes("\n")) ? [`        ${bareReceiver}${calls.join("")}`]
           // rustfmt keeps a short chain on the line of its last call when only that call breaks, as the AutoFillGrid of a bare row.
           : overflowLast !== null ? overflowLast
-          : ["        div()", ...calls.map((call) => `            ${call}`)])
+          : [`        ${bareReceiver}`, ...calls.map((call) => `            ${call}`)])
         : [...(focused || pressedRow ? [] : [`        let id = ${rowId};`]),
           ...rustAccessibleLines(component, "row", `self.${label === undefined ? element : rustSnake(label)}.clone()`, calls.map((call) => `            ${call}`)),
           ...rustBoundRow(component, element, label, pressedRow)])),
