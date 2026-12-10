@@ -762,11 +762,12 @@ test("a button part holds text children, each in its own look, and a look of the
   refused(entry({ look: { padding: ["u-3"], size: "size-base" } }), /the look of a button of children has the field size/);
   refused(entry({ look: { padding: ["u-3"], gap: "picker-gap" } }), /the look gap picker-gap is no step u- of the scale/);
   // A state of a flag may draw the weight of the text children (F1987-7.38); only the hover underlines them.
-  refused(entry({ states: [{ state: "active", look: { underline: true } }] }), /the state active of a button of children draws only color, background, border, weight, opacity and cursor/);
+  refused(entry({ states: [{ state: "active", look: { underline: true } }] }), /the state active of a button of children draws only color, background, border, weight, strike, ring, opacity and cursor/);
   refused(entry({ params: [...entry().params.slice(0, 3), { name: "sm", kind: "flag" }], states: [], modifiers: [{ modifier: "sm", look: { size: "size-small" } }] }),
     // The size of a modifier reaches a text child of a size (F1987-7.100); these children name no size, so it has none to replace.
     /the modifier sm size needs a size in the look/);
-  refused(text({ color: "fg" }, { parts: { kind: "text", text: "text", children: ENTRY_CHILDREN } }), /the part has the unknown field children/);
+  // A text part may hold text children too (F1987-30.07, the badge), and each child shows a text parameter of the part.
+  refused(text({ color: "fg" }, { parts: { kind: "text", text: "text", children: ENTRY_CHILDREN } }), /its child shows label, which is no text parameter/);
 });
 
 test("the page appends a span of each child to the button and draws the row of the button and the look of each child", () => {

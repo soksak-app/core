@@ -5,25 +5,15 @@
    (docs/spec/settings.md#theme). The design colors bg0, bg1, bg4, fg2 and acc-soft, which no key takes, are the theme tokens of their
    own names. */
 
-/* The container of the tab (index.html #settingsTab) holds the menu and the content beside it (docs/spec/settings.md#menu). Its surface is
-   the bg1 of the window of the design (.win), on which the content stands. */
-.settings-tab {
-  display: grid;
-  grid-template-columns: var(--set-menu-w) minmax(0, 1fr);
-  height: var(--fill);
-  min-height: 0;
-  background: var(--bg1);
-  color: var(--fg);
-  font-size: var(--set-text);
-  /* The design draws the settings in its sans font (body{font:13px/1.5 var(--sans)}) and keeps var(--ui-mono-font) for code values. */
-  font-family: var(--ui-font);
-}
-
 /* The menu takes the .c-nav, .c-nav-h, .c-nav-i and .c-search rules of the settings design, on the tokens of the workbench
    (docs/spec/settings.md#menu); the menu itself is settingsMenu. */
 /* generated:begin settingsMenuLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-menu__label{font-size:var(--text-small);font-weight:var(--weight-strong);padding:var(--u-6) var(--set-menu-item-pad-start) var(--u-2) var(--set-menu-item-pad-start);margin:0;color:var(--muted)}
 /* generated:end settingsMenuLabel */
+
+/* generated:begin settingsTab by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.settings-tab{display:flex;position:relative;overflow:hidden;width:var(--fill);background:var(--bg1);height:var(--fill);font-family:var(--ui-font);font-size:var(--set-text);line-height:var(--line-height);color:var(--fg)}
+/* generated:end settingsTab */
 
 /* generated:begin settingsMain by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-main{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;height:var(--fill)}
@@ -33,7 +23,6 @@
 .set-link{overflow-wrap:anywhere;text-decoration:underline;color:var(--rail);cursor:pointer}
 .set-link:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end controlsLink */
-
 
 /* generated:begin settingsPageTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-head__title{font-size:var(--set-head-title);font-weight:var(--set-head-title-weight);margin:0;color:var(--fg)}
@@ -76,6 +65,7 @@
 /* generated:end controlsRowDescription */
 /* generated:begin controlsBox by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-box{display:flex;flex-direction:column;border:var(--bw) solid var(--rule);border-radius:var(--set-box-r);background:var(--card);container-type:inline-size}
+.set-box>*+*{border-top:var(--bw) solid var(--rule)}
 /* generated:end controlsBox */
 
 /* The fold of a Section: the whole head row is settingsFold, one button of the field height in the title heading, with the chevron, the
@@ -102,35 +92,42 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 .set-fold-box[data-open="true"]{display:flex}
 /* generated:end settingsFoldBox */
 
-.set-box > .set-row {
-  padding-top: var(--set-row-pad-y);
-  padding-right: var(--set-row-pad-x);
-  padding-bottom: var(--set-row-pad-y);
-  padding-left: var(--set-row-pad-x);
-  column-gap: var(--set-row-gap);
-  border-top-width: var(--bw);
-  border-top-style: solid;
-  border-top-color: var(--rule);
-}
+/* generated:begin settingsRowPad by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-row-pad{display:flex;flex-direction:column;padding:var(--set-row-pad-y) var(--set-row-pad-x);width:var(--fill)}
+:has(> .set-row-pad){container-type:inline-size}
+@container (width < 480px){.set-row-pad{padding:var(--u-2) var(--u-6)}}
+@container (width < 320px){.set-row-pad{padding:var(--u-4) var(--u-6)}}
+/* generated:end settingsRowPad */
 
-.set-box > .set-row:first-child {
-  border-top-style: none;
-}
+/* generated:begin settingsRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-row{display:flex;align-items:center;gap:var(--set-row-gap);min-height:var(--set-row-h);width:var(--fill)}
+.set-row__label{display:flex;flex-direction:column;gap:var(--u-2);flex:1 1 0;min-width:0;min-height:0}
+.set-row__control{display:flex;width:var(--set-control-w);align-items:center;justify-content:flex-end;gap:var(--u-4);flex:0 0 auto;flex-wrap:wrap}
+:has(> .set-row){container-type:inline-size}
+@container (width < 480px){.set-row{gap:var(--u-6);min-height:0}.set-row__label{flex:0 0 auto;max-width:var(--set-row-label-max)}.set-row__control{justify-content:flex-start;flex:1 1 0;min-width:0;min-height:var(--field-h)}}
+@container (width < 320px){.set-row{flex-direction:column;align-items:stretch;gap:var(--u-2)}.set-row__label{max-width:none}.set-row__control{flex:0 0 auto;width:var(--fill);min-height:0}}
+/* generated:end settingsRow */
 
-/* The line of a sub row is settingsRowBranch of the spec; it stands in the box as a row does. */
-.set-box > .set-row-branch {
-  border-top-width: var(--bw);
-  border-top-style: solid;
-  border-top-color: var(--rule);
-}
+/* generated:begin settingsRowLead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-row-lead{display:flex;align-items:center;gap:var(--set-lead-gap);width:var(--fill)}
+.set-row-lead__mark{display:flex;align-items:center;flex:0 0 auto}
+.set-row-lead__head{display:flex;flex-direction:column;gap:var(--u-2);flex:1 1 0;min-width:0;min-height:0}
+/* generated:end settingsRowLead */
 
-.set-box > .set-row-branch:first-child {
-  border-top-style: none;
-}
+/* generated:begin settingsRowWide by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-row-wide{display:flex;flex-direction:column;gap:var(--u-4);min-height:var(--set-row-h);width:var(--fill)}
+.set-row-wide__label{display:flex;flex-direction:column;gap:var(--u-2)}
+.set-row-wide__control{display:flex;align-items:center;gap:var(--u-4);flex-wrap:wrap}
+.set-row-wide__main{display:flex;flex-direction:column;width:var(--fill)}
+:has(> .set-row-wide){container-type:inline-size}
+@container (width < 480px){.set-row-wide{gap:var(--u-2);min-height:0}}
+/* generated:end settingsRowWide */
 
 /* generated:begin settingsRowBranch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-row-branch{display:flex;flex-direction:column;position:relative;padding:var(--set-row-pad-y) var(--set-row-pad-x) var(--set-row-pad-y) var(--set-row-sub-pad);width:var(--fill)}
 .set-row-branch::before{content:"";position:absolute;left:var(--set-row-sub-branch-x);top:calc(0px - var(--bw));height:calc(var(--center) + var(--bw));width:var(--set-row-sub-branch-w);border-left:var(--bw) solid var(--edge);border-bottom:var(--bw) solid var(--edge);border-bottom-left-radius:var(--set-row-sub-branch-r);pointer-events:none}
+:has(> .set-row-branch){container-type:inline-size}
+@container (width < 480px){.set-row-branch{padding:var(--u-2) var(--u-6) var(--u-2) var(--set-row-sub-pad)}}
 /* generated:end settingsRowBranch */
 
 .set-list {
@@ -139,54 +136,12 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
   gap: var(--u-2);
 }
 
-/* A row has the label on the left and the control in the control column (docs/spec/settings.md#rows). */
-.set-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--set-control-w);
-  align-items: center;
-  gap: var(--u-4);
-  min-height: var(--set-row-h);
-}
-
-.set-row--wide {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-/* A wide control takes the whole row, and the marks of its scope wrap below it (docs/spec/settings.md#rows). */
-.set-row--wide > .set-row__control {
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  max-width: none;
-}
-
-.set-row--wide > .set-row__control > :first-child {
-  flex: 1 1 var(--fill);
-}
-
-.set-row__label {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: var(--u-2);
-}
-
 /* generated:begin controlsRowName by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-row__name{font-size:var(--set-text);font-weight:var(--set-row-name-weight);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
 /* generated:end controlsRowName */
 
-.set-row__control {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--u-4);
-  min-width: 0;
-  max-width: var(--set-control-w);
-}
-
 .set-chips,
-.set-chip-group,
-/* The head of an account row: the name and the kind value in the UI mono font, then the login badge (docs/spec/settings.md#plugin-page). */
-.set-account__head {
+.set-chip-group {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -199,68 +154,6 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 .set-plugin-row__actions{display:flex;align-items:center;gap:var(--u-4);flex:0 0 auto;width:var(--set-control-w)}
 /* generated:end settingsPluginActions */
 
-.set-account__name,
-.set-account__kind {
-  font-family: var(--ui-mono-font);
-}
-
-/* The kind select of the new account is 110 px wide (docs/spec/settings.md#plugin-page). */
-.set-account__kind {
-  width: var(--set-account-kind-w);
-}
-
-.set-account__buttons {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--u-2);
-}
-
-
-/* A set row is a card: the body with the head, the chips and the warnings, and the actions in the second column of the same row
-   (the layout of the design, settings-36 page 3, .set-row; the tokens and class names are ours). */
-.set-set {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: var(--set-card-gap);
-  row-gap: var(--set-card-gap);
-  padding-top: var(--set-card-pad-y);
-  padding-right: var(--set-card-pad-x);
-  padding-bottom: var(--set-card-pad-y);
-  padding-left: var(--set-card-pad-x);
-  border-width: var(--bw);
-  border-style: solid;
-  border-color: var(--rule);
-  border-radius: var(--set-card-r);
-  background-color: var(--bg);
-}
-.set-set--on {
-  border-color: var(--rail);
-}
-.set-set__body {
-  display: flex;
-  flex-direction: column;
-  row-gap: var(--set-card-line-gap);
-  min-width: 0;
-}
-.set-set__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: var(--set-card-name-gap);
-  row-gap: var(--set-card-name-gap);
-  font-weight: 600;
-}
-.set-set__actions {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: var(--u-2);
-}
-.set-set__title {
-  overflow-wrap: anywhere;
-}
 
 /* The list of the sets and the editor under the edited row (settings-36 page 3, .sets and .set-edit): the label column of the editor
    is the design's 72 units wide, and the sections stack beside the label of the sections field. */
@@ -268,31 +161,88 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 .sets{display:flex;flex-direction:column;gap:var(--u-4);width:var(--fill)}
 /* generated:end settingsSetList */
 
+/* generated:begin settingsSetCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-set{display:flex;align-items:center;gap:var(--set-card-gap);padding:var(--set-card-pad-y) var(--set-card-pad-x);width:var(--fill);border:var(--bw) solid var(--rule);border-radius:var(--set-card-r);background:var(--bg)}
+.set-set.set-set--on{border-color:var(--rail)}
+/* generated:end settingsSetCard */
+
+/* generated:begin settingsSetBody by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-set__body{display:flex;flex-direction:column;gap:var(--set-card-line-gap);flex:1 1 0;min-width:0;min-height:0}
+/* generated:end settingsSetBody */
+
+/* generated:begin settingsSetHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-set__head{display:flex;align-items:center;gap:var(--set-card-name-gap);flex-wrap:wrap}
+/* generated:end settingsSetHead */
+
+/* generated:begin settingsSetTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-set__title{font-size:var(--set-text);font-weight:var(--weight-strong);overflow-wrap:anywhere;color:var(--fg)}
+/* generated:end settingsSetTitle */
+
+/* generated:begin settingsSetActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-set__actions{display:flex;align-items:center;gap:var(--u-2);flex:0 0 auto}
+/* generated:end settingsSetActions */
+
+/* generated:begin settingsSetConfirm by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-confirm{display:flex;align-items:center;gap:var(--u-4)}
+/* generated:end settingsSetConfirm */
+
+/* generated:begin settingsSetEditor by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-edit{display:flex;flex-direction:column;gap:var(--u-4);padding:var(--u-6);width:var(--fill);border:var(--bw) solid var(--rail);border-radius:round(calc(var(--r) * var(--r-sm-ratio)),var(--pixel));background:var(--card)}
+/* generated:end settingsSetEditor */
+
+/* generated:begin settingsSetEditorLine by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-edit__line{display:flex;align-items:center;gap:var(--u-6);width:var(--fill)}
+/* generated:end settingsSetEditorLine */
+
+/* generated:begin settingsSetEditorLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-edit__label{display:flex;flex:0 0 auto;width:var(--set-label-w)}
+/* generated:end settingsSetEditorLabel */
+
+/* generated:begin settingsSetEditorValue by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-edit__value{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0}
+/* generated:end settingsSetEditorValue */
+
+/* generated:begin settingsSetEditorSections by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-secs{display:flex;flex-direction:column;gap:var(--u-2)}
+/* generated:end settingsSetEditorSections */
+
+/* generated:begin settingsSetEditorName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.lab{font-size:var(--text-caption);font-weight:var(--set-row-name-weight);color:var(--fg)}
+/* generated:end settingsSetEditorName */
+
+/* generated:begin settingsAccount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-account{display:flex;flex-direction:column;gap:var(--u-4);width:var(--fill)}
+/* generated:end settingsAccount */
+
+/* generated:begin settingsAccountHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-account__head{display:flex;align-items:center;gap:var(--u-2);flex-wrap:wrap}
+/* generated:end settingsAccountHead */
+
+/* generated:begin settingsAccountName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-account__name{font-family:var(--ui-mono-font);font-size:var(--set-text);color:var(--fg)}
+/* generated:end settingsAccountName */
+
+/* generated:begin settingsAccountKind by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-account__kind{font-family:var(--ui-mono-font);font-size:var(--set-text-help);width:var(--set-account-kind-w);color:var(--muted)}
+/* generated:end settingsAccountKind */
+
+/* generated:begin settingsAccountButtons by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-account__buttons{display:flex;align-items:center;gap:var(--u-2);flex-wrap:wrap}
+/* generated:end settingsAccountButtons */
+
+/* generated:begin settingsAccountNew by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-account-new{display:flex;flex-direction:column;align-items:flex-start;gap:var(--u-4);width:var(--fill)}
+/* generated:end settingsAccountNew */
+
+/* generated:begin settingsAccountKindBox by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-account-new__kind{display:flex;flex-direction:column;width:var(--set-account-kind-w)}
+/* generated:end settingsAccountKindBox */
+
 /* The line of the button New set is a block, in which the button keeps its own width at the start, as the design's div around it
    (docs/spec/settings.md#sidebar-sets). */
 /* generated:begin settingsSetNew by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .sets__new{display:flex;align-items:center}
 /* generated:end settingsSetNew */
-.set-edit {
-  display: grid;
-  grid-template-columns: var(--set-label-w) minmax(0, 1fr);
-  align-items: center;
-  gap: var(--u-4) var(--u-6);
-  padding: var(--u-6);
-  border: var(--bw) solid var(--rail);
-  border-radius: var(--r-sm);
-  background: var(--card);
-}
-.set-secs {
-  display: flex;
-  flex-direction: column;
-  gap: var(--u-2);
-}
-.lab {
-  font-weight: 550;
-  font-size: var(--text-caption);
-}
-
 /* The plugin rows of Installed and Browse: the Mark of the plugin (.mark), the head with the name and the meta line, the
    actions at the end of the row, and the buttons that the rows and the filter segment draw (docs/spec/settings.md#plugins). */
 .set-button--name {
@@ -315,12 +265,6 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 /* generated:end settingsPluginList */
 
 /* An account row stacks its head, its captions and its buttons (docs/spec/settings.md#plugin-page). */
-.set-account {
-  display: flex;
-  flex-direction: column;
-  gap: var(--u-4);
-}
-
 /* generated:begin settingsBrowseCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-browse-card{display:flex;flex-direction:column;padding:var(--set-browse-card-mt) 0 0 0;width:var(--fill)}
 /* generated:end settingsBrowseCard */
@@ -364,14 +308,6 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 /* generated:begin settingsPluginLab by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-plugin-row__lab{display:flex;align-items:center;gap:var(--set-plugin-lab-gap);flex-wrap:wrap;min-height:var(--set-plugin-lab-min-h)}
 /* generated:end settingsPluginLab */
-
-/* A lead element before the name of a row (the .c-l of the plugin card row: display flex, gap 12px, centered). */
-.set-row__lead {
-  display: flex;
-  align-items: center;
-  column-gap: var(--set-lead-gap);
-  min-width: 0;
-}
 
 /* The meta line of a plugin (.pl-meta): 11px mono in fg3, one line. */
 /* generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
@@ -495,12 +431,6 @@ button.set-menu-item[data-on="true"]{color:var(--fg);font-weight:var(--weight-st
 button.set-menu-item:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end settingsMenuItem */
 
-.set-confirm {
-  display: flex;
-  align-items: center;
-  gap: var(--u-4);
-}
-
 /* generated:begin controlsValue by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
 .set-value{font-family:var(--ui-font);font-size:var(--set-text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
 .set-value--mono{font-size:var(--set-text-sm);font-family:var(--ui-mono-font)}
@@ -578,10 +508,6 @@ button.set-overlay-toggle:focus-visible{outline:var(--bw) solid var(--rail);outl
 .set-segmented__b[aria-checked="true"]{background:var(--acc-soft);box-shadow:inset 0 0 0 var(--bw) color-mix(in srgb, var(--rail) var(--set-seg-on-mix), transparent);color:var(--fg);font-weight:var(--weight-strong)}
 .set-segmented__b:disabled{opacity:var(--set-input-disabled-opacity)}
 /* generated:end controlsSegmented */
-
-
-
-
 
 
 /* .c-input, .c-help, .c-select and .c-pop of the settings design. */
@@ -765,144 +691,65 @@ input.set-search-input:focus{outline:none}
 .set-tool{display:flex;align-items:center;gap:var(--u-4);flex-wrap:wrap;padding:0 0 var(--u-6) 0;width:var(--fill)}
 /* generated:end settingsPluginTool */
 
-
 /* generated:begin settingsToolFill by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-tool__fill{flex:1 1 auto}
 /* generated:end settingsToolFill */
 
 /* .c-order of the settings design. */
 /* .sl and .sl-r of the settings design: the side list of a sidebar group, whose rows stand directly in the card of the section
-   (docs/spec/settings.md#order-rows). Each row control after the set select takes an automatic column, then the buttons. */
+   (docs/spec/settings.md#order-rows). The rows, the set select, the note and the buttons are generated parts. */
 /* generated:begin settingsSideList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-side-list{display:flex;flex-direction:column;margin:0;padding:0;list-style:none;width:var(--fill)}
+.set-side-list>*+*{border-top:var(--bw) solid var(--rule)}
 /* generated:end settingsSideList */
-
-.set-side-row {
-  display: grid;
-  grid-template-columns: var(--set-side-n) var(--set-side-name-w) minmax(0, 1fr) var(--set-order-select-w);
-  grid-auto-flow: column;
-  grid-auto-columns: auto;
-  column-gap: var(--u-4);
-  align-items: center;
-  box-sizing: border-box;
-  min-height: var(--set-side-row-min-h);
-  padding: var(--set-side-pad-y) var(--set-side-pad-end) var(--set-side-pad-y) var(--set-side-pad-start);
-  border-top: var(--bw) solid var(--rule);
-}
-
-.set-side-row:first-child {
-  border-top: 0;
-}
-
-.set-side__n {
-  color: var(--muted);
-  font-family: var(--ui-mono-font);
-  font-size: var(--set-text-xs);
-  font-weight: 600;
-}
-
-.set-side__name {
-  font-size: var(--set-text);
-  font-weight: 600;
-}
-
-.set-side__spare {
-  display: flex;
-  align-items: center;
-  gap: var(--u-4);
-  min-width: 0;
-}
-
-.set-side__note {
-  color: var(--muted);
-  font-size: var(--text-caption);
-}
-
-.set-side__buttons {
-  display: flex;
-}
-
-.set-side-row .set-select-w {
-  width: var(--fill);
-}
-
+/* generated:begin settingsSideRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-side-row{display:flex;align-items:center;gap:var(--u-4);min-height:var(--set-side-row-min-h);padding:var(--set-side-pad-y) var(--set-side-pad-end) var(--set-side-pad-y) var(--set-side-pad-start);width:var(--fill)}
+.set-side-row__n{display:flex;width:var(--set-side-n);flex:0 0 auto}
+.set-side-row__number{font-family:var(--ui-mono-font);font-size:var(--set-text-xs);font-weight:var(--weight-strong);flex:none;white-space:nowrap;color:var(--muted)}
+.set-side-row__name{display:flex;width:var(--set-side-name-w);flex:0 0 auto}
+.set-side-row__label{font-family:var(--ui-font);font-size:var(--set-text);font-weight:var(--weight-strong);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
+.set-side-row__spare{display:flex;min-width:0;align-items:center;gap:var(--u-4);flex:1 1 0;min-width:0;min-height:0}
+.set-side-row__controls{display:flex;align-items:center;gap:var(--u-4);flex:0 0 auto}
+/* generated:end settingsSideRow */
+/* generated:begin settingsSideSelect by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-side__select{display:flex;flex-direction:column;flex:0 0 auto;width:var(--set-order-select-w)}
+/* generated:end settingsSideSelect */
+/* generated:begin settingsSideNote by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-side__note{font-size:var(--size-caption);flex:none;white-space:nowrap;color:var(--muted)}
+/* generated:end settingsSideNote */
+/* generated:begin settingsSideMoves by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-side__buttons{display:flex;align-items:center;flex:0 0 auto}
+/* generated:end settingsSideMoves */
 /* .c-themes and .c-theme of the settings design. */
 /* generated:begin settingsThemeGrid by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--theme-swatch-min-w),1fr));gap:var(--theme-grid-gap);padding:0 0 var(--theme-grid-margin) 0;width:var(--fill)}
 /* generated:end settingsThemeGrid */
 
-.set-theme {
-  display: flex;
-  flex-direction: column;
-  gap: var(--theme-swatch-gap);
-  padding: var(--theme-swatch-pad);
-  border: var(--bw) solid transparent;
-  border-radius: var(--theme-swatch-r);
-  background: none;
-  cursor: pointer;
-}
+/* generated:begin settingsThemeSwatch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+button.set-theme{display:flex;flex-direction:column;align-items:center;gap:var(--theme-swatch-gap);padding:var(--theme-swatch-pad);width:var(--fill);border:var(--bw) solid transparent;background:none;border-radius:var(--theme-swatch-r);color:var(--fg2);cursor:pointer}
+.set-theme__children{display:flex;flex-direction:column;align-self:stretch}
+.set-theme__label{font-family:var(--ui-mono-font);font-size:var(--set-text-xs)}
+button.set-theme:hover:not(:disabled){background:var(--bg4)}
+button.set-theme[aria-checked="true"]{color:var(--fg);font-weight:var(--weight-strong);background:var(--acc-soft);border-color:var(--rail)}
+button.set-theme:disabled{opacity:var(--alpha-4);cursor:not-allowed}
+button.set-theme:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end settingsThemeSwatch */
 
-.set-theme:hover {
-  background: var(--bg4);
-}
+/* generated:begin settingsThemePreview by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-theme__pv{display:flex;gap:var(--theme-pair-gap);position:relative;overflow:hidden;position:relative;height:var(--theme-box-h);padding:var(--theme-pair-inset) var(--theme-pair-inset) var(--theme-pair-inset) var(--theme-pair-left);width:var(--fill);border:var(--theme-box-border) solid var(--set-theme__pv-edge);border-radius:var(--theme-box-r);background:var(--set-theme__pv-fill)}
+/* generated:end settingsThemePreview */
 
-.set-theme[aria-checked="true"] {
-  border-color: var(--rail);
-  background: var(--acc-soft);
-}
+/* generated:begin settingsThemeRail by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-theme__rail{display:flex;position:absolute;top:50%;left:0;transform:translateY(-50%);width:var(--theme-rail-w);background:var(--set-theme__rail-fill);height:var(--fill)}
+/* generated:end settingsThemeRail */
 
-.set-theme__pv {
-  position: relative;
-  display: flex;
-  gap: var(--theme-pair-gap);
-  box-sizing: border-box;
-  height: var(--theme-box-h);
-  padding-top: var(--theme-pair-inset);
-  padding-right: var(--theme-pair-inset);
-  padding-bottom: var(--theme-pair-inset);
-  padding-left: var(--theme-pair-left);
-  overflow: hidden;
-  border: var(--theme-box-border) solid;
-  border-radius: var(--theme-box-r);
-}
+/* generated:begin settingsThemeCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-theme__card{display:flex;flex:1 1 0;min-width:0;min-height:0;position:relative;border:var(--theme-box-border) solid var(--set-theme__card-edge);border-radius:var(--theme-card-r);background:var(--set-theme__card-fill);height:var(--fill)}
+/* generated:end settingsThemeCard */
 
-.set-theme__pv i {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: var(--theme-rail-w);
-}
-
-.set-theme__pv b {
-  position: relative;
-  flex: 1 1 0;
-  border: var(--theme-box-border) solid;
-  border-radius: var(--theme-card-r);
-}
-
-.set-theme__pv b:first-of-type::after {
-  content: "";
-  position: absolute;
-  right: var(--theme-dot-inset);
-  bottom: var(--theme-dot-inset);
-  width: var(--theme-dot);
-  height: var(--theme-dot);
-  border-radius: var(--circle);
-  background: var(--dot);
-}
-
-.set-theme__n {
-  color: var(--fg2);
-  font-family: var(--ui-mono-font);
-  font-size: var(--set-text-xs);
-  text-align: center;
-}
-
-.set-theme[aria-checked="true"] .set-theme__n {
-  color: var(--fg);
-  font-weight: 600;
-}
+/* generated:begin settingsThemeDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-theme__dot{display:flex;position:absolute;bottom:var(--theme-dot-inset);right:var(--theme-dot-inset);height:var(--theme-dot);width:var(--theme-dot);border-radius:var(--circle);background:var(--set-theme__dot-fill)}
+/* generated:end settingsThemeDot */
 
 /* The box of the rows of a Status (.integ-list of the settings design) is settingsStatusList, which draws the rule line between two rows;
    a row is .integ-row (docs/spec/settings.md#declarations). */
@@ -1078,7 +925,7 @@ button.set-toggle:focus-visible{outline:var(--bw) solid var(--rail);outline-offs
 /* generated:end controlsSlider */
 
 /* generated:begin controlsSliderRange by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block */
-input.set-range{flex:1 1 auto;min-width:var(--set-range-min-w);height:var(--set-range-h);margin:0;border-radius:var(--set-range-r);background-color:var(--edge);background-image:linear-gradient(var(--rail), var(--rail));background-repeat:no-repeat;background-size:var(--fill-to) 100%;cursor:pointer;appearance:none}
+input.set-range{flex:1 1 auto;min-width:var(--set-range-min-w);height:var(--set-range-h);margin:0;border-radius:var(--set-range-r);background-color:var(--edge);background-image:linear-gradient(var(--rail), var(--rail));background-repeat:no-repeat;background-size:var(--fill-to) var(--fill);cursor:pointer;appearance:none}
 input.set-range::-webkit-slider-thumb{width:var(--set-range-thumb);height:var(--set-range-thumb);border:var(--set-range-thumb-ring) solid var(--bg1);border-radius:var(--circle);background:var(--rail);box-shadow:0 0 0 var(--bw) var(--rail);-webkit-appearance:none}
 input.set-range:disabled{opacity:var(--alpha-4);cursor:not-allowed}
 input.set-range:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}

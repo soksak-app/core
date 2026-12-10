@@ -26,7 +26,7 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		return
 	}
 	if row.side {
-		s.drawSideRow(c, row, pane, pane.sideRowMinH)
+		s.drawSideRow(c, row, pane)
 		return
 	}
 	if row.card {
@@ -89,143 +89,118 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		ui.Row(c).FillWidth().Wrap().Children(line)
 		return
 	}
-	// A row that wraps stacks its lines at its start, so a control stands in the middle of its row only in a row that does not.
-	marked := slices.ContainsFunc(row.controls, func(control *SettingsControl) bool {
-		return strings.HasPrefix(control.item(), "reset:") || control.kind == controlMark
-	})
-	// A row of the Installed page is the element core.settings-tab.plugin-row with the plugin id as its item.
-	// The group role and the label keep the row in the element tree; an unlabelled container is not kept.
-	// The row is made once: each ui.Row adds an element, so a second call would leave an empty row above the plugin row.
-	var line ui.Element
+	// A row of Installed is the plugin row of its own grid; every other row is settingsRow of the spec: the label area and the control
+	// column at its end, which a narrow box lays out by its breakpoints (docs/spec/settings.md#rows).
 	if row.plugin != "" {
-		line = ui.Row(s.binder.Name(c, "core.settings-tab.plugin-row", row.plugin)).Role(ui.RoleGroup).Label(row.name)
-	} else {
-		line = ui.Row(c)
+		s.drawPluginRow(c, row, pane)
+		return
 	}
-	line.FillWidth().MinHeight(pane.rowMinHeight()).Gap(pane.columnGap).AlignItems(ui.Center)
-	if row.plugin != "" {
-		// A row of Installed is the grid of .set-plugin-row: the lead and the action column, set-plugin-row-gap apart, inside the padding
-		// set-plugin-row-pad-y and set-plugin-row-pad-x (docs/spec/settings.md#installed).
-		line.MinHeight(0).Gap(pane.pluginRowGap).Padding(pane.pluginRowPadY, pane.pluginRowPadX, pane.pluginRowPadY, pane.pluginRowPadX)
-	}
-	if marked {
-		line.Wrap()
-	}
-	line.Children(func() {
-		if row.plugin != "" {
-			s.drawPluginLead(c, row, pane)
-		} else if row.markID != "" {
-			// A card row, a Browse row, the core row and an outdated sidecar row start with the Mark of their plugin or app (docs/spec/projects.md#mark).
-			s.drawMark(c, row.markID, row.markName)
+	s.settingsRow(c, func() {
+		// A card row, a Browse row, the core row and an outdated sidecar row start with the Mark of their plugin or app in
+		// settingsRowLead (docs/spec/projects.md#mark).
+		if row.markID != "" {
+			s.settingsRowLead(c, func() { s.drawMark(c, row.markID, row.markName) }, func() { s.drawRowLabel(c, row) }, func() {})
+			return
 		}
-		if row.plugin == "" {
-			// The row Requires shows its description, None, in its control area (docs/spec/settings.md#plugin-page).
-			description := row.description
-			if row.needs {
-				description = ""
-			}
-			if row.pluginWarn {
-				// The description of a row that warns is the warning settingsPluginWarn of the spec under its name: the warn mark and
-				// the text in the warn color (docs/spec/settings.md#plugin-page).
-				ui.Column(c).Grow(1).Basis(0).Gap(pane.nameGap).Children(func() {
-					s.drawLabelArea(c, row.name, "", pane)
-					s.settingsPluginWarn(c, func() {
-						s.settingsPluginWarnMark(c, "badge-warn")
-						s.settingsPluginWarnText(c, row.description)
-					})
-				})
-			} else {
-				s.drawLabelArea(c, row.name, description, pane)
-			}
+		s.drawRowLabel(c, row)
+	}, func() {
+		// A disabled row dims nothing itself: each control is disabled and dims at its own disabled opacity, and the label of the row
+		// stays at full opacity. The error line of the identifier of the row New account and the warning line of a choice stand under
+		// its controls, with the warn icon before the text, as the design's .c-help.err and .set-help--warn (docs/spec/settings.md#controls).
+		if row.help == "" && row.warn == "" {
+			s.drawRowControls(c, row, pane)
+			return
 		}
-		// The control area is 260 points at the end of the row, so the controls of every row start at the same x and end at its end. A
-		// disabled row takes no press in its control area. The reset marks of the project scope wrap inside it, so each mark stays inside
-		// the window.
-		// A disabled row dims nothing itself: each control dims at its own disabled opacity (.set-btn:disabled, .set-toggle:disabled,
-		// .set-input:disabled), and the label of the row stays at full opacity.
-		drawControls := func() {
-			// The actions of a row of Installed are the line settingsPluginActions of the spec at the start of the action column, as the
-			// design's .pl-go (docs/spec/settings.md#installed).
-			if row.plugin != "" {
-				s.settingsPluginActions(c, func() {
-					for _, control := range row.controls {
-						s.drawControl(c, control, pane)
-					}
-				})
-				return
-			}
-			area := ui.Row(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.Center).Justify(ui.End).Disabled(row.disabled).DimDisabled(false)
-			if marked {
-				area.Wrap()
-			}
-			area.Children(func() {
-				// The row Requires is the line settingsPluginNeeds of the spec: each required plugin is settingsPluginNeed, its name and its badge,
-				// and a plugin without dependencies shows the name None (docs/spec/settings.md#plugin-page).
-				if row.needs {
-					s.settingsPluginNeeds(c, func() {
-						if len(row.controls) == 0 {
-							s.settingsPluginNeedName(c, row.description)
-							return
-						}
-						for i := 0; i+1 < len(row.controls); i += 2 {
-							name, badge := row.controls[i], row.controls[i+1]
-							s.settingsPluginNeed(c, func() {
-								s.settingsPluginNeedName(c, name.Label)
-								s.drawControl(c, badge, pane)
-							})
-						}
-					})
-					return
-				}
-				// The removal control of a plugin page is the line settingsPluginRemoval of the spec (docs/spec/settings.md#plugin-page).
-				if row.removal {
-					s.settingsPluginRemoval(c, func() {
-						for _, control := range row.controls {
-							s.drawControl(c, control, pane)
-						}
-					})
-					return
-				}
-				for _, control := range row.controls {
-					s.drawControl(c, control, pane)
-				}
-			})
-		}
-		if row.help != "" {
-			// The error line of the identifier of the row New account stands under its controls, with the warn icon before its text in the error
-			// token, as the design's .c-help.err (docs/spec/settings.md#controls).
-			ui.Column(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.End).Children(func() {
-				drawControls()
-				// The line is the generated controlsHelpLine: its warn icon and its message in the error token.
+		ui.Column(c).FillWidth().Gap(pane.rowGap).AlignItems(ui.End).Children(func() {
+			ui.Row(c).Gap(pane.rowGap).AlignItems(ui.Center).Wrap().Justify(ui.End).Children(func() { s.drawRowControls(c, row, pane) })
+			if row.help != "" {
+				// The error line is the generated controlsHelpLine: its warn icon and its message in the error token.
 				s.controlsHelpLine(c, "core.settings-tab.text-error", row.helpKey, func() {
 					s.controlsHelpIcon(c, "badge-warn", "no")
 					s.controlsHelpText(c, row.help, false)
 				}, true)
-			})
-			return
-		}
-		if row.warn == "" {
-			drawControls()
-			return
-		}
-		// The warning line stands under the controls of the choice, with the warn icon before its text as the design's .set-help--warn.
-		ui.Column(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.End).Children(func() {
-			drawControls()
+				return
+			}
 			ui.Row(c).Gap(pane.rowGap).AlignItems(ui.Center).Children(func() {
 				ui.Icon(c, s.designIcon("badge-warn")).Size(s.textCaption(), s.textCaption()).Shrink(0).TextColor(s.palette.Warn)
 				ui.Text(c, row.warn).FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Warn)
 			})
 		})
+	}, func() {})
+}
+
+// drawRowLabel draws the label of a row in the label area of settingsRow: the name, controlsRowName, and the description,
+// controlsRowDescription; the row Requires shows its description, None, in its control area, and the description of a row that warns is
+// the warning settingsPluginWarn of the spec under its name (docs/spec/settings.md#plugin-page).
+func (s *Shell) drawRowLabel(c *ui.Context, row settingsRow) {
+	if row.name != "" {
+		s.controlsRowName(c, row.name)
+	}
+	if row.pluginWarn {
+		s.settingsPluginWarn(c, func() {
+			s.settingsPluginWarnMark(c, "badge-warn")
+			s.settingsPluginWarnText(c, row.description)
+		})
+		return
+	}
+	if row.description != "" && !row.needs {
+		s.controlsRowDescription(c, row.description)
+	}
+}
+
+// drawRowControls draws the controls of a row in its control column: the row Requires is the line settingsPluginNeeds of the spec, each
+// required plugin settingsPluginNeed of its name and its badge, and a plugin without dependencies shows the name None; the removal control
+// of a plugin page is the line settingsPluginRemoval (docs/spec/settings.md#plugin-page).
+func (s *Shell) drawRowControls(c *ui.Context, row settingsRow, pane settingsPane) {
+	if row.needs {
+		s.settingsPluginNeeds(c, func() {
+			if len(row.controls) == 0 {
+				s.settingsPluginNeedName(c, row.description)
+				return
+			}
+			for i := 0; i+1 < len(row.controls); i += 2 {
+				name, badge := row.controls[i], row.controls[i+1]
+				s.settingsPluginNeed(c, func() {
+					s.settingsPluginNeedName(c, name.Label)
+					s.drawControl(c, badge, pane)
+				})
+			}
+		})
+		return
+	}
+	if row.removal {
+		s.settingsPluginRemoval(c, func() {
+			for _, control := range row.controls {
+				s.drawControl(c, control, pane)
+			}
+		})
+		return
+	}
+	for _, control := range row.controls {
+		s.drawControl(c, control, pane)
+	}
+}
+
+// drawPluginRow draws a row of Installed, the element core.settings-tab.plugin-row with the plugin id as its item: the grid of
+// .set-plugin-row, the lead and the action column set-plugin-row-gap apart inside the padding set-plugin-row-pad-y and
+// set-plugin-row-pad-x, and the actions settingsPluginActions of the spec at the start of the action column (docs/spec/settings.md#installed).
+// The group role and the label keep the row in the element tree.
+func (s *Shell) drawPluginRow(c *ui.Context, row settingsRow, pane settingsPane) {
+	ui.Row(s.binder.Name(c, "core.settings-tab.plugin-row", row.plugin)).Role(ui.RoleGroup).Label(row.name).FillWidth().Gap(pane.pluginRowGap).AlignItems(ui.Center).
+		Padding(pane.pluginRowPadY, pane.pluginRowPadX, pane.pluginRowPadY, pane.pluginRowPadX).Children(func() {
+		s.drawPluginLead(c, row, pane)
+		s.settingsPluginActions(c, func() {
+			for _, control := range row.controls {
+				s.drawControl(c, control, pane)
+			}
+		})
 	})
 }
 
-// drawWideRow draws a row of a wide component (Theme, Order, Chip) as the design's .c-row.wide: the label area over the control,
-// u-4 apart, and the control across the whole row (docs/spec/settings.md#rows).
+// drawWideRow draws a row of a wide component (Theme, Order, Chip) in settingsRowWide of the spec, the design's .c-row.wide: the label
+// area over the control, which takes the whole row (docs/spec/settings.md#rows).
 func (s *Shell) drawWideRow(c *ui.Context, row settingsRow, pane settingsPane) {
-	ui.Column(c).FillWidth().Gap(pane.rowGap).Disabled(row.disabled).DimDisabled(false).Children(func() {
-		if row.name != "" || row.description != "" {
-			ui.Row(c).FillWidth().Children(func() { s.drawLabelArea(c, row.name, row.description, pane) })
-		}
+	s.settingsRowWide(c, func() { s.drawRowLabel(c, row) }, func() {
 		switch {
 		case len(row.sides) > 0:
 			s.drawOrderList(c, row.name, row.sides, pane)
@@ -245,7 +220,7 @@ func (s *Shell) drawWideRow(c *ui.Context, row settingsRow, pane settingsPane) {
 				}
 			})
 		}
-	})
+	}, func() {}, func() {})
 }
 
 // drawPluginLead draws the lead of a row of Installed (.set-plugin-row__lead): the Mark of the plugin (docs/spec/projects.md#mark), then
@@ -405,7 +380,7 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 // draftParams returns the parameters of a command that sends the typed text of the field of its item as value, and removes the draft from
 // the page, so the typed text is not kept after the command runs (docs/spec/settings.md#secret-settings).
 func (s *Shell) draftParams(control *SettingsControl) map[string]any {
-	w := &s.settingsTab
+	w := &s.settingsState
 	key := control.item()
 	params := make(map[string]any, len(control.Command.Params)+1)
 	for name, value := range control.Command.Params {
@@ -453,9 +428,9 @@ func NewSwatchColors(window, theme Palette) SwatchColors {
 	}
 }
 
-// drawSwatch draws a theme with its own colors, the .set-theme of the Theme of the component set (packages/workbench/settings.css): its
-// preview box, rail, and two cards with the dot on the geometry of the theme tokens, in the colors of NewSwatchColors.
-func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane settingsPane) {
+// drawSwatch draws a theme with its own colors as the generated settingsThemeSwatch of the spec (docs/spec/settings.md#theme): its preview
+// box, rail, and two cards with the dot in the colors of NewSwatchColors; the chosen swatch takes the rail edge on acc-soft of the window.
+func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, _ settingsPane) {
 	// The catalog declares every token of every theme in both schemes (TestTheThemeOfTheViewsHoldsEveryDeclaredThemeToken), so a theme
 	// without a palette is a broken declaration, and the draw stops with its error as SchemeOf does.
 	palette, err := s.options.Declared.PaletteOf(*control.theme, s.settings.SchemeOf(s.value("mode")), 0, 0)
@@ -464,39 +439,14 @@ func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane setting
 	}
 	colors := NewSwatchColors(s.palette, palette)
 	on := control.On != nil && *control.On
-	button := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
-	// The name is fg2 and the chosen name fg; the design gives the name no hover color (.c-theme-n).
-	name, frame := s.palette.Fg2, ui.Transparent
-	if on {
-		name, frame = s.palette.Fg, colors.ChosenEdge
-	}
-	card := func(children func()) {
-		ui.Box(c).Grow(1).FillHeight().Background(colors.Card).Border(pane.boxBorder, colors.CardEdge).Radius(pane.themeCardR).Children(children)
-	}
-	if on {
-		// The chosen swatch has the acc-soft fill (.set-theme[aria-checked="true"] background acc-soft).
-		button.Background(colors.ChosenFill)
-	} else if button.Hovered() {
-		// A hovered swatch takes the bg4 of the theme (.set-theme:hover background bg4).
-		button.Background(s.palette.Bg4)
-	}
-	// The swatch holds the size of its name, because the element tree folds the name into it.
-	button.Column().Gap(pane.swatchGap).Padding(pane.swatchPad).Border(s.palette.BorderWidth, frame).Radius(pane.themeSwatchR).Label(control.Label).FontSize(s.settingsText("set-text-xs")).Children(func() {
-		ui.Box(c).FillWidth().Height(pane.boxH).Background(colors.Preview).Border(pane.boxBorder, colors.PreviewEdge).Radius(pane.themeBoxR).Clip().Children(func() {
-			ui.Box(c).Absolute().Left(0).Top(0).Bottom(0).Width(pane.railW).Background(colors.Rail)
-			// The cards stand theme-pair-gap apart on the preview box, the same for every theme.
-			ui.Row(c).Absolute().Left(pane.pairLeft).Top(pane.pairInset).Right(pane.pairInset).Bottom(pane.pairInset).Gap(pane.themePairGap).Background(colors.Preview).Children(func() {
-				card(func() {
-					ui.Box(c).Absolute().Right(pane.dotInset).Bottom(pane.dotInset).Size(pane.dot, pane.dot).Radius(pane.dot / 2).Background(colors.Dot)
-				})
-				card(func() {})
+	s.settingsThemeSwatch(c, control.Name, control.Command.Name, control.Label, control.item(), control.Command.Params, on, control.Disabled, func() {
+		s.settingsThemePreview(c, colors.Preview, colors.PreviewEdge, func() {
+			s.settingsThemeRail(c, colors.Rail, func() {})
+			s.settingsThemeCard(c, colors.Card, colors.CardEdge, func() {
+				s.settingsThemeDot(c, colors.Dot, func() {})
 			})
+			s.settingsThemeCard(c, colors.Card, colors.CardEdge, func() {})
 		})
-		// .set-theme__n: the name in the mono font at set-text-xs, at weight 600 while the theme is the chosen one.
-		label := ui.Text(c, control.Label).Font(s.settingsMono()).FontSize(s.settingsText("set-text-xs")).TextColor(name).AlignSelf(ui.Center)
-		if name == s.palette.Fg {
-			label.FontWeight(600)
-		}
 	})
 }
 
@@ -557,24 +507,24 @@ func (s *Shell) settingsSelect(c *ui.Context, control *SettingsControl, width fl
 // drawSettingsTab draws the settings tab into rect of the frame while the tab is in front (settingsTabInFront). The menu stands at the
 // left of the rect and the page at its right; the tab has no scrim, no card and no drag (docs/spec/settings.md#opening-and-closing).
 func (s *Shell) drawSettingsTab(c *ui.Context, rect ui.Rect) {
-	model := s.settingsTab.model
+	model := s.settingsState.model
 	if !s.settingsTabInFront() || model == nil {
 		return
 	}
 	pane := s.readSettingsPane()
-	tab := s.exposedBox(c, "core.settings-tab", "", "")
-	// The tab draws its text in the UI font of the declaration at the line height of the chrome, as the settings design draws it in its
-	// sans font at the line height of its body and the web tab inherits line-height from body (docs/spec/settings.md#pages).
-	// The tab stands on bg1, the surface of the window of the design (.win), and its menu on the card color (.c-nav).
-	tab.Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).Background(s.palette.Bg1).Font(s.settingsFont()).LineHeight(s.metrics.lineHeight).Clip().Row().Children(func() {
-		s.drawSettingsMenu(c, model, pane)
-		// The main column is settingsMain of the spec: the head takes the height of its content, the foot its own height, and the body
-		// the room between them.
-		s.settingsMain(c, func() {
-			width := rect.W - pane.menuW
-			s.drawSettingsHead(c, model, width, pane)
-			s.drawSettingsBody(c, model, pane)
-			s.drawSettingsFoot(c, pane)
+	// The tab is settingsTab of the spec, the element core.settings-tab at the rectangle of the work area: the menu and the main column
+	// side by side on bg1, in the UI font at set-text and the line height of the chrome (docs/spec/settings.md#pages).
+	ui.Box(c).Absolute().Left(rect.X).Top(rect.Y).Size(rect.W, rect.H).Children(func() {
+		s.settingsTab(c.Key(Exposed{Name: "core.settings-tab"}), func() {
+			s.drawSettingsMenu(c, model, pane)
+			// The main column is settingsMain of the spec: the head takes the height of its content, the foot its own height, and the body
+			// the room between them.
+			s.settingsMain(c, func() {
+				width := rect.W - pane.menuW
+				s.drawSettingsHead(c, model, width, pane)
+				s.drawSettingsBody(c, model, pane)
+				s.drawSettingsFoot(c, pane)
+			})
 		})
 	})
 }
@@ -612,6 +562,10 @@ func (s *Shell) drawSettingsHead(c *ui.Context, model *settingsModel, width floa
 			ui.Column(c).Shrink(0).Children(func() {
 				if model.pluginHead != nil {
 					s.drawPluginHead(c, model.pluginHead, pane)
+				} else if model.searchTitle != "" {
+					// The head of a search result names the query and the count line (docs/spec/settings.md#search).
+					s.settingsPageTitle(c, "core.settings-tab.title", model.searchTitle)
+					s.settingsPageDescription(c, "", model.searchLine)
 				} else {
 					s.drawSettingsTitle(c, pane)
 				}
@@ -933,6 +887,76 @@ func (s *Shell) settingsThemeGrid(c *ui.Context, swatches func()) {
 
 // generated:end settingsThemeGrid
 
+// generated:begin settingsThemeSwatch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsThemeSwatch draws one theme swatch, the radio of a theme: its preview over its name in the UI mono font at set-text-xs, fg2, and
+// fg at weight 600 with the rail edge on acc-soft while its theme is the chosen one, showing label in the color fg2. It presses the command
+// command with params under the element name name.
+func (s *Shell) settingsThemeSwatch(c *ui.Context, name, command, label, item string, params any, checked, disabled bool, children func()) ui.Element {
+	color, weight, background, edge := s.palette.Fg2, s.weight("weight-regular"), ui.Color{}, ui.Color{}
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleRadio).Label(label).Cursor(ui.CursorPointer).FontWeight(weight).Checked(checked).Disabled(disabled).DimDisabled(false).ShowChildren().Column().AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("theme-swatch-gap", "px"))).Padding(float32(s.options.Declared.ChromeNumber("theme-swatch-pad", "px")), float32(s.options.Declared.ChromeNumber("theme-swatch-pad", "px")), float32(s.options.Declared.ChromeNumber("theme-swatch-pad", "px")), float32(s.options.Declared.ChromeNumber("theme-swatch-pad", "px"))).FillWidth().Radius(float32(s.options.Declared.ChromeNumber("theme-swatch-r", "px")))
+	s.partFocus(button, button.FocusVisible(), float32(s.options.Declared.ChromeNumber("theme-swatch-r", "px")))
+	if disabled {
+		button.Opacity(s.step("alpha-4")).Cursor(ui.CursorNotAllowed)
+	}
+	// The hover draws the background in bg4 (packages/workbench/settings.css .set-theme:hover).
+	hovered := button.Hovered()
+	if hovered {
+		background = s.palette.Bg4
+	}
+	if checked {
+		color, weight, background, edge = s.palette.Fg, s.weight("weight-strong"), s.palette.AccSoft, s.palette.Rail
+	}
+	button.Background(background).Border(s.palette.BorderWidth, edge)
+	button.Children(func() {
+		ui.Column(c).FillWidth().Children(children)
+		ui.Text(c, label).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).FontWeight(weight).TextColor(color)
+	})
+	return button
+}
+
+// generated:end settingsThemeSwatch
+
+// generated:begin settingsThemePreview by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsThemePreview draws the preview box of a theme swatch in the bg1 of its theme with its line edge, which holds the rail bar and the
+// two cards: a row of no element name, and children draws its items.
+func (s *Shell) settingsThemePreview(c *ui.Context, fill, edge ui.Color, children func()) {
+	ui.Row(c).Height(float32(s.options.Declared.ChromeNumber("theme-box-h", "px"))).Padding(float32(s.options.Declared.ChromeNumber("theme-pair-inset", "px")), float32(s.options.Declared.ChromeNumber("theme-pair-inset", "px")), float32(s.options.Declared.ChromeNumber("theme-pair-inset", "px")), float32(s.options.Declared.ChromeNumber("theme-pair-left", "px"))).FillWidth().Gap(float32(s.options.Declared.ChromeNumber("theme-pair-gap", "px"))).Background(fill).BorderWidth(float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px"))).BorderColor(edge).Radius(float32(s.options.Declared.ChromeNumber("theme-box-r", "px"))).Clip().Children(children)
+}
+
+// generated:end settingsThemePreview
+
+// generated:begin settingsThemeRail by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsThemeRail draws the rail bar of a theme preview over its start across its height, in the rail of the theme: a row of no element
+// name, and children draws its items.
+func (s *Shell) settingsThemeRail(c *ui.Context, fill ui.Color, children func()) {
+	ui.Row(c).FillHeight().Width(float32(s.options.Declared.ChromeNumber("theme-rail-w", "px"))).Background(fill).Absolute().TopPercent(50).Left(0).TranslatePercent(0, -50).Children(children)
+}
+
+// generated:end settingsThemeRail
+
+// generated:begin settingsThemeCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsThemeCard draws a card of a theme preview in the bg2 of its theme with its line2 edge, which holds the dot of the first card: a
+// row of no element name, and children draws its items.
+func (s *Shell) settingsThemeCard(c *ui.Context, fill, edge ui.Color, children func()) {
+	ui.Row(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).FillHeight().Background(fill).BorderWidth(float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px")), float32(s.options.Declared.ChromeNumber("theme-box-border", "px"))).BorderColor(edge).Radius(float32(s.options.Declared.ChromeNumber("theme-card-r", "px"))).Children(children)
+}
+
+// generated:end settingsThemeCard
+
+// generated:begin settingsThemeDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsThemeDot draws the dot of the first card of a theme preview at its bottom end corner, in the rail of the theme: a row of no
+// element name, and children draws its items.
+func (s *Shell) settingsThemeDot(c *ui.Context, fill ui.Color, children func()) {
+	ui.Row(c).Height(float32(s.options.Declared.ChromeNumber("theme-dot", "px"))).Width(float32(s.options.Declared.ChromeNumber("theme-dot", "px"))).Background(fill).Radius(float32(s.options.Declared.ChromeNumber("theme-dot", "px")) * 50 / 100).Absolute().Bottom(float32(s.options.Declared.ChromeNumber("theme-dot-inset", "px"))).Right(float32(s.options.Declared.ChromeNumber("theme-dot-inset", "px"))).Children(children)
+}
+
+// generated:end settingsThemeDot
+
 // generated:begin settingsPluginRemoval by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsPluginRemoval draws the removal control of an installed plugin page, the button Remove… or, while the removal is asked, the
@@ -992,6 +1016,201 @@ func (s *Shell) settingsSetList(c *ui.Context, items func()) {
 }
 
 // generated:end settingsSetList
+
+// generated:begin settingsSetCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetCard draws the card of one sidebar set (.set-row): its body and its actions set-card-gap apart, padded by set-card-pad-y and
+// set-card-pad-x, in the rule edge of the set-card-r corner on the background color, the rail edge while the set is edited, a group named
+// by the set as the element name labelled by label of the item item: a row, and children draws its items.
+func (s *Shell) settingsSetCard(c *ui.Context, name, item, label string, children func(), on bool) {
+	row := ui.Row(s.binder.Name(c, name, item)).Padding(float32(s.options.Declared.ChromeNumber("set-card-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-card-pad-x", "px")), float32(s.options.Declared.ChromeNumber("set-card-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-card-pad-x", "px"))).FillWidth().AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-card-gap", "px"))).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(float32(s.options.Declared.ChromeNumber("set-card-r", "px"))).Role(ui.RoleGroup).Label(label)
+	if on {
+		row.BorderColor(s.palette.Rail)
+	}
+	row.Children(children)
+}
+
+// generated:end settingsSetCard
+
+// generated:begin settingsSetBody by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetBody draws the body of a set card, its head over the line of its section chips, set-card-line-gap apart, which takes the rest
+// of the card: a row of no element name, and children draws its items.
+func (s *Shell) settingsSetBody(c *ui.Context, children func()) {
+	ui.Column(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Gap(float32(s.options.Declared.ChromeNumber("set-card-line-gap", "px"))).Children(children)
+}
+
+// generated:end settingsSetBody
+
+// generated:begin settingsSetHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetHead draws the head of a set card, its name, its layout badge and its usage line set-card-name-gap apart on a line that wraps:
+// a row of no element name, and children draws its items.
+func (s *Shell) settingsSetHead(c *ui.Context, children func()) {
+	ui.Row(c).Wrap().AlignContent(ui.Stretch).AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-card-name-gap", "px"))).Children(children)
+}
+
+// generated:end settingsSetHead
+
+// generated:begin settingsSetTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetTitle draws the name of a set on its card in fg at weight 600, broken anywhere, showing text in the color fg. It is no
+// element.
+func (s *Shell) settingsSetTitle(c *ui.Context, text string) {
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.metrics.setText).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg)
+}
+
+// generated:end settingsSetTitle
+
+// generated:begin settingsSetActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetActions draws the actions of a set card, its buttons or the confirmation of its removal, u-2 apart at its end: a row of no
+// element name, and children draws its items.
+func (s *Shell) settingsSetActions(c *ui.Context, children func()) {
+	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.step("u-2")).Children(children)
+}
+
+// generated:end settingsSetActions
+
+// generated:begin settingsSetConfirm by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetConfirm draws the confirmation of the removal of a set, its line and the buttons Cancel and Delete u-4 apart: a row of no
+// element name, and children draws its items.
+func (s *Shell) settingsSetConfirm(c *ui.Context, children func()) {
+	ui.Row(c).AlignItems(ui.Center).Gap(s.step("u-4")).Children(children)
+}
+
+// generated:end settingsSetConfirm
+
+// generated:begin settingsSetEditor by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetEditor draws the editor of the edited set (.set-edit): its lines u-4 apart in a box padded by u-6 in the rail edge of the
+// small corner of the theme on the card color: a row of no element name, and children draws its items.
+func (s *Shell) settingsSetEditor(c *ui.Context, children func()) {
+	ui.Column(c).Padding(s.step("u-6"), s.step("u-6"), s.step("u-6"), s.step("u-6")).FillWidth().Gap(s.step("u-4")).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rail).Radius(s.radiusRatio("r-sm-ratio")).Children(children)
+}
+
+// generated:end settingsSetEditor
+
+// generated:begin settingsSetEditorLine by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetEditorLine draws one line of the set editor, its label column and its value column u-6 apart: a row of no element name, and
+// children draws its items.
+func (s *Shell) settingsSetEditorLine(c *ui.Context, children func()) {
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(s.step("u-6")).Children(children)
+}
+
+// generated:end settingsSetEditorLine
+
+// generated:begin settingsSetEditorLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetEditorLabel draws the label column of a line of the set editor, set-label-w wide: a row of no element name, and children draws
+// its items.
+func (s *Shell) settingsSetEditorLabel(c *ui.Context, children func()) {
+	ui.Row(c).Shrink(0).Width(float32(s.options.Declared.ChromeNumber("set-label-w", "px"))).Children(children)
+}
+
+// generated:end settingsSetEditorLabel
+
+// generated:begin settingsSetEditorValue by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetEditorValue draws the value column of a line of the set editor, which takes the rest of the line: a row of no element name,
+// and children draws its items.
+func (s *Shell) settingsSetEditorValue(c *ui.Context, children func()) {
+	ui.Column(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Children(children)
+}
+
+// generated:end settingsSetEditorValue
+
+// generated:begin settingsSetEditorSections by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetEditorSections draws the sections of the set editor, its chips or the line No sections yet over the select Add section…, u-2
+// apart: a row of no element name, and children draws its items.
+func (s *Shell) settingsSetEditorSections(c *ui.Context, children func()) {
+	ui.Column(c).Gap(s.step("u-2")).Children(children)
+}
+
+// generated:end settingsSetEditorSections
+
+// generated:begin settingsSetEditorName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSetEditorName draws the name of a line of the set editor (.lab) in fg at the caption size and the row name weight, showing text
+// in the color fg. It is no element.
+func (s *Shell) settingsSetEditorName(c *ui.Context, text string) {
+	ui.Text(c, text).FontSize(s.textCaption()).FontWeight(int(s.options.Declared.ChromeNumber("set-row-name-weight", ""))).TextColor(s.palette.Fg)
+}
+
+// generated:end settingsSetEditorName
+
+// generated:begin settingsAccount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsAccount draws one account of a plugin (.set-account), a group of its lines u-4 apart: its head, its captions, its error, its
+// usage and its buttons as the element name labelled by label of the item item: a row, and children draws its items.
+func (s *Shell) settingsAccount(c *ui.Context, name, item, label string, children func()) {
+	ui.Column(s.binder.Name(c, name, item)).FillWidth().Gap(s.step("u-4")).Role(ui.RoleGroup).Label(label).Children(children)
+}
+
+// generated:end settingsAccount
+
+// generated:begin settingsAccountHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsAccountHead draws the head of an account, its identifier, its kind value and its login badge u-2 apart on a line that wraps: a
+// row of no element name, and children draws its items.
+func (s *Shell) settingsAccountHead(c *ui.Context, children func()) {
+	ui.Row(c).Wrap().AlignContent(ui.Stretch).AlignItems(ui.Center).Gap(s.step("u-2")).Children(children)
+}
+
+// generated:end settingsAccountHead
+
+// generated:begin settingsAccountName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsAccountName draws the identifier of an account in the UI mono font at set-text in fg, showing text in the color fg. It is no
+// element.
+func (s *Shell) settingsAccountName(c *ui.Context, text string) {
+	ui.Text(c, text).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setText).TextColor(s.palette.Fg)
+}
+
+// generated:end settingsAccountName
+
+// generated:begin settingsAccountKind by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsAccountKind draws the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, whose holder
+// shows the label of the kind as its tooltip, showing text in the color muted. It is no element.
+func (s *Shell) settingsAccountKind(c *ui.Context, text string) {
+	ui.Text(c, text).Width(float32(s.options.Declared.ChromeNumber("set-account-kind-w", "px"))).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted)
+}
+
+// generated:end settingsAccountKind
+
+// generated:begin settingsAccountButtons by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsAccountButtons draws the buttons of an account u-2 apart on a line that wraps: a row of no element name, and children draws its
+// items.
+func (s *Shell) settingsAccountButtons(c *ui.Context, children func()) {
+	ui.Row(c).Wrap().AlignContent(ui.Stretch).AlignItems(ui.Center).Gap(s.step("u-2")).Children(children)
+}
+
+// generated:end settingsAccountButtons
+
+// generated:begin settingsAccountNew by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsAccountNew draws the form of a new account (.acct-add): the identifier field, the kind select and the button Add u-4 apart, at
+// the start of the column: a row of no element name, and children draws its items.
+func (s *Shell) settingsAccountNew(c *ui.Context, children func()) {
+	ui.Column(c).FillWidth().AlignItems(ui.Start).Gap(s.step("u-4")).Children(children)
+}
+
+// generated:end settingsAccountNew
+
+// generated:begin settingsAccountKindBox by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsAccountKindBox draws the box of the kind select of a new account, set-account-kind-w wide: a row of no element name, and children
+// draws its items.
+func (s *Shell) settingsAccountKindBox(c *ui.Context, children func()) {
+	ui.Column(c).Width(float32(s.options.Declared.ChromeNumber("set-account-kind-w", "px"))).Children(children)
+}
+
+// generated:end settingsAccountKindBox
 
 // generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
@@ -1141,7 +1360,7 @@ func (s *Shell) drawSettingsNavItem(c *ui.Context, control *SettingsControl, pan
 }
 
 func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, pane settingsPane) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	key := fmt.Sprint(w.page, w.scope, w.chosen, w.editing)
 	if key != w.scrollKey {
 		w.scrollKey, w.scroll.X, w.scroll.Y = key, 0, 0
@@ -1320,14 +1539,12 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 				s.drawSideList(c, group.name, rows, inner)
 				return
 			}
+			// The box draws the line between two of its items; a holder of rows draws the lines between its own rows.
 			rule := func() {
 				ui.Box(c).FillWidth().Height(s.palette.BorderWidth).Shrink(0).Background(s.palette.Rule)
 			}
 			draw := func() {
 				for index := 0; index < len(rows); {
-					if index > 0 {
-						rule()
-					}
 					row := rows[index]
 					// The rows of the setup group stand in its generated part, setupStatus of the spec, with a rule line between two of them
 					// (docs/spec/settings.md#agents).
@@ -1356,6 +1573,10 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 							for at, account := range run {
 								if at > 0 {
 									rule()
+								}
+								if account.accountNew {
+									s.drawAccountNew(c, account, pane)
+									continue
 								}
 								s.drawBoxRow(c, account, pane, inner)
 							}
@@ -1418,18 +1639,26 @@ func (s *Shell) drawBareRows(c *ui.Context, rows []settingsRow, pane, inner sett
 				index++
 				continue
 			}
+			if rows[index].editor {
+				end := index
+				for end < len(rows) && rows[end].editor {
+					end++
+				}
+				s.drawSetEditor(c, rows[index:end], pane)
+				index = end
+				continue
+			}
 			if rows[index].card || rows[index].list {
 				s.drawSettingsRow(c, rows[index], inner)
 				index++
 				continue
 			}
 			end := index
-			for end < len(rows) && !rows[end].card && !rows[end].list && !rows[end].setNew {
+			for end < len(rows) && !rows[end].card && !rows[end].list && !rows[end].setNew && !rows[end].editor {
 				end++
 			}
 			run := rows[index:end]
-			// The run is the editor of a set inside the rail line (.set-edit of the design); its rows are rows of a box, with a rule line
-			// between two of them.
+			// A run of other rows stands in one box of the rail line; its rows are rows of a box, with a rule line between two of them.
 			ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Rail).Radius(pane.boxR).Background(s.palette.Card).Clip().Children(func() {
 				for at, row := range run {
 					if at > 0 {
@@ -1439,6 +1668,70 @@ func (s *Shell) drawBareRows(c *ui.Context, rows []settingsRow, pane, inner sett
 				}
 			})
 			index = end
+		}
+	})
+}
+
+// drawSetEditor draws the lines of the editor of the edited set in the generated settingsSetEditor: each line settingsSetEditorLine
+// holds its name settingsSetEditorName, or the caption of a line without a name, in settingsSetEditorLabel and its controls in
+// settingsSetEditorValue; the line Sections holds its chips settingsPluginSections, or its caption, over the select Add section… in
+// settingsSetEditorSections (docs/spec/settings.md#set-editor).
+func (s *Shell) drawSetEditor(c *ui.Context, rows []settingsRow, pane settingsPane) {
+	s.settingsSetEditor(c, func() {
+		for _, row := range rows {
+			s.settingsSetEditorLine(c, func() {
+				s.settingsSetEditorLabel(c, func() {
+					if row.name != "" {
+						s.settingsSetEditorName(c, row.name)
+					} else if row.description != "" {
+						s.controlsCaption(c, row.description, false, false)
+					}
+				})
+				s.settingsSetEditorValue(c, func() {
+					controls := func() {
+						for _, control := range row.controls {
+							s.drawControl(c, control, pane)
+						}
+					}
+					if !row.list {
+						ui.Row(c).Children(controls)
+						return
+					}
+					s.settingsSetEditorSections(c, func() {
+						if len(row.controls) > 0 {
+							s.settingsPluginSections(c, controls)
+						} else if row.description != "" {
+							s.controlsCaption(c, row.description, false, false)
+						}
+						if row.adder != nil {
+							s.drawControl(c, row.adder, pane)
+						}
+					})
+				})
+			})
+		}
+	})
+}
+
+// drawAccountNew draws the form of a new account in the generated settingsAccountNew inside the padding of a row of the box: the
+// identifier field, the kind select in settingsAccountKindBox and the button Add, then the error line of the identifier
+// (docs/spec/settings.md#plugin-page).
+func (s *Shell) drawAccountNew(c *ui.Context, row settingsRow, pane settingsPane) {
+	ui.Column(c).FillWidth().Padding(pane.rowPadY, pane.rowPadX, pane.rowPadY, pane.rowPadX).Children(func() {
+		s.settingsAccountNew(c, func() {
+			for _, control := range row.controls {
+				if control.accountKind {
+					s.settingsAccountKindBox(c, func() { s.drawControl(c, control, pane) })
+					continue
+				}
+				s.drawControl(c, control, pane)
+			}
+		})
+		if row.help != "" {
+			s.controlsHelpLine(c, "core.settings-tab.text-error", row.helpKey, func() {
+				s.controlsHelpIcon(c, "badge-warn", "no")
+				s.controlsHelpText(c, row.help, false)
+			}, true)
 		}
 	})
 }
@@ -1453,9 +1746,8 @@ func (s *Shell) drawBoxRow(c *ui.Context, row settingsRow, pane, inner settingsP
 		s.settingsRowBranch(c, func() { s.drawSettingsRow(c, row, inner) })
 		return
 	}
-	ui.Column(c).FillWidth().Padding(pane.rowPadY, pane.rowPadX, pane.rowPadY, pane.rowPadX).Children(func() {
-		s.drawSettingsRow(c, row, inner)
-	})
+	// Another row stands in settingsRowPad, the padding of a row, which a narrow box makes smaller.
+	s.settingsRowPad(c, func() { s.drawSettingsRow(c, row, inner) })
 }
 
 // drawSetCard draws a sidebar set as the card of the design's .set-row (settings-36 page 3), the .set-set of the web tab: on the
@@ -1463,81 +1755,117 @@ func (s *Shell) drawBoxRow(c *ui.Context, row settingsRow, pane, inner settingsP
 // badges and the section chips fill its first column, and the buttons stand in a second column at the end of the same row. The edge of the
 // edited set takes the rail color.
 func (s *Shell) drawSetCard(c *ui.Context, row settingsRow, pane settingsPane) {
-	edge := s.palette.Rule
-	if row.current {
-		edge = s.palette.Rail
-	}
-	card := ui.Row(s.binder.Name(c, "core.settings-tab.set-card", row.key)).Role(ui.RoleGroup).Label(row.name).FillWidth().Gap(pane.setCardGap).AlignItems(ui.Center).
-		Padding(pane.setCardPadY, pane.setCardPadX, pane.setCardPadY, pane.setCardPadX).BorderWidth(s.palette.BorderWidth).BorderColor(edge).Radius(pane.setCardR).Background(s.palette.Bg)
-	card.Children(func() {
-		// .set-set__body: the lines stand set-card-line-gap apart; the head holds its controls set-card-name-gap apart, and each other line
-		// wraps its controls with the gap u-2 of the chips. .set-set__actions: the actions with the gap u-2.
-		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.setCardLineGap).Children(func() {
+	// The card and its parts are the generated settingsSetCard, settingsSetBody, settingsSetHead and settingsSetActions; the head is the
+	// first line, and each other line wraps its controls as the chips of settingsPluginSections (docs/spec/settings.md#sidebar-sets).
+	s.settingsSetCard(c, "core.settings-tab.set-card", row.key, row.name, func() {
+		s.settingsSetBody(c, func() {
 			for index, line := range row.lines {
-				gap := pane.nameGap
-				if index == 0 {
-					gap = pane.setCardNameGap
-				}
-				ui.Row(c).FillWidth().Wrap().Gap(gap).AlignItems(ui.Center).Children(func() {
+				draw := func() {
 					for _, control := range line {
 						s.drawControl(c, control, pane)
 					}
-				})
+				}
+				if index == 0 {
+					s.settingsSetHead(c, draw)
+				} else {
+					s.settingsPluginSections(c, draw)
+				}
 			}
 		})
-		ui.Row(c).Shrink(0).Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
+		s.settingsSetActions(c, func() {
 			for _, control := range row.controls {
 				s.drawControl(c, control, pane)
 			}
 		})
-	})
+	}, row.current)
 }
 
 // generated:begin settingsSideList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsSideList draws the side list of a sidebar group, a list of its rows that stand directly in the card of the section with no
-// border: a row of no element name, and items draws its items.
+// border, the rule line between two rows: a row of no element name, and items draws its items.
 func (s *Shell) settingsSideList(c *ui.Context, label string, items func()) {
-	ui.Column(c).FillWidth().Role(ui.RoleList).Label(label).Children(items)
+	ui.Column(c).FillWidth().Gap(s.palette.BorderWidth).Dividers(s.palette.BorderWidth, s.palette.Rule).Role(ui.RoleList).Label(label).Children(items)
 }
 
 // generated:end settingsSideList
-// drawSideList draws the rows of a side list as the design's .sl (sideList) in the list settingsSideList, named by label: the rows stand
-// directly in the card of the section, each at least set-side-row-min-h high, and the separator of each row after the first is 1 point of
-// rule at its top, inside its height, as border-box sizing draws it (docs/spec/settings.md#order-rows).
+// generated:begin settingsSideRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSideRow draws one row of a side list (.sl-r): its number in set-side-n in the mono font, its side name in set-side-name-w at
+// weight-strong, its marks in the width that is left, its controls and then its children, the buttons up and down, u-4 apart, at least
+// set-side-row-min-h high as the element name labelled by label of the item item: a row, and each nested part draws its items.
+func (s *Shell) settingsSideRow(c *ui.Context, name, item, number, label string, marks, controls, children func()) {
+	ui.Row(s.binder.Name(c, name, item)).MinHeight(float32(s.options.Declared.ChromeNumber("set-side-row-min-h", "px"))).Padding(float32(s.options.Declared.ChromeNumber("set-side-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-side-pad-end", "px")), float32(s.options.Declared.ChromeNumber("set-side-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-side-pad-start", "px"))).FillWidth().AlignItems(ui.Center).Gap(s.step("u-4")).Role(ui.RoleListItem).Label(label).Children(func() {
+		ui.Row(c).Width(float32(s.options.Declared.ChromeNumber("set-side-n", "px"))).Shrink(0).Children(func() {
+			ui.Text(c, number).SingleLine().Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Muted)
+		})
+		ui.Row(c).Width(float32(s.options.Declared.ChromeNumber("set-side-name-w", "px"))).Shrink(0).Children(func() {
+			ui.Text(c, label).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg)
+		})
+		ui.Row(c).MinWidth(0).Grow(1).Basis(0).MinWidth(0).MinHeight(0).AlignItems(ui.Center).Gap(s.step("u-4")).Children(func() {
+			marks()
+		})
+		ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(s.step("u-4")).Children(func() {
+			controls()
+		})
+		children()
+	})
+}
+
+// generated:end settingsSideRow
+// generated:begin settingsSideSelect by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSideSelect draws the column of the set select of a side row, set-order-select-w wide: a row of no element name, and field draws
+// its items.
+func (s *Shell) settingsSideSelect(c *ui.Context, field func()) {
+	ui.Column(c).Shrink(0).Width(float32(s.options.Declared.ChromeNumber("set-order-select-w", "px"))).Children(field)
+}
+
+// generated:end settingsSideSelect
+// generated:begin settingsSideNote by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSideNote draws the note of a side row, such as the note that a side shows only while its plugin has the focus, in the caption
+// size in muted, showing text in the color muted. It is no element.
+func (s *Shell) settingsSideNote(c *ui.Context, text string) {
+	ui.Text(c, text).SingleLine().FontSize(s.step("size-caption")).TextColor(s.palette.Muted)
+}
+
+// generated:end settingsSideNote
+// generated:begin settingsSideMoves by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSideMoves draws the buttons up and down of a side row, next to each other with no gap (.sl-mv): a row of no element name, and
+// moves draws its items.
+func (s *Shell) settingsSideMoves(c *ui.Context, moves func()) {
+	ui.Row(c).Shrink(0).AlignItems(ui.Center).Children(moves)
+}
+
+// generated:end settingsSideMoves
+// drawSideList draws the rows of a side list as the design's .sl (sideList) in the list settingsSideList of the spec, named by label,
+// which draws the rule line between two rows (docs/spec/settings.md#order-rows).
 func (s *Shell) drawSideList(c *ui.Context, label string, rows []settingsRow, pane settingsPane) {
 	s.settingsSideList(c, label, func() {
-		for index, row := range rows {
-			top := float32(0)
-			if index > 0 {
-				top = s.palette.BorderWidth
-			}
-			ui.Column(c).FillWidth().BorderWidth(top, 0, 0, 0).BorderColor(s.palette.Rule).Children(func() {
-				s.drawSideRow(c, row, pane, pane.sideRowMinH-top)
-			})
+		for _, row := range rows {
+			s.drawSideRow(c, row, pane)
 		}
 	})
 }
 
-// drawSideRow draws a row of a side list as the grid of the design's .sl-r: the number in set-side-n, the side name in
-// set-side-name-w, the badges and the note in the remaining width, then the set select of set-order-select-w, each further control and
-// the order buttons, u-4 apart, with the padding set-side-pad-y, set-side-pad-end and set-side-pad-start.
-func (s *Shell) drawSideRow(c *ui.Context, row settingsRow, pane settingsPane, height float32) {
-	ui.Row(c).FillWidth().MinHeight(height).Padding(pane.sidePadY, pane.sidePadEnd, pane.sidePadY, pane.sidePadStart).Gap(pane.rowGap).AlignItems(ui.Center).
-		Role(ui.RoleListItem).Children(func() {
-		ui.Text(c, row.number).Width(pane.sideN).Shrink(0).Font(s.settingsMono()).FontSize(s.settingsText("set-text-xs")).FontWeight(600).TextColor(s.palette.Muted)
-		ui.Text(c, row.name).Width(pane.sideNameW).Shrink(0).FontSize(s.settingsText("set-text")).FontWeight(600).TextColor(s.palette.Fg)
-		ui.Row(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
-			for _, control := range row.controls {
-				if control.kind == controlBadge || control.kind == controlMark {
-					s.drawControl(c, control, pane)
-				}
+// drawSideRow draws a row of a side list as settingsSideRow of the spec, the design's .sl-r: the badges and the note
+// (settingsSideNote) as its marks, the set select in settingsSideSelect and each further control as its controls, and the buttons up
+// and down in settingsSideMoves.
+func (s *Shell) drawSideRow(c *ui.Context, row settingsRow, pane settingsPane) {
+	var moves []*SettingsControl
+	marks := func() {
+		for _, control := range row.controls {
+			if control.kind == controlBadge || control.kind == controlMark {
+				s.drawControl(c, control, pane)
 			}
-			if row.note != "" {
-				ui.Text(c, row.note).NoWrap().FontSize(s.textCaption()).TextColor(s.palette.Muted)
-			}
-		})
-		var moves []*SettingsControl
+		}
+		if row.note != "" {
+			s.settingsSideNote(c, row.note)
+		}
+	}
+	controls := func() {
 		for _, control := range row.controls {
 			if control.kind == controlBadge || control.kind == controlMark {
 				continue
@@ -1546,15 +1874,16 @@ func (s *Shell) drawSideRow(c *ui.Context, row settingsRow, pane settingsPane, h
 				moves = append(moves, control)
 				continue
 			}
-			wrap := ui.Row(c).Disabled(control.Disabled).DimDisabled(false).Shrink(0)
-			wrap.Children(func() {
+			ui.Row(c).Disabled(control.Disabled).DimDisabled(false).Shrink(0).Children(func() {
 				if control.kind == controlSelect {
-					s.settingsSelect(c, control, pane.orderSelectW)
+					s.settingsSideSelect(c, func() { s.settingsSelect(c, control, pane.orderSelectW) })
 					return
 				}
 				s.drawControl(c, control, pane)
 			})
 		}
+	}
+	s.settingsSideRow(c, "core.settings-tab.side-row", row.sideItem, row.number, row.name, marks, controls, func() {
 		s.drawOrderButtons(c, moves, pane)
 	})
 }
@@ -1608,12 +1937,12 @@ func (s *Shell) drawOrderRow(c *ui.Context, row settingsRow, pane settingsPane) 
 	})
 }
 
-// drawOrderButtons draws the buttons ↑ and ↓ of a row next to each other with no gap, as the design's .sl-mv and .c-order-btns.
+// drawOrderButtons draws the buttons ↑ and ↓ of a side row in settingsSideMoves, next to each other with no gap, as the design's .sl-mv.
 func (s *Shell) drawOrderButtons(c *ui.Context, moves []*SettingsControl, pane settingsPane) {
 	if len(moves) == 0 {
 		return
 	}
-	ui.Row(c).Shrink(0).Children(func() {
+	s.settingsSideMoves(c, func() {
 		for _, control := range moves {
 			s.drawControl(c, control, pane)
 		}
@@ -1678,7 +2007,7 @@ func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane setting
 // controlsSliderValue core.settings-tab.number-value and the unit controlsSliderUnit. The box shows shown while the person types nothing;
 // the keys Up and Down run the value one step away, and none past its bound.
 func (s *Shell) drawSliderBox(c *ui.Context, control *SettingsControl, shown string) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	key := control.item()
 	value, drafted := w.drafts[key]
 	if !drafted {
@@ -1901,7 +2230,7 @@ func (s *Shell) drawStepper(c *ui.Context, control *SettingsControl, pane settin
 // drawStepNumber draws the number of a stepper, controlsStepValue. A value that the person types is sent as typed, so the store judges it.
 // The keys Up and Down of the number run the step of the − or + button, and none past its bound.
 func (s *Shell) drawStepNumber(c *ui.Context, control *SettingsControl, value, down, up float64) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	key := control.item()
 	text, drafted := w.drafts[key]
 	if !drafted {
@@ -1955,7 +2284,7 @@ func (s *Shell) fieldErrorColor() ui.Color {
 // drawTextControl draws a one-line field. A setting takes its text when the field submits or loses the focus, as the change
 // of an input does, and the search takes each change.
 func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	key := control.item()
 	if control.searchable {
 		s.drawSearchControl(c, control)
@@ -2015,7 +2344,7 @@ func (s *Shell) drawTextControl(c *ui.Context, control *SettingsControl) {
 // box stays free for the hint. Escape empties the field, as it empties a search field of the browser.
 func (s *Shell) drawSearchControl(c *ui.Context, control *SettingsControl) {
 	value := *control.Value
-	tab := &s.settingsTab
+	tab := &s.settingsState
 	if draft, drafted := tab.drafts[control.draft]; control.draft != "" && drafted {
 		value = draft
 	}
@@ -2050,10 +2379,14 @@ func (s *Shell) drawSearchControl(c *ui.Context, control *SettingsControl) {
 // drawSetupRow draws the name, state, file and optional action of a setup part. The error of a part shows in the error toast.
 func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	row := control.setup
-	s.exposedBox(c, control.Name, "", control.item()).FillWidth().Row().MinHeight(pane.rowMinHeight()).Gap(pane.rowGap).AlignItems(ui.Center).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-		s.drawLabelArea(c, row.name, "", pane)
-		// The state, the file and the action are in the control area, which starts at the same x as the controls of every row.
-		ui.Row(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.Center).Children(func() {
+	// The row is settingsRow of the spec: the name in its label area, and the state, the file and the action in its control column,
+	// which starts at the same x as the controls of every row and follows the breakpoints of a narrow box.
+	s.exposedBox(c, control.Name, "", control.item()).FillWidth().Role(ui.RoleGroup).Label(control.Label).Children(func() {
+		s.settingsRow(c, func() {
+			if row.name != "" {
+				s.controlsRowName(c, row.name)
+			}
+		}, func() {
 			s.setupControl(c, func() {
 				// A failed part keeps a state label; the error text shows in the error toast.
 				// The state is the badge of the design: its label and tone come from the part (docs/spec/settings.md#agents).
@@ -2069,36 +2402,36 @@ func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane setti
 			if row.action != nil {
 				s.settingsButton(c, row.action)
 			}
-		})
+		}, func() {})
 	})
 }
 
 // drawAccountRow draws a row of the group Accounts: the line of the account, its usage lines, and its controls in one line.
 func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	row := control.account
-	s.exposedBox(c, control.Name, "", control.item()).FillWidth().Column().Gap(pane.rowGap).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-		ui.Row(c).FillWidth().Wrap().Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
-			// The identifier is the .acct-row text of the design: set-text in the mono font and the text color.
-			ui.Text(c, row.id).Font(s.settingsMono()).FontSize(s.settingsText("set-text")).TextColor(s.palette.Fg)
-			// The CLI is the .c-desc of the design in the mono font: set-text-help in the foreground 3 color.
-			ui.Text(c, row.kind).Font(s.settingsMono()).FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Fg3).Tooltip(accountKindTip(row))
+	// The row and its parts are the generated settingsAccount, settingsAccountHead, settingsAccountName, settingsAccountKind and
+	// settingsAccountButtons; its lines are captions of the component set (docs/spec/settings.md#plugin-page).
+	s.settingsAccount(c, control.Name, control.item(), control.Label, func() {
+		s.settingsAccountHead(c, func() {
+			s.settingsAccountName(c, row.id)
+			// The holder of the kind value shows the label of the kind as its tooltip.
+			ui.Box(c).Tooltip(accountKindTip(row)).Children(func() { s.settingsAccountKind(c, row.kind) })
 			s.drawControl(c, row.login, pane)
 		})
 		for _, line := range row.detail {
-			ui.Text(c, line).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+			s.controlsCaption(c, line, false, false)
 		}
 		if row.source != nil {
 			s.drawControl(c, row.source, pane)
 		}
-		// The failure of the last status run is the error line of the row: a status text in the error color, as the title of a toast
-		// was drawn before the toast parts came from the spec.
+		// The failure of the last status run is the error line of the row: a status text in the error color.
 		if row.error != "" {
 			ui.Text(c, row.error).Wrap().TextColor(s.palette.No).Role(ui.RoleStatus).Label(row.error)
 		}
 		for _, line := range row.usage {
-			ui.Text(c, line).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+			s.controlsCaption(c, line, false, false)
 		}
-		ui.Row(c).FillWidth().Wrap().Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
+		s.settingsAccountButtons(c, func() {
 			for _, item := range row.controls {
 				s.drawControl(c, item, pane)
 			}
@@ -2116,7 +2449,7 @@ func (s *Shell) drawSettingsFoot(c *ui.Context, pane settingsPane) {
 			s.settingsFootOk(c, "badge-ok")
 			s.settingsFootSaved(c, "바꾼 값은 바로 저장된다")
 		})
-		if toast := s.settingsTab.undo; toast != nil {
+		if toast := s.settingsState.undo; toast != nil {
 			s.drawSettingsToast(c, toast, pane)
 		}
 	})
@@ -2259,6 +2592,16 @@ func (s *Shell) settingsMenuItem(c *ui.Context, name, command, label, item, icon
 }
 
 // generated:end settingsMenuItem
+// generated:begin settingsTab by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsTab draws the settings tab surface: the menu column and the main column side by side on bg1, in the UI font at set-text and the
+// line height of the chrome: a row of no element name, and children draws its items.
+func (s *Shell) settingsTab(c *ui.Context, children func()) {
+	ui.Row(c).FillHeight().FillWidth().Background(s.palette.Bg1).Clip().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).LineHeight(float32(s.options.Declared.ChromeNumber("line-height", ""))).TextColor(s.palette.Fg).Children(children)
+}
+
+// generated:end settingsTab
+
 // generated:begin settingsMain by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsMain draws the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the
@@ -2473,15 +2816,155 @@ func (s *Shell) groupChoicesWidth(c *ui.Context, id string) float32 {
 	return width
 }
 
+// generated:begin settingsRowPad by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsRowPad draws the line of a row in the box of its section (.c-row in .c-card): the row inside the padding of a row, which a narrow
+// box makes smaller: a row of no element name, and children draws its items.
+func (s *Shell) settingsRowPad(c *ui.Context, children func()) {
+	row := ui.Column(c).Padding(s.metrics.setRowPadY, s.metrics.setRowPadX, s.metrics.setRowPadY, s.metrics.setRowPadX).FillWidth()
+	width := row.LayoutBounds().W
+	if width > 0 && width < s.step("bp-row-stack") {
+		row.Padding(s.step("u-4"), s.step("u-6"), s.step("u-4"), s.step("u-6"))
+	} else if width > 0 && width < s.step("bp-row-narrow") {
+		row.Padding(s.step("u-2"), s.step("u-6"), s.step("u-2"), s.step("u-6"))
+	}
+	row.Draw(func(_ *ui.Painter, box ui.Rect) {
+		for _, step := range []float32{s.step("bp-row-narrow"), s.step("bp-row-stack")} {
+			if (width > 0 && width < step) != (box.W > 0 && box.W < step) {
+				c.Invalidate()
+				return
+			}
+		}
+	})
+	row.Children(children)
+}
+
+// generated:end settingsRowPad
+
+// generated:begin settingsRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsRow draws a settings row (.c-row): the label area, the name with its description or settingsRowLead, and the control column
+// set-control-w wide at its end (.c-ctl), with the control and the scope marks that wrap at its end; a narrow row gives its label a share
+// of the row and its control the rest, and a narrower one stacks them: a row of no element name, and each nested part draws its items.
+func (s *Shell) settingsRow(c *ui.Context, label, control, children func()) {
+	row := ui.Row(c).MinHeight(s.metrics.setRowH).FillWidth().AlignItems(ui.Center).Gap(s.metrics.setRowGap)
+	width := row.LayoutBounds().W
+	if width > 0 && width < s.step("bp-row-stack") {
+		row.Column().AlignItems(ui.Stretch).Gap(s.step("u-2")).MinHeight(0)
+	} else if width > 0 && width < s.step("bp-row-narrow") {
+		row.Gap(s.step("u-6")).MinHeight(0)
+	}
+	row.Draw(func(_ *ui.Painter, box ui.Rect) {
+		for _, step := range []float32{s.step("bp-row-narrow"), s.step("bp-row-stack")} {
+			if (width > 0 && width < step) != (box.W > 0 && box.W < step) {
+				c.Invalidate()
+				return
+			}
+		}
+	})
+	row.Children(func() {
+		var labelRow ui.Element
+		if width > 0 && width < s.step("bp-row-stack") {
+			labelRow = ui.Column(c).Shrink(0).Gap(s.step("u-2"))
+		} else if width > 0 && width < s.step("bp-row-narrow") {
+			labelRow = ui.Column(c).Shrink(0).Gap(s.step("u-2")).MaxWidthPercent(float32(s.options.Declared.ChromeNumber("set-row-label-max", "%")))
+		} else {
+			labelRow = ui.Column(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Gap(s.step("u-2"))
+		}
+		labelRow.Children(func() {
+			label()
+		})
+		var controlRow ui.Element
+		if width > 0 && width < s.step("bp-row-stack") {
+			controlRow = ui.Row(c).FillWidth().Shrink(0).AlignItems(ui.Center).Wrap().AlignContent(ui.Stretch).Justify(ui.Start).Gap(s.step("u-4")).MinHeight(0)
+		} else if width > 0 && width < s.step("bp-row-narrow") {
+			controlRow = ui.Row(c).Width(s.metrics.setControlW).Grow(1).Basis(0).MinWidth(0).MinHeight(0).AlignItems(ui.Center).Wrap().AlignContent(ui.Stretch).Justify(ui.Start).Gap(s.step("u-4")).MinHeight(s.metrics.fieldH)
+		} else {
+			controlRow = ui.Row(c).Width(s.metrics.setControlW).Shrink(0).AlignItems(ui.Center).Wrap().AlignContent(ui.Stretch).Justify(ui.End).Gap(s.step("u-4"))
+		}
+		controlRow.Children(func() {
+			control()
+		})
+		children()
+	})
+}
+
+// generated:end settingsRow
+
+// generated:begin settingsRowLead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsRowLead draws the label area of a row that leads with a mark (.c-l): the mark, then the name with its description, set-lead-gap
+// apart: a row of no element name, and each nested part draws its items.
+func (s *Shell) settingsRowLead(c *ui.Context, lead, label, children func()) {
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-lead-gap", "px"))).Children(func() {
+		ui.Row(c).Shrink(0).AlignItems(ui.Center).Children(func() {
+			lead()
+		})
+		ui.Column(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Gap(s.step("u-2")).Children(func() {
+			label()
+		})
+		children()
+	})
+}
+
+// generated:end settingsRowLead
+
+// generated:begin settingsRowWide by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsRowWide draws a wide settings row (.c-row.wide): the name with its description over the control, which takes the whole row, and
+// the scope marks that wrap after it: a row of no element name, and each nested part draws its items.
+func (s *Shell) settingsRowWide(c *ui.Context, label, control, marks, children func()) {
+	row := ui.Column(c).MinHeight(s.metrics.setRowH).FillWidth().Gap(s.step("u-4"))
+	width := row.LayoutBounds().W
+	if width > 0 && width < s.step("bp-row-narrow") {
+		row.Gap(s.step("u-2")).MinHeight(0)
+	}
+	row.Draw(func(_ *ui.Painter, box ui.Rect) {
+		for _, step := range []float32{s.step("bp-row-narrow")} {
+			if (width > 0 && width < step) != (box.W > 0 && box.W < step) {
+				c.Invalidate()
+				return
+			}
+		}
+	})
+	row.Children(func() {
+		ui.Column(c).Gap(s.step("u-2")).Children(func() {
+			label()
+		})
+		ui.Row(c).AlignItems(ui.Center).Wrap().AlignContent(ui.Stretch).Gap(s.step("u-4")).Children(func() {
+			ui.Column(c).FillWidth().Children(func() {
+				control()
+			})
+			marks()
+		})
+		children()
+	})
+}
+
+// generated:end settingsRowWide
+
 // generated:begin settingsRowBranch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsRowBranch draws the line of a sub row in the box of its section (.c-row.sub): it starts set-row-sub-pad inside the box, and a
-// branch line in edge runs from the line above the row down to its middle and turns toward the row: a row of no element name, and row draws
-// its items.
-func (s *Shell) settingsRowBranch(c *ui.Context, row func()) {
-	ui.Column(c).Padding(s.metrics.setRowPadY, s.metrics.setRowPadX, s.metrics.setRowPadY, s.metrics.setRowSubPad).FillWidth().Children(func() {
+// branch line in edge runs from the line above the row down to its middle and turns toward the row: a row of no element name, and children
+// draws its items.
+func (s *Shell) settingsRowBranch(c *ui.Context, children func()) {
+	row := ui.Column(c).Padding(s.metrics.setRowPadY, s.metrics.setRowPadX, s.metrics.setRowPadY, s.metrics.setRowSubPad).FillWidth()
+	width := row.LayoutBounds().W
+	if width > 0 && width < s.step("bp-row-narrow") {
+		row.Padding(s.step("u-2"), s.step("u-6"), s.step("u-2"), s.metrics.setRowSubPad)
+	}
+	row.Draw(func(_ *ui.Painter, box ui.Rect) {
+		for _, step := range []float32{s.step("bp-row-narrow")} {
+			if (width > 0 && width < step) != (box.W > 0 && box.W < step) {
+				c.Invalidate()
+				return
+			}
+		}
+	})
+	row.Children(func() {
 		ui.Box(c).Absolute().Left(s.metrics.setRowSubBranchX).Top(-s.palette.BorderWidth).BottomPercent(50).Width(s.metrics.setRowSubBranchW).BorderWidth(0, 0, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(0, 0, 0, s.metrics.setRowSubBranchR)
-		row()
+		children()
 	})
 }
 

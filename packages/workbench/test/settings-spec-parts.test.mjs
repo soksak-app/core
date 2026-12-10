@@ -158,12 +158,13 @@ test("the chips of Browse are the radios settingsBrowseCategory on the page, eac
   assert.match(read("packages/workbench/settings-plugins.js"), /settingsBrowseCategoryElement\(document, \{/);
 });
 
-test("the side list of a sidebar group is the list settingsSideList on the page, named by its label, with no border", () => {
+test("the side list of a sidebar group is the list settingsSideList on the page, named by its label, with no border but the rule between two rows", () => {
   generated("settingsSideList", ".set-side-list");
   const list = parts.settingsSideListElement(document, { label: "사이드바" });
   assert.equal(list.getAttribute("role"), "list");
   assert.equal(list.getAttribute("aria-label"), "사이드바");
   assert.equal(list.className, "set-side-list");
-  assert.ok(!/border/.test(blockOf(CSS, "settingsSideList")), "the side list draws no border");
+  assert.ok(!/border/.test(blockOf(CSS, "settingsSideList").replace(".set-side-list>*+*{border-top:var(--bw) solid var(--rule)}", "")),
+    "the side list draws no border but the rule between two rows");
   assert.match(read("packages/workbench/settings-components.js"), /settingsSideListElement\(document, \{ label \}\)/);
 });

@@ -245,7 +245,7 @@ func (s *Shell) sectionRules(b *settingsBuilder, section DeclaredSection) ([]set
 			return nil, nil
 		}
 		fix := b.small("fix", "core.settings-tab.fix", "범위 안으로 맞추기", "core.settings.change",
-			map[string]any{"key": failure.key, "value": failure.value, "scope": inScope(s.settingsTab.scope)})
+			map[string]any{"key": failure.key, "value": failure.value, "scope": inScope(s.settingsState.scope)})
 		return []settingsRow{{controls: []*SettingsControl{fix}, list: true}}, nil
 	}
 	s.errors.Hide(where)
@@ -410,7 +410,7 @@ func (s *Shell) declaredRows(b *settingsBuilder, item DeclaredItem, plugin strin
 	}
 	// A global setting takes no press in the project scope and shows the badge Global only (docs/spec/settings.md#scope-of-a-control).
 	// The row takes no press in its control area while it is disabled, as a dependent row does.
-	if plugin == "" && s.settingsTab.scope == "project" && isGlobal(s.settings.Catalog.GlobalKeys, key) {
+	if plugin == "" && s.settingsState.scope == "project" && isGlobal(s.settings.Catalog.GlobalKeys, key) {
 		row.disabled, control.Disabled = true, true
 		row.controls = append(row.controls, b.add(SettingsControl{Name: "core.settings-tab.badge", Label: "전역 전용", tone: "neutral", kind: controlBadge}))
 	}
@@ -657,7 +657,7 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 		if item.inPlugin {
 			name, key = "core.settings-tab.item-search", text(item.Command)
 		}
-		return b.add(SettingsControl{Name: name, Key: key, Value: text(s.settingsTab.drafts[draft]), Label: placeholder,
+		return b.add(SettingsControl{Name: name, Key: key, Value: text(s.settingsState.drafts[draft]), Label: placeholder,
 			Command: settingCommand(item.Command, nil), kind: controlText, param: "query", searchable: true, draft: draft, kbd: hint}), nil
 	case "Button":
 		// A disabled Button without a command has no command in its status (docs/spec/settings.md#controls).

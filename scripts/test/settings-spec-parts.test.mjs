@@ -123,7 +123,7 @@ test("the sections of a plugin page are the chips of settingsPluginSections in m
 test("the row 필요 of an installed plugin warns with settingsPluginWarn, the warn mark and text, in mygo and gpuikit", () => {
   for (const name of ["settingsPluginWarn", "settingsPluginWarnMark", "settingsPluginWarnText"]) hosts(name);
   assert.match(handOf(GO), /s\.settingsPluginWarnMark\(c, "badge-warn"\)/);
-  assert.match(read("packages/workbench-mygo/src/settings_plugin_pages.go"), /settingsRow\{name: "필요", warn: true,/);
+  assert.match(read("packages/workbench-mygo/src/settings_plugin_pages.go"), /settingsRow\{name: "필요", pluginWarn: true,/);
   assert.match(handOf(RUST), /SettingsPluginWarnMark::new\("badge-warn", look\)/);
   assert.match(read("packages/workbench-gpuikit/src/settings_tab_view.rs"), /warn_row\(\n\s+look,\n\s+"필요",/);
 });
@@ -190,4 +190,31 @@ test("the side list of a sidebar group is the list settingsSideList in mygo and 
   assert.ok(!/\.border|border_/.test(blockOf(RUST, "settingsSideList")), "the side list of gpuikit draws no border");
   assert.match(blockOf(GO, "settingsSideList"), /\.Role\(ui\.RoleList\)\.Label\(label\)/);
   assert.match(blockOf(RUST, "settingsSideList"), /accessible\(.*"list", self\.label\.clone\(\)\)/s);
+});
+
+test("the rows of a box are settingsRowPad around settingsRow or settingsRowWide, and the tab is settingsTab, in mygo and gpuikit", () => {
+  for (const name of ["settingsRowPad", "settingsRow", "settingsRowLead", "settingsRowWide", "settingsTab"]) hosts(name);
+  assert.match(handOf(GO), /s\.settingsRowPad\(c, func\(\) \{/);
+  assert.match(handOf(GO), /s\.settingsRow\(c, func\(\) \{/);
+  assert.match(handOf(GO), /s\.settingsRowWide\(c, func\(\) \{/);
+  assert.match(handOf(GO), /s\.settingsTab\(c\.Key\(Exposed\{Name: "core\.settings-tab"\}\), func\(\) \{/);
+  assert.match(handOf(RUST), /SettingsRowPad::new\(/);
+  assert.match(handOf(RUST), /SettingsRow::new\(/);
+  assert.match(handOf(RUST), /SettingsRowWide::new\(/);
+  assert.match(handOf(RUST), /SettingsTab::new\(/);
+  // The functions that are left place the generated parts and draw no box of their own.
+  assert.match(handOf(GO), /func \(s \*Shell\) drawWideRow\([^\n]*\n\ts\.settingsRowWide\(/);
+  assert.match(handOf(RUST), /pub fn settings_tab\([^)]*\) -> impl IntoElement \{\n\s+SettingsTab::new\(/);
+});
+
+test("settingsRow, settingsRowControl and settingsTab are drawn from the spec in every host", async () => {
+  const { coverage } = await import("../component-coverage.mjs");
+  const inventory = JSON.parse(read("docs/spec/component-inventory.json"));
+  const states = coverage(inventory, read);
+  for (const name of ["settingsRow", "settingsRowControl", "settingsTab"]) {
+    const state = states.find((each) => each.name === name);
+    assert.ok(state, name);
+    for (const host of ["page", "mygo", "gpuikit", "plugin"]) assert.notEqual(state.hosts[host], "hand", `${name} ${host}`);
+    assert.ok(state.fromSpec, name);
+  }
 });

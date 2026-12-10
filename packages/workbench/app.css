@@ -159,15 +159,6 @@ button.notice-bell:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* The row is as high as its padding, a tab and its rule, as .ptabs of the design is, so it takes no height of .tabs. The height is fixed,
    so the rename field, which is higher than a tab, stands in the padding and does not move the plane. */
 
-.bar-tab{display:flex;align-items:center;gap:var(--bar-tab-gap);height:var(--project-chip-h);padding:0 var(--project-chip-pad);border:0;
-  border-radius:var(--bar-tab-radius);background:none;color:var(--fg3);
-  font-family:var(--bar-tab-font-stack);font-size:var(--bar-tab-font-size);cursor:pointer;max-width:var(--bar-tab-max-w);white-space:nowrap}
-.bar-tab:hover{background:var(--chip-hover)}
-.bar-tab[data-on=true]{background:var(--chip-on);color:var(--fg)}
-.bar-tab[data-tinted=true]{background:color-mix(in srgb,var(--project-color) var(--project-tab-mix),transparent)}
-.bar-tab__name{overflow:hidden;text-overflow:ellipsis}
-.bar-tab__x{opacity:var(--bar-tab-x-opacity);padding:0 var(--bar-tab-x-pad);flex:0 0 auto;cursor:pointer}
-.bar-tab__x:hover{opacity:var(--opaque)}
 
 /* The logo of the title bar: chromeBrand of docs/spec/components/menu.json, a button of the image brand-logo in the brand text of the mode. */
 /* generated:begin chromeBrand by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
@@ -203,14 +194,7 @@ button.tb-tg:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;
 /* When the project tabs are placed on the left. They start above the space row and continue to the bottom. */
 .workarea{display:flex;flex:1 1 auto;min-height:0}
 .work{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;min-height:0}
-.project-column .bar-tab{position:relative;width:var(--fill);height:var(--project-tab-h);justify-content:center;padding:0 var(--project-tab-pad)}
-.project-column .bar-tab__name{max-width:var(--fill);text-align:center}
 .project-column .bar-tab__root{width:var(--fill)}
-/* A vertical rail is wide enough only for the name, so the close button does not fit. It is not shown only when
-   pressed; it is placed over the name. */
-.project-column .bar-tab__x{position:absolute;top:var(--project-tab-x-inset);right:var(--project-tab-x-inset);opacity:0}
-.project-column .bar-tab:hover .bar-tab__x,
-.project-column .bar-tab:focus-within .bar-tab__x{opacity:var(--opaque)}
 /* The bottom row stands under the space row and the plane, across the work area (settings projectTabs = bottom). It is hidden in the other places. */
 /* The hint of a closed settings tab, at the bottom right of the work screen (docs/spec/settings.md#opening-and-closing). */
 .work{position:relative}
@@ -270,21 +254,17 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    without an order only the outer edge of the group would take the rail color and the four sides of a card would have
    different colors. The rail has z 3 in .rail. */
 .card[data-focused=true]{z-index:4}
-/* A group card is one container (docs/spec/groups.md#drawing): its frame has the border and the radius of a card and the fill of its level,
-   which the plane sets, and stands below the cards; its header is the band of head-h at the top of the frame, whose name and button row take the
-   style of the head of a content card. */
-.group{position:absolute;z-index:0;border-radius:var(--r);overflow:hidden}
-/* The header is the band of head-h at the top of the frame rectangle (docs/spec/groups.md#drawn-rectangles), so the frame element has no
-   border, and the line of the frame is drawn over the ends of the header, as the border of a card runs around its whole box. */
+/* generated:begin groupCard by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.group{position:absolute;z-index:0;border-radius:var(--r);overflow:hidden;background:var(--group-body)}
 .group::after{content:"";position:absolute;inset:0;border:var(--bw) solid var(--edge);border-radius:inherit;pointer-events:none}
 .group[hidden]{display:none}
-/* A group card that holds the focused card mixes the focus color into the color of its frame by the share --group-focus, which the
-   plane sets to group-focus-fade to the power of the levels up to it (docs/spec/groups.md#focus). Only the color of the frame line
-   changes, so the mark adds no line, also at the seam. */
 :root[data-focus-ind=border] .group[data-focus]:not([data-owned=true])::after{border-color:color-mix(in srgb,var(--focus) var(--group-focus),var(--edge))}
-/* The frame of an owned group is rail at every level, frame of groupLook, and the mark of the focus does not color it
-   (docs/spec/groups.md#drawing). */
 .group[data-owned=true]::after{border-color:var(--rail)}
+:root[data-seam=line] .group{border-radius:0}
+:root[data-seam=line] .group::after{border-width:0}
+:root[data-seam=line] .group[data-owned=true]{outline:var(--bw) solid var(--rail)}
+:root[data-seam=line][data-focus-ind=border] .group[data-focus]:not([data-owned=true]){outline-width:var(--bw);outline-style:solid;outline-color:color-mix(in srgb,var(--focus) var(--group-focus),var(--edge))}
+/* generated:end groupCard */
 /* The rename field of a group takes the place of the name: its text starts where the text of the name started in the size of the name,
    and it grows over the place of the name (docs/spec/groups.md#headers). */
 
@@ -311,19 +291,24 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    A nested group card and the focused card stand later in the paint order, so the innermost mark owns a line that several marked boxes
    end on (docs/spec/groups.md#drawing). The stage starts on the bottom line of the space bar and on the right line of the project
    column and draws its own line over them, so the edge of the plane is one line on each side. */
-:root[data-seam=line] .group{border-radius:0}
-:root[data-seam=line] .group::after{border-width:0}
 /* An owned group colors the line around it in rail at the seam, as a mark does, and the mark of the focus does not color it
    (docs/spec/groups.md#drawing). */
-:root[data-seam=line] .group[data-owned=true]{outline:var(--bw) solid var(--rail)}
-:root[data-seam=line][data-focus-ind=border] .group[data-focus]:not([data-owned=true]){
-  outline-width:var(--bw);outline-style:solid;outline-color:color-mix(in srgb,var(--focus) var(--group-focus),var(--edge))}
 :root[data-seam=line] .stage{margin-top:calc(0px - var(--bw))}
 :root[data-seam=line] .project-column + .work > .stage{margin-left:calc(0px - var(--bw))}
 
 /* Card head */
-.chrome{display:flex;align-items:center;gap:var(--card-head-gap);padding:0 var(--card-head-pad);overflow:hidden;
-  border-bottom:var(--bw) solid var(--line)}
+/* generated:begin cardHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.chrome{display:flex;align-items:center;gap:var(--card-head-gap);padding:0 var(--card-head-pad);overflow:hidden;border-bottom:var(--bw) solid var(--line)}
+.card > .chrome{grid-row:1}
+.chrome[data-fit=one] .chrome__tabs .tab:not([data-active=true]){display:none}
+.chrome[data-fit=one] .tab[data-active=true]{flex:0 1 auto;min-width:0}
+.chrome[data-fit=ham] .chrome__tabs{display:none}
+.chrome > .chrome__apps{display:none}
+.card[data-fullscreen=true] > .chrome > .chrome__apps{display:inline-flex}
+.card[data-fullscreen=true] > .chrome > .chrome__ham{display:none}
+.chrome > .chrome__ham{position:relative}
+.chrome[data-overlays=menu] > .chrome__overlays{display:none}
+/* generated:end cardHead */
 /* generated:begin cardHeadDot by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .chrome__dot{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--rail)}
 /* generated:end cardHeadDot */
@@ -335,11 +320,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
      one    shows the one active tab
      ham    shows no tab
    Tabs are not removed when the level goes down. */
-.chrome[data-fit=one] .chrome__tabs .tab:not([data-active=true]){display:none}
 /* A full-screen card shows the space app button at the start of the head and does not show its own tab list button. The space list holds those tabs. */
-.chrome > .chrome__apps{display:none}
-.card[data-fullscreen=true] > .chrome > .chrome__apps{display:inline-flex}
-.card[data-fullscreen=true] > .chrome > .chrome__ham{display:none}
 /* When the tools do not fit in one line, ⋯ is shown instead of the tool row. The menu lists the same buttons and commands. */
 :is(.chrome,.group__head) > .chrome__more{display:none;margin-left:auto}
 /* The folded head keeps the fullscreen toggle and, on the leader, the leader mark beside ⋯ (docs/spec/example-model.md#card-tools); a
@@ -350,7 +331,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 :is(.chrome,.group__head)[data-tools=menu] .chrome__acts{display:flex;gap:var(--card-head-gap);padding:0;border-color:transparent}
 :is(.chrome,.group__head)[data-tools=menu] .chrome__acts > :not([data-do=fullscreen]):not([data-do=leader]){display:none}
 :is(.chrome,.group__head)[data-tools=menu]:not([data-mark=leader]) .chrome__acts > [data-do=leader]{display:none}
-.chrome[data-fit=ham] .chrome__tabs{display:none}
 /* A tab is at most 200 points wide, so one long title leaves the width of the strip to the other tabs; the name is cut with
    an ellipsis inside that bound, and the tab shows the whole name as its tooltip (docs/spec/example-model.md#card-tabs). */
 /* generated:begin cardTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
@@ -361,7 +341,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .tab[data-dragging=true]{opacity:var(--tab-dragging-opacity)}
 .tab__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 /* generated:end cardTab */
-.chrome > .chrome__ham{position:relative}
 /* The icon of an activity before the name of a tab, a group header, a space tab or a project tab (docs/spec/activity.md#drawing).
    The icon and its gap to the name are shares of the text size of the name, the same in every holder: the icon takes the text
    size of its holder, and its margin adds to the gap of the holder what the share needs. No activity uses the error color. */
@@ -376,12 +355,10 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .activity[data-activity=idle]{color:var(--muted)}
 /* At the one level, the active tab uses only the remaining width and truncates the title with an ellipsis.
    Showing it only when the whole title fits would hide the tab unnecessarily. */
-.chrome[data-fit=one] .tab[data-active=true]{flex:0 1 auto;min-width:0}
 /* The overlay toggles of the shown tab stand after the tab strip and before the card tools, at the end that cardOverlayRow of the spec
    takes; each is the OverlayToggle of the view kit, which settings.css draws as .set-overlay-toggle (docs/spec/plugins.md#tab-overlays). */
 .chrome__overlays[hidden]{display:none}
 /* A head too narrow for the toggles beside the grab width of its tab and ⋯ folds them into ⋯ (docs/spec/example-model.md#card-tabs). */
-.chrome[data-overlays=menu] > .chrome__overlays{display:none}
 .chrome__overlays:not([hidden]) + .chrome__acts{margin-left:0}
 /* The badge of the owner stands at the end of the head, after the tabs and before the tools: the room after the tabs pushes it to
    the tools, and the head gap alone stands between it and them, as the design .chead places it (docs/spec/groups.md#owned-groups). */
@@ -399,7 +376,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    The bottom edge of the card is a band of foot height in which the status lines of the left and right sidebars and the content foot lie in one line. */
 .card:has(> .card-sidebar) > .chrome{grid-column:1 / -1}
 .card:has(> .card-sidebar) > .status{grid-column:2}
-.card > .chrome{grid-row:1}
 .card > .status{grid-row:-2 / -1}
 .card:has(> .card-sidebar) > .slot{grid-row:3;grid-column:2}
 /* Sidebars on four sides (V5-115). The top and bottom ones span the full card width (1/-1), and the left and right ones stand in the columns beside the center cell. */
@@ -539,19 +515,15 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .dialog-backdrop{display:flex;position:fixed;inset:0;z-index:var(--dialog-cover-z)}
 /* generated:end dialogBackdrop */
 .picker[hidden]{display:none}
-/* The group list (space app) has many items, so its height limit is raised. A group title is a plane map and a name, indented by the tree depth. */
-.picker--grouped .picker__group svg{width:calc(var(--u-12) * var(--frame-text))}
 /* A title and an item at the same depth have the same x for the icon cell and the same x for the name. The cell width, inner padding, gap and indentation are each one step of the scale at the frame factor (docs/spec/text-size.md#rendering). */
 /* generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .picker__head{font-size:calc(var(--text-caption) * var(--frame-text));letter-spacing:var(--section-tracking);padding:calc(var(--u-2) * var(--frame-text)) calc(var(--u-4) * var(--frame-text)) calc(var(--u-3) * var(--frame-text));color:var(--muted)}
 /* generated:end pickerHead */
 /* generated:begin pickerGroup by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 .picker__group{display:flex;align-items:center;gap:calc(var(--u-4) * var(--frame-text));padding:calc(var(--u-3) * var(--frame-text)) calc(var(--u-4) * var(--frame-text)) calc(var(--u-2) * var(--frame-text)) calc(var(--u-4) * var(--frame-text));padding-inline-start:calc((var(--u-4) + var(--depth) * var(--u-6)) * var(--frame-text));width:var(--fill);font-size:calc(var(--size-small) * var(--frame-text));color:var(--muted)}
+.picker__group > svg{width:calc(var(--u-12) * var(--frame-text));height:calc(var(--size-lead) * var(--frame-text));flex:none;fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-picker-group);stroke-linecap:round;stroke-linejoin:round;color:var(--muted)}
+.picker__group__label{font-size:calc(var(--size-small) * var(--frame-text));min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
 /* generated:end pickerGroup */
-.picker__group-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.picker__group svg{width:calc(var(--size-lead) * var(--frame-text));height:calc(var(--size-lead) * var(--frame-text));flex:0 0 auto}
-.picker__group rect{fill:none;stroke:currentColor;stroke-width:var(--picker-group-stroke)}
-.picker__group rect[data-own=true]{fill:currentColor}
 /* generated:begin pickerItem by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block */
 button.picker__item{display:flex;align-items:center;gap:calc(var(--u-4) * var(--frame-text));padding:calc(var(--u-3) * var(--frame-text)) calc(var(--u-4) * var(--frame-text));padding-inline-start:calc((var(--u-4) + var(--depth) * var(--u-6)) * var(--frame-text));width:var(--fill);border:0;background:none;border-radius:calc(var(--r-2) * var(--frame-text));color:var(--fg);cursor:pointer}
 button.picker__item > svg{width:calc(var(--size-lead) * var(--frame-text));height:calc(var(--size-lead) * var(--frame-text));flex:none;fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-icon);stroke-linecap:round;stroke-linejoin:round}
@@ -766,10 +738,10 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* generated:end toastBar */
 /* The bell of the title bar: the unread count in the accent, or in the error color while an unread problem is shown. */
 /* The notice center: the popover under the bell, or the drawer at the right of the window below the title bar. */
-.notice-center { position: fixed; top: var(--chrome-row); right: var(--toast-right); z-index: 191; box-sizing: border-box; width: var(--notice-center-w);
-  max-height: var(--notice-center-max-h); overflow: auto; display: flex; flex-direction: column; padding: 0;
-  background: var(--card); color: var(--fg); border: var(--bw) solid var(--line2); border-radius: var(--notice-radius); box-shadow: 0 var(--notice-shadow-y) var(--notice-shadow-blur) rgb(0 0 0 / var(--notice-shadow-alpha)); font-size: var(--text-caption); }
-.notice-center[data-style="drawer"] { top: var(--chrome-row); right: 0; bottom: 0; max-height: none; border-radius: 0; box-shadow: var(--notice-drawer-shadow-x) var(--notice-drawer-shadow-y) var(--notice-drawer-shadow-blur) rgb(0 0 0 / var(--notice-drawer-shadow-alpha)); }
+/* generated:begin noticePanel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center{position:fixed;display:flex;flex-direction:column;z-index:191;width:var(--notice-center-w);border:var(--bw) solid var(--line2);border-radius:var(--notice-radius);background:var(--card);box-shadow:0 var(--notice-shadow-y) var(--notice-shadow-blur) rgb(0 0 0 / var(--notice-shadow-alpha));min-height:0;overflow:auto;font-size:var(--text-caption);color:var(--fg)}
+.notice-center[data-style="drawer"]{border-radius:0;box-shadow:var(--notice-drawer-shadow-x) var(--notice-drawer-shadow-y) var(--notice-drawer-shadow-blur) rgb(0 0 0 / var(--notice-drawer-shadow-alpha))}
+/* generated:end noticePanel */
 /* generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__heading{font-size:var(--notice-title-size);font-weight:var(--notice-title-weight);flex:none;white-space:nowrap;color:var(--fg)}
 /* generated:end noticeHeading */
@@ -783,11 +755,14 @@ button.toast__more:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 button.notice-center__clear{font-size:var(--text-caption);font-weight:var(--notice-title-weight);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--fg3);cursor:pointer}
 button.notice-center__clear:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end noticeClearButton */
-.notice-center__entry { position: relative; display: grid; grid-template-columns: var(--notice-item-grid) minmax(0, 1fr) auto; gap: var(--toast-gap); padding: var(--notice-item-pad); border-top: var(--bw) solid var(--rule); }
-/* The entry that core.notices.show marked as the shown entry (docs/spec/notifications.md#commands-and-statuses). */
-.notice-center__entry[data-shown="true"] { background: var(--bg); }
-/* The unread dot (noticeUnreadDot) stands at notice-dot-left and notice-dot-top of its entry; the spec has no field of a place yet. */
-.notice-center__entry > .notice-center__dot { position: absolute; left: var(--notice-dot-left); top: var(--notice-dot-top); }
+/* generated:begin noticeEntry by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__entry{display:grid;grid-template-columns:var(--notice-item-grid) minmax(0,1fr) auto;align-items:flex-start;gap:var(--toast-gap);position:relative;overflow:hidden;padding:var(--notice-item-pad-top) var(--notice-item-pad-right) var(--notice-item-pad-bottom) var(--notice-item-pad-left);width:var(--fill);border-top:var(--bw) solid var(--rule);cursor:pointer}
+.notice-center__entry:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+.notice-center__entry.notice-center__entry--shown{background:var(--bg)}
+/* generated:end noticeEntry */
+/* generated:begin noticeEntryBody by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
+.notice-center__body{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0}
+/* generated:end noticeEntryBody */
 /* generated:begin noticeEntryTitle by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
 .notice-center__title{font-size:var(--text-small);font-weight:var(--weight-strong);color:var(--fg)}
 /* generated:end noticeEntryTitle */
@@ -814,7 +789,7 @@ button.notice-center__clear:focus-visible{outline:var(--bw) solid var(--rail);ou
 .notice-center__foot-text{font-size:var(--text-caption);color:var(--muted)}
 /* generated:end noticeFootText */
 /* generated:begin noticeUnreadDot by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block */
-.notice-center__dot{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--rail)}
+.notice-center__dot{flex:none;width:var(--u-3);height:var(--u-3);border-radius:var(--circle);background:var(--rail);position:absolute;top:var(--notice-dot-top);left:var(--notice-dot-left)}
 .notice-center__dot[data-kind="error"]{background:var(--no)}
 /* generated:end noticeUnreadDot */
 

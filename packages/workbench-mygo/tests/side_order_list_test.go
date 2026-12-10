@@ -20,8 +20,8 @@ func findRole(nodes []ui.ElementNode, role ui.Role, label string) (ui.ElementNod
 }
 
 // The rows of a side list stand directly in the card of the section, as the design's .sl in its .c-card: no list box of their own and
-// no padding of the card around them. A row is set-side-row-min-h (44) high, so the rows are 44 apart; the separator of each row after
-// the first lies inside its height, so the controls of the second row sit half a border lower in it than those of the first. Its number
+// no padding of the card around them. A row is the generated settingsSideRow, set-side-row-min-h (44) high, in the generated list
+// settingsSideList, which draws the rule line of the border width between two rows, so the rows are 44 and a border apart. Its number
 // starts set-side-pad-start (14) inside the card border, and its side name starts set-side-n (18) plus u-4 (8) after the number
 // (docs/spec/settings.md#order-rows).
 func TestTheRowsOfASideListStandInTheCardWithTheSideListGeometry(t *testing.T) {
@@ -48,16 +48,13 @@ func TestTheRowsOfASideListStandInTheCardWithTheSideListGeometry(t *testing.T) {
 	}
 	bw := f.palette().BorderWidth
 	for index := 1; index < len(selects); index++ {
-		want := float32(44)
-		if index == 1 {
-			want += bw / 2
-		}
+		want := 44 + bw
 		if got := selects[index].Y - selects[index-1].Y; got != want {
-			t.Errorf("the select of row %d is %v under the select before it, want %v of set-side-row-min-h (44)", index+1, got, want)
+			t.Errorf("the select of row %d is %v under the select before it, want %v of set-side-row-min-h (44) and the rule line", index+1, got, want)
 		}
 	}
-	if want := 4*float32(44) + 2*bw; card.Bounds.H != want {
-		t.Errorf("the card of the side list is %v high, want four rows of 44 and its border, %v", card.Bounds.H, want)
+	if want := 4*float32(44) + 3*bw + 2*bw; card.Bounds.H != want {
+		t.Errorf("the card of the side list is %v high, want four rows of 44, the three rule lines and its border, %v", card.Bounds.H, want)
 	}
 	number, ok := textNodeOf(card.Children, "1")
 	if !ok {

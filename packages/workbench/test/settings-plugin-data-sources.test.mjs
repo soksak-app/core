@@ -42,7 +42,7 @@ const ctx = await startSettingsTab(null, {
 // The settings tab opens once for the file, so each test runs alone as well as after the others.
 await openSettingsTab(ctx);
 
-const rowOf = (component) => document.querySelector(`.set-row[data-component="${component}"]`);
+const rowOf = (component) => document.querySelector(`:is(.set-row, .set-row-wide)[data-component="${component}"]`);
 // The state module of the plugin registers each status at its first value and sends each later value to its subscribers.
 const table = ctx.registry.plugin("probe");
 const values = new Map();

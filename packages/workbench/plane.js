@@ -44,7 +44,7 @@ import { emptySlot, mountSurface, mountedSurface, onTabParams, placePluginPlaceh
 import { closeModal, dialogSurface, modalOf, modalTabState, onDialogChange, openModal } from "./dialogs.js";
 import { nameOfWindow, nameWindow } from "./window-name.js";
 import { drawDialogSeat } from "./dialog-seat.js";
-import { layerSeat, pickerLayerElement } from "./components-shell.js";
+import { layerSeat, pickerLayerApply, pickerLayerElement } from "./components-shell.js";
 import { emitEvent } from "./page-log.js";
 import { formBadge, TONES } from "./components-form.js";
 import shortcutTable from "./shortcuts.json" with { type: "json" };
@@ -2767,7 +2767,7 @@ export function openSpaceApps(id) {
     const sx = 16 / grid.width;
     const sy = 10 / grid.height;
     return `<rect x="${(r.x * sx).toFixed(2)}" y="${(r.y * sy).toFixed(2)}" width="${(r.w * sx).toFixed(2)}" ` +
-      `height="${(r.h * sy).toFixed(2)}" rx=".6" data-own="${card.id === own}"/>`;
+      `height="${(r.h * sy).toFixed(2)}" rx=".6" fill="${card.id === own ? "currentColor" : "none"}"/>`;
   }).join("");
   const groups = slicedCards(grid.toJSON().root).map(({ card: cardId, depth }, index) => {
     const card = grid.card(cardId);

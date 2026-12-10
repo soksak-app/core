@@ -14,6 +14,7 @@ use crate::{
     card_sidebars::DrawnSides,
     components_bars::StatusSpacer,
     components_binder::Bound,
+    components_activity::{ActivityIcon, activity_mark},
     components_cards::{
         CardBody, CardButton, CardHead, CardLineHold, CardStatus, CardStatusText, CardTab, Frame,
         GroupChoices, GroupColors, GroupHeader, GroupPresses, HeadPresses, HeadTool, OverlayToggle,
@@ -23,14 +24,17 @@ use crate::{
         space_row_height,
     },
     components_chrome::ChromeBarAdd,
+    components_home::{ProjectColumn, ProjectRow},
     components_notice::{
         NoticeCardAction, NoticeCardClose, NoticeCardLine, NoticeCardMark, NoticeCardText,
         NoticeCardTitle,
     },
+    components_projects::{ProjectTab, ProjectsLook, column_tab},
     components_sidebar::{
         CardSurface, SetCalls, SidebarFold, SidebarFoldHold, SidebarHead, SidebarHeadLayout,
         SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarNoSet, sidebar_set,
     },
+    components_tabs::{TabKind, tab_colors},
     components_work::{ProjectTabs, WorkParts, empty_state, placeholder, work_area, work_column},
     declarations::declarations,
     layout::{
@@ -63,24 +67,124 @@ pub fn card_count(project: &Project) -> usize {
         })
 }
 
-/// work draws the work area of width by height for project: its space row and the stage of its active space.
+/// work draws the work area of width by height for project: its space row and the stage of its active space, beside the column of
+/// the project tabs while projectTabs is `left` or `right` and above their row while it is `bottom`
+/// ([values](../../../docs/spec/settings.md#values)).
 pub fn work(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl IntoElement {
     let row = space_row_height(&draw.frame);
+    let place = crate::chrome::project_tabs_place(draw);
+    let look = draw.frame;
+    let column = look.length("project-column-w");
+    let tabs = match place.as_str() {
+        "left" => ProjectTabs {
+            left: column,
+            ..ProjectTabs::default()
+        },
+        "right" => ProjectTabs {
+            right: column,
+            ..ProjectTabs::default()
+        },
+        // The row is a project chip with the padding above and below it and the line of its top edge.
+        "bottom" => ProjectTabs {
+            bottom: look.length("project-chip-h")
+                + look.length("project-column-pad") * 2.
+                + look.palette.bw,
+            ..ProjectTabs::default()
+        },
+        _ => ProjectTabs::default(),
+    };
+    let side = |at: &str| (place == at).then(|| project_column(draw, at).into_any_element());
+    let plane_width = (width - tabs.left - tabs.right).max(px(0.));
+    let plane_height = (height - tabs.bottom - row).max(px(0.));
     work_area(
         width,
         height,
-        ProjectTabs::default(),
+        tabs,
         WorkParts {
             work: work_column(
                 spaces(draw, project),
-                plane(draw, project, width, (height - row).max(px(0.))),
+                plane(draw, project, plane_width, plane_height),
             )
             .into_any_element(),
-            left: None,
-            right: None,
-            bottom: None,
+            left: side("left"),
+            right: side("right"),
+            bottom: (place == "bottom").then(|| project_row(draw).into_any_element()),
         },
     )
+}
+
+/// project_column draws the column of the project tabs at place, `left` or `right` of the work area: the component projectColumn
+/// with a tab of the column for each project of the window, or its rename field while it is renamed, then the add button.
+fn project_column(draw: &Draw, place: &str) -> impl IntoElement {
+    let model = draw.model;
+    let look = ProjectsLook::declared(&draw.frame);
+    let mut column = ProjectColumn::new(
+        draw.binder,
+        "core.projects.column",
+        "프로젝트 탭",
+        place.to_string(),
+        draw.frame,
+    );
+    for id in &model.open {
+        let Some(project) = model.project(id) else {
+            continue;
+        };
+        if crate::chrome::renamed(draw, "project", &project.id) {
+            column = column.part(crate::chrome::rename_field(draw, false));
+            continue;
+        }
+        let on = model.shown.as_deref() == Some(project.id.as_str());
+        let (color, fill) = tab_colors(&draw.frame, TabKind::Project, on, None, false);
+        let tab = ProjectTab {
+            id: project.id.clone().into(),
+            title: project.title.clone().into(),
+            color: color.into(),
+            fill: fill.into(),
+            open: draw.press("core.project.activate", json!({"id": project.id})),
+            close: draw.press("core.project.close", json!({"id": project.id})),
+        };
+        let size = draw.frame.text("text-control-at-base");
+        let activity = model.project_activity(&project.id).map(|activity| {
+            ActivityIcon::new(
+                draw.binder,
+                ("core.activity.project", project.id.clone()),
+                activity.to_string(),
+                activity_mark(size).0,
+                crate::components::Look {
+                    palette: draw.frame.palette,
+                    size: draw.frame.size,
+                },
+            )
+        });
+        column = column.part(column_tab(draw.binder, &tab, &look, activity));
+    }
+    column.part(
+        ChromeBarAdd::new(
+            draw.binder,
+            "core.project-tab.add",
+            "+",
+            "column",
+            draw.frame,
+        )
+        .on_press(draw.press("core.projects.browse", json!({}))),
+    )
+}
+
+/// project_row draws the row of the project tabs under the work area: the component projectRow with the bar tabs of the projects of
+/// the window, then the add button.
+fn project_row(draw: &Draw) -> impl IntoElement {
+    ProjectRow::new("프로젝트 탭", draw.frame)
+        .children(crate::chrome::bar_tabs(draw))
+        .child(
+            ChromeBarAdd::new(
+                draw.binder,
+                "core.project-tab.add",
+                "+",
+                "project",
+                draw.frame,
+            )
+            .on_press(draw.press("core.projects.browse", json!({}))),
+        )
 }
 
 /// spaces draws the space row of project, as wide as the work column: a tab for each space, with its close control while the project has more than

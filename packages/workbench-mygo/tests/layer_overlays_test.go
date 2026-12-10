@@ -185,7 +185,7 @@ func TestTheViewOfALayerWithoutAHomeAndOfItsOverlayReadsTheFrameFactor(t *testin
 func TestTheViewOfALayerWithoutAHomeOffTheScreenReadsTheFrameFactor(t *testing.T) {
 	f := layerOverlayApp(t)
 	tab := looseLayerWithOverlay(t, f)
-	if _, failure := f.run(outside, "core.space.add", nil); failure != "" {
+	if _, failure := f.run(outside, "core.space.add", map[string]any{}); failure != "" {
 		t.Fatalf("core.space.add failed: %s", failure)
 	}
 	for surface, plugin := range map[string]string{tab: "notes", "overlay/" + tab + "/gui.log": "gui"} {

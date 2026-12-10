@@ -977,7 +977,7 @@ test('the static check counts a Rust test of a folder platform/<os>/ only on <os
 });
 
 // The mygo and gpuikit workbenches serve the host calls of a window without a main page (F1798-432).
-test('the static check counts the declared host-call tests of the mygo workbench, and of the gpuikit workbench on Linux only, and reads no other test of a workbench', { timeout: 60000 }, (t) => {
+test('the static check counts the declared host-call tests of the mygo and gpuikit workbenches on every system, and reads no other test of a workbench', { timeout: 60000 }, (t) => {
   const root = mkdtempSync(join(tmpdir(), 'host-contract-static-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   writeStaticRepository(root, {
@@ -988,18 +988,17 @@ test('the static check counts the declared host-call tests of the mygo workbench
     'packages/workbench-gpuikit/tests/host_calls_test.rs': '// contract: area.gpuikit\n#[test]\nfn host_call() {}\n\n#[test]\nfn table() {}\n',
     'packages/workbench-gpuikit/tests/layout_test.rs': '// contract: area.layout\n#[test]\nfn layout() {}\n',
   });
-  const counts = (gpuikit) => ['wailsv3: 2 of 2 contract cases declared; 3 tests', 'tauriv2: 2 of 2 contract cases declared; 3 tests',
-    'mygo: 2 of 2 contract cases declared; 3 tests', `gpuikit: ${gpuikit} of 2 contract cases declared; 3 tests`];
-  assert.deepEqual(runStaticCheck(root, 'linux'), {
-    status: 0, output: [...counts(2), 'Host contract declarations passed: 5 contract cases', ''].join('\n'), errors: '',
-  });
-  assert.deepEqual(runStaticCheck(root, 'darwin'), {
-    status: 1, output: [...counts(1), ''].join('\n'),
-    errors: ['Host contract declarations failed: 1 issue(s)', '- gpuikit declares no test for contract case area.gpuikit', ''].join('\n'),
-  });
+  // The gpuikit workbench is platform-neutral Rust, so its host-call tests count on every system (WORKBENCH_HOST_CALL_TESTS).
+  const counts = ['wailsv3: 2 of 2 contract cases declared; 3 tests', 'tauriv2: 2 of 2 contract cases declared; 3 tests',
+    'mygo: 2 of 2 contract cases declared; 3 tests', 'gpuikit: 2 of 2 contract cases declared; 3 tests'];
+  for (const system of ['linux', 'darwin']) {
+    assert.deepEqual(runStaticCheck(root, system), {
+      status: 0, output: [...counts, 'Host contract declarations passed: 5 contract cases', ''].join('\n'), errors: '',
+    }, system);
+  }
 });
 
-test('the static check fails a host-call test of a workbench that declares a case of no host contract or of another host', { timeout: 60000 }, (t) => {
+test('the static check fails a host-call test of a workbench that declares a case of another host', { timeout: 60000 }, (t) => {
   const root = mkdtempSync(join(tmpdir(), 'host-contract-static-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   writeStaticRepository(root, {
@@ -1008,8 +1007,8 @@ test('the static check fails a host-call test of a workbench that declares a cas
   });
   const { status, errors } = runStaticCheck(root, 'linux');
   assert.equal(status, 1);
+  // A case that no host contract defines may be a workbench case, which the test inventory check reads, so only the case of another host fails.
   assert.deepEqual(errors.split('\n').filter((line) => line.startsWith('- ')), [
-    '- mygo: packages/workbench-mygo/src/host_calls_table_test.go:6 TestHostCall declares undefined contract case area.layout',
     '- gpuikit: packages/workbench-gpuikit/tests/host_calls_test.rs:3 host_call declares area.tauri, which the specification limits to tauriv2',
   ]);
 });

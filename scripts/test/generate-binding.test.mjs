@@ -59,6 +59,7 @@ ELEMENTS.set("sok-sample-button", (Base) => class extends Base {
   static required = ["name"];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without its label attribute takes the declared default of the parameter.
   get label() { return this.getAttribute("label") ?? ""; }
   set label(value) { this.setAttribute("label", value); }
   draw(doc) {
@@ -75,6 +76,7 @@ ELEMENTS.set("sok-sample-radio", (Base) => class extends Base {
   static required = [];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without its label attribute takes the declared default of the parameter.
   get label() { return this.getAttribute("label") ?? ""; }
   set label(value) { this.setAttribute("label", value); }
   get checked() { return this.hasAttribute("checked"); }
@@ -251,6 +253,7 @@ ELEMENTS.set("sok-sample-toast", (Base) => class extends Base {
   static required = ["name"];
   get name() { return this.getAttribute("name"); }
   set name(value) { if (value === null) this.removeAttribute("name"); else this.setAttribute("name", value); }
+  // default: an element without its text attribute takes the declared default of the parameter.
   get text() { return this.getAttribute("text") ?? ""; }
   set text(value) { this.setAttribute("text", value); }
   draw(doc) {

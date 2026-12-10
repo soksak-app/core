@@ -126,6 +126,15 @@ func faded(color ui.Color, share float32) ui.Color {
 	return color
 }
 
+// colorOr is drawn when the caller gave the color given, the zero color when it gave none, and fallback otherwise: the default of a
+// color parameter replaces the whole color that reads it (F1987-34.29).
+func colorOr(given, drawn, fallback ui.Color) ui.Color {
+	if given == (ui.Color{}) {
+		return fallback
+	}
+	return drawn
+}
+
 // mixed is a color with share of color and the rest of base, as color-mix in srgb.
 func mixed(color, base ui.Color, share float32) ui.Color {
 	blend := func(a, b uint8) uint8 {

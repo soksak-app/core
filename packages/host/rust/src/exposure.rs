@@ -3152,7 +3152,8 @@ fn window_status(window: &Window) -> Result<Value, Failure> {
         "documents": attached,
         "regions": regions,
         "modal": modal,
-        "topLayer": crate::top_layer::status(
+        "topLayer": crate::top_layer::window_status(
+            window.frontend().top_layer(),
             &context.top_layer,
             crate::top_layer::platform_of(crate::top_layer::provided(), platform),
         ),

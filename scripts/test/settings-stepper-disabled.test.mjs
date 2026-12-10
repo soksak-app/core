@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("../../packages/workbench/settings.css", import.meta.url), "utf8");
 
 /** The declarations of the rule whose selector is exactly selector. */
 function declarationsOf(selector) {
@@ -25,8 +25,8 @@ test("a bound step dims at the alpha step alpha-7, .35 of the design, in a disab
 // The number of a Stepper and of the value box of a Slider is bare in its box, which dims once at .5 (.c-stepper.is-disabled, .c-input:disabled
 // of the design): the number draws no opacity of its own, so its text shows at .5 and not at .25 on every host (F1987-7.85); the input of
 // gpuikit draws no dim of its own either (F1987-7.86).
-const go = readFileSync(new URL("../../workbench-mygo/src/components_controls.go", import.meta.url), "utf8");
-const rust = readFileSync(new URL("../../workbench-gpuikit/src/components_controls.rs", import.meta.url), "utf8");
+const go = readFileSync(new URL("../../packages/workbench-mygo/src/components_controls.go", import.meta.url), "utf8");
+const rust = readFileSync(new URL("../../packages/workbench-gpuikit/src/components_controls.rs", import.meta.url), "utf8");
 
 /** The generated block of name in source. */
 function block(source, name) {

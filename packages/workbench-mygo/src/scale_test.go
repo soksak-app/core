@@ -1,6 +1,10 @@
 package workbench
 
 import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -151,5 +155,71 @@ func TestScaleDesignWidthsAreOutsideTheRoleStep(t *testing.T) {
 	rules.DesignWidth = map[string]float64{"step": 0}
 	if err := rules.Check(); err == nil || err.Error() != "workbench.json: scale design width step 0 is no length" {
 		t.Fatalf("Check() = %v; want the width of no length refused", err)
+	}
+}
+
+// specOpacities returns every opacity that a component spec of docs/spec/components names.
+func specOpacities(t *testing.T) map[string]bool {
+	t.Helper()
+	files, err := filepath.Glob("../../../docs/spec/components/*.json")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("the component specs: %v", err)
+	}
+	names := map[string]bool{}
+	var walk func(any)
+	walk = func(value any) {
+		switch value := value.(type) {
+		case []any:
+			for _, inner := range value {
+				walk(inner)
+			}
+		case map[string]any:
+			for key, inner := range value {
+				if name, ok := inner.(string); ok && key == "opacity" {
+					names[name] = true
+				}
+				walk(inner)
+			}
+		}
+	}
+	for _, file := range files {
+		text, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var spec any
+		if err := json.Unmarshal(text, &spec); err != nil {
+			t.Fatalf("%s: %v", file, err)
+		}
+		walk(spec)
+	}
+	return names
+}
+
+// Every opacity that a component spec names resolves in mygo as the generated parts read it: an alpha step through s.step, any other
+// name as a chrome number (docs/spec/host-parity.md#the-scale).
+func TestEveryOpacityOfTheComponentSpecsResolves(t *testing.T) {
+	declared, err := ReadDeclarations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	steps := declared.Scale.Steps(13, 10)
+	for name := range specOpacities(t) {
+		var opacity float64
+		if strings.HasPrefix(name, "alpha-") {
+			opacity = steps[name]
+		} else {
+			func() {
+				defer func() {
+					if refusal := recover(); refusal != nil {
+						t.Errorf("the opacity %s is no chrome number: %v", name, refusal)
+					}
+				}()
+				opacity = declared.ChromeNumber(name, "")
+			}()
+		}
+		if opacity <= 0 || opacity > 1 {
+			t.Errorf("the opacity %s resolves to %v", name, opacity)
+		}
 	}
 }
