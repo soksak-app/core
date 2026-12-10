@@ -5,12 +5,14 @@
 
 use std::{rc::Rc, sync::Arc};
 
-use gpui_kit::{Entity, TestAppContext, VisualTestContext, px, size};
+use gpui_kit::{Entity, TestAppContext, VisualTestContext, point, px, size};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     host_calls::Calls,
+    placement::{build, Held},
     registry::Changed,
+    surfaces::Placement,
     shell::{Model, Project, Shell},
 };
 
@@ -145,6 +147,54 @@ fn ids(data: &Value) -> Vec<&str> {
 /// DEFAULT is the frame of a layer placed without frame.
 fn default_frame() -> Value {
     json!({"x": 80., "y": 80., "width": 640., "height": 420.})
+}
+
+#[gpui_kit::test]
+fn a_shown_layer_uses_layer_20_and_has_no_dialog_start(app: &mut TestAppContext) {
+    let (shell, cx) = open(app);
+    answer(&shell, cx, "core.layer.place", json!({"tab": "a1"})).expect("the layer place");
+    let mut model = cx.update(|_, cx| shell.read(cx).model().clone());
+    let placement = Placement {
+        slots: Vec::new(),
+        shapes: Vec::new(),
+        top_layer: Vec::new(),
+        row: px(38.),
+        viewport: size(px(1200.), px(800.)),
+        opened: Some(1),
+    };
+    let placed = build(&model, &placement, &Held::default(), &[])
+        .expect("the placement")
+        .expect("the shown layer placement");
+    let surface = placed.request["surfaces"]
+        .as_array()
+        .expect("surface requests")
+        .iter()
+        .find(|surface| surface["id"] == "a1")
+        .expect("the layer surface");
+    assert_eq!(surface["layer"], json!(20), "the layer is not hosted at layer 20");
+    assert_eq!(surface["visible"], json!(true), "the shown layer is not visible");
+    assert_eq!(surface["start"]["dialog"], Value::Null, "the layer uses a dialog host");
+    assert_eq!(surface["x"], json!(80.));
+    assert_eq!(surface["y"], json!(80.));
+    assert_eq!(surface["w"], json!(640.));
+    assert_eq!(surface["h"], json!(420.));
+
+    model
+        .layer_command("core.layer.hide", &json!({"tab": "a1"}), None, None)
+        .expect("the layer hide");
+    let placed = build(&model, &placement, &Held::default(), &[])
+        .expect("the placement")
+        .expect("the hidden layer placement");
+    let surface = placed.request["surfaces"]
+        .as_array()
+        .expect("surface requests")
+        .iter()
+        .find(|surface| surface["id"] == "a1")
+        .expect("the hidden layer seat");
+    assert_eq!(surface["layer"], json!(20));
+    assert_eq!(surface["visible"], json!(false));
+    assert_eq!((surface["x"].as_f64(), surface["y"].as_f64(), surface["w"].as_f64(), surface["h"].as_f64()),
+        (Some(80.), Some(80.), Some(640.), Some(420.)), "the hidden layer lost its frame");
 }
 
 #[gpui_kit::test]
@@ -589,9 +639,27 @@ fn press(shell: &Entity<Shell>, cx: &mut VisualTestContext, id: &str) {
     redraw(cx);
 }
 
-// A press on a shown layer below another shown layer gives it the next raise of the window, a press on the top layer or with no shown
-// layer above raises nothing, and core.layers keeps the order of the places (docs/spec/native-surfaces.md#surface-host-container).
-// contract: surface-host.a-raise-puts-a-host-at-the-top-of-its-layer
+// A press outside every shown layer frame reaches the card under it, which then takes the focus ring.
+#[gpui_kit::test]
+fn a_press_outside_the_layer_frame_focuses_the_card_under_it(app: &mut TestAppContext) {
+    let (shell, cx) = open(app);
+    answer(
+        &shell,
+        cx,
+        "core.layer.place",
+        json!({"tab": "a1"}),
+    )
+    .expect("the layer place");
+    let target = point(px(900.), px(400.));
+    cx.simulate_mouse_down(target, gpui_kit::MouseButton::Left, gpui_kit::Modifiers::none());
+    cx.simulate_mouse_up(target, gpui_kit::MouseButton::Left, gpui_kit::Modifiers::none());
+    redraw(cx);
+    let layout = cx.update(|_, cx| {
+        shell.update(cx, |shell, _| shell.model().opened().unwrap().active_space().unwrap()["layout"].clone())
+    });
+    assert_eq!(layout["focusedId"], json!("b"), "a press outside the layer frame did not focus card b");
+}
+
 #[gpui_kit::test]
 fn a_press_on_a_layer_below_another_gives_it_the_next_raise(app: &mut TestAppContext) {
     let (shell, cx) = open(app);

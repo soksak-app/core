@@ -190,11 +190,41 @@ func TestAShownLayerIsSeatedAtItsFrameAndAHiddenOneInvisibly(t *testing.T) {
 	if seat == nil || seat["visible"] != true || seat["x"] != 300.0 || seat["y"] != 120.0 || seat["w"] != 400.0 || seat["h"] != 260.0 {
 		t.Fatalf("the shown layer is seated at %v", seat)
 	}
+	if seat["layer"] != 20.0 || seat["start"].(map[string]any)["dialog"] != nil {
+		t.Fatalf("the layer seat uses the dialog host: %v", seat)
+	}
 	f.run(outside, "core.layer.hide", map[string]any{"tab": "tab-aaaaaa"})
 	seat = f.stored.lastSurfaces(t)["tab-aaaaaa"]
-	if seat == nil || seat["visible"] != false {
-		t.Fatalf("the hidden layer is seated at %v, want a held seat that is not visible", seat)
+	if seat == nil || seat["visible"] != false || seat["layer"] != 20.0 || seat["x"] != 300.0 || seat["y"] != 120.0 || seat["w"] != 400.0 || seat["h"] != 260.0 {
+		t.Fatalf("the hidden layer does not keep its invisible seat at its frame: %v", seat)
 	}
+}
+
+func TestAPressOutsideTheLayerFrameFocusesTheCardUnderIt(t *testing.T) {
+	f := layerApp(t)
+	f.run(outside, "core.layout.move", map[string]any{"tab": "tab-bbbbbb", "card": "main", "side": "right"})
+	f.run(outside, "core.layer.place", map[string]any{"tab": "tab-aaaaaa", "frame": map[string]any{"x": 80.0, "y": 80.0, "width": 640.0, "height": 420.0}})
+	seat := f.stored.lastSurfaces(t)["tab-aaaaaa"]
+	if seat == nil || seat["layer"] != 20.0 || seat["visible"] != true || seat["start"].(map[string]any)["dialog"] != nil {
+		t.Fatalf("the shown layer seat is %v", seat)
+	}
+	f.app.Emit(f.window, "surface-pressed", "tab-bbbbbb")
+	f.settle()
+	var grid struct {
+		Cards []struct {
+			ID      string `json:"id"`
+			Focused bool   `json:"focused"`
+		} `json:"cards"`
+	}
+	if err := json.Unmarshal([]byte(f.statusOf("core.grid")), &grid); err != nil {
+		t.Fatal(err)
+	}
+	for _, card := range grid.Cards {
+		if card.ID == "card-2" && card.Focused {
+			return
+		}
+	}
+	t.Fatalf("the press outside the layer frame did not focus card-2: %s", f.statusOf("core.grid"))
 }
 
 func TestTheStoredLayoutHoldsTheTabOfALayerInItsHomeCard(t *testing.T) {
