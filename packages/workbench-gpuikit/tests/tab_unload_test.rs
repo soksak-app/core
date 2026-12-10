@@ -267,6 +267,12 @@ impl Window<'_> {
     }
 
     /// state returns the memory state of the tab tab.
+    fn is_layer(&mut self, tab: &str) -> bool {
+        let shell = self.shell.clone();
+        self.cx
+            .update(|_, cx| shell.read(cx).model().is_layer(tab))
+    }
+
     fn state(&mut self, tab: &str) -> &'static str {
         let shell = self.shell.clone();
         self.cx
@@ -637,7 +643,7 @@ fn core_tab_menu_offers_a_layer_item_for_a_declared_layer_plugin(app: &mut TestA
     assert!(window.named("core.tab.menu-keep"));
     assert!(window.named("core.tab.menu-layer"));
     assert_eq!(window.request(3, "core.picker.pick", json!({"index": 1})), Ok(Value::Null));
-    assert!(window.shell.read(window.cx).model().is_layer("a2"));
+    assert!(window.is_layer("a2"));
 }
 
 /// The context menu keeps the tab and exposes its memory item only when that is the available action.
