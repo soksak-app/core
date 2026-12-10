@@ -3,6 +3,7 @@
 // and the places where each workbench draws them.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import * as coverageModule from "../component-coverage.mjs";
 import { coverage, families, repositoryCoverage, symbolLength, symbolLine } from "../component-coverage.mjs";
 
@@ -229,4 +230,18 @@ test("settingsSurface is drawn from the spec in the page, the plugin kit, mygo a
   const surface = repositoryCoverage().find((state) => state.name === "settingsSurface");
   assert.deepEqual(surface?.hosts, { page: "spec", mygo: "spec", gpuikit: "spec", plugin: "spec" }, `hosts of settingsSurface: ${JSON.stringify(surface?.hosts)}`);
   assert.deepEqual(surface?.hand, [], `settingsSurface is drawn by hand: ${JSON.stringify(surface?.hand)}`);
+});
+
+// The plugin kit draws a part by its own code when that code names the class of the part as a literal: such a class is a hand part of
+// the kit, whatever the spec gives, since the class is then written where no generator writes it (F1987-40.22).
+test("a class of a part that the plugin kit names as a literal is a hand part of the kit", () => {
+  assert.equal(typeof coverageModule.kitClassFindings, "function", "the coverage has no finding of a class that the kit names by hand");
+  assert.deepEqual(coverageModule.kitClassFindings('const el = doc.createElement("div");\nel.className = "set-surface";\n', ["set-surface", "set-row"]), ["set-surface"]);
+  assert.deepEqual(coverageModule.kitClassFindings('import { settingsSurfaceElement } from "./ui-shapes.js";\n', ["set-surface"]), []);
+});
+
+test("the surface of the plugin kit is drawn by the generated factory, not by a class of its own", () => {
+  const ui = readFileSync(new URL("../../packages/plugin-api/ui.js", import.meta.url), "utf8");
+  assert.equal(typeof coverageModule.kitClassFindings, "function", "the coverage has no finding of a class that the kit names by hand");
+  assert.deepEqual(coverageModule.kitClassFindings(ui, ["set-surface"]), []);
 });
