@@ -816,10 +816,10 @@ fn a_section_surface_of_a_drawn_sidebar_is_placed_with_the_start_values_of_its_s
 }
 
 /// room returns the manifest of the plugin room, whose surface composition is the spec `main`: the window draws its tree and starts
-/// no view of it.
+/// no view of it. A plugin with a surface declares its mark and its icon ([plugin.json](../../../docs/spec/plugins.md#pluginjson)).
 fn room() -> Value {
     json!({
-        "id": "room", "name": "Room", "mark": "R",
+        "id": "room", "name": "Room", "mark": "R", "icon": "<path d=\"M0 0h16v16H0z\"/>",
         "surface": {"composition": {"kind": "spec", "ui": "main"}},
         "ui": {"surfaces": {"main": {"spec": "ui/main.json"}}},
     })
