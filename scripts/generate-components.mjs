@@ -2952,8 +2952,10 @@ export function readSpec(spec, declaration) {
     // states hover and checked recolor by border (F1987-17.01).
     if (kind === "radios") {
       // The reset of an item is the font of its place, which the button of the page takes before its own font (F1987-30.10).
-      const { gap, radius, height, border, background, reset, ...text } = component.parts.item.look ?? {};
+      const { gap, radius, height, border, background, reset, icon, ...text } = component.parts.item.look ?? {};
       if (reset !== undefined && reset !== "font") refuse(name, `the item look reset ${reset} is not font`);
+      // The icon of a choice is drawn at a chrome length before its text and keeps its size in a narrow item (F1987-51.01).
+      if (icon !== undefined && !/^-?\d*\.?\d+px$/.test(chrome[icon] ?? "")) refuse(name, `the item look icon ${icon} is no chrome length`);
       look("the item look", text);
       if (gap !== undefined) metric(name, "gap", gap, "the item look");
       if (radius !== undefined) metric(name, "radius", radius, "the item look");
@@ -4001,7 +4003,8 @@ function pageRadiosRules(component) {
   };
   const marks = { hover: ":hover:not(:disabled)", checked: '[aria-checked="true"]', disabled: ":disabled" };
   const rules = [`.${component.targets.page.class}{${box.join(";")}}`, `${button}{${text.join(";")}}`,
-    ...(item.states ?? []).map((state) => `${button}${marks[state.state]}{${over(state)}}`)];
+    ...(item.states ?? []).map((state) => `${button}${marks[state.state]}{${over(state)}}`),
+    ...(item.look.icon === undefined ? [] : [`${button} svg{flex:none;width:var(--${item.look.icon});height:var(--${item.look.icon})}`])];
   // The count is a text of its look after the text of the item, in figures of one width, recolored on a checked item (F1987-17.01).
   if (item.count !== undefined) {
     const count = item.count.look ?? {};
@@ -10706,7 +10709,7 @@ function goRadios(component) {
     `\t\t\tsize := ${itemLook.scale === undefined ? goLength(itemLook.size) : goScale(itemLook.scale)}`,
     `\t\t\tbutton.Row()${itemLook.height === undefined ? "" : `.Height(${goLength(itemLook.height)})`}.Padding(${pad.join(", ")})${itemLook.gap === undefined ? "" : `.Gap(${goLength(itemLook.gap)})`}${itemLook.radius === undefined ? "" : `.Radius(${goLength(itemLook.radius)})`}${itemLook.border === undefined ? "" : ".Border(s.palette.BorderWidth, border)"}.AlignItems(ui.Center).FontSize(size).Children(func() {`,
     '\t\t\t\tif option.Icon != "" {',
-    "\t\t\t\t\tui.Icon(c, s.designIcon(option.Icon)).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(color)",
+    `\t\t\t\t\tui.Icon(c, s.designIcon(option.Icon)).Size(${goLength(itemLook.icon ?? "set-menu-icon")}, ${goLength(itemLook.icon ?? "set-menu-icon")}).Shrink(0).TextColor(color)`,
     "\t\t\t\t}",
     `\t\t\t\ttext := ui.Text(c, option.Text)${itemLook.wrap === "none" ? ".NoWrap()" : ""}${itemLook.font === undefined ? "" : `.Font(s.options.Declared.ChromeValue(${JSON.stringify(itemLook.font)}))`}.FontSize(size).TextColor(color)`,
   );
@@ -12865,7 +12868,7 @@ function rustRadios(component) {
   }
   lines.push(
     "                .when_some(option.icon, |radio, icon| {",
-    '                    radio.child(Icon::new(icon, d.length("set-menu-icon"), ink))',
+    `                    radio.child(Icon::new(icon, d.length(${JSON.stringify(itemLook.icon ?? "set-menu-icon")}), ink))`,
     "                })",
     "                .child(",
     "                    div()",

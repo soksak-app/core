@@ -109,6 +109,8 @@ test("the page rules draw the box, the radio and its states hover, checked and d
     ".set-segmented__b:hover:not(:disabled){color:var(--fg)}",
     '.set-segmented__b[aria-checked="true"]{background:var(--acc-soft);box-shadow:inset 0 0 0 var(--bw) color-mix(in srgb, var(--rail) var(--set-seg-on-mix), transparent);color:var(--fg);font-weight:var(--weight-strong)}',
     ".set-segmented__b:disabled{opacity:var(--set-input-disabled-opacity)}",
+    // The icon of a choice keeps the side of the item look icon (F1987-51.01).
+    ".set-segmented__b svg{flex:none;width:var(--set-menu-icon);height:var(--set-menu-icon)}",
   ].join("\n"));
 });
 
