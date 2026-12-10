@@ -324,8 +324,27 @@ const AXES = Object.freeze(Object.fromEntries(["gap", "overflow", "overscroll-be
  * Whether two written values of a property draw the same when they differ only in the form of a shorthand: one value of a shorthand
  * of four sides or of two axes names them all, two name top and bottom then left and right, three top, left and right, bottom.
  */
+/**
+ * The grow, the shrink and the basis that a value of flex names (CSS Flexbox 1, 7.1.1): none, auto and initial, one number n as n 1 0%,
+ * two numbers as grow and shrink with the basis 0%, and three parts as written; a basis 0 is 0%. Null for another form.
+ */
+function flexOf(value) {
+  const keyword = { none: "0 0 auto", auto: "1 1 auto", initial: "0 1 auto" }[value.trim()];
+  const parts = splitTop(keyword ?? value, " ");
+  const number = (text) => /^\d*\.?\d+$/.test(text);
+  const basis = (text) => (text === "0" ? "0%" : text);
+  if (parts.length === 1 && number(parts[0])) return `${parts[0]} 1 0%`;
+  if (parts.length === 2 && number(parts[0]) && number(parts[1])) return `${parts[0]} ${parts[1]} 0%`;
+  if (parts.length === 3 && number(parts[0]) && number(parts[1])) return `${parts[0]} ${parts[1]} ${basis(parts[2])}`;
+  return null;
+}
+
 export function alike(property, a, b) {
   if (a === b) return true;
+  if (property === "flex" && a !== null && b !== null) {
+    const [x, y] = [flexOf(a), flexOf(b)];
+    return x !== null && x === y;
+  }
   const count = SIDES[property] ?? AXES[property];
   if (count === undefined || a === null || b === null) return false;
   const expand = (value) => {
