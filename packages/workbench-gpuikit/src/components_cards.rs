@@ -1804,7 +1804,7 @@ impl RenderOnce for CardTab {
                     .text_color(color)
                     .child(self.title.clone()),
             )
-            .children(closing)
+            .children(closing.map(|close| div().flex_none().ml(d.length("tab-gap")).child(close)))
             .when(ring, |tab| {
                 tab.child(
                     div()

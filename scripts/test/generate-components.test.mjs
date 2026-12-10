@@ -2276,7 +2276,7 @@ test("a tab of a card head takes its colors in front, under the pointer and at r
   assert.match(rustTokens(writerOf("gpuikit")(tab)), /letcolor=ifself\.on\{p\.fg\}elseifhover\{p\.fg\}else\{p\.fg2\};/);
   // The close stands the gap of the look after the title, as the page lays the tab out with gap (.tab gap:var(--tab-gap)) and the width
   // of the tab that the fold reads counts it (F1987-58.14).
-  assert.match(rustTokens(writerOf("gpuikit")(tab)), /\.children\(closing\.map\(\|close\|div\(\)\.flex_none\(\)\.ml\(d\.length\("tab-gap"\)\)\.child\(close\)\)\)/);
+  assert.match(rustTokens(writerOf("gpuikit")(tab)), /\.children\(closing\.map\(\|close\|\{?div\(\)\.flex_none\(\)\.ml\(d\.length\("tab-gap"\)\)\.child\(close\)\}?\)\)/);
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, radius: "r-3" } }] }, DECLARATION), /the look radius of a tab is r-2/);
 });
 

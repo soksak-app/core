@@ -7215,7 +7215,9 @@ function rustTab(component) {
     "                    .text_color(color)",
     "                    .child(self.title.clone()),",
     "            )",
-    "            .children(closing)",
+    // The close stands the gap of the look after the title, as the page lays out the parts of a tab with gap, and the width of the tab
+    // that the fold reads counts it (F1987-58.14).
+    `            .children(closing.map(|close| div().flex_none().ml(d.length(${q(look.gap)})).child(close)))`,
     "            .when(ring, |tab| {",
     "                tab.child(",
     "                    div()",
