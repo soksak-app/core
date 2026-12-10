@@ -1,0 +1,25 @@
+// The parts of the workbench shell that loose hand rules of the stylesheets drew (F1987-48): each part is a component of the spec, the page
+// makes its element by the generated factory or apply function, and its look is the generated block, so no loose rule of its class stays.
+// The test reads the spec, the page sources and the stylesheets of the repository; it spawns nothing.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { unplacedRules } from "../component-coverage.mjs";
+
+const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
+const read = (path) => readFileSync(join(REPOSITORY, path), "utf8");
+const specOf = (family, name) => JSON.parse(read(`docs/spec/components/${family}.json`)).components.find((each) => each.name === name);
+const looseSelectors = () => unplacedRules().map((rule) => rule.selector.replace(/\s+/g, " "));
+/** The text of the generated block of a component in a stylesheet, or null. */
+const blockOf = (path, name) => new RegExp(`generated:begin ${name} [^\\n]*\\n([\\s\\S]*?)\\n/\\* generated:end ${name} \\*/`).exec(read(path))?.[1] ?? null;
+
+test("the picker of the plane is pickerLayer, whose look hides it while it is hidden", () => {
+  assert.equal(specOf("menu", "pickerLayer").look.hidden, true);
+  assert.match(blockOf("packages/workbench/app.css", "pickerLayer") ?? "", /^\.picker\[hidden\]\{display:none\}$/m);
+  const shell = read("packages/workbench/components-shell.js");
+  assert.doesNotMatch(shell, /part\("div", "picker", "picker"/, "the plane makes the picker by hand");
+  assert.match(shell, /pickerLayerApply\(part\("div", "picker"/);
+  assert.ok(!looseSelectors().includes(".picker[hidden]"), "the loose rule .picker[hidden] stays");
+});
