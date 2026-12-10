@@ -454,7 +454,11 @@ func (s *Shell) draftParams(control *SettingsControl) map[string]any {
 // settingsButton draws a button of the settings through the generated controlsButton of the component set (F1987-7.125). A button
 // without a command binds none, and a primary button and a small one take the variant and the size of the component set.
 func (s *Shell) settingsButton(c *ui.Context, control *SettingsControl) {
+	// A button without a variant is the default of the set, secondary (docs/spec/settings.md#controls).
 	variant, size := control.variant, "md"
+	if variant == "" {
+		variant = "secondary"
+	}
 	if control.Primary {
 		variant = "primary"
 	}
