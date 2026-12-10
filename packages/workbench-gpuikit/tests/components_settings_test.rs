@@ -3661,8 +3661,9 @@ fn the_box_of_a_status_is_a_list_named_by_its_item(app: &mut TestAppContext) {
 
 use soksak_workbench_gpuikit::components_settings::SettingsBackLink;
 
-/// The back link of a plugin page is SettingsBackLink of the spec: the link in the head is as wide and as high as the link drawn alone,
-/// set-back-pad-y above and below its line (docs/spec/settings.md#plugin-page, F1987-7.36).
+/// The back link of a plugin page is SettingsBackLink of the spec: the link in the head is as wide and as high as the link drawn alone
+/// in a row at the line height of the pane, as every text of the tab takes it (docs/spec/settings.md), set-back-pad-y above and below its
+/// line (docs/spec/settings.md#plugin-page, F1987-7.36).
 #[test]
 fn the_back_link_of_a_plugin_page_is_settings_back_link() {
     let pane = pane();
@@ -3681,9 +3682,13 @@ fn the_back_link_of_a_plugin_page_is_settings_back_link() {
             ))
             .into_any_element()
     });
+    let line = pane.line_height;
     let (alone, _) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
         div()
+            .flex()
+            .flex_row()
             .w(px(900.))
+            .line_height(gpui_kit::relative(line))
             .child(
                 SettingsBackLink::new(
                     binder,
