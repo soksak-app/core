@@ -2,7 +2,7 @@
   "name": "settings-plugins",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-e60d1f43",
+  "start": "start-82e1109c",
   "steps": [
     {
       "call": {
@@ -114,12 +114,12 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "888eb0f3-c201-49b3-afe4-d67c56568ddb",
+      "example": "d4b68c55-f7cb-44ca-89aa-24392f6fb05d",
       "source": "page"
     },
     "notice-at-1": {
       "type": "string",
-      "example": "2026-11-30T15:29:47.095+09:00",
+      "example": "2026-12-11T06:33:07.028+09:00",
       "source": "page"
     },
     "notices-bytes": {

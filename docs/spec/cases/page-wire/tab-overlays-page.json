@@ -3,7 +3,7 @@
   "description": "The page activates the project of the window and watches the program status on the surface of each terminal and edit tab of its card, so core.grid and the card head offer the tab overlays that the program states match, and core.tab.overlay stores the shown overlay of a tab in its layout (docs/spec/plugins.md#tab-overlays).",
   "replay": false,
   "reason": "A forwarded request reaches a surface document that a window of the native host runs, and the Go producer runs no window (docs/spec/cases/page-wire/README.md#producer-runs).",
-  "start": "start-6b1d5d5c",
+  "start": "start-9b0af21b",
   "steps": [
     {
       "call": {
@@ -488,7 +488,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "6f4948c6-70ff-4223-b0e0-fb1a07d4cf6c",
+      "example": "284b5cfc-f6f1-4377-8eed-258fc4350fff",
       "source": "page"
     },
     "root-prj-aaaaaa": {
@@ -523,7 +523,7 @@
     },
     "generated-9": {
       "type": "string",
-      "example": "p6f4948c6-70ff-4223-b0e0-fb1a07d4cf6c.2",
+      "example": "p284b5cfc-f6f1-4377-8eed-258fc4350fff.2",
       "source": "page"
     },
     "root-prj-aaaaaa-1": {

@@ -11,12 +11,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p347e9109-e8ce-49eb-9034-f3377b4fae82.10",
+      "example": "pd3f4750f-48df-4d8b-b9fc-5f867f2d49d4.10",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "347e9109-e8ce-49eb-9034-f3377b4fae82",
+      "example": "d3f4750f-48df-4d8b-b9fc-5f867f2d49d4",
       "source": "page"
     },
     "appearance": {
@@ -134,6 +134,19 @@
         "name": "workspace",
         "payload": {
           "kind": "tabSessions"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": []
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabFiles"
         }
       }
     },

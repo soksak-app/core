@@ -21,7 +21,7 @@ import { onTextSize, surfaceTextSize } from "./text-size.js";
 import { forgetTab, reportDirectory, reportError, reportFooter, reportKeep, reportDone, reportModified, reportNotice, reportPageNotice, reportProgress, reportTitle, originHistory, tabOrigin,
   unloadTab, viewRefusal } from "./tab-reports.js";
 import { icon } from "./icons.js";
-import { active, tabStateStore, tabStatesReady, waitForInitialProjectContext } from "./projects.js";
+import { active, tabFilesStore, tabStateStore, tabStatesReady, waitForInitialProjectContext } from "./projects.js";
 import { forgetView, presentationAbandoned, viewResponsiveness } from "./plugin-processes.js";
 import { createDataFiles } from "./data-files.js";
 import { createProgramRuns } from "./program-runs.js";
@@ -610,8 +610,15 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
   // The program runs of the view: programRun and programCancel go to the host with the surface of the view (program-runs.js).
   const programRuns = createProgramRuns(surface.surfaceId, (name, payload) => scoped.native.call(name, payload));
   // The data files of the plugin of the view: dataFileAppend, dataFileRead and dataFileRemove go to the host with the surface of the view
-  // (data-files.js, docs/spec/native-surfaces.md#data-files).
-  const dataFiles = createDataFiles(surface.surfaceId, (name, payload) => scoped.native.call(name, payload));
+  // (data-files.js, docs/spec/native-surfaces.md#data-files). A surface that keeps an entry in the tab state store keeps tab files too: a tab,
+  // a modal or a section whose declaration holds unload, and a tab overlay that declares state; a dialog and a service keep neither.
+  const filesOf = (id, keeps) => createDataFiles(id, (name, payload) => scoped.native.call(name, payload), keeps,
+    // default: a page whose tab files are not open has no move of a folder to wait for.
+    () => tabFilesStore()?.ready(id) ?? Promise.resolve());
+  // A service names the tab files of a spec surface of its plugin, which keeps them while its tab state lives
+  // (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface); specTabOf answers a mounted spec surface only.
+  const dataFiles = { ...filesOf(surface.surfaceId, readsStoredState(surface)),
+    of: (id) => filesOf(id, Boolean(specTabOf(surface.pluginId, id)?.state)) };
   // The pending calls of this view, by id. A cancel ends the pending call that it names.
   let pending = new Map();
   let documentGeneration = 0;

@@ -2,7 +2,7 @@
   "name": "settings-source-values",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-75cc21af",
+  "start": "start-66587e79",
   "steps": [
     {
       "call": {
@@ -103,12 +103,12 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "9a4eaa83-e749-49c7-9816-aa79d8f48fa3",
+      "example": "6278b0ba-3a20-41e4-8631-b716981382b2",
       "source": "page"
     },
     "notice-at-1": {
       "type": "string",
-      "example": "2026-11-30T15:29:56.125+09:00",
+      "example": "2026-12-11T06:33:48.037+09:00",
       "source": "page"
     },
     "notices-bytes": {

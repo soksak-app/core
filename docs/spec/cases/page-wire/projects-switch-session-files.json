@@ -6,7 +6,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "p347e9109-e8ce-49eb-9034-f3377b4fae82.20",
+      "example": "pd3f4750f-48df-4d8b-b9fc-5f867f2d49d4.20",
       "source": "page"
     },
     "root-prj-one": {
@@ -16,7 +16,7 @@
     },
     "generated-2": {
       "type": "string",
-      "example": "347e9109-e8ce-49eb-9034-f3377b4fae82",
+      "example": "d3f4750f-48df-4d8b-b9fc-5f867f2d49d4",
       "source": "page"
     },
     "root-prj-one-1": {
@@ -40,7 +40,7 @@
       "source": "page"
     }
   },
-  "start": "start-187da2b4",
+  "start": "start-38e42fb6",
   "steps": [
     {
       "call": {
@@ -218,6 +218,19 @@
       "call": {
         "name": "workspace",
         "payload": {
+          "kind": "tabFiles"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": []
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
           "kind": "tabSessionPut",
           "tab": "tab-a",
           "regions": null
@@ -325,6 +338,19 @@
     {
       "reply": {
         "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabFiles"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": []
       }
     },
     {

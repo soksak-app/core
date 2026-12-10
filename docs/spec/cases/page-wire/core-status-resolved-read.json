@@ -3,7 +3,7 @@
   "description": "The page reads core.tab.role of a tab through the workspace store at the start of an observation and again at a change of the core state, and delivers each role answer that the host returns.",
   "replay": false,
   "reason": "The case checks how the page delivers a core status whose read answers later; the producer runs the workspace role reads in the role state cases.",
-  "start": "start-e84e18c1",
+  "start": "start-e342c208",
   "steps": [
     {
       "call": {

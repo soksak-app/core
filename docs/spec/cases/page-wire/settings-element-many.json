@@ -2,7 +2,7 @@
   "name": "settings-element-many",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-b5b9e74c",
+  "start": "start-c03e41b6",
   "variables": {
     "root-prj-a": {
       "type": "string",
@@ -36,6 +36,13 @@
           "--fg2": "#494c5a",
           "--fg3": "#636574",
           "--acc-soft": "#4a50d02b",
+          "--fg2-inv": "#c7c9d1",
+          "--member-0": "#d9dbf1",
+          "--member-1": "#d0e2db",
+          "--member-2": "#eddfd3",
+          "--member-3": "#eed5e7",
+          "--member-4": "#e7dbce",
+          "--member-5": "#eed4d5",
           "--r": "10px",
           "--half-gap": "6px",
           "--bw": "1px",
@@ -59,12 +66,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p19af8a8a-a34f-4539-805e-6879f512306a.1",
+      "example": "pff62cbea-6bba-4f62-9b23-d584cbf8c276.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "19af8a8a-a34f-4539-805e-6879f512306a",
+      "example": "ff62cbea-6bba-4f62-9b23-d584cbf8c276",
       "source": "page"
     }
   },

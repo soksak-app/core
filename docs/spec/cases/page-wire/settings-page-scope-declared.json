@@ -2,7 +2,7 @@
   "name": "settings-page-scope-declared",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-0ad2d80d",
+  "start": "start-f783c259",
   "steps": [
     {
       "call": {
@@ -48,7 +48,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "87c1ce7a-2d62-4e14-9f56-5cca9d0fb56e",
+      "example": "abf84cb4-6cf2-44ba-8d24-a66e3f4a35f3",
       "source": "page"
     }
   }

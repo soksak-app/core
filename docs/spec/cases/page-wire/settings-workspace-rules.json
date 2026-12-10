@@ -2,7 +2,7 @@
   "name": "settings-workspace-rules",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-fb507ca9",
+  "start": "start-eb7c453e",
   "steps": [
     {
       "call": {
@@ -102,12 +102,12 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "4d303851-2d94-4801-a2c2-e459113e2ec5",
+      "example": "ba86bf04-7e8a-4e03-bb7b-ddc53c0b24ce",
       "source": "page"
     },
     "notice-at-1": {
       "type": "string",
-      "example": "2026-11-30T15:29:59.666+09:00",
+      "example": "2026-12-11T06:34:25.302+09:00",
       "source": "page"
     },
     "notices-bytes": {

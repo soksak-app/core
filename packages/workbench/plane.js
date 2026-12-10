@@ -3337,7 +3337,8 @@ export function placeModalInLayout({ tab: modalId, card: cardId, side }) {
     if (!made) throw new Error(`card ${id} cannot split toward ${place.side}`);
   }
   if (made.card === null) made.card = focusedId;
-  closeModal(modalId);
+  // The new tab starts with the tab state of the modal, so it takes the tab files of the modal too (docs/spec/native-surfaces.md#data-files).
+  closeModal(modalId, made.tab);
   return made;
 }
 

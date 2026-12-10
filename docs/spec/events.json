@@ -3644,6 +3644,24 @@
       },
       "description": "The reconciliation at load removed the session file of a tab that no layout of projects.json holds."
     },
+    "workbench.tab.files.orphan": {
+      "layer": "workbench",
+      "class": "lifecycle",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "surface": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "surface"
+        ]
+      },
+      "description": "The reconciliation at load removed the folder of the tab files of a surface that the layouts of projects.json do not keep."
+    },
     "workbench.surface.mount.failed": {
       "layer": "workbench",
       "class": "lifecycle",

@@ -2,7 +2,7 @@
   "name": "settings-plugin-declared-page",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-d29a1e2e",
+  "start": "start-30f29391",
   "steps": [
     {
       "call": {
@@ -148,6 +148,13 @@
           "--fg2": "#afb1bb",
           "--fg3": "#888a96",
           "--acc-soft": "#7b82ff2b",
+          "--fg2-inv": "#444650",
+          "--member-0": "#282b48",
+          "--member-1": "#203634",
+          "--member-2": "#3e332f",
+          "--member-3": "#3e2a41",
+          "--member-4": "#3c3027",
+          "--member-5": "#3e272f",
           "--r": "10px",
           "--half-gap": "6px",
           "--bw": "1px",
@@ -171,12 +178,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "pc826a344-f4bc-46d6-90b7-76173bc1a5cf.1",
+      "example": "p4c4fda9c-74ef-4cab-837c-e6df38b17cc6.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "c826a344-f4bc-46d6-90b7-76173bc1a5cf",
+      "example": "4c4fda9c-74ef-4cab-837c-e6df38b17cc6",
       "source": "page"
     }
   }
