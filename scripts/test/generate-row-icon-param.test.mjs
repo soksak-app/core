@@ -50,3 +50,14 @@ test("a row of nested parts takes the icon parameter of its icon child in mygo",
   assert.match(signature, /\bmark\b[^,]*string|\bmark string/, `the signature ${signature} takes no mark`);
   assert.match(block, /s\.declaredIcon\(mark, "design"\)/);
 });
+
+// An object of the top layer that takes no pointer (pointerEvents none) is an item of no input (docs/spec/native-surfaces.md#top-layer):
+// gpuikit records its box as an item of input false, so the layer draws it and its hit takes no point there, as the chip ghost of a
+// chip drag; an object that takes the pointer keeps the item of input.
+test("gpuikit records a top item that takes no pointer as an item of no input", () => {
+  const ghost = { ...sampleChip, name: "sampleGhost", look: { ...sampleChip.look, pointerEvents: "none", topItem: true } };
+  const block = writerOf("gpuikit")(readSpec({ components: [ghost] }, DECLARATION)[0]);
+  assert.match(block, /crate::components_top::TopShape::of\(top, radius, self\.object\(window, cx\)\)\.no_input\(\)/, block);
+  const taking = writerOf("gpuikit")(readSpec({ components: [{ ...ghost, name: "sampleMenu", look: { ...sampleChip.look, topItem: true } }] }, DECLARATION)[0]);
+  assert.doesNotMatch(taking, /no_input/);
+});
