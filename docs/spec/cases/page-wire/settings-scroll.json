@@ -2,7 +2,7 @@
   "name": "settings-scroll",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-599fe0ba",
+  "start": "start-fd3254d9",
   "steps": [
     {
       "call": {
@@ -48,7 +48,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "13e30aca-73a5-4c44-8531-67e8bd0e7b8b",
+      "example": "bf4d390f-ee09-4824-96a4-ee7a0b232e71",
       "source": "page"
     }
   }

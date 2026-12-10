@@ -2,11 +2,11 @@
   "name": "settings-plugin-row-grid",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-c1cf5697",
+  "start": "start-2d67f9d0",
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "2af33839-386a-4536-aa27-30a2710159de",
+      "example": "0682d5c7-5bb8-483d-a074-2916dc873454",
       "source": "page"
     }
   },

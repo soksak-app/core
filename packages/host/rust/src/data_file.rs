@@ -204,10 +204,15 @@ pub fn append_call(
     config: &Path,
     call: AppendCall,
 ) -> Result<Value, String> {
-    let plugin = plugin_of(data, &call.surface)?;
+    // A tab file needs no plugin, so a tab file of a spec surface, which has no view, is served too.
     match call.tab {
         true => crate::tab_file::append(config, &call.surface, &call.name, &call.text),
-        false => append(config, &plugin, &call.name, &call.text),
+        false => append(
+            config,
+            &plugin_of(data, &call.surface)?,
+            &call.name,
+            &call.text,
+        ),
     }
 }
 
@@ -217,7 +222,11 @@ pub fn read_call(
     config: &Path,
     call: ReadCall,
 ) -> Result<Value, String> {
-    let plugin = plugin_of(data, &call.surface)?;
+    // A tab file needs no plugin, so a tab file of a spec surface, which has no view, is served too.
+    let plugin = match call.tab {
+        true => String::new(),
+        false => plugin_of(data, &call.surface)?,
+    };
     if call.from < 0 || call.to < 0 {
         let path = match call.tab {
             true => crate::tab_file::file_of(config, &call.surface, &call.name)?,
@@ -242,10 +251,10 @@ pub fn remove_call(
     config: &Path,
     call: RemoveCall,
 ) -> Result<(), String> {
-    let plugin = plugin_of(data, &call.surface)?;
+    // A tab file needs no plugin, so a tab file of a spec surface, which has no view, is served too.
     match call.tab {
         true => crate::tab_file::remove(config, &call.surface, &call.name),
-        false => remove(config, &plugin, &call.name),
+        false => remove(config, &plugin_of(data, &call.surface)?, &call.name),
     }
 }
 

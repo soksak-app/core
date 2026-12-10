@@ -71,10 +71,12 @@ type TabPorts struct {
 
 // shellTabs holds these parts of one window.
 type shellTabs struct {
-	ports      TabPorts
-	saver      *MemorySaver
-	states     *TabStates
-	sessions   *TabSessions
+	ports    TabPorts
+	saver    *MemorySaver
+	states   *TabStates
+	sessions *TabSessions
+	// files are the tab files of the surfaces, which live as long as their tab state (docs/spec/native-surfaces.md#data-files).
+	files      *TabFiles
 	background *BackgroundSessions
 	sidecars   *HostSidecars
 	after      func(milliseconds int64, run func()) (cancel func())
@@ -144,6 +146,7 @@ func (s *Shell) connectTabs(ports TabPorts) {
 	})
 	tabs.sessions = NewTabSessions(TabSessionPorts{Store: HostTabStore{s.calls}, Interaction: ports.Surfaces.Interaction, Tabs: ports.Surfaces.AttachedTabs,
 		Failed: s.writeFailed, Stored: s.writeStored, Emit: ports.Emit, After: tabs.after, Kind: s.surfaceKind})
+	tabs.files = NewTabFiles(s.calls, ports.Emit)
 	tabs.background = NewBackgroundSessions(BackgroundPorts{
 		Ready:  func() bool { return tabs.shown },
 		Failed: func() bool { return tabs.failed },
@@ -232,7 +235,12 @@ func (s *Shell) reconcileTabs(next func()) {
 			if err != nil {
 				s.fail(err)
 			}
-			next()
+			s.tabs.files.Reconcile(kept, func(err error) {
+				if err != nil {
+					s.fail(err)
+				}
+				next()
+			})
 		})
 	})
 }
@@ -540,8 +548,8 @@ func (s *Shell) observeMemory() bool {
 	return true
 }
 
-// droppedTabs removes the stored state and session of tabs and ends their sidecar sessions after the layout write that drops them is
-// confirmed, so a refused write removes none. The window keeps the closed identifiers.
+// droppedTabs removes the stored state, the session and the tab files of tabs and ends their sidecar sessions after the layout write that
+// drops them is confirmed, so a refused write removes none. The window keeps the closed identifiers.
 func (s *Shell) droppedTabs(tabs []string) func() {
 	// A tab overlay lives as long as its tab (docs/spec/plugins.md#tab-overlays).
 	s.forgetSurfaces(append(slices.Clone(tabs), s.overlaysOf(tabs)...))
@@ -561,6 +569,11 @@ func (s *Shell) droppedTabs(tabs []string) func() {
 				s.tabs.states.Remove(tabs, func() {})
 			}
 			s.tabs.sessions.Remove(tabs, func(err error) {
+				if err != nil {
+					s.fail(err)
+				}
+			})
+			s.tabs.files.Remove(tabs, func(err error) {
 				if err != nil {
 					s.fail(err)
 				}

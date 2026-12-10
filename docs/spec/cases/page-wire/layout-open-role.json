@@ -3,12 +3,12 @@
   "description": "The page opens a tab with the start parameter role: it reads the role definitions, refuses a role that they do not define, stores the layout of the added tab and then assigns its role, and shows a role assignment that the host refuses as the error of the tab.",
   "replay": false,
   "reason": "The case checks the order of the calls of the page and its answer to a refused role write, which the real host gives only for a failed disk write; the producer runs the role operations of the host in the role state cases.",
-  "start": "start-7672fb24",
+  "start": "start-25276046",
   "steps": [
     {
       "call": {
         "name": "projectFolder",
-        "payload": "$root-prj-aaaaaa"
+        "payload": "$root-prj-aaaaaa-1"
       }
     },
     {
@@ -23,7 +23,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "$generated-1",
-          "root": "$root-prj-aaaaaa",
+          "root": "$root-prj-aaaaaa-2",
           "separate": true,
           "geometry": null
         },
@@ -104,7 +104,7 @@
         "payload": {
           "project": {
             "id": "$generated-1",
-            "root": "$root-prj-aaaaaa"
+            "root": "$root-prj-aaaaaa-3"
           }
         }
       }
@@ -423,7 +423,7 @@
     },
     "generated-2": {
       "type": "string",
-      "example": "pf628f1b8-3b1a-4f47-8e68-6a930b0c4168.1",
+      "example": "pdcc897a2-3c61-4cbd-b34a-ce37e0dab4a1.1",
       "source": "page"
     },
     "generated-3": {
@@ -433,12 +433,27 @@
     },
     "generated-4": {
       "type": "string",
-      "example": "tab-jqrzj6",
+      "example": "tab-v4qqgj",
       "source": "page"
     },
     "generated-5": {
       "type": "string",
-      "example": "f628f1b8-3b1a-4f47-8e68-6a930b0c4168",
+      "example": "dcc897a2-3c61-4cbd-b34a-ce37e0dab4a1",
+      "source": "page"
+    },
+    "root-prj-aaaaaa-1": {
+      "type": "string",
+      "example": "/work/project",
+      "source": "page"
+    },
+    "root-prj-aaaaaa-2": {
+      "type": "string",
+      "example": "/work/project",
+      "source": "page"
+    },
+    "root-prj-aaaaaa-3": {
+      "type": "string",
+      "example": "/work/project",
       "source": "page"
     }
   }

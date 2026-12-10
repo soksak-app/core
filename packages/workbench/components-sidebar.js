@@ -33,11 +33,11 @@ export function sidebarHeadTitleElement(doc, { text = "" } = {}) {
 // generated:end sidebarHeadTitle
 
 // generated:begin sidebarHeadLayout by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
-/** Creates the layout word of the head of a window sidebar, the tab or the list word for the layout of its set, in one line in the document doc, showing text, exposed when name is a string. */
-export function sidebarHeadLayoutElement(doc, { name = null, text = "" } = {}) {
+/** Creates the layout word of the head of a window sidebar, the tab or the list word for the layout of its set, in one line in the document doc, showing text, exposed as the element name. */
+export function sidebarHeadLayoutElement(doc, { name, text = "" } = {}) {
   const el = doc.createElement("span");
   el.className = "sidebar-head__layout";
-  if (name !== null) el.dataset.expose = name;
+  el.dataset.expose = name;
   el.textContent = text;
   return el;
 }
@@ -407,13 +407,13 @@ export function sidebarTabsBoxApply(root, { size = null } = {}) {
 }
 // generated:end sidebarTabsBox
 // generated:begin sidebarSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
-/** Creates the div of the set of a sidebar, a column in its size: a tabs set holds its tab strip at the content height and then the section of the selected tab, which fills the rest, and a list set holds its sections in order in the document doc and returns it. */
-export function sidebarSetElement(doc, { size = null } = {}) {
-  return sidebarSetApply(doc.createElement("div"), { size });
+/** Creates the div of the set of a sidebar, which fills its size and scrolls its sections in a column, or lays a horizontal list out in a row; a tabs set holds its tab strip and selected section in the document doc and returns it. */
+export function sidebarSetElement(doc, { horizontalList = false, size = null } = {}) {
+  return sidebarSetApply(doc.createElement("div"), { horizontalList, size });
 }
 
 /** Sets the class and the attributes of sidebarSet on root, an element that the caller holds, and returns root. */
-export function sidebarSetApply(root, { size = null } = {}) {
+export function sidebarSetApply(root, { horizontalList = false, size = null } = {}) {
   root.className = "set";
   if (size !== null && size[0] === "fill") {
     root.style.flex = "1 1 0";
@@ -423,6 +423,7 @@ export function sidebarSetApply(root, { size = null } = {}) {
     root.style.flex = "1 1 0";
     root.style.minHeight = "0";
   } else if (size !== null && size[1] !== null) root.style.height = `${size[1]}px`;
+  root.classList.toggle("set--horizontal-list", horizontalList);
   return root;
 }
 // generated:end sidebarSet

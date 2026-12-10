@@ -61,3 +61,37 @@ test("gpuikit records a top item that takes no pointer as an item of no input", 
   const taking = writerOf("gpuikit")(readSpec({ components: [{ ...ghost, name: "sampleMenu", look: { ...sampleChip.look, topItem: true } }] }, DECLARATION)[0]);
   assert.doesNotMatch(taking, /no_input/);
 });
+
+// A row over the window that a flag modifier changes stands in an overlay of mygo and returns its element (F1987-36.11): the
+// overlay assigns the row that the block declares, so the block declares row once, as the chip ghost of a chip drag lifts its row.
+test("a mygo row over the window with a flag modifier declares its row once", () => {
+  const ghost = {
+    ...sampleChip,
+    name: "sampleLifted",
+    params: [...sampleChip.params, { name: "lifted", kind: "flag" }, { name: "left", kind: "length" }, { name: "top", kind: "length" }],
+    parts: { ...sampleChip.parts, placed: true },
+    modifiers: [{ modifier: "lifted", look: { opacity: "ghost-opacity" } }],
+    place: { position: "fixed", left: "left", top: "top", over: "window" },
+  };
+  const block = writerOf("mygo")(readSpec({ components: [ghost] }, DECLARATION)[0]);
+  assert.doesNotMatch(block, /row = row :=/, block);
+  assert.equal((block.match(/\brow :?= /g) ?? []).length >= 1, true, block);
+  assert.match(block, /var row ui\.Element\n\tui\.Overlay\(c, func\(\) \{\n\t\trow = ui\.Row\(/, block);
+});
+
+// A placed object of the top layer whose place names the length top keeps both: the length top of its place and the slots of the top
+// layer of its window, which gpuikit keeps in a field of another name, so the struct names no field twice (F1982-3).
+test("gpuikit keeps the place top and the slots of the top layer of a placed top item apart", () => {
+  const target = {
+    ...sampleChip,
+    name: "sampleTarget",
+    params: [...sampleChip.params, { name: "left", kind: "length" }, { name: "top", kind: "length" }],
+    parts: { ...sampleChip.parts, placed: true },
+    look: { ...sampleChip.look, pointerEvents: "none", topItem: true },
+    place: { position: "fixed", left: "left", top: "top", over: "window" },
+  };
+  const block = writerOf("gpuikit")(readSpec({ components: [target] }, DECLARATION)[0]);
+  const struct = /pub struct SampleTarget \{([^}]*)\}/.exec(block)?.[1] ?? "";
+  const fields = [...struct.matchAll(/^\s*(\w+):/gm)].map(([, field]) => field);
+  assert.deepEqual(fields.filter((field, at) => fields.indexOf(field) !== at), [], `the struct names a field twice: ${fields}`);
+});

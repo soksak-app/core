@@ -818,6 +818,84 @@
       }
     },
     {
+      "name": "layerDropTarget",
+      "family": "card",
+      "summary": "the drop target of a drag of the chip of a layer: a dashed line of rail around the body of the card under the point on acc-soft, which holds the label at its centre and takes no pointer",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "left",
+          "kind": "length"
+        },
+        {
+          "name": "top",
+          "kind": "length"
+        },
+        {
+          "name": "width",
+          "kind": "length"
+        },
+        {
+          "name": "height",
+          "kind": "length"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "label": "label",
+        "children": "children",
+        "placed": true
+      },
+      "look": {
+        "align": "center",
+        "justify": "center",
+        "background": "acc-soft",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "rail",
+          "style": "dashed",
+          "width": "drop-border"
+        },
+        "radius": "r-1",
+        "pointerEvents": "none",
+        "topItem": true,
+        "level": "drop"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "layer-drop"
+        }
+      },
+      "place": {
+        "position": "fixed",
+        "left": "left",
+        "top": "top",
+        "width": "width",
+        "height": "height",
+        "over": "window"
+      }
+    },
+    {
       "name": "planeDropLabel",
       "family": "card",
       "summary": "the label at the centre of the drop target of a drag of the chip of a layer: its text in rail on bg in a box of a line of rail",
@@ -885,6 +963,14 @@
         {
           "name": "children",
           "kind": "children"
+        },
+        {
+          "name": "left",
+          "kind": "length"
+        },
+        {
+          "name": "top",
+          "kind": "length"
         }
       ],
       "parts": {
@@ -913,7 +999,8 @@
             "kind": "slot",
             "children": "children"
           }
-        ]
+        ],
+        "placed": true
       },
       "look": {
         "align": "center",
@@ -937,7 +1024,8 @@
         "radius": "set-r-chip",
         "shadow": "ghost-shadow",
         "pointerEvents": "none",
-        "topItem": true
+        "topItem": true,
+        "level": "drop"
       },
       "states": [],
       "behaviors": [],
@@ -953,7 +1041,13 @@
             "opacity": "ghost-opacity"
           }
         }
-      ]
+      ],
+      "place": {
+        "position": "fixed",
+        "left": "left",
+        "top": "top",
+        "over": "window"
+      }
     },
     {
       "name": "planeDivider",

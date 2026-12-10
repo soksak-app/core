@@ -2,7 +2,7 @@
   "name": "settings-set-name",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-7e94154c",
+  "start": "start-076ff9bd",
   "steps": [
     {
       "call": {
@@ -298,6 +298,13 @@
           "--fg2": "#afb1bb",
           "--fg3": "#888a96",
           "--acc-soft": "#7b82ff2b",
+          "--fg2-inv": "#444650",
+          "--member-0": "#282b48",
+          "--member-1": "#203634",
+          "--member-2": "#3e332f",
+          "--member-3": "#3e2a41",
+          "--member-4": "#3c3027",
+          "--member-5": "#3e272f",
           "--r": "10px",
           "--half-gap": "6px",
           "--bw": "1px",
@@ -316,27 +323,27 @@
     },
     "language-2": {
       "type": "string",
-      "example": "en",
+      "example": "ko",
       "source": "page"
     },
     "generated-1": {
       "type": "string",
-      "example": "dea141fb-1fa5-4a4b-84e3-17a218f7f20a",
+      "example": "44eee7b9-4eb0-4951-92cb-61ad3ae7fc15",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "pdea141fb-1fa5-4a4b-84e3-17a218f7f20a.1",
+      "example": "p44eee7b9-4eb0-4951-92cb-61ad3ae7fc15.1",
       "source": "page"
     },
     "notice-at-1": {
       "type": "string",
-      "example": "2026-12-09T15:22:47.624+09:00",
+      "example": "2026-12-11T06:33:34.278+09:00",
       "source": "page"
     },
     "notice-at-2": {
       "type": "string",
-      "example": "2026-12-09T15:22:47.631+09:00",
+      "example": "2026-12-11T06:33:34.286+09:00",
       "source": "page"
     },
     "notices-bytes": {

@@ -7,7 +7,7 @@ import { dialog as declaredDialog } from "./registry.js";
 import { hideError, showError } from "./shown-errors.js";
 import { dialogChanged, nativeModal, onModalState, useDialogs } from "./host.js";
 import { plugin as registeredPlugin } from "./registry.js";
-import { tabStateStore } from "./projects.js";
+import { tabFilesStore, tabStateStore } from "./projects.js";
 import { reportTitle, tabLabel } from "./tab-reports.js";
 import * as parts from "./components-shell.js";
 import { nameOfWindow } from "./window-name.js";
@@ -107,11 +107,14 @@ export function failDialog(entry, text) {
   showError(document, errorPlace(entry.plugin, entry.name), text);
 }
 
-/** Ends the dialog entry when it is the open one: the next draw leaves its seat out, and settle answers the open call. */
-function end(entry, settle) {
+/**
+ * Ends the dialog entry when it is the open one: the next draw leaves its seat out, and settle answers the open call. A modal gives its tab
+ * files to the tab filesTo when core.modal.place made one of it.
+ */
+function end(entry, settle, filesTo = null) {
   if (open !== entry) return;
   open = null;
-  if (entry.modal) endModal(entry);
+  if (entry.modal) endModal(entry, filesTo);
   settle();
   showNextModal();
   changed();
@@ -174,25 +177,33 @@ function showNextModal() {
   hideError(document, errorPlace(open.plugin, open.name));
 }
 
-/** Removes the modal entry from the modals and its state from the tab state store; its view, when it was shown, closes with its seat. */
-function endModal(entry) {
+/**
+ * Removes the modal entry from the modals and its state from the tab state store; its view, when it was shown, closes with its seat. The tab
+ * files of the modal end with its tab state, or move to the tab filesTo that core.modal.place made of it, which starts with that state
+ * (docs/spec/native-surfaces.md#data-files). The removal and the move change nothing for a modal without a folder.
+ */
+function endModal(entry, filesTo = null) {
   modals = modals.filter((other) => other !== entry);
   endedModals.add(entry.id);
   reportTitle(entry.id, null);
   const store = tabStateStore();
   // default: a page whose tab state store is not open holds no state of the modal.
   if (store?.entry(entry.id)) store.removeAfter(Promise.resolve(), [entry.id]);
+  const files = tabFilesStore();
+  if (files === null) return;
+  const done = filesTo === null ? files.ended(entry.id) : files.move(entry.id, filesTo);
+  done.catch((error) => showError(document, `tab files ${entry.id}`, error.message));
 }
 
-/** Ends the modal id, shown or waiting; a modal that already ended changes nothing. */
-export function closeModal(id) {
+/** Ends the modal id, shown or waiting; a modal that already ended changes nothing. filesTo is the tab that takes its tab files. */
+export function closeModal(id, filesTo = null) {
   const entry = modalOf(id);
   if (entry === null) return;
   if (open === entry) {
-    end(entry, () => {});
+    end(entry, () => {}, filesTo);
     return;
   }
-  endModal(entry);
+  endModal(entry, filesTo);
   changed();
 }
 

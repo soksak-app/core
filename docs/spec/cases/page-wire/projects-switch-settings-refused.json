@@ -6,7 +6,7 @@
   "variables": {
     "generated-2": {
       "type": "string",
-      "example": "p347e9109-e8ce-49eb-9034-f3377b4fae82.11",
+      "example": "pd3f4750f-48df-4d8b-b9fc-5f867f2d49d4.11",
       "source": "page"
     },
     "root-prj-one": {
@@ -34,13 +34,13 @@
       "example": "/work/one",
       "source": "page"
     },
-    "generated-3": {
+    "generated-1": {
       "type": "string",
-      "example": "347e9109-e8ce-49eb-9034-f3377b4fae82",
+      "example": "d3f4750f-48df-4d8b-b9fc-5f867f2d49d4",
       "source": "page"
     }
   },
-  "start": "start-77ad3034",
+  "start": "start-83fcc769",
   "steps": [
     {
       "call": {
@@ -264,7 +264,7 @@
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
-              "start": "$generated-3",
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {

@@ -6,7 +6,7 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "80625dfc-2a31-4f88-99a9-5171161d6b31",
+      "example": "b89ec205-36bd-452c-8fe5-ddda8379db70",
       "source": "page"
     },
     "tab-bytes": {
@@ -15,7 +15,7 @@
       "source": "host"
     }
   },
-  "start": "start-036ec697",
+  "start": "start-b9c9b18b",
   "steps": [
     {
       "call": {

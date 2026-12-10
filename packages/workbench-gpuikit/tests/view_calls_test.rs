@@ -785,3 +785,78 @@ fn a_snapshot_asks_no_document_of_a_spec_surface_with_only_served_statuses() {
     assert!(holds_view_entries(&registrations, &served, "tab-view1"));
     assert!(!holds_view_entries(&registrations, &served, "tab-other"));
 }
+
+/// A service names a tab file of a spec surface of its plugin with `tab: true` and `surface`: the call becomes the call of that surface
+/// with the other members, and `surface` without `tab: true` or of no spec surface is refused
+/// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+// contract: service.serves-its-spec-surfaces
+#[test]
+fn a_service_names_the_tab_files_of_its_spec_surfaces() {
+    let spec = |surface: &str| surface == "tab-spec1";
+    let service = |command: &str, params: Value| {
+        let mut call = call(command, params);
+        call.surface = "service/main/notes".to_string();
+        call
+    };
+    for (command, params, own) in [
+        (
+            "runtime.dataFile.append",
+            json!({"surface": "tab-spec1", "name": "room.jsonl", "text": "x\n", "tab": true}),
+            json!({"name": "room.jsonl", "text": "x\n", "tab": true}),
+        ),
+        (
+            "runtime.dataFile.read",
+            json!({"surface": "tab-spec1", "name": "room.jsonl", "from": 0, "to": 2, "tab": true}),
+            json!({"name": "room.jsonl", "from": 0, "to": 2, "tab": true}),
+        ),
+        (
+            "runtime.dataFile.remove",
+            json!({"surface": "tab-spec1", "name": "room.jsonl", "tab": true}),
+            json!({"name": "room.jsonl", "tab": true}),
+        ),
+    ] {
+        let target = spec_tab_call(&service(command, params), spec)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            (target.surface.as_str(), &target.params),
+            ("tab-spec1", &own),
+            "{command}"
+        );
+        assert_eq!(
+            target.caller.as_deref(),
+            Some("service/main/notes"),
+            "{command}"
+        );
+    }
+    assert_eq!(
+        spec_tab_call(
+            &service(
+                "runtime.dataFile.append",
+                json!({"name": "log.jsonl", "text": "y\n"})
+            ),
+            spec
+        ),
+        Ok(None)
+    );
+    assert_eq!(
+        spec_tab_call(
+            &service(
+                "runtime.dataFile.append",
+                json!({"surface": "tab-spec1", "name": "room.jsonl", "text": "x\n"})
+            ),
+            spec
+        ),
+        Err("view call runtime.dataFile.append takes surface only with tab true".to_string())
+    );
+    assert_eq!(
+        spec_tab_call(
+            &service(
+                "runtime.dataFile.read",
+                json!({"surface": "tab-view1", "name": "room.jsonl", "from": 0, "to": 0, "tab": true})
+            ),
+            spec
+        ),
+        Err("ui tab-view1: not a mounted spec surface of notes".to_string())
+    );
+}

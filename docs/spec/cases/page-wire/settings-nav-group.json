@@ -2,7 +2,7 @@
   "name": "settings-nav-group",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-a899bbac",
+  "start": "start-a8bc22da",
   "steps": [
     {
       "call": {
@@ -60,7 +60,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "2045de93-a4a1-41d6-8ed2-d5decc10928f",
+      "example": "f4ba6e45-ec48-4a18-a61a-2480c73ab432",
       "source": "page"
     }
   }

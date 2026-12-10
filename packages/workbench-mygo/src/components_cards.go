@@ -655,6 +655,21 @@ func (s *Shell) planeDropPreview(c *ui.Context, rect ui.Rect, name, label string
 
 // generated:end planeDropPreview
 
+// generated:begin layerDropTarget by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+
+// layerDropTarget draws the drop target of a drag of the chip of a layer: a dashed line of rail around the body of the card under the point
+// on acc-soft, which holds the label at its centre and takes no pointer as the element name labelled by label: a row, and children draws
+// its items. It returns the row, which its caller places.
+func (s *Shell) layerDropTarget(c *ui.Context, name, label string, children func(), left, top, width, height float32) ui.Element {
+	var row ui.Element
+	ui.Overlay(c, func() {
+		row = ui.Row(s.binder.Name(c, name, "")).PassThrough().AlignItems(ui.Center).Justify(ui.Center).Background(s.palette.AccSoft).BorderWidth(s.metrics.dropBorder, s.metrics.dropBorder, s.metrics.dropBorder, s.metrics.dropBorder).BorderColor(s.palette.Rail).BorderStyle(ui.BorderDashed).Radius(s.step("r-1")).Absolute().Left(left).Top(top).Width(width).Height(height).ZIndex(40).Role(ui.RoleGroup).Label(label).Children(children)
+	})
+	return row
+}
+
+// generated:end layerDropTarget
+
 // generated:begin planeDropLabel by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // planeDropLabel draws the label at the centre of the drop target of a drag of the chip of a layer: its text in rail on bg in a box of a
@@ -671,17 +686,22 @@ func (s *Shell) planeDropLabel(c *ui.Context, text string) {
 // generated:begin layerChipGhost by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
 // layerChipGhost draws the chip ghost of a drag of the chip of a layer: a copy of the chip, its grip and the title of the layer, at the
-// point of the drag, which takes no pointer as the element name labelled by label: a row, and each nested part draws its items.
-func (s *Shell) layerChipGhost(c *ui.Context, name, label, title, grip string, children func(), lifted bool) {
-	row := ui.Row(s.binder.Name(c, name, "")).Padding(s.step("u-1"), s.step("u-4"), s.step("u-1"), s.step("u-3")).PassThrough().AlignItems(ui.Center).Gap(s.metrics.setChipGap).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setRChip).Shadow(0, float32(s.options.Declared.ChromeNumber("ghost-shadow-y", "px")), float32(s.options.Declared.ChromeNumber("ghost-shadow-blur", "px")), 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("ghost-shadow-opacity", "")))).Role(ui.RoleGroup).Label(label)
-	if lifted {
-		row.Opacity(float32(s.options.Declared.ChromeNumber("ghost-opacity", "")))
-	}
-	row.Children(func() {
-		ui.Icon(c, s.declaredIcon(grip, "design")).Size(s.metrics.setTextHelp, s.metrics.setTextHelp).TextColor(s.palette.Muted)
-		ui.Text(c, title).SingleLine().FontSize(s.metrics.setTextXs).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg)
-		children()
+// point of the drag, which takes no pointer as the element name labelled by label: a row, and each nested part draws its items. It returns
+// the row, which its caller places.
+func (s *Shell) layerChipGhost(c *ui.Context, name, label, title, grip string, children func(), left, top float32, lifted bool) ui.Element {
+	var row ui.Element
+	ui.Overlay(c, func() {
+		row = ui.Row(s.binder.Name(c, name, "")).Padding(s.step("u-1"), s.step("u-4"), s.step("u-1"), s.step("u-3")).PassThrough().AlignItems(ui.Center).Gap(s.metrics.setChipGap).Background(s.palette.Bg).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.metrics.setRChip).Shadow(0, float32(s.options.Declared.ChromeNumber("ghost-shadow-y", "px")), float32(s.options.Declared.ChromeNumber("ghost-shadow-blur", "px")), 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("ghost-shadow-opacity", "")))).Absolute().Left(left).Top(top).ZIndex(40).Role(ui.RoleGroup).Label(label)
+		if lifted {
+			row.Opacity(float32(s.options.Declared.ChromeNumber("ghost-opacity", "")))
+		}
+		row.Children(func() {
+			ui.Icon(c, s.declaredIcon(grip, "design")).Size(s.metrics.setTextHelp, s.metrics.setTextHelp).TextColor(s.palette.Muted)
+			ui.Text(c, title).SingleLine().FontSize(s.metrics.setTextXs).FontWeight(s.weight("weight-strong")).TextColor(s.palette.Fg)
+			children()
+		})
 	})
+	return row
 }
 
 // generated:end layerChipGhost

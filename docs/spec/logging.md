@@ -287,6 +287,7 @@ The [memory saver](plugins.md#memory-saver) emits these page events of the class
 | `workbench.tab.session.stored` | debug | `tab`, `bytes` | Core wrote the session history of the document regions of a tab to `tab-sessions/<tab>.json` |
 | `workbench.tab.session.dropped` | warn | `tab`, `region`, `bytes` | The session history of a document region exceeded 1 MiB decoded and was not stored |
 | `workbench.tab.session.orphan` | info | `tab` | The reconciliation at load removed the session file of a tab that no layout of `projects.json` holds |
+| `workbench.tab.files.orphan` | info | `surface` | The reconciliation at load removed the folder of the [tab files](native-surfaces.md#data-files) of a surface that the layouts of `projects.json` do not keep |
 | `workbench.tab.keep.changed` | info | `tab`, `keep` | `core.tab.keep` set or cleared the mark `kept` of a tab |
 
 Each event enters `events.json` in the change that adds its emit site, because the catalog check refuses a declared event that no source emits.

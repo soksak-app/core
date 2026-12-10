@@ -2,7 +2,7 @@
   "name": "settings-find-focus",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-a97d1a8a",
+  "start": "start-e37bbfe1",
   "steps": [
     {
       "call": {
@@ -72,7 +72,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "ccf61431-2601-452d-a838-c793b9825850",
+      "example": "21361a6c-42dc-48c9-a56b-c65c01131348",
       "source": "page"
     }
   }

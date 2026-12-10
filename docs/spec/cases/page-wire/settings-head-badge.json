@@ -2,7 +2,7 @@
   "name": "settings-head-badge",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-ee1bf686",
+  "start": "start-bf6891e5",
   "steps": [
     {
       "call": {
@@ -48,7 +48,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "92bd50a2-2c1a-4cc2-9396-5a45913eda18",
+      "example": "b5816cd7-10fa-4024-95bd-b577c45c7a95",
       "source": "page"
     }
   }

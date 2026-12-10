@@ -41,6 +41,10 @@ func serviceRefusal(command string) error {
 var specTabMembers = map[string][]string{"tab.state.read": nil, "tab.state.write": {"state"}, "tab.params": {"params"},
 	"tab.title": {"title"}, "tab.keep": {"reason", "on"}}
 
+// specFileCalls are the data file calls that a service sends with tab true for a tab file of a spec surface of its plugin when they name it
+// (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+var specFileCalls = map[string]bool{"runtime.dataFile.append": true, "runtime.dataFile.read": true, "runtime.dataFile.remove": true}
+
 // specDataCalls are the project data calls that a service sends for the project of a spec surface of its plugin when they name it
 // (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
 var specDataCalls = map[string]bool{"runtime.data.get": true, "runtime.data.set": true, "runtime.data.replace": true, "runtime.data.on": true}
@@ -63,15 +67,21 @@ func (s *Shell) isSpecSurface(plugin, surface string) bool {
 func (s *Shell) specTabCall(call viewCallEvent) (*viewCallEvent, error) {
 	members, known := specTabMembers[call.Command]
 	var fields map[string]json.RawMessage
-	if !(known || specDataCalls[call.Command]) || json.Unmarshal(call.Params, &fields) != nil || fields == nil {
+	if !(known || specDataCalls[call.Command] || specFileCalls[call.Command]) || json.Unmarshal(call.Params, &fields) != nil || fields == nil {
 		return nil, nil
 	}
 	raw, named := fields["surface"]
 	if !named {
 		return nil, nil
 	}
-	// A project data call that names a spec surface keeps its other members and reads the project of that surface.
-	if specDataCalls[call.Command] {
+	// A data file call that names a spec surface names a tab file of that surface, so it holds tab true; the files of the plugin belong to
+	// no surface.
+	if specFileCalls[call.Command] && string(fields["tab"]) != "true" {
+		return nil, fmt.Errorf("view call %s takes surface only with tab true", call.Command)
+	}
+	// A project data call that names a spec surface keeps its other members and reads the project of that surface, and a data file call
+	// names the tab file of that surface.
+	if specDataCalls[call.Command] || specFileCalls[call.Command] {
 		var surface string
 		if json.Unmarshal(raw, &surface) != nil || !s.isSpecSurface(call.Plugin, surface) {
 			return nil, fmt.Errorf("ui %s: not a mounted spec surface of %s", strings.Trim(string(raw), `"`), call.Plugin)
