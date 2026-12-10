@@ -2296,7 +2296,7 @@ fn account_lists(
                             ),
                             Vec::<Caption>::new(),
                         )),
-                    );
+                    ));
                 }
             };
             // invariant: the shell makes the identifier field of each plugin of account_plugins before the frame draws it.
@@ -2358,7 +2358,7 @@ fn account_lists(
             Some((
                 false,
                 Line::row(wide_row(look, name, "", list, Vec::<Caption>::new())),
-            )
+            ))
         })
         .collect()
 }
