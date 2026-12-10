@@ -43,20 +43,6 @@ func (s *Shell) drawSettingsChip(c *ui.Context) {
 	}, front)
 }
 
-// drawAct draws an icon switch, the .act of packages/workbench/app.css, with its lengths at scale.
-func (s *Shell) drawAct(c *ui.Context, button ui.Element, title, icon string, on bool, scale float32) {
-	m := s.metrics
-	button.Size(scale*m.actW, scale*m.actH).Shrink(0).Center().Radius(s.radiusSmall()).Label(title).Tooltip(title)
-	color := s.actColor(on, button.Hovered())
-	if button.Hovered() {
-		button.Background(faded(s.palette.Fg, m.insetMix))
-	}
-	button.Children(func() {
-		size := scale * m.actIcon
-		ui.Icon(c, s.declaredIcon(icon, "act")).Size(size, size).TextColor(color)
-	})
-}
-
 // drawImageIcon draws the declared icon name, an image of its own colors, at height DIPs, keeping the proportions of its declared box,
 // with the chrome color color for its current color (F1987-6.24). An icon of no box of two lengths is reported and not drawn.
 func (s *Shell) drawImageIcon(c *ui.Context, name, color string, height float32) {

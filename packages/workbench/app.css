@@ -173,14 +173,6 @@ button.tb-tg > svg{width:var(--act-icon);height:var(--act-icon)}
 button.tb-tg:hover{color:var(--fg);background:var(--bg4)}
 button.tb-tg:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end chromeSwitch */
-/* The other icon buttons of the class act: the close button of the debug panel and the pin and the remove button of a home row are muted
-   and fg over inset when hovered. */
-.act{display:inline-flex;align-items:center;justify-content:center;width:var(--act-w);height:var(--act-h);
-  flex:0 0 auto;padding:0;border:0;border-radius:var(--r-2);background:transparent;
-  color:var(--muted);cursor:pointer}
-.act:hover{color:var(--fg);background:var(--inset)}
-.act svg{width:var(--act-icon);height:var(--act-icon);fill:none;stroke:currentColor;stroke-width:var(--icon-stroke-act);
-  stroke-linecap:round;stroke-linejoin:round}
 
 /* When the project tabs are placed on the left. They start above the space row and continue to the bottom. */
 /* The bottom row stands under the space row and the plane, across the work area (settings projectTabs = bottom). It is hidden in the other places. */
@@ -551,7 +543,6 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 /* Settings
    Controls do not use the default browser appearance. The default select and checkbox do not follow the theme colors,
    so only they would stay unchanged when the theme changes.                                */
-.set-card__head .act{margin-left:auto}
 
 
 /* The layer of the debug view covers the whole plane and holds the card. While the view is open, the layer blocks the divider drag
@@ -639,6 +630,12 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 /* generated:begin debugHead by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .set-card__head{display:flex;align-items:center;gap:var(--set-card-head-gap);flex:0 0 auto;height:var(--set-card-head-h);padding:0 var(--set-card-head-pad-end) 0 var(--set-card-head-pad-start);width:var(--fill);border-bottom:var(--bw) solid var(--edge)}
 /* generated:end debugHead */
+/* generated:begin debugClose by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
+button.act{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--act-w);height:var(--act-h);padding:0;border:0;border-radius:var(--r-2);background:none;color:var(--muted);cursor:pointer}
+button.act > svg{width:var(--act-icon);height:var(--act-icon)}
+button.act:hover{color:var(--fg);background:var(--inset)}
+button.act:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
+/* generated:end debugClose */
 
 
 

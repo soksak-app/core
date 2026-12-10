@@ -243,6 +243,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["debugHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugHead(c, children)
 	}
+	kinds["debugClose"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.debugClose(c, n.Expose, specCommand(n, "press"), specText(n, "label"), specText(n, "icon"), n.Item, specParams(n, "press"))
+	}
 	kinds["debugFilterRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugFilterRow(c, children)
 	}
@@ -1103,6 +1106,7 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["debugTitle"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugRows"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["debugFileRow"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["debugClose"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["debugFileText"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugLine"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
 	props["debugProgressBar"] = []SpecProp{{Name: "fraction", Kind: "fraction", Required: true}}

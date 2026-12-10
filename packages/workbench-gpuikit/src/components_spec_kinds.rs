@@ -89,6 +89,7 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("debugFileSpace".into(), { SpecDrawer::new(move |_n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugFileSpace.into_any_element()) });
     kinds.insert("debugFileRow".into(), { let binder = binder.clone(); SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugFileRow::new(&binder, n.expose.clone(), n.item.clone(), spec_text(n, "label"), look).children(children).into_any_element()) });
     kinds.insert("debugHead".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugHead::new(look).children(children).into_any_element()) });
+    kinds.insert("debugClose".into(), { let (binder, press) = (binder.clone(), press.clone()); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugClose::new(&binder, n.expose.clone(), spec_text(n, "label"), spec_text(n, "icon"), n.item.clone(), look).on_press(spec_press(&press, n, "press")).into_any_element()) });
     kinds.insert("debugFilterRow".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugFilterRow::new(look).children(children).into_any_element()) });
     kinds.insert("debugBar".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugBar::new(look).children(children).into_any_element()) });
     kinds.insert("debugChoiceRow".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_debug::DebugChoiceRow::new(look).children(children).into_any_element()) });
@@ -414,6 +415,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("debugTitle", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("debugRows", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("debugFileRow", vec![SpecProp { name: "label", kind: "text", required: true }]);
+    props.insert("debugClose", vec![SpecProp { name: "label", kind: "text", required: true }, SpecProp { name: "icon", kind: "icon", required: true }]);
     props.insert("debugFileText", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("debugLine", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("debugProgressBar", vec![SpecProp { name: "fraction", kind: "fraction", required: true }]);
