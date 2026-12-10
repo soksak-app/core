@@ -2735,10 +2735,12 @@ export function openTabMenu(tabId, x, y, items) {
   if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error(`the menu of tab ${tabId} needs x and y as numbers`);
   const tab = tabsOf(cardOfTab(tabId)).find((t) => t.id === tabId);
   if (items.length === 0) throw new Error(`tab ${tabId} has no menu items`);
+  // The key selects a component-spec action; cache it by key for the picker callback.
+  const byKey = new Map(items.map((item) => [item.key, item]));
   // The layer is placed below and to the right of the point, as from an anchor of no size there.
   const anchor = { getBoundingClientRect: () => ({ left: x, right: x, top: y, bottom: y }), contains: () => false };
   openLayer(anchor, tabName(tab), items, (key) => {
-    const item = items.find((entry) => entry.key === key);
+    const item = byKey.get(key);
     return run(item.command, item.params);
   }, "left");
 }

@@ -7403,6 +7403,10 @@
         "description": "The keep item of the tab context menu; it runs core.tab.keep with the toggled mark, is active while the tab has the mark kept, and is absent for a tab that can never be unloaded."
       },
       {
+        "name": "core.tab.menu-layer",
+        "description": "The layer item of the tab context menu; it runs core.layer.place for a tab whose plugin declares the presentation layer."
+      },
+      {
         "name": "core.picker.item-icon",
         "description": "The icon slots of the items of the open menu in item order; at one depth they stand in the column of core.picker.group-icon.",
         "many": true

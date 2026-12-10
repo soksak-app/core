@@ -21,6 +21,8 @@ type ShellPlugin struct {
 	Opens []string
 	// Unload tells whether the surface of the plugin declares surface.unload.
 	Unload bool
+	// Layer tells whether the plugin declares the layer presentation.
+	Layer bool
 	// Background is the background declaration, or nil.
 	Background *BackgroundDeclaration
 }
