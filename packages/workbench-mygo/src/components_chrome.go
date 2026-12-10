@@ -43,20 +43,6 @@ func (s *Shell) drawSettingsChip(c *ui.Context) {
 	}, front)
 }
 
-// drawAct draws an icon switch, the .act of packages/workbench/app.css, with its lengths at scale.
-func (s *Shell) drawAct(c *ui.Context, button ui.Element, title, icon string, on bool, scale float32) {
-	m := s.metrics
-	button.Size(scale*m.actW, scale*m.actH).Shrink(0).Center().Radius(s.radiusSmall()).Label(title).Tooltip(title)
-	color := s.actColor(on, button.Hovered())
-	if button.Hovered() {
-		button.Background(faded(s.palette.Fg, m.insetMix))
-	}
-	button.Children(func() {
-		size := scale * m.actIcon
-		ui.Icon(c, s.declaredIcon(icon, "act")).Size(size, size).TextColor(color)
-	})
-}
-
 // drawImageIcon draws the declared icon name, an image of its own colors, at height DIPs, keeping the proportions of its declared box,
 // with the chrome color color for its current color (F1987-6.24). An icon of no box of two lengths is reported and not drawn.
 func (s *Shell) drawImageIcon(c *ui.Context, name, color string, height float32) {
@@ -410,7 +396,7 @@ func (s *Shell) chromeBar(c *ui.Context, name string, height, controls float32, 
 
 // pickerLayer draws the popover card of a picker layer, its question over its items, at most picker-max-h high at the frame factor as the
 // element name labelled by label: a row, and items draws its items.
-func (s *Shell) pickerLayer(c *ui.Context, name, label string, items func(), grouped bool) {
+func (s *Shell) pickerLayer(c *ui.Context, name, label string, items func(), grouped, inplanegutter bool) {
 	row := ui.Column(s.binder.Name(c, name, "")).MaxHeight(s.frameLength(float32(s.options.Declared.ChromeNumber("picker-max-h", "px")))).Padding(s.frameLength(s.step("u-2")), s.frameLength(s.step("u-2")), s.frameLength(s.step("u-2")), s.frameLength(s.step("u-2"))).MinWidth(s.frameLength(s.step("w-picker-min"))).MaxWidth(s.frameLength(s.step("w-picker"))).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.radiusRatio("r-sm-ratio")).Shadow(0, s.frameLength(s.step("u-6")), s.frameLength(s.step("u-16")), 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("picker-shadow-alpha", "")))).LineHeight(float32(s.options.Declared.ChromeNumber("line-height", ""))).Role(ui.RoleGroup).Label(label)
 	if grouped {
 		row.MaxWidth(s.frameLength(s.step("w-picker-grouped"))).MaxHeight(min(s.frameLength(float32(s.options.Declared.ChromeNumber("picker-grouped-max-h", "px"))), s.windowLess(c, s.frameLength(s.step("u-12")))))
@@ -542,8 +528,12 @@ func (s *Shell) pickerItem(c *ui.Context, name, command, key, label, icon, bound
 
 // workArea draws the work area below the title bar: the settings tab and the work screen, beside the columns of the project tabs: a row of
 // no element name, and children draws its items.
-func (s *Shell) workArea(c *ui.Context, children func()) {
-	ui.Row(c).Grow(1).Shrink(1).MinHeight(0).Children(children)
+func (s *Shell) workArea(c *ui.Context, children func(), inbodyscreenhome bool) {
+	row := ui.Row(c).Grow(1).Shrink(1).MinHeight(0)
+	if inbodyscreenhome {
+		row.Hidden(true)
+	}
+	row.Children(children)
 }
 
 // generated:end workArea
@@ -562,8 +552,12 @@ func (s *Shell) workScreen(c *ui.Context, children func()) {
 
 // projectTabs draws the row of the project tabs in the title bar, as high as the chrome row less its block padding, which clips the tabs it
 // has no room for: a row of no element name, and children draws its items.
-func (s *Shell) projectTabs(c *ui.Context, children func()) {
-	ui.Row(c).Height(s.metrics.chromeRowH).PaddingY(s.metrics.tabsPad).AlignItems(ui.Stretch).Grow(1).Shrink(1).MinWidth(0).AlignSelf(ui.Center).Gap(s.metrics.tabsGap).Clip().Children(children)
+func (s *Shell) projectTabs(c *ui.Context, children func(), inbodyscreenhome bool) {
+	row := ui.Row(c).Height(s.frameLength(s.metrics.chromeRowH)).PaddingY(s.frameLength(s.metrics.tabsPad)).AlignItems(ui.Stretch).Grow(1).Shrink(1).MinWidth(0).AlignSelf(ui.Center).Gap(s.frameLength(s.metrics.tabsGap)).Clip()
+	if inbodyscreenhome {
+		row.Hidden(true)
+	}
+	row.Children(children)
 }
 
 // generated:end projectTabs

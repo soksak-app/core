@@ -150,14 +150,15 @@ export function sidebarGripDraw(el, { side, folded = false, title = "" } = {}) {
 
 // generated:begin sidebarCard by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 /** Creates the aside of the body of a card sidebar, the side inside a content card that holds its set, its status line and its grip: a clipped column on the card color that fills the place of the side, with its line on the inner edge of its side in the document doc and returns it. */
-export function sidebarCardElement(doc, { side = "left" } = {}) {
+export function sidebarCardElement(doc, { folded = false, side = "left" } = {}) {
   if (!["left","right","top","bottom"].includes(side)) throw new Error(`sidebarCard side ${side} is not one of left, right, top, bottom`);
-  return sidebarCardApply(doc.createElement("aside"), { side });
+  return sidebarCardApply(doc.createElement("aside"), { folded, side });
 }
 
 /** Sets the class and the attributes of sidebarCard on root, an element that the caller holds, and returns root. */
-export function sidebarCardApply(root, { side = "left" } = {}) {
+export function sidebarCardApply(root, { folded = false, side = "left" } = {}) {
   root.className = "card-sidebar";
+  root.classList.toggle("card-sidebar--folded", folded);
   root.dataset.side = side;
   return root;
 }
@@ -405,3 +406,23 @@ export function sidebarTabsBoxApply(root, { size = null } = {}) {
   return root;
 }
 // generated:end sidebarTabsBox
+// generated:begin sidebarSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the div of the set of a sidebar, a column in its size: a tabs set holds its tab strip at the content height and then the section of the selected tab, which fills the rest, and a list set holds its sections in order in the document doc and returns it. */
+export function sidebarSetElement(doc, { size = null } = {}) {
+  return sidebarSetApply(doc.createElement("div"), { size });
+}
+
+/** Sets the class and the attributes of sidebarSet on root, an element that the caller holds, and returns root. */
+export function sidebarSetApply(root, { size = null } = {}) {
+  root.className = "set";
+  if (size !== null && size[0] === "fill") {
+    root.style.flex = "1 1 0";
+    root.style.minWidth = "0";
+  } else if (size !== null && size[0] !== null) root.style.width = `${size[0]}px`;
+  if (size !== null && size[1] === "fill") {
+    root.style.flex = "1 1 0";
+    root.style.minHeight = "0";
+  } else if (size !== null && size[1] !== null) root.style.height = `${size[1]}px`;
+  return root;
+}
+// generated:end sidebarSet

@@ -570,6 +570,17 @@ declare global {
 }
 // generated:end controlsSearchIcon
 
+// generated:begin controlsIcon by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-icon>: the bare icon a view of the component kit draws, the svg of its markup. */
+export interface SokControlsIconElement extends HTMLElement {
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-icon": SokControlsIconElement;
+  }
+}
+// generated:end controlsIcon
+
 // generated:begin controlsSearchField by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** <sok-controls-search-field>: the text of a search, bare in its box between the icon and the key hint. */
 export interface SokControlsSearchFieldElement extends HTMLElement {

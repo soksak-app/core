@@ -1,0 +1,55 @@
+{
+  "name": "card-sidebar-sides-session",
+  "description": "The page asks for the notification state and writes the start of the document in its log batch; drawing the four card sidebars and folding one sends no further call.",
+  "replay": false,
+  "reason": "The page asks the window for its notification state, which the Go producer does not run; it runs only log and workspace without a window (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "variables": {
+    "page-identity": {
+      "type": "string",
+      "example": "cdd9c57d-c7fe-4bcc-a2a6-6a3817acee04",
+      "source": "page"
+    }
+  },
+  "steps": [
+    {
+      "call": {
+        "name": "notificationState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "authorization": "notDetermined",
+          "error": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$page-identity",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ]
+}

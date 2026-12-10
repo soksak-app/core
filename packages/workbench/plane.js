@@ -49,7 +49,7 @@ import { emitEvent } from "./page-log.js";
 import { formBadge, TONES } from "./components-form.js";
 import shortcutTable from "./shortcuts.json" with { type: "json" };
 import * as parts from "./components-card.js";
-import { sidebarFoldElement, sidebarFoldHoldElement, sidebarGripDraw, sidebarGripElement, sidebarHeadApply } from "./components-sidebar.js";
+import { sidebarCardApply, sidebarFoldElement, sidebarFoldHoldElement, sidebarGripDraw, sidebarGripElement, sidebarHeadApply } from "./components-sidebar.js";
 import { trace } from "./performance.js";
 import { onPluginOperations, pluginOperations } from "./installed-plugins.js";
 import { setSurfaceStatus, setTabError, surfaceErrorText } from "./surface-status.js";
@@ -1512,6 +1512,8 @@ function drawCardSidebars(el, card, rect) {
     const title = state.autoCollapsed ? `공간 부족으로 ${name} 사이드바 자동 접힘` : state.collapsed ? `눌러 ${name} 사이드바 펼치기` : `끌어 크기 바꾸기 · 눌러 ${name} 사이드바 접기`;
     sidebarGripDraw(handle, { side, folded: state.collapsed, title });
     el.dataset[`sidebar${side[0].toUpperCase()}${side.slice(1)}`] = state.collapsed ? "folded" : "open";
+    // A folded side hides its set and its status line by the holder rules of sidebarSet and sidebarStatus in the generated sidebarCard.
+    sidebarCardApply(body, { side, folded: state.collapsed });
     el.style.setProperty(`--p${side[0]}`, state.collapsed ? "var(--divider)" : `${deviceGridSize(state.shownSize, gridScale())}px`);
     // default: a sidebar section of a card with no tabs has no surface context (null) — it is the same context as the left window sidebar.
     const surface = activeTab(card) === null || activeTab(card) === undefined ? null : activeTab(card).id;

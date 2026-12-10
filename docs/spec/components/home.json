@@ -30,7 +30,17 @@
         "page": {
           "class": "home-screen"
         }
-      }
+      },
+      "holders": [
+        {
+          "context": "body",
+          "flag": "screen",
+          "value": "workspace",
+          "look": {
+            "hidden": true
+          }
+        }
+      ]
     },
     {
       "name": "homePad",

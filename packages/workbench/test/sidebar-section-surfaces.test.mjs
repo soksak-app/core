@@ -251,9 +251,29 @@ test("a section has its declared height and a fill section shares the remaining 
   try {
     drawSet(container, "c5:left", list, { space: "spc-aaaaaa", card: "c5", surface: null, orientation: "vertical" });
     const [tree, marks] = container.querySelectorAll(".set__section");
+    // The size comes from the spec: the generated rules of the look sectionHeight read the height of a section and the length
+    // --section-height of a section with a height (F1987-60.03); jsdom drops the flex shorthand, so the rules are read in the
+    // stylesheet tests (plane-sidebar-head, card-sidebars).
     assert.equal(tree.dataset.height, "fill");
+    assert.equal(tree.style.getPropertyValue("--section-height"), "");
     assert.equal(marks.dataset.height, "120");
     assert.equal(marks.style.getPropertyValue("--section-height"), "120px");
+  } finally { clearSet(container); container.remove(); }
+});
+
+test("the set of a tabs layout is a column of its strip and the section of the selected tab, which fills the rest", () => {
+  const container = sidebar();
+  try {
+    drawSet(container, "c6:left", tabs, { space: "spc-aaaaaa", card: "c6", surface: null, orientation: "vertical" });
+    assert.equal(container.dataset.layout, "tabs");
+    assert.equal(container.className, "set", "the set is the generated sidebarSet");
+    const strip = container.querySelector(":scope > .set__tabs");
+    assert.ok(strip, "the strip is the first child of the set");
+    assert.equal(container.firstElementChild, strip);
+    // The selected section is a fill section below the strip, with its least height (sidebarSection, look sectionHeight).
+    const selected = container.querySelector(':scope > .set__section:not([hidden])');
+    assert.equal(selected.dataset.height, "fill");
+    assert.equal(selected.style.getPropertyValue("--section-height"), "");
   } finally { clearSet(container); container.remove(); }
 });
 

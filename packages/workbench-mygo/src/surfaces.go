@@ -315,7 +315,8 @@ type surfaceState struct {
 	drawn map[string]layout.Rect
 	// seated holds the seats of the section surfaces of the sidebars of the current frame, drawnPlane is the plane that the frame drew,
 	// and drawnHome tells that the frame drew the project home instead.
-	seated map[string]SidebarSeat
+	seated    map[string]SidebarSeat
+	seatBoxes map[string]ui.Rect
 	// behindDialog are the native views of the frame that wait to draw over the blurred workbench.
 	behindDialog []viewBehindDialog
 	drawnPlane   *layout.Grid
@@ -447,7 +448,7 @@ type storedSession struct {
 }
 
 func newSurfaceState() surfaceState {
-	return surfaceState{held: map[string]*heldSurface{}, drawn: map[string]layout.Rect{}, applied: map[string]layout.Rect{}, seated: map[string]SidebarSeat{},
+	return surfaceState{held: map[string]*heldSurface{}, drawn: map[string]layout.Rect{}, applied: map[string]layout.Rect{}, seated: map[string]SidebarSeat{}, seatBoxes: map[string]ui.Rect{},
 		views: map[string]*viewState{}, sources: map[string]viewSource{}, mounts: map[string][]func(MountedView, bool, error){}, reports: map[string]*tabReport{}, failed: map[string]string{}, documents: map[string]map[string]bool{},
 		detaching: map[string]bool{}, detachFailed: map[string]string{}, sessions: map[string]*storedSession{}, dataWrites: map[string]int{},
 		placeholderErrors: map[string]bool{}, shownPlaceholderErrors: map[string]bool{}}
@@ -484,6 +485,17 @@ func (s *Shell) drawSeat(c *ui.Context, tab layout.Tab, box layout.Rect) {
 		return
 	}
 	s.standSurface(c, &heldSurface{tab: tab, composition: unit.Composition, box: box}, box)
+}
+
+// DrawSectionSeat draws the seat of a section, as the sidebars of the window draw it (drawSectionSeat).
+func (s *Shell) DrawSectionSeat(c *ui.Context, seat SidebarSeat) {
+	s.drawSectionSeat(c, seat)
+}
+
+// SeatBox returns the box of the seat of the section surface id that the current frame drew, in window coordinates.
+func (s *Shell) SeatBox(id string) (layout.Rect, bool) {
+	box, ok := s.surfaces.drawn[id]
+	return box, ok
 }
 
 // drawSectionSeat draws the body of a section: the native view of its section surface. A seat that is not visible keeps its surface

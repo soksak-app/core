@@ -554,8 +554,12 @@ func (s *Shell) homeRoom(c *ui.Context, width, height float32, items func()) {
 // generated:begin homeScreen by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block
 
 // homeScreen draws the screen of the project home on bg1, which scrolls the launcher: a row of no element name, and items draws its items.
-func (s *Shell) homeScreen(c *ui.Context, items func()) {
-	ui.Scroll(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Background(s.palette.Bg1).Children(items)
+func (s *Shell) homeScreen(c *ui.Context, items func(), inbodyscreenworkspace bool) {
+	row := ui.Scroll(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Background(s.palette.Bg1)
+	if inbodyscreenworkspace {
+		row.Hidden(true)
+	}
+	row.Children(items)
 }
 
 // generated:end homeScreen

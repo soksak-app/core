@@ -41,9 +41,10 @@ type SidebarSection struct {
 
 // SidebarFrame is what a sidebar draws.
 type SidebarFrame struct {
-	// SetInsets reserve a card border and native-input grip outside the exposed
-	// set. The full sidebar column and its status line keep their original size.
-	SetInsets struct{ Top, Right, Bottom, Left float32 }
+	// CardSide is the side of the card that a card sidebar stands on, and empty for a window sidebar. Its set stops before the band of
+	// its grip on the inner edge of that side, the holder margin of sidebarSet in sidebarCard (docs/spec/components/sidebar.json); the
+	// full sidebar column and its status line keep their size.
+	CardSide string
 	// Sidebar is `left`, `right` or `<card>:<side>`.
 	Sidebar string
 	Space   string
@@ -189,6 +190,22 @@ func sectionItem(frame SidebarFrame, section SidebarSection) string {
 	return frame.Sidebar + "/" + section.ID
 }
 
+// setInsets are the insets of the set of the frame in its column: the divider on the inner edge of the side of a card sidebar, where
+// the generated sidebarSet draws its margin, and none for a window sidebar.
+func (f SidebarFrame) setInsets(divider float32) (inset struct{ Top, Right, Bottom, Left float32 }) {
+	switch f.CardSide {
+	case "left":
+		inset.Right = divider
+	case "right":
+		inset.Left = divider
+	case "top":
+		inset.Bottom = divider
+	case "bottom":
+		inset.Top = divider
+	}
+	return inset
+}
+
 // sidebarBands returns the height of the band above the set and of the band below it: a window sidebar has its head above the set and
 // no status line, and a card sidebar has its status line below it (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 func sidebarBands(frame SidebarFrame, metrics SidebarMetrics) (top, bottom float32) {
@@ -219,7 +236,7 @@ func (s *Shell) DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, m
 	metrics.SectionCapH = s.sidebarSectionHeaderHeight()
 	bandTop, bandBottom := sidebarBands(frame, metrics)
 	room := height - bandTop - bandBottom
-	inset := frame.SetInsets
+	inset := frame.setInsets(float32(s.options.Declared.ChromeNumber("divider", "px")))
 	setWidth := max(float32(0), width-inset.Left-inset.Right)
 	setRoom := max(float32(0), room-inset.Top-inset.Bottom)
 	// The group of the sidebar is its set, as the page names its container when it draws a set, and the set holds no status line. A
@@ -238,13 +255,7 @@ func (s *Shell) DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, m
 			s.drawSidebarHead(c, binder, frame, metrics, shown)
 		}
 		// The set takes all the room, so a set of short sections leaves the status line at the bottom.
-		var set ui.Element
-		if named {
-			set = sidebarNamedSet(c, binder, frame, setWidth, setRoom, inset)
-		} else {
-			set = sidebarPlainSet(c, width, room)
-		}
-		set.Children(func() {
+		sections := func() {
 			switch {
 			// A window sidebar of no set shows where a set is chosen in place of its sections
 			// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
@@ -257,7 +268,15 @@ func (s *Shell) DrawSidebar(c *ui.Context, binder *Binder, frame SidebarFrame, m
 			default:
 				s.drawVerticalList(c, frame, metrics, setWidth, setRoom, body)
 			}
-		})
+		}
+		// The named set stands in the generated sidebarSet, which takes the divider on the inner edge of the side of a card sidebar.
+		if named {
+			s.sidebarSet(c, setWidth, setRoom, func() {
+				sidebarNamedSet(c, binder, frame, setWidth, setRoom).Children(sections)
+			}, frame.CardSide == "left", frame.CardSide == "right", frame.CardSide == "top", frame.CardSide == "bottom", false)
+		} else {
+			sidebarPlainSet(c, width, room).Children(sections)
+		}
 		if !window {
 			s.drawSidebarStatus(c, binder, frame, metrics)
 		}
@@ -322,8 +341,22 @@ func (s *Shell) drawSectionHeader(c *ui.Context, frame SidebarFrame, section Sid
 func (s *Shell) drawSidebarSeat(c *ui.Context, frame SidebarFrame, section SidebarSection, box layout.Rect, seat seatDrawer) {
 	place := seatOf(frame, section)
 	place.Box = box
+	window, err := s.windowView()
+	if err != nil {
+		s.failWindowRead(err)
+		window.Scale = 1
+	}
+	id := place.SurfaceID
 	s.sidebarSectionBody(c, float32(box.W), float32(box.H), func() {
-		seatBox(c, place, func() { seat(c, place) })
+		seatBox(c, place, func(box ui.Rect) {
+			finalBox := DevicePixels(layout.Rect{X: float64(box.X), Y: float64(box.Y), W: float64(box.W), H: float64(box.H)}, window.Scale)
+			s.surfaces.seatBoxes[id] = ui.Rect{X: float32(finalBox.X), Y: float32(finalBox.Y), W: float32(finalBox.W), H: float32(finalBox.H)}
+			s.surfaces.drawn[id] = finalBox
+			if current, ok := s.surfaces.seated[id]; ok {
+				current.Box = finalBox
+				s.surfaces.seated[id] = current
+			}
+		}, func() { seat(c, place) })
 	})
 }
 
@@ -370,10 +403,12 @@ func (s *Shell) drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFram
 	}
 	strip := tabStripHeight(c, frame, metrics, width)
 	top := strip + metrics.TabsMb
-	// The set keeps the height of the room, so a section with an integer height leaves the status line at the end of the sidebar.
-	setTabs(c, width, room, func() {
-		// The generated strip holds the margin below it, so the box that keeps the measured height takes the strip and its margin.
-		s.sidebarTabsBox(c, width, top, func() {
+	// The set is the column of its strip and the section of the selected tab (sidebarSet): the strip has its content height, and the section
+	// fills the room that the strip leaves.
+	// The column of the tabs stands in the set that holds the margin of the side, so it takes none of its own.
+	s.sidebarSet(c, width, room, func() {
+		// The generated strip holds the margin below it, so the box of the strip takes the strip and its margin at its content height.
+		s.sidebarTabsBox(c, width, 0, func() {
 			s.sidebarTabStrip(c, "core.sidebar.tabs", frame.Sidebar, func() {
 				// The tabs keep the order of the set. A tab of a missing section is dimmed and its name struck through; it selects nothing
 				// (docs/spec/plugins.md#missing-plugins).
@@ -388,19 +423,16 @@ func (s *Shell) drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFram
 			})
 		})
 		for _, section := range frame.Sections {
-			height := room - top
-			if !section.fills() {
-				height = min(height, section.points())
-			}
 			if section.ID != frame.Tab {
 				absentSection(c, binder, frame, section)
 				continue
 			}
-			s.sidebarSection(c, "core.sidebar.section", section.Name, sectionItem(frame, section), width, height, func() {
-				s.drawSidebarSeat(c, frame, section, layout.Rect{Y: float64(top), W: float64(width), H: float64(height)}, seat)
+			// The section of the selected tab is a fill section below the strip, whatever height its plugin declares.
+			s.sidebarSection(c, "core.sidebar.section", section.Name, sectionItem(frame, section), width, sizeFill, func() {
+				s.drawSidebarSeat(c, frame, section, layout.Rect{Y: float64(top), W: float64(width), H: float64(room - top)}, seat)
 			})
 		}
-	})
+	}, false, false, false, false, false)
 }
 
 // tabChipHeight is the height of a section tab chip: one line of its text between its vertical padding.
@@ -420,6 +452,7 @@ func (s *Shell) drawSidebarStatus(c *ui.Context, binder *Binder, frame SidebarFr
 	if frame.Notice != nil {
 		label = frame.Notice.title
 	}
+	// The status line of an open side; a folded side keeps it without a place (HideSidebar), so the line passes no fold.
 	s.sidebarStatus(c, cardStatusName, label, frame.Sidebar, metrics.BorderWidth, func() {
 		if frame.Notice != nil {
 			// The line stands in sidebarLineHold of the spec, as on the page and in gpuikit (docs/spec/components/sidebar.json).
@@ -429,7 +462,7 @@ func (s *Shell) drawSidebarStatus(c *ui.Context, binder *Binder, frame SidebarFr
 			return
 		}
 		s.cardStatusText(c, frame.Status, s.palette.Muted)
-	})
+	}, false)
 }
 
 // drawSidebarHead draws the head row at the top of a window sidebar: the place of the side in sidebarOrder as the text of the head, the

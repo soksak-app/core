@@ -488,7 +488,13 @@
       "look": {
         "height": "u-2",
         "track": "line2",
-        "fill": "rail"
+        "fill": "rail",
+        "margin": [
+          "notice-act-top",
+          "u-0",
+          "u-0",
+          "u-0"
+        ]
       },
       "states": [],
       "behaviors": [],

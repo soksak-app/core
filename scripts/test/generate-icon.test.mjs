@@ -28,6 +28,13 @@ const iconButton = (change = {}, look = {}) => ({
   ...change,
 });
 
+/** The components of menu.json with planeGutter of card.json, the holder of pickerLayer (F1987-60.08). */
+const menuWithHolders = (read) => {
+  const menu = JSON.parse(read("docs/spec/components/menu.json"));
+  const gutter = JSON.parse(read("docs/spec/components/card.json")).components.find((each) => each.name === "planeGutter");
+  return { ...menu, components: [...menu.components, gutter] };
+};
+
 test("the reader takes a button of an icon parameter in a box of chrome metrics at a named stroke, and refuses the rest", () => {
   const read = (component) => readSpec({ components: [component] }, DECLARATION);
   assert.equal(read(iconButton()).length, 1);
@@ -204,7 +211,7 @@ test("a button of an icon of a disabled state takes no press and no focus in eac
 });
 
 test("the switches and the settings button of the title bar are the buttons of an icon chromeSwitch and chromeAct of the spec", () => {
-  const menu = readSpec(JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/menu.json"), "utf8")), DECLARATION);
+  const menu = readSpec(menuWithHolders((path) => readFileSync(join(REPOSITORY, path), "utf8")), DECLARATION);
   const look = { icon: { size: "act-icon", stroke: "act", width: "act-w", height: "act-h" }, radius: "r-2", color: "fg2", frame: true };
   // The hover fills bg4 of .c-btn.ghost:hover (docs/spec/host-parity.md#structure-fields).
   const hover = ["hover", { color: "fg", background: "bg4" }];

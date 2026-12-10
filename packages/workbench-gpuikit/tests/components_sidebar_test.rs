@@ -358,6 +358,8 @@ fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_
                     "파일",
                     "c1:left",
                     frame.palette.bw,
+                    // The status line of an open side, which no fold hides (F1987-54.02).
+                    false,
                     frame,
                 )
                 .part(CardStatusText::new("파일", frame.palette.muted, frame)),
@@ -369,6 +371,8 @@ fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_
                     "플러그인 없음",
                     "c1:right",
                     frame.palette.bw,
+                    // The status line of an open side, which no fold hides (F1987-54.02).
+                    false,
                     frame,
                 )
                 .part(

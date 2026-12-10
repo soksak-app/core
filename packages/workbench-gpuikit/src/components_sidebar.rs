@@ -565,20 +565,6 @@ pub fn section_row(
         .children(children)
 }
 
-/// set_tabs draws the column that holds the tab strip and the body of the selected section.
-pub fn set_tabs(
-    width: f32,
-    room: f32,
-    children: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_col()
-        .w(px(width))
-        .h(px(room))
-        .children(children)
-}
-
 /// CARD_STATUS_NAME is the element name of the status line of a card sidebar; a window sidebar has no status line
 /// ([sidebar head and edge](../../../docs/spec/external-sidebars.md#sidebar-head-and-edge)).
 pub const CARD_STATUS_NAME: &str = "core.card.sidebar.status";
@@ -1119,6 +1105,7 @@ pub struct SidebarStatus {
     label: SharedString,
     item: SharedString,
     top_line: Pixels,
+    insidebarcardfolded: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
@@ -1131,6 +1118,7 @@ impl SidebarStatus {
         label: impl Into<SharedString>,
         item: impl Into<SharedString>,
         top_line: Pixels,
+        insidebarcardfolded: bool,
         look: FrameLook,
     ) -> Self {
         Self {
@@ -1139,6 +1127,7 @@ impl SidebarStatus {
             label: label.into(),
             item: item.into(),
             top_line,
+            insidebarcardfolded,
             look: look.unframed(),
             children: Vec::new(),
         }
@@ -1187,6 +1176,7 @@ impl RenderOnce for SidebarStatus {
             .w_full()
             .border_t(self.top_line)
             .border_color(p.edge)
+            .when(self.insidebarcardfolded, |row| row.hidden())
             .children(self.children);
         Bound::new(self.binder, self.name, row)
             .item(self.item.clone())
@@ -1386,6 +1376,7 @@ impl RenderOnce for SidebarGrip {
 /// children are its items.
 #[derive(IntoElement)]
 pub struct SidebarCard {
+    folded: bool,
     side: SharedString,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
@@ -1393,8 +1384,9 @@ pub struct SidebarCard {
 
 impl SidebarCard {
     /// new returns the body of a card sidebar, the side inside a content card that holds its set, its status line and its grip: a clipped column on the card color that fills the place of the side, with its line on the inner edge of its side.
-    pub fn new(side: impl Into<SharedString>, look: FrameLook) -> Self {
+    pub fn new(folded: bool, side: impl Into<SharedString>, look: FrameLook) -> Self {
         Self {
+            folded,
             side: crate::components::choice_or(
                 "sidebarCard",
                 "side",
@@ -2384,11 +2376,8 @@ fn tabs_set(
         if sidebar.tab.as_deref() != Some(section.section.id.as_str()) {
             return absent_section(binder).into_any_element();
         }
-        // A fill section takes the room that the strip leaves, and a section of points has those points (docs/spec/plugins.md#sections).
-        let height = match height_of(&section.section) {
-            Some(points) => SpecLength::Px(points),
-            None => SpecLength::Fill,
-        };
+        // The section of the selected tab fills the room that the strip leaves, whatever height its plugin declares (sidebarSet).
+        let height = SpecLength::Fill;
         SidebarSection::new(
             binder,
             "core.sidebar.section",
@@ -2402,7 +2391,18 @@ fn tabs_set(
             .into_any_element()])
         .into_any_element()
     });
-    set_tabs(width, room, [strip].into_iter().chain(sections)).into_any_element()
+    // The column of the tabs stands in the set of its side column, which holds the margin of the side, so it takes none of its own.
+    SidebarSet::new(
+        (SpecLength::Px(width), SpecLength::Px(room)),
+        false,
+        false,
+        false,
+        false,
+        false,
+        look.frame,
+    )
+        .children([strip].into_iter().chain(sections))
+        .into_any_element()
 }
 
 /// folded_set draws the set of a folded side as the page keeps it under `display: none`: the set, the strip and the chips of a tabs
@@ -2788,3 +2788,111 @@ impl RenderOnce for SidebarTabsBox {
 }
 
 // generated:end sidebarTabsBox
+// generated:begin sidebarSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarSet is the set of a sidebar, a column in its size: a tabs set holds its tab strip at the content height and then the section of
+/// the selected tab, which fills the rest, and a list set holds its sections in order: a row of no element name. Its children are its
+/// items.
+#[derive(IntoElement)]
+pub struct SidebarSet {
+    size: (
+        crate::components_spec::SpecLength,
+        crate::components_spec::SpecLength,
+    ),
+    insidebarcardsideleft: bool,
+    insidebarcardsideright: bool,
+    insidebarcardsidetop: bool,
+    insidebarcardsidebottom: bool,
+    insidebarcardfolded: bool,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SidebarSet {
+    /// new returns the set of a sidebar, a column in its size: a tabs set holds its tab strip at the content height and then the section of the selected tab, which fills the rest, and a list set holds its sections in order.
+    pub fn new(
+        size: (
+            crate::components_spec::SpecLength,
+            crate::components_spec::SpecLength,
+        ),
+        insidebarcardsideleft: bool,
+        insidebarcardsideright: bool,
+        insidebarcardsidetop: bool,
+        insidebarcardsidebottom: bool,
+        insidebarcardfolded: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            size,
+            insidebarcardsideleft,
+            insidebarcardsideright,
+            insidebarcardsidetop,
+            insidebarcardsidebottom,
+            insidebarcardfolded,
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for SidebarSet {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SidebarSet {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .when_some(self.size.0.px(), |row, width| row.w(width))
+            .when(
+                self.size.0 == crate::components_spec::SpecLength::Fill,
+                |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_w_0(),
+            )
+            .when_some(self.size.1.px(), |row, height| row.h(height))
+            .when(
+                self.size.1 == crate::components_spec::SpecLength::Fill,
+                |row| row.flex_grow(1.).flex_basis(gpui_kit::px(0.)).min_h_0(),
+            )
+            .when(self.insidebarcardsideleft, |row| {
+                row.mr(self.look.length("divider"))
+            })
+            .when(self.insidebarcardsideright, |row| {
+                row.ml(self.look.length("divider"))
+            })
+            .when(self.insidebarcardsidetop, |row| {
+                row.mb(self.look.length("divider"))
+            })
+            .when(self.insidebarcardsidebottom, |row| {
+                row.mt(self.look.length("divider"))
+            })
+            .when(self.insidebarcardfolded, |row| row.hidden())
+            .children(self.children)
+    }
+}
+
+// generated:end sidebarSet

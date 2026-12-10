@@ -2583,6 +2583,7 @@ impl RenderOnce for NoticeProgressBar {
         let id = ElementId::Name("noticeProgressBar".into());
         crate::components::progressbar(div().id(id), share)
             .w_full()
+            .mt(self.look.length("notice-act-top"))
             .h(height)
             .flex()
             .flex_row()

@@ -469,7 +469,12 @@ func (s *Shell) settingsButton(c *ui.Context, control *SettingsControl) {
 	if control.draftValue {
 		params = func() map[string]any { return s.draftParams(control) }
 	}
-	s.controlsButton(c, control.Name, command, control.Label, control.item(), "", control.Icon, params, control.iconOnly, control.Disabled,
+	// An icon-only button has no visible label, so its label is its tip (docs/spec/settings.md#pages).
+	tip := ""
+	if control.iconOnly {
+		tip = control.Label
+	}
+	s.controlsButton(c, control.Name, command, control.Label, control.item(), tip, control.Icon, params, control.iconOnly, control.Disabled,
 		control.On != nil && *control.On, variant, size)
 }
 
@@ -2742,7 +2747,7 @@ func (s *Shell) settingsMenuItem(c *ui.Context, name, command, label, item, icon
 // settingsTab draws the settings tab surface: the menu column and the main column side by side on bg1, in the UI font at set-text and the
 // line height of the chrome: a row of no element name, and children draws its items.
 func (s *Shell) settingsTab(c *ui.Context, children func()) {
-	ui.Row(c).FillHeight().FillWidth().Background(s.palette.Bg1).Clip().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).LineHeight(float32(s.options.Declared.ChromeNumber("line-height", ""))).TextColor(s.palette.Fg).Children(children)
+	ui.Row(c).FillHeight().FillWidth().Grow(1).Shrink(1).MinWidth(0).MinHeight(0).Background(s.palette.Bg1).Clip().Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).LineHeight(float32(s.options.Declared.ChromeNumber("line-height", ""))).TextColor(s.palette.Fg).Children(children)
 }
 
 // generated:end settingsTab

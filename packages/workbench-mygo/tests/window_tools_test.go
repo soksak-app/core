@@ -89,3 +89,17 @@ func TestTheProjectHomeToolsStandAtTheEndOfTheBar(t *testing.T) {
 		t.Fatalf("the bell of the project home ends at %v, want %v, the end of the work screen tools in the bar %v", home.X+home.W, work.X+work.W, bar)
 	}
 }
+
+// The project home shows its list while the home is in front and leaves while the settings tab is, as the page hides it under
+// body[data-screen=workspace] by the body context of homeScreen (F1987-56.04).
+func TestTheProjectHomeHidesOnTheWorkScreen(t *testing.T) {
+	f, _, _ := homeOfTwoProjects(t)
+	if !f.has("core.home.list", "") {
+		t.Fatal("the project home shows no list while the home is in front")
+	}
+	f.run("core.settings.open", nil)
+	f.settle()
+	if f.has("core.home.list", "") {
+		t.Fatal("the project home shows its list while the settings tab is in front")
+	}
+}
