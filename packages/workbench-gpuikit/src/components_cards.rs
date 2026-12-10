@@ -1138,7 +1138,7 @@ impl SpaceTab {
     /// controls returns the control that the part shows for the status walk of the settings tab.
     pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
         let mut control =
-            crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+            crate::settings_controls::Control::new(self.name.clone(), self.title.clone());
         control.command = self.commands.press().cloned();
         control.disabled = self.press.is_none() && self.commands.press().is_none();
         vec![control]

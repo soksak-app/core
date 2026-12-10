@@ -6388,7 +6388,8 @@ function goChip(component) {
 /** The component of a chip or of its close control in gpuikit. */
 function rustChip(component) {
   const text = fillChip(CHIP_TEMPLATES[component.parts.kind === "chip" ? "chip.rs" : "close.rs"], component, { length: (value) => value, color: (token) => rustColor(component, token), type: rustType });
-  return component.parts.kind === "chip" ? withPressCommand(text, component, component.parts.text, "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {\n") : text;
+  // The chip template keeps its text in the field title.
+  return component.parts.kind === "chip" ? withPressCommand(text, component, "title", "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {\n") : text;
 }
 
 /**
