@@ -1086,6 +1086,8 @@ export function controlsBoxApply(root, { label = "" } = {}) {
 // generated:begin controlsButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Creates the button of the component set: a label with an optional icon before it, the variants secondary, primary, ghost and danger, the sizes md and sm, an icon-only square and disabled in the document doc, showing label, exposed as the element name. */
 export function controlsButtonElement(doc, { name, label, item = "", tip = null, icon = null, variant = "secondary", size = "md", iconOnly = false, disabled = false, selected = false } = {}) {
+  if (!["secondary","primary","ghost","danger"].includes(variant)) throw new Error(`controlsButton variant ${variant} is not one of secondary, primary, ghost, danger`);
+  if (!["md","sm"].includes(size)) throw new Error(`controlsButton size ${size} is not one of md, sm`);
   const el = doc.createElement("button");
   el.className = "set-btn";
   el.type = "button";

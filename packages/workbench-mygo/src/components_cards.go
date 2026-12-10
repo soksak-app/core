@@ -650,6 +650,7 @@ func (s *Shell) planeDropPreview(c *ui.Context, rect ui.Rect, name, label string
 // gestures, the double press and the drag. It returns its grip, sp-grip-thickness across and sp-grip-length along the line at the center of
 // rect, in muted at sp-grip-mix and in focus under the pointer, the focus of the keys or while held, and grip.
 func (s *Shell) planeDivider(c *ui.Context, rect ui.Rect, name, command, key, axis string, grip, held bool, input func(ui.InputEvent) bool) (ui.Rect, ui.Color, bool) {
+	axis = s.choiceOr("planeDivider", "axis", axis, "x", "x", "y")
 	s.binder.Control(c, name, command, key)
 	cursor, across, along := ui.CursorResizeEW, s.metrics.spGripThickness, s.metrics.spGripLength
 	if axis == "y" {

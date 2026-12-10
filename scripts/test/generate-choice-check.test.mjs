@@ -24,6 +24,6 @@ for (const [family, name, param, fallback] of [["controls", "controlsButton", "v
     const list = values.join(", ");
     assert.match(writerOf("page")(component), new RegExp(`if \\(!${JSON.stringify(JSON.stringify(values)).slice(1, -1).replace(/[[\]]/g, "\\$&")}\\.includes\\(${param}\\)\\) throw new Error\\(\`${name} ${param} \\$\\{${param}\\} is not one of ${list}\`\\);`));
     assert.match(flat(writerOf("mygo")(component)), new RegExp(flat(`${param} = s.choiceOr("${name}", "${param}", ${param}, "${fallback}", ${values.map((v) => JSON.stringify(v)).join(", ")})`).replace(/[().]/g, "\\$&")));
-    assert.match(flat(writerOf("gpuikit")(component)), new RegExp(flat(`${param}: crate::components::choice_or("${name}", "${param}", ${param}.into(), "${fallback}", &[${values.map((v) => JSON.stringify(v)).join(", ")}])`).replace(/[().[\]]/g, "\\$&")));
+    assert.match(flat(writerOf("gpuikit")(component)), new RegExp(flat(`${param}: crate::components::choice_or("${name}", "${param}", ${param}.into(), "${fallback}", &[${values.map((v) => JSON.stringify(v)).join(", ")}]`).replace(/[().[\]]/g, "\\$&")));
   });
 }

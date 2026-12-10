@@ -478,6 +478,22 @@ pub(crate) fn draw_error(text: String) {
     });
 }
 
+/// choice_or is value when it is one of values, the values of the choice param of the component component; any other value queues the
+/// error of the drawing once and is fallback, the default of the choice, so a wrong value of a plugin tree costs no frame (F1987-38.45).
+pub(crate) fn choice_or(
+    component: &str,
+    param: &str,
+    value: SharedString,
+    fallback: &'static str,
+    values: &[&str],
+) -> SharedString {
+    if values.contains(&value.as_ref()) {
+        return value;
+    }
+    draw_error(format!("{component} {param} {value} is not one of {}", values.join(", ")));
+    SharedString::new_static(fallback)
+}
+
 /// take_draw_errors returns the queued errors of the drawing and empties the queue.
 pub fn take_draw_errors() -> Vec<String> {
     DRAW_ERRORS.with(|errors| std::mem::take(&mut errors.borrow_mut().0))

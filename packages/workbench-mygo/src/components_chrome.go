@@ -340,6 +340,7 @@ func (s *Shell) chromeSettingsChipClose(c *ui.Context, name, command, label, ico
 // chromeBarAdd draws the add button + at the end of a tab strip or of the column of the projects, showing text in the color muted. It
 // presses the command command with params under the element name name.
 func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params any, place string) ui.Element {
+	place = s.choiceOr("chromeBarAdd", "place", place, "project", "project", "space", "column")
 	background := ui.Color{}
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.frameLength(s.step("size-title"))).AlignItems(ui.Center).Justify(ui.Center).Radius(s.frameLength(s.metrics.barTabRadius))
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.metrics.barTabRadius))

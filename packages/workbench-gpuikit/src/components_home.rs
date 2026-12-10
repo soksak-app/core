@@ -2800,7 +2800,13 @@ impl ProjectColumn {
             binder: binder.clone(),
             name: name.into(),
             label: label.into(),
-            place: place.into(),
+            place: crate::components::choice_or(
+                "projectColumn",
+                "place",
+                place.into(),
+                "left",
+                &["left", "right"],
+            ),
             look,
             children: Vec::new(),
         }

@@ -15063,11 +15063,40 @@ const contextNamed = (write, style) => (component) => {
 /** A component, or a family name that stands for a component of that family without a files map. */
 const asComponent = (component) => (typeof component === "string" ? { name: component, family: component } : component);
 
+// A choice parameter takes one of its values in every host (F1987-38.45): the page factory, which the plugin kit copies, throws on any
+// other value, as a wrong argument of a caller is; mygo and gpuikit record the error once and draw the default, so a wrong value of a
+// plugin tree costs no frame. A writer whose factory takes no such parameter by its name leaves it to its caller.
+const choiceParams = (component) => component.params.filter((param) => param.kind === "choice");
+const choiceList = (param) => param.values.join(", ");
+/** The page factory text of component with the check of each choice that its signature takes, as the first lines of its body. */
+function pageChoices(component, text) {
+  const head = new RegExp(`^(export function ${component.name}Element\\(doc[^\\n]*\\{)$`, "m");
+  const signature = head.exec(text)?.[1];
+  if (signature === undefined) return text;
+  const checks = choiceParams(component).filter((param) => new RegExp(`\\b${param.name}\\b`).test(signature))
+    .map((param) => `  if (!${JSON.stringify(param.values)}.includes(${param.name})) throw new Error(\`${component.name} ${param.name} \${${param.name}} is not one of ${choiceList(param)}\`);`);
+  return checks.length === 0 ? text : text.replace(signature, [signature, ...checks].join("\n"));
+}
+/** The mygo method text of component with each choice of its signature set to its default when it is none of its values. */
+function goChoices(component, text) {
+  const head = new RegExp(`^(func \\(s \\*Shell\\) ${component.name}\\([^\\n]*\\{)$`, "m");
+  const signature = head.exec(text)?.[1];
+  if (signature === undefined) return text;
+  const checks = choiceParams(component).filter((param) => new RegExp(`\\b${param.name}\\b`).test(signature))
+    .map((param) => `\t${param.name} = s.choiceOr(${JSON.stringify(component.name)}, ${JSON.stringify(param.name)}, ${param.name}, ${JSON.stringify(param.default ?? param.values[0])}, ${param.values.map((value) => JSON.stringify(value)).join(", ")})`);
+  return checks.length === 0 ? text : text.replace(signature, [signature, ...checks].join("\n"));
+}
+/** The gpuikit component text of component with each choice that its constructor takes kept to its values. */
+function rustChoices(component, text) {
+  return choiceParams(component).reduce((out, param) => out.replace(`${param.name}: ${param.name}.into(),`,
+    `${param.name}: crate::components::choice_or(${JSON.stringify(component.name)}, ${JSON.stringify(param.name)}, ${param.name}.into(), ${JSON.stringify(param.default ?? param.values[0])}, &[${param.values.map((value) => JSON.stringify(value)).join(", ")}]),`), text);
+}
+
 export const TARGETS = Object.freeze([
-  { target: "page", file: (component) => componentFile(asComponent(component), "page"), comment: "js", write: contextNamed(pageFactory, "//") },
+  { target: "page", file: (component) => componentFile(asComponent(component), "page"), comment: "js", write: contextNamed((component) => pageChoices(asComponent(component), pageFactory(component)), "//") },
   { target: "page", file: (component) => componentFile(asComponent(component), "css"), comment: "css", write: pageRules },
-  { target: "mygo", file: (component) => componentFile(asComponent(component), "mygo"), comment: "go", pad: true, write: contextNamed(goMethod, "//") },
-  { target: "gpuikit", file: (component) => componentFile(asComponent(component), "gpuikit"), comment: "rust", pad: true, write: contextNamed((component) => rustFormatted(rustComponent(component)), "///") },
+  { target: "mygo", file: (component) => componentFile(asComponent(component), "mygo"), comment: "go", pad: true, write: contextNamed((component) => goChoices(asComponent(component), goMethod(component)), "//") },
+  { target: "gpuikit", file: (component) => componentFile(asComponent(component), "gpuikit"), comment: "rust", pad: true, write: contextNamed((component) => rustFormatted(rustChoices(asComponent(component), rustComponent(component))), "///") },
   { target: "plugin", file: (component) => pluginFile("ui-elements.js")(asComponent(component).family), comment: "js", write: pluginElement },
   { target: "plugin", file: (component) => pluginFile("ui-elements.d.ts")(asComponent(component).family), comment: "js", write: pluginTypes },
 ]);
