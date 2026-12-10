@@ -105,3 +105,11 @@ test("mygo lets the pointer through a part of pointerEvents none and its childre
   assert.match(block, /\.IgnoreInput\(true\)/, block);
   assert.doesNotMatch(block, /\.PassThrough\(\)/, block);
 });
+
+// A plate takes no pointer (pointer-events none on the page), so a named plate of mygo, as the drop preview core.drop, lets the pointer
+// through and gives no cover over a native view while a drag goes on over it (docs/spec/native-surfaces.md#top-layer, F1982-3).
+test("a named plate of mygo takes no pointer", () => {
+  const plate = generator.repositorySpec().find((component) => component.name === "planeDropPreview");
+  const block = writerOf("mygo")(plate);
+  assert.match(block, /ui\.Box\(s\.binder\.Name\(c, name, ""\)\)[^\n]*\.IgnoreInput\(true\)/, block);
+});
