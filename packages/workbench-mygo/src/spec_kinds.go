@@ -26,7 +26,7 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.cardButton(c, n.Expose, specCommand(n, "press"), specText(n, "label"), n.Item, specText(n, "title"), specText(n, "accessible"), specParams(n, "press"), specFlag(n, "disabled"), specFlag(n, "fill"), specFlag(n, "indebugtimelinerow"))
 	}
 	kinds["cardToolRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.cardToolRow(c, children)
+		s.cardToolRow(c, children, specFlag(n, "aftercardoverlayrow"))
 	}
 	kinds["spaceRow"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.spaceRow(c, children)

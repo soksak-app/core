@@ -250,7 +250,7 @@ test("the plan of the class override moves a rule after a shown sibling into a h
   const block = [`/* generated:begin ${tools.name} by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */`, ...cssBoth(tools).split("\n"), `/* generated:end ${tools.name} */`].join("\n");
   const text = [block, ".chrome__overlays:not([hidden]) + .chrome__acts{margin-left:0}", ""].join("\n");
   const rule = override(tools, ".chrome__overlays:not([hidden]) + .chrome__acts", block.split("\n").length + 1, "margin-left:0");
-  const after = ".chrome__overlays:not([hidden]) + .chrome__acts{margin:0}";
+  const after = ".chrome__overlays:not([hidden]) + .chrome__acts{margin:0 0 0 0}";
   const plan = planOverride([rule], {
     record: recordOf(text, after),
     sheets: [{ path: SHEET, text }],

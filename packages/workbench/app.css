@@ -357,7 +357,6 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    takes; each is the OverlayToggle of the view kit, which settings.css draws as .set-overlay-toggle (docs/spec/plugins.md#tab-overlays). */
 .chrome__overlays[hidden]{display:none}
 /* A head too narrow for the toggles beside the grab width of its tab and ⋯ folds them into ⋯ (docs/spec/example-model.md#card-tabs). */
-.chrome__overlays:not([hidden]) + .chrome__acts{margin-left:0}
 /* The badge of the owner stands at the end of the head, after the tabs and before the tools: the room after the tabs pushes it to
    the tools, and the head gap alone stands between it and them, as the design .chead places it (docs/spec/groups.md#owned-groups). */
 .chrome__badge{margin-left:auto}
@@ -1157,6 +1156,7 @@ textarea.spec-textarea[style*="--rows-most"]{max-height:calc(var(--rows-most) * 
 
 /* generated:begin cardToolRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .chrome__acts{display:flex;align-items:center;gap:var(--card-acts-gap);flex:0 0 auto;margin-inline-start:auto;padding:var(--card-acts-pad);border:var(--bw) solid var(--edge);border-radius:var(--r-2)}
+.chrome__overlays:not([hidden]) + .chrome__acts{margin:0 0 0 0}
 /* generated:end cardToolRow */
 /* generated:begin cardTabStrip by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .chrome__tabs{display:flex;align-items:center;gap:var(--card-tabs-gap);flex:1 1 0;min-width:0;min-height:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}

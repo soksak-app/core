@@ -8528,7 +8528,7 @@ const FEATURE_LINKS = [
   {
     id: "F1378",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "func (s *Shell) cardToolRow(c *ui.Context, children func()) {" },
+      { file: "packages/workbench-mygo/src/components_cards.go", symbol: "func (s *Shell) cardToolRow(c *ui.Context, children func(), aftercardoverlayrow bool) {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/group_seam_test.go", id: "TestEverySeamLineIsOneLineHoweverManyGroupCardsEndOnIt" },

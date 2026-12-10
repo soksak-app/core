@@ -374,7 +374,21 @@
           "class": "chrome__acts",
           "tag": "span"
         }
-      }
+      },
+      "holders": [
+        {
+          "holder": "cardOverlayRow",
+          "after": true,
+          "look": {
+            "margin": [
+              "u-0",
+              "u-0",
+              "u-0",
+              "u-0"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "cardTabStrip",

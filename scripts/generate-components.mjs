@@ -670,8 +670,11 @@ function holdersOf(components) {
     const params = [...component.params];
     const modifiers = [...(component.modifiers ?? [])];
     for (const entry of component.holders) {
-      onlyKeys(name, "a holder rule", entry, ["holder", "page", "flag", "value", "direct", "look"]);
+      onlyKeys(name, "a holder rule", entry, ["holder", "page", "flag", "value", "direct", "after", "look"]);
       const where = `the holder ${entry.holder}`;
+      // A holder entry after: true is the sibling directly before the part, which draws over the part while it shows (F1987-46.2).
+      if (entry.after !== undefined && entry.after !== true) refuse(name, `${where} after is not true`);
+      if (entry.after === true && (entry.direct !== undefined || entry.flag !== undefined || entry.value !== undefined)) refuse(name, `${where} after takes no direct and no flag`);
       if (typeof entry.holder !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(entry.holder)) refuse(name, `${where} is no name of a part`);
       // A holder of the spec gives its page class by its targets; a holder drawn by hand names it, until it moves into the spec.
       const spec = byName.get(entry.holder);
@@ -699,10 +702,12 @@ function holdersOf(components) {
         if (param.kind === "flag" && entry.value !== undefined) refuse(name, `${where} flag ${entry.flag} takes no value`);
       } else if (entry.value !== undefined) refuse(name, `${where} value needs a flag`);
       const mark = holderMark(holder, entry.flag, entry.value);
-      const flag = `in${entry.holder}${entry.flag ?? ""}${entry.value ?? ""}`.toLowerCase().replace(/[^a-z0-9]/g, "");
+      const flag = `${entry.after ? "after" : "in"}${entry.holder}${entry.flag ?? ""}${entry.value ?? ""}`.toLowerCase().replace(/[^a-z0-9]/g, "");
       if (params.some((param) => param.name === flag)) refuse(name, `${where} gives the flag ${flag}, which the part already has`);
       params.push({ name: flag, kind: "flag", held: true });
-      modifiers.push({ modifier: flag, look: entry.look, held: `.${holder.targets.page.class}${mark}${entry.direct ? " >" : ""}` });
+      // The page draws the look after the sibling while it shows: a hidden sibling is drawn by no host, so mygo and gpuikit set no flag.
+      const held = entry.after ? `.${holder.targets.page.class}:not([hidden]) +` : `.${holder.targets.page.class}${mark}${entry.direct ? " >" : ""}`;
+      modifiers.push({ modifier: flag, look: entry.look, held });
     }
     return { ...component, params, modifiers };
   });
@@ -14372,7 +14377,10 @@ function rustRowText(component) {
       ...(each.look.opacity === undefined ? [] : [`.opacity(d.number(${JSON.stringify(each.look.opacity)}))`]),
       ...(each.look.strike === undefined ? [] : [".line_through()", `.text_decoration_color(${rustColor(component, each.look.strike, "p")})`]),
       ...(each.look.padEnd === undefined ? [] : [`.pr(${rowLength(each.look.padEnd)})`]),
-      ...(each.look.margin === undefined ? [] : paddingSides(each.look.margin).flatMap((side, at) => (side === "u-0" ? [] : [`.${["mt", "mr", "mb", "ml"][at]}(${rowLength(side)})`]))),
+      // A margin of a modifier sets each of its sides, as the shorthand of the page and Margin of mygo do: a side at 0 undoes the push of
+      // the look, as the card tools after the overlay toggles take no free room (F1987-46.2).
+      ...(each.look.margin === undefined ? [] : paddingSides(each.look.margin).flatMap((side, at) => (side === "u-0" ? (at === 3 && look.push === "end" ? [".ml(gpui_kit::px(0.))"] : [])
+        : [`.${["mt", "mr", "mb", "ml"][at]}(${rowLength(side)})`]))),
       ...(each.look.hidden === true ? [".hidden()"] : [])];
     if (over.length === 0) continue;
     const args = `${each.rust}, |row| row${over.join("")}`;
