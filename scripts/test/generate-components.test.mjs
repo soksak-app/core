@@ -2057,6 +2057,23 @@ test("a frame of a card has the card border and the theme radius, and neither wh
   assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, radius: "r" } }] }, DECLARATION), /radius r/);
 });
 
+test("a placed row that clips keeps the position of its place, and a row of report records its bounds for its item", () => {
+  const spec = { name: "samplePlaced", family: "sidebar", summary: "a placed frame", element: "name", role: "group",
+    params: [{ name: "name", kind: "element" }, { name: "item", kind: "item" }, { name: "children", kind: "children" },
+      { name: "left", kind: "length" }, { name: "top", kind: "length" }],
+    parts: { kind: "row", children: "children" }, look: { direction: "column", clip: true, report: true },
+    place: { position: "absolute", left: "left", top: "top" },
+    states: [], behaviors: [], targets: { page: { class: "sample-placed" } } };
+  const [placed] = readSpec({ components: [spec] }, DECLARATION);
+  const page = writerOf("page", 1)(placed);
+  assert.match(page, /\.sample-placed\{[^}]*position:absolute/);
+  assert.doesNotMatch(page, /position:relative/);
+  const rust = rustTokens(writerOf("gpuikit")(placed));
+  assert.doesNotMatch(rust, /\.relative\(\)/);
+  assert.match(rust, /\.report\(self\.item\.to_string\(\),serde_json::Value::Null\)/);
+  assert.throws(() => readSpec({ components: [{ ...spec, look: { ...spec.look, report: "yes" } }] }, DECLARATION), /report/);
+});
+
 test("an outline strokes the path of its caller in a line of the theme border width over the plane", () => {
   const spec = { name: "sampleRail", family: "card", summary: "a rail", element: null, role: null, params: [], parts: { kind: "outline" },
     look: { color: "rail", layer: "rail-z" }, states: [], behaviors: [], targets: { page: { class: "sample-rail" } } };
