@@ -36,7 +36,10 @@ test("the row of the overlay toggles of a card head is the generated cardOverlay
   const { component, hosts } = await generatedPart("cardOverlayRow");
   // The toggles stand card-acts-gap apart in a row that keeps its width, between the tab strip and the tools
   // (docs/spec/plugins.md#tab-overlays); the row takes the free room of the head before it, so no hand rule places it.
-  assert.deepEqual(component.look, { align: "center", gap: "card-acts-gap", fixed: true, push: "end" });
+  // The caller hides the row while the shown tab has no overlay; the look hidden writes that rule in the block (F1987-50.01).
+  assert.deepEqual(component.look, { align: "center", gap: "card-acts-gap", fixed: true, push: "end", hidden: true });
+  assert.match(read("packages/workbench/app.css"), /generated:begin cardOverlayRow[^]*\.chrome__overlays\[hidden\]\{display:none\}[^]*generated:end cardOverlayRow/);
+  assert.equal(read("packages/workbench/app.css").split(".chrome__overlays[hidden]{display:none}").length, 2);
   assert.doesNotMatch(read("packages/workbench/app.css"), /\.chrome > \.chrome__overlays\{margin-left:auto\}/);
   assert.match(read("packages/workbench/app.css"), /\.chrome__overlays\{[^}]*margin-inline-start:auto/);
   assert.match(read("packages/workbench-mygo/src/components_cards.go"), /\.Margin\(0, 0, 0, ui\.Auto\)\.AlignItems/);
