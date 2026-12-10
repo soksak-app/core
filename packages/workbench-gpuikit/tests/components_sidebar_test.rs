@@ -86,11 +86,11 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
         rect(&head),
         Bounds::new(point(px(0.), px(0.)), size(px(200.), px(28.)))
     );
+    cx.hover(point(px(100.), px(14.)));
+    cx.draw_next_frame();
+    cx.hover(point(px(100.), px(14.)));
+    cx.draw_next_frame();
     // The pointer over the card shows the fold.
-    cx.hover(point(px(100.), px(14.)));
-    cx.draw_next_frame();
-    cx.hover(point(px(100.), px(14.)));
-    cx.draw_next_frame();
     let fold = find(&binder, "core.sidebar.fold", 0);
     assert_eq!(fold.role, Some("button"));
     assert_eq!(
