@@ -66,6 +66,13 @@ test("the edge is shown while the content area of the stage is hovered", () => {
   assert.ok(writerOf("page", 1)(readNamed("sidebarEdge")).includes(".stage:hover .sidebar-edge{border:var(--bw) dashed var(--line2);background:var(--bg2)}"));
 });
 
+test("sidebarEdgeButton draws a dashed hover border on every host", () => {
+  const button = readNamed("sidebarEdgeButton");
+  assert.match(writerOf("page", 1)(button), /button\.sidebar-edge__button:hover[^{}]*\{[^}]*border-style:dashed/);
+  assert.match(writerOf("mygo")(button), /BorderStyle\(ui\.BorderDashed\)/);
+  assert.match(writerOf("gpuikit")(button), /\.border_dashed\(\)/);
+});
+
 test("sidebarEdgeButton is a pressed button of the plus icon and the side name", () => {
   const button = find("sidebarEdgeButton");
   assert.equal(button.role, "button");
