@@ -7,7 +7,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { unplacedRules } from "../component-coverage.mjs";
-import { drawnDifferences } from "../loose-rules.mjs";
+import { drawnDifferences, stylesheetsOf } from "../loose-rules.mjs";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const read = (path) => readFileSync(join(REPOSITORY, path), "utf8");
@@ -18,7 +18,8 @@ const looseSelectors = () => unplacedRules().map((rule) => rule.selector.replace
  * by the oracle of scripts/loose-rules.mjs: an empty list means the generated blocks draw what the hand rule drew.
  */
 const apartFromHand = (path, hand, markup) => {
-  const sheets = ["packages/workbench/app.css", "packages/workbench/settings.css", "packages/workbench/home.css"];
+  // The sheets in the order that the page links them, as the oracle cascades them (F1987-56.01).
+  const sheets = stylesheetsOf().map((file) => file.path);
   const after = sheets.map(read);
   const before = sheets.map((each, at) => (each === path ? `${after[at]}\n${hand}\n` : after[at]));
   return drawnDifferences({ before, after, markup });
@@ -73,4 +74,21 @@ test("the application background is appBackground, a plate of bg over the whole 
   assert.match(read("packages/workbench/components-shell.js"), /return appBackgroundElement\(part\("div", null, null, \{ "aria-hidden": "true" \}, doc\)\);/);
   assert.match(read("packages/workbench-mygo/src/components_chrome.go"), /func \(s \*Shell\) appBackground\(p \*ui\.Painter, rect ui\.Rect\)/);
   assert.ok(!looseSelectors().includes(".app-background"), "the loose rule .app-background stays");
+});
+
+// The settings tab is settingsTab, which grows in the work area beside the work screen and shrinks below its content, and whose look
+// hides it while the settings tab is closed (F1987-56.02): home.css held both by hand, .settings-tab[hidden] and .settings-tab{flex}.
+test("the settings tab is settingsTab, which grows in the work area and hides while it is hidden", () => {
+  const look = specOf("settings", "settingsTab").look;
+  assert.equal(look.flex, "auto");
+  assert.equal(look.shrink, "both");
+  assert.equal(look.hidden, true);
+  const block = blockOf("packages/workbench/settings.css", "settingsTab") ?? "";
+  assert.match(block, /^\.settings-tab\{[^}]*flex:1 1 auto;min-width:0;min-height:0[;}]/m);
+  assert.match(block, /^\.settings-tab\[hidden\]\{display:none\}$/m);
+  for (const selector of [".settings-tab", ".settings-tab[hidden]"]) assert.ok(!looseSelectors().includes(selector), `the loose rule ${selector} stays`);
+  const markup = ['<div class="workarea"><section id="settingsTab" class="settings-tab" hidden></section><div class="work"></div></div>',
+    '<div class="workarea"><section class="settings-tab"></section></div>'];
+  const hand = ".settings-tab[hidden]{display:none}\n.settings-tab{flex:1 1 auto;min-width:0;min-height:0;overflow:auto;background:var(--bg)}";
+  assert.deepEqual(apartFromHand("packages/workbench/home.css", hand, markup), []);
 });

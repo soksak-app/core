@@ -195,10 +195,19 @@ export function codeOf(root = ROOT) {
   return out.join("\n");
 }
 
-/** The stylesheets of the families, each as {path, text}. */
+/** The page that links the stylesheets of the workbench, whose order is the order of their cascade. */
+const PAGE = "packages/workbench/index.html";
+
+/**
+ * The stylesheets of the families, each as {path, text}, in the order the page links them, so a later sheet wins a rule of the same
+ * specificity as in the window; a sheet that the page links not, as room.css of the plugin kit, stands after them (F1987-56.01).
+ */
 export function stylesheetsOf(root = ROOT) {
   const paths = [...new Set(Object.values(FAMILIES).map((family) => family?.css).filter((path) => typeof path === "string"))];
-  return paths.map((path) => ({ path, text: readFileSync(join(root, path), "utf8") }));
+  const linked = [...readFileSync(join(root, PAGE), "utf8").matchAll(/<link rel="stylesheet" href="\.\/([^"]+)">/g)].map((match) => `packages/workbench/${match[1]}`);
+  const at = (path) => (linked.includes(path) ? linked.indexOf(path) : linked.length);
+  return paths.map((path, index) => ({ path, index })).sort((a, b) => at(a.path) - at(b.path) || a.index - b.index)
+    .map(({ path }) => ({ path, text: readFileSync(join(root, path), "utf8") }));
 }
 
 /** The selector texts of the stylesheets, each once: the selectors of their rules in the order of the sheets. */
