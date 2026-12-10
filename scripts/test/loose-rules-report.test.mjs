@@ -8,7 +8,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { RECORD, reportRow, repositoryLooseRules } from "../loose-rules.mjs";
+import { RECORD, componentOf, reportRow, repositoryLooseRules, worldOf } from "../loose-rules.mjs";
+
+const worldParts = () => worldOf().parts;
 import { unplacedRules } from "../component-coverage.mjs";
 
 // The component an override moves into: a row with a children parameter, a hover state and a fill modifier, of the page class tab,
@@ -59,13 +61,20 @@ test("every loose rule of the repository has one of the four classes and a draft
     assert.ok(["dead", "override", "holder", "base"].includes(rule.class), `${rule.file}:${rule.line} ${rule.selector}`);
     assert.ok(["A", "B", "C", "-", "base", "no draft"].includes(reportRow(rule).status), `${rule.file}:${rule.line} ${rule.selector}`);
   }
+  // What each class names: an override a component of the spec, a holder of a part a part of the inventory, a holder of a new part
+  // its class, and a holder a class for the draft of that part.
+  for (const rule of rules) {
+    if (rule.class === "override") assert.ok(componentOf(rule.target) !== undefined, `${rule.selector}: ${rule.target}`);
+    if (rule.class === "holder" && rule.target !== null) assert.ok(worldParts().some((part) => part.name === rule.target), `${rule.selector}: ${rule.target}`);
+    if (rule.class === "holder" && rule.target === null) assert.equal(typeof rule.subject, "string", rule.selector);
+  }
   const bySelector = new Map(rules.map((rule) => [rule.selector, rule]));
   assert.equal(bySelector.get(".tabs").class, "holder");
   assert.equal(bySelector.get(".tabs").target, null);
   // The twelve dead rules of the repository left with the apply of 27.103 (.text-field, .sr-only among them).
   assert.equal(rules.filter((rule) => rule.class === "dead").length, 0);
-  // The project tab close button: page code barTabClose builds it, also when the generated block of spaceTabClose names the class.
-  assert.equal(bySelector.get(".project-column .bar-tab:hover .bar-tab__x").target, "projectColumnTab");
+  // The project tab close button is drawn by the generated blocks on the integrate tip, so no loose rule names bar-tab__x any more.
+  assert.equal(rules.some((rule) => rule.selector.includes("bar-tab__x")), false);
 });
 
 test("the report prints the loose rules, their classes and their draft statuses and writes nothing", () => {

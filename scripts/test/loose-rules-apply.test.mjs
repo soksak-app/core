@@ -132,8 +132,11 @@ test("--apply override with --dry names the rules that leave, those that move an
     writeFileSync(join(folder, "record.json"), JSON.stringify({ selectors: sheetSelectors(), classes: [], contexts: [] }));
     const dry = spawnSync(process.execPath, [script, "--apply", "override", "--dry", join(folder, "record.json")], { encoding: "utf8" });
     assert.equal(dry.status, 0, dry.stderr);
-    // .set-side-row .set-select-w: the block of controlsSelect draws it for the element of its own selector.
-    assert.match(dry.stdout, /^leaves, drawn by its block: \.set-side-row \.set-select-w\s/);
+    // A rule that leaves is an override of the repository whose block draws it for the element of its own selector.
+    const overrides = new Set(repositoryLooseRules({ selectors: sheetSelectors(), classes: [], contexts: [] }).rules.filter((rule) => rule.class === "override").map((rule) => rule.selector));
+    const drawnByBlock = dry.stdout.split("\n").filter((line) => line.startsWith("leaves, ")).map((line) => line.slice("leaves, drawn by its block: ".length).split(/\s/)[0]);
+    assert.ok(drawnByBlock.length > 0);
+    for (const selector of drawnByBlock) assert.ok(overrides.has(selector), selector);
     assert.match(dry.stdout, /^the page draws the same: (\d+) rules leave, (\d+) move into the spec, (\d+) stay\n--dry: nothing is written$/m);
     const [leaving, moving, staying] = dry.stdout.match(/the page draws the same: (\d+) rules leave, (\d+) move into the spec, (\d+) stay/).slice(1).map(Number);
     assert.equal(dry.stdout.split("\n").filter((line) => /^(leaves|moves|stays)\b/.test(line)).length, leaving + moving + staying);
