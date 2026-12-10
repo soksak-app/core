@@ -228,9 +228,9 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    take part in the CSS stack, so the simulator reproduces it by putting the surface layer on top. */
 /* generated:begin cardFrame by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .card{position:absolute;z-index:1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,var(--head-h)) minmax(0,1fr) minmax(0,var(--foot-h));min-width:0;overflow:hidden;border:var(--bw) solid var(--edge);border-radius:var(--r);background:var(--card);outline:0}
-:root[data-focus-ind=border] .card[data-focused=true]{border-color:var(--focus)}
+:root[data-focus-ind=border] [data-card-id][data-focused=true]{border-color:var(--focus)}
 :root[data-seam=line] .card{border-width:0;border-radius:0}
-:root[data-seam=line][data-focus-ind=border] .card[data-focused=true]{outline:var(--bw) solid var(--focus)}
+:root[data-seam=line][data-focus-ind=border] [data-card-id][data-focused=true]{outline:var(--bw) solid var(--focus)}
 /* generated:end cardFrame */
 /* The default min-width auto of a grid child expands the column to min-content, and
    overflow:hidden only clips the display and does not shrink the rect. Then the native surface
@@ -247,7 +247,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    place, so an order must be set. Focus is on top. Which card is a narrower meaning than which group, and
    without an order only the outer edge of the group would take the rail color and the four sides of a card would have
    different colors. The rail has z 3 in .rail. */
-.card[data-focused=true]{z-index:4}
+[data-card-id][data-focused=true]{z-index:4}
 /* generated:begin groupCard by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .group{position:absolute;z-index:0;border-radius:var(--r);overflow:hidden;background:var(--group-body)}
 .group::after{content:"";position:absolute;inset:0;border:var(--bw) solid var(--edge);border-radius:inherit;pointer-events:none}
@@ -910,15 +910,9 @@ button.notice-line__action:focus-visible{outline:var(--bw) solid var(--rail);out
 /* The text scale of card content is the product of the frame scale and the card scale (docs/spec/text-size.md). The plane uses data-text-zoom and --text-zoom only when that value is not
    1. WebKit does not enlarge the percentage size of a zoom element, so the host
    still fills the slot and only the content inside it grows. The slot rectangle and the native layout do not change. */
-.card[data-text-zoom] .surface-module-host,.card[data-text-zoom] > .set{zoom:var(--text-zoom)}
+[data-card-id][data-text-zoom] .surface-module-host,[data-card-id][data-text-zoom] > .set{zoom:var(--text-zoom)}
 /* Sidebar. The section starts at the top without a set title row or a placeholder, and ends with a 26pt status line.
    The section head is a band one step lighter than the sidebar, and a collapsed section keeps only the head. All colors come from theme tokens. */
-.card[data-place]{grid-template-rows:0 minmax(0,1fr) minmax(0,var(--foot-h))}
-/* A window sidebar has its head row and its status line below its set (docs/spec/external-sidebars.md#sidebar-head-and-edge). */
-.card[data-place] > .chrome:not(.sidebar-head){display:none}
-.card[data-place] > .set{grid-row:2}
-/* A window sidebar is a card, so its head row is the card head row of head-h (docs/spec/external-sidebars.md#sidebar-head-and-edge). */
-.card:has(> .sidebar-head){grid-template-rows:minmax(0,var(--head-h)) minmax(0,1fr)}
 /* The warning line of a window sidebar takes the status line; its text is cut at the end and its whole text is the tooltip. */
 .set{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column}
 /* The status line has the same height and text as the card foot, so the bottom lines of the sidebar and the neighboring card lie in one line. */
@@ -934,7 +928,7 @@ button.notice-line__action:focus-visible{outline:var(--bw) solid var(--rail);out
 /* generated:end sidebarHeadLayout */
 /* generated:begin sidebarFoldHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .sidebar-head__fold-hold{display:flex;align-items:center;flex:0 0 auto;display:none}
-.card:hover .sidebar-head__fold-hold,.card:focus-within .sidebar-head__fold-hold{display:flex}
+.sidebar-window:hover .sidebar-head__fold-hold,.sidebar-window:focus-within .sidebar-head__fold-hold{display:flex}
 /* generated:end sidebarFoldHold */
 /* generated:begin sidebarFold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 button.sidebar-head__fold{display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--fold-button);height:var(--fold-button);padding:0;border:0;border-radius:var(--r-2);background:none;color:var(--muted);cursor:pointer}
@@ -1228,6 +1222,10 @@ button.tab__x:hover{background:color-mix(in srgb, var(--no) var(--tab-x-hover-mi
 button.tab__x:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end cardTabClose */
 
+/* generated:begin sidebarWindow by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.sidebar-window{position:absolute;display:flex;flex-direction:column;overflow:hidden;border:var(--bw) solid var(--edge);border-radius:var(--r);background:var(--card)}
+:root[data-seam=line] .sidebar-window{border-width:0;border-radius:0}
+/* generated:end sidebarWindow */
 /* generated:begin sidebarHead by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .sidebar-head{display:flex;align-items:center;gap:var(--sidebar-head-gap);flex:0 0 auto;position:relative;overflow:hidden;height:var(--head-h);padding:0 var(--card-head-pad);width:var(--fill);color:var(--fg2)}
 /* generated:end sidebarHead */

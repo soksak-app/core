@@ -22,6 +22,7 @@ use crate::{
     components_binder::Bound,
     components_controls::Choice,
     declarations::declarations,
+    surfaces::SurfaceSlots,
 };
 
 /// notice_icon draws the declared notice icon name of `workbench.json`, size on each side, in color: the icon in the box of its
@@ -2770,3 +2771,11 @@ impl RenderOnce for NoticeEntryBody {
 }
 
 // generated:end noticeEntryBody
+
+impl NoticeCardLine {
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));
+        self
+    }
+}

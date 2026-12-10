@@ -418,7 +418,7 @@ const windowShare = (name) => /vh$/.test(CHROME_METRICS[name] ?? "");
 // cursor pointer shows the hand over a row that its caller presses; group names the row as the holder of a group, whose hover shows a
 // row of reveal of that group inside it: its page class, the group of gpuikit, and the hover that mygo gives its children (F1987-34.21).
 const ROW_LOOK_KEYS = Object.freeze(["cursor", "group", "span", "branch", "margin", "height", "padX", "gap", "gapY", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", "reverse",
-  "sticky", "hidden", "scrollInto", "titleBar", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "boxes", "document", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
+  "sticky", "hidden", "scrollInto", "report", "titleBar", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "boxes", "document", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
 // The item keys of a row that is an item of another row (F1987-8.16): basis, a chrome metric, is the width from which a row of grow
 // grows and shrinks, as the search of Browse grows from set-browse-search-min; push end takes the free room of the line before the row,
 // as the count line of Browse stands at the end of its line.
@@ -2054,7 +2054,8 @@ export function readSpec(spec, declaration) {
         // the seam (F1987-32.10).
         if (value.border.seam !== undefined) color("the look border seam", value.border.seam);
         // A border may be a chrome metric wide in place of the theme width bw, as the edge of a theme preview is theme-box-border.
-        if (value.border.width !== undefined && !(typeof value.border.width === "string" && /px$/.test(chrome[value.border.width] ?? ""))) refuse(name, `the look border width ${value.border.width} is no chrome metric`);
+        // The width card is the border of a card: the theme width bw, none while the cards share one line (F1987-45.08).
+        if (value.border.width !== undefined && value.border.width !== "card" && !(typeof value.border.width === "string" && /px$/.test(chrome[value.border.width] ?? ""))) refuse(name, `the look border width ${value.border.width} is no chrome metric`);
         if (!Array.isArray(value.border.sides) || value.border.sides.length === 0) refuse(name, "the look border names no side");
         for (const [at, side] of value.border.sides.entries()) {
           if (!BORDER_SIDES.includes(side)) refuse(name, `the look border side ${side} is not top, right, bottom or left`);
@@ -2068,7 +2069,7 @@ export function readSpec(spec, declaration) {
       if (typeof value.radius === "object" && value.radius !== null && kind === "row") {
         onlyKeys(name, "the look radius", value.radius, ["ratio"]);
         if (!chromeRatio(value.radius.ratio)) refuse(name, `the look radius ratio ${value.radius.ratio} is no chrome ratio`);
-      } else if (value.radius !== undefined && !(steps.has(value.radius) && value.radius.startsWith("r-")) && !Object.hasOwn(chrome, value.radius)) {
+      } else if (value.radius !== undefined && !(value.radius === "card" && kind === "row") && !(steps.has(value.radius) && value.radius.startsWith("r-")) && !Object.hasOwn(chrome, value.radius)) {
         refuse(name, `the look radius ${value.radius} is no step r- of the scale and no chrome metric`);
       } else if (typeof value.radius === "string" && /%$/.test(chrome[value.radius] ?? "")) {
         // A radius of a chrome share rounds a row by that share of its side, which a row of one chrome width and height states.
@@ -2171,6 +2172,8 @@ export function readSpec(spec, declaration) {
       // A row of push end takes the free room of its parent before it, as the overlay toggles sit at the end of a card head
       // (F1987-8.24).
       if (value.clip !== undefined && value.clip !== true) refuse(name, "the look clip is not true");
+      // report records the bounds of the item of a named row on the gpuikit binder, as the frame of a card reports core.card (F1987-45.10).
+      if (value.report !== undefined && (value.report !== true || component.element === null || paramsOf(component, "item").length === 0)) refuse(name, "the look report is true on a row of an element name and an item");
       placement(value);
       // The shadow names a declared shadow: its chrome lengths <shadow>-y and <shadow>-blur and its chrome ratio <shadow>-opacity, drawn
       // black at that opacity, as the list of a select casts it (F1987-6.20).
@@ -3245,7 +3248,7 @@ export function readSpec(spec, declaration) {
       // kit: the name of the factory of the view component kit that the page writes for the component, in the shape of the kit (S1).
       // list and item: the classes of the list and of the option of a select on the page, as .set-pop and .set-opt (F1987-6.21).
       const pageKeys = ["class", "inherits", "reason", "kit", "frame", ...(kind === "text" || kind === "row" ? ["tag"] : []), ...(kind === "select" ? ["list", "item"] : []), ...(kind === "suggest" ? ["item"] : []),
-        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : []), ...(kind === "rename" ? ["grow", "fill"] : []), ...(kind === "chip" ? ["scope", "name"] : []), ...(kind === "chipClose" ? ["scope", "chip"] : []), ...(kind === "gutter" ? ["stage"] : []), ...(kind === "frame" ? ["focused"] : []), ...(kind === "tab" ? ["name", "card"] : []), ...(kind === "group" ? ["focus"] : []), ...(kind === "head" ? ["card"] : []), ...(kind === "icon" && component.element !== null ? ["holders"] : [])];
+        ...(kind === "stack" ? ["stretch"] : []), ...(kind === "row" ? ["dim", "scroll"] : []), ...(kind === "body" ? ["surface", "standIn"] : []), ...(kind === "rename" ? ["grow", "fill"] : []), ...(kind === "chip" ? ["scope", "name"] : []), ...(kind === "chipClose" ? ["scope", "chip"] : []), ...(kind === "gutter" ? ["stage"] : []), ...(kind === "frame" ? ["focused", "identity"] : []), ...(kind === "tab" ? ["name", "card"] : []), ...(kind === "group" ? ["focus"] : []), ...(kind === "head" ? ["card"] : []), ...(kind === "icon" && component.element !== null ? ["holders"] : [])];
       onlyKeys(name, `the target ${target}`, value, target === "page" ? pageKeys : ["class", "inherits", "reason"]);
       if (value.kit !== undefined) {
         if (typeof value.kit !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.kit)) refuse(name, `the kit factory ${value.kit} is no name of a function`);
@@ -6833,7 +6836,8 @@ function pageFrameRules(component) {
   const { page } = component.targets;
   const { fill, edge, focus, rows: [head, foot] } = component.look;
   const selector = `.${page.class}`;
-  const focused = `${selector}[data-${page.focused}=true]`;
+  // A frame whose identity is card-id takes its focus rule by the card identity that every card carries, not by its class (F1987-45.15).
+  const focused = page.identity === "card-id" ? `[data-card-id][data-${page.focused}=true]` : `${selector}[data-${page.focused}=true]`;
   return [
     `${selector}{position:absolute;z-index:1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,var(--${head})) minmax(0,1fr) minmax(0,var(--${foot}));min-width:0;overflow:hidden;border:var(--bw) solid ${cssColor(edge)};border-radius:var(--r);background:${cssColor(fill)};outline:0}`,
     `:root[data-focus-ind=border] ${focused}{border-color:${cssColor(focus)}}`,
@@ -9529,7 +9533,8 @@ function pagePartRulesOf(component) {
     if (look.grow === true) out.push(look.basis === undefined ? "flex:1 1 0" : `flex:1 1 var(--${look.basis})`, "min-width:0", "min-height:0");
     if (look.push === "end") out.push("margin-inline-start:auto");
     if (look.wrap !== undefined) out.push("flex-wrap:wrap");
-    if (look.clip === true) out.push("position:relative", "overflow:hidden");
+    // A placed row keeps the position of its place, which holds an absolute part as well.
+    if (look.clip === true) out.push(...(component.place?.position === undefined ? ["position:relative"] : []), "overflow:hidden");
     out.push(...pagePlace(look));
     if (look.level !== undefined) out.push(`z-index:${LAYERS[look.level]}`);
     if (component.targets.page.scroll === true) out.push("overflow-y:auto", "scrollbar-width:thin");
@@ -9557,13 +9562,15 @@ function pagePartRulesOf(component) {
       out.push(`border-top:var(--${width.default}) solid ${cssColor(look.borderTop.color)}`);
     }
     if (look.border !== undefined) {
-      const line = `${look.border.width === undefined ? "var(--bw)" : `var(--${look.border.width})`} ${look.border.style ?? "solid"} ${pageColor(component, look.border.color)}`;
+      const line = `${look.border.width === undefined || look.border.width === "card" ? "var(--bw)" : `var(--${look.border.width})`} ${look.border.style ?? "solid"} ${pageColor(component, look.border.color)}`;
       if (look.border.sides.length === BORDER_SIDES.length) out.push(`border:${line}`);
       else for (const side of BORDER_SIDES.filter((each) => look.border.sides.includes(each))) out.push(`border-${side}:${line}`);
       if (look.border.seam !== undefined) seamRules.push(`border-color:${cssColor(look.border.seam)}`);
+      if (look.border.width === "card") seamRules.push("border-width:0");
     }
     // The radius of a ratio is the theme radius at the chrome ratio, rounded to the pixel, as --r-sm of app.css.
     if (typeof look.radius === "object") out.push(`border-radius:round(calc(var(--r) * var(--${look.radius.ratio})),var(--pixel))`);
+    else if (look.radius === "card") out.push("border-radius:var(--r)"), seamRules.push("border-radius:0");
     else if (look.radius !== undefined) out.push(`border-radius:var(--${look.radius})`);
     if (look.background !== undefined) out.push(`background:${pageColor(component, look.background)}`);
     // An overlay row is placed absolutely in its holder, from the inset of both sides, at its edge or beyond it with the inset as its
@@ -9653,7 +9660,6 @@ function pagePartRulesOf(component) {
     const rowCssOf = (key, value) => ({ background: () => `background:${cssColor(value)}`,
       radius: () => `border-radius:${value === "u-0" ? "0" : `var(--${value})`}`, shadow: () => pageShadow(value), border: () => `border-color:${cssColor(value)}`,
       dashed: () => "border-style:dashed",
-      radius: () => `border-radius:${value === "u-0" ? "0" : `var(--${value})`}`, shadow: () => pageShadow(value),
       // The sides of a modifier draw the line of the look on those sides alone.
       sides: () => `border-width:${BORDER_SIDES.map((side) => (value.includes(side) ? "var(--bw)" : "0")).join(" ")};border-style:${look.border?.style ?? "solid"}${look.border === undefined ? "" : `;border-color:${cssColor(look.border.color)}`}`,
       opacity: () => `opacity:var(--${value})`, padEnd: () => `padding-right:var(--${value})`, padStart: () => `padding-left:var(--${value})`,
@@ -10798,7 +10804,7 @@ function goRow(component) {
   if (look.color !== undefined) chain += `.TextColor(${goColor(component, look.color)})`;
   if (look.borderTop !== undefined) chain += `.BorderWidth(${look.borderTop.width}, 0, 0, 0).BorderColor(${goColor(component, look.borderTop.color)})`;
   if (look.border !== undefined) {
-    const widths = BORDER_SIDES.map((side) => (look.border.sides.includes(side) ? (look.border.width === undefined ? "s.palette.BorderWidth" : length(look.border.width)) : "0"));
+    const widths = BORDER_SIDES.map((side) => (look.border.sides.includes(side) ? (look.border.width === undefined ? "s.palette.BorderWidth" : look.border.width === "card" ? "s.palette.CardBorder()" : length(look.border.width)) : "0"));
     const line = look.border.seam === undefined ? goColor(component, look.border.color)
       : `s.palette.SeamColor(${goColor(component, look.border.color)}, ${goColor(component, look.border.seam)})`;
     chain += `.BorderWidth(${widths.join(", ")}).BorderColor(${line})`;
@@ -10806,6 +10812,7 @@ function goRow(component) {
   }
   // The radius of a ratio is the theme radius at the chrome ratio, rounded to the whole point.
   const radius = typeof look.radius === "object" ? `s.radiusRatio(${JSON.stringify(look.radius.ratio)})` : look.radius === undefined ? undefined
+    : look.radius === "card" ? "s.palette.CardRadius()"
     : radiusShare(look) !== undefined ? `${length(look.width)} * ${radiusShare(look)} / 100` : length(look.radius);
   if (radius !== undefined) chain += `.Radius(${radius})`;
   // The declared shadow, black at its opacity, as the list of a select casts it.
@@ -13737,7 +13744,7 @@ function rustBoundRow(component, element, label, pressed = false) {
   const item = paramsOf(component, "item")[0];
   const iconOnly = component.params.some((param) => param.name === "iconOnly" && param.kind === "flag");
   const text = label === undefined ? "" : iconOnly ? `if self.${rustSnake("iconOnly")} { SharedString::default() } else { self.${rustSnake(label)}.clone() }` : `self.${rustSnake(label)}`;
-  const calls = [...(item === undefined ? [] : [`.item(self.${rustSnake(item.name)}.clone())`]), `.role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`.text(${text})`]), ...content];
+  const calls = [...(item === undefined ? [] : [`.item(self.${rustSnake(item.name)}.clone())`]), `.role(${JSON.stringify(component.role)})`, ...(label === undefined ? [] : [`.text(${text})`]), ...content, ...(component.look.report === true ? [`.report(self.${rustSnake(item.name)}.to_string(), serde_json::Value::Null)`] : [])];
   const one = `        ${head}${calls.join("")}`;
   // rustfmt keeps a chain of two calls or more on one line while it is at most 60 columns wide (chain_width), and any line at most 100.
   // A row of an optional element name is its accessible div while its caller names none, and no Bound records it (F1987-30.17).
@@ -13866,11 +13873,11 @@ function rustRow(component) {
   // A color parameter of no default is a color of the caller, which the row draws per instance and which follows the lengths (F1987-32.07, F1987-40.01).
   const colors = colorParams(component).map((param) => rustSnake(param.name));
   // A padding of the border of a card reads whether the card stands at the seam, which its caller tells, as a plate does.
-  const seamed = look.padX?.border !== undefined || look.border?.seam !== undefined ? ["seam"] : [];
+  const seamed = look.padX?.border !== undefined || look.border?.seam !== undefined || look.border?.width === "card" || look.radius === "card" ? ["seam"] : [];
   // A row of reveal that leaves under the hover of its group takes that hover as the flag hovered, which its caller tells, as mygo does:
   // gpui prepaints no hidden element, so a style of the hover that showed it would paint an element that the frame never prepainted,
   // which panics (F1987-35.30).
-  const leavesByHover = look.reveal?.leave === true && look.reveal.hover !== undefined;
+  const leavesByHover = look.reveal?.leave === true && look.reveal.of !== undefined;
   const flags = [...paramsOf(component, "flag").map((param) => rustSnake(param.name)), ...(leavesByHover ? ["hovered"] : [])];
   // The depth of a row of an indent follows its flags.
   const depths = paramsOf(component, "depth").map((param) => rustSnake(param.name));
@@ -13972,7 +13979,7 @@ function rustRow(component) {
   if (scrolls.length === 0 || scrollX) calls.push(...box);
   if (look.push === "end") calls.push(".ml_auto()");
   // A row that clips holds an absolute part in its box.
-  if (look.clip === true) calls.push(".relative()", ".overflow_hidden()");
+  if (look.clip === true) calls.push(...(component.place?.position === undefined ? [".relative()"] : []), ".overflow_hidden()");
   if (look.cursor === "pointer") calls.push(".cursor_pointer()");
   // A row of a group is the group of its name, whose hover shows the rows of reveal of that group inside it (F1987-34.21).
   if (look.group !== undefined) calls.push(`.group(${JSON.stringify(look.group)})`);
@@ -14040,7 +14047,7 @@ function rustRow(component) {
   if (look.border !== undefined) {
     // The line of each named side has the width bw of the palette of the frame look.
     BORDER_SIDES.forEach((side, at) => {
-      if (look.border.sides.includes(side)) calls.push(`.${["border_t", "border_r", "border_b", "border_l"][at]}(${look.border.width === undefined ? "p.bw" : rowLength(look.border.width)})`);
+      if (look.border.sides.includes(side)) calls.push(`.${["border_t", "border_r", "border_b", "border_l"][at]}(${look.border.width === undefined ? "p.bw" : look.border.width === "card" ? "if self.seam { px(0.) } else { p.bw }" : rowLength(look.border.width)})`);
     });
     calls.push(look.border.seam === undefined ? `.border_color(${rustColor(component, look.border.color, "p")})`
       : `.border_color(if self.seam { ${rustColor(component, look.border.seam, "p")} } else { ${rustColor(component, look.border.color, "p")} })`);
@@ -14048,6 +14055,7 @@ function rustRow(component) {
   }
   // The radius of a ratio is the theme radius at the chrome ratio, rounded to the whole point.
   if (typeof look.radius === "object") calls.push(`.rounded(self.look.radius_ratio(${JSON.stringify(look.radius.ratio)}))`);
+  else if (look.radius === "card") calls.push(".rounded(if self.seam { px(0.) } else { p.r })");
   else if (radiusShare(look) !== undefined) calls.push(`.rounded(${rowLength(look.width)} * ${Number(radiusShare(look)) / 100})`);
   else if (look.radius !== undefined) calls.push(`.rounded(${isStep(look.radius) ? `self.look.step(${JSON.stringify(look.radius)})` : rowLength(look.radius)})`);
   // A placed row stands over its parent: a corner or fill places the div itself, and a middle anchor stands in a cell over the whole

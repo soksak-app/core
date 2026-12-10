@@ -88,3 +88,7 @@ test("a section of a set and the body of a section are written from the spec, th
   const page = readFileSync(join(REPOSITORY, "packages/workbench/components-sidebar.js"), "utf8");
   for (const name of ["sidebarSection", "sidebarSectionBody"]) assert.match(page, new RegExp(`generated:begin ${name} by`), `${name} is generated in the page`);
 });
+
+test("the frame of a window sidebar is written from the spec", () => {
+  fromSpec("sidebarWindow");
+});

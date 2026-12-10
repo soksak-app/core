@@ -9,16 +9,9 @@ import (
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
-// cardSurface draws the surface of the card id in its rectangle: it clips its content and takes the input of the card.
-func (s *Shell) cardSurface(c *ui.Context, id string, rect layout.Rect, inset float32, children func()) {
-	ui.Box(s.binder.Name(c, "core.card", id)).Role(ui.RoleGroup).Label(id).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).
-		Size(float32(rect.W), float32(rect.H)).Background(s.palette.Card).Border(s.palette.CardBorder(), s.palette.Edge).Radius(s.palette.CardRadius()).
-		ObserveInput(s.placeInput(CardScope(id))).Clip().Column().Children(children)
-}
-
 // sidebarContent draws the box in which the frame of a sidebar is drawn.
 func sidebarContent(c *ui.Context, box layout.Rect, children func()) {
-	ui.Box(c).Size(float32(box.W), float32(box.H)).Children(children)
+	ui.Column(c).Size(float32(box.W), float32(box.H)).Clip().Children(children)
 }
 
 // sideToggleIcon draws the panel icon of a side in the header control of the side, in color.
@@ -26,9 +19,47 @@ func (s *Shell) sideToggleIcon(c *ui.Context, side layout.Side, color ui.Color) 
 	ui.Icon(c, s.panelIcon(side)).Size(s.metrics.cardIcon, s.metrics.cardIcon).TextColor(color)
 }
 
-// sidebarWhole draws the whole of a sidebar at its size, clipped to it.
-func sidebarWhole(c *ui.Context, width, height float32) ui.Element {
-	return ui.Column(c).Size(width, height).Clip()
+// sidebarEdgeButton draws the plus icon and the side name of the button of a hidden side's edge (design: .edge, docs/design/settings-projects-plugins.html,
+// line 1311). A left or right edge stacks the characters of the name one per line (vertical-rl); a top or bottom edge reads across.
+func (s *Shell) sidebarEdgeButton(c *ui.Context, button ui.Element, label string, vertical bool) {
+	color := s.sidebarEdgeLabelColor(button.Hovered())
+	icon := func() {
+		ui.Icon(c, s.designIcon("plus")).Size(s.metrics.cardIcon, s.metrics.cardIcon).Shrink(0).TextColor(color)
+	}
+	font := s.frameFont(s.textCaption())
+	if !vertical {
+		ui.Row(c).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.chromeGap)).Children(func() {
+			icon()
+			ui.Text(c, label).SingleLine().FontSize(font).TextColor(color)
+		})
+		return
+	}
+	ui.Column(c).AlignItems(ui.Center).Gap(s.frameLength(s.metrics.chromeGap)).Children(func() {
+		icon()
+		for _, r := range label {
+			ui.Text(c, string(r)).SingleLine().FontSize(font).TextColor(color)
+		}
+	})
+}
+
+// sidebarEdgeLabelColor is the color of the label of the edge button: fg3 at rest and fg when the button is hovered, as the design's
+// .edge draws it (docs/design/settings-projects-plugins.html, line 72 and its :hover rule).
+func (s *Shell) sidebarEdgeLabelColor(hovered bool) ui.Color {
+	if hovered {
+		return s.palette.Fg
+	}
+	return s.palette.Fg3
+}
+
+// styleSidebarEdgeButton gives the button of a hidden sidebar edge its look as the design's .edge draws it (docs/design/settings-projects-plugins.html, lines
+// 77 to 81): the card background and the line2 border while the content area is hovered, and the focus border with the accent-soft
+// background while the button itself is hovered.
+func (s *Shell) styleSidebarEdgeButton(button ui.Element) {
+	border, background := s.palette.Line2, s.palette.Card
+	if button.Hovered() {
+		border, background = s.palette.Focus, s.palette.AccSoft
+	}
+	button.Border(s.palette.BorderWidth, border).Radius(s.radiusSmall()).Background(background).Padding(s.frameLength(s.metrics.chromeGap))
 }
 
 // sidebarNamedSet draws the set of a named sidebar in its size, with the insets of the set and the name of the sidebar.
@@ -158,7 +189,7 @@ func (s *Shell) sidebarHeadLayout(c *ui.Context, name, text string) {
 // generated:end sidebarHeadLayout
 // generated:begin sidebarFoldHold by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
-// hovered is the hover of the part cardFrame, which the caller passes; the row shows while it holds.
+// hovered is the hover of the part sidebarWindow, which the caller passes; the row shows while it holds.
 // sidebarFoldHold draws the holder of the fold control of the head of a window sidebar, which takes no place until the pointer is over the
 // sidebar card or the keyboard focus is in it, keyed by its side: a row of no element name, and children draws its items.
 func (s *Shell) sidebarFoldHold(c *ui.Context, item string, children func(), hovered bool) {
@@ -476,6 +507,19 @@ func sidebarColors(metrics *SidebarMetrics, palette Palette) {
 	metrics.Warn, metrics.Rail = palette.Focus, palette.Rail
 }
 
+// generated:begin sidebarWindow by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarWindow draws the frame of a window sidebar: a card at one side of the work area that holds the head row and the set, clipped to
+// its rectangle as the element name labelled by label of the item item: a row, and children draws its items. It returns the row, which its
+// caller places.
+func (s *Shell) sidebarWindow(c *ui.Context, name, item, label string, children func(hovered bool), left, top, width, height float32) ui.Element {
+	row := ui.Column(s.binder.Name(c, name, item)).Background(s.palette.Card).BorderWidth(s.palette.CardBorder(), s.palette.CardBorder(), s.palette.CardBorder(), s.palette.CardBorder()).BorderColor(s.palette.Edge).Radius(s.palette.CardRadius()).Clip().Absolute().Left(left).Top(top).Width(width).Height(height).Role(ui.RoleGroup).Label(label)
+	return row.Children(func() {
+		children(row.Hovered())
+	})
+}
+
+// generated:end sidebarWindow
 // generated:begin sidebarHead by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
 // sidebarHead draws the head row of a window sidebar card, a row of head-h that holds the order badge, the title and the layout word of its

@@ -1256,7 +1256,8 @@
       "targets": {
         "page": {
           "class": "card",
-          "focused": "focused"
+          "focused": "focused",
+          "identity": "card-id"
         }
       }
     },

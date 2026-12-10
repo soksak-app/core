@@ -40,9 +40,10 @@ func (s *Shell) drawSidebarCard(c *ui.Context, id string, rect layout.Rect, inse
 	// The border takes its width from every edge of the card, so the set with its status line stands in what lies inside it.
 	edge := float64(s.palette.CardBorder())
 	box := layout.Rect{X: rect.X + float64(originX) + edge, Y: rect.Y + float64(originY) + edge, W: rect.W - 2*edge, H: rect.H - 2*edge}
-	s.cardSurface(c, id, rect, inset, func() {
-		sidebarContent(c, box, func() { s.sidebars.Draw(c, frame, box) })
-	})
+	// The frame of the window sidebar is sidebarWindow of the spec; the press on it sets the scope of the card (placeInput).
+	s.sidebarWindow(c, "core.card", id, id, func(hovered bool) {
+		sidebarContent(c, box, func() { s.sidebars.Draw(c, frame, box, hovered) })
+	}, float32(rect.X)+inset, float32(rect.Y)+inset, float32(rect.W), float32(rect.H)).ObserveInput(s.placeInput(CardScope(id)))
 }
 
 // keepHiddenSidebars seats, not visible, the sections of each window sidebar of a side with a choice that the frame did not draw: its
@@ -188,7 +189,8 @@ func (s *Shell) drawCardSide(c *ui.Context, id string, sides cardSides, side lay
 			s.sidebars.Hide(c, frame)
 		} else {
 			// The frame is drawn in the box of the sidebarCard inside the line of its inner edge (F1987-42.16).
-			s.sidebars.Draw(c, frame, sideContent(layout.Rect{X: float64(x), Y: float64(y), W: float64(width), H: float64(height)}, side, float64(s.palette.BorderWidth)))
+			body := sideContent(layout.Rect{X: float64(x), Y: float64(y), W: float64(width), H: float64(height)}, side, float64(s.palette.BorderWidth))
+			sidebarContent(c, body, func() { s.sidebars.Draw(c, frame, body, false) })
 		}
 		// The grip stands in the same box, on the inner edge inside the line of the sidebarCard.
 		inner := sideContent(layout.Rect{X: float64(x), Y: float64(y), W: float64(width), H: float64(height)}, side, float64(s.palette.BorderWidth))

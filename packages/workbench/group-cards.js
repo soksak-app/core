@@ -153,7 +153,7 @@ function markHeldFocus(el, d) {
 export function drawGroupCards(planeEl, tree, rects, { head, fullscreen, focused, renaming, renameField }) {
   const live = new Set();
   const order = tree.order();
-  const elementOf = (id, node) => planeEl.querySelector(node ? `:scope > .group[data-group-card="${CSS.escape(id)}"]` : `:scope > .card[data-card-id="${CSS.escape(id)}"]`);
+  const elementOf = (id, node) => planeEl.querySelector(node ? `:scope > .group[data-group-card="${CSS.escape(id)}"]` : `:scope > [data-card-id="${CSS.escape(id)}"]`);
   // From the last entry to the first, so the box after each group card already stands at its place.
   for (let index = order.length - 1; index >= 0; index--) {
     const { id, node } = order[index];
