@@ -7,7 +7,7 @@ import { CHROME } from "./chrome-metrics.js";
 import { formOverlayToggle } from "./components-form.js";
 import { keyText } from "./key-text.js";
 import { statusSpacerElement } from "./components-bars.js";
-import { sidebarHeadApply, sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarHeadTitleElement, sidebarStatusElement, sidebarWindowApply } from "./components-sidebar.js";
+import { sidebarHeadApply, sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarCardElement, sidebarHeadTitleElement, sidebarStatusElement, sidebarWindowApply } from "./components-sidebar.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className = "", text = null) {
@@ -124,8 +124,8 @@ export function sidebarHeadParts() {
 
 /** The body of a sidebar of a card: its section and its status line. */
 export function cardSidebarBody(side) {
-  const body = element("aside", "card-sidebar");
-  body.dataset.sideOf = side;
+  // The body is the generated sidebarCard of the side (F1987-42.16).
+  const body = sidebarCardElement(document, { side });
   body.append(cardSet(), cardSidebarStatus());
   return body;
 }
@@ -135,14 +135,6 @@ function cardSidebarStatus() {
   const status = sidebarStatusElement(document);
   status.dataset.expose = "core.card.sidebar.status";
   return status;
-}
-
-/** The grip that sizes a card sidebar. */
-export function cardSidebarGrip(side) {
-  const handle = element("div", "card-sidebar__grip");
-  handle.dataset.sideOf = side;
-  handle.dataset.expose = "core.card.sidebar.grip";
-  return handle;
 }
 
 /* The fatal page of a version mismatch between the document and the soksak library: the title and the list of the missing members. */

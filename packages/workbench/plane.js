@@ -49,7 +49,7 @@ import { emitEvent } from "./page-log.js";
 import { formBadge, TONES } from "./components-form.js";
 import shortcutTable from "./shortcuts.json" with { type: "json" };
 import * as parts from "./components-card.js";
-import { sidebarFoldElement, sidebarFoldHoldElement, sidebarHeadApply } from "./components-sidebar.js";
+import { sidebarFoldElement, sidebarFoldHoldElement, sidebarGripDraw, sidebarGripElement, sidebarHeadApply } from "./components-sidebar.js";
 import { trace } from "./performance.js";
 import { onPluginOperations, pluginOperations } from "./installed-plugins.js";
 import { setSurfaceStatus, setTabError, surfaceErrorText } from "./surface-status.js";
@@ -1477,7 +1477,7 @@ function drawCardSidebars(el, card, rect) {
   // default: a drawing that was not predicted (a document without a host, a card with no element at prediction time) draws the current state.
   const presentation = transactionSeats?.get(card.id)?.presentation ?? cardSidebars(card, rect);
   for (const side of SIDEBAR_SIDES) {
-    const existing = el.querySelector(`:scope > .card-sidebar[data-side-of="${side}"]`);
+    const existing = el.querySelector(`:scope > .card-sidebar[data-side="${side}"]`);
     // default: a side with no display state has no sidebar.
     const state = presentation[side] ?? null;
     const set = resolveSidebarSet(card, side, sets, defaults, linkedCardSet(card, side));
@@ -1492,7 +1492,8 @@ function drawCardSidebars(el, card, rect) {
     if (!body) {
       // A sidebar ends with a status line that describes its own side and set (docs/spec/example-model.md).
       body = parts.cardSidebarBody(side);
-      const handle = parts.cardSidebarGrip(side);
+      // The grip is the generated sidebarGrip, keyed by the side <card>:<side> as mygo and gpuikit key it (F1987-42.15).
+      const handle = sidebarGripElement(document, { name: "core.card.sidebar.grip", key: `${card.id}:${side}`, side });
       body.appendChild(handle);
       // What follows the drawing area is the sidebar frame and not a surface, so it is placed at the end of the card and not after .slot.
       const status = el.querySelector(".status");
@@ -1500,7 +1501,7 @@ function drawCardSidebars(el, card, rect) {
       // The sides stand top, bottom, left, right in the document whatever order they were shown in, so a side goes before the first
       // later side that the card already holds (docs/spec/example-model.md#example-model).
       const later = SIDEBAR_SIDES.slice(SIDEBAR_SIDES.indexOf(side) + 1)
-        .map((next) => el.querySelector(`:scope > .card-sidebar[data-side-of="${next}"]`)).find((next) => next !== null);
+        .map((next) => el.querySelector(`:scope > .card-sidebar[data-side="${next}"]`)).find((next) => next !== null);
       // default: a card that holds no later side puts the side before its status region.
       (later ?? status).before(body);
       bindSidebarGrip(el, handle, side, defaults, run);
@@ -1508,7 +1509,8 @@ function drawCardSidebars(el, card, rect) {
     const handle = body.querySelector(".card-sidebar__grip");
     mark(handle, "core.card.sidebar.size", { card: card.id, side });
     const name = sideName(side);
-    handle.title = state.autoCollapsed ? `공간 부족으로 ${name} 사이드바 자동 접힘` : state.collapsed ? `눌러 ${name} 사이드바 펼치기` : `끌어 크기 바꾸기 · 눌러 ${name} 사이드바 접기`;
+    const title = state.autoCollapsed ? `공간 부족으로 ${name} 사이드바 자동 접힘` : state.collapsed ? `눌러 ${name} 사이드바 펼치기` : `끌어 크기 바꾸기 · 눌러 ${name} 사이드바 접기`;
+    sidebarGripDraw(handle, { side, folded: state.collapsed, title });
     el.dataset[`sidebar${side[0].toUpperCase()}${side.slice(1)}`] = state.collapsed ? "folded" : "open";
     el.style.setProperty(`--p${side[0]}`, state.collapsed ? "var(--divider)" : `${deviceGridSize(state.shownSize, gridScale())}px`);
     // default: a sidebar section of a card with no tabs has no surface context (null) — it is the same context as the left window sidebar.

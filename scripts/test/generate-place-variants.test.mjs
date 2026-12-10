@@ -38,10 +38,11 @@ test("the page places a row by its place and its modifiers", () => {
   const component = read(panel());
   const js = writerOf("page")(component);
   assert.match(js, /export function samplePanelPlace\(el, \{ top, room, style = "popover" \} = \{\}\) \{/);
-  assert.match(js, /el\.style\.top = `\$\{top\}px`;/);
+  // A length param is a number of pixels or a CSS length that the page keeps current, such as var(--chrome-row) (F1987-42.11).
+  assert.match(js, /el\.style\.top = `\$\{typeof top === "number" \? `\$\{top\}px` : top\}`;/);
   assert.match(js, /el\.style\.right = style === "drawer" \? "0px" : "var\(--toast-right\)";/);
-  assert.match(js, /el\.style\.height = style === "drawer" \? `\$\{room\}px` : "";/);
-  assert.match(js, /el\.style\.maxHeight = style === "drawer" \? "" : `min\(var\(--notice-center-max-h\), \$\{room\}px\)`;/);
+  assert.match(js, /el\.style\.height = style === "drawer" \? `\$\{typeof room === "number" \? `\$\{room\}px` : room\}` : "";/);
+  assert.match(js, /el\.style\.maxHeight = style === "drawer" \? "" : `min\(var\(--notice-center-max-h\), \$\{typeof room === "number" \? `\$\{room\}px` : room\}\)`;/);
   const css = writerOf("page", 1)(component);
   assert.match(css, /\.sample-panel\{[^}]*box-shadow:0 var\(--notice-shadow-y\) var\(--notice-shadow-blur\) rgb\(0 0 0 \/ var\(--notice-shadow-alpha\)\)/);
   assert.match(css, /\.sample-panel\[data-style="drawer"\]\{border-radius:0;box-shadow:var\(--notice-drawer-shadow-x\) var\(--notice-drawer-shadow-y\) var\(--notice-drawer-shadow-blur\) rgb\(0 0 0 \/ var\(--notice-drawer-shadow-alpha\)\)\}/);

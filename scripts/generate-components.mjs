@@ -353,7 +353,7 @@ const rustWeight = (value) => (isStep(value) ? `self.look.weight(${JSON.stringif
 // The tags of the page element of a text; a text without a tag is a span.
 // An anchor a is the tag of a link, whose address is a text parameter into href, and pre holds the text of a file (F1987-7.18).
 // A kbd is a key of the keyboard, as the key caps of the home (F1987-6.66).
-const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time", "a", "kbd", "pre", "nav", "header", "footer", "ol", "ul", "li", "section", "style"]);
+const PAGE_TAGS = Object.freeze(["span", "strong", "div", "time", "a", "kbd", "pre", "nav", "header", "footer", "ol", "ul", "li", "section", "aside", "style"]);
 // The places of a text parameter besides the label of its part (into): href, the web address that the press of a link opens with
 // core.url.open {url}, title, the tooltip of the element, and label, the accessible name of a pressed element in place of the text of its
 // part. Each host puts the value in its own counterpart (docs/spec/host-parity.md).
@@ -466,6 +466,11 @@ const BORDER_RADII = Object.freeze({
 // The look of a seam: the chrome lengths of its grip across and along the line, the fill of the grip at rest and its color while the
 // pointer is over it, the keys focus it or a drag holds it, and the chrome time of the change between the two.
 const SEAM_LOOK_KEYS = Object.freeze(["thick", "length", "fill", "active", "transition"]);
+// The look of a seam of a side: the band of thick on the inner edge of its side, and the three dots of dot, spacing apart, of a folded side
+// in its fill and its active color, which a chrome time changes (F1987-42.15).
+const EDGE_SEAM_LOOK_KEYS = Object.freeze(["thick", "dot", "spacing", "fill", "active", "transition"]);
+/** Whether a seam stands on the inner edge of a side: the grip of a card sidebar (F1987-42.15). */
+const edgeSeam = (component) => component.parts.kind === "seam" && component.parts.side !== undefined;
 // The look of a handle: the text scale of its name, the theme token of its text and the chrome length of the padding at its ends, which
 // its start drops beside a lead (F1987-8.36).
 const HANDLE_LOOK_KEYS = Object.freeze(["scale", "color", "pad"]);
@@ -699,6 +704,20 @@ const mixedTone = (param) => {
 const withMixTones = (component) => (component.params.some((param) => param.kind === "tone" && param.mix !== undefined)
   ? { ...component, params: component.params.map((param) => (param.kind === "tone" && param.mix !== undefined ? mixedTone(param) : param)) } : component);
 
+// readReveals resolves the of of a row of reveal to the part of the spec that it names, and keeps the page class of that part as the group
+// of the reveal: the page reads it in the selector of the hover, gpuikit keys its group hover by it, and mygo takes the hover of that part
+// as the parameter hovered (F1987-6.67). A part of the spec that has no page class names no group.
+const readReveals = (components) => components.map((component) => {
+  const reveal = component.look?.reveal;
+  if (reveal?.of === undefined) return component;
+  const holder = components.find((other) => other.name === reveal.of);
+  if (holder === undefined) refuse(component.name, `the look reveal of ${reveal.of} is no component of the spec`);
+  if (holder.name === component.name) refuse(component.name, "the look reveal of names the row itself");
+  const group = holder.targets?.page?.class;
+  if (typeof group !== "string" || !/^[a-z][a-z0-9-]*$/.test(group)) refuse(component.name, `the look reveal of ${reveal.of} has no page class`);
+  return { ...component, look: { ...component.look, reveal: { ...reveal, group } } };
+});
+
 export function readSpec(spec, declaration) {
   const chrome = declaration.chrome ?? {};
   const tokens = new Set((declaration.themeTokens ?? []).map((token) => token.replace(/^--/, "")));
@@ -729,7 +748,7 @@ export function readSpec(spec, declaration) {
   // The row boxes that a List names, parts of it and no kinds of their own.
   const rowBoxes = new Set(spec.components.flatMap((component) => [component.parts?.rows, component.parts?.scroll].filter((part) => typeof part === "string")));
   const held = holdersOf(spec.components);
-  return readBars(held.map((component) => {
+  return readReveals(readBars(held.map((component) => {
     const { name } = component;
     if (typeof name !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(name)) throw new Error(`${SPEC}: a component has the name ${name}`);
     if (seen.has(name)) refuse(name, "is declared twice");
@@ -963,8 +982,11 @@ export function readSpec(spec, declaration) {
         if (params.get(value.min[1])?.kind !== "length") refuse(name, `${where} min ${value.min[1]} is no length parameter`);
         return;
       }
+      const percent = typeof value === "string" && !steps.has(value) && PERCENT_LENGTH.test(chrome[value] ?? "");
+      // A percentage is the share of the parent axis (F1987-42.17); mygo has no percent setter for minWidth and maxHeight.
+      if (percent && /(minWidth|maxHeight)$/.test(where)) refuse(name, `${where} ${value} is a percentage, which mygo has no setter for`);
       const metric = typeof value === "string" && (value === "u-0" || (steps.has(value) && value.startsWith("u-")) || (!steps.has(value) && /^-?\d*\.?\d+px$/.test(chrome[value] ?? "")));
-      if (params.get(value)?.kind !== "length" && !metric) refuse(name, `${where} ${value} is no length parameter and no chrome length`);
+      if (params.get(value)?.kind !== "length" && !metric && !percent) refuse(name, `${where} ${value} is no length parameter and no chrome length`);
     };
     // A shadow of steps or chrome lengths: its offset on x, 0 when it names none, and below, its blur, and its opacity of black, a chrome
     // alpha (F1987-8.65, F1987-42.07).
@@ -1324,6 +1346,19 @@ export function readSpec(spec, declaration) {
       for (const param of component.params.filter((each) => each.name !== component.element && each.name !== component.parts.label)) {
         if (param.kind !== "flag" || param.state !== undefined) refuse(name, `a plate takes flag parameters only, and ${param.name} is no flag`);
       }
+    } else if (kind === "seam" && component.parts.side !== undefined) {
+      // A seam of a side is an element of the role separator on the inner edge of its side, a choice of the four sides, named by its
+      // label, which shows three dots while its fold flag is set; a press folds or opens the side and a drag sizes it (F1987-42.15).
+      onlyKeys(name, "the part", component.parts, ["kind", "side", "fold", "label"]);
+      if (component.role !== "separator") refuse(name, "a seam has the role separator");
+      const side = params.get(component.parts.side);
+      if (side?.kind !== "choice" || side.values.join(",") !== "top,bottom,left,right") refuse(name, "the side of a seam is a choice parameter of the values top, bottom, left and right");
+      if (params.get(component.parts.fold)?.kind !== "flag") refuse(name, "the fold of a seam is a flag parameter");
+      if (params.get(component.parts.label)?.kind !== "text") refuse(name, "the label of a seam is a text parameter");
+      if (paramsOf(component, "item").length !== 1) refuse(name, "a seam is keyed by an item parameter");
+      const known = [component.element, component.parts.side, component.parts.fold, component.parts.label, ...paramsOf(component, "item").map((param) => param.name)];
+      for (const param of component.params) if (!known.includes(param.name)) refuse(name, `a seam takes no parameter ${param.name}`);
+      if (component.behaviors.join(",") !== "press,drag") refuse(name, "a seam of a side has the gestures press and drag");
     } else if (kind === "seam") {
       // A seam is an element of the role separator: its axis is a choice of x and y, its grip and held flags (F1987-8.32).
       onlyKeys(name, "the part", component.parts, ["kind", "axis", "grip", "held"]);
@@ -2202,31 +2237,35 @@ export function readSpec(spec, declaration) {
         if (component.targets?.page?.class !== value.group) refuse(name, "the look group is the page class of the row, which the hover of its reveal rows reads");
         if (component.parts.children === undefined || rowChildren(component) !== undefined) refuse(name, "a row of a group gives its children parameter the hover");
       }
-      // reveal names the flags that show the row and the group whose hover shows it: the class of the holder on the page and the group of
-      // gpuikit, whose hover mygo takes as the parameter hovered (F1987-6.67).
+      // reveal names the flags that show the row and, by on hover and of, the part whose hover shows it: the page class of that part is the
+      // group that the page reads, the hover that mygo takes as the parameter hovered, and the group of gpuikit (F1987-6.67). readReveals
+      // resolves of to the part of the spec and keeps its page class.
       // scrollInto names a flag that scrolls the row into the view that holds it, as the shown entry of the notice center (F1987-42.03).
       if (value.scrollInto !== undefined && params.get(value.scrollInto)?.kind !== "flag") refuse(name, `the look scrollInto ${value.scrollInto} is no flag parameter`);
       if (value.reveal !== undefined) {
-        onlyKeys(name, "the look reveal", value.reveal, ["flags", "hover", "leave", "focus"]);
+        onlyKeys(name, "the look reveal", value.reveal, ["flags", "on", "of", "leave", "focus"]);
         // focus: the row shows while the keyboard focus is inside it, as the close mark of a tab of the project column (F1987-34.27);
         // gpuikit keeps the focus handle of the row by its item, so each row of a list holds its own.
-        // focus group: the focus inside the group of the hover shows the row, as the fold of a sidebar head shows while its card holds the
+        // focus group: the focus inside the part of of shows the row, as the fold of a sidebar head shows while its card holds the
         // focus (F1987-35.24); mygo takes it in hovered, and gpuikit, which keeps no focus of a group, the focus of the row.
         if (value.reveal.focus !== undefined && value.reveal.focus !== true && value.reveal.focus !== "group") refuse(name, "the look reveal focus is not true");
-        if (value.reveal.focus === "group" && value.reveal.hover === undefined) refuse(name, "the look reveal focus group needs a hover");
+        if (value.reveal.focus === "group" && value.reveal.of === undefined) refuse(name, "the look reveal focus group needs of");
         if (value.reveal.focus !== undefined && !component.params.some((param) => param.kind === "item")) refuse(name, "a row of reveal focus is keyed by an item parameter");
         // leave: the row takes no place until it shows, as the fold of a sidebar head outside a hovered card (F1987-25.12).
         if (value.reveal.leave !== undefined && value.reveal.leave !== true) refuse(name, "the look reveal leave is not true");
         if (value.reveal.leave === true && value.columns !== undefined) refuse(name, "a row of reveal that leaves is a flex row, not a grid");
         // A reveal without a hover shows the row by its flags alone (F1987-30.14); a hover or the focus may show a row of no flag.
         if (!Array.isArray(value.reveal.flags)) refuse(name, "the look reveal needs flags");
-        if (value.reveal.flags.length === 0 && value.reveal.hover === undefined && value.reveal.focus === undefined) refuse(name, "the look reveal needs flags, a hover or the focus");
+        if (value.reveal.flags.length === 0 && value.reveal.of === undefined && value.reveal.focus === undefined) refuse(name, "the look reveal needs flags, a hover or the focus");
         for (const [at, flag] of value.reveal.flags.entries()) {
           if (params.get(flag)?.kind !== "flag") refuse(name, `the look reveal flag ${flag} is no flag parameter`);
           if (value.reveal.flags.indexOf(flag) !== at) refuse(name, `the look reveal names the flag ${flag} twice`);
         }
-        if (value.reveal.hover !== undefined && (typeof value.reveal.hover !== "string" || !/^[a-z][a-z0-9-]*$/.test(value.reveal.hover))) refuse(name, `the look reveal hover ${value.reveal.hover} is no group name`);
-        if (params.has("hovered")) refuse(name, "a row of reveal has no parameter hovered, which mygo takes for the hover of its group");
+        if (value.reveal.on !== undefined && value.reveal.on !== "hover") refuse(name, `the look reveal on ${value.reveal.on} is not hover`);
+        if (value.reveal.of !== undefined && value.reveal.on === undefined) refuse(name, "the look reveal of needs on hover");
+        if (value.reveal.on !== undefined && value.reveal.of === undefined) refuse(name, "the look reveal on needs of");
+        if (value.reveal.of !== undefined && (typeof value.reveal.of !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(value.reveal.of))) refuse(name, `the look reveal of ${value.reveal.of} is no component name`);
+        if (params.has("hovered")) refuse(name, "a row of reveal has no parameter hovered, which mygo takes for the hover of the part of its of");
       }
       if (value.container !== undefined && value.container !== true) refuse(name, "the look container is not true");
       if (value.fillHeight !== undefined && value.fillHeight !== true) refuse(name, "the look fillHeight is not true");
@@ -2495,6 +2534,14 @@ export function readSpec(spec, declaration) {
       if (!Object.hasOwn(chrome, component.look.pad)) refuse(name, `the look pad ${component.look.pad} is no chrome metric`);
       if (component.states.length > 0) refuse(name, "a handle has no state");
       if ((component.modifiers ?? []).length > 0) refuse(name, "a handle has no modifier");
+    } else if (kind === "seam" && component.parts.side !== undefined) {
+      onlyKeys(name, "the look", component.look, EDGE_SEAM_LOOK_KEYS);
+      if (EDGE_SEAM_LOOK_KEYS.some((key) => component.look[key] === undefined)) refuse(name, `the look of a seam of a side needs ${EDGE_SEAM_LOOK_KEYS.join(", ")}`);
+      for (const key of ["thick", "dot", "spacing", "transition"]) if (!Object.hasOwn(chrome, component.look[key])) refuse(name, `the look ${key} ${component.look[key]} is no chrome metric`);
+      color("the look", component.look.fill);
+      color("the look active", component.look.active);
+      if (component.states.length > 0) refuse(name, "a seam has no state");
+      if ((component.modifiers ?? []).length > 0) refuse(name, "a seam has no modifier");
     } else if (kind === "seam") {
       // The grip of a seam is two chrome lengths, a fill at rest and an active color, which a chrome time changes (F1987-8.32).
       onlyKeys(name, "the look", component.look, SEAM_LOOK_KEYS);
@@ -3107,12 +3154,12 @@ export function readSpec(spec, declaration) {
       const secret = kind === "field" && component.parts.secret === param.name;
       if (secret && (stated || modified(param))) refuse(name, `the flag parameter ${param.name} masks the field and is read by no state and no modifier`);
       if (!stated && !modified(param) && !revealed && !secret && !(kind === "mark" && component.parts.turn === param.name) && !(kind === "chip" && component.parts.on === param.name) && !(kind === "countdown" && component.parts.hold === param.name)
-        && !(kind === "stack" && component.parts.spread === param.name) && !(kind === "seam" && [component.parts.grip, component.parts.held].includes(param.name))
+        && !(kind === "stack" && component.parts.spread === param.name) && !(kind === "seam" && [component.parts.grip, component.parts.held, component.parts.fold].includes(param.name))
         && !(kind === "handle" && [component.parts.lead, component.parts.fold].includes(param.name)) && component.follow !== param.name) {
         refuse(name, `the flag parameter ${param.name} is read by no state, no modifier and no reveal`);
       }
     }
-    for (const param of paramsOf(component, "choice")) if (!modified(param) && component.parts.icon !== param.name && !(kind === "stack" && component.parts.form === param.name) && !(kind === "seam" && component.parts.axis === param.name)) refuse(name, `the choice parameter ${param.name} is read by no modifier`);
+    for (const param of paramsOf(component, "choice")) if (!modified(param) && component.parts.icon !== param.name && !(kind === "stack" && component.parts.form === param.name) && !(kind === "seam" && [component.parts.axis, component.parts.side].includes(param.name))) refuse(name, `the choice parameter ${param.name} is read by no modifier`);
     // files: the file of each host in the directory of the family file that holds the block, when it is not the family file (F1987-24.00).
     if (component.files !== undefined) {
       onlyKeys(name, "the files", component.files, ["page", "css", "mygo", "gpuikit"]);
@@ -3172,8 +3219,11 @@ export function readSpec(spec, declaration) {
     if (kind === "select" && ["list", "item"].some((key) => typeof component.targets.page[key] !== "string")) {
       refuse(name, "a select names the classes of its list and its option on the page, list and item");
     }
-    return placed === undefined ? component : { ...component, look: placed };
-  }).map(withMixTones), tokens);
+    const out = placed === undefined ? component : { ...component, look: placed };
+    // The percentages of the place are read here, at generation, for the Go and Rust setters (F1987-42.17).
+    const percents = component.place === undefined ? {} : placePercentsOf(component.place, component.modifiers ?? [], chrome);
+    return Object.keys(percents).length === 0 ? out : { ...out, placePercents: percents };
+  }).map(withMixTones), tokens));
 }
 
 // ---- bars ----------------------------------------------------------------------------------------------------------------------------
@@ -3659,6 +3709,7 @@ function pageFactoryOfKind(component) {
   if (component.parts.kind === "head") return pageHeadFactory(component);
   if (component.parts.kind === "border") return pageBorderFactory(component);
   if (component.parts.kind === "plate") return pagePlateFactory(component);
+  if (edgeSeam(component)) return pageEdgeSeamFactory(component);
   if (component.parts.kind === "seam") return pageSeamFactory(component);
   if (component.parts.kind === "handle") return pageHandleFactory(component);
   if (component.parts.icon !== undefined) return pageIconFactory(component);
@@ -3779,7 +3830,7 @@ function pageRadiosRules(component) {
     ...longPadding(item.look.padding ?? ["u-0"]), item.look.border === undefined ? "border:0" : `border:var(--bw) solid ${cssColor(item.look.border)}`,
     ...(item.look.radius === undefined ? [] : [`border-radius:${pageLength(item.look.radius)}`]),
     `background:${item.look.background === undefined ? "transparent" : cssColor(item.look.background)}`, `color:${cssColor(item.look.color)}`, ...(item.look.font === undefined ? [] : [`font-family:var(--${item.look.font})`]),
-    `font-size:${pageLength(item.look.size)}`, ...(item.look.wrap === "none" ? ["white-space:nowrap"] : []), "cursor:pointer"];
+    `font-size:${item.look.scale === undefined ? pageLength(item.look.size) : pageScale(item.look.scale)}`, ...(item.look.wrap === "none" ? ["white-space:nowrap"] : []), "cursor:pointer"];
   const over = (state) => {
     const out = [];
     if (state.look.background !== undefined) out.push(`background:${cssColor(state.look.background)}`);
@@ -4102,6 +4153,21 @@ const PLACE_LENGTHS = Object.freeze({ left: ["left", "Left", "left"], top: ["top
 const PLACE_ANCHOR_STYLES = Object.freeze(["boxSizing", "width", "fontFamily", "fontSize", "fontWeight", "fontStyle", "letterSpacing", "lineHeight",
   "textTransform", "wordSpacing", "tabSize", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "borderTopWidth", "borderRightWidth",
   "borderBottomWidth", "borderLeftWidth", "borderStyle"]);
+// A chrome length of a place that is a percentage of the parent axis, such as sidebar-edge-offset at 30% (F1987-42.17).
+const PERCENT_LENGTH = /^\d*\.?\d+%$/;
+/** The percentage chrome lengths of a place and of its modifiers, each name → its number of percent, read from the declaration (F1987-42.17). */
+const placePercentsOf = (place, modifiers, chrome) => {
+  const values = [...Object.keys(PLACE_LENGTHS).map((key) => place?.[key]), ...modifiers.flatMap((each) => Object.keys(PLACE_LENGTHS).map((key) => each.place?.[key]))];
+  return Object.fromEntries(values.filter((value) => typeof value === "string" && PERCENT_LENGTH.test(chrome[value] ?? ""))
+    .map((value) => [value, Number.parseFloat(chrome[value])]));
+};
+/** The number of percent of a length of a place, or undefined when the length is no percentage. */
+const placePercent = (component, value) => (typeof value === "string" ? component.placePercents?.[value] : undefined);
+/** The fraction of a number of percent, as a Rust float literal, which has a point: 100 is 1.0 and 30 is 0.3. */
+const rustFraction = (percent) => {
+  const fraction = Number((percent / 100).toPrecision(12));
+  return Number.isInteger(fraction) ? `${fraction}.0` : `${fraction}`;
+};
 const placeLengths = (component) => Object.keys(PLACE_LENGTHS).filter((key) => component.place?.[key] !== undefined);
 /** The modifiers of a placed row that change its place, each with its condition on the page, in Go and in Rust. */
 const placeModifiers = (component) => (component.modifiers ?? []).filter((modifier) => modifier.place !== undefined).map((modifier) => ({
@@ -4124,8 +4190,11 @@ const placeNames = (component) => {
   return names;
 };
 /** The page value of a length of a place: a text of px of a parameter, a custom property of a chrome length, or "" for none. */
-const pagePlaceValue = (component, value) => (value === undefined || value === null ? '""' : typeof value === "object" ? `\`min(${pagePlaceValue(component, value.min[0]).slice(1, -1)}, \${${value.min[1]}}px)\``
-  : placeParam(component, value) ? `\`\${${value}}px\`` : value === "u-0" ? '"0px"' : `"var(--${value})"`);
+// A length param of a place is a number of pixels or a CSS length, which the page keeps current itself: var(--chrome-row) follows the
+// frame text factor and 100vh the window, with no redraw (F1987-42.11).
+const pageParamLength = (name) => `\${typeof ${name} === "number" ? \`\${${name}}px\` : ${name}}`;
+const pagePlaceValue = (component, value) => (value === undefined || value === null ? '""' : typeof value === "object" ? `\`min(${pagePlaceValue(component, value.min[0]).slice(1, -1)}, ${pageParamLength(value.min[1])})\``
+  : placeParam(component, value) ? `\`${pageParamLength(value)}\`` : value === "u-0" ? '"0px"' : `"var(--${value})"`);
 /** The Go value of a length of a place. */
 const goPlaceValue = (component, value) => (typeof value === "object" ? `min(${goPlaceValue(component, value.min[0])}, ${value.min[1]})`
   : placeParam(component, value) ? value : value === "u-0" ? "0" : goLength(value));
@@ -4160,13 +4229,19 @@ function pagePlaceFunction(component) {
     "}",
   ].join("\n");
 }
+/** The Go call of a length of a place: its percent setter for a percentage, else the length (F1987-42.17). */
+const goPlaceCall = (component, key, value) => (placePercent(component, value) === undefined
+  ? `.${PLACE_LENGTHS[key][1]}(${goPlaceValue(component, value)})` : `.${PLACE_LENGTHS[key][1]}Percent(${placePercent(component, value)})`);
+/** The Rust call of a length of a place: a relative length of the fraction for a percentage, else the length (F1987-42.17). */
+const rustPlaceCall = (component, key, value) => (placePercent(component, value) === undefined
+  ? `.${PLACE_LENGTHS[key][2]}(${rustPlaceValue(component, value)})` : `.${PLACE_LENGTHS[key][2]}(gpui_kit::relative(${rustFraction(placePercent(component, value))}))`);
 const goPlaceCalls = (component) => (component.place === undefined ? "" : (component.place.position === undefined ? "" : ".Absolute()")
-  + placeLengths(component).filter((key) => !variedPlace(component).includes(key)).map((key) => `.${PLACE_LENGTHS[key][1]}(${goPlaceValue(component, component.place[key])})`).join(""));
+  + placeLengths(component).filter((key) => !variedPlace(component).includes(key)).map((key) => goPlaceCall(component, key, component.place[key])).join(""));
 const rustPlaceCalls = (component) => (component.place === undefined ? [] : [...(component.place.position === undefined ? [] : [".absolute()"]),
-  ...placeLengths(component).filter((key) => !variedPlace(component).includes(key)).map((key) => `.${PLACE_LENGTHS[key][2]}(${rustPlaceValue(component, component.place[key])})`)]);
+  ...placeLengths(component).filter((key) => !variedPlace(component).includes(key)).map((key) => rustPlaceCall(component, key, component.place[key]))]);
 /** The calls of the lengths of a place that a modifier changes, for one condition: the lengths of the modifier, else of the place. */
 const variedCalls = (component, place, which) => variedPlace(component).filter((key) => place[key] !== undefined && place[key] !== null)
-  .map((key) => `.${PLACE_LENGTHS[key][which === "go" ? 1 : 2]}(${which === "go" ? goPlaceValue(component, place[key]) : rustPlaceValue(component, place[key])})`);
+  .map((key) => (which === "go" ? goPlaceCall(component, key, place[key]) : rustPlaceCall(component, key, place[key])));
 /** The mygo statements that place a row by the modifiers that change its place: one branch for each modifier, then the place itself. */
 function goVariedPlace(component) {
   const modifiers = placeModifiers(component);
@@ -4774,10 +4849,17 @@ function rustMark(component) {
       "                .into_any_element()",
       "        };"]),
       "        match self.named {",
-      "            Some((binder, name)) => Bound::new(binder, name, div().flex_none().child(mark))",
-      ...(item === undefined ? [] : [`                .item(self.${item}.clone())`]),
-      `                .role(${JSON.stringify(boundRole(component.role))})`,
-      "                .into_any_element(),",
+      // The named mark gives its div the role that Bound records, as every part of an element and a role does (F1987-42.12).
+      "            Some((binder, name)) => {",
+      `                let id = ElementId::Name(format!("{}/{}", name, ${item === undefined ? '""' : `self.${item}`}).into());`,
+      `                let marked = crate::components::accessible(div().id(id), ${JSON.stringify(boundRole(component.role))}, name.clone())`,
+      "                    .flex_none()",
+      "                    .child(mark);",
+      "                Bound::new(binder, name, marked)",
+      ...(item === undefined ? [] : [`                    .item(self.${item}.clone())`]),
+      `                    .role(${JSON.stringify(boundRole(component.role))})`,
+      "                    .into_any_element()",
+      "            }",
       "            None => mark,",
       "        }");
   } else if (turn === undefined) lines.push("        div().flex_none().child(icon)");
@@ -7482,6 +7564,268 @@ function rustSeam(component) {
   ].join("\n");
 }
 
+// ---- seam of a side (F1987-42.15) ------------------------------------------------------------------------------------------------------
+
+/**
+ * The factory of a seam of a side on the page (F1987-42.15): a div of the role separator, the element of its name keyed by its item,
+ * named and titled by its label, which marks its side and its fold flag for its rules; and <name>Draw, which changes them on a seam that
+ * stands. Its caller binds its press and its drag.
+ */
+function pageEdgeSeamFactory(component) {
+  const { side, fold, label } = component.parts;
+  const item = paramsOf(component, "item")[0].name;
+  const element = component.element;
+  return [
+    "/**",
+    ...commentLines(" *", `Creates ${component.summary} in the document doc, the element ${element} keyed by ${item} of the role separator on the inner edge of ${side}, named and titled by ${label}, with three dots while ${fold} is set.`),
+    " */",
+    `export function ${component.name}Element(doc, { ${element}, ${item} = "", ${side} = ${JSON.stringify(paramsOf(component, "choice").find((param) => param.name === side).default)}, ${fold} = false, ${label} = "" } = {}) {`,
+    '  const el = doc.createElement("div");',
+    `  el.className = ${JSON.stringify(component.targets.page.class)};`,
+    '  el.setAttribute("role", "separator");',
+    `  el.dataset.expose = ${element};`,
+    `  if (${item} !== "") el.dataset.key = ${item};`,
+    `  return ${component.name}Draw(el, { ${side}, ${fold}, ${label} });`,
+    "}",
+    "",
+    `/** Sets ${side}, ${fold} and ${label} of a seam that ${component.name}Element made, and returns it. */`,
+    `export function ${component.name}Draw(el, { ${side}, ${fold} = false, ${label} = "" } = {}) {`,
+    `  el.dataset.sideOf = ${side};`,
+    `  el.dataset.folded = String(${fold});`,
+    `  el.setAttribute("aria-label", ${label});`,
+    `  el.title = ${label};`,
+    "  return el;",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The rules of a seam of a side on the page: the band of its thickness on the inner edge of its side over the side, with the resize cursor
+ * of the side, the pointer while folded, and then three dots at its center: a dot and its two shadows along the side, in its fill and in
+ * its active color under the pointer.
+ */
+function pageEdgeSeamRules(component) {
+  const s = `.${component.targets.page.class}`;
+  const { thick, dot, spacing, fill, active, transition } = component.look;
+  const at = (...sides) => sides.map((side) => `${s}[data-side-of=${side}]`).join(",");
+  return [
+    // The band stands over the inner edge of its side, above the set of the side (z-index 2 of the sheet).
+    `${s}{position:absolute;z-index:2;background:transparent}`,
+    `${at("top", "bottom")}{left:0;right:0;height:var(--${thick});cursor:row-resize}`,
+    `${at("top")}{bottom:0}`,
+    `${at("bottom")}{top:0}`,
+    `${at("left", "right")}{top:0;bottom:0;width:var(--${thick});cursor:col-resize}`,
+    `${at("left")}{right:0}`,
+    `${at("right")}{left:0}`,
+    `${s}[data-folded=true]{cursor:pointer}`,
+    `${s}[data-folded=true]::after{content:"";position:absolute;inset:0;margin:auto;width:var(--${dot});height:var(--${dot});border-radius:var(--circle);color:${cssColor(fill)};background:currentColor;transition:color var(--${transition})}`,
+    `${at("top", "bottom").split(",").map((each) => `${each}::after`).join(",")}{box-shadow:calc(0px - var(--${spacing})) 0 currentColor,var(--${spacing}) 0 currentColor}`,
+    `${at("left", "right").split(",").map((each) => `${each}::after`).join(",")}{box-shadow:0 calc(0px - var(--${spacing})) currentColor,0 var(--${spacing}) currentColor}`,
+    `${s}:hover::after,${s}:active::after{color:${cssColor(active)}}`,
+    `@media (prefers-reduced-motion:reduce){${s}::after{transition:none}}`,
+  ].join("\n");
+}
+
+/**
+ * The method of a seam of a side on the Shell of mygo (F1987-42.15): the element of its name of the role splitter, named and tipped by its
+ * label, on the inner edge of the side rect, bound to the press command under its item, with the resize cursor of the side and the pointer
+ * while folded; input takes its gestures. A folded seam draws three dots at its center in its fill and in its active color under the
+ * pointer or a press.
+ */
+function goEdgeSeam(component) {
+  const { fold, label } = component.parts;
+  const item = paramsOf(component, "item")[0].name;
+  const { thick, dot, spacing, fill, active, transition } = component.look;
+  // The side of the seam is edge in Go, as side names the rect of the side.
+  return [
+    ...commentLines("//", `${component.name} draws ${component.summary} on the inner edge of the side rect, the edge of a card sidebar, in c: the element ${component.element} of the role splitter that the press of command binds under ${item}, named and tipped by ${label}, ${thick} thick, with the resize cursor of edge and the pointer while ${fold}; input makes the handler of its gestures from the run of its binding. A folded seam draws three dots of ${dot}, ${spacing} apart, at its center in ${colorWords(fill)} and in ${active} under the pointer. It returns the band.`),
+    `func (s *Shell) ${component.name}(c *ui.Context, side ui.Rect, ${component.element}, command, ${item}, edge, ${label} string, ${fold} bool, input func(run func(params any)) func(ui.InputEvent) bool) ui.Element {`,
+    `\trun := s.binder.Control(c, ${component.element}, command, ${item})`,
+    `\tthick := ${goLength(thick)}`,
+    "\tband, cursor := ui.Rect{X: side.X, Y: side.Y, W: thick, H: side.H}, ui.CursorResizeEW",
+    "\tswitch edge {",
+    '\tcase "left":',
+    "\t\tband.X = side.X + side.W - thick",
+    '\tcase "top":',
+    "\t\tband, cursor = ui.Rect{X: side.X, Y: side.Y + side.H - thick, W: side.W, H: thick}, ui.CursorResizeNS",
+    '\tcase "bottom":',
+    "\t\tband, cursor = ui.Rect{X: side.X, Y: side.Y, W: side.W, H: thick}, ui.CursorResizeNS",
+    "\t}",
+    `\tif ${fold} {`,
+    "\t\tcursor = ui.CursorPointer",
+    "\t}",
+    `\tbox := ui.Box(c).Role(ui.RoleSplitter).Label(${label}).Tooltip(${label}).Absolute().Left(band.X).Top(band.Y).Size(band.W, band.H).Cursor(cursor).HandleInput(input(run))`,
+    `\tif !${fold} {`,
+    "\t\treturn box",
+    "\t}",
+    `\tcolor := ${goColor(component, fill)}`,
+    "\tif box.Hovered() || box.Pressed() {",
+    `\t\tcolor = ${goColor(component, active)}`,
+    "\t}",
+    `\tcolor = box.AnimateColor("dots", color, ui.Animation{Duration: s.metrics.${goName(transition)}})`,
+    `\tdot, spacing := ${goLength(dot)}, ${goLength(spacing)}`,
+    "\tbox.Draw(func(p *ui.Painter, r ui.Rect) {",
+    "\t\tdx, dy := spacing, float32(0)",
+    '\t\tif edge == "left" || edge == "right" {',
+    "\t\t\tdx, dy = 0, spacing",
+    "\t\t}",
+    "\t\tfor at := float32(-1); at <= 1; at++ {",
+    "\t\t\tp.Fill(ui.Rect{X: r.X + (r.W-dot)/2 + at*dx, Y: r.Y + (r.H-dot)/2 + at*dy, W: dot, H: dot}, color, dot/2)",
+    "\t\t}",
+    "\t})",
+    "\treturn box",
+    "}",
+  ].join("\n");
+}
+
+/**
+ * The component of a seam of a side in gpuikit (F1987-42.15): the element of its name of the role separator keyed by its item, named and
+ * tipped by its label, the band on the inner edge of its side of its parent, with the resize cursor of the side and the pointer while
+ * folded. A press runs its press, and a drag carries a <Type>Drag of its item, which its caller follows; a folded seam draws three dots
+ * at its center in its fill and in its active color under the pointer.
+ */
+function rustEdgeSeam(component) {
+  const type = rustType(component.name);
+  const { side, fold, label } = component.parts;
+  const item = paramsOf(component, "item")[0].name;
+  const { thick, dot, spacing, fill, active } = component.look;
+  const element = component.element;
+  return [
+    ...rustDoc("", `${type}Drag is the value that GPUI carries while a ${type} is dragged: the ${item} of the seam.`),
+    "#[derive(Clone, Debug)]",
+    `pub struct ${type}Drag {`,
+    `    pub ${item}: String,`,
+    "}",
+    "",
+    ...rustDoc("", `${type} is ${component.summary}, the band on the inner edge of its side of its parent, the element of its name of the role separator.`),
+    "#[derive(IntoElement)]",
+    `pub struct ${type} {`,
+    "    binder: Rc<Binder>,",
+    `    ${element}: SharedString,`,
+    `    ${item}: SharedString,`,
+    `    ${side}: SharedString,`,
+    `    ${fold}: bool,`,
+    `    ${label}: SharedString,`,
+    "    press: Option<Press>,",
+    "    size: Option<(SharedString, serde_json::Value)>,",
+    "    look: FrameLook,",
+    "}",
+    "",
+    `impl ${type} {`,
+    ...rustDoc("    ", `new returns ${component.summary}, the element ${element} keyed by ${item} on the inner edge of ${side}, top, bottom, left or right, folded while ${fold} is set and named by ${label}.`),
+    ...rustSignature(["binder: &Rc<Binder>", `${element}: impl Into<SharedString>`, `${item}: impl Into<SharedString>`, `${side}: impl Into<SharedString>`,
+      `${fold}: bool`, `${label}: impl Into<SharedString>`, "look: FrameLook"]),
+    "        Self {",
+    "            binder: binder.clone(),",
+    `            ${element}: ${element}.into(),`,
+    `            ${item}: ${item}.into(),`,
+    `            ${side}: ${side}.into(),`,
+    `            ${fold},`,
+    `            ${label}: ${label}.into(),`,
+    "            press: None,",
+    "            size: None,",
+    "            look,",
+    "        }",
+    "    }",
+    "",
+    "    /// on_press sets the handler that a press runs.",
+    "    pub fn on_press(mut self, press: Press) -> Self {",
+    "        self.press = Some(press);",
+    "        self",
+    "    }",
+    "",
+    "    /// size records command with params as the command that a drag of the seam runs.",
+    "    pub fn size(mut self, command: impl Into<SharedString>, params: serde_json::Value) -> Self {",
+    "        self.size = Some((command.into(), params));",
+    "        self",
+    "    }",
+    "}",
+    "",
+    `impl RenderOnce for ${type} {`,
+    "    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {",
+    "        let d = declarations();",
+    "        let (thick, dot, spacing) = (",
+    `            d.length(${JSON.stringify(thick)}),`,
+    `            d.length(${JSON.stringify(dot)}),`,
+    `            d.length(${JSON.stringify(spacing)}),`,
+    "        );",
+    ...rustAssignAt("        ", "let rest", rustColor(component, fill)),
+    `        let active = ${rustColor(component, active)};`,
+    `        let across = matches!(self.${side}.as_ref(), "top" | "bottom");`,
+    `        let group = SharedString::from(format!("{}:{}", self.${element}, self.${item}));`,
+    "        let look = crate::components::Look {",
+    "            palette: self.look.palette,",
+    "            size: self.look.size,",
+    "        };",
+    "        let press = self.press.clone();",
+    "        let strip = crate::components::accessible(",
+    "            div().id(ElementId::Name(group.clone())),",
+    '            "separator",',
+    `            self.${label}.clone(),`,
+    "        )",
+    "        .group(group.clone())",
+    "        .absolute()",
+    `        .map(|strip| match self.${side}.as_ref() {`,
+    '            "top" => strip.left_0().right_0().bottom_0().h(thick),',
+    '            "bottom" => strip.left_0().right_0().top_0().h(thick),',
+    '            "left" => strip.top_0().bottom_0().right_0().w(thick),',
+    "            _ => strip.top_0().bottom_0().left_0().w(thick),",
+    "        })",
+    `        .map(|strip| match (self.${fold}, across) {`,
+    "            (true, _) => strip.cursor_pointer(),",
+    "            (false, true) => strip.cursor_row_resize(),",
+    "            (false, false) => strip.cursor_col_resize(),",
+    "        })",
+    `        .tipped(self.${label}.clone(), look)`,
+    "        .when_some(press.clone(), |strip, press| {",
+    "            strip.on_click(move |_, window, cx| press(window, cx))",
+    "        })",
+    "        .on_drag(",
+    `            ${type}Drag {`,
+    `                ${item}: self.${item}.to_string(),`,
+    "            },",
+    "            |_, _, _, cx| {",
+    "                // The side follows the pointer, so the pointer carries no view.",
+    "                gpui_kit::AppContext::new(cx, |_| gpui_kit::EmptyView)",
+    "            },",
+    "        )",
+    `        .when(self.${fold}, |strip| {`,
+    "            // The dots stand spacing apart from center to center along the side, as the shadows of the page dot do.",
+    "            let dots = (0..3).map(|_| {",
+    "                div()",
+    "                    .flex_shrink_0()",
+    "                    .size(dot)",
+    "                    .rounded(dot / 2.)",
+    "                    .bg(rest)",
+    "                    .group_hover(group.clone(), |dot| dot.bg(active))",
+    "            });",
+    "            strip.flex().items_center().justify_center().child(",
+    "                div()",
+    "                    .flex()",
+    "                    .map(|row| match across {",
+    "                        true => row.flex_row(),",
+    "                        false => row.flex_col(),",
+    "                    })",
+    "                    .gap(spacing - dot)",
+    "                    .children(dots),",
+    "            )",
+    "        });",
+    `        let bound = Bound::new(self.binder.clone(), self.${element}.clone(), strip)`,
+    `            .item(self.${item}.clone())`,
+    '            .role("separator");',
+    "        let bound = match self.size {",
+    "            Some((command, params)) => bound.command(command).params(params),",
+    "            None => bound,",
+    "        };",
+    "        match press {",
+    "            Some(press) => bound.on_press(press),",
+    "            None => bound,",
+    "        }",
+    "    }",
+    "}",
+  ].join("\n");
+}
+
 // ---- handle (F1987-8.36) --------------------------------------------------------------------------------------------------------------
 
 /**
@@ -8948,6 +9292,7 @@ function pagePartRules(component) {
   if (component.parts.kind === "head") return pageHeadRules(component);
   if (component.parts.kind === "border") return pageBorderRules(component);
   if (component.parts.kind === "plate") return pagePlateRules(component);
+  if (edgeSeam(component)) return pageEdgeSeamRules(component);
   if (component.parts.kind === "seam") return pageSeamRules(component);
   if (component.parts.kind === "handle") return pageHandleRules(component);
   if (component.parts.icon !== undefined) return pageIconRules(component);
@@ -9078,13 +9423,13 @@ function pagePartRules(component) {
         ...(maxHeight === undefined ? [] : [`max-height:${height}`])].join(";")}}`;
     });
     states.push(...bounds);
-    // A row of reveal is at no opacity until a flag of it or the hover of the holder of its group shows it (F1987-6.67).
+    // A row of reveal is at no opacity until a flag of it or the hover of the part of its of shows it (F1987-6.67).
     const { reveal } = look;
     // A row of reveal that leaves takes no place until it shows (F1987-25.12).
     if (reveal !== undefined) out.push(reveal.leave === true ? "display:none" : "opacity:0");
     const shown = reveal === undefined ? []
-      : [`${[...reveal.flags.map((flag) => `${selector}[data-${flag}="true"]`), ...(reveal.hover === undefined ? [] : [`.${reveal.hover}:hover ${selector}`]), ...(reveal.focus === true ? [`${selector}:focus-within`] : []),
-        ...(reveal.focus === "group" ? [`.${reveal.hover}:focus-within ${selector}`] : [])].join(",")}{${reveal.leave === true ? "display:flex" : "opacity:var(--opaque)"}}`];
+      : [`${[...reveal.flags.map((flag) => `${selector}[data-${flag}="true"]`), ...(reveal.of === undefined ? [] : [`.${reveal.group}:hover ${selector}`]), ...(reveal.focus === true ? [`${selector}:focus-within`] : []),
+        ...(reveal.focus === "group" ? [`.${reveal.group}:focus-within ${selector}`] : [])].join(",")}{${reveal.leave === true ? "display:flex" : "opacity:var(--opaque)"}}`];
     // The height of the padding is a property of the root, which a rule of a layout reads too.
     const root = padded === undefined ? [] : [`:root{--${kebab(component.name)}-height:calc(${padded.map((term) => (typeof term === "string" ? `var(--${term})` : `round(up, calc(var(--size) * var(--${term.scale}) / var(--text-base) * var(--${term.line})), var(--pixel))`)).join(" + ")})}`];
     // A modifier of a row draws the alignment of its items, its growth and its scroll on y over the look.
@@ -9799,6 +10144,8 @@ function goRadios(component) {
   if (itemLook.background !== undefined) lines.push(`\t\t\tbutton.Background(${goColor(component, itemLook.background)})`);
   if (count !== undefined) lines.push(`\t\t\tcountColor := ${goColor(component, count.look?.color ?? itemLook.color)}`);
   lines.push("\t\t\tif on {");
+  // The checked radio carries its weight on its own node as well as on its text, as its node carries its size (F1987-42.10).
+  if (checked.weight !== undefined) lines.push(`\t\t\t\tbutton.FontWeight(${goWeight(checked.weight)})`);
   if (checked.color !== undefined) lines.push(`\t\t\t\tcolor = ${goColor(component, checked.color)}`);
   if (checked.border !== undefined && itemLook.border !== undefined) lines.push(`\t\t\t\tborder = ${goColor(component, checked.border)}`);
   if (countChecked?.color !== undefined) lines.push(`\t\t\t\tcountColor = ${goColor(component, countChecked.color)}`);
@@ -9812,7 +10159,7 @@ function goRadios(component) {
     ...(hover.border === undefined || itemLook.border === undefined ? [] : [`\t\t\t\tborder = ${goColor(component, hover.border)}`])];
   if (hovered.length > 0) lines.push(`\t\t\tif !on && !dead && button.Hovered() {`, ...hovered, "\t\t\t}");
   lines.push(
-    `\t\t\tsize := ${goLength(itemLook.size)}`,
+    `\t\t\tsize := ${itemLook.scale === undefined ? goLength(itemLook.size) : goScale(itemLook.scale)}`,
     `\t\t\tbutton.Row()${itemLook.height === undefined ? "" : `.Height(${goLength(itemLook.height)})`}.Padding(${pad.join(", ")})${itemLook.gap === undefined ? "" : `.Gap(${goLength(itemLook.gap)})`}${itemLook.radius === undefined ? "" : `.Radius(${goLength(itemLook.radius)})`}${itemLook.border === undefined ? "" : ".Border(s.palette.BorderWidth, border)"}.AlignItems(ui.Center).FontSize(size).Children(func() {`,
     '\t\t\t\tif option.Icon != "" {',
     "\t\t\t\t\tui.Icon(c, s.designIcon(option.Icon)).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(color)",
@@ -10078,6 +10425,7 @@ function goMethodOf(component) {
   if (component.parts.kind === "head") return goHead(component);
   if (component.parts.kind === "border") return goBorder(component);
   if (component.parts.kind === "plate") return goPlate(component);
+  if (edgeSeam(component)) return goEdgeSeam(component);
   if (component.parts.kind === "seam") return goSeam(component);
   if (component.parts.kind === "handle") return goHandle(component);
   if (component.parts.icon !== undefined) return goIconMethod(component);
@@ -10124,7 +10472,8 @@ function goRow(component) {
   const depth = paramsOf(component, "depth")[0]?.name;
   if (depth !== undefined) params.push([depth, "int"]);
   const { reveal } = look;
-  if (reveal?.hover !== undefined) params.push(["hovered", "bool"]);
+  // The hover of the part of the of of a row of reveal comes in as hovered, the one parameter for it whatever part it names (F1987-6.67).
+  if (reveal?.of !== undefined) params.push(["hovered", "bool"]);
   const bare = component.element === null;
   // A row of the frame reads each length at the frame factor of the shell.
   const length = (value) => goLength(value, look.frame === true);
@@ -10360,7 +10709,7 @@ function goRow(component) {
   const placed = component.parts.placed === true;
   const end = placed ? "return " : "";
   // A row of reveal is at no opacity until a flag of it or the hover of its group shows it; it keeps its place.
-  if (reveal !== undefined) chain += `\n\tif !(${[...reveal.flags, ...(reveal.hover === undefined ? [] : ["hovered"]), ...(reveal.focus === true ? ["row.FocusWithin()"] : [])].join(" || ")}) {\n\t\trow.${reveal.leave === true ? "Hidden(true)" : "Opacity(0)"}\n\t}`;
+  if (reveal !== undefined) chain += `\n\tif !(${[...reveal.flags, ...(reveal.of === undefined ? [] : ["hovered"]), ...(reveal.focus === true ? ["row.FocusWithin()"] : [])].join(" || ")}) {\n\t\trow.${reveal.leave === true ? "Hidden(true)" : "Opacity(0)"}\n\t}`;
   // A row of nested parts draws them in the order of the spec, each text and icon in the color fg, as a row has no color (F1987-18.00).
   const list = rowChildren(component);
   // A row that wraps at a basis puts each nested part and each part of the slot in a box of the basis (F1987-27).
@@ -11780,7 +12129,7 @@ function rustRadios(component) {
     ".flex()", ".items_center()", ...(itemLook.gap === undefined ? [] : [`.gap(${length(itemLook.gap)})`]), ...itemPadding,
     ...(itemLook.radius === undefined ? [] : [`.rounded(${length(itemLook.radius)})`]),
     ...(itemLook.font === undefined ? [] : [`.stack_font(&FontStack::declared(d.token(${JSON.stringify(itemLook.font)})))`]),
-    `.text_size(${length(itemLook.size)})`, ".text_color(ink)", ...(itemLook.wrap === "none" ? [".whitespace_nowrap()"] : []),
+    `.text_size(${itemLook.scale === undefined ? length(itemLook.size) : `self.look.text(${JSON.stringify(itemLook.scale)})`})`, ".text_color(ink)", ...(itemLook.wrap === "none" ? [".whitespace_nowrap()"] : []),
     // An item may be a pill of its own height, edge and background (F1987-17.01).
     ...(itemLook.height === undefined ? [] : [`.h(${length(itemLook.height)})`]),
     ...(itemLook.border === undefined ? [] : [".border(p.bw)", ".border_color(line)"]),
@@ -12845,6 +13194,7 @@ function rustComponentOf(component) {
   if (component.parts.kind === "head") return rustHead(component);
   if (component.parts.kind === "border") return rustBorder(component);
   if (component.parts.kind === "plate") return rustPlate(component);
+  if (edgeSeam(component)) return rustEdgeSeam(component);
   if (component.parts.kind === "seam") return rustSeam(component);
   if (component.parts.kind === "handle") return rustHandle(component);
   if (component.parts.icon !== undefined) return rustIconComponent(component);
@@ -13526,7 +13876,7 @@ function rustRow(component) {
     // rustfmt breaks a chain wider than 60 characters, the hover on its own line.
     // A row that leaves takes no place, display none, until the hover of its group shows it as a flex row (F1987-25.12).
     const leave = look.reveal.leave === true;
-    const hover = look.reveal.hover === undefined ? "" : `.group_hover(${JSON.stringify(look.reveal.hover)}, |style| style.${leave ? "flex()" : "opacity(1.)"})`;
+    const hover = look.reveal.of === undefined ? "" : `.group_hover(${JSON.stringify(look.reveal.group)}, |style| style.${leave ? "flex()" : "opacity(1.)"})`;
     const rest = leave ? "row.hidden()" : "row.opacity(0.)";
     const shown = `${rest}${hover}`.length <= 60 ? [`    ${rest}${hover}`] : [`    ${rest}`, `        ${hover}`];
     // A row of reveal focus shows while its focus handle holds the keyboard focus (F1987-34.27).
@@ -15060,13 +15410,20 @@ const contextNamed = (write, style) => (component) => {
     : `${style} ${flags.join(" and ")} ${flags.length === 1 ? "is the flag" : "are the flags"} of its holder, which the caller passes; nothing is inherited.\n${text}`;
 };
 
+// goHovered documents the parameter hovered of a row of reveal: the hover of the part that its of names, which its caller passes (F1987-6.67).
+const goHovered = (component) => {
+  const text = contextNamed(goMethod, "//")(component);
+  const reveal = component.look?.reveal;
+  return reveal?.of === undefined ? text : `// hovered is the hover of the part ${reveal.of}, which the caller passes; the row shows while it holds.\n${text}`;
+};
+
 /** A component, or a family name that stands for a component of that family without a files map. */
 const asComponent = (component) => (typeof component === "string" ? { name: component, family: component } : component);
 
 export const TARGETS = Object.freeze([
   { target: "page", file: (component) => componentFile(asComponent(component), "page"), comment: "js", write: contextNamed(pageFactory, "//") },
   { target: "page", file: (component) => componentFile(asComponent(component), "css"), comment: "css", write: pageRules },
-  { target: "mygo", file: (component) => componentFile(asComponent(component), "mygo"), comment: "go", pad: true, write: contextNamed(goMethod, "//") },
+  { target: "mygo", file: (component) => componentFile(asComponent(component), "mygo"), comment: "go", pad: true, write: goHovered },
   { target: "gpuikit", file: (component) => componentFile(asComponent(component), "gpuikit"), comment: "rust", pad: true, write: contextNamed((component) => rustFormatted(rustComponent(component)), "///") },
   { target: "plugin", file: (component) => pluginFile("ui-elements.js")(asComponent(component).family), comment: "js", write: pluginElement },
   { target: "plugin", file: (component) => pluginFile("ui-elements.d.ts")(asComponent(component).family), comment: "js", write: pluginTypes },

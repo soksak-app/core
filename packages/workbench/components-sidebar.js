@@ -121,6 +121,45 @@ export function sidebarStatusApply(root, { name, label = "" } = {}) {
   return root;
 }
 // generated:end sidebarStatus
+
+// generated:begin sidebarGrip by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/**
+ * Creates the grip band on the inner edge of a card sidebar: a drag sizes the side and a press folds or opens it, and a folded side shows
+ * three dots at its center in the document doc, the element name keyed by key of the role separator on the inner edge of side, named and
+ * titled by title, with three dots while folded is set.
+ */
+export function sidebarGripElement(doc, { name, key = "", side = "left", folded = false, title = "" } = {}) {
+  const el = doc.createElement("div");
+  el.className = "card-sidebar__grip";
+  el.setAttribute("role", "separator");
+  el.dataset.expose = name;
+  if (key !== "") el.dataset.key = key;
+  return sidebarGripDraw(el, { side, folded, title });
+}
+
+/** Sets side, folded and title of a seam that sidebarGripElement made, and returns it. */
+export function sidebarGripDraw(el, { side, folded = false, title = "" } = {}) {
+  el.dataset.sideOf = side;
+  el.dataset.folded = String(folded);
+  el.setAttribute("aria-label", title);
+  el.title = title;
+  return el;
+}
+// generated:end sidebarGrip
+
+// generated:begin sidebarCard by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the aside of the body of a card sidebar, the side inside a content card that holds its set, its status line and its grip: a clipped column on the card color that fills the place of the side, with its line on the inner edge of its side in the document doc and returns it. */
+export function sidebarCardElement(doc, { side = "left" } = {}) {
+  return sidebarCardApply(doc.createElement("aside"), { side });
+}
+
+/** Sets the class and the attributes of sidebarCard on root, an element that the caller holds, and returns root. */
+export function sidebarCardApply(root, { side = "left" } = {}) {
+  root.className = "card-sidebar";
+  root.dataset.side = side;
+  return root;
+}
+// generated:end sidebarCard
 // generated:begin sidebarTabStrip by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 /** Creates the div of the strip of section chips of a tabs set, wrapping at the width in the document doc and returns it. */
 export function sidebarTabStripElement(doc) {
@@ -248,10 +287,10 @@ export function sidebarWindowApply(root, { name, label = "" } = {}) {
 }
 /** Places el, an element of sidebarWindow, at the lengths left, top, width, height in px, and returns el. */
 export function sidebarWindowPlace(el, { left, top, width, height } = {}) {
-  el.style.left = `${left}px`;
-  el.style.top = `${top}px`;
-  el.style.width = `${width}px`;
-  el.style.height = `${height}px`;
+  el.style.left = `${typeof left === "number" ? `${left}px` : left}`;
+  el.style.top = `${typeof top === "number" ? `${top}px` : top}`;
+  el.style.width = `${typeof width === "number" ? `${width}px` : width}`;
+  el.style.height = `${typeof height === "number" ? `${height}px` : height}`;
   return el;
 }
 // generated:end sidebarWindow

@@ -3,6 +3,7 @@ package workbench_test
 import (
 	"image"
 	"image/color"
+	"math"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -38,6 +39,27 @@ func (n noticeFrame) brightestIn(b ui.Rect) color.RGBA {
 		}
 	}
 	return best
+}
+
+// inkOver reports whether a pixel is the ink drawn over the base at a coverage of at least least: the coverage is read from the channel
+// where the ink and the base differ most, and every channel must then match the mix within two steps.
+func inkOver(p color.RGBA, ink, base ui.Color, least float64) bool {
+	type pair struct{ got, ink, base uint8 }
+	channels := []pair{{p.R, ink.R, base.R}, {p.G, ink.G, base.G}, {p.B, ink.B, base.B}}
+	widest := channels[0]
+	for _, each := range channels[1:] {
+		if math.Abs(float64(each.ink)-float64(each.base)) > math.Abs(float64(widest.ink)-float64(widest.base)) {
+			widest = each
+		}
+	}
+	if widest.ink == widest.base {
+		return sameAs(p, ink)
+	}
+	cover := (float64(widest.got) - float64(widest.base)) / (float64(widest.ink) - float64(widest.base))
+	if cover < least || cover > 1.01 {
+		return false
+	}
+	return sameAs(p, tinted(base, ui.Color{R: ink.R, G: ink.G, B: ink.B, A: uint8(math.Round(math.Min(cover, 1) * 255))}))
 }
 
 // The open notice center draws the lines and the text buttons of the page (packages/workbench/app.css, F2011-4): the panel inside its
@@ -96,9 +118,12 @@ func TestTheNoticeCenterDrawsTheLinesAndTextButtonsOfThePage(t *testing.T) {
 	if filters.Role != ui.RoleRadioGroup {
 		t.Fatal("the notice center has no filter row")
 	}
+	// The filter row pads its filters by notice-bar-pad-bottom and draws its rule under that padding (noticeFilters of
+	// docs/spec/components/notice.json), so the rule lies notice-bar-pad-bottom under the filters.
 	row := filters.Bounds
-	if p := frame.at(row.X+row.W/2, row.Y+row.H-0.25); !sameAs(p, palette.Rule) {
-		t.Errorf("the filter row draws %v at its bottom, the page draws a line in rule %v under it", p, palette.Rule)
+	under := row.Y + row.H + metric("notice-bar-pad-bottom") + 0.25
+	if p := frame.at(row.X+row.W/2, under); !sameAs(p, palette.Rule) {
+		t.Errorf("the filter row draws %v notice-bar-pad-bottom under its filters, the page draws a line in rule %v there", p, palette.Rule)
 	}
 	// An entry is keyed by its id, as the center draws it on every host.
 	entry := node("core.notices.entry", entryTitled(t, f.shellFixture, "Shown").ID).Bounds
@@ -138,8 +163,10 @@ func TestTheNoticeCenterDrawsTheLinesAndTextButtonsOfThePage(t *testing.T) {
 		if p := frame.at(b.X+0.25, b.Y+b.H/2); !sameAs(p, palette.Card) {
 			t.Errorf("%s draws %v at its edge, the page draws it without a frame or a fill on the card %v", c.what, p, palette.Card)
 		}
-		if best := frame.brightestIn(b); !sameAs(best, c.ink) {
-			t.Errorf("%s draws %v at its brightest, the page draws it in %v", c.what, best, c.ink)
+		// A label at the regular weight covers no pixel of a caption glyph whole, so its brightest pixel is its ink over the card at
+		// the coverage of that pixel: the ink of the label, not another color, at a coverage of at least nine tenths.
+		if best := frame.brightestIn(b); !inkOver(best, c.ink, palette.Card, 0.9) {
+			t.Errorf("%s draws %v at its brightest, the page draws it in %v over the card %v", c.what, best, c.ink, palette.Card)
 		}
 	}
 }
