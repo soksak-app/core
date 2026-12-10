@@ -2200,7 +2200,8 @@ test("the chips and the card tab declare the command of their press in every hos
   }
   const gpuikit = ["cards.rs", "chrome.rs"].map((file) => read(`packages/workbench-gpuikit/src/${file}`)).join("\n");
   for (const command of ["core.space.activate", "core.project.activate", "core.tab.select"]) {
-    if (!gpuikit.includes(`.command(Command::new("${command}"`)) missing.push(`gpuikit: .command(Command::new("${command}"`);
+    // The formatter may break the call after its open parenthesis.
+    if (!new RegExp(`\\.command\\(\\s*Command::new\\(\\s*"${command.replaceAll(".", "\\.")}"`).test(gpuikit)) missing.push(`gpuikit: .command(Command::new("${command}"`);
     if (gpuikit.includes(`.on_press(draw.press("${command}"`)) missing.push(`gpuikit: on_press of ${command}`);
   }
   assert.deepEqual(missing, []);
