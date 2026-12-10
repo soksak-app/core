@@ -20,3 +20,16 @@ test("the active tab of the focused card takes the focus border, and another car
     dom.window.close();
   }
 });
+
+test("a focused window sidebar takes the focus border as a focused card does", { timeout: 5000 }, async () => {
+  const css = await readFile(new URL("../app.css", import.meta.url), "utf8");
+  // A window sidebar has no card class: its frame is the sidebar-window rule, and the focus rule keys on its card identity.
+  const dom = new JSDOM(`<style>${css}</style><article class="sidebar-window" data-card-id="side" data-focused="true"></article>`);
+  try {
+    dom.window.document.documentElement.setAttribute("data-focus-ind", "border");
+    const frame = dom.window.document.querySelector("article");
+    assert.match(dom.window.getComputedStyle(frame).borderTopColor, /var\(--focus\)/, "the focused window sidebar takes no focus border");
+  } finally {
+    dom.window.close();
+  }
+});
