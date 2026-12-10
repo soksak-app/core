@@ -273,18 +273,20 @@ impl RenderOnce for GenericElapsedText {
 
 // generated:begin genericRow by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
-/// GenericRow is a horizontal stack of a spec surface: its children centered across it with a small gap: a row of no element name. Its
-/// children are its items.
+/// GenericRow is a horizontal stack of a spec surface: its children centered across it with a small gap, broken into lines by its prop
+/// wrap: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct GenericRow {
+    wrap: bool,
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
 }
 
 impl GenericRow {
-    /// new returns a horizontal stack of a spec surface: its children centered across it with a small gap.
-    pub fn new(look: FrameLook) -> Self {
+    /// new returns a horizontal stack of a spec surface: its children centered across it with a small gap, broken into lines by its prop wrap.
+    pub fn new(wrap: bool, look: FrameLook) -> Self {
         Self {
+            wrap,
             look: look.unframed(),
             children: Vec::new(),
         }
@@ -324,6 +326,7 @@ impl RenderOnce for GenericRow {
         div()
             .flex()
             .items_center()
+            .when(self.wrap, |row| row.flex_wrap())
             .gap(self.look.step("u-3"))
             .children(self.children)
     }
@@ -803,12 +806,13 @@ impl RenderOnce for GenericChoiceGroup {
 // generated:begin genericSelect by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
 
 use gpui_kit::base::ElementExt as _;
-/// GenericSelect draws a drop-down of a spec surface: the chosen option and a chevron in one box, and the list of the options under it: the
-/// box of the role combobox under the element name name that shows the chosen choice of options and its chevron, and the list of an option
-/// per choice under the element name option, the one of now checked; item tells the selects of one name apart, and on_choose gives the
-/// press of a choice of a new value. The Select of gpui-base opens the list on Down and Up, chooses on Enter and Space and closes it on
-/// Escape; Down and Up move the highlight round at the ends while it is open, and Tab and a press outside close it. A now that is no value,
-/// an empty list and a value of no option are reported through Binder::fail, and the box is then disabled and shows no text.
+/// GenericSelect draws a drop-down of a spec surface: the chosen option and a chevron in one box, and the list of the options under it; it
+/// gives way to the room of its line by its prop shrink, its chosen text ending with an ellipsis: the box of the role combobox under the
+/// element name name that shows the chosen choice of options and its chevron, and the list of an option per choice under the element name
+/// option, the one of now checked; item tells the selects of one name apart, and on_choose gives the press of a choice of a new value. The
+/// Select of gpui-base opens the list on Down and Up, chooses on Enter and Space and closes it on Escape; Down and Up move the highlight
+/// round at the ends while it is open, and Tab and a press outside close it. A now that is no value, an empty list and a value of no option
+/// are reported through Binder::fail, and the box is then disabled and shows no text.
 #[derive(IntoElement)]
 pub struct GenericSelect {
     binder: Rc<Binder>,
@@ -820,6 +824,7 @@ pub struct GenericSelect {
     options: Vec<SelectOption>,
     now: Option<SharedString>,
     disabled: bool,
+    shrink: bool,
     look: FrameLook,
     choose: Option<Rc<dyn Fn(&SharedString) -> Press>>,
 }
@@ -843,6 +848,7 @@ impl GenericSelect {
             options,
             now: None,
             disabled: false,
+            shrink: false,
             look,
             choose: None,
         }
@@ -865,6 +871,11 @@ impl GenericSelect {
 
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
+        self
+    }
+
+    pub fn shrink(mut self, shrink: bool) -> Self {
+        self.shrink = shrink;
         self
     }
 
@@ -1215,6 +1226,9 @@ impl RenderOnce for GenericSelect {
         div()
             .relative()
             .w_full()
+            .when(self.shrink, |select| {
+                select.w_auto().flex_shrink().min_w_0()
+            })
             .on_action({
                 let highlight = highlight.clone();
                 move |_: &SelectUp, _, cx| {

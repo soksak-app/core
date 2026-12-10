@@ -50,14 +50,15 @@ export function genericElapsedTextElement(doc, { name = null, label = "", tone =
 // generated:end genericElapsedText
 
 // generated:begin genericRow by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
-/** Creates the div of a horizontal stack of a spec surface: its children centered across it with a small gap in the document doc and returns it. */
-export function genericRowElement(doc) {
-  return genericRowApply(doc.createElement("div"));
+/** Creates the div of a horizontal stack of a spec surface: its children centered across it with a small gap, broken into lines by its prop wrap in the document doc and returns it. */
+export function genericRowElement(doc, { wrap = false } = {}) {
+  return genericRowApply(doc.createElement("div"), { wrap });
 }
 
 /** Sets the class and the attributes of genericRow on root, an element that the caller holds, and returns root. */
-export function genericRowApply(root) {
+export function genericRowApply(root, { wrap = false } = {}) {
   root.className = "spec-row";
+  root.classList.toggle("spec-row--wrap", wrap);
   return root;
 }
 // generated:end genericRow
@@ -147,12 +148,13 @@ export function genericChoiceGroupElement(doc, { name, choice, label, options, n
 // generated:end genericChoiceGroup
 
 // generated:begin genericSelect by scripts/generate-components.mjs from docs/spec/components/generic.json; edit the spec, not this block
-/** Creates a drop-down of a spec surface: the chosen option and a chevron in one box, and the list of the options under it in the document
- * doc: the box of the chosen choice {value, text, hint?} of options and the list of every choice. chevron and check are the markup of the
- * declared icons settings-down and settings-check at the strokes design and design, gap and edge the numbers of set-pop-gap and
- * set-pop-edge; choose(value, box) runs on a choice of a new value, and report takes the words of an error. Returns {wrap, box, shown}.
+/** Creates a drop-down of a spec surface: the chosen option and a chevron in one box, and the list of the options under it; it gives way to
+ * the room of its line by its prop shrink, its chosen text ending with an ellipsis in the document doc: the box of the chosen choice
+ * {value, text, hint?} of options and the list of every choice. chevron and check are the markup of the declared icons settings-down and
+ * settings-check at the strokes design and design, gap and edge the numbers of set-pop-gap and set-pop-edge; choose(value, box) runs on a
+ * choice of a new value, and report takes the words of an error. Returns {wrap, box, shown}.
  */
-export function genericSelectElement(doc, { name, option, current, label, options, now, disabled = false, report, chevron, check, gap, edge, choose }) {
+export function genericSelectElement(doc, { name, option, current, label, options, now, disabled = false, shrink = false, report, chevron, check, gap, edge, choose }) {
   // A now that is no value of the choices and an empty list are reported once, and the box is then disabled and shows no text.
   const known = options.some((choice) => choice.value === now);
   const error = options.length === 0 ? "genericSelect: the options are empty"
@@ -162,6 +164,7 @@ export function genericSelectElement(doc, { name, option, current, label, option
   const chosen = error !== null ? undefined : known ? options.find((choice) => choice.value === now) : options[0];
   const wrap = doc.createElement("div");
   wrap.className = "spec-select-w";
+  wrap.classList.toggle("spec-select-w--shrink", shrink);
   const box = doc.createElement("button");
   box.type = "button";
   box.className = "spec-select";

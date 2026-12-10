@@ -583,6 +583,8 @@ const flagState = (component, state) => (state === "selected" && component?.role
 const quietStates = (component) => flagStates(component).filter((state) => state.state === "disabled" || FLAG_STATES[state.state].quiet === true);
 
 /** The flag parameter of a component that sets a state: the flag whose field state names it, else the flag of the name of the state. */
+/** The flag of the modifier of a select that lets it give way to the room of its line (shrink width, F2150.2), or undefined. */
+const selectShrink = (component) => (component.modifiers ?? []).find((each) => each.look.shrink === "width")?.modifier;
 const flagOf = (component, state) => component.params.find((param) => param.kind === "flag" && (param.state ?? param.name) === state);
 
 /** The states of a component that a flag sets, in the order of the spec. */
@@ -2097,7 +2099,12 @@ export function readSpec(spec, declaration) {
         if (state.look.background !== undefined) color(`the item state ${state.state} background`, state.look.background);
       }
       // The states of the box: the hover on its border, the open list on its border and its ring, and the disabled opacity and cursor.
-      if ((component.modifiers ?? []).length > 0) refuse(name, "a select has no modifier");
+      // A select has one modifier: a flag that lets the select give way to the room of its line, its chosen text ending with an
+      // ellipsis, as the group select of a head gives way at a narrow width (shrink width of the row modifiers, F2150.2).
+      for (const modifier of component.modifiers ?? []) {
+        if (params.get(modifier.modifier)?.kind !== "flag" || modifier.value !== undefined) refuse(name, `the modifier ${modifier.modifier} of a select names no flag`);
+        if (Object.keys(modifier.look).length !== 1 || modifier.look.shrink !== "width") refuse(name, `the modifier ${modifier.modifier} of a select draws only shrink width`);
+      }
       for (const state of component.states) {
         const keys = Object.keys(state.look);
         if (state.state === "hover") {
@@ -3536,7 +3543,8 @@ export function readSpec(spec, declaration) {
           refuse(name, `${where} radius ${modifier.look.radius} is no step and no chrome length`);
         }
         if (modifier.look.shadow !== undefined) shadowOf(`${where} shadow`, modifier.look.shadow);
-        if (modifier.look.flow !== undefined && component.look.direction !== "column") refuse(name, `${where} flow needs a column`);
+        // A column flows as a row or as a row that wraps; a row only wraps, as the head of a generic Row breaks into lines (F2150.2).
+        if (modifier.look.flow !== undefined && component.look.direction !== "column" && modifier.look.flow !== "wrap") refuse(name, `${where} flow row needs a column`);
         if (modifier.look.flow !== undefined && modifier.look.flow === "wrap" && component.look.scroll === true) refuse(name, `${where} wrap needs a non-scrolling column`);
         // A flag modifier of a row bounds its size: its maxWidth, a width step w-, and its maxHeight, a chrome length or the smaller of a
         // chrome length and the window less a step u-, as the grouped picker layer (F1987-8.67). A bound draws alone in its modifier.
@@ -3558,6 +3566,8 @@ export function readSpec(spec, declaration) {
       }
       // A modifier of a text of runs colors its runs, which the reader of its look reads (F1987-6.97).
       if (kind === "rich") continue;
+      // The modifier of a select is read with the select, which allows only its flag of shrink width (F2150.2).
+      if (kind === "select") continue;
       // The children of a button draw their own weight, so a modifier of such a button draws no weight; its size reaches the text children (F1987-7.100).
       for (const key of ["weight"]) {
         if (childrenOf(component) !== undefined && modifier.look[key] !== undefined) refuse(name, `${where} of a button of children draws no ${key}`);
@@ -4406,7 +4416,8 @@ function pageSelectFactory(component) {
   const label = component.params.find((param) => param.kind === "text");
   const disabled = flagOf(component, "disabled");
   const args = [...(kit === undefined ? [element.name, choice.name, ...(current === undefined ? [] : [current])] : []), ...(label === undefined ? [] : [label.name]), options, now,
-    ...(disabled === undefined ? [] : [`${disabled.name} = false`]), "report", "chevron", "check", "gap", "edge", "choose", ...(kit === undefined ? [] : ["option = () => {}"])];
+    ...(disabled === undefined ? [] : [`${disabled.name} = false`]), ...(selectShrink(component) === undefined ? [] : [`${selectShrink(component)} = false`]),
+    "report", "chevron", "check", "gap", "edge", "choose", ...(kit === undefined ? [] : ["option = () => {}"])];
   const { gap, edge } = component.parts.list.look;
   const lines = [
     ...commentLines("/**", `Creates ${component.summary} in the document doc: the box of the chosen choice {value, text, hint?} of ${options} and the list of every choice. chevron and check are the markup of the declared icons ${chevron.icon} and ${item.check.icon} at the strokes ${chevron.stroke} and ${item.check.stroke}, gap and edge the numbers of ${gap} and ${edge}; choose(value, box) runs on a choice of a new value, and report takes the words of an error. Returns {wrap, box, shown}.`).map((line, at) => (at === 0 ? line : line.replace(/^\/\*\*/, " *"))),
@@ -4421,6 +4432,7 @@ function pageSelectFactory(component) {
     `  const chosen = error !== null ? undefined : known ? ${options}.find((choice) => choice.value === ${now}) : ${options}[0];`,
     '  const wrap = doc.createElement("div");',
     `  wrap.className = ${JSON.stringify(`${boxClass}-w`)};`,
+    ...(selectShrink(component) === undefined ? [] : [`  wrap.classList.toggle(${JSON.stringify(`${boxClass}-w--${kebab(selectShrink(component))}`)}, ${selectShrink(component)});`]),
     '  const box = doc.createElement("button");',
     '  box.type = "button";',
     `  box.className = ${JSON.stringify(boxClass)};`,
@@ -4609,6 +4621,8 @@ function pageSelectRules(component) {
   const highlighted = (item.states ?? []).find((each) => each.state === "highlighted")?.look;
   const rules = [
     `${box}-w{position:relative;width:var(--fill)}`,
+    // A select that gives way shrinks to the room of its line from the width of its text, and its chosen text ends with an ellipsis.
+    ...(selectShrink(component) === undefined ? [] : [`${box}-w.${boxClass}-w--${kebab(selectShrink(component))}{flex:0 1 auto;width:auto;min-width:0}`]),
     `${box}{${[...(look.reset === "font" ? ["font:inherit", "letter-spacing:inherit"] : []), "display:flex", "align-items:center", `gap:${pageLength(look.gap)}`, "box-sizing:border-box", "width:var(--fill)", height(look.height),
       ...longPadding(look.padding ?? ["u-0"]), `border:var(--bw) solid ${cssColor(look.border)}`, `border-radius:${pageLength(look.radius)}`,
       `background:${cssColor(look.background)}`, ...(look.color === undefined ? [] : [`color:${cssColor(look.color)}`]), ...text(look),
@@ -10671,7 +10685,7 @@ function pagePartRulesOf(component) {
     // A modifier of a row draws the alignment of its items, its growth and its scroll on y over the look.
     const rowCss = { align: { start: "align-items:flex-start", center: "align-items:center", end: "align-items:flex-end" }, grow: { true: "flex:1 1 0;min-width:0;min-height:0" },
       flex: { auto: "flex:1 1 auto" }, shrink: { width: "min-width:0", height: "min-height:0", both: "min-width:0;min-height:0" },
-      scroll: { y: "overflow-y:auto;min-height:0" }, flow: { row: "flex-direction:row", wrap: "flex-direction:row;flex-wrap:wrap;align-items:flex-start" } };
+      scroll: { y: "overflow-y:auto;min-height:0" }, flow: look.direction === "column" ? { row: "flex-direction:row", wrap: "flex-direction:row;flex-wrap:wrap;align-items:flex-start" } : { wrap: "flex-wrap:wrap" } };
     // Its colors draw the background and the color and the style of the border of the look (F1987-6.98).
     const rowCssOf = (key, value) => ({ background: () => `background:${cssColor(value)}`,
       radius: () => `border-radius:${value === "u-0" ? "0" : `var(--${value})`}`, shadow: () => pageShadow(value), border: () => `border-color:${cssColor(value)}`,
@@ -11493,7 +11507,8 @@ function goSelect(component) {
   const sides = (padding) => paddingSides(padding ?? ["u-0"]).map((side) => (side === "u-0" ? "0" : goLength(side))).join(", ");
   const current = component.parts.value?.element;
   const args = [[component.element, "string"], [item.element, "string"], ...(current === undefined ? [] : [[current, "string"]]),
-    ...(label === undefined ? [] : [[label.name, "string"]]), ["item", "string"], [options, "[]RadioChoice"], [now, "*string"], ...(disabled === undefined ? [] : [[disabled.name, "bool"]]), ["command", "string"],
+    ...(label === undefined ? [] : [[label.name, "string"]]), ["item", "string"], [options, "[]RadioChoice"], [now, "*string"], ...(disabled === undefined ? [] : [[disabled.name, "bool"]]),
+    ...(selectShrink(component) === undefined ? [] : [[selectShrink(component), "bool"]]), ["command", "string"],
     ["press", "func(value string) map[string]any"]];
   const icon = (part) => `ui.Icon(c, s.declaredIcon(${JSON.stringify(part.icon)}, ${JSON.stringify(part.stroke)})).Size(${goLength(part.size)}, ${goLength(part.size)})`;
   const { gap: hintGap, ...hintText } = item.hint ?? {};
@@ -11603,6 +11618,8 @@ function goSelect(component) {
     "\tif trigger.Changed() && !off {",
     "\t\trun(press(value))",
     "\t}",
+    // A select that gives way shrinks to the room of its line, its chosen text ending with an ellipsis (F2150.2).
+    ...(selectShrink(component) === undefined ? [] : [`\tif ${selectShrink(component)} {`, "\t\ttrigger.Shrink(1).MinWidth(0)", "\t}"]),
     "\treturn trigger",
     "}",
   );
@@ -11934,7 +11951,7 @@ function goRow(component) {
     const overlayRow = component.place?.over === "window";
     let opened = scrolls.length === 0 ? (overlayRow ? chain : `row := ${chain}`)
       : `row ${overlayRow ? "=" : ":="} ${chain}\n\tif ${scrolls.map((each) => each.go).join(" || ")} {\n\t\trow = ${chain.replace(/^ui\.(Row|Column)\(c\)/, (_, kind) => `ui.Scroll(c).${kind}()`)}\n\t}`;
-    if (flows.length > 0) {
+    if (flows.length > 0 && look.direction === "column") {
       const horizontal = look.scroll === true ? chain.replace(/^ui\.Scroll\(c\)/, "ui.Scroll(c).Row()") : chain.replace(/^ui\.Column\(c\)/, "ui.Row(c)");
       opened += `\n\tif ${flows.map((each) => each.go).join(" || ")} {\n\t\trow = ${horizontal}${flows.some((each) => each.look.flow === "wrap") ? ".Wrap()" : ""}\n\t}`;
     }
@@ -11942,7 +11959,7 @@ function goRow(component) {
     for (const each of modified) {
       const calls = [...(each.look.align === undefined ? [] : [`.AlignItems(${goAlign[each.look.align]})`]), ...(each.look.grow === true ? [".Grow(1).Shrink(1).MinWidth(0).MinHeight(0)"] : []),
         ...(each.look.flex === "auto" ? [".Grow(1).Shrink(1)"] : []), ...(each.look.shrink === "width" || each.look.shrink === "both" ? [".MinWidth(0)"] : []), ...(each.look.shrink === "height" || each.look.shrink === "both" ? [".MinHeight(0)"] : []),
-        ...(each.look.flow === "row" ? [".Row()"] : []), ...(each.look.flow === "wrap" ? [".Row().Wrap()"] : []),
+        ...(each.look.flow === "row" ? [".Row()"] : []), ...(each.look.flow === "wrap" ? [look.direction === "column" ? ".Row().Wrap()" : ".Wrap()"] : []),
         // Its colors draw over the background and the border of the look (F1987-6.98).
         ...(each.look.background === undefined ? [] : [`.Background(${goColor(component, each.look.background)})`]),
         ...(each.look.border === undefined ? [] : [`.BorderColor(${goColor(component, each.look.border)})`]), ...(each.look.dashed === true ? [".BorderStyle(ui.BorderDashed)"] : []),
@@ -13797,6 +13814,7 @@ function rustSelect(component) {
     `    ${options}: Vec<SelectOption>,`,
     `    ${now}: Option<SharedString>,`,
     ...(disabled === undefined ? [] : [`    ${disabled.name}: bool,`]),
+    ...(selectShrink(component) === undefined ? [] : [`    ${rustSnake(selectShrink(component))}: bool,`]),
     "    look: FrameLook,",
     "    choose: Option<Rc<dyn Fn(&SharedString) -> Press>>,",
     "}",
@@ -13814,6 +13832,7 @@ function rustSelect(component) {
     `            ${options},`,
     `            ${now}: None,`,
     ...(disabled === undefined ? [] : [`            ${disabled.name}: false,`]),
+    ...(selectShrink(component) === undefined ? [] : [`            ${rustSnake(selectShrink(component))}: false,`]),
     "            look,",
     "            choose: None,",
     "        }",
@@ -13824,6 +13843,7 @@ function rustSelect(component) {
   lines.push(...setter("item", "impl Into<SharedString>"));
   lines.push(...setter(now, "impl Into<SharedString>", `Some(${now}.into())`));
   if (disabled !== undefined) lines.push(...setter(disabled.name, "bool", disabled.name));
+  if (selectShrink(component) !== undefined) lines.push(...setter(rustSnake(selectShrink(component)), "bool", rustSnake(selectShrink(component))));
   lines.push("", "    pub fn on_choose(mut self, choose: impl Fn(&SharedString) -> Press + 'static) -> Self {", "        self.choose = Some(Rc::new(choose));", "        self", "    }", "}", "");
   const hoverColor = hover?.border === undefined ? null : color(hover.border);
   const ring = expanded?.ring;
@@ -14174,6 +14194,8 @@ function rustSelect(component) {
     "        div()",
     "            .relative()",
     "            .w_full()",
+    // A select that gives way shrinks to the room of its line, its chosen text ending with an ellipsis (F2150.2).
+    ...(selectShrink(component) === undefined ? [] : [`            .when(self.${rustSnake(selectShrink(component))}, |select| select.w_auto().flex_shrink().min_w_0())`]),
     "            .on_action({",
     "                let highlight = highlight.clone();",
     "                move |_: &SelectUp, _, cx| {",
@@ -15165,7 +15187,7 @@ function rustRowText(component) {
     const over = [...(each.look.align === undefined ? [] : [`.${rustAlign[each.look.align]}()`]), ...(each.look.grow === true ? [".flex_1()", ".min_w_0()", ".min_h_0()"] : []),
       ...(each.look.flex === "auto" ? [".flex_auto()"] : []), ...(each.look.shrink === "width" || each.look.shrink === "both" ? [".min_w_0()"] : []), ...(each.look.shrink === "height" || each.look.shrink === "both" ? [".min_h_0()"] : []),
       ...(each.look.scroll === "y" ? [".overflow_y_scroll()"] : []),
-      ...(each.look.flow === "row" || each.look.flow === "wrap" ? [".flex_row()"] : []), ...(each.look.flow === "wrap" ? [".flex_wrap()"] : [])];
+      ...((each.look.flow === "row" || each.look.flow === "wrap") && look.direction === "column" ? [".flex_row()"] : []), ...(each.look.flow === "wrap" ? [".flex_wrap()"] : [])];
     if (over.length > 0) calls.push(`.when(${each.rust}, |row| row${over.join("")})`);
   }
   // A size axis is px, the content (left to the layout) or the fill of the room its holder leaves: a fill grows the box from no least size
