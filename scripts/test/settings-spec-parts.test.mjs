@@ -258,3 +258,17 @@ test("in a box 490px wide a settings row takes its layout and its padding from t
     assert.equal(range(row, box), 0, `${rowName} at ${box}px, above bp-row-narrow, is wide`);
   }
 });
+
+test("the surface of a view is settingsSurface from the spec in every host, with no hand rule or hand shape", () => {
+  hosts("settingsSurface");
+  const css = read("packages/workbench/settings.css");
+  const block = blockOf(css, "settingsSurface");
+  assert.match(block, /\.set-surface\{[^}]*container-type:inline-size[^}]*word-break:keep-all/);
+  assert.match(block, /\.set-surface,\.set-surface \*\{box-sizing:border-box\}/);
+  assert.doesNotMatch(handOf(css), /\.set-surface/);
+  for (const path of ["packages/workbench/components-form.js", "packages/plugin-api/ui-shapes.js"]) {
+    assert.doesNotMatch(read(path), /formSurface/, `${path} keeps the hand shape formSurface`);
+  }
+  assert.match(read("packages/plugin-api/ui.js"), /settingsSurfaceElement\(doc, \{ children \}\)/);
+  assert.match(blockOf(GO, "settingsSurface"), /\.KeepAll\(\)/);
+});
