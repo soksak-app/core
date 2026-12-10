@@ -60,3 +60,12 @@ test("the tools of the title bar take the push of the project home from the spec
   const entry = MENU.components.find((each) => each.name === "chromeTools").holders;
   assert.deepEqual(entry, HOME);
 });
+
+// The shells pass the flag of the project home from the screen in front, as the page sets body[data-screen] (screenOfWindow of
+// settings-chip.js): the home is in front while the window browses or has no opened project and the settings tab is not in front.
+test("mygo and gpuikit pass the project home flag where they draw the tools of the title bar", () => {
+  const go = readFileSync(join(REPOSITORY, "packages/workbench-mygo/src/components_chrome.go"), "utf8");
+  assert.match(go, /s\.chromeTools\(c, func\(\) \{ s\.drawChromeActs\(c, browsing\) \}, browsing && !s\.settingsTabInFront\(\)\)/);
+  const rust = readFileSync(join(REPOSITORY, "packages/workbench-gpuikit/src/chrome.rs"), "utf8");
+  assert.match(rust, /ChromeTools::new\(screen == Screen::Home, look\)/);
+});
