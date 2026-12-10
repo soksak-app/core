@@ -63,6 +63,8 @@ fn host() -> Calls {
         }
         // The tab state store that the window reads when it opens is empty.
         "workspace" if argument["kind"] == "tabState" => Ok(Value::Null),
+        // The tab files that the window lists when it opens are none.
+        "workspace" if argument["kind"] == "tabFiles" => Ok(json!([])),
         _ => Err(format!(
             "the look page calls no host call {name} {argument}"
         )),

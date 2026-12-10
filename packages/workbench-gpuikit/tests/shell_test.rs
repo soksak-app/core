@@ -3849,7 +3849,9 @@ fn a_change_of_the_text_size_scales_the_chrome_of_the_window() {
 /// `appUpdateState` ([application update](../../../docs/spec/installation.md#application-update)), and the plugin state through
 /// `pluginsState` and the outdated sidecars through `sidecarsOutdated` for the plugin state
 /// ([plugin state and commands](../../../docs/spec/installation.md#plugin-state-and-commands)), and the role status through
-/// `workspace rolesStatus` ([role status](../../../docs/spec/agent-roles.md#role-status)).
+/// `workspace rolesStatus` ([role status](../../../docs/spec/agent-roles.md#role-status)), and the tab state store through `workspace
+/// tabState` and the folders of the tab files through `workspace tabFiles`, which the reconcile at load reads
+/// ([persistence](../../../docs/spec/projects.md#persistence)).
 #[test]
 fn the_shell_reads_the_appearance_of_the_system_when_the_window_opens() {
     let mut app = TestAppContext::single();
@@ -3863,7 +3865,7 @@ fn the_shell_reads_the_appearance_of_the_system_when_the_window_opens() {
         // The theme that the window places at its start is checked by the theme tests.
         .filter(|(name, argument)| name != "setTheme" && !checks_folder(name, argument))
         .collect::<Vec<_>>();
-    calls.sort_by(|left, right| left.0.cmp(&right.0));
+    calls.sort_by_key(|(name, argument)| (name.clone(), argument.to_string()));
     assert_eq!(
         calls,
         [
@@ -3873,6 +3875,8 @@ fn the_shell_reads_the_appearance_of_the_system_when_the_window_opens() {
             ("pluginsState".to_string(), Value::Null),
             ("sidecarsOutdated".to_string(), Value::Null),
             ("workspace".to_string(), json!({"kind": "rolesStatus"})),
+            ("workspace".to_string(), json!({"kind": "tabFiles"})),
+            ("workspace".to_string(), json!({"kind": "tabState"})),
         ],
         "the host calls of the shell of an opened window"
     );
@@ -4717,8 +4721,10 @@ fn the_arrow_keys_and_enter_of_the_home_select_a_row_and_open_it() {
 fn a_refused_pin_shows_its_error_and_keeps_the_pin() {
     let mut app = TestAppContext::single();
     let host = Host::default();
-    host.refuse("workspace", "the disk is full");
     let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    // The host refuses the writes after the window opened, so the reads of the start, the tab state store and the tab files among them,
+    // succeed; a store that fails to open shows its own error at `tab state` ([persistence](../../../docs/spec/projects.md#persistence)).
+    host.refuse("workspace", "the disk is full");
     perform(&shell, cx, "core.home.pin", json!({"project": "x"}));
     perform(&shell, cx, "core.home.pin", json!({"id": "q"}));
     perform(&shell, cx, "core.home.pin", json!({"project": "q"}));
