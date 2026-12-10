@@ -1,0 +1,42 @@
+// A size parameter takes a fill on an axis: the room that its holder leaves on that axis (docs/spec/host-parity.md#components-from-one-spec).
+// An axis is a number of px, null for the content, or "fill". The page writes the fill as flex 1 1 0 with a zero minimum, mygo grows the
+// element with Grow(1) on the axis, and gpuikit takes the fill as a flex grow, so the section of a tabs set takes the height that its
+// strip leaves. The test reads the spec and runs the page, mygo and gpuikit writers only; it spawns nothing.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import * as generator from "../generate-components.mjs";
+import { readSpec } from "../generate-components.mjs";
+
+const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
+const DECLARATION = JSON.parse(readFileSync(join(REPOSITORY, "packages/workbench/workbench.json"), "utf8"));
+const SPEC = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/sidebar.json"), "utf8"));
+const writerOf = (target, index = 0) => generator.TARGETS.filter((entry) => entry.target === target)[index].write;
+const section = readSpec(SPEC, DECLARATION).find((component) => component.name === "sidebarSection");
+
+test("the sidebar spec reads the size fill of a section body", () => {
+  const body = readSpec(SPEC, DECLARATION).find((component) => component.name === "sidebarSectionBody");
+  assert.ok(body, "sidebarSectionBody is in the spec");
+  assert.ok(body.params.some((param) => param.kind === "size"), "the body takes a size");
+});
+
+test("the page writes the fill of an axis as flex 1 1 0 with a zero minimum", () => {
+  const drawn = writerOf("page")(section);
+  assert.ok(drawn.includes('=== "fill"'), "the page reads the fill of an axis");
+  assert.ok(drawn.includes('flex = "1 1 0"'), "the page grows the fill");
+  assert.ok(drawn.includes("minHeight = \"0\""), "the page keeps no minimum on the fill axis");
+});
+
+test("mygo grows the fill axis with Grow(1) and no minimum", () => {
+  const drawn = writerOf("mygo")(section);
+  assert.ok(drawn.includes("sizeFill"), "mygo names the fill of an axis");
+  assert.ok(drawn.includes(".Grow(1).Basis(0)"), "mygo grows the fill axis");
+});
+
+test("gpuikit takes the fill of an axis as a flex grow", () => {
+  const drawn = writerOf("gpuikit")(section);
+  assert.ok(drawn.includes("SizeAxis::Fill"), "gpuikit names the fill of an axis");
+  assert.ok(drawn.includes("flex_grow"), "gpuikit grows the fill axis");
+});
