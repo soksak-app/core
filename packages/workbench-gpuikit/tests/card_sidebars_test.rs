@@ -477,8 +477,10 @@ fn a_card_draws_the_controls_grips_and_status_lines_of_its_sides() {
     assert_eq!(side(&shell, cx, "left")["shownSize"], json!(190));
 }
 
-/// The set of each side stops the divider before the band of its grip on the inner edge of the side, and spans the rest of its column
-/// on the other edges, the holder margin of sidebarSet in sidebarCard (docs/spec/components/sidebar.json, F1987-54.01).
+/// The set of each side keeps the divider free on the inner edge of its side, the holder margin of sidebarSet in sidebarCard
+/// (docs/spec/components/sidebar.json, F1987-54.01), as the page writes `.card-sidebar[data-side=…] > .set`: the set of a left or right
+/// side ends at the band of its grip, the set of a bottom side starts below it, and the set of a top side ends the divider above its
+/// status line, which stands between the set and the grip in the column of the side.
 #[test]
 fn the_set_of_each_side_stops_before_the_band_of_its_grip() {
     let mut app = TestAppContext::single();
@@ -503,14 +505,16 @@ fn the_set_of_each_side_stops_before_the_band_of_its_grip() {
         let key = format!("main:{side}");
         let set = bounds("core.sidebar", &key);
         let grip = bounds("core.card.sidebar.grip", &key);
-        // The edge of the set that faces the grip lies the divider before the inner edge of the grip band, where the band starts.
-        let (set_edge, grip_edge) = match side {
+        let status = bounds("core.card.sidebar.status", &key);
+        // The inner edge of the set and the edge of what follows it on that side: the band of the grip, which is the divider wide and
+        // takes the margin of the set, or, on a top side, the status line, which the margin of the set keeps the divider below the set.
+        let (set_edge, next_edge) = match side {
             "left" => (set.origin.x + set.size.width, grip.origin.x),
             "right" => (set.origin.x, grip.origin.x + grip.size.width),
-            "top" => (set.origin.y + set.size.height, grip.origin.y),
+            "top" => (set.origin.y + set.size.height + px(6.), status.origin.y),
             _ => (set.origin.y, grip.origin.y + grip.size.height),
         };
-        assert_eq!(set_edge, grip_edge, "the set of the {side} side ends at its grip band");
+        assert_eq!(set_edge, next_edge, "the set of the {side} side keeps the divider on its inner edge");
     }
 }
 
