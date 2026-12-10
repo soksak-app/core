@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { RECORD, componentOf, reportRow, repositoryLooseRules, worldOf } from "../loose-rules.mjs";
+import { RECORD, classOfSelector, componentOf, reportRow, repositoryLooseRules, worldOf } from "../loose-rules.mjs";
 
 const worldParts = () => worldOf().parts;
 import { unplacedRules } from "../component-coverage.mjs";
@@ -94,4 +94,15 @@ test("the report prints the loose rules, their classes and their draft statuses 
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
+});
+
+// A contextual rule (a descendant or child of a generated class) draws a look of the part of that class, so it is an override of
+// that part, not a holder that needs a part of its own (F1987-27.113).
+test("a contextual rule under a generated class is an override of that class's component", () => {
+  const world = { code: "", generated: new Map([["card", "cardFrame"]]), carried: new Set(["card", "side"]), creators: () => [], parts: [], hand: null };
+  const contextual = classOfSelector(".card > .side", world);
+  assert.deepEqual([contextual.class, contextual.target], ["override", "cardFrame"]);
+  // Without a generated ancestor the rule stays a holder of its own subject.
+  const alone = classOfSelector(".side .inner", { ...world, carried: new Set(["side", "inner"]), generated: new Map() });
+  assert.equal(alone.class, "holder");
 });
