@@ -1,6 +1,7 @@
 // An item on a named text, and a named row of an item, a label and the role listitem or status (F1987-6.45,
 // docs/spec/host-parity.md#components-from-one-spec): the caption of a section is a list item of its section, named by the section,
 // whose name is a text of its own element of the same item, and the status line of a card sidebar is a status row of its sidebar.
+// A named row of children states the text content of its element by the text parameter of its part text (F1987-31.21).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -110,6 +111,47 @@ test("the roles listitem and status belong to a named row, and the label of a ro
     [sampleRow("listitem", { parts: { kind: "row", children: "children", label: "missing" } }), /its row is labelled by missing, which is no text parameter/],
     [sampleRow("listitem", { element: null, role: null, params: [{ name: "label", kind: "text" }, { name: "children", kind: "children" }] }),
       /a row of a label needs the role group or list/],
+  ]) {
+    assert.throws(() => readOne(component), refusal);
+  }
+});
+/** A named row of the family controls whose children draw its message, as the help line under a control. */
+const sampleLine = (change = {}) => ({
+  name: "sampleLine",
+  family: "controls",
+  summary: "a sample line under a control",
+  element: "name",
+  role: "status",
+  params: [{ name: "name", kind: "element" }, { name: "item", kind: "item" }, { name: "text", kind: "text", default: "" },
+    { name: "children", kind: "children" }, { name: "shown", kind: "flag" }],
+  parts: { kind: "row", children: "children", text: "text" },
+  look: { align: "center", gap: "u-2", margin: ["u-2", "u-0", "u-0", "u-0"], reveal: { flags: ["shown"], leave: true } },
+  states: [],
+  behaviors: [],
+  targets: { page: { class: "sample-line" } },
+  ...change,
+});
+
+test("a named row of the part text states its text parameter as the text of its element in gpuikit alone", () => {
+  const [component] = readOne(sampleLine());
+  // gpuikit records the text of an element apart from its children (docs/spec/exposure.md#window-snapshot).
+  const gpuikit = writerOf("gpuikit")(component);
+  assert.match(gpuikit, /    item: SharedString,\n    text: SharedString,\n    shown: bool,/);
+  assert.match(gpuikit, /        item: impl Into<SharedString>,\n        text: impl Into<SharedString>,\n        shown: bool,/);
+  assert.match(gpuikit, /            item: item\.into\(\),\n            text: text\.into\(\),/);
+  assert.match(gpuikit, /\n {8}Bound::new\(self\.binder, self\.name, row\)\n {12}\.item\(self\.item\.clone\(\)\)\n {12}\.role\("status"\)\n {12}\.text\(self\.text\.clone\(\)\)\n/);
+  // The page reads the text content of its element and mygo the texts of its tree, so their writers take no parameter.
+  assert.match(writerOf("page", 0)(component), /export function sampleLineApply\(root, \{ shown = false \} = \{\}\)/);
+  assert.match(writerOf("mygo")(component), /func \(s \*Shell\) sampleLine\(c \*ui\.Context, name, item string, children func\(\), shown bool\)/);
+});
+
+test("the text of a row part names a text parameter of a named row of no label", () => {
+  for (const [component, refusal] of [
+    [sampleLine({ element: null, role: null, params: [{ name: "text", kind: "text" }, { name: "children", kind: "children" }] }),
+      /a row of no element name states the text of no element/],
+    [sampleLine({ params: [{ name: "name", kind: "element" }, { name: "label", kind: "text" }, { name: "text", kind: "text" }, { name: "children", kind: "children" }],
+      parts: { kind: "row", children: "children", label: "label", text: "text" } }), /a row of a label states its text by its label/],
+    [sampleLine({ parts: { kind: "row", children: "children", text: "shown" } }), /its text is shown, which is no text parameter/],
   ]) {
     assert.throws(() => readOne(component), refusal);
   }
