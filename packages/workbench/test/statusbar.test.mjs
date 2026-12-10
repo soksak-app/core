@@ -66,3 +66,27 @@ test("the status bar starts with the entry Home, element core.statusbar.home", (
   assert.equal(entry?.textContent, "홈", "the status bar has no entry 홈");
   assert.equal(root.firstElementChild, entry, "the entry 홈 is not the first item of the status bar");
 });
+
+// The right end of the status bar holds one button of each layer of the shown space before the key hint, from the layers that the bar
+// reads when it draws, each the plugin icon and the title of its layer; a press shows a hidden layer and hides a shown one (F1983).
+test("the status bar draws a layer button of each layer of the space before the key hint", () => {
+  const values = { project: { title: "project1" }, cards: 1, theme: "midnight", mode: "dark" };
+  const { document } = new JSDOM('<div id="bar" hidden></div>').window;
+  globalThis.document = document;
+  const root = document.getElementById("bar");
+  const bound = [];
+  let layers = [{ tab: "t-a", plugin: "alpha", title: "Alpha", icon: "<path d='M0 0'/>", activity: "running", shown: false }];
+  const bar = createWorkStatusBar(root, {
+    values: () => ({ project: values.project.title, cards: values.cards, theme: values.theme, mode: values.mode, settingsKey: "", layers }),
+    bind: (element, command, params) => bound.push([element.dataset.key ?? element.dataset.expose, command, params]),
+  });
+  bar.draw(true);
+  const buttons = () => [...root.querySelectorAll('[data-expose="core.statusbar.layer"]')];
+  assert.deepEqual(buttons().map((button) => button.dataset.key), ["t-a"]);
+  assert.equal(buttons()[0].nextElementSibling.className, "statusbar__spacer", "the layer buttons stand before the spacer of the key hint");
+  assert.deepEqual(bound.at(-1), ["t-a", "core.layer.show", { tab: "t-a" }]);
+  layers = [{ ...layers[0], shown: true }, { tab: "t-b", plugin: "beta", title: "Beta", icon: "", activity: null, shown: false }];
+  bar.draw(true);
+  assert.deepEqual(buttons().map((button) => [button.dataset.key, button.getAttribute("aria-pressed")]), [["t-a", "true"], ["t-b", "false"]]);
+  assert.deepEqual(bound.slice(-2), [["t-a", "core.layer.hide", { tab: "t-a" }], ["t-b", "core.layer.show", { tab: "t-b" }]]);
+});
