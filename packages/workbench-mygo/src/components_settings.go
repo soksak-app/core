@@ -451,7 +451,11 @@ func (s *Shell) draftParams(control *SettingsControl) map[string]any {
 // settingsButton draws a button of the settings through the generated controlsButton of the component set (F1987-7.125). A button
 // without a command binds none, and a primary button and a small one take the variant and the size of the component set.
 func (s *Shell) settingsButton(c *ui.Context, control *SettingsControl) {
+	// A button without a variant is the default of the set, secondary (docs/spec/settings.md#controls).
 	variant, size := control.variant, "md"
+	if variant == "" {
+		variant = "secondary"
+	}
 	if control.Primary {
 		variant = "primary"
 	}
@@ -1495,7 +1499,7 @@ func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, pane setti
 
 // drawSettingsGroup draws a section of a page as the group of the design (.c-grp, .c-grp-t, .c-grp-d): its label in the text color and
 // its description above the box (.c-card) that holds its rows, with one edge line between two rows. Every section of every page has
-// this drawing, and the groups stand set-grp-gap apart, the last one without the gap under it (docs/spec/settings.md#pages).
+// this drawing, and each group has set-grp-gap under it, the last one too, as the design draws .c-grp (docs/spec/settings.md#pages).
 // drawPreview draws the cards of the look preview with the applied values, as .set-preview draws them: two cards side by side, each with
 // a head that holds a dot and its name, and a body in the font of the settings (docs/spec/settings.md#pages).
 // previewLook is the colors and the head text of the preview cards, as the palette and the size setting give them

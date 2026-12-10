@@ -183,7 +183,7 @@ test("the logo of the title bar is the button chromeBrand of the spec, which eve
   assert.doesNotMatch(read("packages/workbench/index.html"), /drawBrandLogo\(document\.querySelector\("\.brand__logo"\)\)/);
   const css = read("packages/workbench/app.css");
   assert.doesNotMatch(css, /\.brand__logo\{/);
-  assert.match(css, /\.chrome-bar > \.brand\{margin-right:var\(--u-1\)\}/);
+  assert.match(css, /\.chrome-bar__lead\{display:flex;margin:0 var\(--u-1\) 0 0;flex:0 0 auto\}/);
   const go = read("packages/workbench-mygo/src/components_chrome.go");
   assert.match(go, /s\.chromeBrand\(c, "core\.chrome\.projects", "core\.projects\.browse", "soksak", "brand-logo", nil\)/);
   assert.doesNotMatch(go, /func \(s \*Shell\) drawBrand\(/);

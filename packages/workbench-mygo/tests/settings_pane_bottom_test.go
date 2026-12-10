@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // lowestPaneRow returns the lowest bottom edge of the elements that lie in the columns of the pane and start inside its rectangle.
@@ -26,9 +28,11 @@ func lowestPaneRow(f *shellFixture, pane ui.Rect) float32 {
 	return lowest
 }
 
-// The pane of the installed plugins page, when its rows overflow it, ends 56 points below its last row at the end of the scroll: the
-// bottom padding of the pane of the design (docs/spec/settings.md#pages). The gap is measured in the coordinates of the content: the lowest
-// row at the top of the scroll, moved up by the scroll range.
+// The pane of the installed plugins page, when its rows overflow it, ends below its last row at the end of the scroll by the bottom
+// padding of the pane of the design, set-pane-pad-b (56), and the gap set-grp-gap (22) below the last group: the design gives every group
+// .c-grp{margin-bottom:22px} inside .c-scroll{padding:16px 24px 56px}, and settingsSection draws the gap below every section as the page
+// draws .set-group (docs/spec/settings.md#pages). The gap is measured in the coordinates of the content: the lowest row at the top of the
+// scroll, moved up by the scroll range.
 func TestTheSettingsPaneEndsFiftySixPointsBelowItsLastRowAtTheEndOfTheScroll(t *testing.T) {
 	f := settingsSection(t, "plugins")
 	f.tester.SetSize(1200, 360)
@@ -50,8 +54,13 @@ func TestTheSettingsPaneEndsFiftySixPointsBelowItsLastRowAtTheEndOfTheScroll(t *
 		t.Fatal(err)
 	}
 	pane, _ = exposedNode(f.tester.ElementTree(), "core.settings-tab.pane", "")
+	declared, err := workbench.ReadDeclarations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := declared.ChromeNumber("set-pane-pad-b", "px") + declared.ChromeNumber("set-grp-gap", "px")
 	gap := float64(pane.Bounds.Y+pane.Bounds.H) - (float64(top) - status.Scroll)
-	if math.Abs(gap-56) > 0.1 {
-		t.Fatalf("the last row ends %.2f points above the pane at the end of its scroll, want 56", gap)
+	if math.Abs(gap-want) > 0.1 {
+		t.Fatalf("the last row ends %.2f points above the pane at the end of its scroll, want %v", gap, want)
 	}
 }

@@ -48,7 +48,8 @@ func newTabApp(t *testing.T, stored *surfaceHost, document string) *tabApp {
 // newTabAppAt is newTabApp with the time of the application.
 func newTabAppAt(t *testing.T, stored *surfaceHost, document string, time workbench.TabClock) *tabApp {
 	t.Helper()
-	// A window has a backing scale, and the verification of each frame divides by it (surfaceShellOn gives the same window).
+	// A window has a backing scale, as surfaceShellOn gives it: the host seats each surface on the device pixels of that scale
+	// (seatPlacements), and a scale of 0 would answer NaN places, which no placement can carry.
 	if stored.window.Scale == 0 {
 		stored.window = workbench.WindowView{Visible: true, Scale: 2, Width: 1200, Height: 800}
 	}

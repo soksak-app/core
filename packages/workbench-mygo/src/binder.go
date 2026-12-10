@@ -147,7 +147,8 @@ func (b *Binder) next(c *ui.Context, name, command, item string, params any) *ui
 	if !b.registry.declared.Elements[name] {
 		panic(fmt.Sprintf("element name %s is not declared", name))
 	}
-	if !b.registry.isDeclared("command", command) {
+	// An empty command binds none (Press), so only a named command must be declared.
+	if command != "" && !b.registry.isDeclared("command", command) {
 		panic(fmt.Sprintf("command %s is not declared", command))
 	}
 	key := Exposed{Name: name, Command: command, Item: item}

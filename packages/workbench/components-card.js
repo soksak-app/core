@@ -627,6 +627,23 @@ export function groupNameDraw(el, { text, lead, fold } = {}) {
 }
 // generated:end groupName
 
+/** Sets the height of the header band of a group card on root, the height parameter of groupHead (docs/spec/groups.md#headers). */
+export function groupHeadHeight(root, height) {
+  root.style.height = `${height}px`;
+  return root;
+}
+
+/**
+ * Measures the width of the name of a group card in el at the width of its text: the name takes its own width while it is measured, and
+ * its growth is removed after the read, so no render happens between the writes (docs/spec/groups.md#headers).
+ */
+export function groupNameWidth(el) {
+  el.style.flex = "0 0 auto";
+  const width = el.getBoundingClientRect().width;
+  el.style.removeProperty("flex");
+  return width;
+}
+
 // generated:begin cardToolRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /** Creates the span of the framed row of the tools of a card or group head, which keeps its width at the end of the head in the document doc and returns it. */
 export function cardToolRowElement(doc) {

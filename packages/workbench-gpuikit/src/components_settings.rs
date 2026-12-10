@@ -8703,6 +8703,7 @@ impl RenderOnce for SettingsSurface {
             .flex_col()
             .text_size(self.look.length("set-text"))
             .line_height(gpui_kit::relative(d.number("line-height")))
+            .word_break_keep_all()
             .text_color(p.fg)
             .children(self.children)
     }
@@ -9847,7 +9848,7 @@ impl RenderOnce for SettingsFoldBox {
             .flex()
             .flex_col()
             .w_full()
-            .when(!(self.open), |row| row.hidden())
+            .when(!(self.open), |row| row.absolute().w_0().overflow_hidden())
             .children(self.children)
     }
 }

@@ -6,6 +6,7 @@
 // edges resize the layer. Each control runs its core command with the tab of the layer and is an element of the window. The shown
 // overlay of the tab of a layer holds the seat of the layer, so the view of that overlay draws the head too. The module imports only
 // modules of this package, so the core root serves it to a view.
+import { controlsActivityDotElement } from "./ui-shapes.js";
 import { createBinder } from "./binder.js";
 import { createUi } from "./ui.js";
 
@@ -22,6 +23,8 @@ const ACTIVITY_BADGES = Object.freeze({
   running: { text: "작업 중", tone: "acc" },
   failed: { text: "실패", tone: "err" },
 });
+
+const LAYER_ELEMENTS = ["core.layer.chip", "core.layer.move", "core.layer.resize", "core.layer.home", "core.tab.overlay", "core.layer.hide", "core.layer.off"];
 
 // The edges of the frame, each with the sides of the frame that its drag moves.
 const EDGES = [["n", "ns"], ["s", "ns"], ["e", "ew"], ["w", "ew"], ["ne", "nesw"], ["nw", "nwse"], ["se", "nwse"], ["sw", "nesw"]];
@@ -318,6 +321,13 @@ export function installLayerFrame(bridge, { window: win = globalThis.window, rep
     // default: a tab that reported no title is named by its plugin.
     const text = entry.title ?? entry.plugin;
     if (title.textContent !== text) title.textContent = text;
+    // The declared component draws a 7 point dot in the activity color; a tab without an activity has none.
+    const activity = ["attention", "running", "failed", "idle"].includes(entry.activity) ? entry.activity : null;
+    if (shown.activity !== activity) {
+      shown.activity = activity;
+      title.parentElement.querySelector(".set-activity-dot")?.remove();
+      if (activity !== null) title.before(controlsActivityDotElement(doc, { activity }));
+    }
     // default: an activity without a badge, idle or none, shows no badge.
     const badgeOf = ACTIVITY_BADGES[entry.activity] ?? null;
     if (shown.badge !== badgeOf) {
@@ -346,9 +356,8 @@ export function installLayerFrame(bridge, { window: win = globalThis.window, rep
     }
   };
 
-  // Each control of the head is an element of the window, as every operable element of core is; a view that is no layer has none.
-  for (const name of ["core.layer.chip", "core.layer.move", "core.layer.resize", "core.layer.home", "core.tab.overlay", "core.layer.hide",
-    "core.layer.off"]) {
+  // Each control of the head of a layer is an element of the window; register its names as entries of this view document.
+  for (const name of LAYER_ELEMENTS) {
     // default: a view that shows no head has no element of the head.
     expose.element(name, () => (shadow === null ? [] : [...shadow.querySelectorAll(`[data-expose="${name}"]`)])).catch(report);
   }

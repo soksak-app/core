@@ -2890,6 +2890,43 @@
       "files": {
         "page": "components-form.js"
       }
+    },
+    {
+      "name": "controlsActivityDot",
+      "family": "controls",
+      "summary": "the activity dot of a layer tab chip",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "activity",
+          "kind": "tone",
+          "tones": {
+            "attention": "focus",
+            "running": "rail",
+            "failed": "fail",
+            "idle": "muted"
+          },
+          "default": "muted"
+        }
+      ],
+      "parts": {
+        "kind": "dot"
+      },
+      "look": {
+        "diameter": "notice-dot-size",
+        "fill": "activity"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-activity-dot"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      }
     }
   ]
 }

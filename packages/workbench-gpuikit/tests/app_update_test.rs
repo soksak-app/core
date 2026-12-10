@@ -92,6 +92,9 @@ impl Host {
         );
         host.answer("pluginsState", plugins());
         host.answer("sidecarsOutdated", json!([]));
+        // The host answers a layout preparation with its ticket and placements
+        // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
+        host.answer("syncSurfaces", json!({"ticket": 1, "placements": []}));
         host.answer(
             "appUpdateStage",
             json!({"bundle": "/config/updates/2.0.0/Soksak.app"}),

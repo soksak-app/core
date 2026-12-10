@@ -800,6 +800,7 @@ impl ParentElement for SidebarFoldHold {
 
 impl RenderOnce for SidebarFoldHold {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let reveal_id = ElementId::Name(format!("{}/{}", "sidebarFoldHold", self.item).into());
         let focus = crate::components::part_focus_handle(
             ElementId::Name(format!("sidebarFoldHold/{}", self.item).into()),
             false,
@@ -808,11 +809,19 @@ impl RenderOnce for SidebarFoldHold {
         );
         let within = focus.contains_focused(window, cx);
         div()
+            .id(reveal_id)
             .track_focus(&focus)
             .flex()
             .items_center()
             .flex_none()
-            .when(!(self.hovered || within), |row| row.hidden())
+            .when(!(self.hovered || within), |row| {
+                row.absolute()
+                    .w_0()
+                    .overflow_hidden()
+                    .group_hover("sidebar-window", |style| {
+                        crate::components::natural_size(style.relative())
+                    })
+            })
             .children(self.children)
     }
 }
@@ -1551,7 +1560,7 @@ impl RenderOnce for SidebarEdge {
                     .border(self.look.palette.bw)
                     .border_dashed()
                     .border_color(self.look.palette.line2)
-                    .bg(self.look.palette.card)
+                    .bg(self.look.palette.bg2)
             })
             .children(self.children)
     }
@@ -1562,7 +1571,7 @@ impl RenderOnce for SidebarEdge {
 
 /// SidebarEdgeButton is the button of the edge of a hidden window side: the plus icon, then the side name, which runs the side switch on in
 /// one line and takes the focus; its name stands fg3 at rest and fg on hover, showing label in the color fg3, which the hover draws in fg
-/// and the background in acc-soft and the border in focus. It is the element of its name with the role button.
+/// and the background in acc-soft and the border in rail. It is the element of its name with the role button.
 #[derive(IntoElement)]
 pub struct SidebarEdgeButton {
     binder: Rc<Binder>,
@@ -1570,6 +1579,7 @@ pub struct SidebarEdgeButton {
     label: SharedString,
     icon: SharedString,
     item: SharedString,
+    side: SharedString,
     look: FrameLook,
     press: Option<Press>,
     commands: crate::settings_controls::Gestures,
@@ -1582,6 +1592,7 @@ impl SidebarEdgeButton {
         label: impl Into<SharedString>,
         icon: impl Into<SharedString>,
         item: impl Into<SharedString>,
+        side: impl Into<SharedString>,
         look: FrameLook,
     ) -> Self {
         Self {
@@ -1590,6 +1601,13 @@ impl SidebarEdgeButton {
             label: label.into(),
             icon: icon.into(),
             item: item.into(),
+            side: crate::components::choice_or(
+                "sidebarEdgeButton",
+                "side",
+                side.into(),
+                "top",
+                &["left", "right", "top", "bottom"],
+            ),
             look: look.unframed(),
             press: None,
             commands: crate::settings_controls::Gestures::default(),
@@ -1632,7 +1650,7 @@ impl SidebarEdgeButton {
         let ring = crate::components::part_focus(&self.look);
         let fg = self.look.palette.fg;
         let hover_background = self.look.palette.acc_soft;
-        let hover_border = self.look.palette.focus;
+        let hover_border = self.look.palette.rail;
         let (hovered, on_hover) = crate::components::hovered(
             ElementId::Name(format!("{}/hover", self.name).into()),
             window,
@@ -1649,6 +1667,8 @@ impl SidebarEdgeButton {
             .cursor_pointer()
             .on_hover(on_hover)
             .flex()
+            .when(&*self.side == "left", |row| row.flex_col())
+            .when(&*self.side == "right", |row| row.flex_col())
             .items_center()
             .gap(self.look.step("u-2"))
             .group("sidebarEdgeButton")
@@ -1685,7 +1705,15 @@ impl SidebarEdgeButton {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(self.look.text("text-caption-at-base"))
-                    .child(self.label.clone()),
+                    .when(&*self.side == "left", |text| {
+                        text.children(self.label.chars().map(|c| div().child(c.to_string())))
+                    })
+                    .when(&*self.side == "right", |text| {
+                        text.children(self.label.chars().map(|c| div().child(c.to_string())))
+                    })
+                    .when(!(&*self.side == "left" || &*self.side == "right"), |text| {
+                        text.child(self.label.clone())
+                    }),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .item(self.item.clone())

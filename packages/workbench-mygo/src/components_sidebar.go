@@ -310,7 +310,7 @@ func (s *Shell) sidebarEdge(c *ui.Context, children func(), side string, hovered
 		row.Opacity(0)
 	}
 	if hovered {
-		row.Border(s.palette.BorderWidth, s.palette.Line2).BorderStyle(ui.BorderDashed).Background(s.palette.Card)
+		row.Border(s.palette.BorderWidth, s.palette.Line2).BorderStyle(ui.BorderDashed).Background(s.palette.Bg2)
 	}
 	row.Children(children)
 }
@@ -321,20 +321,37 @@ func (s *Shell) sidebarEdge(c *ui.Context, children func(), side string, hovered
 // sidebarEdgeButton draws the button of the edge of a hidden window side: the plus icon, then the side name, which runs the side switch on
 // in one line and takes the focus; its name stands fg3 at rest and fg on hover, showing label in the color fg3. It presses the command
 // command with params under the element name name.
-func (s *Shell) sidebarEdgeButton(c *ui.Context, name, command, label, icon, item string, params any) ui.Element {
+func (s *Shell) sidebarEdgeButton(c *ui.Context, name, command, label, icon, item string, params any, side string) ui.Element {
+	side = s.choiceOr("sidebarEdgeButton", "side", side, "top", "left", "right", "top", "bottom")
 	color, background, edge := s.palette.Fg3, ui.Color{}, ui.Color{}
+	vertical := false
+	if side == "left" {
+		vertical = true
+	}
+	if side == "right" {
+		vertical = true
+	}
 	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).AlignItems(ui.Center).Gap(s.step("u-2")).Padding(0, s.step("u-4"), 0, s.step("u-4")).Radius(s.step("r-2"))
+	if vertical {
+		button.Column()
+	}
 	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
-	// The hover draws the label in the token fg and the background in acc-soft and the border in focus
+	// The hover draws the label in the token fg and the background in acc-soft and the border in rail
 	// (docs/design/settings-projects-plugins.html, .edge:hover and .edge:focus-visible).
 	hovered := button.Hovered()
 	if hovered {
-		color, background, edge = s.palette.Fg, s.palette.AccSoft, s.palette.Focus
+		color, background, edge = s.palette.Fg, s.palette.AccSoft, s.palette.Rail
 	}
 	button.Background(background).Border(s.palette.BorderWidth, edge)
 	button.Children(func() {
 		ui.Icon(c, s.declaredIcon(icon, "design")).Size(s.metrics.cardIcon, s.metrics.cardIcon).TextColor(color)
-		ui.Text(c, label).SingleLine().FontSize(s.textCaption()).TextColor(color)
+		if vertical {
+			for _, r := range label {
+				ui.Text(c, string(r)).SingleLine().FontSize(s.textCaption()).TextColor(color)
+			}
+		} else {
+			ui.Text(c, label).SingleLine().FontSize(s.textCaption()).TextColor(color)
+		}
 	})
 	return button
 }

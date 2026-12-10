@@ -3,6 +3,9 @@
 
 [한국어](CHANGELOG.ko.md)
 
+## 2026-12-10
+- F1979-2: The page, mygo and gpuikit compositor tests verify shown and hidden layer seats at the layer frame and layer 20, not dialog layer 30; tests confirm that layers add no dialog backdrop and presses outside every layer frame focus the card underneath.
+
 ## 2026-12-09
 - F1987-16.00: The suggestion list of a text area in a spec surface stands at the caret on mygo as on the page and gpuikit, as wide as the field from the caret, and at the field while the field draws no caret.
 - F2070: A Text field of the settings with `maxLength` holds that many characters, Unicode scalar values, on mygo and gpuikit as on the page: a longer typed or pasted text keeps its first characters, and a text that an input method composes is cut when the composition ends.

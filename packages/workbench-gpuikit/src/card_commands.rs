@@ -156,7 +156,7 @@ pub enum Pick {
     SpaceTab,
     Group,
     Surface(String),
-    TabMenu { tab: String, keep: bool },
+    TabMenu { tab: String, actions: Vec<(String, String)> },
 }
 
 /// Unsaved is what the discard of the question of a modified tab runs: the close of the tab, the close of the card that asked it, or
@@ -1305,47 +1305,43 @@ impl Model {
                 Ok(Value::Null)
             }
             // The keep item runs `core.tab.keep` with the mark that it toggles to.
-            Pick::TabMenu { tab, keep } => self.keep_tab(&tab, keep).map(|()| Value::Null),
+            Pick::TabMenu { tab, actions } => match actions.iter().find(|(item, _)| item == key).map(|(_, action)| action.as_str()) {
+                Some("keep") => {
+                    let keep = self.memory_reasons(&tab)?.contains(&"kept");
+                    self.keep_tab(&tab, !keep).map(|()| Value::Null)
+                }
+                Some("layer") => self.layer_command("core.layer.place", &json!({"tab": tab}), plane, None),
+                _ => Err(format!("the tab menu has no action {key}")),
+            },
         }
     }
 
-    /// tab_menu runs `core.tab.menu {tab, x, y}`: it opens the context menu of the tab tab in the selection layer at the point at of
-    /// the window, titled with the tab name, with the item [KEEP_ITEM], active while the tab is kept, whose pick runs `core.tab.keep`
-    /// with the toggled mark. A tab that can never be unloaded has no menu items and is refused
-    /// ([tab memory](../../../docs/spec/exposure.md#tab-memory)).
+    /// tab_menu runs `core.tab.menu {tab, x, y}`: it opens the context menu with the component-spec keep action and, when declared,
+    /// the layer action. The action set is resolved from the tab's loaded plugin declaration.
     pub fn tab_menu(&mut self, tab: &str, at: Bounds<Pixels>) -> Result<(), String> {
         let reasons = self.memory_reasons(tab)?;
-        if reasons.iter().any(|reason| NEVER.contains(reason)) {
-            return Err(format!("tab {tab} has no menu items"));
-        }
+        let held = self.held_tabs().into_iter().find(|held| held["id"] == tab)
+            .ok_or_else(|| format!("tab {tab} is no tab of window {}", self.window))?;
+        let plugin = held["plugin"].as_str().unwrap_or_default();
+        let presents_layer = self.plugins.iter().any(|loaded| loaded.id == plugin
+            && loaded.presentations.iter().any(|presentation| presentation == "layer"));
+        let can_keep = !reasons.iter().any(|reason| NEVER.contains(reason));
+        if !can_keep && !presents_layer { return Err(format!("tab {tab} has no menu items")); }
         let kept = reasons.contains(&"kept");
-        let title = self
-            .held_tabs()
-            .iter()
-            .find(|held| held["id"] == tab)
-            .map(|held| card_data::tab_name(held, None, false))
-            // default: memory_reasons refused a tab that no space holds, so the tab is held.
-            .unwrap_or_default();
+        let title = card_data::tab_name(&held, None, false);
+        let items = [
+            (can_keep.then(|| LayerItem { key: "keep".to_string(), name: KEEP_ITEM.to_string(), icon: None,
+                mark: String::new(), active: kept, group: None })),
+            (presents_layer.then(|| LayerItem { key: "layer".to_string(), name: "레이어로".to_string(), icon: None,
+                mark: String::new(), active: false, group: None })),
+        ].into_iter().flatten().collect::<Vec<_>>();
+        let actions = [
+            (can_keep.then(|| ("keep".to_string(), "keep".to_string()))),
+            (presents_layer.then(|| ("layer".to_string(), "layer".to_string()))),
+        ].into_iter().flatten().collect::<Vec<_>>();
         self.picker = Some(Picker {
-            title,
-            items: vec![LayerItem {
-                key: "keep".to_string(),
-                name: KEEP_ITEM.to_string(),
-                icon: None,
-                mark: String::new(),
-                active: kept,
-                group: None,
-            }],
-            groups: Vec::new(),
-            card: tab.to_string(),
-            anchor: "core.tab.menu",
-            start: true,
-            opened_at: at,
-            pick: Pick::TabMenu {
-                tab: tab.to_string(),
-                keep: !kept,
-            },
-            focus: None,
+            title, items, groups: Vec::new(), card: tab.to_string(), anchor: "core.tab.menu", start: true,
+            opened_at: at, pick: Pick::TabMenu { tab: tab.to_string(), actions }, focus: None,
         });
         Ok(())
     }
@@ -1744,9 +1740,10 @@ pub fn layer(
     let item = |(index, item): (usize, &LayerItem)| {
         PickerRow::Item(
             PickerEntry {
-                // The keep item of the context menu of a tab is the element that core declares for it.
+                // Each tab menu action is a declared core element of the menu component.
                 expose: match (&picker.pick, item.key.as_str()) {
                     (Pick::TabMenu { .. }, "keep") => "core.tab.menu-keep",
+                    (Pick::TabMenu { .. }, "layer") => "core.tab.menu-layer",
                     _ => "core.picker.item",
                 }
                 .into(),

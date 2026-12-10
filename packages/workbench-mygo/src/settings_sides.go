@@ -54,6 +54,8 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 		place := list.prefix + side
 		name := sideNames[side]
 		row := settingsRow{side: true, sideItem: list.order + ":" + side, number: strconv.Itoa(index + 1), name: name}
+		// The row is the element core.settings-tab.side-row keyed <order key>:<side>, as the page keys it (docs/spec/settings.md#order-rows).
+		b.element("core.settings-tab.side-row", row.sideItem, name)
 		// A window side that the workspace hides is shown only while the plugin is focused, when the plugin links a set to it.
 		if !list.switches && strings.HasPrefix(place, "window-") {
 			shown, ok := s.value(side).(bool)

@@ -44,7 +44,21 @@ test("a mark takes an optional element name and an item, which each writer expos
   const gpuikit = writerOf("gpuikit")(component);
   assert.match(gpuikit, /named: Option<\(Rc<Binder>, SharedString\)>,/);
   assert.match(gpuikit, /pub fn named\(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>\) -> Self \{/);
-  assert.match(gpuikit, /Some\(\(binder, name\)\) => Bound::new\(binder, name, div\(\)\.flex_none\(\)\.child\(mark\)\)\n {16}\.item\(self\.item\.clone\(\)\)\n {16}\.role\("img"\)/);
+  // The div of the named mark takes the role img of the accessibility tree through accessible, as every part of an element and a role
+  // does, and keeps no accessible name, as the page and mygo give it the role and no name.
+  assert.ok(gpuikit.includes([
+    "            Some((binder, name)) => {",
+    '                let id = ElementId::Name(format!("{}/{}", name, self.item).into());',
+    "                Bound::new(",
+    "                    binder,",
+    "                    name,",
+    '                    crate::components::accessible(div().id(id), "img", "")',
+    "                        .flex_none()",
+    "                        .child(mark),",
+    "                )",
+    "                .item(self.item.clone())",
+    '                .role("img")',
+  ].join("\n")), gpuikit);
 });
 
 test("a mark of no element name still takes no item and no role", () => {

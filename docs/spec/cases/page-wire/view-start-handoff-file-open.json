@@ -6,17 +6,17 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "fc2ab4d2-549e-4a32-a42c-27753b84b7b7",
+      "example": "93067c4b-1271-406e-941c-418a88b99778",
       "source": "page"
     },
     "main-surface": {
       "type": "string",
-      "example": "tab-nnpct7",
+      "example": "tab-fpu77z",
       "source": "page"
     },
     "opened-surface": {
       "type": "string",
-      "example": "tab-7uelth",
+      "example": "tab-wtt3ss",
       "source": "page"
     },
     "authorization": {
@@ -25,12 +25,12 @@
     },
     "ts-us-2": {
       "type": "integer",
-      "example": 1796479464651000,
+      "example": 1796928497893000,
       "source": "page"
     },
     "mono-ns-2": {
       "type": "integer",
-      "example": 1738694417,
+      "example": 554851208,
       "source": "page"
     },
     "theme-1": {
@@ -319,6 +319,43 @@
                   "name": "core.modal.close",
                   "description": "The button 닫기 of the head of a shown modal, which its view draws and registers; it runs core.modal.close with the tab of the modal.",
                   "registered": false
+                },
+                {
+                  "name": "core.layer.chip",
+                  "description": "The draggable tab chip in the head of a layer, drawn in its view.",
+                  "registered": false
+                },
+                {
+                  "name": "core.layer.move",
+                  "description": "The move area in the head of a layer, drawn in its view.",
+                  "registered": false
+                },
+                {
+                  "name": "core.layer.resize",
+                  "description": "The resize edges of a layer, in north, south, east, west, northeast, northwest, southeast and southwest order, drawn in its view.",
+                  "many": true,
+                  "registered": false
+                },
+                {
+                  "name": "core.layer.home",
+                  "description": "The return-to-home-card button in the head of a layer, when it has a home, drawn in its view.",
+                  "registered": false
+                },
+                {
+                  "name": "core.layer.hide",
+                  "description": "The hide button in the head of a layer, drawn in its view.",
+                  "registered": false
+                },
+                {
+                  "name": "core.layer.off",
+                  "description": "The end button in the head of a layer, drawn in its view.",
+                  "registered": false
+                },
+                {
+                  "name": "core.tab.overlay",
+                  "description": "The toggles of the tab overlays of the shown tab of each card head, after the tab strip and before the card tools, in card order and overlay order; each is pressed while its overlay is shown and runs core.tab.overlay with its tab, its overlay and the opposite of its shown state.",
+                  "many": true,
+                  "registered": false
                 }
               ]
             }
@@ -381,8 +418,8 @@
                 "sent": "<measured>",
                 "answered": "<measured>",
                 "ticket": 1,
-                "declarationInlineBytes": 2973,
-                "declarationTableBytes": 2975
+                "declarationInlineBytes": 4177,
+                "declarationTableBytes": 4179
               }
             }
           ]
@@ -992,6 +1029,43 @@
                 {
                   "name": "core.modal.close",
                   "description": "The button 닫기 of the head of a shown modal, which its view draws and registers; it runs core.modal.close with the tab of the modal.",
+                  "registered": false
+                },
+                {
+                  "name": "core.layer.chip",
+                  "description": "The draggable tab chip in the head of a layer, drawn in its view.",
+                  "registered": false
+                },
+                {
+                  "name": "core.layer.move",
+                  "description": "The move area in the head of a layer, drawn in its view.",
+                  "registered": false
+                },
+                {
+                  "name": "core.layer.resize",
+                  "description": "The resize edges of a layer, in north, south, east, west, northeast, northwest, southeast and southwest order, drawn in its view.",
+                  "many": true,
+                  "registered": false
+                },
+                {
+                  "name": "core.layer.home",
+                  "description": "The return-to-home-card button in the head of a layer, when it has a home, drawn in its view.",
+                  "registered": false
+                },
+                {
+                  "name": "core.layer.hide",
+                  "description": "The hide button in the head of a layer, drawn in its view.",
+                  "registered": false
+                },
+                {
+                  "name": "core.layer.off",
+                  "description": "The end button in the head of a layer, drawn in its view.",
+                  "registered": false
+                },
+                {
+                  "name": "core.tab.overlay",
+                  "description": "The toggles of the tab overlays of the shown tab of each card head, after the tab strip and before the card tools, in card order and overlay order; each is pressed while its overlay is shown and runs core.tab.overlay with its tab, its overlay and the opposite of its shown state.",
+                  "many": true,
                   "registered": false
                 }
               ]

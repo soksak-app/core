@@ -22,6 +22,7 @@ use crate::{
         state::{Axis, Card, Node, read_state},
         tree::is_place,
     },
+    placement::{declared_overlay, service_id},
     shell::Model,
 };
 
@@ -303,8 +304,8 @@ struct Space {
     plane: gpui_kit::Size<Pixels>,
     cards: Vec<(String, Vec<Value>)>,
     scope: Option<Scope>,
-    /// every holds the ids of the tabs of every content card of the space.
-    every: HashSet<String>,
+    /// every holds the plugin of each tab of every content card of the space, by the tab id.
+    every: HashMap<String, String>,
 }
 
 /// Scope is the group card of a request with `group` ([a group of the plane](../../../docs/spec/cli.md#a-group-of-the-plane)):
@@ -359,7 +360,7 @@ impl Space {
     /// outside returns the refusal of an entry {tab} that names no tab of the plane.
     fn outside(&self, id: &str) -> String {
         match &self.scope {
-            Some(scope) if self.every.contains(id) => match (&scope.group, &scope.place) {
+            Some(scope) if self.every.contains_key(id) => match (&scope.group, &scope.place) {
                 (Some(group), _) => format!("tab {id} is not a tab of the group {group}"),
                 (None, place) => format!(
                     "tab {id} is not a tab of card {}",
@@ -545,12 +546,15 @@ impl Model {
             .ok_or("no project is shown")?;
         let gap = self.look()?.ok_or("no project is shown")?.gap;
         let scope = self.plan_scope(&tree, group)?;
-        let every: HashSet<String> = tree
+        let every: HashMap<String, String> = tree
             .cards()
             .iter()
             .filter(|id| !tree.is_group(id) && !is_place(id))
             .flat_map(|id| card_data::tabs_of(&card_data_of(&tree, id)))
-            .filter_map(|tab| tab["id"].as_str().map(str::to_string))
+            .filter_map(|tab| {
+                let id = tab["id"].as_str()?.to_string();
+                Some((id, tab["plugin"].as_str()?.to_string()))
+            })
             .collect();
         let held = |id: &str| match &scope {
             None => true,
@@ -998,36 +1002,92 @@ impl Model {
 }
 
 impl Model {
-    /// request_owner is the owner that a request with owner records for the group card of space: the calling tab of caller, which
-    /// must be a tab of the layout, and no other tab than the owner of a group card that one already owns; None without owner
-    /// ([owned groups](../../../docs/spec/groups.md#owned-groups)). The refusals come before the plan, so a refused request changes
-    /// nothing.
+    /// request_owner is the owner that a request with owner records for the group card of space, and no other tab than the owner of a
+    /// group card that one already owns; None without owner ([owned groups](../../../docs/spec/groups.md#owned-groups)). owner true
+    /// names the calling tab of caller, which must be a tab of the layout; a tab identifier names a tab of the layout for a caller that
+    /// is a surface of the plugin of that tab, such as its service, or the tab itself. The refusals come before the plan, so a refused
+    /// request changes nothing.
     fn request_owner(
         &self,
         params: &Value,
         space: &Space,
         caller: &Value,
     ) -> Result<Option<String>, String> {
-        if params.get("owner").is_none() {
+        let Some(owner) = params.get("owner") else {
             return Ok(None);
-        }
+        };
         let surface = caller["surface"]
             .as_str()
             .filter(|_| caller["kind"] == "surface");
-        let Some(surface) = surface.filter(|surface| space.every.contains(*surface)) else {
-            // default: a caller without a kind is named by its surface or as core.
-            let name = surface.or(caller["kind"].as_str()).unwrap_or("core");
-            return Err(format!("owner needs a caller tab; {name} is not a tab"));
+        let named = match owner.as_str() {
+            None => {
+                let Some(surface) = surface.filter(|surface| space.every.contains_key(*surface))
+                else {
+                    // default: a caller without a kind is named by its surface or as core.
+                    let name = surface.or(caller["kind"].as_str()).unwrap_or("core");
+                    return Err(format!("owner needs a caller tab; {name} is not a tab"));
+                };
+                surface
+            }
+            Some(named) => {
+                let Some(plugin) = space.every.get(named) else {
+                    return Err(format!("owner {named} is not a tab"));
+                };
+                // A caller that is no surface, or a surface that the window does not hold, is no surface of the plugin of the tab.
+                let Some(from) = surface.and_then(|surface| self.caller_plugin(surface)) else {
+                    return Err(format!(
+                        "owner {named} needs a caller surface of its plugin"
+                    ));
+                };
+                if surface != Some(named) && from != *plugin {
+                    return Err(format!(
+                        "owner {named} is a tab of plugin {plugin}, not of the caller plugin {from}"
+                    ));
+                }
+                named
+            }
         };
         if let Some(group) = space
             .scope
             .as_ref()
             .and_then(|scope| scope.group.as_deref())
-            && let Some(held) = self.group_owner(group).filter(|held| held != surface)
+            && let Some(held) = self.group_owner(group).filter(|held| held != named)
         {
             return Err(format!("group {group} is owned by {held}"));
         }
-        Ok(Some(surface.to_string()))
+        Ok(Some(named.to_string()))
+    }
+
+    /// caller_plugin returns the plugin of the surface of a caller: of a tab that a space of the window holds, of the open dialog, of a
+    /// modal, of a tab overlay or of the service of a loaded plugin, None for a surface that the window does not hold
+    /// ([the caller of a command](../../../docs/spec/exposure.md#the-caller-of-a-command)).
+    fn caller_plugin(&self, surface: &str) -> Option<String> {
+        if let Some(tab) = self
+            .held_tabs()
+            .into_iter()
+            .find(|tab| tab["id"] == surface)
+        {
+            return tab["plugin"].as_str().map(str::to_string);
+        }
+        if let Some(dialog) = self
+            .dialog
+            .as_ref()
+            .filter(|dialog| dialog.surface == surface)
+        {
+            return Some(dialog.plugin.clone());
+        }
+        if let Some(modal) = self.modals.iter().find(|modal| modal.tab == surface) {
+            return Some(modal.plugin.clone());
+        }
+        if let Some((_, overlay)) = self.overlay_parts(surface) {
+            return declared_overlay(self, overlay).map(|(plugin, _)| plugin.id.clone());
+        }
+        self.plugins
+            .iter()
+            .find(|plugin| {
+                plugin.service.is_some() && service_id(&self.window, &plugin.id) == surface
+            })
+            .map(|plugin| plugin.id.clone())
     }
 
     /// group_owner returns the owner tab of the group card id of the shown space, as the data of its box records it, or None for a
@@ -1088,12 +1148,15 @@ impl Model {
     }
 }
 
-/// owner_value refuses a member owner of a request other than true, and owner without group
+/// owner_value refuses a member owner of a request other than true or a tab identifier, and owner without group
 /// ([owned groups](../../../docs/spec/groups.md#owned-groups)).
 fn owner_value(params: &Value) -> Result<(), String> {
+    let named = |owner: &Value| owner.as_str().is_some_and(|tab| !tab.is_empty());
     match params.get("owner") {
         None => Ok(()),
-        Some(owner) if *owner != Value::Bool(true) => Err("owner must be true".to_string()),
+        Some(owner) if *owner != Value::Bool(true) && !named(owner) => {
+            Err("owner must be true or a tab identifier".to_string())
+        }
         Some(_) if params.get("group").is_none() => Err("owner needs group".to_string()),
         Some(_) => Ok(()),
     }

@@ -1026,7 +1026,7 @@
           "of": "planeStage",
           "hoverLook": {
             "border": "line2",
-            "background": "card"
+            "background": "bg2"
           }
         }
       },
@@ -1114,6 +1114,17 @@
         {
           "name": "item",
           "kind": "item"
+        },
+        {
+          "name": "side",
+          "kind": "choice",
+          "values": [
+            "left",
+            "right",
+            "top",
+            "bottom"
+          ],
+          "default": "top"
         }
       ],
       "parts": {
@@ -1155,13 +1166,29 @@
           "look": {
             "color": "fg",
             "background": "acc-soft",
-            "border": "focus"
+            "border": "rail"
           },
           "design": "docs/design/settings-projects-plugins.html, .edge:hover and .edge:focus-visible"
         }
       ],
       "behaviors": [
         "press"
+      ],
+      "modifiers": [
+        {
+          "modifier": "side",
+          "value": "left",
+          "look": {
+            "writing": "vertical"
+          }
+        },
+        {
+          "modifier": "side",
+          "value": "right",
+          "look": {
+            "writing": "vertical"
+          }
+        }
       ],
       "targets": {
         "page": {

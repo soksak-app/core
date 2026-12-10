@@ -41,3 +41,19 @@ test("the disabled state of controlsToggle is read from the spec in each host", 
   assert.doesNotMatch(draw.slice(0, draw.indexOf("\n}\n")), /DimDisabled|Opacity\(/);
   assert.match(read("packages/workbench-gpuikit/src/components_controls.rs"), /pub fn disabled\(mut self, disabled: bool\) -> Self/);
 });
+
+// A disabled toggle draws its opacity, a chrome ratio, and its cursor when it names one. An empty disabled part names neither, so the
+// page writer had emitted opacity:var(--undefined) and cursor:undefined; the spec must name the opacity, and no output may hold an undefined.
+test("a disabled toggle of the spec names its opacity, and no output holds an undefined variable", async () => {
+  const generator = await import("../generate-components.mjs");
+  const DECLARATION = JSON.parse(read("packages/workbench/workbench.json"));
+  const toggle = JSON.parse(read("docs/spec/components/controls.json")).components.find((each) => each.name === "controlsToggle");
+  assert.throws(
+    () => generator.readSpec({ components: [{ ...toggle, parts: { ...toggle.parts, disabled: {} } }] }, DECLARATION),
+    /a disabled toggle names its opacity/,
+  );
+  for (const each of generator.TARGETS) {
+    const [component] = generator.readSpec({ components: [toggle] }, DECLARATION);
+    assert.doesNotMatch(String(each.write(component)), /var\(--undefined\)|:undefined|undefined;/, `${each.target} output of controlsToggle`);
+  }
+});

@@ -1240,7 +1240,11 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     return showTabOverlay(named.tab, overlay, shown);
   });
   setTabOverlayReader(tabOverlaysOn);
-  registry.command("core.tab.menu", ({ tab, x, y }) => { openTabMenu(tab, x, y, tabMenuItems(memoryTab(tab), memory.reasons(tab))); });
+  registry.command("core.tab.menu", ({ tab, x, y }) => {
+    const known = memoryTab(tab);
+    const { plugin: pluginId } = tabInLayout(known);
+    return openTabMenu(known, x, y, tabMenuItems(known, memory.reasons(known), plugin(pluginId).presentations));
+  });
   // A right click on a tab button opens its context menu when the menu has items; otherwise the page menu opens.
   document.addEventListener("contextmenu", (event) => {
     const button = event.target.closest(".tab[data-tab-id]");

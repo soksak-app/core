@@ -27,7 +27,7 @@ use gpui_kit::{
 };
 
 use crate::{
-    binder::{Binder, Press, Value},
+    binder::{Binder, Press, RangeChange, Value},
     components::{FontStack, FrameLook, Icon, Look, StackFont, Tipped, mix, transparent},
     components_binder::Bound,
     declarations::declarations,
@@ -1303,7 +1303,7 @@ impl RenderOnce for Slider {
         // The range is ControlsSliderRange of the spec; its change shows a move in the box and runs the change of the Slider once, at
         // the release, with a value that differs from the one that the Slider shows.
         let look = self.look.unframed();
-        let moved: crate::components::RangeChange = {
+        let moved: RangeChange = {
             let (dragged, input, change) = (dragged.clone(), self.input.clone(), change.clone());
             Rc::new(
                 move |moved: f32, done: bool, window: &mut Window, cx: &mut App| {
@@ -5365,8 +5365,15 @@ impl ControlsButton {
             .aria_disabled(self.disabled)
             .track_focus(&focus)
             .cursor_pointer()
-            .when(!self.tip.is_empty(), |button| {
-                button.tipped(self.tip.clone(), self.look.look())
+            .when(self.icon_only || !self.tip.is_empty(), |button| {
+                button.tipped(
+                    if self.icon_only {
+                        self.label.clone()
+                    } else {
+                        self.tip.clone()
+                    },
+                    self.look.look(),
+                )
             })
             .flex()
             .items_center()
@@ -5761,7 +5768,7 @@ impl RenderOnce for ControlsHelpLine {
             .mt(self.look.step("u-2"))
             .text_size(self.look.length("set-text-help"))
             .line_height(gpui_kit::relative(d.number("set-help-line")))
-            .when(!(self.shown), |row| row.hidden())
+            .when(!(self.shown), |row| row.absolute().w_0().overflow_hidden())
             .children(self.children);
         Bound::new(self.binder, self.name, row)
             .item(self.item.clone())
@@ -5936,7 +5943,7 @@ pub struct ControlsSliderRange {
     label: SharedString,
     disabled: bool,
     look: FrameLook,
-    change: Option<crate::components::RangeChange>,
+    change: Option<RangeChange>,
 }
 
 impl ControlsSliderRange {
@@ -5960,7 +5967,7 @@ impl ControlsSliderRange {
     }
 
     /// on_change runs change with the value at each move of the range and with done at its release.
-    pub fn on_change(mut self, change: crate::components::RangeChange) -> Self {
+    pub fn on_change(mut self, change: RangeChange) -> Self {
         self.change = Some(change);
         self
     }
@@ -6054,3 +6061,37 @@ impl RenderOnce for ControlsSliderRange {
 }
 
 // generated:end controlsSliderRange
+
+// generated:begin controlsActivityDot by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsActivityDot is the activity dot of a layer tab chip, in the tone of activity.
+#[derive(IntoElement)]
+pub struct ControlsActivityDot {
+    activity: SharedString,
+    look: FrameLook,
+}
+
+impl ControlsActivityDot {
+    pub fn new(activity: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            activity: activity.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for ControlsActivityDot {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let fill = match self.activity.as_ref() {
+            "attention" => self.look.palette.focus,
+            "running" => self.look.palette.rail,
+            "failed" => self.look.palette.fail,
+            "idle" => self.look.palette.muted,
+            _ => self.look.palette.muted,
+        };
+        let diameter = self.look.length("notice-dot-size");
+        div().flex_none().size(diameter).rounded_full().bg(fill)
+    }
+}
+
+// generated:end controlsActivityDot

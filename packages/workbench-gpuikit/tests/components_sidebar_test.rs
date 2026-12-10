@@ -11,7 +11,8 @@ use std::{cell::Cell, rc::Rc};
 
 use frame::{draw, draw_in, find, rect};
 use gpui_kit::{
-    Bounds, InteractiveElement, IntoElement, ParentElement, Styled, div, hsla, point, px, size,
+    Bounds, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
+    VisualTestContext, div, hsla, point, px, size,
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Press},
@@ -21,10 +22,10 @@ use soksak_workbench_gpuikit::{
     components_cards::CardStatusText,
     components_notice::{NoticeCardAction, NoticeCardClose, NoticeCardLine},
     components_sidebar::{
-        CardSurface, SetInsets, SidebarFold, SidebarFoldHold, SidebarHead, SidebarHeadLayout,
-        SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarSectionHeader, SidebarSectionName,
-        SidebarSection, SidebarStatus, SidebarTab, SidebarTabStrip, hidden_section_header,
-        hidden_set, hidden_status, sidebar_edge_absent, sidebar_edge_button, sidebar_named_set,
+        SetInsets, SidebarEdge, SidebarEdgeButton, SidebarFold, SidebarFoldHold, SidebarHead,
+        SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarSection,
+        SidebarSectionHeader, SidebarSectionName, SidebarStatus, SidebarTab, SidebarTabStrip,
+        hidden_section_header, hidden_set, hidden_status, sidebar_named_set,
     },
     components_spec::SpecLength,
     declarations::declarations,
@@ -54,16 +55,25 @@ fn counted(count: &Rc<Cell<usize>>) -> Press {
 fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold_button() {
     let presses = Rc::new(Cell::new(0));
     let press = counted(&presses);
+    let card_hovered = Rc::new(Cell::new(false));
+    let card_hover_state = card_hovered.clone();
     let (binder, mut cx) = draw(move |binder| {
+        // The window sidebar card is the group whose hover shows the fold (sidebarFoldHold of the spec): the hold is told no hovered, so
+        // only the group hover restores its natural size.
+        let card_hover_state = card_hover_state.clone();
         div()
+            .group("sidebar-window")
+            .id("card-hover-test")
+            .on_hover(move |hovered, _, _| card_hover_state.set(*hovered))
             .w(px(200.))
+            .h(px(28.))
             .child(
                 SidebarHead::new(binder, "core.sidebar.head", "", "left", frame_look()).children([
                     SidebarHeadOrder::new("2", frame_look()).into_any_element(),
                     SidebarHeadTitle::new("왼쪽", frame_look()).into_any_element(),
                     SidebarHeadLayout::new("탭", frame_look()).into_any_element(),
                     StatusSpacer.into_any_element(),
-                    SidebarFoldHold::new("left", true, frame_look())
+                    SidebarFoldHold::new("left", false, frame_look())
                         .part(
                             SidebarFold::new(
                                 binder,
@@ -77,8 +87,8 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
                         )
                         .into_any_element(),
                 ]),
-            )
-            .into_any_element()
+        )
+        .into_any_element()
     });
     let head = find(&binder, "core.sidebar.head", 0);
     assert_eq!(head.role, Some("status"));
@@ -86,6 +96,12 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
         rect(&head),
         Bounds::new(point(px(0.), px(0.)), size(px(200.), px(28.)))
     );
+    cx.hover(point(px(500.), px(500.)));
+    cx.draw_next_frame();
+    cx.hover(point(px(100.), px(14.)));
+    assert!(card_hovered.get(), "pointer should hover the card before fold bounds are inspected");
+    cx.draw_next_frame();
+    // The pointer over the card shows the fold.
     let fold = find(&binder, "core.sidebar.fold", 0);
     assert_eq!(fold.role, Some("button"));
     assert_eq!(
@@ -103,111 +119,62 @@ fn the_head_of_a_window_sidebar_is_a_status_row_of_the_head_height_with_its_fold
 }
 
 #[test]
-fn a_hidden_fold_hold_draws_no_fold_and_an_absent_control_keeps_its_press() {
+fn a_hidden_fold_control_is_recorded_without_an_area_and_keeps_its_press() {
     let presses = Rc::new(Cell::new(0));
     let press = counted(&presses);
     let (binder, mut cx) = draw(move |binder| {
-        // A hold of a fold outside a hovered card draws nothing (sidebarFoldHold of the spec); its caller records the fold without an
-        // area, as the absent edge here.
+        // The hold of a fold outside a hovered card takes no place (sidebarFoldHold of the spec), and its fold keeps its element with
+        // no area; a caller that draws no hold records the fold by Bound::absent, which keeps its press too.
         div()
             .child(
-                SidebarFoldHold::new("left", false, frame_look()).part(
-                    SidebarFold::new(
-                        binder,
-                        "core.sidebar.fold",
-                        "왼쪽 창 사이드바 숨기기",
-                        "card-close",
-                        "left",
-                        frame_look(),
-                    )
-                    .on_press(press.clone()),
-                ),
-            )
-            .child(sidebar_edge_absent(binder, press.clone()))
-            .into_any_element()
-    });
-    assert!(
-        binder
-            .tree()
-            .iter()
-            .all(|element| element.name != "core.sidebar.fold"),
-        "a hidden hold draws its fold"
-    );
-    let edge = find(&binder, "core.sidebar.edge", 0);
-    assert_eq!(edge.bounds, None, "the absent edge has bounds");
-    assert_eq!(edge.role, Some("button"));
-    cx.press(&edge);
-    assert_eq!(presses.get(), 1);
-}
-
-/// card draws a window sidebar card of 200 by 300 whose head shows its fold under the hover of the card, or records it without an area.
-fn card(binder: &Rc<Binder>, press: Press) -> gpui_kit::AnyElement {
-    let inner = binder.clone();
-    CardSurface::new(
-        binder,
-        "left",
-        Bounds::new(point(px(0.), px(0.)), size(px(200.), px(300.))),
-        1.,
-        6.,
-        &look(),
-        move |hovered| {
-            let fold = if hovered {
-                SidebarFoldHold::new("left", true, frame_look())
+                SidebarFoldHold::new("left", false, frame_look())
                     .part(
                         SidebarFold::new(
-                            &inner,
+                            binder,
                             "core.sidebar.fold",
                             "왼쪽 창 사이드바 숨기기",
                             "card-close",
                             "left",
                             frame_look(),
                         )
-                        .on_press(press),
+                        .on_press(press.clone()),
                     )
-                    .into_any_element()
-            } else {
-                Bound::absent(inner.clone(), "core.sidebar.fold")
-                    .item("left")
-                    .role("button")
-                    .on_press(press)
-                    .into_any_element()
-            };
-            SidebarHead::new(
-                &inner,
-                "core.sidebar.head",
-                "왼쪽 창 사이드바",
-                "left",
-                frame_look(),
+                    .into_any_element(),
             )
-            .children([StatusSpacer.into_any_element(), fold])
+            .child(
+                Bound::absent(binder.clone(), "core.sidebar.fold.absent")
+                    .role("button")
+                    .on_press(press.clone()),
+            )
+            .child(
+                // The generated edge draws its strip at rest with no opacity, as the design `.edge` does, so it keeps its area and its press.
+                SidebarEdge::new("left", frame_look()).part(
+                    SidebarEdgeButton::new(
+                        binder,
+                        "core.sidebar.edge",
+                        "왼쪽",
+                        "plus",
+                        "left",
+                        "left",
+                        frame_look(),
+                    )
+                    .on_press(press.clone()),
+                ),
+            )
             .into_any_element()
-        },
-        [],
-    )
-    .into_any_element()
-}
-
-#[test]
-fn the_fold_of_a_card_shows_under_the_hover_of_the_card_and_draws_again_without_a_panic() {
-    let presses = Rc::new(Cell::new(0));
-    let press = counted(&presses);
-    let (binder, mut cx) = draw(move |binder| card(binder, press.clone()));
-    let hidden = find(&binder, "core.sidebar.fold", 0);
-    assert_eq!(
-        hidden.bounds, None,
-        "the fold shows without the pointer over the card"
-    );
-    // The pointer over the card shows the fold in the next frame, and the frames after it draw it again (F1987-35.30).
-    cx.hover(point(px(100.), px(150.)));
-    cx.hover(point(px(101.), px(150.)));
+    });
     let fold = find(&binder, "core.sidebar.fold", 0);
-    assert!(
-        fold.bounds.is_some_and(|bounds| bounds.size.width > px(0.)),
-        "the fold does not show under the pointer: {:?}",
-        fold.bounds
-    );
+    assert_eq!(fold.bounds, None, "core.sidebar.fold has bounds: {:?}", fold.bounds);
+    assert_eq!(fold.role, Some("button"));
     cx.press(&fold);
-    assert_eq!(presses.get(), 1);
+    let absent = find(&binder, "core.sidebar.fold.absent", 0);
+    assert_eq!(absent.bounds, None, "core.sidebar.fold.absent has bounds: {:?}", absent.bounds);
+    assert_eq!(absent.role, Some("button"));
+    cx.press(&absent);
+    let edge = find(&binder, "core.sidebar.edge", 0);
+    assert_eq!(edge.role, Some("button"));
+    cx.press(&edge);
+    assert_eq!(presses.get(), 3);
 }
 
 #[test]
@@ -465,28 +432,30 @@ fn the_status_line_of_a_card_sidebar_is_the_foot_height_and_shows_a_notice_with_
 }
 
 #[test]
-fn the_edge_button_of_a_hidden_side_fills_its_place() {
-    let look = look();
+fn the_edge_button_of_a_hidden_side_is_pressed_in_its_strip() {
     let presses = Rc::new(Cell::new(0));
     let press = counted(&presses);
-    let place = Bounds::new(point(px(2.), px(30.)), size(px(22.), px(140.)));
     let (binder, mut cx) = draw(move |binder| {
         div()
             .size(px(400.))
-            .child(sidebar_edge_button(
-                binder,
-                place,
-                "왼쪽",
-                true,
-                &look,
-                press.clone(),
-                div(),
-            ))
+            .child(
+                SidebarEdge::new("left", frame_look()).part(
+                    SidebarEdgeButton::new(
+                        binder,
+                        "core.sidebar.edge",
+                        "왼쪽",
+                        "plus",
+                        "left",
+                        "left",
+                        frame_look(),
+                    )
+                    .on_press(press.clone()),
+                ),
+            )
             .into_any_element()
     });
     let edge = find(&binder, "core.sidebar.edge", 0);
     assert_eq!(edge.role, Some("button"));
-    assert_eq!(rect(&edge), place);
     assert_eq!(
         (edge.facts.text.as_deref(), edge.facts.disabled),
         (Some("왼쪽"), Some(false))
