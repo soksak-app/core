@@ -57,3 +57,12 @@ test("the work area and the work screen are workArea and workScreen, which grow 
   assert.match(shell, /workScreenApply\(part\("div", "work"/);
   for (const selector of [".workarea", ".work"]) assert.ok(!looseSelectors().includes(selector), `the loose rule ${selector} stays`);
 });
+
+test("the project tab row of the title bar is projectTabs, centered in the bar, which grows from its tabs and clips the rest", () => {
+  const look = specOf("menu", "projectTabs").look;
+  assert.deepEqual([look.alignSelf, look.alignItems, look.flex, look.clip, look.height, look.paddingBlock], ["center", "stretch", "auto", true, "chrome-row-h", ["tabs-pad"]]);
+  assert.match(read("packages/workbench-mygo/src/components_chrome.go"), /func \(s \*Shell\) projectTabs\(c \*ui\.Context, children func\(\)\) \{\n\tui\.Row\(c\)[^\n]*\.AlignSelf\(ui\.Center\)/);
+  assert.match(read("packages/workbench-gpuikit/src/components_chrome.rs"), /pub struct ProjectTabs \{/);
+  assert.match(read("packages/workbench/components-shell.js"), /projectTabsApply\(part\("div", "projectBar"/);
+  for (const selector of [".tabs", ".tabs--project"]) assert.ok(!looseSelectors().includes(selector), `the loose rule ${selector} stays`);
+});
