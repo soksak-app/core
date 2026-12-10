@@ -29,22 +29,21 @@ fn window_with_content(
     class: &std::ffi::CStr,
 ) -> Result<(Retained<objc2_app_kit::NSWindow>, Retained<AnyObject>), String> {
     let mtm = MainThreadMarker::new().ok_or("the test runs off the main thread")?;
-    let class = AnyClass::get(class).ok_or("AppKit has no class of the content view")?;
     // SAFETY: a new window on the main thread, which the test owns and closes.
     let window = unsafe { objc2_app_kit::NSWindow::new(mtm) };
     // SAFETY: the test closes the window itself, so AppKit must not release it a second time.
     unsafe { window.setReleasedWhenClosed(false) };
-    // SAFETY: new of an NSView subclass gives a view that the caller owns.
-    let content: Retained<AnyObject> = unsafe { msg_send![class, new] };
+    let content = new_view(class)?;
     // SAFETY: content is an NSView, which the window takes as its content view on the main thread.
     let _: () = unsafe { msg_send![&*window, setContentView: &*content] };
     Ok((window, content))
 }
 
-/// The composition of K2 lies in the content view of GPUI above its other views, with the bounds of the content view, and a second
-/// open gives the same view (docs/spec/hosts.md#gpuikit-decisions). An NSTextView stands for the view of GPUI: both take the first
-/// responder. A content view that takes none is refused, because the keyboard of the workbench would have no view below the
-/// composition.
+/// The composition of K2 lies in the content view of the window above its other views, with the bounds of the content view, and a
+/// second open gives the same view (docs/spec/hosts.md#gpuikit-decisions). An NSTextView stands for the view of GPUI: both take the
+/// first responder. GPUI keeps the plain content view of AppKit and adds its view as a subview, so the open takes a window whose
+/// content view holds the view of GPUI as it takes one whose content view is that view. A window in which no view below the content
+/// view takes the first responder is refused, because the keyboard of the workbench would have no view below the composition.
 // contract: gpuikit.platform.darwin-composition-lies-above-the-gpui-view
 pub fn the_composition_lies_above_the_view_of_gpui() -> Result<(), String> {
     let (plain, _) = window_with_content(c"NSView")?;
@@ -63,7 +62,33 @@ pub fn the_composition_lies_above_the_view_of_gpui() -> Result<(), String> {
     let (window, content) = window_with_content(c"NSTextView")?;
     let result = composition_of(Retained::as_ptr(&window) as *mut c_void, &content);
     window.close();
+    result?;
+
+    // The layout of GPUI: the view that takes the first responder is a subview of the plain content view.
+    let (window, content) = window_with_content(c"NSView")?;
+    let gpui = new_view(c"NSTextView")?;
+    // SAFETY: both are live NSViews on the main thread; the content view retains its new subview.
+    let _: () = unsafe { msg_send![&*content, addSubview: &*gpui] };
+    let result = composition_of(Retained::as_ptr(&window) as *mut c_void, &content).and_then(|()| {
+        let subviews: Retained<AnyObject> = unsafe { msg_send![&*content, subviews] };
+        let below: usize = unsafe { msg_send![&*subviews, indexOfObject: &*gpui] };
+        let count: usize = unsafe { msg_send![&*subviews, count] };
+        if below + 1 >= count {
+            return Err(format!(
+                "the view of GPUI lies at {below} of {count} subviews of the content view, not below the composition"
+            ));
+        }
+        Ok(())
+    });
+    window.close();
     result
+}
+
+/// A new view of the AppKit class class, which the caller owns.
+fn new_view(class: &std::ffi::CStr) -> Result<Retained<AnyObject>, String> {
+    let class = AnyClass::get(class).ok_or("AppKit has no class of the view")?;
+    // SAFETY: new of an NSView subclass gives a view that the caller owns.
+    Ok(unsafe { msg_send![class, new] })
 }
 
 /// Checks the composition that the open places in the window pointer, whose content view is content.
