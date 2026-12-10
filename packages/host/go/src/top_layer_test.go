@@ -153,6 +153,9 @@ func (p topLayerCalls) DestroyTopLayer(layer unsafe.Pointer) {
 	*p.calls = append(*p.calls, fmt.Sprint("destroy ", layer == p.layer))
 }
 
+// DrawsPageTopLayer answers false: the fake makes its own layer, as gpuikit does, and no layer web view.
+func (topLayerCalls) DrawsPageTopLayer() bool { return false }
+
 // The transaction of each request of a lifecycle creates the native layer only when the request creates the top layer, gives the
 // layer the items of every request once it exists, an empty list included, and the close of the window destroys it once.
 // contract: surfaces.top-layer.platform-layer-follows-the-items
@@ -213,6 +216,9 @@ func (refusedTopLayer) CreateTopLayer(platform.Window) (unsafe.Pointer, error) {
 	return nil, fmt.Errorf("the platform draws no native top layer")
 }
 
+// DrawsPageTopLayer answers false, so the creation goes to CreateTopLayer.
+func (refusedTopLayer) DrawsPageTopLayer() bool { return false }
+
 // The status of a window states null before the top layer exists, and then the items of the last applied request and whether the
 // platform shows the alpha of the layer.
 // contract: surfaces.top-layer.status-states-the-layer
@@ -240,6 +246,34 @@ func TestTopLayerStatus(t *testing.T) {
 		if text, _ := json.Marshal(s.topLayerStatus()); string(text) != step.want {
 			t.Errorf("the status = %s, want %s", text, step.want)
 		}
+	}
+}
+
+// The platform takes only the items that take input, the input area of the layer, and the status states every item with the input
+// false of an item of no input (docs/spec/native-surfaces.md#top-layer).
+// contract: surfaces.top-layer.platform-layer-follows-the-items
+func TestTopLayerGivesThePlatformTheInputArea(t *testing.T) {
+	previous := system
+	t.Cleanup(func() { system = previous })
+	var calls []string
+	layer := unsafe.Pointer(new(byte))
+	system = topLayerCalls{layer: layer, blended: true, calls: &calls}
+	s := &Surfaces{}
+	no := false
+	items := []TopLayerItem{
+		{ID: "menu", Rect: Rect{X: 1, Y: 2, W: 30, H: 40}, Radius: 4},
+		{ID: "drop", Rect: Rect{X: 50, Y: 60, W: 70, H: 80}, Radius: 8, Input: &no},
+	}
+	if err := s.applyTopLayer(platform.Window(7), items); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"create 7", fmt.Sprintf("items true %v", []platform.TopLayerItem{{X: 1, Y: 2, W: 30, H: 40, Radius: 4}})}
+	if strings.Join(calls, "; ") != strings.Join(want, "; ") {
+		t.Errorf("calls %q, want %q", calls, want)
+	}
+	text, _ := json.Marshal(s.topLayerStatus())
+	if got := `{"items":[{"id":"menu","rect":{"x":1,"y":2,"w":30,"h":40},"radius":4},{"id":"drop","rect":{"x":50,"y":60,"w":70,"h":80},"radius":8,"input":false}],"blended":true}`; string(text) != got {
+		t.Errorf("the status = %s, want %s", text, got)
 	}
 }
 

@@ -1,5 +1,5 @@
 {
-  "description": "The top layer of a window (docs/spec/native-surfaces.md#top-layer). checks: the items of the member topLayer of a layout request and the error text that both language host libraries refuse them with, or null when they accept them. hits: the items of the applied request, a point in the coordinates of the surface rectangles and whether the point goes to the top layer. lifecycles: the items of each request of a window in order, whether the top layer exists after each request, and whether that request creates it.",
+  "description": "The top layer of a window (docs/spec/native-surfaces.md#top-layer). checks: the items of the member topLayer of a layout request and the error text that both language host libraries refuse them with, or null when they accept them. hits: the items of the applied request, a point in the coordinates of the surface rectangles and whether the point goes to the top layer; an item of input false is drawn and takes no point. lifecycles: the items of each request of a window in order, whether the top layer exists after each request, and whether that request creates it.",
   "checks": [
     {"name": "two items with ids of their own are accepted", "items": [{"id": "backdrop", "rect": {"x": 0, "y": 0, "w": 800, "h": 600}, "radius": 0}, {"id": "card", "rect": {"x": 100, "y": 50, "w": 200, "h": 100}, "radius": 10}], "error": null},
     {"name": "a request without an item is accepted", "items": [], "error": null},
@@ -8,7 +8,9 @@
     {"name": "a repeated id is refused", "items": [{"id": "a", "rect": {"x": 0, "y": 0, "w": 10, "h": 10}, "radius": 0}, {"id": "a", "rect": {"x": 20, "y": 0, "w": 10, "h": 10}, "radius": 0}], "error": "top layer item \"a\" is empty or repeated"},
     {"name": "a rectangle without width is refused", "items": [{"id": "a", "rect": {"x": 0, "y": 0, "w": 0, "h": 10}, "radius": 0}], "error": "top layer item \"a\" rectangle is empty"},
     {"name": "a rectangle of negative height is refused", "items": [{"id": "a", "rect": {"x": 0, "y": 0, "w": 10, "h": -1}, "radius": 0}], "error": "top layer item \"a\" rectangle is empty"},
-    {"name": "a negative radius is refused", "items": [{"id": "a", "rect": {"x": 0, "y": 0, "w": 10, "h": 10}, "radius": -1.5}], "error": "top layer item \"a\" radius -1.5 is not a finite number from 0"}
+    {"name": "a negative radius is refused", "items": [{"id": "a", "rect": {"x": 0, "y": 0, "w": 10, "h": 10}, "radius": -1.5}], "error": "top layer item \"a\" radius -1.5 is not a finite number from 0"},
+    {"name": "an item of no input is accepted", "items": [{"id": "drop", "rect": {"x": 0, "y": 0, "w": 10, "h": 10}, "radius": 2, "input": false}], "error": null},
+    {"name": "an item of input true is accepted", "items": [{"id": "menu", "rect": {"x": 0, "y": 0, "w": 10, "h": 10}, "radius": 2, "input": true}], "error": null}
   ],
   "hits": [
     {"name": "the centre of an item goes to the top layer", "items": [{"id": "card", "rect": {"x": 100, "y": 50, "w": 200, "h": 100}, "radius": 10}], "point": {"x": 200, "y": 100}, "top": true},
@@ -26,7 +28,10 @@
     {"name": "the corner of a limited radius takes inside its arc", "items": [{"id": "pill", "rect": {"x": 0, "y": 0, "w": 40, "h": 20}, "radius": 50}], "point": {"x": 3, "y": 10}, "top": true},
     {"name": "a point in the second item only is taken", "items": [{"id": "menu", "rect": {"x": 0, "y": 0, "w": 10, "h": 10}, "radius": 0}, {"id": "toast", "rect": {"x": 50, "y": 50, "w": 10, "h": 10}, "radius": 0}], "point": {"x": 55, "y": 55}, "top": true},
     {"name": "a point between two items passes", "items": [{"id": "menu", "rect": {"x": 0, "y": 0, "w": 10, "h": 10}, "radius": 0}, {"id": "toast", "rect": {"x": 50, "y": 50, "w": 10, "h": 10}, "radius": 0}], "point": {"x": 30, "y": 30}, "top": false},
-    {"name": "an empty top layer takes no point", "items": [], "point": {"x": 0, "y": 0}, "top": false}
+    {"name": "an empty top layer takes no point", "items": [], "point": {"x": 0, "y": 0}, "top": false},
+    {"name": "the centre of an item of no input passes", "items": [{"id": "drop", "rect": {"x": 100, "y": 50, "w": 200, "h": 100}, "radius": 8, "input": false}], "point": {"x": 200, "y": 100}, "top": false},
+    {"name": "an item of input true takes its centre", "items": [{"id": "menu", "rect": {"x": 100, "y": 50, "w": 200, "h": 100}, "radius": 8, "input": true}], "point": {"x": 200, "y": 100}, "top": true},
+    {"name": "an item that takes input under an item of no input takes the point", "items": [{"id": "menu", "rect": {"x": 100, "y": 50, "w": 200, "h": 100}, "radius": 0}, {"id": "ghost", "rect": {"x": 150, "y": 80, "w": 60, "h": 20}, "radius": 5, "input": false}], "point": {"x": 160, "y": 90}, "top": true}
   ],
   "lifecycles": [
     {"name": "the first item creates the top layer and an empty request keeps it", "requests": [[], [{"id": "dialog", "rect": {"x": 0, "y": 0, "w": 10, "h": 10}, "radius": 0}], [], [{"id": "menu", "rect": {"x": 0, "y": 0, "w": 10, "h": 10}, "radius": 0}]], "exists": [false, true, true, true], "creates": [false, true, false, false]},

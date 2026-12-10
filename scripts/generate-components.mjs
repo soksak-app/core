@@ -11724,7 +11724,8 @@ function goRow(component) {
   for (const param of component.params) {
     // The text of the part text is the statement of gpuikit alone: mygo reads the text content of an element in its tree (F1987-31.21).
     if (param.name === rowText(component)) continue;
-    if (["element", "text", "item", "svg"].includes(param.kind)) params.push([param.name, "string"]);
+    // An icon parameter names the declared icon that an icon child of the row draws, as the grip of a chip ghost (F1982-3).
+    if (["element", "text", "item", "svg", "icon"].includes(param.kind)) params.push([param.name, "string"]);
     else if (param.kind === "size") params.push(["width", "float32"], ["height", "float32"]);
     else if (param.kind === "length") params.push([param.name, "float32"]);
     else if (param.kind === "color") params.push([param.name, "ui.Color"]);
@@ -14474,7 +14475,8 @@ function rustPlacedTop(component, part) {
     ...(held ? ["        let hold = self.hold.take();"] : []),
     `        let radius = ${radius};`,
     ...(held ? ["        let object = self.object(window, cx);", "        crate::components_top::TopShape::of(top, radius, crate::components::Hold::on(hold, object))"]
-      : ["        crate::components_top::TopShape::of(top, radius, self.object(window, cx))"]),
+      // An object that takes no pointer is an item of no input of the layer (F1982-3).
+      : [`        crate::components_top::TopShape::of(top, radius, self.object(window, cx))${look.pointerEvents === "none" ? ".no_input()" : ""}`]),
     "    }",
     "}",
   ].join("\n");

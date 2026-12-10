@@ -474,6 +474,15 @@ button.sidebar-edge__button:focus-visible{outline:var(--bw) solid var(--rail);ou
 .drop{position:absolute;pointer-events:none;background:color-mix(in srgb, var(--focus) var(--drop-mix), transparent);border:var(--drop-border) solid var(--focus);border-radius:var(--r);z-index:40}
 :root[data-seam=line] .drop{border-radius:0;border-width:var(--bw)}
 /* generated:end planeDropPreview */
+/* generated:begin planeDropLabel by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.drop__label{font-weight:var(--weight-strong);flex:none;white-space:nowrap;padding:var(--u-2) var(--drop-label-pad-x);pointer-events:none;border-radius:var(--r-2);background:var(--bg);border:var(--bw) solid var(--rail);color:var(--rail)}
+/* generated:end planeDropLabel */
+/* generated:begin layerChipGhost by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
+.layer-ghost{display:flex;align-items:center;gap:var(--set-chip-gap);padding:var(--u-1) var(--u-4) var(--u-1) var(--u-3);pointer-events:none;border:var(--bw) solid var(--edge);border-radius:var(--set-r-chip);background:var(--bg);box-shadow:0 var(--ghost-shadow-y) var(--ghost-shadow-blur) rgb(0 0 0 / var(--ghost-shadow-opacity))}
+.layer-ghost.layer-ghost--lifted{opacity:var(--ghost-opacity)}
+.layer-ghost > svg{width:var(--set-text-help);height:var(--set-text-help);flex:none;color:var(--muted)}
+.layer-ghost__title{font-size:var(--set-text-xs);font-weight:var(--weight-strong);flex:none;white-space:nowrap;color:var(--fg)}
+/* generated:end layerChipGhost */
 
 /* generated:begin planeDivider by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .sp-divider{z-index:4}
