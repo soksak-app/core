@@ -16,6 +16,7 @@ use crate::{
     binder::{Binder, Press},
     components::FrameLook,
     components_binder::Bound,
+    components_chrome::ChromeBarAdd,
 };
 
 /// ProjectsLook holds the chrome metrics of the declarations that the project tab components read, in points at the text size of
@@ -153,4 +154,10 @@ pub fn column_tab(
         .bg(tab.fill)
         .child(name)
         .child(closing)
+}
+
+/// column_add draws the add button at the end of the column of the project tabs (element `core.project-tab.add`, place column), the
+/// button that browses the projects, as the column of mygo draws it through chromeBarAdd.
+pub fn column_add(binder: &Rc<Binder>, press: Press, look: FrameLook) -> impl IntoElement {
+    ChromeBarAdd::new(binder, "core.project-tab.add", "+", "column", look).on_press(press)
 }
