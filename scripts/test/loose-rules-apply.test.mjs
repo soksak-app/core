@@ -145,6 +145,10 @@ test("--apply override with --dry names the rules that leave, those that move an
   }
 });
 
+// The parts of the family sidebar that read a flag of sidebarCard by a holder entry, sidebarSet and sidebarStatus by folded (F1987-54.02):
+// a fixture that holds sidebarCard holds them too, since a flag that no part reads is refused.
+const cardReaders = (sidebar) => sidebar.components.filter((component) => (component.holders ?? []).some((entry) => entry.holder === "sidebarCard" && entry.flag === "folded"));
+
 // A rule under one holder in a condition moves into a holder entry of its component (F1987-45.34): .card-sidebar[data-side=left] > .x
 // {margin-right} is the holder rule {holder: sidebarCard, flag: side, value: left, direct, look: {margin}} of the component of .x, which
 // the page writes under the selector of the holder and mygo and gpuikit by the flag that the holder sets.
@@ -152,7 +156,7 @@ test("the plan of the class override moves a rule under one holder in a conditio
   const sidebar = family("sidebar");
   const card = sidebar.components.find(({ name }) => name === "sidebarCard");
   const body = sidebar.components.find(({ name }) => name === "sidebarSectionBody");
-  const cssBoth = (raw) => TARGETS.find(({ target, comment }) => target === "page" && comment === "css").write(readSpec({ components: [card, raw] }, DECLARATION)[1]);
+  const cssBoth = (raw) => TARGETS.find(({ target, comment }) => target === "page" && comment === "css").write(readSpec({ components: [card, raw, ...cardReaders(sidebar)] }, DECLARATION)[1]);
   const blockBoth = (raw) => [`/* generated:begin ${raw.name} by scripts/generate-components.mjs from docs/spec/components/${raw.family}.json; edit the spec, not this block */`, ...cssBoth(raw).split("\n"), `/* generated:end ${raw.name} */`].join("\n");
   const block = blockBoth(body);
   const text = [block, ".card-sidebar[data-side=left] > .set__body{margin-right:var(--divider)}", ""].join("\n");
@@ -162,7 +166,7 @@ test("the plan of the class override moves a rule under one holder in a conditio
   const plan = planOverride([rule], {
     record: recordOf(text, after),
     sheets: [{ path: SHEET, text }],
-    spec: { "docs/spec/components/sidebar.json": JSON.stringify({ family: "sidebar", components: [card, body] }) },
+    spec: { "docs/spec/components/sidebar.json": JSON.stringify({ family: "sidebar", components: [card, body, ...cardReaders(sidebar)] }) },
     declaration: DECLARATION,
   });
   assert.deepEqual(plan.stays.map(({ why }) => why), []);
@@ -186,7 +190,7 @@ test("the plan of the class override names a selector of a moved block that the 
   const plan = planOverride([rule], {
     record: recordOf(text),
     sheets: [{ path: SHEET, text }],
-    spec: { "docs/spec/components/sidebar.json": JSON.stringify({ family: "sidebar", components: [card, body] }) },
+    spec: { "docs/spec/components/sidebar.json": JSON.stringify({ family: "sidebar", components: [card, body, ...cardReaders(sidebar)] }) },
     declaration: DECLARATION,
   });
   assert.deepEqual(plan.needs, ['.card-sidebar[data-side="left"] > .set__body']);

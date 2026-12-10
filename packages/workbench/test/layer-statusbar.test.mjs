@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";
-import { drawLayerStatusIcons } from "../layer-statusbar.js";
+import { drawLayerStatusIcons } from "../components-bars.js";
 
 globalThis.document = new JSDOM("<!doctype html>").window.document;
 

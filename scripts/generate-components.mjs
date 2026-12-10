@@ -11459,7 +11459,7 @@ function goRadios(component) {
  * The draw method of a select in mygo (F1987-6.27) on ui.SelectBase of the fork (ui/base.go): the trigger is the box of the role combobox
  * under the element name, Popup the list, which the library places under the box, at least as wide, over it while no room is below, and
  * closes on a press outside and on Escape. The method gives the list the gap as its top margin and the edge as AttachEdgeMargin, moves
- * the highlight round at the ends by Highlight (the library stops at the ends), closes the list on Tab as the focus leaves the box, and
+ * the highlight round at the ends by Highlight (the library stops at the ends), closes the list as the focus leaves the box, by Tab too, and
  * runs the command with press(value) on Changed, which the library reports for a new value only. It returns the box, which the caller
  * sizes. An option is no element of its element name: Item builds its row in the context of the select.
  */
@@ -11514,6 +11514,7 @@ function goSelect(component) {
     // its children.
     ...(current === undefined ? [] : ["\ttrigger.ShowChildren()"]),
     "\topen := selector.Open()",
+    '\tfocused := ui.Local(trigger, "focused", func() bool { return false })',
     "\t// Down and Up move the highlight round at the ends while the list is open; ui.SelectBase stops at the ends.",
     '\tat := ui.Local(trigger, "at", func() int { return 0 })',
     `\tif open && len(${options}) > 0 {`,
@@ -11536,7 +11537,7 @@ function goSelect(component) {
     `\t\tui.Text(${current === undefined ? "c" : `s.binder.Name(c, ${current}, item)`}, shown)${goText(component, { ...look, height: undefined, wrap: "ellipsis" })}.TextColor(${goColor(component, look.color ?? "fg")}).Grow(1)`,
     `\t\t${icon(chevron)}.Shrink(0).TextColor(${goColor(component, chevron.color)})`,
     "\t})",
-    "\tselector.Popup(func(panel ui.Element) {",
+    "\tpanel := selector.Popup(func(panel ui.Element) {",
     `\t\tpanel.Padding(${sides(listLook.padding)}).Background(${goColor(component, listLook.background)}).Border(s.palette.BorderWidth, ${goColor(component, listLook.border)}).Radius(${goLength(listLook.radius)}).`
       + `Shadow(0, ${goLength(`${shadow}-y`)}, ${goLength(`${shadow}-blur`)}, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber(${JSON.stringify(`${shadow}-opacity`)}, ""))))`
       + `.AttachEdgeMargin(${goLength(listLook.edge)}).Margin(${goLength(listLook.gap)}, 0, 0, 0)`,
@@ -11570,10 +11571,18 @@ function goSelect(component) {
     "\t\t\t}",
     "\t\t})",
     "\t})",
-    // Tab closes the open list and hands the focus on; a press on an option chooses it before the list closes (F1987-25.61).
-    "\tif open && trigger.Shortcut(0, ui.KeyTab) && !trigger.Changed() {",
+    // The list closes as the focus leaves the box and its list for anything but its own options, as by Tab, Shift+Tab or a command, and a
+    // press inside the box or its list holds it open until its option chooses (docs/spec/host-parity.md, F1987-25.61, F1987-25.62).
+    "\t// The list closes as the focus leaves the box for anything but its own options, as by Tab, Shift+Tab or a command; a press on an",
+    "\t// option chooses it before the list closes.",
+    "\t// A press inside the box or its list leaves the focus nowhere until its option chooses, so it holds the list open.",
+    '\tpressing := ui.Local(trigger, "pressing", func() bool { return false })',
+    "\t*pressing = selector.Open() && !trigger.Focused() && (*pressing || trigger.PressedInside())",
+    "\twithin := trigger.Focused() || panel.FocusWithin() || *pressing",
+    "\tif selector.Open() && *focused && !within && !trigger.Changed() {",
     "\t\tselector.SetOpen(false)",
     "\t}",
+    "\t*focused = within",
     "\tif trigger.Changed() && !off {",
     "\t\trun(press(value))",
     "\t}",
