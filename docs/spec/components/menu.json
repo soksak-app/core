@@ -96,7 +96,11 @@
       ],
       "targets": {
         "page": {
-          "class": "chrome-act"
+          "class": "chrome-act",
+          "inherits": [
+            "frame"
+          ],
+          "reason": "the tools .chrome-bar__acts that hold the button zoom by --frame-text on the page"
         }
       }
     },
@@ -160,7 +164,11 @@
       ],
       "targets": {
         "page": {
-          "class": "tb-tg"
+          "class": "tb-tg",
+          "inherits": [
+            "frame"
+          ],
+          "reason": "the tools .chrome-bar__acts that hold the button zoom by --frame-text on the page"
         }
       }
     },
@@ -291,7 +299,11 @@
       ],
       "targets": {
         "page": {
-          "class": "notice-bell"
+          "class": "notice-bell",
+          "inherits": [
+            "frame"
+          ],
+          "reason": "the tools .chrome-bar__acts that hold the button zoom by --frame-text on the page"
         }
       }
     },
