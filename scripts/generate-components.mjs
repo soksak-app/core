@@ -212,7 +212,11 @@ const RICH_BLOCKS = Object.freeze(["paragraph", "item", "code"]);
 const PART_KINDS = Object.freeze(["text", "button", "row", "space", "dot", "toggle", "rule", "radios", "progress", "field", "range", "select", "mark", "countdown", "stack", "rich",
   "divider", "suggest", "icon", "corners", "plate", "seam", "seat", "border", "handle", "image", "outline", "body", "rename", "chip", "chipClose", "gutter", "frame", "tab", "group", "head", "box", "document"]);
 // A head is the head row of a content card: its padding, its gap, its line, its dot first, and the stages of its fold (F1987-32.34).
-const HEAD_LOOK_KEYS = Object.freeze(["pad", "gap", "line"]);
+// tools names the stage of the tools of a head (F1987-60.02): the classes of its tool row (row), of the menu button ⋯ that replaces it
+// (more) and of the owner badge before it (badge), the heads that fold the same way (also, as a group head), and the tools that stay
+// beside ⋯ (kept: data-do names; lead, the one kept only while the head marks the leader). The page writes the stages bar, menu and all of
+// data-tools; mygo and gpuikit draw the stage that they fit.
+const HEAD_LOOK_KEYS = Object.freeze(["pad", "gap", "line", "tools"]);
 // A group is the frame and the body of a group card: the body fill of its level, its frame line over its header, the frame of an owned
 // group and the focus mark that fades by the levels up to the focused card (F1987-32.32).
 const GROUP_LOOK_KEYS = Object.freeze(["head", "line", "body", "frame", "owned", "focus", "focusFade"]);
@@ -509,7 +513,7 @@ const TONE_FIELDS = Object.freeze(["fill", "color", "border"]);
 // The look of an image: the token of its edge line and the radius step of its corner (F1987-8.62).
 const IMAGE_LOOK_KEYS = Object.freeze(["border", "radius"]);
 // The look of a progress bar: its height, a space step, the token of its track and the token of its fill.
-const PROGRESS_LOOK_KEYS = Object.freeze(["height", "track", "fill", "grow"]);
+const PROGRESS_LOOK_KEYS = Object.freeze(["height", "track", "fill", "grow", "margin"]);
 // checked is the state of a radio while its flag checked is set (F1987-6.4).
 const STATES = Object.freeze(["hover", "checked", "expanded", "disabled", "active", "highlighted", "pressed", "selected", "missing"]);
 
@@ -2638,6 +2642,15 @@ export function readSpec(spec, declaration) {
       if (!tokens.has(value.line)) refuse(name, `the look line ${value.line} is no theme token`);
       for (const key of ["pad", "gap"]) if (!Object.hasOwn(chrome, value[key])) refuse(name, `the look ${key} ${value[key]} is no chrome metric`);
       if (typeof component.targets?.page?.card !== "string") refuse(name, "the page target of a head names the class of its card");
+      if (value.tools !== undefined) {
+        const tools = value.tools;
+        onlyKeys(name, "the look tools", tools, ["row", "more", "badge", "also", "kept", "lead"]);
+        const isClass = (text) => typeof text === "string" && /^[a-z][a-z0-9_-]*$/.test(text);
+        for (const key of ["row", "more", "badge"]) if (!isClass(tools[key])) refuse(name, `the look tools ${key} is the class of a part`);
+        if (tools.also !== undefined && !(Array.isArray(tools.also) && tools.also.every(isClass))) refuse(name, "the look tools also lists the classes of the heads that fold the same way");
+        if (!Array.isArray(tools.kept) || tools.kept.length === 0 || !tools.kept.every((each) => /^[a-z]+$/.test(each))) refuse(name, "the look tools kept lists the data-do names of the kept tools");
+        if (tools.lead !== undefined && !tools.kept.includes(tools.lead)) refuse(name, `the look tools lead ${tools.lead} is no kept tool`);
+      }
       if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a head has no state and no modifier");
     } else if (kind === "group") {
       const value = component.look;
@@ -2826,6 +2839,13 @@ export function readSpec(spec, declaration) {
       for (const [key, token] of [["track", track], ["fill", fill]]) if (!tokens.has(token)) refuse(name, `the look ${key} ${token} is no theme token`);
       // A bar may take the free width of its row beside a text, as the progress of a save of the debug view (F1987-35.07).
       if (component.look.grow !== undefined && component.look.grow !== true) refuse(name, "the look grow of a progress bar is not true");
+      // A bar keeps the space outside it that its holder gives, one to four sides of space steps or chrome metrics, as the bar of a
+      // notice entry stands below its text (F1987-60.01).
+      if (component.look.margin !== undefined) {
+        const sides = component.look.margin;
+        if (!Array.isArray(sides) || sides.length < 1 || sides.length > 4) refuse(name, "the look margin of a progress bar holds one to four sides");
+        for (const side of sides) if (side !== "u-0" && !(steps.has(side) && side.startsWith("u-")) && !Object.hasOwn(chrome, side)) refuse(name, `the look margin side ${side} is no step u- of the scale and no chrome metric`);
+      }
       if (component.states.length > 0) refuse(name, "a progress bar has no state");
     } else if (kind === "icon") {
       // An icon draws a declared icon at a named stroke, a size and a color; it has no state and no modifier (F1987-7.87).
@@ -5788,7 +5808,7 @@ function pageProgressRules(component) {
   const selector = `.${component.targets.page.class}`;
   const { height, track, fill } = component.look;
   return [
-    `${selector}{display:flex;${component.look.grow === true ? "flex:1 1 0;min-width:0;" : ""}height:${pageLength(height)};border-radius:${pageLength(halfStep(height))};background:${cssColor(track)}}`,
+    `${selector}{display:flex;${component.look.grow === true ? "flex:1 1 0;min-width:0;" : ""}${component.look.margin === undefined ? "" : `margin:${component.look.margin.map(pageSide).join(" ")};`}height:${pageLength(height)};border-radius:${pageLength(halfStep(height))};background:${cssColor(track)}}`,
     `${selector}-fill{border-radius:inherit;background:${cssColor(fill)}}`,
   ].join("\n");
 }
@@ -5804,7 +5824,7 @@ function goProgress(component) {
     ...commentLines("//", `${component.name} draws ${component.summary}${shareWords(component, "nil")}, and returns it.`),
     `func (s *Shell) ${component.name}(c *ui.Context, ${fraction} *float64) ui.Element {`,
     `\theight, radius := ${goLength(height)}, ${goLength(halfStep(height))}`,
-    `\tbar := ui.Row(c).FillWidth()${component.look.grow === true ? ".Grow(1).MinWidth(0)" : ""}.Height(height).Radius(radius).Background(${goColor(component, track)}).Role(ui.RoleProgress)`,
+    `\tbar := ui.Row(c).FillWidth()${component.look.grow === true ? ".Grow(1).MinWidth(0)" : ""}${component.look.margin === undefined ? "" : LOOK_PROPERTY.margin.go(component.look, { frame: false })}.Height(height).Radius(radius).Background(${goColor(component, track)}).Role(ui.RoleProgress)`,
     "\tshare := float32(0)",
     `\tif ${fraction} != nil {`,
     `\t\tshare = float32(min(max(*${fraction}, 0), 1))`,
@@ -5851,6 +5871,7 @@ function rustProgress(component) {
     "        crate::components::progressbar(div().id(id), share)",
     "            .w_full()",
     ...(component.look.grow === true ? ["            .flex_1()", "            .min_w_0()"] : []),
+    ...(component.look.margin === undefined ? [] : LOOK_PROPERTY.margin.rust(component.look, { step: (side) => rustLength(side, (name) => `self.look.length(${JSON.stringify(name)})`) }).map((call) => `            ${call}`)),
     "            .h(height)",
     "            .flex()",
     "            .flex_row()",
@@ -6468,7 +6489,31 @@ function pageHeadRules(component) {
     `${card}[data-fullscreen=true] > ${h} > ${h}__ham{display:none}`,
     `${h} > ${h}__ham{position:relative}`,
     `${h}[data-overlays=menu] > ${h}__overlays{display:none}`,
+    ...headToolRules(look.tools, h),
   ].join("\n");
+}
+
+/**
+ * The stages of the tools of a head on the page (F1987-60.02): in the stage bar the tool row stands and ⋯ is hidden; in menu and all ⋯
+ * stands; in all the row is hidden too; in menu the row keeps only the kept tools, and the leader tool only while the head marks the
+ * leader. The owner badge takes the room after the tabs, unless the overlay toggles or the tools stand right after it.
+ */
+function headToolRules(tools, h) {
+  if (tools === undefined) return [];
+  const heads = [h, ...(tools.also ?? []).map((each) => `.${each}`)];
+  const any = heads.length === 1 ? heads[0] : `:is(${heads.join(",")})`;
+  const row = `.${tools.row}`;
+  const kept = tools.kept.map((each) => `:not([data-do=${each}])`).join("");
+  return [
+    `${any} > .${tools.more}{display:none;margin-left:auto}`,
+    `${any}:is([data-tools=menu],[data-tools=all]) > .${tools.more}{display:inline-flex;margin-left:0}`,
+    `${any}[data-tools=all] ${row}{display:none}`,
+    `${any}[data-tools=menu] ${row}{display:flex;gap:var(--card-head-gap);padding:0;border-color:transparent}`,
+    `${any}[data-tools=menu] ${row} > ${kept}{display:none}`,
+    ...(tools.lead === undefined ? [] : [`${any}[data-tools=menu]:not([data-mark=leader]) ${row} > [data-do=${tools.lead}]{display:none}`]),
+    `.${tools.badge}{margin-left:auto}`,
+    `${h}__overlays:not([hidden]) + .${tools.badge},.${tools.badge} + ${row}{margin-left:0}`,
+  ];
 }
 
 /** The head row of a content card in mygo. */
