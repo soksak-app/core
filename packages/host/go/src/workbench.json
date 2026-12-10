@@ -983,7 +983,8 @@
     "icon": "1.3",
     "activity": "1.6",
     "home": "1.6",
-    "design": "1.6"
+    "design": "1.6",
+    "picker-group": ".6"
   },
   "activities": {
     "attention": "응답 대기",
@@ -1072,7 +1073,7 @@
     "loose": 1.5,
     "mix": [8, 15, 25, 40, 55],
     "alpha": [0.08, 0.15, 0.25, 0.45, 0.5, 0.7, 0.35],
-    "weight": {"regular": 400, "strong": 600},
+    "weight": {"regular": 400, "medium": 550, "strong": 600},
     "ratio": {"sidebar-edge": 0.3, "activity-icon": 1.2, "activity-gap": 0.5, "row-label": 0.45, "bubble": 0.88},
     "roleStep": 4,
     "width": {"action": 56, "control": 264, "debug-card": 640, "launcher": 664, "project-column": 64, "menu": 208, "picker-min": 168, "picker": 264, "picker-grouped": 304, "search": 208, "reading": 600, "search-min": 200, "sort": 152, "order-select": 200, "account-kind": 112, "status-badge": 80, "swatch-min": 80, "label": 72, "side-name": 56, "step-number": 40},
@@ -1409,7 +1410,6 @@
     "picker-grouped-max-h": "480px",
     "viewport-h": "100vh",
     "line-box": "1lh",
-    "picker-group-stroke": ".6",
     "center": "50%",
     "set-card-top": "72px",
     "set-card-max-h": "74vh",

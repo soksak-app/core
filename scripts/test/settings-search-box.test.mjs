@@ -7,11 +7,11 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const page = read("../settings-components.js");
-const css = read("../settings.css");
-const go = read("../../workbench-mygo/src/components_settings.go");
-const goControls = read("../../workbench-mygo/src/components_controls.go");
-const rust = read("../../workbench-gpuikit/src/components_controls.rs");
+const page = read("../../packages/workbench/settings-components.js");
+const css = read("../../packages/workbench/settings.css");
+const go = read("../../packages/workbench-mygo/src/components_settings.go");
+const goControls = read("../../packages/workbench-mygo/src/components_controls.go");
+const rust = read("../../packages/workbench-gpuikit/src/components_controls.rs");
 
 /** The generated block of name in source. */
 function block(source, name) {

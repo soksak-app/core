@@ -1,7 +1,10 @@
 //! The top layer of a window ([top layer](../../../../docs/spec/native-surfaces.md#top-layer)), by the cases of
 //! `docs/spec/cases/top-layer.json` that the Go host reads too.
 
-use super::{Layer, State, TopLayerItem, apply, check, close, hit, owner, platform_of, status};
+use super::{
+    Layer, State, Status, TopLayerItem, apply, check, close, hit, owner, platform_of, status,
+    window_status,
+};
 use crate::platform::{Handle, TopLayerPlatform};
 use crate::surfaces::Rect;
 use serde_json::Value;
@@ -182,8 +185,16 @@ fn the_hit_reads_the_items_from_the_origin_of_the_layer() {
     };
     apply(&layer, &platform, 7, &[card]).expect("the request applies");
     let top = Some(serde_json::json!({"kind": "workbench", "topLayer": true}));
-    assert_eq!(owner(&layer, &platform, 150.0, 60.0), top, "the bottom of the drawn item");
-    assert_eq!(owner(&layer, &platform, 150.0, 10.0), None, "above the drawn item");
+    assert_eq!(
+        owner(&layer, &platform, 150.0, 60.0),
+        top,
+        "the bottom of the drawn item"
+    );
+    assert_eq!(
+        owner(&layer, &platform, 150.0, 10.0),
+        None,
+        "above the drawn item"
+    );
 }
 
 // The first request that holds an item creates the top layer, and every later request keeps it.
@@ -353,6 +364,34 @@ fn the_top_layer_status() {
             want
         );
     }
+}
+
+// The status of a window whose frontend states its own top layer, as the mygo workbench does, states that top layer and not
+// the host's: the stated layer, or null before the frontend's layer exists, even when the host holds one.
+// contract: surfaces.top-layer.status-of-the-workbench
+#[test]
+fn the_top_layer_status_of_the_workbench() {
+    let platform = Calls::new(true, false);
+    let layer = Layer::default();
+    let host = serde_json::json!([{"id": "dialog", "rect": {"x": 1.0, "y": 2.0, "w": 30.0, "h": 40.0}, "radius": 8.0}]);
+    apply(&layer, &platform, 7, &items(&host)).expect("the request applies");
+    let cover = serde_json::json!([{"id": "cover 0.0", "rect": {"x": 0.0, "y": 0.0, "w": 5.0, "h": 6.0}, "radius": 0.0}]);
+    let own = Status {
+        items: items(&cover),
+        blended: true,
+    };
+    assert_eq!(
+        serde_json::to_value(window_status(Some(Some(own)), &layer, &platform)).expect("JSON"),
+        serde_json::json!({"items": cover, "blended": true})
+    );
+    assert_eq!(
+        serde_json::to_value(window_status(Some(None), &layer, &platform)).expect("JSON"),
+        Value::Null
+    );
+    assert_eq!(
+        serde_json::to_value(window_status(None, &layer, &platform)).expect("JSON"),
+        serde_json::json!({"items": host, "blended": true})
+    );
 }
 
 // A framework that draws the top layer itself takes the place of the platform: the transaction creates and fills its layer,

@@ -19,5 +19,6 @@ function ruleOf(selector) {
 
 test("the kind select of the new account is 110 px wide through the declared token", () => {
   assert.equal(workbench.chrome["set-account-kind-w"], "110px", "the token set-account-kind-w is not 110px in chrome");
-  assert.match(ruleOf(".set-account__kind"), /width:\s*var\(--set-account-kind-w\)/, "the kind select has no width rule");
+  // The select stands in the generated settingsAccountKindBox (F1987-40.07).
+  assert.match(css, /\n\.set-account-new__kind\{[^}]*width:var\(--set-account-kind-w\)/, "the kind select has no width rule");
 });

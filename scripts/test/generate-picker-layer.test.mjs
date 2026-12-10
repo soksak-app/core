@@ -35,8 +35,8 @@ const STEP_SHADOW = { y: "u-6", blur: "u-16", opacity: "picker-shadow-alpha" };
 
 test("the reader takes a shadow of steps and refuses one that is no step or no alpha", () => {
   assert.deepEqual(readOne(card({ shadow: STEP_SHADOW })).look.shadow, STEP_SHADOW);
-  assert.throws(() => readOne(card({ shadow: { ...STEP_SHADOW, y: "picker-max-h" } })), /the look shadow y picker-max-h is no step u- of the scale/);
-  assert.throws(() => readOne(card({ shadow: { ...STEP_SHADOW, blur: "w-picker" } })), /the look shadow blur w-picker is no step u- of the scale/);
+  assert.throws(() => readOne(card({ shadow: { ...STEP_SHADOW, y: "picker-shadow-alpha" } })), /the look shadow y picker-shadow-alpha is no step u- of the scale and no chrome length/);
+  assert.throws(() => readOne(card({ shadow: { ...STEP_SHADOW, blur: "w-picker" } })), /the look shadow blur w-picker is no step u- of the scale and no chrome length/);
   assert.throws(() => readOne(card({ shadow: { ...STEP_SHADOW, opacity: "picker-max-h" } })), /the look shadow opacity picker-max-h is no chrome alpha/);
   assert.throws(() => readOne(card({ shadow: { ...STEP_SHADOW, spread: "u-2" } })), /spread/);
 });

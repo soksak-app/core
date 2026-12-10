@@ -408,6 +408,7 @@ export function declaredPage(page, { plugin = null } = {}) {
     if (plugin === null && section.items.some((item) => item.component === "BrowseHead")) {
       const column = set.settingsBrowseColumnElement(document);
       column.append(...section.items.flatMap((item) => itemParts(item).rows));
+      // default: a section without a description draws no description line.
       return set.section({ id: section.id, label: section.label, description: section.description ?? null, content: column });
     }
     // A section whose item is a LookPreview is the preview card of the design, which replaces its rows (docs/spec/settings.md#pages).

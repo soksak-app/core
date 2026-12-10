@@ -213,7 +213,7 @@ component의 모든 값의 기준은 canvas, design 파일, page가 아니라 �
 | 아이콘 상자 | `iconBoxOf`: 아이콘 크기(글자 단계) + 간격 단계 두 배, 또는 아이콘만(`u-0`)이며 가장 가까운 정수 픽셀로 반올림한다(절반은 올림). 아이콘에는 줄이 없다 | 접기 button 18(`lead`, `u-1`), card button 22(`lead`, `u-2`) |
 | mix `mix-1` … `mix-5` | 테마 색 둘의 `color-mix` 퍼센트 | 8, 15, 25, 40, 55 |
 | alpha `alpha-1` … `alpha-7` | 아래에 겹치는 테마 색의 alpha, disabled field의 opacity(`alpha-5`), 경계 값인 Stepper step의 opacity(`alpha-7`, design의 `.c-step:disabled`). 뒤에 더한 step은 앞 step의 이름을 바꾸지 않는다 | .08, .15, .25, .45, .5, .7, .35 |
-| 굵기 `weight-regular`, `weight-strong` | 글자 굵기 | 400, 600 |
+| 굵기 `weight-regular`, `weight-medium`, `weight-strong` | 글자 굵기 | 400, 550, 600 |
 | 비율 `ratio-<이름>` | 길이가 아닌 이름 있는 비율(sidebar 가장자리의 위치 등). scale의 `ratio`가 이름마다 선언한다 | — |
 | 폭 `w-<역할>`, 경계 `bp-<역할>` | 간격이 아닌 역할의 길이: menu, control, 읽기 폭의 너비와 layout이 바뀌는 container 너비. scale의 `width`와 `breakpoint`가 역할마다 선언하고, 각각 `roleStep`(4)단위인 8px의 배수이며 다른 값은 거부한다. scale의 `designWidth`는 역할 step의 너비가 그려진 control을 바꿀 때 design이 그리는 그대로의 너비를 선언한다. Stepper의 step(26, design의 `.c-step`)과 Slider의 값 상자(76, `.c-num-w`)가 그 예이며, 역할 step 밖의 `w-<역할>`이고 그 이름은 역할 step의 너비가 쓰지 않는다. 글자 크기를 따르지 않는다 | 묶음이 선언한다 |
 

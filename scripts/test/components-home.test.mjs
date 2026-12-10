@@ -2,7 +2,7 @@
 // (docs/spec/host-parity.md#components-from-one-spec). These tests hold each written component to the look of its reference: the design
 // file docs/design/settings-projects-plugins.html where it draws the part, the page where it does not.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -473,7 +473,7 @@ test("the row of the launcher buttons is the row homeActions of the family home,
   assert.equal(declarationsOf(read(CSS), ".home__actions").get("flex-wrap"), "wrap");
   assert.notEqual(blockOf(PAGE, "homeActions"), "", `${PAGE} has no generated block homeActions`);
   assert.equal(read(PAGE).includes("export function homeRegion("), false, "the page keeps homeRegion");
-  assert.match(read("packages/workbench/home.js"), /parts\.homeActionsElement\(document\.createElement\('div'\)\)/);
+  assert.match(read("packages/workbench/home.js"), /parts\.homeActionsElement\(document\)/);
   assert.notEqual(blockOf(MYGO, "homeActions"), "", `${MYGO} has no generated block homeActions`);
   assert.equal(read(MYGO).includes("ui.Row(c).Gap(s.metrics.homeActsGap).Children("), false, "mygo draws the row of the buttons by hand");
   assert.match(read(MYGO), /s\.homeActions\(c, func\(\) \{/);
@@ -587,7 +587,7 @@ test("the column of the project tabs is the row projectColumn, whose place right
   assert.deepEqual(column?.look.border, { sides: ["right"], color: "edge" });
   assert.deepEqual(column?.modifiers, [{ modifier: "place", value: "right", look: { sides: ["left"] } }]);
   for (const path of [PAGE, MYGO, GPUIKIT]) assert.notEqual(blockOf(path, "projectColumn"), "", `${path} has no generated block projectColumn`);
-  assert.equal(read("packages/workbench/components-bar.js").includes("export function projectColumn("), false, "the page keeps projectColumn");
+  assert.equal(existsSync(new URL("../../packages/workbench/components-bar.js", import.meta.url)), false, "the page keeps components-bar.js");
   assert.equal(read("packages/workbench/app.css").includes(".project-column{"), false, "app.css keeps the hand rule .project-column");
   assert.match(read("packages/workbench-mygo/src/components_projects.go"), /s\.projectColumn\(c, "core\.projects\.column", func\(\) \{/);
   assert.equal(read("packages/workbench-gpuikit/src/components_projects.rs").includes("pub fn project_column("), false, "gpuikit keeps project_column");

@@ -52,7 +52,7 @@ test("each item is a row with the control of its component", () => {
   assert.ok(size.querySelector('[data-expose="core.settings-tab.stepper"]'), "the Number item has no stepper");
   assert.ok(theme.classList.contains("set-row-wide"), "the Theme item does not take the whole row");
   // The Theme item draws the Theme of the component set, the one drawing of a theme swatch (docs/spec/settings.md#controls).
-  assert.ok(theme.querySelector(".set-themes .set-theme .set-theme__n"), "the Theme item has no swatch grid of the component set");
+  assert.ok(theme.querySelector(".set-themes .set-theme .set-theme__label"), "the Theme item has no swatch grid of the component set");
   const dim = work.querySelector(".set-row");
   assert.equal(dim.querySelector(".set-row__name").textContent, "포커스 밖 흐리게");
   assert.equal(dim.querySelector(".set-row__desc").textContent, "포커스 밖 카드를 흐리게 한다.");
@@ -130,10 +130,11 @@ const warnPage = (warnIf) => ({
 test("a choice whose shown value equals warnIf draws its warning line under the control", () => {
   const shown = shownValue("mode");
   const other = shown === "dark" ? "light" : "dark";
-  const warned = declaredPage(warnPage(shown))[0].querySelectorAll(".set-help--warn");
+  // The line is the generated controlsHelpLine, whose text part takes the warn tone (set-help__text--warn).
+  const warned = declaredPage(warnPage(shown))[0].querySelectorAll(".set-help__text--warn");
   assert.equal(warned.length, 1, `the shown value ${shown} draws ${warned.length} warning lines`);
   assert.equal(warned[0].textContent, "모든 member가 확인 없이 명령을 실행한다.");
-  assert.equal(declaredPage(warnPage(other))[0].querySelectorAll(".set-help--warn").length, 0, "another value draws a warning line");
+  assert.equal(declaredPage(warnPage(other))[0].querySelectorAll(".set-help__text--warn").length, 0, "another value draws a warning line");
 });
 
 // A Text item of kind secret draws the secret row of its plugin: the masked field, the buttons and the stored state of its key

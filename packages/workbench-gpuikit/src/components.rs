@@ -80,7 +80,7 @@ pub fn plane_map(
 }
 
 /// map_svg returns the SVG document of the map path, the part of a [plane_map] path after its prefix and before `.svg`: the outline
-/// of each card in the current color at the stroke `picker-group-stroke`, the card at the index of the path filled.
+/// of each card in the current color at the named stroke `picker-group`, the card at the index of the path filled.
 fn map_svg(path: &str) -> Result<String, String> {
     let refused = || format!("{MAP_PATH}{path}.svg is no map path map/<own>/<x,y,w,h;…>.svg");
     let (own, rects) = path.split_once('/').ok_or_else(refused)?;
@@ -104,7 +104,7 @@ fn map_svg(path: &str) -> Result<String, String> {
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="{0}" height="{1}" viewBox="0 0 {0} {1}" fill="none" stroke="currentColor" stroke-width="{2}">{elements}</svg>"#,
         MAP_BOX.0,
         MAP_BOX.1,
-        declarations().token("picker-group-stroke")
+        declarations().icon_stroke("picker-group")
     ))
 }
 
@@ -430,6 +430,22 @@ pub fn part_focus_handle(
         .tab_stop(stop)
 }
 
+/// reveal_nearest scrolls the scroller of scroll by the least distance that shows the box bounds of an element inside it, its top when
+/// the box is higher than the view, as `scrollIntoView({ block: "nearest" })` of the page and ScrollIntoView of mygo do; a box that
+/// the view already shows scrolls nothing.
+pub fn reveal_nearest(scroll: &gpui_kit::ScrollHandle, bounds: gpui_kit::Bounds<Pixels>) {
+    let view = scroll.bounds();
+    let mut offset = scroll.offset();
+    if bounds.top() < view.top() || bounds.size.height > view.size.height {
+        offset.y += view.top() - bounds.top();
+    } else if bounds.bottom() > view.bottom() {
+        offset.y -= bounds.bottom() - view.bottom();
+    } else {
+        return;
+    }
+    scroll.set_offset(offset);
+}
+
 /// FrameLook is what the components of the frame chrome draw with: the colors of the applied theme, the text size setting and the
 /// frame factor, the common setting textSize, with which every length and text of the frame chrome grows
 /// ([rendering](../../../docs/spec/text-size.md#rendering)).
@@ -446,8 +462,29 @@ thread_local! {
     static SCALE_STEPS: RefCell<Option<((u32, u32), HashMap<String, f32>)>> = const { RefCell::new(None) };
 }
 
-/// scale_step returns the step name of the scale at the text size size and the radius radius. A generated component names only a step
-/// that the build declares, so an unknown name is a defect of the build.
+thread_local! {
+    /// DRAW_ERRORS holds the errors of the drawing that the shell has not recorded yet, and REPORTED the errors already queued once,
+    /// so a miss that every frame repeats is recorded once.
+    static DRAW_ERRORS: RefCell<(Vec<String>, HashSet<String>)> = RefCell::new((Vec::new(), HashSet::new()));
+}
+
+/// draw_error queues the error text of a drawing that falls back instead of stopping the frame, once per text.
+pub(crate) fn draw_error(text: String) {
+    DRAW_ERRORS.with(|errors| {
+        let (queued, reported) = &mut *errors.borrow_mut();
+        if reported.insert(text.clone()) {
+            queued.push(text);
+        }
+    });
+}
+
+/// take_draw_errors returns the queued errors of the drawing and empties the queue.
+pub fn take_draw_errors() -> Vec<String> {
+    DRAW_ERRORS.with(|errors| std::mem::take(&mut errors.borrow_mut().0))
+}
+
+/// scale_step returns the step name of the scale at the text size size and the radius radius. A name that the scale does not hold
+/// is a defect of the build, which draws 0 and queues its error once instead of stopping the frame.
 pub(crate) fn scale_step(size: f32, radius: f32, name: &str) -> f32 {
     SCALE_STEPS.with(|cache| {
         let mut cache = cache.borrow_mut();
@@ -455,11 +492,14 @@ pub(crate) fn scale_step(size: f32, radius: f32, name: &str) -> f32 {
         if cache.as_ref().map(|(at, _)| *at) != Some(key) {
             *cache = Some((key, declarations().scale_steps(size, radius)));
         }
-        let (_, steps) = cache.as_ref().expect("the steps were computed above");
-        *steps
-            .get(name)
-            // default: none is substituted; a scale step the scale lacks panics by name.
-            .unwrap_or_else(|| panic!("the scale has no step {name}"))
+        match cache.as_ref().and_then(|(_, steps)| steps.get(name)) {
+            Some(step) => *step,
+            // A step that the scale does not hold draws 0 and queues its error once.
+            None => {
+                draw_error(format!("the scale has no step {name}"));
+                0.
+            }
+        }
     })
 }
 
@@ -505,12 +545,36 @@ impl FrameLook {
     }
 
     /// opacity returns the opacity name: an alpha step of the scale, such as `alpha-5`, or a chrome opacity token, such as
-    /// `set-disabled-opacity` of a disabled control ([controls](../../../docs/spec/settings.md#controls)).
+    /// `set-disabled-opacity` of a disabled control ([controls](../../../docs/spec/settings.md#controls)). A name that is
+    /// neither draws opaque and queues its error once, which the shell records, so a missing token never stops the frame.
     pub fn opacity(&self, name: &str) -> f32 {
-        if name.starts_with("alpha-") {
-            scale_step(self.size, f32::from(self.palette.r), name)
-        } else {
-            declarations().number(name)
+        // An alpha step reads the cached steps of the scale without the panic of scale_step on a miss.
+        let step = name
+            .starts_with("alpha-")
+            .then(|| {
+                let key = (self.size.to_bits(), f32::from(self.palette.r).to_bits());
+                SCALE_STEPS.with(|cache| {
+                    let mut cache = cache.borrow_mut();
+                    if cache.as_ref().map(|(at, _)| *at) != Some(key) {
+                        *cache = Some((
+                            key,
+                            declarations().scale_steps(self.size, f32::from(self.palette.r)),
+                        ));
+                    }
+                    cache
+                        .as_ref()
+                        .and_then(|(_, steps)| steps.get(name).copied())
+                })
+            })
+            .flatten();
+        match step.or_else(|| declarations().chrome_number(name)) {
+            Some(opacity) => opacity,
+            None => {
+                draw_error(format!(
+                    "the opacity {name} is no alpha step of the scale and no chrome number"
+                ));
+                1.
+            }
         }
     }
 

@@ -156,6 +156,40 @@ fn open(
     (binder, shell, cx)
 }
 
+/// open_sent opens the window as open does and keeps the argument of each syncSurfaces call that the shell sends to the host.
+fn open_sent(
+    app: &mut TestAppContext,
+    model: Model,
+) -> (
+    Entity<Shell>,
+    &mut VisualTestContext,
+    Arc<Mutex<Vec<Value>>>,
+) {
+    app.update(gpui_kit::init);
+    let binder = Rc::new(Binder::default());
+    let sent = Arc::new(Mutex::new(Vec::new()));
+    let calls: Calls = Arc::new({
+        let sent = sent.clone();
+        move |name, argument| match name {
+            _ if roles::is_read(name, &argument) => Ok(roles::status()),
+            "appearance" => Ok(json!({"mode": "dark"})),
+            "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+            "syncSurfaces" => {
+                sent.lock()
+                    .expect("the sent requests")
+                    .push(argument.clone());
+                Ok(json!({"ticket": 1, "placements": []}))
+            }
+            _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
+        }
+    });
+    let (shell, cx) =
+        app.add_window_view(move |window, cx| Shell::new(binder, model, calls, window, cx));
+    cx.simulate_resize(size(px(900.), px(800.)));
+    redraw(cx);
+    (shell, cx, sent)
+}
+
 /// redraw runs the pending work of the window and draws the next frame.
 fn redraw(cx: &mut VisualTestContext) {
     cx.run_until_parked();
@@ -3157,5 +3191,58 @@ fn the_base_window_takes_the_keys_of_the_selection_layer_of_the_top_layer() {
         layout(&shell, cx)["state"]["root"]["kids"][0]["node"]["data"]["activeId"],
         tab,
         "Enter in the base window picks the focused item"
+    );
+}
+
+// The menu of a tool is a cover that the gpuikit workbench draws itself, so the shell gives its box to the host as an item of the
+// member topLayer of syncSurfaces, which the status of the window states as topLayer (surfaces.top-layer.status-states-the-layer);
+// the shell states no top layer of its own as the mygo workbench does, and closing the menu sends the layer empty.
+#[gpui_kit::test]
+fn an_open_menu_is_an_item_of_the_top_layer_that_the_shell_sends_the_host(
+    app: &mut TestAppContext,
+) {
+    let (shell, cx, sent) = open_sent(app, model(pair(0.5, 0.5)));
+    let last = |sent: &Arc<Mutex<Vec<Value>>>| {
+        sent.lock()
+            .expect("the sent requests")
+            .last()
+            .map(|request| request["topLayer"].clone())
+    };
+    let before = last(&sent);
+    assert!(
+        before
+            .as_ref()
+            .is_none_or(|layer| layer.as_array().is_none_or(Vec::is_empty)),
+        "no cover is open: {before:?}"
+    );
+    perform(
+        &shell,
+        cx,
+        "core.card.menu",
+        json!({"card": "a", "menu": "add"}),
+    );
+    let open = last(&sent).expect("a frame with the menu sends syncSurfaces");
+    let items = open.as_array().expect("the items of the top layer");
+    assert!(
+        !items.is_empty(),
+        "the open menu is an item of the top layer: {open}"
+    );
+    for item in items {
+        assert!(
+            item["rect"]["w"].as_f64().is_some_and(|w| w > 0.),
+            "an item has a box: {item}"
+        );
+    }
+    perform(
+        &shell,
+        cx,
+        "core.card.menu",
+        json!({"card": "a", "menu": "add"}),
+    );
+    // A request without an item leaves the member out, which the host reads as an empty layer that it keeps.
+    let closed = last(&sent).expect("a frame without the menu sends syncSurfaces");
+    assert!(
+        closed.is_null() || closed == json!([]),
+        "the closed menu leaves the layer empty: {closed}"
     );
 }

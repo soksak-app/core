@@ -2,7 +2,9 @@
 // this module, which creates the element and the attributes of the object. A drawing module composes these components and creates no
 // element itself, so one component of an object serves every screen that shows it.
 import { bind, mark } from "./commands.js";
-import { cardHeadButtonElement, cardToolRowElement, groupHeadElement, groupNameElement } from "./components-card.js";
+import { cardHeadButtonElement, cardToolRowElement, drawGroupFocus, groupCardApply, groupHeadElement, groupNameElement, placeGroupCard } from "./components-card.js";
+
+export { drawGroupFocus, placeGroupCard };
 import { formSegmented } from "./components-form.js";
 import { showError } from "./shown-errors.js";
 
@@ -14,8 +16,8 @@ const pressOutsideControls = (e) => e.button === 0 && !e.target.closest("button,
  * header shows in place of its folded buttons (docs/spec/groups.md#headers).
  */
 export function groupCardElement(id) {
-  const el = document.createElement("section");
-  el.className = "group";
+  // The frame is groupCard of the spec, which the plane places and marks.
+  const el = groupCardApply(document.createElement("section"));
   el.dataset.expose = "core.group";
   el.dataset.groupCard = id;
   // A left press on the frame, the header or the name of a group card outside its buttons, its tool menu and its rename field clears the
@@ -56,11 +58,6 @@ export function groupChoices(id, choices, choice) {
   return box;
 }
 
-/** Places the element of a group card on its drawn rectangle rect, with the body color of its look (docs/spec/groups.md#drawing). */
-export function placeGroupCard(el, rect, background) {
-  Object.assign(el.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px`, background });
-}
-
 /**
  * Marks an owned group card, whose frame the stylesheet draws in rail, the color frame of groupLook, which the mark of the focus does not
  * color and which colors the line around it at the seam (docs/spec/groups.md#drawing).
@@ -69,16 +66,6 @@ export function markOwnedGroup(el, owned) {
   if (owned && el.dataset.owned !== "true") el.dataset.owned = "true";
   if (!owned && el.dataset.owned !== undefined) delete el.dataset.owned;
 }
-
-/** Sets the share of the focus fade of a group card, or removes it for null (docs/spec/groups.md#focus). */
-export function drawGroupFocus(el, share) {
-  if (share === null) {
-    if (el.style.getPropertyValue("--group-focus") !== "") el.style.removeProperty("--group-focus");
-    return;
-  }
-  if (el.style.getPropertyValue("--group-focus") !== share) el.style.setProperty("--group-focus", share);
-}
-
 
 /** Sets the label markup of a native surface element. */
 export function setSurfaceLabel(el, label) {
