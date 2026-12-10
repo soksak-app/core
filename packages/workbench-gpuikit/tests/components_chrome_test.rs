@@ -8,7 +8,7 @@ mod window;
 
 use std::{cell::RefCell, rc::Rc};
 
-use gpui_kit::{IntoElement, Role, TestAppContext, base::test_support, px};
+use gpui_kit::{IntoElement, Role, Styled, TestAppContext, base::test_support, div, px};
 use soksak_workbench_gpuikit::{
     binder::Press,
     components::logo_shape,
@@ -75,6 +75,8 @@ fn the_title_bar_holds_its_parts(app: &mut TestAppContext) {
                 ChromeBarAdd::new(binder, "core.project-tab.add", "+", "project", look)
                     .on_press(presses[5].clone()),
             )
+            // The holder of the project tabs takes the room of the bar that is left, as chrome_bar composes it.
+            .part(div().flex_1())
             .part(
                 SettingsChip::new(
                     binder,
