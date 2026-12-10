@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { createTopLayer, elementAt, partDrawings, pathOf, splitTopLayer, topLayerParts, topLayerRequest } from "../top-layer.js";
@@ -131,4 +132,33 @@ test("the style sheets are read only for a changed drawing", () => {
   assert.equal(reads, 1);
   layer.draw(drawings, css, { w: 2, h: 1 });
   assert.equal(reads, 2);
+});
+
+// The page builds the parts of each case of docs/spec/cases/top-layer-parts.json in its document and lifts each above the native
+// views: the open picker by its native modal, which the host draws above the surfaces (docs/spec/native-modals.md), and every other
+// part by an item of the top layer. The kinds that lie above are the set of the case.
+// contract: surfaces.top-layer.parts-above-the-native-views
+test("the parts of each shared case lie above the native views of the page", (t) => {
+  const file = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/top-layer-parts.json", import.meta.url), "utf8"));
+  assert.ok(file.cases.length > 0, "the file holds cases");
+  const markup = {
+    picker: `<div class="plane"><div id="picker" class="picker" data-native-modal="menu"></div></div>`,
+    toast: `<div id="toasts"><div class="toast"></div></div>`,
+    notices: `<section class="notice-center"></section>`,
+    specLayer: `<div class="layer-seat slot" data-native-surface-id="s-shown" data-native-raise="1"><div class="spec-surface"></div></div>`,
+    hiddenSpecLayer: `<div class="layer-seat slot" data-native-surface-id="s-hidden" data-native-raise="2" hidden><div class="spec-surface"></div></div>`,
+  };
+  const kindOf = (id) => (id.startsWith("spec ") ? "specLayer" : id.startsWith("toast ") ? "toast" : id.startsWith("notice-center") ? "notices" : id);
+  for (const { name, open, above } of file.cases) {
+    for (const part of open) assert.ok(part in markup, `${name}: the page has no part ${part}`);
+    const dom = new JSDOM(`<!doctype html><body><div class="plane"><div id="picker" class="picker" data-native-modal="menu" hidden></div></div>${open.filter((part) => part !== "picker").map((part) => markup[part]).join("")}</body>`);
+    t.after(() => dom.window.close());
+    const { document } = dom.window;
+    if (open.includes("picker")) document.getElementById("picker").hidden = false;
+    const lifted = [
+      ...topLayerParts(document).map(({ id }) => kindOf(id)),
+      ...[...document.querySelectorAll('[data-native-modal="menu"]:not([hidden])')].map(() => "picker"),
+    ];
+    assert.deepEqual([...new Set(lifted)].sort(), [...above].sort(), name);
+  }
 });
