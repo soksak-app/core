@@ -11232,11 +11232,22 @@ impl Shell {
             order,
             work,
             move |shell, answer, cx| {
+                let shown = shell.model.next_failure;
                 // default: an answer that does not apply shows its error at the command and counts as a change.
-                let changed = answered(&mut shell.model, answer).unwrap_or_else(|error| {
-                    shell.model.fail(&command, error);
-                    true
-                });
+                let changed = match answered(&mut shell.model, answer) {
+                    Ok(changed) => {
+                        // An operation that succeeded and showed no error recovered its place, so its next error is a new
+                        // occurrence ([notices](../../../docs/spec/notifications.md#notices)).
+                        if shell.model.next_failure == shown {
+                            shell.model.recovered(&command);
+                        }
+                        changed
+                    }
+                    Err(error) => {
+                        shell.model.fail(&command, error);
+                        true
+                    }
+                };
                 shell.tell_following(cx);
                 shell.tell_diagnostics(cx);
                 shell.follow_plugins(cx);
