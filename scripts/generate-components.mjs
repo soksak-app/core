@@ -2800,12 +2800,16 @@ export function readSpec(spec, declaration) {
       // a disabled button. The hover may also underline its text children, as the hover of a link does, and a state of a flag may draw the
       // weight of the text children, as the shown page of the menu is bold (F1987-7.38).
       // A state of a flag may also strike the text children through, as the tab of a missing section (.sb-tab.miss, F1987-35.02).
-      const childrenKeys = ["color", "background", "border", ...(state.state === "hover" ? ["underline"] : ["weight", "strike", "ring"]), "opacity", "cursor"];
+      const childrenKeys = ["color", "background", "border", ...(state.state === "hover" ? ["underline", "dashed"] : ["weight", "strike", "ring"]), "opacity", "cursor"];
       if (childrenOf(component) !== undefined && Object.keys(state.look).some((key) => !childrenKeys.includes(key))) {
         refuse(name, `the state ${state.state} of a button of children draws only ${childrenKeys.slice(0, -1).join(", ")} and ${childrenKeys.at(-1)}`);
       }
       if (!STATES.includes(state.state)) refuse(name, `has the state ${state.state}`);
       if (state.look.strike !== undefined && state.look.strike !== true) refuse(name, `the state ${state.state} strike is not true`);
+      // A hover of a button may dash its border, as the edge of a hidden side draws .edge:hover (F1987-42.25).
+      if (state.look.dashed !== undefined && (state.state !== "hover" || state.look.dashed !== true || component.parts?.kind !== "button")) {
+        refuse(name, `the state ${state.state} dashed is no dashed hover of a button`);
+      }
       // A ring of a state of a button of children is an inset line of the width bw in its color, as the selected set tab draws it.
       if (state.look.ring !== undefined && childrenOf(component) !== undefined) color(`the state ${state.state} ring`, state.look.ring);
       // The states of a select are read with its looks.
@@ -2827,7 +2831,7 @@ export function readSpec(spec, declaration) {
       if (rowDim && Object.keys(state.look).some((key) => key !== "opacity")) refuse(name, "the state disabled of a row draws only opacity");
       if (rowFlag && !rowDim && Object.keys(state.look).some((key) => !["background", "border"].includes(key))) refuse(name, `the state ${state.state} of a row draws only background and border`);
       // A state draws a background and a border color over the look of a button part, which the look itself does not take.
-      const { background, border, opacity, cursor, strike, ...rest } = state.look;
+      const { background, border, dashed, opacity, cursor, strike, ...rest } = state.look;
       if (childrenOf(component) !== undefined) delete rest.ring;
       look(`the state ${state.state}`, rest);
       // A state of a field, a range or a button part may draw it at an alpha step, as a disabled field is drawn at half its opacity.
@@ -8409,6 +8413,7 @@ function pageOver(component, look) {
   if (look.underline === true) out.push("text-decoration:underline");
   if (look.background !== undefined) out.push(`background:${pageColor(component, look.background)}`);
   if (look.border !== undefined) out.push(`border-color:${pageColor(component, look.border)}`);
+  if (look.dashed === true) out.push("border-style:dashed");
   // writing vertical sets the writing mode of the box, whose text and items then run down the page (F1987-42.20).
   if (look.writing === "vertical") out.push("writing-mode:vertical-rl");
   if (look.opacity !== undefined) out.push(`opacity:var(--${look.opacity})`);
@@ -8938,7 +8943,8 @@ function pageTextRules(component) {
   if (["heading", "paragraph"].includes(component.role) || component.targets.page.tag === "pre") declarations.push("margin:0");
   // A button part draws no box of the system: no border, no background and no padding, and a press shows the pointer. A part with a
   // state of a border keeps a transparent line as wide as bw, so the state does not move what is around it.
-  const edged = drawsOver(component, "border") || component.look.edge === true;
+  // A dashed hover keeps the transparent line too, which the hover then dashes.
+  const edged = drawsOver(component, "border") || component.look.edge === true || component.states.some((state) => state.look.dashed === true);
   // A button part keeps the padding of its look; a part of a height of a modifier counts its border and its padding in the height.
   // A button of children may fill and frame its box at rest, as the toggle of a tab overlay does.
   const rest = children === undefined ? {} : component.look;
@@ -10348,7 +10354,8 @@ function goTextMethod(component) {
   // A button of children may fill and frame its box at rest, which the variables then start with.
   const rest = childrenOf(component) === undefined ? {} : look;
   const filled = drawsOver(component, "background") || rest.background !== undefined;
-  const edged = drawsOver(component, "border") || look.edge === true;
+  // A dashed hover keeps a transparent line at rest, which the hover then dashes.
+  const edged = drawsOver(component, "border") || look.edge === true || component.states.some((state) => state.look.dashed === true);
   if (filled) declared.push("background"), bases.push(rest.background === undefined ? "ui.Color{}" : goColor(component, rest.background));
   if (edged) declared.push("edge"), bases.push(rest.border === undefined ? "ui.Color{}" : goColor(component, rest.border));
   // The text size and the padding of a modifier replace those of the look, so the label reads them from the variables size and pad.
@@ -10508,7 +10515,9 @@ function goTextMethod(component) {
         if (hover.look.color !== undefined) names.push(colorVariable), values.push(goColor(component, hover.look.color));
         if (hover.look.background !== undefined) names.push("background"), values.push(goColor(component, hover.look.background));
         if (hover.look.border !== undefined) names.push("edge"), values.push(goColor(component, hover.look.border));
-        if (names.length > 0) hoverLines.push(`\t\tif ${local}.Hovered() {`, `\t\t\t${names.join(", ")} = ${values.join(", ")}`, "\t\t}");
+        // A dashed hover dashes the border of the row, which draws the box of the button.
+        const dash = hover.look.dashed === true ? ["\t\t\trow.BorderStyle(ui.BorderDashed)"] : [];
+        if (names.length > 0 || dash.length > 0) hoverLines.push(`\t\tif ${local}.Hovered() {`, ...(names.length > 0 ? [`\t\t\t${names.join(", ")} = ${values.join(", ")}`] : []), ...dash, "\t\t}");
       }
       lines.push(...lateLines(local, "\t\t", hoverLines));
       const box = [...(filled ? [".Background(background)"] : []), ...(edged ? [".Border(s.palette.BorderWidth, edge)"] : [])];
@@ -10574,6 +10583,8 @@ function goTextMethod(component) {
       };
       // The hover of a button of children may set a chrome opacity on its pressed element (F1987-20.00).
       const inside = [...(hover?.look.opacity === undefined ? [] : [`\t\t${local}.Opacity(float32(s.options.Declared.ChromeNumber(${JSON.stringify(hover.look.opacity)}, "")))`]), ...(hover === undefined ? [] : assign(hover.look, "\t\t")),
+        // A dashed hover dashes the border of the pressed element (F1987-42.25).
+        ...(hover?.look.dashed === true ? [`\t\t${local}.BorderStyle(ui.BorderDashed)`] : []),
         ...hovers.flatMap((each) => [`\t\tif ${each.go} {`, ...assign(each.hover, "\t\t\t"), "\t\t}"])];
       if (inside.length > 0) hoverBlock.push("\tif hovered {", ...inside, "\t}");
       // The states after the hover in the spec set the variables again after it.
@@ -14147,7 +14158,8 @@ function rustTextComponent(component) {
   }
   // A button of children may fill and frame its box at rest, as the toggle of a tab overlay does.
   const rest = childrenOf(component) === undefined ? {} : look;
-  if (drawsOver(component, "border") || look.edge === true) {
+  // A dashed hover keeps a transparent line at rest, which the hover then dashes.
+  if (drawsOver(component, "border") || look.edge === true || hover?.look.dashed === true) {
     lines.push("            .border(self.look.palette.bw)", `            .border_color(${rest.border === undefined ? "crate::components::transparent()" : rustColor(component, rest.border)})`);
   }
   if (rest.background !== undefined) lines.push(`            .bg(${rustColor(component, rest.background)})`);
@@ -14157,6 +14169,7 @@ function rustTextComponent(component) {
   const baseHover = hover === undefined ? [] : [...(hoverColor !== undefined ? [`.text_color(${rustField(hoverColor)})`] : []),
     ...(hover.look.underline === true ? [".underline()"] : []), ...(hover.look.background !== undefined ? [".bg(hover_background)"] : []),
     ...(hover.look.border !== undefined ? [".border_color(hover_border)"] : []),
+    ...(hover.look.dashed === true ? [".border_dashed()"] : []),
     // The hover of a button of children may set a chrome opacity on its element, as the page draws it (F1987-20.00).
     ...(hover.look.opacity !== undefined ? [`.opacity(declarations().number(${JSON.stringify(hover.look.opacity)}))`] : [])];
   const HOVER_CALLS = Object.freeze({ color: "text_color", background: "bg", border: "border_color" });

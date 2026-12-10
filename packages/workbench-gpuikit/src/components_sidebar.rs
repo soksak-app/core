@@ -1476,6 +1476,7 @@ impl SidebarEdgeButton {
                     .text_color(fg)
                     .bg(hover_background)
                     .border_color(hover_border)
+                    .border_dashed()
             })
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {

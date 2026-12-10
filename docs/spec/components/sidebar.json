@@ -962,7 +962,8 @@
           "look": {
             "color": "fg",
             "background": "acc-soft",
-            "border": "rail"
+            "border": "rail",
+            "dashed": true
           },
           "design": "docs/design/settings-projects-plugins.html, .edge:hover and .edge:focus-visible"
         }

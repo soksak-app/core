@@ -344,6 +344,7 @@ func (s *Shell) sidebarEdgeButton(c *ui.Context, name, command, label, icon, ite
 	hovered := button.Hovered()
 	if hovered {
 		color, background, edge = s.palette.Fg, s.palette.AccSoft, s.palette.Rail
+		button.BorderStyle(ui.BorderDashed)
 	}
 	button.Background(background).Border(s.palette.BorderWidth, edge)
 	button.Children(func() {
