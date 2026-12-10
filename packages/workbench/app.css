@@ -234,9 +234,9 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
    take part in the CSS stack, so the simulator reproduces it by putting the surface layer on top. */
 /* generated:begin cardFrame by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block */
 .card{position:absolute;z-index:1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,var(--head-h)) minmax(0,1fr) minmax(0,var(--foot-h));min-width:0;overflow:hidden;border:var(--bw) solid var(--edge);border-radius:var(--r);background:var(--card);outline:0}
-:root[data-focus-ind=border] .card[data-focused=true]{border-color:var(--focus)}
+:root[data-focus-ind=border] [data-card-id][data-focused=true]{border-color:var(--focus)}
 :root[data-seam=line] .card{border-width:0;border-radius:0}
-:root[data-seam=line][data-focus-ind=border] .card[data-focused=true]{outline:var(--bw) solid var(--focus)}
+:root[data-seam=line][data-focus-ind=border] [data-card-id][data-focused=true]{outline:var(--bw) solid var(--focus)}
 /* generated:end cardFrame */
 /* The default min-width auto of a grid child expands the column to min-content, and
    overflow:hidden only clips the display and does not shrink the rect. Then the native surface
