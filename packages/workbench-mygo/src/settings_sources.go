@@ -20,7 +20,7 @@ type settingsSource struct {
 // while a page of its items is shown and the settings tab is open (docs/spec/settings.md#declarations). A sent value that differs from
 // the last one rebuilds the model.
 func (s *Shell) observeSources(names []string) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	for name, source := range w.sources {
 		if !slices.Contains(names, name) {
 			source.stop()
@@ -55,7 +55,7 @@ func sourceValue[T any](s *Shell, b *settingsBuilder, plugin, name, component, f
 		return value, "", false, fmt.Errorf("the %s reads %s, which is not a declared status", component, name)
 	}
 	b.model.sources = append(b.model.sources, name)
-	source := s.settingsTab.sources[name]
+	source := s.settingsState.sources[name]
 	if source == nil || source.value == nil {
 		s.errors.WithdrawFrom(sourceErrorOrigin(name))
 		return value, "", false, nil

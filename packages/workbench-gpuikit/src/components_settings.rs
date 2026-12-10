@@ -212,28 +212,21 @@ fn shown(text: &str) -> SharedString {
     SharedString::from(text.to_string())
 }
 
-/// label_area draws the label area of a row, which takes the width that the control column leaves: the name on one line that ends with
-/// an ellipsis, set-text at weight 550 in the text color (.c-lab), and under it the description that wraps, set-text-help in fg3 (.c-desc)
-/// ([rows](../../../docs/spec/settings.md#rows)). A row without a name and a description keeps the area empty.
-fn label_area(pane: &SettingsPane, name: &str, description: &str) -> gpui_kit::Div {
-    div()
-        .flex()
-        .flex_col()
-        .flex_grow(1.)
-        .flex_basis(px(0.))
-        .min_w(px(0.))
-        .gap(pane.name_gap)
-        // The name line is the text ControlsRowName of the spec, the .c-lab of the design.
-        .when(!name.is_empty(), |area| {
-            area.child(controls::ControlsRowName::new(shown(name), pane.parts))
-        })
-        // The description of a row is the paragraph ControlsRowDescription of the spec, the .c-desc of the design.
-        .when(!description.is_empty(), |area| {
-            area.child(controls::ControlsRowDescription::new(
-                shown(description),
-                pane.parts,
-            ))
-        })
+/// label_parts are the parts of the label area of a row: the name, the text ControlsRowName of the spec (.c-lab), and the description
+/// under it, the paragraph ControlsRowDescription (.c-desc) ([rows](../../../docs/spec/settings.md#rows)). A row without a name and a
+/// description keeps the area empty.
+fn label_parts(pane: &SettingsPane, name: &str, description: &str) -> Vec<AnyElement> {
+    let mut parts = Vec::new();
+    if !name.is_empty() {
+        parts.push(controls::ControlsRowName::new(shown(name), pane.parts).into_any_element());
+    }
+    if !description.is_empty() {
+        parts.push(
+            controls::ControlsRowDescription::new(shown(description), pane.parts)
+                .into_any_element(),
+        );
+    }
+    parts
 }
 
 /// warn_row draws a row of a section whose description is a warning, SettingsPluginWarn of the spec: under the name the warn mark and
@@ -249,17 +242,15 @@ pub fn warn_row(
     let warn = SettingsPluginWarn::new(look)
         .part(SettingsPluginWarnMark::new("badge-warn", look))
         .part(SettingsPluginWarnText::new(shown(warning), look));
-    settings_row_of(
-        pane,
-        label_area(pane, name, "").child(warn),
-        control,
-        Vec::<AnyElement>::new(),
-    )
+    let mut label = label_parts(pane, name, "");
+    label.push(warn.into_any_element());
+    settings_row_of(name, pane, label, control, Vec::<AnyElement>::new())
 }
 
-/// settings_row draws a row of a section: the label area, and the control column of set-control-w at the end of the row, whose control
-/// and the scope marks after it stand at its end, u-4 apart; the row is at least set-row-h high with its padding
-/// ([rows](../../../docs/spec/settings.md#rows), [scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
+/// settings_row draws a row of a section, SettingsRow of the spec: the label area, and the control column of set-control-w at the end
+/// of the row, whose control and the scope marks after it stand at its end, u-4 apart and wrapping; the row is at least set-row-h high,
+/// and a narrow box lays it out by its breakpoints ([rows](../../../docs/spec/settings.md#rows),
+/// [scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
 pub fn settings_row(
     pane: &SettingsPane,
     name: &str,
@@ -267,37 +258,32 @@ pub fn settings_row(
     control: impl IntoElement,
     marks: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
-    settings_row_of(pane, label_area(pane, name, description), control, marks)
+    settings_row_of(
+        name,
+        pane,
+        label_parts(pane, name, description),
+        control,
+        marks,
+    )
 }
 
-/// settings_row_of draws a row of a section of the label area label: the control column of set-control-w at its end holds the control
-/// and the scope marks after it, u-4 apart, and the row is at least set-row-h high.
+/// settings_row_of draws SettingsRow of the parts of the label area label, placed by place among its siblings, with the control and the
+/// scope marks after it in its control column.
 fn settings_row_of(
+    place: &str,
     pane: &SettingsPane,
-    label: impl IntoElement,
+    label: Vec<AnyElement>,
     control: impl IntoElement,
     marks: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .w_full()
-        .min_h(pane.row_min_h())
-        .gap(pane.row_column_gap)
-        .items_center()
-        .child(label)
-        .child(
-            div()
-                .flex()
-                .flex_row()
-                .w(pane.control_w)
-                .flex_shrink_0()
-                .gap(pane.row_gap)
-                .items_center()
-                .justify_end()
-                .child(control)
-                .children(marks),
-        )
+    let mut row = SettingsRow::new(place.to_string(), pane.parts).control(control);
+    for part in label {
+        row = row.label(part);
+    }
+    for mark in marks {
+        row = row.control(mark);
+    }
+    row
 }
 
 /// result_row draws a row of a search result: the group name of its setting above the row, settingsSearchCrumb of the spec, as the
@@ -314,9 +300,9 @@ pub fn result_row(pane: &SettingsPane, group: &str, row: impl IntoElement) -> im
         .child(row)
 }
 
-/// wide_row draws a row of a wide component, the design's .c-row.wide: the label area over the control, u-4 apart, the control
-/// across the whole row, and under it the scope marks in one line, u-4 apart ([rows](../../../docs/spec/settings.md#rows),
-/// [scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
+/// wide_row draws a row of a wide component, SettingsRowWide of the spec, the design's .c-row.wide: the label area over the control,
+/// u-4 apart, the control across the whole row, and the scope marks after it in one line that wraps, u-4 apart
+/// ([rows](../../../docs/spec/settings.md#rows), [scope of a control](../../../docs/spec/settings.md#scope-of-a-control)).
 pub fn wide_row(
     pane: &SettingsPane,
     name: &str,
@@ -324,36 +310,14 @@ pub fn wide_row(
     control: impl IntoElement,
     marks: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
-    let marks: Vec<AnyElement> = marks
-        .into_iter()
-        .map(IntoElement::into_any_element)
-        .collect();
-    div()
-        .flex()
-        .flex_col()
-        .w_full()
-        .gap(pane.row_gap)
-        .when(!name.is_empty() || !description.is_empty(), |row| {
-            row.child(
-                div()
-                    .flex()
-                    .flex_row()
-                    .w_full()
-                    .child(label_area(pane, name, description)),
-            )
-        })
-        .child(div().w_full().child(control))
-        .when(!marks.is_empty(), |row| {
-            row.child(
-                div()
-                    .flex()
-                    .flex_row()
-                    .flex_wrap()
-                    .gap(pane.row_gap)
-                    .items_center()
-                    .children(marks),
-            )
-        })
+    let mut row = SettingsRowWide::new(name.to_string(), pane.parts).control(control);
+    for part in label_parts(pane, name, description) {
+        row = row.label(part);
+    }
+    for mark in marks {
+        row = row.marks(mark);
+    }
+    row
 }
 
 /// ScopeMark is a scope mark of the row of a setting in the scope that the settings tab shows
@@ -445,15 +409,17 @@ pub fn section(
         .into_iter()
         .enumerate()
         .map(|(index, (sub, row))| {
-            // A sub row stands in the line SettingsRowBranch of the spec, which draws its branch and its start; the box draws the rule
-            // between two lines.
-            let line = div().flex().flex_col().w_full().when(index > 0, |line| {
-                line.border_t(pane.border).border_color(pane.rule)
-            });
+            // A sub row stands in the line SettingsRowBranch of the spec, which draws its branch and its start;
+            // the box draws the line between two lines; another row stands in SettingsRowPad, the padding of a row.
+            let place = format!("{key}:{index}");
             if sub {
-                line.child(SettingsRowBranch::new(pane.parts).child(row))
+                SettingsRowBranch::new(place, pane.parts)
+                    .child(row)
+                    .into_any_element()
             } else {
-                line.px(pane.row_pad_x).py(pane.row_pad_y).child(row)
+                SettingsRowPad::new(place, pane.parts)
+                    .child(row)
+                    .into_any_element()
             }
         })
         .collect();
@@ -2698,23 +2664,14 @@ pub fn main_column(
         .child(foot)
 }
 
-/// settings_tab draws the settings tab: the menu and the main column in a row on bg1, the surface of the window of the design (.win),
-/// with the line height of the text
-/// ([pages](../../../docs/spec/settings.md#pages)).
+/// settings_tab draws the settings tab, SettingsTab of the spec: the menu and the main column in a row on bg1, the surface of the window
+/// of the design (.win), at set-text and the line height of the chrome ([pages](../../../docs/spec/settings.md#pages)).
 pub fn settings_tab(
     pane: &SettingsPane,
     menu: impl IntoElement,
     column: impl IntoElement,
 ) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .size_full()
-        .overflow_hidden()
-        .bg(pane.bg1)
-        .line_height(relative(pane.line_height))
-        .child(menu)
-        .child(column)
+    SettingsTab::new(pane.parts).child(menu).child(column)
 }
 
 /// KeyPair is a key of the key line and its label.
@@ -3489,7 +3446,7 @@ pub fn setup_status_rows(
                 binder,
                 row.file.clone(),
                 pane,
-                label_area(pane, row.name, ""),
+                label_parts(pane, row.name, ""),
                 badge,
                 action,
             )
@@ -6103,6 +6060,59 @@ impl RenderOnce for SettingsMenuItem {
 }
 
 // generated:end settingsMenuItem
+// generated:begin settingsTab by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsTab is the settings tab surface: the menu column and the main column side by side on bg1, in the UI font at set-text and the
+/// line height of the chrome: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsTab {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsTab {
+    /// new returns the settings tab surface: the menu column and the main column side by side on bg1, in the UI font at set-text and the line height of the chrome.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsTab {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsTab {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        div()
+            .flex()
+            .h_full()
+            .relative()
+            .overflow_hidden()
+            .w_full()
+            .bg(p.bg1)
+            .text_size(self.look.length("set-text"))
+            .line_height(gpui_kit::relative(d.number("line-height")))
+            .text_color(p.fg)
+            .children(self.children)
+    }
+}
+
+// generated:end settingsTab
+
 // generated:begin settingsMain by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsMain is the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the other
@@ -7116,6 +7126,431 @@ impl RenderOnce for SettingsPageHead {
 
 // generated:end settingsPageHead
 
+// generated:begin settingsRowPad by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsRowPad is the line of a row in the box of its section (.c-row in .c-card): the row inside the padding of a row, which a narrow
+/// box makes smaller: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsRowPad {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    place: SharedString,
+}
+
+impl SettingsRowPad {
+    /// new returns the line of a row in the box of its section (.c-row in .c-card): the row inside the padding of a row, which a narrow box makes smaller.
+    pub fn new(place: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+            place: place.into(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsRowPad {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsRowPad {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let steps = [
+            self.look.step("bp-row-narrow"),
+            self.look.step("bp-row-stack"),
+        ];
+        let measured = window.use_keyed_state(
+            ElementId::Name(format!("settingsRowPad.below.{}", self.place).into()),
+            cx,
+            |_, _| 0,
+        );
+        let below = *measured.read(cx);
+        div()
+            .flex()
+            .flex_col()
+            .pt(self.look.length("set-row-pad-y"))
+            .pr(self.look.length("set-row-pad-x"))
+            .pb(self.look.length("set-row-pad-y"))
+            .pl(self.look.length("set-row-pad-x"))
+            .w_full()
+            .when(below == 2, |row| row.pt(self.look.step("u-4")))
+            .when(below == 2, |row| row.pr(self.look.step("u-6")))
+            .when(below == 2, |row| row.pb(self.look.step("u-4")))
+            .when(below == 2, |row| row.pl(self.look.step("u-6")))
+            .when(below == 1, |row| row.pt(self.look.step("u-2")))
+            .when(below == 1, |row| row.pr(self.look.step("u-6")))
+            .when(below == 1, |row| row.pb(self.look.step("u-2")))
+            .when(below == 1, |row| row.pl(self.look.step("u-6")))
+            .relative()
+            .child(
+                gpui_kit::canvas(
+                    move |bounds, _, cx| {
+                        let width = bounds.size.width;
+                        let next = steps
+                            .iter()
+                            .filter(|step| width > gpui_kit::px(0.) && width < **step)
+                            .count();
+                        measured.update(cx, |below, cx| {
+                            if *below != next {
+                                *below = next;
+                                cx.notify();
+                            }
+                        });
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .size_full(),
+            )
+            .children(self.children)
+    }
+}
+
+// generated:end settingsRowPad
+
+// generated:begin settingsRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsRow is a settings row (.c-row): the label area, the name with its description or settingsRowLead, and the control column
+/// set-control-w wide at its end (.c-ctl), with the control and the scope marks that wrap at its end; a narrow row gives its label a share
+/// of the row and its control the rest, and a narrower one stacks them: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsRow {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    label: Vec<gpui_kit::AnyElement>,
+    control: Vec<gpui_kit::AnyElement>,
+    place: SharedString,
+}
+
+impl SettingsRow {
+    /// new returns a settings row (.c-row): the label area, the name with its description or settingsRowLead, and the control column set-control-w wide at its end (.c-ctl), with the control and the scope marks that wrap at its end; a narrow row gives its label a share of the row and its control the rest, and a narrower one stacks them.
+    pub fn new(place: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+            label: Vec::new(),
+            control: Vec::new(),
+            place: place.into(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// label adds part as the next part of the label of the row.
+    pub fn label(mut self, part: impl IntoElement) -> Self {
+        self.label.push(part.into_any_element());
+        self
+    }
+
+    /// control adds part as the next part of the control of the row.
+    pub fn control(mut self, part: impl IntoElement) -> Self {
+        self.control.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsRow {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let steps = [
+            self.look.step("bp-row-narrow"),
+            self.look.step("bp-row-stack"),
+        ];
+        let measured = window.use_keyed_state(
+            ElementId::Name(format!("settingsRow.below.{}", self.place).into()),
+            cx,
+            |_, _| 0,
+        );
+        let below = *measured.read(cx);
+        div()
+            .flex()
+            .items_center()
+            .min_h(self.look.length("set-row-h"))
+            .gap(self.look.length("set-row-gap"))
+            .w_full()
+            .when(below == 2, |row| row.flex_col())
+            .when(below == 2, |row| row.items_stretch())
+            .when(below == 2, |row| row.gap(self.look.step("u-2")))
+            .when(below == 2, |row| row.min_h(gpui_kit::px(0.)))
+            .when(below == 1, |row| row.gap(self.look.step("u-6")))
+            .when(below == 1, |row| row.min_h(gpui_kit::px(0.)))
+            .relative()
+            .child(
+                gpui_kit::canvas(
+                    move |bounds, _, cx| {
+                        let width = bounds.size.width;
+                        let next = steps
+                            .iter()
+                            .filter(|step| width > gpui_kit::px(0.) && width < **step)
+                            .count();
+                        measured.update(cx, |below, cx| {
+                            if *below != next {
+                                *below = next;
+                                cx.notify();
+                            }
+                        });
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .size_full(),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_grow(1.)
+                    .flex_basis(gpui_kit::px(0.))
+                    .min_w_0()
+                    .min_h_0()
+                    .gap(self.look.step("u-2"))
+                    .when(below == 2, |row| row.flex_none())
+                    .when(below == 1, |row| row.flex_none())
+                    .when(below == 1, |row| {
+                        row.max_w(gpui_kit::relative(
+                            declarations().share("set-row-label-max"),
+                        ))
+                    })
+                    .children(self.label),
+            )
+            .child(
+                div()
+                    .flex()
+                    .w(self.look.length("set-control-w"))
+                    .flex_none()
+                    .items_center()
+                    .justify_end()
+                    .flex_wrap()
+                    .gap(self.look.step("u-4"))
+                    .when(below == 2, |row| row.justify_start())
+                    .when(below == 2, |row| row.flex_none())
+                    .when(below == 2, |row| row.w_full())
+                    .when(below == 2, |row| row.min_h(gpui_kit::px(0.)))
+                    .when(below == 1, |row| row.justify_start())
+                    .when(below == 1, |row| row.flex_grow(1.))
+                    .when(below == 1, |row| row.flex_shrink(1.))
+                    .when(below == 1, |row| row.flex_basis(gpui_kit::px(0.)))
+                    .when(below == 1, |row| row.min_w_0())
+                    .when(below == 1, |row| row.min_h(self.look.length("field-h")))
+                    .children(self.control),
+            )
+            .children(self.children)
+    }
+}
+
+// generated:end settingsRow
+
+// generated:begin settingsRowLead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsRowLead is the label area of a row that leads with a mark (.c-l): the mark, then the name with its description, set-lead-gap
+/// apart: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsRowLead {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    lead: Vec<gpui_kit::AnyElement>,
+    label: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsRowLead {
+    /// new returns the label area of a row that leads with a mark (.c-l): the mark, then the name with its description, set-lead-gap apart.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+            lead: Vec::new(),
+            label: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// lead adds part as the next part of the lead of the row.
+    pub fn lead(mut self, part: impl IntoElement) -> Self {
+        self.lead.push(part.into_any_element());
+        self
+    }
+
+    /// label adds part as the next part of the label of the row.
+    pub fn label(mut self, part: impl IntoElement) -> Self {
+        self.label.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsRowLead {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsRowLead {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .gap(self.look.length("set-lead-gap"))
+            .w_full()
+            .child(div().flex().flex_none().items_center().children(self.lead))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_grow(1.)
+                    .flex_basis(gpui_kit::px(0.))
+                    .min_w_0()
+                    .min_h_0()
+                    .gap(self.look.step("u-2"))
+                    .children(self.label),
+            )
+            .children(self.children)
+    }
+}
+
+// generated:end settingsRowLead
+
+// generated:begin settingsRowWide by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsRowWide is a wide settings row (.c-row.wide): the name with its description over the control, which takes the whole row, and the
+/// scope marks that wrap after it: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsRowWide {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    label: Vec<gpui_kit::AnyElement>,
+    control: Vec<gpui_kit::AnyElement>,
+    marks: Vec<gpui_kit::AnyElement>,
+    place: SharedString,
+}
+
+impl SettingsRowWide {
+    /// new returns a wide settings row (.c-row.wide): the name with its description over the control, which takes the whole row, and the scope marks that wrap after it.
+    pub fn new(place: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+            label: Vec::new(),
+            control: Vec::new(),
+            marks: Vec::new(),
+            place: place.into(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// label adds part as the next part of the label of the row.
+    pub fn label(mut self, part: impl IntoElement) -> Self {
+        self.label.push(part.into_any_element());
+        self
+    }
+
+    /// control adds part as the next part of the control of the row.
+    pub fn control(mut self, part: impl IntoElement) -> Self {
+        self.control.push(part.into_any_element());
+        self
+    }
+
+    /// marks adds part as the next part of the marks of the row.
+    pub fn marks(mut self, part: impl IntoElement) -> Self {
+        self.marks.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsRowWide {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsRowWide {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let steps = [self.look.step("bp-row-narrow")];
+        let measured = window.use_keyed_state(
+            ElementId::Name(format!("settingsRowWide.below.{}", self.place).into()),
+            cx,
+            |_, _| 0,
+        );
+        let below = *measured.read(cx);
+        div()
+            .flex()
+            .flex_col()
+            .min_h(self.look.length("set-row-h"))
+            .gap(self.look.step("u-4"))
+            .w_full()
+            .when(below == 1, |row| row.gap(self.look.step("u-2")))
+            .when(below == 1, |row| row.min_h(gpui_kit::px(0.)))
+            .relative()
+            .child(
+                gpui_kit::canvas(
+                    move |bounds, _, cx| {
+                        let width = bounds.size.width;
+                        let next = steps
+                            .iter()
+                            .filter(|step| width > gpui_kit::px(0.) && width < **step)
+                            .count();
+                        measured.update(cx, |below, cx| {
+                            if *below != next {
+                                *below = next;
+                                cx.notify();
+                            }
+                        });
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .size_full(),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(self.look.step("u-2"))
+                    .children(self.label),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .flex_wrap()
+                    .gap(self.look.step("u-4"))
+                    .child(div().flex().w_full().flex_col().children(self.control))
+                    .children(self.marks),
+            )
+            .children(self.children)
+    }
+}
+
+// generated:end settingsRowWide
+
 // generated:begin settingsBrowseColumn by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsBrowseColumn is the column of the page Browse of the plugin settings: its head, the list of the shown plugins and the row that
@@ -7171,14 +7606,16 @@ impl RenderOnce for SettingsBrowseColumn {
 pub struct SettingsRowBranch {
     look: FrameLook,
     children: Vec<gpui_kit::AnyElement>,
+    place: SharedString,
 }
 
 impl SettingsRowBranch {
     /// new returns the line of a sub row in the box of its section (.c-row.sub): it starts set-row-sub-pad inside the box, and a branch line in edge runs from the line above the row down to its middle and turns toward the row.
-    pub fn new(look: FrameLook) -> Self {
+    pub fn new(place: impl Into<SharedString>, look: FrameLook) -> Self {
         Self {
             look: look.unframed(),
             children: Vec::new(),
+            place: place.into(),
         }
     }
 
@@ -7197,7 +7634,14 @@ impl ParentElement for SettingsRowBranch {
 }
 
 impl RenderOnce for SettingsRowBranch {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let steps = [self.look.step("bp-row-narrow")];
+        let measured = window.use_keyed_state(
+            ElementId::Name(format!("settingsRowBranch.below.{}", self.place).into()),
+            cx,
+            |_, _| 0,
+        );
+        let below = *measured.read(cx);
         let p = self.look.palette;
         div()
             .flex()
@@ -7207,6 +7651,33 @@ impl RenderOnce for SettingsRowBranch {
             .pb(self.look.length("set-row-pad-y"))
             .pl(self.look.length("set-row-sub-pad"))
             .w_full()
+            .when(below == 1, |row| row.pt(self.look.step("u-2")))
+            .when(below == 1, |row| row.pr(self.look.step("u-6")))
+            .when(below == 1, |row| row.pb(self.look.step("u-2")))
+            .when(below == 1, |row| {
+                row.pl(self.look.length("set-row-sub-pad"))
+            })
+            .relative()
+            .child(
+                gpui_kit::canvas(
+                    move |bounds, _, cx| {
+                        let width = bounds.size.width;
+                        let next = steps
+                            .iter()
+                            .filter(|step| width > gpui_kit::px(0.) && width < **step)
+                            .count();
+                        measured.update(cx, |below, cx| {
+                            if *below != next {
+                                *below = next;
+                                cx.notify();
+                            }
+                        });
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .size_full(),
+            )
             .relative()
             .child(
                 div()

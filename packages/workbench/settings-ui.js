@@ -280,7 +280,7 @@ function statusOf() {
   const mounted = true;
   const search = state.find.trim() !== "";
   const controls = mounted ? [...root.querySelectorAll("[data-expose]")].map(controlOf(root)) : [];
-  const rows = mounted && state.page === "plugin" ? [...root.querySelectorAll(".set-row[data-row]")]
+  const rows = mounted && state.page === "plugin" ? [...root.querySelectorAll(":is(.set-row, .set-row-wide)[data-row]")]
     .filter((el) => Object.hasOwn(settingDefinitions(), el.dataset.row))
     .map((el) => ({ key: el.dataset.row, name: el.querySelector(".set-row__name").textContent, description: el.querySelector(".set-caption")?.textContent ?? null })) : []; // default: a row without a caption has no description.
   const actions = mounted ? [...root.querySelectorAll('[data-expose="core.settings-tab.plugins.action"]')].map((el) => {
@@ -512,7 +512,7 @@ function patchRows(keys, changed) {
   for (const name of names) {
     if (ruledKeys.includes(name)) {
       // The keys of a section with rules share its group, which is drawn once for all of them.
-      const group = root.querySelector(`.set-row[data-row="${CSS.escape(name)}"]`)?.closest(".set-group");
+      const group = root.querySelector(`:is(.set-row, .set-row-wide)[data-row="${CSS.escape(name)}"]`)?.closest(".set-group");
       if (group !== undefined && group !== null && !ruledDrawn.has(group.dataset.group)) {
         const found = ruled.find(({ section }) => section.id === group.dataset.group);
         if (found === undefined) throw new Error(`settings group ${group.dataset.group} is drawn with rules but no declared section has them`);

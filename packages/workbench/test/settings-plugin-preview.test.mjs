@@ -19,7 +19,7 @@ const section = () => document.querySelector('#settingsTab [data-expose="core.se
 test("the card row shows the letter icon, the name, the meta line and the install button with the required plugin", async () => {
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.plugin", { plugin: "pad" });
-  const card = section().querySelector(':scope > .set-box > .set-row[data-row="install"]');
+  const card = section().querySelector(':scope > .set-box > .set-row-pad > .set-row[data-row="install"]');
   assert.ok(card, "the page has no card row");
   assert.equal(card.querySelector(".mark")?.textContent, "패");
   assert.equal(card.querySelector(".set-row__name")?.textContent, "패드");
@@ -33,7 +33,7 @@ test("the card row shows the letter icon, the name, the meta line and the instal
 test("the row 필요 names each dependency with 있음 when installed and 함께 설치됨 when it installs with the plugin", async () => {
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.plugin", { plugin: "pad" });
-  const needs = section().querySelector(':scope > .set-box > .set-row[data-row="requires"]');
+  const needs = section().querySelector(':scope > .set-box > .set-row-pad > .set-row[data-row="requires"]');
   assert.ok(needs, "the page has no row 필요");
   assert.deepEqual([...needs.querySelectorAll(".set-need")].map((el) => [el.firstChild.textContent, el.querySelector(".set-badge")?.textContent,
     el.querySelector(".set-badge")?.dataset.tone]), [["고스트", "함께 설치됨", "warn"], ["터미널", "있음", "ok"]]);
@@ -42,7 +42,7 @@ test("the row 필요 names each dependency with 있음 when installed and 함께
 test("a plugin without dependencies shows 없음 in the row 필요, and the line under the box", async () => {
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.plugin", { plugin: "ghost" });
-  const needs = section().querySelector(':scope > .set-box > .set-row[data-row="requires"]');
+  const needs = section().querySelector(':scope > .set-box > .set-row-pad > .set-row[data-row="requires"]');
   assert.equal(needs?.querySelector(".set-row__control")?.textContent, "없음");
   const install = section().querySelector('.set-row[data-row="install"] [data-expose="core.settings-tab.plugins.action"]');
   assert.equal(install?.textContent, "설치");

@@ -874,7 +874,7 @@ type Shell struct {
 	installed     []InstalledPlugin
 
 	settings    *SettingsStore
-	settingsTab settingsTab
+	settingsState settingsTab
 	// dialog is the open dialog surface of the window, or nil (docs/spec/plugins.md#dialogs).
 	dialog *dialogSurface
 	// modals are the modals of the window, the shown one first and then the waiting ones, modalCount counts the modals that the
@@ -1147,7 +1147,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.settingsTab = newSettingsTab()
+	s.settingsState = newSettingsTab()
 	var definitions []SettingDefinition
 	if s.plugins, definitions, err = readLoadedPlugins(installed, options.Environment); err != nil {
 		return nil, err

@@ -349,7 +349,7 @@ func (s *Shell) controlsRowDescription(c *ui.Context, text string) {
 // controlsBox draws the box of the rows of a Section of the component set, the card of the design (.c-card) in the rule line on the card
 // fill, which its rows lay out by: a row of no element name, and rows draws its items.
 func (s *Shell) controlsBox(c *ui.Context, label string, rows func()) {
-	ui.Column(c).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(s.metrics.setBoxR).Role(ui.RoleGroup).Label(label).Children(rows)
+	ui.Column(c).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(s.metrics.setBoxR).Gap(s.palette.BorderWidth).Dividers(s.palette.BorderWidth, s.palette.Rule).Role(ui.RoleGroup).Label(label).Children(rows)
 }
 
 // generated:end controlsBox
@@ -980,7 +980,7 @@ func (s *Shell) controlsTextBox(c *ui.Context, name, label string, children func
 // controlsHelpLine draws the help line under a control: its warn icon and its message at the error or the warn color, hidden while no
 // message is shown as the element name, which is also its label of the item item: a row, and children draws its items.
 func (s *Shell) controlsHelpLine(c *ui.Context, name, item string, children func(), shown bool) {
-	row := ui.Row(s.binder.Name(c, name, item)).Margin(s.step("u-2"), 0, 0, 0).AlignItems(ui.Center).Gap(s.step("u-2")).Role(ui.RoleStatus).Label(name)
+	row := ui.Row(s.binder.Name(c, name, item)).Margin(s.step("u-2"), 0, 0, 0).AlignItems(ui.Center).Gap(s.step("u-2")).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextHelp).LineHeight(float32(s.options.Declared.ChromeNumber("set-help-line", ""))).Role(ui.RoleStatus).Label(name)
 	if !(shown) {
 		row.Hidden(true)
 	}

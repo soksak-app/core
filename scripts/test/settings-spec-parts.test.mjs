@@ -123,7 +123,7 @@ test("the sections of a plugin page are the chips of settingsPluginSections in m
 test("the row 필요 of an installed plugin warns with settingsPluginWarn, the warn mark and text, in mygo and gpuikit", () => {
   for (const name of ["settingsPluginWarn", "settingsPluginWarnMark", "settingsPluginWarnText"]) hosts(name);
   assert.match(handOf(GO), /s\.settingsPluginWarnMark\(c, "badge-warn"\)/);
-  assert.match(read("packages/workbench-mygo/src/settings_plugin_pages.go"), /settingsRow\{name: "필요", warn: true,/);
+  assert.match(read("packages/workbench-mygo/src/settings_plugin_pages.go"), /settingsRow\{name: "필요", pluginWarn: true,/);
   assert.match(handOf(RUST), /SettingsPluginWarnMark::new\("badge-warn", look\)/);
   assert.match(read("packages/workbench-gpuikit/src/settings_tab_view.rs"), /warn_row\(\n\s+look,\n\s+"필요",/);
 });
@@ -190,4 +190,71 @@ test("the side list of a sidebar group is the list settingsSideList in mygo and 
   assert.ok(!/\.border|border_/.test(blockOf(RUST, "settingsSideList")), "the side list of gpuikit draws no border");
   assert.match(blockOf(GO, "settingsSideList"), /\.Role\(ui\.RoleList\)\.Label\(label\)/);
   assert.match(blockOf(RUST, "settingsSideList"), /accessible\(.*"list", self\.label\.clone\(\)\)/s);
+});
+
+test("the rows of a box are settingsRowPad around settingsRow or settingsRowWide, and the tab is settingsTab, in mygo and gpuikit", () => {
+  for (const name of ["settingsRowPad", "settingsRow", "settingsRowLead", "settingsRowWide", "settingsTab"]) hosts(name);
+  assert.match(handOf(GO), /s\.settingsRowPad\(c, func\(\) \{/);
+  assert.match(handOf(GO), /s\.settingsRow\(c, func\(\) \{/);
+  assert.match(handOf(GO), /s\.settingsRowWide\(c, func\(\) \{/);
+  assert.match(handOf(GO), /s\.settingsTab\(c\.Key\(Exposed\{Name: "core\.settings-tab"\}\), func\(\) \{/);
+  assert.match(handOf(RUST), /SettingsRowPad::new\(/);
+  assert.match(handOf(RUST), /SettingsRow::new\(/);
+  assert.match(handOf(RUST), /SettingsRowWide::new\(/);
+  assert.match(handOf(RUST), /SettingsTab::new\(/);
+  // The functions that are left place the generated parts and draw no box of their own.
+  assert.match(handOf(GO), /func \(s \*Shell\) drawWideRow\([^\n]*\n\ts\.settingsRowWide\(/);
+  assert.match(handOf(RUST), /pub fn settings_tab\([^)]*\) -> impl IntoElement \{\n\s+SettingsTab::new\(/);
+});
+
+test("settingsRow, settingsRowControl and settingsTab are drawn from the spec in every host", async () => {
+  const { coverage } = await import("../component-coverage.mjs");
+  const inventory = JSON.parse(read("docs/spec/component-inventory.json"));
+  const states = coverage(inventory, read);
+  for (const name of ["settingsRow", "settingsRowControl", "settingsTab"]) {
+    const state = states.find((each) => each.name === name);
+    assert.ok(state, name);
+    for (const host of ["page", "mygo", "gpuikit", "plugin"]) assert.notEqual(state.hosts[host], "hand", `${name} ${host}`);
+    assert.ok(state.fromSpec, name);
+  }
+});
+
+// One width decides both the layout of a settings row and its padding, the width of the box, as the container query of the design
+// .c-card does (F1987-31.15, docs/spec/settings.md#rows). Each host measures the box that a part fills: the page asks the container of
+// its holder, mygo and gpuikit the box of the part. A holder that changed its padding at a breakpoint left the row inside it a width
+// smaller by that padding, so in a 490px box the row went narrow while the padding stayed wide.
+test("in a box 490px wide a settings row takes its layout and its padding from the same range", async () => {
+  const { scaleOf } = await import("../../packages/workbench/scale.js");
+  const declared = JSON.parse(read("packages/workbench/workbench.json"));
+  const scale = scaleOf({ size: 13, radius: 10 });
+  const tokens = Object.assign({}, ...Object.values(declared).filter((value) => value && typeof value === "object" && !Array.isArray(value)));
+  const px = (length) => (scale[length] ?? Number.parseFloat(tokens[length]));
+  const components = JSON.parse(read("docs/spec/components/settings.json")).components;
+  const named = (name) => components.find((component) => component.name === name);
+  // The range of a part at a width: the count of its breakpoints that the width is below.
+  const range = (component, width) => (component.look.breakpoints ?? []).filter((breakpoint) => width < px(breakpoint.below)).length;
+  const sides = (padding = []) => [padding[1] ?? padding[0] ?? "u-0", padding[3] ?? padding[1] ?? padding[0] ?? "u-0"];
+  // The horizontal padding of a part in the range of a width: its own padding, then the padding of each breakpoint it is below.
+  const padX = (component, width) => {
+    let padding = component.look.padding;
+    for (const breakpoint of component.look.breakpoints ?? []) if (width < px(breakpoint.below) && breakpoint.look.padding) padding = breakpoint.look.padding;
+    return sides(padding).reduce((sum, side) => sum + (side === undefined ? 0 : px(side) || 0), 0);
+  };
+  const box = 490;
+  for (const holderName of ["settingsRowPad", "settingsRowBranch"]) {
+    const holder = named(holderName);
+    if (holder === undefined) continue;
+    const padded = (holder.look.breakpoints ?? []).some((breakpoint) => breakpoint.look.padding !== undefined);
+    for (const rowName of ["settingsRow", "settingsRowWide"]) {
+      const row = named(rowName);
+      const inner = box - padX(holder, box);
+      if (padded) assert.equal(range(row, inner), range(holder, box), `${rowName} in ${holderName} at ${box}px: the row is in range ${range(row, inner)} of ${inner}px, its padding in range ${range(holder, box)} of the box`);
+    }
+  }
+  // The row that carries its own padding decides both by its own width, the box.
+  for (const rowName of ["settingsRow", "settingsRowWide"]) {
+    const row = named(rowName);
+    assert.ok(row.look.padding !== undefined && row.look.breakpoints.some((breakpoint) => breakpoint.look.padding !== undefined), `${rowName} owns its padding`);
+    assert.equal(range(row, box), 0, `${rowName} at ${box}px, above bp-row-narrow, is wide`);
+  }
 });

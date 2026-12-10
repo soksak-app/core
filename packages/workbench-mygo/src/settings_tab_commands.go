@@ -18,7 +18,7 @@ const settingsUndoDelay = 5 * time.Second
 
 // registerSettingsTabCommands registers the commands of the settings tab that are not the commands of the page builders.
 func (s *Shell) registerSettingsTabCommands() {
-	w := &s.settingsTab
+	w := &s.settingsState
 	search := func(value windowParam) error {
 		if value.Query == nil {
 			return Refuse(InvalidParams, "query must be a string")
@@ -104,7 +104,7 @@ func (s *Shell) confirmed(kind, id string) error {
 	switch kind {
 	case "set":
 		// The run sends only the members that the command declares, so the schema accepts it.
-		s.binder.run("core.settings.sets.delete", map[string]any{"id": id, "scope": inScope(s.settingsTab.scope)})
+		s.binder.run("core.settings.sets.delete", map[string]any{"id": id, "scope": inScope(s.settingsState.scope)})
 	case "plugin":
 		s.binder.run("core.plugins.remove", pluginParam{Plugin: id})
 	default:
@@ -122,7 +122,7 @@ type shownSetting struct {
 // shownBefore returns the value of each setting key that the settings tab shows in its scope before a change, or nil when the change
 // shows no toast: a change while the tab is not open in front, and the change of the undo button (docs/spec/settings.md#saving-and-undo).
 func (s *Shell) shownBefore() map[string]shownSetting {
-	w := &s.settingsTab
+	w := &s.settingsState
 	if !w.open || !w.front || w.reverting {
 		return nil
 	}
@@ -141,7 +141,7 @@ func (s *Shell) recordChanges(before map[string]shownSetting) {
 	if before == nil {
 		return
 	}
-	scope := inScope(s.settingsTab.scope)
+	scope := inScope(s.settingsState.scope)
 	changed := []string{}
 	for _, key := range slices.Sorted(maps.Keys(before)) {
 		if !undoQuiet(key) && !sameSetting(before[key].value, s.settings.Scoped(key, scope)) {
@@ -176,7 +176,7 @@ func sameSetting(a, b any) bool {
 // recordChange shows the toast of a change made while the tab is open in front: the old and new value of key in scope. A change made
 // while the tab is closed or behind the work screen or the project home shows no toast. The toast lasts settingsUndoDelay and a new toast replaces the one shown.
 func (s *Shell) recordChange(key, scope string, old, new any, wasOverridden bool) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	// The toast shows while the tab is open in front only (docs/spec/settings.md#saving-and-undo).
 	if !w.open || !w.front || key == "" || undoQuiet(key) {
 		return
@@ -201,7 +201,7 @@ func (s *Shell) recordChange(key, scope string, old, new any, wasOverridden bool
 
 // recordTheme shows the toast of a theme change: Theme: <old> → <new>. Its undo restores the old theme and mode.
 func (s *Shell) recordTheme(scope, oldName, oldMode, newName string) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	if !w.open || !w.front || oldName == newName {
 		return
 	}
@@ -262,7 +262,7 @@ func (s *Shell) undoValueText(key string, value any) string {
 		}
 		return "끔"
 	}
-	if model := s.settingsTab.model; model != nil {
+	if model := s.settingsState.model; model != nil {
 		for _, control := range model.controls {
 			if control.Key != nil && *control.Key == key {
 				if label, ok := control.labels[valueText(value)]; ok {
@@ -276,7 +276,7 @@ func (s *Shell) undoValueText(key string, value any) string {
 
 // showUndo shows the toast, which replaces the one shown and lasts settingsUndoDelay.
 func (s *Shell) showUndo(toast *settingsUndo) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	if w.undo != nil && w.undo.cancel != nil {
 		w.undo.cancel()
 	}
@@ -295,7 +295,7 @@ func (s *Shell) showUndo(toast *settingsUndo) {
 
 // undoChange runs the change of the toast with its old value and removes the toast. Without a toast it changes nothing.
 func (s *Shell) undoChange() {
-	w := &s.settingsTab
+	w := &s.settingsState
 	toast := w.undo
 	if toast == nil {
 		return
