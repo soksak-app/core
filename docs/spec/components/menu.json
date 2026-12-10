@@ -774,7 +774,8 @@
           "blur": "u-16",
           "opacity": "picker-shadow-alpha"
         },
-        "line": "line-height"
+        "line": "line-height",
+        "hidden": true
       },
       "states": [],
       "modifiers": [
@@ -848,6 +849,52 @@
       "targets": {
         "page": {
           "class": "dialog-seat"
+        }
+      }
+    },
+    {
+      "name": "layerSeat",
+      "family": "menu",
+      "summary": "the seat of a layer of the plane, at the frame of the layer over the cards and under a dialog",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "seat"
+      },
+      "look": {
+        "layer": "layer-seat-z",
+        "top": "frame"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "layer-seat"
+        }
+      }
+    },
+    {
+      "name": "appBackground",
+      "family": "menu",
+      "summary": "the background of the window in bg, over the whole body behind every part, which the compositor cuts the native surfaces out of",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "plate"
+      },
+      "look": {
+        "fill": "bg",
+        "cover": true,
+        "behind": true
+      },
+      "states": [],
+      "behaviors": [],
+      "modifiers": [],
+      "targets": {
+        "page": {
+          "class": "app-background"
         }
       }
     },
@@ -1078,6 +1125,100 @@
         "page": {
           "class": "picker__item",
           "frame": "carried"
+        }
+      }
+    },
+    {
+      "name": "workArea",
+      "family": "menu",
+      "summary": "the work area below the title bar: the settings tab and the work screen, beside the columns of the project tabs",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "flex": "auto",
+        "shrink": "height"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "workarea"
+        }
+      }
+    },
+    {
+      "name": "workScreen",
+      "family": "menu",
+      "summary": "the work screen: the space tabs, the stage of the plane and the row of the project tabs, stacked, over which the closed settings hint is placed",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "flex": "auto",
+        "shrink": "both",
+        "position": "relative"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "work"
+        }
+      }
+    },
+    {
+      "name": "projectTabs",
+      "family": "menu",
+      "summary": "the row of the project tabs in the title bar, as high as the chrome row less its block padding, which clips the tabs it has no room for",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "alignItems": "stretch",
+        "gap": "tabs-gap",
+        "flex": "auto",
+        "shrink": "width",
+        "height": "chrome-row-h",
+        "paddingBlock": [
+          "tabs-pad"
+        ],
+        "clip": true,
+        "alignSelf": "center"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "tabs"
         }
       }
     },

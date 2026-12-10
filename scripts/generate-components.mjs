@@ -106,7 +106,7 @@ const WIDTH_KEYS = Object.freeze(["width", "minWidth", "maxWidth"]);
 // The structure fields of a look of a row and of a text (docs/spec/host-parity.md#components-from-one-spec): the padding of one to four
 // sides, each a space step or u-0 for no space, as the CSS shorthand reads them. shrink lets the part shrink below its content in width,
 // height or both: its least size in that axis is zero, as min-width:0 and min-height:0 give on the page (F1987-13.03).
-const STRUCTURE_KEYS = Object.freeze(["padding", "paddingBlock", "alignItems", "justifyContent", "position", "pointerEvents", "scrollbarWidth", "shrink", "gridRow", "gridColumn", ...WIDTH_KEYS]);
+const STRUCTURE_KEYS = Object.freeze(["padding", "paddingBlock", "alignItems", "justifyContent", "position", "pointerEvents", "scrollbarWidth", "shrink", "gridRow", "gridColumn", "flex", ...WIDTH_KEYS]);
 // The grid lines of a part in the grid of its holder (F1987-46.3): one line, or a start line and an end line, each a whole number that
 // counts from the start, or from the end when negative, as the sides and the status line of a card with sidebars stand in its grid.
 const GRID_LINES = /^-?[1-9]\d*( \/ -?[1-9]\d*)?$/;
@@ -472,7 +472,9 @@ const COUNTDOWN_LOOK_KEYS = Object.freeze(["height", "color", "opacity"]);
 const CORNERS_LOOK_KEYS = Object.freeze(["color", "length", "thick"]);
 // The look of a plate: its fill, a theme token or a color of an alpha step or a chrome share; a border of a chrome metric in the theme
 // color edge and the radius r of a card; and the look at the seam, square: the border width bw and no radius (F1987-8.29).
-const PLATE_LOOK_KEYS = Object.freeze(["fill", "border", "edge", "radius", "seam"]);
+// cover lays a plate over the whole box of its holder and behind stands it behind the parts of its holder, as the background of the
+// window; only the page writes them, since mygo and gpuikit paint a plate in the rectangle that their caller gives (F1987-48.06).
+const PLATE_LOOK_KEYS = Object.freeze(["fill", "border", "edge", "radius", "seam", "cover", "behind"]);
 // The look of a border: the theme token of its line of the theme border width, its radius and the look at the seam, square (F1987-8.35).
 const BORDER_LOOK_KEYS = Object.freeze(["edge", "radius", "seam"]);
 // The radius of a border by its name, in each workbench: r of a card, and r-rail of the rail around the cards, r and half the gap, which
@@ -1638,6 +1640,11 @@ export function readSpec(spec, declaration) {
       for (const key of GRID_KEYS) {
         if (value[key] !== undefined && !(typeof value[key] === "string" && GRID_LINES.test(value[key]))) refuse(name, `${where} ${key} ${value[key]} is no grid line or start and end line`);
       }
+      // flex auto grows and shrinks a part from the size of its content, as flex:1 1 auto (F1987-48.03); grow starts from no size.
+      if (value.flex !== undefined) {
+        if (value.flex !== "auto") refuse(name, `${where} flex ${value.flex} is not auto`);
+        if (value.grow !== undefined || value.fixed !== undefined) refuse(name, `${where} has flex with grow or fixed`);
+      }
       if (value.margin !== undefined) {
         if (!Array.isArray(value.margin) || value.margin.length < 1 || value.margin.length > 4) refuse(name, `${where} margin holds one to four sides`);
         for (const side of value.margin) {
@@ -2542,7 +2549,8 @@ export function readSpec(spec, declaration) {
       // The seat lies below the title bar (top chrome), over the full width and down to the bottom of the window, at a chrome layer.
       onlyKeys(name, "the look", component.look, ["layer", "top"]);
       if (!/^\d+$/.test(chrome[component.look.layer] ?? "")) refuse(name, `the look layer ${component.look.layer} is no chrome z-index`);
-      if (component.look.top !== "chrome") refuse(name, `the look top ${component.look.top} of a seat is not chrome, the bottom of the title bar`);
+      // top frame stands the seat at the frame its host gives it, as the seat of a layer of the plane at the frame of the layer (F1987-48.05).
+      if (!["chrome", "frame"].includes(component.look.top)) refuse(name, `the look top ${component.look.top} of a seat is not chrome or frame, the bottom of the title bar or the frame its host gives it`);
       if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a seat has no state and no modifier");
     } else if (kind === "body") {
       onlyKeys(name, "the look", component.look, BODY_LOOK_KEYS);
@@ -2718,11 +2726,12 @@ export function readSpec(spec, declaration) {
       if (seam !== undefined && !(seam === "square" && border !== undefined)) {
         refuse(name, "the seam look of a plate is square: the border width bw and no radius, of a plate of a border");
       }
+      for (const key of ["cover", "behind"]) if (component.look[key] !== undefined && component.look[key] !== true) refuse(name, `the look ${key} of a plate is not true`);
       if (component.states.length > 0) refuse(name, "a plate has no state");
       for (const modifier of component.modifiers ?? []) {
         // A modifier of a root setting places the plate above the cards (level) or hides it (hidden) while the setting has its value
         // (F1987-52.02); the hosts place the plate by the same setting where they draw it.
-        onlyKeys(name, `the modifier ${modifier.modifier} look`, modifier.look, modifier.root === undefined ? PLATE_LOOK_KEYS : ["level", "hidden"]);
+        onlyKeys(name, `the modifier ${modifier.modifier} look`, modifier.look, modifier.root === undefined ? PLATE_LOOK_KEYS.filter((key) => key !== "cover" && key !== "behind") : ["level", "hidden"]);
         if (modifier.root !== undefined) {
           if (modifier.look.level !== undefined && !(Number.isInteger(modifier.look.level) && modifier.look.level > 0)) refuse(name, `the modifier ${modifier.modifier} level is a positive whole number`);
           if (modifier.look.hidden !== undefined && modifier.look.hidden !== true) refuse(name, `the modifier ${modifier.modifier} hidden is true`);
@@ -6057,14 +6066,22 @@ function pageSeatFactory(component) {
   ].join("\n");
 }
 
-/** The rule of a seat on the page: fixed in the window below the title bar row (--chrome-row), to its sides and bottom, at its layer. */
+/**
+ * The rule of a seat on the page: fixed in the window below the title bar row (--chrome-row), to its sides and bottom, at its layer; a
+ * seat of top frame is fixed at its layer alone, and its host sets its frame on the element.
+ */
 function pageSeatRules(component) {
+  if (component.look.top === "frame") return `.${component.targets.page.class}{position:fixed;z-index:var(--${component.look.layer})}`;
   return `.${component.targets.page.class}{position:fixed;left:0;right:0;bottom:0;top:var(--chrome-row);z-index:var(--${component.look.layer})}`;
 }
 
 /** The box of a seat on the Shell of mygo: the content of a window of width by height below the title bar. */
 function goSeat(component) {
-  return [
+  const layer = [...commentLines("//", `${component.name}Layer is the layer of ${component.summary}, ${component.look.layer}, which orders its surface host among the hosts of the window.`),
+    `const ${component.name}Layer = ${seatLayer(component)}`];
+  // A seat of top frame stands at the frame of its surface, which mygo places, so it writes its layer alone.
+  if (component.look.top === "frame") return layer.join("\n");
+  return [...layer, "",
     ...commentLines("//", `${component.name} is ${component.summary}: the box of the content of a window of width by height below the title bar, at which mygo places the native view of the seat over every other element.`),
     `func (s *Shell) ${component.name}(width, height float32) layout.Rect {`,
     "\ttop := s.chromeHeight()",
@@ -6079,11 +6096,12 @@ function rustSeat(component) {
   return [
     ...rustDoc("", `${snake.toUpperCase()}_LAYER is the layer of ${component.summary}, ${component.look.layer}.`),
     `pub const ${snake.toUpperCase()}_LAYER: u8 = ${seatLayer(component)};`,
-    "",
+    // A seat of top frame stands at the frame of its surface, which gpuikit places, so it writes its layer alone.
+    ...(component.look.top === "frame" ? [] : ["",
     ...rustDoc("", `${snake} returns the frame (x, y, w, h) of ${component.summary}: the content of a window of width by height below its title bar of row high.`),
     `pub fn ${snake}(row: f64, width: f64, height: f64) -> (f64, f64, f64, f64) {`,
     "    (0., row, width, (height - row).max(0.))",
-    "}",
+    "}"]),
   ].join("\n");
 }
 
@@ -8475,7 +8493,8 @@ function pagePlateRules(component) {
   const { border, edge, radius, seam } = component.look;
   const box = [...(border === undefined ? [] : [`border:var(--${border}) solid ${cssColor(edge)}`]), ...(radius === undefined ? [] : [`border-radius:var(--${radius})`])];
   return [
-    `${selector}{${["position:absolute", "pointer-events:none", `background:${cssColor(component.look.fill)}`, ...box].join(";")}}`,
+    `${selector}{${["position:absolute", "pointer-events:none", `background:${cssColor(component.look.fill)}`, ...box,
+      ...(component.look.cover === true ? ["inset:0"] : []), ...(component.look.behind === true ? ["z-index:-1"] : [])].join(";")}}`,
     ...(seam === undefined ? [] : [`:root[data-seam=line] ${selector}{border-radius:0;border-width:var(--bw)}`]),
     ...plateFlags(component).filter((flag) => plateFill(component, flag) !== undefined)
       .map((flag) => `${selector}[data-${flag}=true]{background:${cssColor(plateFill(component, flag))}}`),
@@ -9334,6 +9353,14 @@ const LOOK_PROPERTIES = [
     page: (look) => [`scrollbar-width:${look.scrollbarWidth}`],
     go: (look) => (look.scrollbarWidth === "none" ? ".Scrollbars(false)" : ""),
     rust: (look) => (look.scrollbarWidth === "none" ? [".scrollbar_width(gpui_kit::px(0.))"] : []),
+  },
+  {
+    // flex auto grows and shrinks a part from the size of its content: mygo Grow and Shrink over the auto basis of a node, gpuikit flex_auto.
+    key: "flex",
+    fields: ["flex"],
+    page: () => ["flex:1 1 auto"],
+    go: () => ".Grow(1).Shrink(1)",
+    rust: () => [".flex_auto()"],
   },
   {
     // A part that shrinks has the least size zero in that axis; a ui node keeps the least size of its content otherwise, as flex items do.

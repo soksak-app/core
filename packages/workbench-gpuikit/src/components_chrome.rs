@@ -5,7 +5,7 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, App, ClipboardItem, ElementId, FocusHandle, InteractiveElement, IntoElement,
+    AnyElement, App, Bounds, ClipboardItem, ElementId, FocusHandle, InteractiveElement, IntoElement,
     KeyDownEvent, Keystroke, MouseButton, ParentElement, Pixels, Point, RenderOnce, SharedString,
     StatefulInteractiveElement, Styled, Window,
     base::{TextSelection, TextSelectionLayer, input::Copy},
@@ -1629,6 +1629,47 @@ pub fn dialog_seat(row: f64, width: f64, height: f64) -> (f64, f64, f64, f64) {
 }
 
 // generated:end dialogSeat
+// generated:begin layerSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// LAYER_SEAT_LAYER is the layer of the seat of a layer of the plane, at the frame of the layer over the cards and under a dialog,
+/// layer-seat-z.
+pub const LAYER_SEAT_LAYER: u8 = 20;
+
+// generated:end layerSeat
+
+// generated:begin appBackground by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// AppBackground is the background of the window in bg, over the whole body behind every part, which the compositor cuts the native
+/// surfaces out of, placed by its caller at its rectangle in the stage.
+#[derive(IntoElement)]
+pub struct AppBackground {
+    rect: Bounds<Pixels>,
+    look: FrameLook,
+}
+
+impl AppBackground {
+    /// new returns the background of the window in bg, over the whole body behind every part, which the compositor cuts the native surfaces
+    /// out of at rect in the stage.
+    pub fn new(rect: Bounds<Pixels>, look: FrameLook) -> Self {
+        Self { rect, look }
+    }
+}
+
+impl RenderOnce for AppBackground {
+    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+        let fill = self.look.palette.bg;
+        div()
+            .absolute()
+            .left(self.rect.origin.x)
+            .top(self.rect.origin.y)
+            .w(self.rect.size.width)
+            .h(self.rect.size.height)
+            .bg(fill)
+    }
+}
+
+// generated:end appBackground
+
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// PickerHead is the question line at the top of a picker layer, in the caption size spaced by the tracking of a section, showing text in
@@ -2002,6 +2043,189 @@ impl RenderOnce for PickerItem {
 }
 
 // generated:end pickerItem
+// generated:begin workArea by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// WorkArea is the work area below the title bar: the settings tab and the work screen, beside the columns of the project tabs: a row of no
+/// element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct WorkArea {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl WorkArea {
+    /// new returns the work area below the title bar: the settings tab and the work screen, beside the columns of the project tabs.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for WorkArea {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for WorkArea {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div().flex().flex_auto().min_h_0().children(self.children)
+    }
+}
+
+// generated:end workArea
+
+// generated:begin workScreen by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// WorkScreen is the work screen: the space tabs, the stage of the plane and the row of the project tabs, stacked, over which the closed
+/// settings hint is placed: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct WorkScreen {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl WorkScreen {
+    /// new returns the work screen: the space tabs, the stage of the plane and the row of the project tabs, stacked, over which the closed settings hint is placed.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for WorkScreen {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for WorkScreen {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .relative()
+            .flex_auto()
+            .min_w_0()
+            .min_h_0()
+            .children(self.children)
+    }
+}
+
+// generated:end workScreen
+
+// generated:begin projectTabs by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// ProjectTabs is the row of the project tabs in the title bar, as high as the chrome row less its block padding, which clips the tabs it
+/// has no room for: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct ProjectTabs {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ProjectTabs {
+    /// new returns the row of the project tabs in the title bar, as high as the chrome row less its block padding, which clips the tabs it has no room for.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for ProjectTabs {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ProjectTabs {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .relative()
+            .overflow_hidden()
+            .h(self.look.length("chrome-row-h"))
+            .gap(self.look.length("tabs-gap"))
+            .pt(self.look.length("tabs-pad"))
+            .pb(self.look.length("tabs-pad"))
+            .items_stretch()
+            .flex_auto()
+            .min_w_0()
+            .self_center()
+            .children(self.children)
+    }
+}
+
+// generated:end projectTabs
+
 // generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// ClosedHint is the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work

@@ -413,6 +413,10 @@ func (s *Shell) dialogBackdropBlur() float32 {
 // generated:end dialogBackdrop
 // generated:begin dialogSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
+// dialogSeatLayer is the layer of the seat of a plugin dialog or a modal surface, the content of the window below the title bar over every
+// other surface, dialog-seat-z, which orders its surface host among the hosts of the window.
+const dialogSeatLayer = 30
+
 // dialogSeat is the seat of a plugin dialog or a modal surface, the content of the window below the title bar over every other surface: the
 // box of the content of a window of width by height below the title bar, at which mygo places the native view of the seat over every other
 // element.
@@ -422,6 +426,25 @@ func (s *Shell) dialogSeat(width, height float32) layout.Rect {
 }
 
 // generated:end dialogSeat
+// generated:begin layerSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// layerSeatLayer is the layer of the seat of a layer of the plane, at the frame of the layer over the cards and under a dialog,
+// layer-seat-z, which orders its surface host among the hosts of the window.
+const layerSeatLayer = 20
+
+// generated:end layerSeat
+
+// generated:begin appBackground by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// appBackground paints the background of the window in bg, over the whole body behind every part, which the compositor cuts the native
+// surfaces out of in rect with p.
+func (s *Shell) appBackground(p *ui.Painter, rect ui.Rect) {
+	fill := s.palette.Bg
+	p.Fill(rect, fill, 0)
+}
+
+// generated:end appBackground
+
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 // pickerHead draws the question line at the top of a picker layer, in the caption size spaced by the tracking of a section, showing text in
@@ -490,6 +513,36 @@ func (s *Shell) pickerItem(c *ui.Context, name, command, key, label, icon, bound
 }
 
 // generated:end pickerItem
+// generated:begin workArea by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// workArea draws the work area below the title bar: the settings tab and the work screen, beside the columns of the project tabs: a row of
+// no element name, and children draws its items.
+func (s *Shell) workArea(c *ui.Context, children func()) {
+	ui.Row(c).Grow(1).Shrink(1).MinHeight(0).Children(children)
+}
+
+// generated:end workArea
+
+// generated:begin workScreen by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// workScreen draws the work screen: the space tabs, the stage of the plane and the row of the project tabs, stacked, over which the closed
+// settings hint is placed: a row of no element name, and children draws its items.
+func (s *Shell) workScreen(c *ui.Context, children func()) {
+	ui.Column(c).Grow(1).Shrink(1).MinWidth(0).MinHeight(0).Children(children)
+}
+
+// generated:end workScreen
+
+// generated:begin projectTabs by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// projectTabs draws the row of the project tabs in the title bar, as high as the chrome row less its block padding, which clips the tabs it
+// has no room for: a row of no element name, and children draws its items.
+func (s *Shell) projectTabs(c *ui.Context, children func()) {
+	ui.Row(c).Height(s.metrics.chromeRowH).PaddingY(s.metrics.tabsPad).AlignItems(ui.Stretch).Grow(1).Shrink(1).MinWidth(0).AlignSelf(ui.Center).Gap(s.metrics.tabsGap).Clip().Children(children)
+}
+
+// generated:end projectTabs
+
 // generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 // closedHint draws the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the

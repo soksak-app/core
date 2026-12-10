@@ -21,7 +21,8 @@
         "direction": "column",
         "background": "bg1",
         "scroll": true,
-        "grow": true
+        "grow": true,
+        "hidden": true
       },
       "states": [],
       "behaviors": [],

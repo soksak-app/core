@@ -2,7 +2,7 @@
 // status and the surface placeholder and host, and the retained surface mounts. Each object of these modules is drawn here once, and the
 // modules compose these components. A component carries its element name, and a command is bound by the module that owns it.
 import { planeDropPreviewElement, planeFocusMarkElement, planeGutterElement, planeRailElement, planeStageElement, spaceRowApply } from "./components-card.js";
-import { projectRowApply } from "./components-home.js";
+import { homeScreenApply, projectRowApply } from "./components-home.js";
 import { designIcon, iconMarkup } from "./icons.js";
 
 /** Creates an element with a class and a text, in the document that owns the picker or the page. */
@@ -22,14 +22,14 @@ function part(tag, id, className, attributes = {}, doc = document) {
   return el;
 }
 
-/** The application background, which compositor.js cuts the rectangles of the native surfaces out of. */
+/** The application background, appBackground of the spec, which compositor.js cuts the rectangles of the native surfaces out of. */
 export function appBackground(doc = document) {
-  return part("div", null, "app-background", { "aria-hidden": "true" }, doc);
+  return appBackgroundElement(part("div", null, null, { "aria-hidden": "true" }, doc));
 }
 
-/** The project home, which home.js fills with the launcher. */
+/** The project home, homeScreen of the spec, which home.js fills with the launcher. */
 export function projectHome(doc = document) {
-  return part("section", "home", "", { "aria-label": "프로젝트 홈" }, doc);
+  return homeScreenApply(part("section", "home", "", { "aria-label": "프로젝트 홈" }, doc));
 }
 
 /**
@@ -42,8 +42,11 @@ export function chromeBar(doc = document) {
   const brand = chromeBrandElement(doc, { name: "core.chrome.projects", label: "soksak", icon: "brand-logo" });
   const settingsChip = part("div", "settingsChip", "settings-chip", {}, doc);
   settingsChip.hidden = true;
+  // The project tab row is projectTabs of the spec; tabs--project names it for the frame zoom and the text size of the title bar.
+  const projectBar = projectTabsApply(part("div", "projectBar", null, {}, doc));
+  projectBar.classList.add("tabs--project");
   const bar = chromeBarElement(doc, { brand: [brand],
-    children: [part("div", "projectBar", "tabs tabs--project", {}, doc), settingsChip, chromeToolsApply(part("div", "chromeActs", "", {}, doc))] });
+    children: [projectBar, settingsChip, chromeToolsApply(part("div", "chromeActs", "", {}, doc))] });
   bar.dataset.expose = "core.chrome.bar";
   bar.querySelector(":scope > .chrome-bar__drag").id = "winDrag";
   return bar;
@@ -61,7 +64,8 @@ export function plane(doc = document) {
   // (docs/spec/hosts.md#platform-interface).
   const drop = planeDropPreviewElement(part("div", "drop", null, {}, doc), { name: "core.drop", label: "놓을 자리" });
   drop.hidden = true;
-  const picker = part("div", "picker", "picker", { "data-native-modal": "menu" }, doc);
+  // The picker is pickerLayer of the spec, which plane.js applies again with the question and the grouping of each layer it opens.
+  const picker = pickerLayerApply(part("div", "picker", null, { "data-native-modal": "menu" }, doc));
   picker.hidden = true;
   // The focus mark is planeFocusMark of the spec; markFocus of plane.js places it over the slot of the focused card.
   const mark = planeFocusMarkElement(part("div", "focusMark", null, {}, doc));
@@ -89,11 +93,11 @@ export function settingsTabApply(root) {
  * project tabs stand on the left, the rail of the projects is created at its first place, so it starts above the space tabs.
  */
 export function workArea(doc = document) {
-  const area = part("div", "workarea", "workarea", {}, doc);
+  const area = workAreaApply(part("div", "workarea", null, {}, doc));
   // The settings tab is settingsTab of the spec (docs/spec/settings.md#pages).
   const settingsTab = settingsTabApply(part("section", "settingsTab", null, { "aria-label": "설정" }, doc));
   settingsTab.hidden = true;
-  const work = part("div", "work", "work", {}, doc);
+  const work = workScreenApply(part("div", "work", null, {}, doc));
   const hint = part("div", "closedHint", null, {}, doc);
   hint.hidden = true;
   const stage = planeStageElement(part("main", null, null, {}, doc));
@@ -145,10 +149,6 @@ export function activityIconElement(doc, { name, activity = "idle", label, iconO
 }
 // generated:end activityIcon
 
-/** The seat of a layer: the slot that the surface of a layer is placed in, at the frame of the layer (docs/spec/plugins.md#layers). */
-export function layerSeat() {
-  return element("div", "layer-seat slot");
-}
 
 /** The question of a picker, the generated pickerHead, shown above its groups; a layer with no question has no head. */
 export function pickerHead(ask, doc = document) {
@@ -196,6 +196,28 @@ export function dialogSeatElement(doc) {
   return el;
 }
 // generated:end dialogSeat
+// generated:begin layerSeat by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/**
+ * Creates the seat of a layer of the plane, at the frame of the layer over the cards and under a dialog in the document doc, whose native
+ * surface stands at the layer layer-seat-z.
+ */
+export function layerSeatElement(doc) {
+  const el = doc.createElement("div");
+  el.className = "layer-seat";
+  el.dataset.nativeLayer = "20";
+  return el;
+}
+// generated:end layerSeat
+// generated:begin appBackground by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/**
+ * Sets the class of root to the background of the window in bg, over the whole body behind every part, which the compositor cuts the native
+ * surfaces out of, and returns root; its caller places root over its rectangle.
+ */
+export function appBackgroundElement(root) {
+  root.className = "app-background";
+  return root;
+}
+// generated:end appBackground
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the question line at the top of a picker layer, in the caption size spaced by the tracking of a section in the document doc, showing text. */
 export function pickerHeadElement(doc, { text } = {}) {
@@ -261,6 +283,42 @@ export function pickerItemElement(doc, { name, key = "", label, icon, bounds = "
   return el;
 }
 // generated:end pickerItem
+// generated:begin workArea by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the div of the work area below the title bar: the settings tab and the work screen, beside the columns of the project tabs in the document doc and returns it. */
+export function workAreaElement(doc) {
+  return workAreaApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of workArea on root, an element that the caller holds, and returns root. */
+export function workAreaApply(root) {
+  root.className = "workarea";
+  return root;
+}
+// generated:end workArea
+// generated:begin workScreen by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the div of the work screen: the space tabs, the stage of the plane and the row of the project tabs, stacked, over which the closed settings hint is placed in the document doc and returns it. */
+export function workScreenElement(doc) {
+  return workScreenApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of workScreen on root, an element that the caller holds, and returns root. */
+export function workScreenApply(root) {
+  root.className = "work";
+  return root;
+}
+// generated:end workScreen
+// generated:begin projectTabs by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/** Creates the div of the row of the project tabs in the title bar, as high as the chrome row less its block padding, which clips the tabs it has no room for in the document doc and returns it. */
+export function projectTabsElement(doc) {
+  return projectTabsApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of projectTabs on root, an element that the caller holds, and returns root. */
+export function projectTabsApply(root) {
+  root.className = "tabs";
+  return root;
+}
+// generated:end projectTabs
 // generated:begin closedHint by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the div of the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work screen: its text and its reopen button in the document doc and returns it. */
 export function closedHintElement(doc, { text, children = [] } = {}) {
