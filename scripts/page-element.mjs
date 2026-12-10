@@ -26,10 +26,11 @@ export function newDocument() {
 }
 
 /**
- * The element of a compound in document, or null when the compound names what the builder cannot draw: its type, else a div, with
+ * The element of a compound in document, or null when the compound names what the builder cannot draw: its type, else the tag of the
+ * part of its class in tags (a map of page classes to tags), else a div, with
  * the classes, the id and the attributes it names; html, body and head are those of the document.
  */
-function elementOfCompound(compound, document) {
+function elementOfCompound(compound, document, tags = new Map()) {
   const expanded = [];
   for (const each of simpleOf(compound)) {
     // :is() and :where() take their first argument that is one compound.
@@ -41,7 +42,9 @@ function elementOfCompound(compound, document) {
     }
     expanded.push({ ...each, source: compound });
   }
-  const type = expanded.find(({ kind }) => kind === "type")?.name.toLowerCase();
+  // A compound of no type whose class is a part of the spec takes the tag that the page draws for it (F1987-45.42).
+  const type = expanded.find(({ kind }) => kind === "type")?.name.toLowerCase()
+    ?? expanded.filter(({ kind }) => kind === "class").map(({ name }) => tags.get(name)).find((tag) => tag !== undefined);
   const root = type === "html" || expanded.some(({ kind, name }) => kind === "pseudo" && name === "root");
   const element = root ? document.documentElement : type === "body" ? document.body : type === "head" ? document.head : document.createElement(type ?? "div");
   for (const { kind, name, arg, source, start, end } of expanded) {
@@ -72,12 +75,12 @@ function elementOfCompound(compound, document) {
 /**
  * The chain of the parts: {top, subject}, the element of the last compound under those of the compounds above it, or null.
  */
-function chainOf(parts, document) {
-  let node = elementOfCompound(parts.at(-1).compound, document);
+function chainOf(parts, document, tags) {
+  let node = elementOfCompound(parts.at(-1).compound, document, tags);
   if (node === null) return null;
   const subject = node;
   for (let at = parts.length - 2; at >= 0; at -= 1) {
-    const upper = elementOfCompound(parts[at].compound, document);
+    const upper = elementOfCompound(parts[at].compound, document, tags);
     if (upper === null) return null;
     const { combinator } = parts[at + 1];
     if (combinator === " " || combinator === ">") {
@@ -105,9 +108,9 @@ const MARK = "data-soksak-subject";
  * until jsdom matches. Each document is read again from its text before jsdom matches, because the index of a child that jsdom
  * caches for :nth-child() stays what it was before an insertion.
  */
-export function elementOf(selector) {
+export function elementOf(selector, tags = new Map()) {
   const scratch = newDocument();
-  const chain = chainOf(partsOf(selector), scratch);
+  const chain = chainOf(partsOf(selector), scratch, tags);
   if (chain === null) return null;
   const { top, subject } = chain;
   if (![scratch.documentElement, scratch.head, scratch.body].includes(top)) scratch.body.append(top);
@@ -140,9 +143,9 @@ export function elementOf(selector) {
 }
 
 /** The elements of selectors, each in a document of its own: [{selector, document, element}], element null for a selector that gives none. */
-export function elementsOf(selectors) {
+export function elementsOf(selectors, tags = new Map()) {
   return selectors.map((selector) => {
-    const built = elementOf(selector);
+    const built = elementOf(selector, tags);
     return { selector, document: built?.document ?? null, element: built?.element ?? null };
   });
 }

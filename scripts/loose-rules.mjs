@@ -694,11 +694,22 @@ export function drawnDifferences(input) {
  * selectors are those of the rules an apply reads: for each scripts/page-element.mjs builds the element, which stands beside the
  * elements of the record, because a case draws a part of the page only.
  */
-export function drawn({ before, after, markup = null, record = null, properties = null, selectors = [] }) {
+/**
+ * The tag that the page draws for each page class of a button part of the spec, whose generated rules name it as button.<class>
+ * (F1987-45.42): the element that the builder draws for a selector of that class is a button, as the page draws it.
+ */
+export function partTags(components = repositorySpec()) {
+  return new Map(components.filter((component) => component.parts?.kind === "button" && typeof component.targets?.page?.class === "string")
+    .map((component) => [component.targets.page.class, "button"]));
+}
+
+let repositoryTags = null;
+
+export function drawn({ before, after, markup = null, record = null, properties = null, selectors = [], tags = (repositoryTags ??= partTags()) }) {
   const states = [rulesOf(before), rulesOf(after)];
   const table = selectorTable(states.flatMap((rules) => rules.flatMap((rule) => rule.selectors.map(([text]) => text))));
-  const elements = [...(record === null ? elementsOfMarkup(markup, table) : elementsOfRecord(record, ...states)), ...elementsOfSelectors(selectors, table)];
-  const unbuilt = elementsOf(selectors).filter((each) => each.element === null).map((each) => each.selector);
+  const elements = [...(record === null ? elementsOfMarkup(markup, table) : elementsOfRecord(record, ...states)), ...elementsOfSelectors(selectors, table, tags)];
+  const unbuilt = elementsOf(selectors, tags).filter((each) => each.element === null).map((each) => each.selector);
   const found = [];
   for (const element of elements) {
     const [first, second] = states.map((rules) => {
@@ -716,9 +727,9 @@ export function drawn({ before, after, markup = null, record = null, properties 
 }
 
 /** The elements built for the selectors that give one: {key, sets, inline}, the key naming the selector before the element. */
-function elementsOfSelectors(selectors, table) {
+function elementsOfSelectors(selectors, table, tags) {
   const index = indexSelectors(table);
-  return elementsOf(selectors).filter(({ element }) => element !== null).map(({ selector, element }) => {
+  return elementsOf(selectors, tags).filter(({ element }) => element !== null).map(({ selector, element }) => {
     const sets = matchesOf(element, table, index);
     const texts = Object.fromEntries(Object.entries(sets).map(([state, ids]) => [state, ids.map((id) => table[id].text)]));
     return { key: `${selector} => ${elementKey(element)}`, sets: texts, inline: null };
