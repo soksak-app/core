@@ -150,10 +150,10 @@ fn default_frame() -> Value {
 }
 
 #[gpui_kit::test]
-fn a_shown_layer_uses_layer_20_and_has_no_dialog_start() {
-    let mut model = model();
-    model.projects[0].record["spaces"][0]["layout"]["state"]["root"]["kids"][0]["node"]["data"]["tabs"][0]["layer"] =
-        json!({"frame": default_frame(), "shown": true});
+fn a_shown_layer_uses_layer_20_and_has_no_dialog_start(app: &mut TestAppContext) {
+    let (shell, cx) = open(app);
+    answer(&shell, cx, "core.layer.place", json!({"tab": "a1"})).expect("the layer place");
+    let mut model = cx.update(|_, cx| shell.read(cx).model().clone());
     let placement = Placement {
         slots: Vec::new(),
         shapes: Vec::new(),
