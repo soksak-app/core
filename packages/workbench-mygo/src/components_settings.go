@@ -1500,10 +1500,10 @@ func (s *Shell) drawSettingsBody(c *ui.Context, model *settingsModel, pane setti
 // generated:begin settingsPreview by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsPreview draws the box of the look preview, set-preview-height high on bg0 in the rule line at the set-preview-radius corner,
-// which lays its two sample cards side by side twice the half gap apart and inside its edge, so at the gap 0 the cards share one line; a
-// group named by its label, which no text shows: a row of no element name, and cards draws its items.
+// which lays its two sample cards side by side the gutter apart and inside its edge, so at the gap 0 the cards share one line; a group
+// named by its label, which no text shows: a row of no element name, and cards draws its items.
 func (s *Shell) settingsPreview(c *ui.Context, label string, cards func()) {
-	ui.Row(c).Height(float32(s.options.Declared.ChromeNumber("set-preview-height", "px"))).Padding(2*s.palette.HalfGap(), 2*s.palette.HalfGap(), 2*s.palette.HalfGap(), 2*s.palette.HalfGap()).Gap(2*s.palette.HalfGap()).Background(s.palette.Bg0).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(float32(s.options.Declared.ChromeNumber("set-preview-radius", "px"))).Role(ui.RoleGroup).Label(label).Children(cards)
+	ui.Row(c).Height(float32(s.options.Declared.ChromeNumber("set-preview-height", "px"))).Padding(s.palette.Gutter(), s.palette.Gutter(), s.palette.Gutter(), s.palette.Gutter()).Gap(s.palette.Gutter()).Background(s.palette.Bg0).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(float32(s.options.Declared.ChromeNumber("set-preview-radius", "px"))).Role(ui.RoleGroup).Label(label).Children(cards)
 }
 
 // generated:end settingsPreview
@@ -1516,7 +1516,7 @@ func (s *Shell) settingsPreview(c *ui.Context, label string, cards func()) {
 func (s *Shell) settingsPreviewCard(c *ui.Context, children func(), aftersettingspreviewcardinrootseamline bool) {
 	row := ui.Column(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Background(s.palette.Bg1).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.palette.CardRadius()).Clip()
 	if aftersettingspreviewcardinrootseamline {
-		row.Margin(0, 0, 0, -s.palette.BorderWidth)
+		row.Margin(0, 0, 0, s.palette.BwBack())
 	}
 	row.Children(children)
 }

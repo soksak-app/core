@@ -296,13 +296,13 @@ button.set-button--name:focus-visible{outline:var(--bw) solid var(--rail);outlin
 /* generated:end settingsPluginRemoval */
 
 /* generated:begin settingsPreview by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
-.set-preview{display:flex;gap:calc(var(--half-gap) + var(--half-gap));height:var(--set-preview-height);padding:calc(var(--half-gap) + var(--half-gap));border:var(--bw) solid var(--rule);border-radius:var(--set-preview-radius);background:var(--bg0)}
+.set-preview{display:flex;gap:var(--gutter);height:var(--set-preview-height);padding:var(--gutter);border:var(--bw) solid var(--rule);border-radius:var(--set-preview-radius);background:var(--bg0)}
 /* generated:end settingsPreview */
 
 /* generated:begin settingsPreviewCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-preview__card{display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;position:relative;overflow:hidden;border:var(--bw) solid var(--edge);border-radius:var(--r);background:var(--bg1)}
 :root[data-seam=line] .set-preview__card{border-radius:0}
-:root[data-seam="line"] .set-preview__card:not([hidden]) + .set-preview__card{margin:0 0 0 calc(0px - var(--bw))}
+:root[data-seam="line"] .set-preview__card:not([hidden]) + .set-preview__card{margin:0 0 0 var(--bw-back)}
 /* generated:end settingsPreviewCard */
 
 

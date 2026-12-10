@@ -274,6 +274,16 @@ impl Palette {
         FontStack::declared(declared.font_stack(id))
     }
 
+    /// gutter is the whole gap between two cards, twice the half gap (`--gutter`, F1987-61.04).
+    pub fn gutter(&self) -> Pixels {
+        self.half_gap() * 2.
+    }
+
+    /// bw_back is the border width back, the margin by which a card stands over the line of the card before it (`--bw-back`).
+    pub fn bw_back(&self) -> Pixels {
+        -self.bw
+    }
+
     /// half_gap is half the distance between two adjacent cards (`--half-gap`, halfGap of packages/workbench/settings.js): half the
     /// gap, and at the seam, the gap 0, half the border width, so the cards stand one line apart and that line is the border they share.
     pub fn half_gap(&self) -> Pixels {

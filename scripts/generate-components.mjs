@@ -40,14 +40,17 @@ const CHROME_METRICS = JSON.parse(readFileSync(join(ROOT, "packages/workbench/wo
 const FOCUS = JSON.parse(readFileSync(join(ROOT, "docs/spec/cases/part-focus.json"), "utf8"));
 /** Whether value names a step of the scale. */
 const isStep = (value) => typeof value === "string" && STEPS.has(value);
-// The theme lengths, which the settings set on the root from the theme and which no scale holds (docs/spec/settings.md#values): half-gap
-// is half the gap setting, half the border width at the seam, and bw the border width of the theme.
-const THEME_LENGTHS = Object.freeze(["half-gap", "bw"]);
-/**
- * Whether value is a theme length times a whole count, {times, of}, as a look gap or a padding side of a row takes it (F1987-61.01), and
- * a margin side of a holder rule, whose count may be negative, as a card stands one line back over the card before it (F1987-61.02).
- */
-const isThemeLength = (value) => value !== null && typeof value === "object" && value.times !== undefined;
+// The theme lengths, which the settings set on the root from the theme and which no scale holds (docs/spec/settings.md#values,
+// F1987-61.04): half-gap is half the gap setting, half the border width at the seam; gutter is the whole gap between two cards, twice the
+// half gap; and bw-back is the border width back, a negative margin by which a card stands over the line of the card before it. app.css
+// derives gutter and bw-back at the root, and mygo and gpuikit read each from their palette.
+const THEME_LENGTHS = Object.freeze({
+  "half-gap": { go: "s.palette.HalfGap()", rust: "self.look.palette.half_gap()" },
+  gutter: { go: "s.palette.Gutter()", rust: "self.look.palette.gutter()" },
+  "bw-back": { go: "s.palette.BwBack()", rust: "self.look.palette.bw_back()" },
+});
+/** Whether value names a theme length, as a look gap and a padding side of a row and a margin side of a holder rule take it. */
+const isThemeLength = (value) => typeof value === "string" && Object.hasOwn(THEME_LENGTHS, value);
 // rustOpacity reads an opacity: a step of the scale through the look, any other token as its declared number.
 const rustOpacity = (name) => (isStep(name) ? `self.look.opacity(${JSON.stringify(name)})` : `declarations().number(${JSON.stringify(name)})`);
 /** The kind of step that each field of a look takes: its name starts with the kind and a dash. */
@@ -863,12 +866,10 @@ export function readSpec(spec, declaration) {
   // A field takes a step of the scale of its kind, or a chrome metric; a step of another kind, or a name of its kind that the scale does
   // not have, is refused.
   const metric = (name, key, value, where = "the look", themed = false, back = false) => {
-    // A theme length times a whole count, which only a gap and a padding side of a row take: the page writes the sum of its copies, mygo
-    // reads it from its palette and gpuikit from its caller (F1987-61.01).
+    // A theme length, which only a gap and a padding side of a row and a held margin side take; bw-back, a length back, only a held
+    // margin (F1987-61.04).
     if (themed && isThemeLength(value)) {
-      onlyKeys(name, `${where} ${key}`, value, ["times", "of"]);
-      if (!THEME_LENGTHS.includes(value.of)) refuse(name, `${where} ${key} of ${value.of} is no theme length of ${THEME_LENGTHS.join(", ")}`);
-      if (!(Number.isInteger(value.times) && value.times !== 0 && (back || value.times >= 1))) refuse(name, `${where} ${key} times ${value.times} is no whole count ${back ? "other than 0" : "of at least 1"}`);
+      if ((value === "bw-back") !== back) refuse(name, `${where} ${key} ${value} is ${back ? "no length back" : "a length back, which only a held margin takes"}`);
       return;
     }
     // A named ratio of a step: a declared ratio of the scale times a step or a metric of the kind of the field.
@@ -1732,6 +1733,7 @@ export function readSpec(spec, declaration) {
             metric(name, "padding", side, where, true);
             continue;
           }
+          if (side !== null && typeof side === "object") refuse(name, `${where} padding ${JSON.stringify(side)} is no step u- of the scale and no chrome metric`);
           if (side !== "u-0" && !(steps.has(side) && side.startsWith("u-")) && !Object.hasOwn(chrome, side)) {
             refuse(name, `${where} padding ${side} is no step u- of the scale and no chrome metric`);
           }
@@ -2311,7 +2313,10 @@ export function readSpec(spec, declaration) {
         if (value.padX.border !== "card") refuse(name, `the look padX border ${value.padX.border} is not card, the border of a card`);
         if (typeof value.padX.metric !== "string" || steps.has(value.padX.metric) || !Object.hasOwn(chrome, value.padX.metric)) refuse(name, `the look padX metric ${value.padX.metric} is no chrome metric`);
       } else if (value.padX !== undefined) metric(name, "padX", value.padX);
-      for (const key of ["gap", "minHeight"]) if (value[key] !== undefined) metric(name, key, value[key], "the look", key === "gap" && kind === "row");
+      for (const key of ["gap", "minHeight"]) {
+        if (value[key] !== null && typeof value[key] === "object" && value[key].ratio === undefined) refuse(name, `the look ${key} ${JSON.stringify(value[key])} is no step u- of the scale and no chrome metric`);
+        if (value[key] !== undefined) metric(name, key, value[key], "the look", key === "gap" && kind === "row");
+      }
       if (value.sticky !== undefined && value.sticky !== true) refuse(name, "the look sticky is not true");
       // A title bar names the length parameter of the width of the window controls, which it keeps beyond the start of its padding
       // (F1987-27.81).
@@ -3390,6 +3395,7 @@ export function readSpec(spec, declaration) {
           if (!Array.isArray(modifier.look.margin) || modifier.look.margin.length < 1 || modifier.look.margin.length > 4) refuse(name, `${where} margin holds one to four sides`);
           for (const side of modifier.look.margin) {
             // A held margin side may be a theme length times a count, negative too (F1987-61.02).
+            if (side !== null && typeof side === "object") refuse(name, `${where} margin ${JSON.stringify(side)} is no step u- of the scale and no chrome metric`);
             if (modifier.held !== undefined && isThemeLength(side)) {
               metric(name, "margin", side, where, true, true);
               continue;
@@ -9790,17 +9796,10 @@ const LOOK_PROPERTIES = [
 /** The rows of LOOK_PROPERTIES by key. */
 const LOOK_PROPERTY = Object.freeze(Object.fromEntries(LOOK_PROPERTIES.map((row) => [row.key, row])));
 /** One side of a padding or a margin on the page: its custom property, and u-0 is 0. */
-const pageSide = (step) => (step === "u-0" ? "0" : isThemeLength(step) ? pageLength(step) : `var(--${step})`);
+const pageSide = (step) => (step === "u-0" ? "0" : `var(--${step})`);
 
 /** The CSS value of a length of a look: a step or a metric of the root, or a named ratio of one as their product. */
 function pageLength(value) {
-  // A theme length times a count is the sum of its copies, as calc(var(--half-gap) + var(--half-gap)) (F1987-61.01).
-  if (isThemeLength(value)) {
-    // A negative count is the length back from 0, as calc(0px - var(--bw)) (F1987-61.02).
-    const copies = Array.from({ length: Math.abs(value.times) }, () => `var(--${value.of})`);
-    if (value.times < 0) return `calc(0px - ${copies.join(" - ")})`;
-    return copies.length === 1 ? copies[0] : `calc(${copies.join(" + ")})`;
-  }
   return typeof value === "object" ? `calc(${pageLength(value.of)} * var(--${value.ratio}))` : `var(--${value})`;
 }
 
@@ -10853,8 +10852,8 @@ const GO_METRIC_FIELDS = (() => {
 const goLength = (value, frame = false) => {
   // A length of the frame is the length times the frame factor of the shell.
   if (frame) return `s.frameLength(${goLength(value)})`;
-  // A theme length times a count reads the theme length of the palette of the shell; gofmt spaces the product by its call (goSpaced).
-  if (isThemeLength(value)) return Math.abs(value.times) === 1 ? `${value.times < 0 ? "-" : ""}${GO_THEME_LENGTHS[value.of]}` : `${value.times}${GO_TIMES}${GO_THEME_LENGTHS[value.of]}`;
+  // A theme length is a length of the palette of the shell (F1987-61.04).
+  if (isThemeLength(value)) return THEME_LENGTHS[value].go;
   if (typeof value === "object") return `${goLength(value.of)} * s.step(${JSON.stringify(value.ratio)})`;
   if (isStep(value)) return `s.step(${JSON.stringify(value)})`;
   return GO_METRIC_FIELDS.has(goName(value)) ? `s.metrics.${goName(value)}` : `float32(s.options.Declared.ChromeNumber(${JSON.stringify(value)}, "px"))`;
@@ -10958,10 +10957,6 @@ function goParams(params) {
 
 // The plus of a sum in an argument of a chain, which gofmt spaces by the calls after it (goSpaced).
 const GO_PLUS = "\u0000+\u0000";
-// The times of a product of a theme length, which gofmt writes without spaces in a call of several arguments or before a later one.
-const GO_TIMES = "\u0000*\u0000";
-/** The Go value of each theme length on the palette of the shell. */
-const GO_THEME_LENGTHS = Object.freeze({ "half-gap": "s.palette.HalfGap()", bw: "s.palette.BorderWidth" });
 
 /** The number of the arguments of the outermost call of a call text .Name(args). */
 function goArgCount(call) {
@@ -10990,8 +10985,7 @@ function goSpaced(chain) {
     else if (ch === "." && depth === 0 && at > start) calls.push(chain.slice(start, at)), start = at;
   }
   calls.push(chain.slice(start));
-  return calls.map((call, at) => call.replaceAll(GO_PLUS, calls.slice(at + 1).some((later) => goArgCount(later) > 1) ? "+" : " + ")
-    .replaceAll(GO_TIMES, calls.slice(at).some((later) => goArgCount(later) > 1) ? "*" : " * ")).join("");
+  return calls.map((call, at) => call.replaceAll(GO_PLUS, calls.slice(at + 1).some((later) => goArgCount(later) > 1) ? "+" : " + ")).join("");
 }
 
 /**
@@ -12670,11 +12664,8 @@ function rustColor(component, value, palette = "self.look.palette") {
  * look reads without the frame factor because the length has it already.
  */
 function rustLength(value, metricOf) {
-  // A theme length times a count reads the theme length of the palette of the look, as mygo reads it from its palette (F1987-61.01).
-  if (isThemeLength(value)) {
-    const length = { "half-gap": "self.look.palette.half_gap()", bw: "self.look.palette.bw" }[value.of];
-    return Math.abs(value.times) === 1 ? `${value.times < 0 ? "-" : ""}${length}` : `${length} * ${value.times}.`;
-  }
+  // A theme length is a length of the palette of the look, as mygo reads it from its palette (F1987-61.04).
+  if (isThemeLength(value)) return THEME_LENGTHS[value].rust;
   if (value !== null && typeof value === "object") return `${rustLength(value.of, metricOf)} * self.look.ratio(${JSON.stringify(value.ratio)})`;
   return isStep(value) ? `self.look.step(${JSON.stringify(value)})` : metricOf(value);
 }

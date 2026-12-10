@@ -34,6 +34,10 @@
      pixels at a scale of 1. The value is rounded to whole pixels. */
   --r-sm:round(calc(var(--r) * var(--r-sm-ratio)),var(--pixel));
   --r-rail:calc(var(--r) + var(--half-gap));
+  /* The theme lengths of a look (F1987-61.04): the gutter, the whole gap between two cards, and the border width back, the margin by
+     which a card stands over the line of the card before it at the seam. */
+  --gutter:calc(var(--half-gap) + var(--half-gap));
+  --bw-back:calc(0px - var(--bw));
 
   /* Background of a chip. A literal gray would be the same color in every theme. */
   --chip:color-mix(in srgb,var(--fg) var(--alpha-1),transparent);

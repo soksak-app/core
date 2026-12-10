@@ -36,7 +36,7 @@ export function folderPath(text) {
 }
 
 // generated:begin settingsPreview by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the div of the box of the look preview, set-preview-height high on bg0 in the rule line at the set-preview-radius corner, which lays its two sample cards side by side twice the half gap apart and inside its edge, so at the gap 0 the cards share one line; a group named by its label, which no text shows, a group named label, in the document doc and returns it. */
+/** Creates the div of the box of the look preview, set-preview-height high on bg0 in the rule line at the set-preview-radius corner, which lays its two sample cards side by side the gutter apart and inside its edge, so at the gap 0 the cards share one line; a group named by its label, which no text shows, a group named label, in the document doc and returns it. */
 export function settingsPreviewElement(doc, { label = "" } = {}) {
   return settingsPreviewApply(doc.createElement("div"), { label });
 }

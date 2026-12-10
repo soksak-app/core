@@ -5100,8 +5100,8 @@ pub enum PreviewTone {
 // generated:begin settingsPreview by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsPreview is the box of the look preview, set-preview-height high on bg0 in the rule line at the set-preview-radius corner, which
-/// lays its two sample cards side by side twice the half gap apart and inside its edge, so at the gap 0 the cards share one line; a group
-/// named by its label, which no text shows: a row of no element name. Its children are its items.
+/// lays its two sample cards side by side the gutter apart and inside its edge, so at the gap 0 the cards share one line; a group named by
+/// its label, which no text shows: a row of no element name. Its children are its items.
 #[derive(IntoElement)]
 pub struct SettingsPreview {
     label: SharedString,
@@ -5111,7 +5111,7 @@ pub struct SettingsPreview {
 }
 
 impl SettingsPreview {
-    /// new returns the box of the look preview, set-preview-height high on bg0 in the rule line at the set-preview-radius corner, which lays its two sample cards side by side twice the half gap apart and inside its edge, so at the gap 0 the cards share one line; a group named by its label, which no text shows.
+    /// new returns the box of the look preview, set-preview-height high on bg0 in the rule line at the set-preview-radius corner, which lays its two sample cards side by side the gutter apart and inside its edge, so at the gap 0 the cards share one line; a group named by its label, which no text shows.
     pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
         Self {
             label: label.into(),
@@ -5164,11 +5164,11 @@ impl RenderOnce for SettingsPreview {
         crate::components::accessible(div().id(id), "group", self.label.clone())
             .flex()
             .h(self.look.length("set-preview-height"))
-            .gap(self.look.palette.half_gap() * 2.)
-            .pt(self.look.palette.half_gap() * 2.)
-            .pr(self.look.palette.half_gap() * 2.)
-            .pb(self.look.palette.half_gap() * 2.)
-            .pl(self.look.palette.half_gap() * 2.)
+            .gap(self.look.palette.gutter())
+            .pt(self.look.palette.gutter())
+            .pr(self.look.palette.gutter())
+            .pb(self.look.palette.gutter())
+            .pl(self.look.palette.gutter())
             .bg(p.bg0)
             .border_t(p.bw)
             .border_r(p.bw)
@@ -5255,7 +5255,7 @@ impl RenderOnce for SettingsPreviewCard {
             .border_color(p.edge)
             .rounded(if self.seam { px(0.) } else { p.r })
             .when(self.aftersettingspreviewcardinrootseamline, |row| {
-                row.ml(-self.look.palette.bw)
+                row.ml(self.look.palette.bw_back())
             })
             .children(self.children)
     }
