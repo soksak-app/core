@@ -2337,6 +2337,125 @@
       }
     },
     {
+      "name": "settingsPreview",
+      "family": "settings",
+      "summary": "the box of the look preview, set-preview-height high on bg0 in the rule line at the set-preview-radius corner, which lays its two sample cards side by side twice the half gap apart and inside its edge, so at the gap 0 the cards share one line; a group named by its label, which no text shows",
+      "element": null,
+      "role": "group",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "cards",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "cards",
+        "label": "label"
+      },
+      "look": {
+        "gap": {
+          "times": 2,
+          "of": "half-gap"
+        },
+        "padding": [
+          {
+            "times": 2,
+            "of": "half-gap"
+          }
+        ],
+        "height": "set-preview-height",
+        "background": "bg0",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "rule"
+        },
+        "radius": "set-preview-radius"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-preview"
+        }
+      },
+      "files": {
+        "page": "components-pages.js"
+      }
+    },
+    {
+      "name": "settingsPreviewCard",
+      "family": "settings",
+      "summary": "one sample card of the look preview, which takes an equal share of the width of the box: a column on bg1 in the edge line at the radius of a card, square at the seam, clipped to it, that holds the head and the body; at the seam it stands one line back over the card before it, so the two share one line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "grow": true,
+        "clip": true,
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "radius": "card",
+        "background": "bg1"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-preview__card"
+        }
+      },
+      "files": {
+        "page": "components-pages.js"
+      },
+      "holders": [
+        {
+          "holder": "settingsPreviewCard",
+          "after": true,
+          "context": "root",
+          "flag": "seam",
+          "value": "line",
+          "look": {
+            "margin": [
+              "u-0",
+              "u-0",
+              "u-0",
+              {
+                "times": -1,
+                "of": "bw"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "settingsFoot",
       "family": "settings",
       "summary": "the foot of the settings tab, set-foot-h high on bg1 under a rule line, padded by u-8 at each side, with the line of saving at its start and the undo toast at its end",

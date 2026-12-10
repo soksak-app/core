@@ -279,6 +279,8 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("settingsThemeRail".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsThemeRail::new(spec_color(&look, n, "fill"), look).children(children).into_any_element()) });
     kinds.insert("settingsThemeCard".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsThemeCard::new(spec_color(&look, n, "fill"), spec_color(&look, n, "edge"), look).children(children).into_any_element()) });
     kinds.insert("settingsThemeDot".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsThemeDot::new(spec_color(&look, n, "fill"), look).children(children).into_any_element()) });
+    kinds.insert("settingsPreview".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPreview::new(spec_text(n, "label"), look).keyed(spec_text(n, "key")).children(children).into_any_element()) });
+    kinds.insert("settingsPreviewCard".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPreviewCard::new(spec_flag(n, "seam"), spec_flag(n, "aftersettingspreviewcardinrootseamline"), look).children(children).into_any_element()) });
     kinds.insert("settingsFoot".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsFoot::new(look).children(children).into_any_element()) });
     kinds.insert("settingsFootLine".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsFootLine::new(look).children(children).into_any_element()) });
     kinds.insert("settingsFootOk".into(), { SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsFootOk::new(spec_text(n, "icon"), look).into_any_element()) });
@@ -520,6 +522,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("settingsThemeRail", vec![SpecProp { name: "fill", kind: "color", required: true }]);
     props.insert("settingsThemeCard", vec![SpecProp { name: "fill", kind: "color", required: true }, SpecProp { name: "edge", kind: "color", required: true }]);
     props.insert("settingsThemeDot", vec![SpecProp { name: "fill", kind: "color", required: true }]);
+    props.insert("settingsPreview", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("settingsFootOk", vec![SpecProp { name: "icon", kind: "icon", required: true }]);
     props.insert("settingsFootSaved", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsSearchCrumb", vec![SpecProp { name: "text", kind: "text", required: true }]);

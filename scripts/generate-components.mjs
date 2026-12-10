@@ -40,6 +40,14 @@ const CHROME_METRICS = JSON.parse(readFileSync(join(ROOT, "packages/workbench/wo
 const FOCUS = JSON.parse(readFileSync(join(ROOT, "docs/spec/cases/part-focus.json"), "utf8"));
 /** Whether value names a step of the scale. */
 const isStep = (value) => typeof value === "string" && STEPS.has(value);
+// The theme lengths, which the settings set on the root from the theme and which no scale holds (docs/spec/settings.md#values): half-gap
+// is half the gap setting, half the border width at the seam, and bw the border width of the theme.
+const THEME_LENGTHS = Object.freeze(["half-gap", "bw"]);
+/**
+ * Whether value is a theme length times a whole count, {times, of}, as a look gap or a padding side of a row takes it (F1987-61.01), and
+ * a margin side of a holder rule, whose count may be negative, as a card stands one line back over the card before it (F1987-61.02).
+ */
+const isThemeLength = (value) => value !== null && typeof value === "object" && value.times !== undefined;
 // rustOpacity reads an opacity: a step of the scale through the look, any other token as its declared number.
 const rustOpacity = (name) => (isStep(name) ? `self.look.opacity(${JSON.stringify(name)})` : `declarations().number(${JSON.stringify(name)})`);
 /** The kind of step that each field of a look takes: its name starts with the kind and a dash. */
@@ -709,15 +717,24 @@ function holdersOf(components) {
     for (const entry of component.holders) {
       // A holder of the document context is the root or the body in a data condition, which the shell passes from its document state,
       // as the screen of the window or the frame text factor (F1987-51.03).
-      if (entry.context !== undefined) {
+      if (entry.context !== undefined && entry.after === undefined) {
         contextHolder(name, entry, row, params, modifiers);
         continue;
       }
-      onlyKeys(name, "a holder rule", entry, ["holder", "page", "flag", "value", "direct", "after", "look"]);
+      // A sibling entry may stand in a context of the document, the root or the body in a data condition, which the page writes before the
+      // sibling and which the caller of mygo and gpuikit folds into the flag of the sibling (F1987-61.02).
+      onlyKeys(name, "a holder rule", entry, ["holder", "page", "flag", "value", "direct", "after", "look", "context"]);
       const where = `the holder ${entry.holder}`;
       // A holder entry after: true is the sibling directly before the part, which draws over the part while it shows (F1987-46.2).
       if (entry.after !== undefined && entry.after !== true) refuse(name, `${where} after is not true`);
-      if (entry.after === true && (entry.direct !== undefined || entry.flag !== undefined || entry.value !== undefined)) refuse(name, `${where} after takes no direct and no flag`);
+      if (entry.after !== true && entry.context !== undefined) refuse(name, `${where}: a context of a holder needs after`);
+      if (entry.after === true && entry.context === undefined && (entry.direct !== undefined || entry.flag !== undefined || entry.value !== undefined)) refuse(name, `${where} after takes no direct and no flag`);
+      if (entry.after === true && entry.context !== undefined) {
+        if (!Object.hasOwn(CONTEXTS, entry.context)) refuse(name, `the context ${entry.context} is not root or body`);
+        if (entry.direct !== undefined) refuse(name, `${where} after takes no direct`);
+        if (typeof entry.flag !== "string" || !/^[a-z][a-z0-9-]*$/.test(entry.flag)) refuse(name, `the context ${entry.context} of ${where} needs a data flag`);
+        if (entry.value !== undefined && (typeof entry.value !== "string" || !/^[\w-]+$/.test(entry.value))) refuse(name, `the context ${entry.context} value ${entry.value} is no word`);
+      }
       if (typeof entry.holder !== "string" || !/^[a-z][A-Za-z0-9]*$/.test(entry.holder)) refuse(name, `${where} is no name of a part`);
       // A holder of the spec gives its page class by its targets; a holder drawn by hand names it, until it moves into the spec.
       const spec = byName.get(entry.holder);
@@ -737,6 +754,8 @@ function holdersOf(components) {
       if (row && entry.look.hidden !== undefined && entry.look.hidden !== true) refuse(name, `${where} hidden is not true`);
       if (entry.flag !== undefined && Object.hasOwn(HOLDER_GESTURES, entry.flag)) {
         if (entry.value !== undefined) refuse(name, `${where} ${entry.flag} takes no value`);
+      } else if (entry.context !== undefined) {
+        // The flag of a context names the data attribute of the root or the body, read above.
       } else if (entry.flag !== undefined && spec === undefined) {
         if (!/^[a-z][a-z0-9-]*$/.test(entry.flag)) refuse(name, `${where} flag ${entry.flag} is no data attribute`);
         if (entry.value !== undefined && (typeof entry.value !== "string" || !/^[\w-]+$/.test(entry.value))) refuse(name, `${where} value ${entry.value} is no word`);
@@ -746,12 +765,13 @@ function holdersOf(components) {
         if (param.kind === "choice" && !param.values.includes(entry.value)) refuse(name, `${where} has no value ${entry.value} of the choice ${entry.flag}`);
         if (param.kind === "flag" && entry.value !== undefined) refuse(name, `${where} flag ${entry.flag} takes no value`);
       } else if (entry.value !== undefined) refuse(name, `${where} value needs a flag`);
-      const mark = holderMark(holder, entry.flag, entry.value);
-      const flag = `${entry.after ? "after" : "in"}${entry.holder}${entry.flag ?? ""}${entry.value ?? ""}`.toLowerCase().replace(/[^a-z0-9]/g, "");
+      const mark = entry.context !== undefined ? "" : holderMark(holder, entry.flag, entry.value);
+      const contextMark = entry.context === undefined ? "" : `${CONTEXTS[entry.context]}${entry.value === undefined ? `[data-${entry.flag}]` : `[data-${entry.flag}=${JSON.stringify(entry.value)}]`} `;
+      const flag = `${entry.after ? "after" : "in"}${entry.holder}${entry.context === undefined ? "" : `in${entry.context}`}${entry.flag ?? ""}${entry.value ?? ""}`.toLowerCase().replace(/[^a-z0-9]/g, "");
       if (params.some((param) => param.name === flag)) refuse(name, `${where} gives the flag ${flag}, which the part already has`);
       params.push({ name: flag, kind: "flag", held: true });
       // The page draws the look after the sibling while it shows: a hidden sibling is drawn by no host, so mygo and gpuikit set no flag.
-      const held = entry.after ? `.${holder.targets.page.class}:not([hidden]) +` : `.${holder.targets.page.class}${mark}${entry.direct ? " >" : ""}`;
+      const held = entry.after ? `${contextMark}.${holder.targets.page.class}:not([hidden]) +` : `.${holder.targets.page.class}${mark}${entry.direct ? " >" : ""}`;
       modifiers.push({ modifier: flag, look: entry.look, held });
     }
     return { ...component, params, modifiers };
@@ -839,7 +859,15 @@ export function readSpec(spec, declaration) {
   const stepValues = declaration.scale === undefined ? {} : scaleOf({ size: 13, radius: 10 }, declaration.scale);
   // A field takes a step of the scale of its kind, or a chrome metric; a step of another kind, or a name of its kind that the scale does
   // not have, is refused.
-  const metric = (name, key, value, where = "the look") => {
+  const metric = (name, key, value, where = "the look", themed = false, back = false) => {
+    // A theme length times a whole count, which only a gap and a padding side of a row take: the page writes the sum of its copies, mygo
+    // reads it from its palette and gpuikit from its caller (F1987-61.01).
+    if (themed && isThemeLength(value)) {
+      onlyKeys(name, `${where} ${key}`, value, ["times", "of"]);
+      if (!THEME_LENGTHS.includes(value.of)) refuse(name, `${where} ${key} of ${value.of} is no theme length of ${THEME_LENGTHS.join(", ")}`);
+      if (!(Number.isInteger(value.times) && value.times !== 0 && (back || value.times >= 1))) refuse(name, `${where} ${key} times ${value.times} is no whole count ${back ? "other than 0" : "of at least 1"}`);
+      return;
+    }
     // A named ratio of a step: a declared ratio of the scale times a step or a metric of the kind of the field.
     if (value !== null && typeof value === "object") {
       onlyKeys(name, `${where} ${key}`, value, ["ratio", "of"]);
@@ -1697,6 +1725,10 @@ export function readSpec(spec, declaration) {
       if (value.padding !== undefined) {
         if (!Array.isArray(value.padding) || value.padding.length < 1 || value.padding.length > 4) refuse(name, `${where} padding holds one to four sides`);
         for (const side of value.padding) {
+          if (kind === "row" && isThemeLength(side)) {
+            metric(name, "padding", side, where, true);
+            continue;
+          }
           if (side !== "u-0" && !(steps.has(side) && side.startsWith("u-")) && !Object.hasOwn(chrome, side)) {
             refuse(name, `${where} padding ${side} is no step u- of the scale and no chrome metric`);
           }
@@ -2274,7 +2306,7 @@ export function readSpec(spec, declaration) {
         if (value.padX.border !== "card") refuse(name, `the look padX border ${value.padX.border} is not card, the border of a card`);
         if (typeof value.padX.metric !== "string" || steps.has(value.padX.metric) || !Object.hasOwn(chrome, value.padX.metric)) refuse(name, `the look padX metric ${value.padX.metric} is no chrome metric`);
       } else if (value.padX !== undefined) metric(name, "padX", value.padX);
-      for (const key of ["gap", "minHeight"]) if (value[key] !== undefined) metric(name, key, value[key]);
+      for (const key of ["gap", "minHeight"]) if (value[key] !== undefined) metric(name, key, value[key], "the look", key === "gap" && kind === "row");
       if (value.sticky !== undefined && value.sticky !== true) refuse(name, "the look sticky is not true");
       // A title bar names the length parameter of the width of the window controls, which it keeps beyond the start of its padding
       // (F1987-27.81).
@@ -3356,6 +3388,11 @@ export function readSpec(spec, declaration) {
         if (modifier.look.margin !== undefined) {
           if (!Array.isArray(modifier.look.margin) || modifier.look.margin.length < 1 || modifier.look.margin.length > 4) refuse(name, `${where} margin holds one to four sides`);
           for (const side of modifier.look.margin) {
+            // A held margin side may be a theme length times a count, negative too (F1987-61.02).
+            if (modifier.held !== undefined && isThemeLength(side)) {
+              metric(name, "margin", side, where, true, true);
+              continue;
+            }
             if (side !== "u-0" && !(steps.has(side) && side.startsWith("u-")) && !Object.hasOwn(chrome, side)) refuse(name, `${where} margin ${side} is no step u- of the scale and no chrome metric`);
           }
         }
@@ -9592,7 +9629,7 @@ const LOOK_PROPERTIES = [
     page: (look) => (look.padding === undefined ? [] : [`padding:${look.padding.map(pageSide).join(" ")}`]),
     go: (look, { frame, depth, box }) => {
       const length = (step) => (step === "u-0" ? "0" : goLength(step, frame));
-      const whole = Array.isArray(look.padding) && look.padding.length === 1 && GO_METRIC_SIDES.has(goName(look.padding[0])) ? goName(look.padding[0]) : null;
+      const whole = Array.isArray(look.padding) && look.padding.length === 1 && typeof look.padding[0] === "string" && GO_METRIC_SIDES.has(goName(look.padding[0])) ? goName(look.padding[0]) : null;
       const sides = look.padding === undefined ? [] : whole !== null
         ? [0, 1, 2, 3].map((side) => (frame ? `s.frameLength(s.metrics.${whole}[${side}])` : `s.metrics.${whole}[${side}]`))
         : paddingSides(look.padding).map(length);
@@ -9751,10 +9788,17 @@ const LOOK_PROPERTIES = [
 /** The rows of LOOK_PROPERTIES by key. */
 const LOOK_PROPERTY = Object.freeze(Object.fromEntries(LOOK_PROPERTIES.map((row) => [row.key, row])));
 /** One side of a padding or a margin on the page: its custom property, and u-0 is 0. */
-const pageSide = (step) => (step === "u-0" ? "0" : `var(--${step})`);
+const pageSide = (step) => (step === "u-0" ? "0" : isThemeLength(step) ? pageLength(step) : `var(--${step})`);
 
 /** The CSS value of a length of a look: a step or a metric of the root, or a named ratio of one as their product. */
 function pageLength(value) {
+  // A theme length times a count is the sum of its copies, as calc(var(--half-gap) + var(--half-gap)) (F1987-61.01).
+  if (isThemeLength(value)) {
+    // A negative count is the length back from 0, as calc(0px - var(--bw)) (F1987-61.02).
+    const copies = Array.from({ length: Math.abs(value.times) }, () => `var(--${value.of})`);
+    if (value.times < 0) return `calc(0px - ${copies.join(" - ")})`;
+    return copies.length === 1 ? copies[0] : `calc(${copies.join(" + ")})`;
+  }
   return typeof value === "object" ? `calc(${pageLength(value.of)} * var(--${value.ratio}))` : `var(--${value})`;
 }
 
@@ -10808,6 +10852,8 @@ const GO_METRIC_FIELDS = (() => {
 const goLength = (value, frame = false) => {
   // A length of the frame is the length times the frame factor of the shell.
   if (frame) return `s.frameLength(${goLength(value)})`;
+  // A theme length times a count reads the theme length of the palette of the shell; gofmt spaces the product by its call (goSpaced).
+  if (isThemeLength(value)) return Math.abs(value.times) === 1 ? `${value.times < 0 ? "-" : ""}${GO_THEME_LENGTHS[value.of]}` : `${value.times}${GO_TIMES}${GO_THEME_LENGTHS[value.of]}`;
   if (typeof value === "object") return `${goLength(value.of)} * s.step(${JSON.stringify(value.ratio)})`;
   if (isStep(value)) return `s.step(${JSON.stringify(value)})`;
   return GO_METRIC_FIELDS.has(goName(value)) ? `s.metrics.${goName(value)}` : `float32(s.options.Declared.ChromeNumber(${JSON.stringify(value)}, "px"))`;
@@ -10911,6 +10957,10 @@ function goParams(params) {
 
 // The plus of a sum in an argument of a chain, which gofmt spaces by the calls after it (goSpaced).
 const GO_PLUS = "\u0000+\u0000";
+// The times of a product of a theme length, which gofmt writes without spaces in a call of several arguments or before a later one.
+const GO_TIMES = "\u0000*\u0000";
+/** The Go value of each theme length on the palette of the shell. */
+const GO_THEME_LENGTHS = Object.freeze({ "half-gap": "s.palette.HalfGap()", bw: "s.palette.BorderWidth" });
 
 /** The number of the arguments of the outermost call of a call text .Name(args). */
 function goArgCount(call) {
@@ -10939,7 +10989,8 @@ function goSpaced(chain) {
     else if (ch === "." && depth === 0 && at > start) calls.push(chain.slice(start, at)), start = at;
   }
   calls.push(chain.slice(start));
-  return calls.map((call, at) => call.replaceAll(GO_PLUS, calls.slice(at + 1).some((later) => goArgCount(later) > 1) ? "+" : " + ")).join("");
+  return calls.map((call, at) => call.replaceAll(GO_PLUS, calls.slice(at + 1).some((later) => goArgCount(later) > 1) ? "+" : " + ")
+    .replaceAll(GO_TIMES, calls.slice(at).some((later) => goArgCount(later) > 1) ? "*" : " * ")).join("");
 }
 
 /**
@@ -12613,6 +12664,11 @@ function rustColor(component, value, palette = "self.look.palette") {
  * look reads without the frame factor because the length has it already.
  */
 function rustLength(value, metricOf) {
+  // A theme length times a count reads the theme length of the palette of the look, as mygo reads it from its palette (F1987-61.01).
+  if (isThemeLength(value)) {
+    const length = { "half-gap": "self.look.palette.half_gap()", bw: "self.look.palette.bw" }[value.of];
+    return Math.abs(value.times) === 1 ? `${value.times < 0 ? "-" : ""}${length}` : `${length} * ${value.times}.`;
+  }
   if (value !== null && typeof value === "object") return `${rustLength(value.of, metricOf)} * self.look.ratio(${JSON.stringify(value.ratio)})`;
   return isStep(value) ? `self.look.step(${JSON.stringify(value)})` : metricOf(value);
 }
@@ -12803,7 +12859,7 @@ function rustRowBlock(over) {
 /** The opacity of a look: a step of the scale reads the scale, and a chrome number such as set-disabled-opacity reads its number (F1987-29.05). */
 
 function rustStructure(look, metric = (name) => `declarations().length(${JSON.stringify(name)})`, depth = "depth") {
-  const ctx = { metric, depth, step: (value) => (isStep(value) ? `self.look.step(${JSON.stringify(value)})` : metric(value)) };
+  const ctx = { metric, depth, step: (value) => (isThemeLength(value) ? rustLength(value, metric) : isStep(value) ? `self.look.step(${JSON.stringify(value)})` : metric(value)) };
   return LOOK_PROPERTIES.flatMap((row) => (row.rust === undefined || row.outer === true || !row.fields.some((key) => look[key] !== undefined) ? [] : row.rust(look, ctx)));
 }
 

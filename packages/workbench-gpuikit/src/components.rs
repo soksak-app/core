@@ -189,6 +189,8 @@ pub struct Palette {
     pub bw: Pixels,
     /// r is the radius of a card of the theme (`--r`).
     pub r: Pixels,
+    /// gap is the gap between two cards, the gap setting; 0 when the cards share one line.
+    pub gap: Pixels,
     /// mode is the mode of the colors, `dark` or `light`, which names the chrome value of a mode color `<name>-<mode>`
     /// (F1987-6.24).
     pub mode: &'static str,
@@ -242,8 +244,18 @@ impl Palette {
             acc_fg: accent_foreground(rail),
             bw: px(declarations.theme_shape(theme, "bw")?),
             r: px(declarations.theme_shape(theme, "r")?),
+            gap: px(declarations.theme_shape(theme, "gap")?),
             mode,
         })
+    }
+
+    /// half_gap is half the distance between two adjacent cards (`--half-gap`, halfGap of packages/workbench/settings.js): half the
+    /// gap, and at the seam, the gap 0, half the border width, so the cards stand one line apart and that line is the border they share.
+    pub fn half_gap(&self) -> Pixels {
+        match self.gap == Pixels::ZERO {
+            true => self.bw / 2.,
+            false => self.gap / 2.,
+        }
     }
 
     /// chip_on is the fill of a chosen choice: rail mixed with transparent at the alpha step alpha-3 (`--chip-on`).

@@ -249,6 +249,7 @@ impl Applied {
         let palette = Palette::declared(&self.theme, &self.scheme)?;
         Ok(Palette {
             r: px(self.radius),
+            gap: px(self.gap),
             ..palette
         })
     }
@@ -256,10 +257,7 @@ impl Applied {
     /// half_gap returns half the gap between two cards (`--half-gap`): half the gap setting, or at a gap of 0, where the cards share
     /// one line, half the border width of the applied theme.
     pub fn half_gap(&self) -> Result<f32, String> {
-        Ok(match self.gap {
-            0. => declarations().theme_shape(&self.theme, "bw")? / 2.,
-            gap => gap / 2.,
-        })
+        Ok(f32::from(self.palette()?.half_gap()))
     }
 
     /// stage_inset returns the inset of the stage drawn with palette, the palette of this look: the distance from the outer edge of
