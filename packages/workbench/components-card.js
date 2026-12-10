@@ -7,7 +7,7 @@ import { CHROME } from "./chrome-metrics.js";
 import { formOverlayToggle } from "./components-form.js";
 import { keyText } from "./key-text.js";
 import { statusSpacerElement } from "./components-bars.js";
-import { sidebarHeadApply, sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarHeadTitleElement, sidebarStatusElement } from "./components-sidebar.js";
+import { sidebarHeadApply, sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarCardElement, sidebarHeadTitleElement, sidebarStatusElement } from "./components-sidebar.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className = "", text = null) {
@@ -122,8 +122,8 @@ export function sidebarHeadParts() {
 
 /** The body of a sidebar of a card: its section and its status line. */
 export function cardSidebarBody(side) {
-  const body = element("aside", "card-sidebar");
-  body.dataset.sideOf = side;
+  // The body is the generated sidebarCard of the side (F1987-42.16).
+  const body = sidebarCardElement(document, { side });
   body.append(cardSet(), cardSidebarStatus());
   return body;
 }

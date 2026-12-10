@@ -403,26 +403,33 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 .card > .status{grid-row:-2 / -1}
 .card:has(> .card-sidebar) > .slot{grid-row:3;grid-column:2}
 /* Sidebars on four sides (V5-115). The top and bottom ones span the full card width (1/-1), and the left and right ones stand in the columns beside the center cell. */
-.card-sidebar{position:relative;min-width:0;min-height:0;overflow:hidden;display:flex;flex-direction:column;user-select:none;background:var(--card)}
-.card-sidebar[data-side-of=top]{grid-row:2;grid-column:2;border-bottom:var(--bw) solid var(--edge)}
-.card-sidebar[data-side-of=bottom]{grid-row:4;grid-column:2;border-top:var(--bw) solid var(--edge)}
-.card-sidebar[data-side-of=left]{grid-row:2 / -1;grid-column:1;border-right:var(--bw) solid var(--edge)}
-.card-sidebar[data-side-of=right]{grid-row:2 / -1;grid-column:3;border-left:var(--bw) solid var(--edge)}
+/* The look of a side is the generated sidebarCard; its place in the grid of the card is the layout of the page (F1987-42.16). */
+/* generated:begin sidebarCard by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.card-sidebar{display:flex;flex-direction:column;position:relative;overflow:hidden;width:var(--fill);border-right:var(--bw) solid var(--edge);background:var(--card);height:var(--fill)}
+.card-sidebar[data-side="right"]{border-width:0 0 0 var(--bw);border-style:solid;border-color:var(--edge)}
+.card-sidebar[data-side="top"]{border-width:0 0 var(--bw) 0;border-style:solid;border-color:var(--edge)}
+.card-sidebar[data-side="bottom"]{border-width:var(--bw) 0 0 0;border-style:solid;border-color:var(--edge)}
+/* generated:end sidebarCard */
+.card-sidebar{min-width:0;min-height:0;user-select:none}
+.card-sidebar[data-side=top]{grid-row:2;grid-column:2}
+.card-sidebar[data-side=bottom]{grid-row:4;grid-column:2}
+.card-sidebar[data-side=left]{grid-row:2 / -1;grid-column:1}
+.card-sidebar[data-side=right]{grid-row:2 / -1;grid-column:3}
 /* A collapsed sidebar hides its content and keeps only the width of the boundary line. */
-.card[data-sidebar-top=folded] > .card-sidebar[data-side-of=top] > .set,
-.card[data-sidebar-bottom=folded] > .card-sidebar[data-side-of=bottom] > .set,
-.card[data-sidebar-left=folded] > .card-sidebar[data-side-of=left] > .set,
-.card[data-sidebar-right=folded] > .card-sidebar[data-side-of=right] > .set,
-.card[data-sidebar-top=folded] > .card-sidebar[data-side-of=top] > .card-sidebar__status,
-.card[data-sidebar-bottom=folded] > .card-sidebar[data-side-of=bottom] > .card-sidebar__status,
-.card[data-sidebar-left=folded] > .card-sidebar[data-side-of=left] > .card-sidebar__status,
-.card[data-sidebar-right=folded] > .card-sidebar[data-side-of=right] > .card-sidebar__status{display:none}
+.card[data-sidebar-top=folded] > .card-sidebar[data-side=top] > .set,
+.card[data-sidebar-bottom=folded] > .card-sidebar[data-side=bottom] > .set,
+.card[data-sidebar-left=folded] > .card-sidebar[data-side=left] > .set,
+.card[data-sidebar-right=folded] > .card-sidebar[data-side=right] > .set,
+.card[data-sidebar-top=folded] > .card-sidebar[data-side=top] > .card-sidebar__status,
+.card[data-sidebar-bottom=folded] > .card-sidebar[data-side=bottom] > .card-sidebar__status,
+.card[data-sidebar-left=folded] > .card-sidebar[data-side=left] > .card-sidebar__status,
+.card[data-sidebar-right=folded] > .card-sidebar[data-side=right] > .card-sidebar__status{display:none}
 /* The boundary line overlaps the inner edge of the sidebar by absolute position: dragging changes the size, pressing collapses. */
 /* A section view is a native view above the document, so the set stops before the band of the grip and the view does not cover it. */
-.card-sidebar[data-side-of=left] > .set{margin-right:var(--divider)}
-.card-sidebar[data-side-of=right] > .set{margin-left:var(--divider)}
-.card-sidebar[data-side-of=top] > .set{margin-bottom:var(--divider)}
-.card-sidebar[data-side-of=bottom] > .set{margin-top:var(--divider)}
+.card-sidebar[data-side=left] > .set{margin-right:var(--divider)}
+.card-sidebar[data-side=right] > .set{margin-left:var(--divider)}
+.card-sidebar[data-side=top] > .set{margin-bottom:var(--divider)}
+.card-sidebar[data-side=bottom] > .set{margin-top:var(--divider)}
 /* The grip of a card sidebar is the generated sidebarGrip, a seam on the inner edge of its side (F1987-42.15). */
 /* generated:begin sidebarGrip by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .card-sidebar__grip{position:absolute;z-index:2;background:transparent}

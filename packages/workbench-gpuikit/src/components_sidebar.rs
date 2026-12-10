@@ -210,22 +210,6 @@ pub fn sidebar_content(
     div().w(px(width)).h(px(height)).children(children)
 }
 
-/// side_surface draws the surface of a side of a card in its place, with the card background.
-pub fn side_surface(
-    place: Bounds<Pixels>,
-    look: &SidebarLook,
-    children: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    div()
-        .absolute()
-        .left(place.origin.x)
-        .top(place.origin.y)
-        .w(place.size.width)
-        .h(place.size.height)
-        .bg(look.card)
-        .children(children)
-}
-
 /// sidebar_whole draws the whole of a sidebar at its size, clipped to it.
 pub fn sidebar_whole(
     width: f32,
@@ -1187,6 +1171,79 @@ impl RenderOnce for SidebarGrip {
 }
 
 // generated:end sidebarGrip
+
+// generated:begin sidebarCard by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarCard is the body of a card sidebar, the side inside a content card that holds its set, its status line and its grip: a clipped
+/// column on the card color that fills the place of the side, with its line on the inner edge of its side: a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct SidebarCard {
+    side: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SidebarCard {
+    /// new returns the body of a card sidebar, the side inside a content card that holds its set, its status line and its grip: a clipped column on the card color that fills the place of the side, with its line on the inner edge of its side.
+    pub fn new(side: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            side: side.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SidebarCard {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SidebarCard {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .flex()
+            .flex_col()
+            .h_full()
+            .relative()
+            .overflow_hidden()
+            .w_full()
+            .bg(p.card)
+            .border_r(p.bw)
+            .border_color(p.edge)
+            .when(&*self.side == "right", |row| {
+                row.border_t(gpui_kit::px(0.))
+                    .border_r(gpui_kit::px(0.))
+                    .border_b(gpui_kit::px(0.))
+                    .border_l(p.bw)
+            })
+            .when(&*self.side == "top", |row| {
+                row.border_t(gpui_kit::px(0.))
+                    .border_r(gpui_kit::px(0.))
+                    .border_b(p.bw)
+                    .border_l(gpui_kit::px(0.))
+            })
+            .when(&*self.side == "bottom", |row| {
+                row.border_t(p.bw)
+                    .border_r(gpui_kit::px(0.))
+                    .border_b(gpui_kit::px(0.))
+                    .border_l(gpui_kit::px(0.))
+            })
+            .children(self.children)
+    }
+}
+
+// generated:end sidebarCard
 
 // generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 

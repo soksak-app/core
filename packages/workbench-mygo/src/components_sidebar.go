@@ -23,11 +23,6 @@ func sidebarContent(c *ui.Context, box layout.Rect, children func()) {
 	ui.Box(c).Size(float32(box.W), float32(box.H)).Children(children)
 }
 
-// sideSurface draws the surface of a side of a card in its place, with the card background.
-func (s *Shell) sideSurface(c *ui.Context, place layout.Rect, children func()) {
-	ui.Box(c).Absolute().Left(float32(place.X)).Top(float32(place.Y)).Size(float32(place.W), float32(place.H)).Background(s.palette.Card).Children(children)
-}
-
 // sideToggleIcon draws the panel icon of a side in the header control of the side, in color.
 func (s *Shell) sideToggleIcon(c *ui.Context, side layout.Side, color ui.Color) {
 	ui.Icon(c, s.panelIcon(side)).Size(s.metrics.cardIcon, s.metrics.cardIcon).TextColor(color)
@@ -320,6 +315,27 @@ func (s *Shell) sidebarGrip(c *ui.Context, side ui.Rect, name, command, key, edg
 }
 
 // generated:end sidebarGrip
+
+// generated:begin sidebarCard by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarCard draws the body of a card sidebar, the side inside a content card that holds its set, its status line and its grip: a clipped
+// column on the card color that fills the place of the side, with its line on the inner edge of its side: a row of no element name, and
+// children draws its items. It returns the row, which its caller places.
+func (s *Shell) sidebarCard(c *ui.Context, children func(), side string) ui.Element {
+	row := ui.Column(c).FillHeight().FillWidth().Background(s.palette.Card).BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Edge).Clip()
+	if side == "right" {
+		row.BorderWidth(0, 0, 0, s.palette.BorderWidth)
+	}
+	if side == "top" {
+		row.BorderWidth(0, 0, s.palette.BorderWidth, 0)
+	}
+	if side == "bottom" {
+		row.BorderWidth(s.palette.BorderWidth, 0, 0, 0)
+	}
+	return row.Children(children)
+}
+
+// generated:end sidebarCard
 
 // generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 

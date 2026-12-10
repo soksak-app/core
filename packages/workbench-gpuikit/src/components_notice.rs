@@ -7,18 +7,18 @@
 use std::{rc::Rc, time::Duration};
 
 use gpui_kit::{
-    Animation, AnimationExt, AnyElement, App, Axis, ElementId, FocusHandle, FontWeight,
-    InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels, RenderOnce, Rgba,
-    SharedString, StatefulInteractiveElement, Styled, Transformation, Window,
+    Animation, AnimationExt, App, Axis, ElementId, FocusHandle, FontWeight, InteractiveElement,
+    IntoElement, KeyDownEvent, ParentElement, Pixels, RenderOnce, Rgba, SharedString,
+    StatefulInteractiveElement, Styled, Transformation, Window,
     base::{Radio, RadioGroup},
     div, percentage,
     prelude::FluentBuilder,
-    px, relative, svg,
+    relative, svg,
 };
 
 use crate::{
     binder::{Binder, Press},
-    components::{FontStack, FrameLook, Icon, Look, StackFont, Tipped, mix},
+    components::{FontStack, FrameLook, Icon, Look, StackFont, Tipped},
     components_binder::Bound,
     components_controls::Choice,
     declarations::declarations,

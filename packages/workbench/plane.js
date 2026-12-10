@@ -1477,7 +1477,7 @@ function drawCardSidebars(el, card, rect) {
   // default: a drawing that was not predicted (a document without a host, a card with no element at prediction time) draws the current state.
   const presentation = transactionSeats?.get(card.id)?.presentation ?? cardSidebars(card, rect);
   for (const side of SIDEBAR_SIDES) {
-    const existing = el.querySelector(`:scope > .card-sidebar[data-side-of="${side}"]`);
+    const existing = el.querySelector(`:scope > .card-sidebar[data-side="${side}"]`);
     // default: a side with no display state has no sidebar.
     const state = presentation[side] ?? null;
     const set = resolveSidebarSet(card, side, sets, defaults, linkedCardSet(card, side));
@@ -1501,7 +1501,7 @@ function drawCardSidebars(el, card, rect) {
       // The sides stand top, bottom, left, right in the document whatever order they were shown in, so a side goes before the first
       // later side that the card already holds (docs/spec/example-model.md#example-model).
       const later = SIDEBAR_SIDES.slice(SIDEBAR_SIDES.indexOf(side) + 1)
-        .map((next) => el.querySelector(`:scope > .card-sidebar[data-side-of="${next}"]`)).find((next) => next !== null);
+        .map((next) => el.querySelector(`:scope > .card-sidebar[data-side="${next}"]`)).find((next) => next !== null);
       // default: a card that holds no later side puts the side before its status region.
       (later ?? status).before(body);
       bindSidebarGrip(el, handle, side, defaults, run);

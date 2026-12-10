@@ -523,9 +523,9 @@ func (s *Sidebars) CardFrame(set *SidebarSet, space, side string, owner FocusedS
 		Status: layout.SideName(side) + " 사이드바 · " + set.Title}
 	frame.Label = frame.Status
 	// The set must stop before the native-input grip at the inner card edge
-	// (example-model.md); its status line still spans the full column.
-	border, _ := s.options.Look() // silent: the inset takes the line width; the caption size has no part in it.
-	inset := float32(s.divider) + border
+	// (example-model.md); its status line still spans the full column. The line of the inner edge is the border of the sidebarCard,
+	// outside the box that the frame is drawn in, as the page keeps the set the margin divider inside that border (F1987-42.16).
+	inset := float32(s.divider)
 	switch side {
 	case "left":
 		frame.SetInsets.Right = inset

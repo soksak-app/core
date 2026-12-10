@@ -2660,7 +2660,6 @@ impl SideColumn {
 impl RenderOnce for SideColumn {
     fn render(mut self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
-        let p = self.look.palette;
         let divider = d.length("divider");
         let key = format!("{}:{}", self.card, self.side);
         let (size, limits, side) = (self.size.clone(), self.limits, self.side);
@@ -2690,20 +2689,11 @@ impl RenderOnce for SideColumn {
         });
         let status = (!self.folded).then(|| self.status_line().into_any_element());
         let grip = self.grip().into_any_element();
-        let column: Div = div()
-            .relative()
-            .flex_shrink_0()
-            .flex()
-            .flex_col()
-            .overflow_hidden()
-            .bg(p.card)
-            .map(|column| match self.side {
-                "top" => column.w_full().h(self.extent).border_b(p.bw),
-                "bottom" => column.w_full().h(self.extent).border_t(p.bw),
-                "left" => column.h_full().w(self.extent).border_r(p.bw),
-                _ => column.h_full().w(self.extent).border_l(p.bw),
-            })
-            .border_color(p.edge);
+        // The place of the side is the layout of the card; its look is the generated sidebarCard, which fills it (F1987-42.16).
+        let column: Div = div().flex_shrink_0().flex().map(|column| match self.side {
+            "top" | "bottom" => column.w_full().h(self.extent),
+            _ => column.h_full().w(self.extent),
+        });
         column
             .id(SharedString::from(format!("core.card.sidebar/{key}")))
             .on_drag_move::<crate::components_sidebar::SidebarGripDrag>(move |event, window, cx| {
@@ -2725,10 +2715,13 @@ impl RenderOnce for SideColumn {
                 }
                 size(wanted.clamp(limits.0, limits.1), window, cx);
             })
-            .children(set)
-            .children(status)
-            .children(hidden)
-            .child(grip)
+            .child(
+                crate::components_sidebar::SidebarCard::new(self.side, self.look.unframed())
+                    .children(set)
+                    .children(status)
+                    .children(hidden)
+                    .child(grip),
+            )
     }
 }
 

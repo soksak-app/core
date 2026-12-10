@@ -702,6 +702,85 @@
           "class": "card-sidebar__grip"
         }
       }
+    },
+    {
+      "name": "sidebarCard",
+      "family": "sidebar",
+      "summary": "the body of a card sidebar, the side inside a content card that holds its set, its status line and its grip: a clipped column on the card color that fills the place of the side, with its line on the inner edge of its side",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "side",
+          "kind": "choice",
+          "values": [
+            "left",
+            "right",
+            "top",
+            "bottom"
+          ],
+          "default": "left"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "placed": true
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "fillHeight": true,
+        "background": "card",
+        "border": {
+          "sides": [
+            "right"
+          ],
+          "color": "edge"
+        },
+        "clip": true
+      },
+      "states": [],
+      "modifiers": [
+        {
+          "modifier": "side",
+          "value": "right",
+          "look": {
+            "sides": [
+              "left"
+            ]
+          }
+        },
+        {
+          "modifier": "side",
+          "value": "top",
+          "look": {
+            "sides": [
+              "bottom"
+            ]
+          }
+        },
+        {
+          "modifier": "side",
+          "value": "bottom",
+          "look": {
+            "sides": [
+              "top"
+            ]
+          }
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "card-sidebar",
+          "tag": "aside"
+        }
+      }
     }
   ]
 }

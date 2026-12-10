@@ -146,6 +146,20 @@ export function sidebarGripDraw(el, { side, folded = false, title = "" } = {}) {
   return el;
 }
 // generated:end sidebarGrip
+
+// generated:begin sidebarCard by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the aside of the body of a card sidebar, the side inside a content card that holds its set, its status line and its grip: a clipped column on the card color that fills the place of the side, with its line on the inner edge of its side in the document doc and returns it. */
+export function sidebarCardElement(doc, { side = "left" } = {}) {
+  return sidebarCardApply(doc.createElement("aside"), { side });
+}
+
+/** Sets the class and the attributes of sidebarCard on root, an element that the caller holds, and returns root. */
+export function sidebarCardApply(root, { side = "left" } = {}) {
+  root.className = "card-sidebar";
+  root.dataset.side = side;
+  return root;
+}
+// generated:end sidebarCard
 // generated:begin sidebarTabStrip by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 /** Creates the div of the strip of section chips of a tabs set, wrapping at the width in the document doc and returns it. */
 export function sidebarTabStripElement(doc) {
