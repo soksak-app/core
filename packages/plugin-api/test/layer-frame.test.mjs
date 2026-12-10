@@ -87,6 +87,28 @@ test("the view of a layer draws the head of the layer from core.layers and core.
   await view.close();
 });
 
+test("the chip draws the declared activity dot before the title, or none without an activity", { timeout: 5000 }, async () => {
+  const { view } = await open({ layers: [layer({ activity: "attention" })] });
+  const chip = headOf(view).querySelector(".chip");
+  const dot = () => chip.querySelector(".set-activity-dot");
+  assert.ok(dot(), "the chip has no activity dot");
+  assert.equal(dot().nextElementSibling, chip.querySelector(".title"), "the activity dot does not precede the title");
+  assert.equal(dot().dataset.activity, "attention");
+
+  for (const [activity, token] of [["attention", "focus"], ["running", "rail"], ["failed", "fail"], ["idle", "muted"]]) {
+    await view.change.status("core.layers", [layer({ activity })]);
+    await view.settled();
+    assert.equal(dot()?.dataset.activity, activity, `${activity} activity dot is missing or stale`);
+    assert.match(UI_STYLE, new RegExp(`\\.set-activity-dot\\[data-activity="${activity}"\\]\\s*\\{[^}]*background:\\s*var\\(--${token}\\)`),
+      `${activity} dot does not use the ${token} theme token`);
+  }
+
+  await view.change.status("core.layers", [layer({ activity: null })]);
+  await view.settled();
+  assert.equal(dot(), null, "a tab without an activity shows a dot");
+  await view.close();
+});
+
 test("카드로 돌려놓기, 닫기 and 끄기 run their core commands with the tab of the layer", { timeout: 5000 }, async () => {
   const { view, ran } = await open();
   const head = headOf(view);

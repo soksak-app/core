@@ -727,3 +727,15 @@ declare global {
   }
 }
 // generated:end controlsSliderRange
+
+// generated:begin controlsActivityDot by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+/** <sok-controls-activity-dot>: the activity dot of a layer tab chip. */
+export interface SokControlsActivityDotElement extends HTMLElement {
+  activity: "attention" | "running" | "failed" | "idle" | null;
+}
+declare global {
+  interface HTMLElementTagNameMap {
+    "sok-controls-activity-dot": SokControlsActivityDotElement;
+  }
+}
+// generated:end controlsActivityDot

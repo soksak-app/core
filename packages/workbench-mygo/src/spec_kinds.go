@@ -210,6 +210,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["controlsAppliedMark"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.controlsAppliedMark(c, n.Expose, specCommand(n, "press"), n.Item, specText(n, "label"), specParams(n, "press"))
 	}
+	kinds["controlsActivityDot"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.controlsActivityDot(c, specTextOr(n, "activity", "muted"))
+	}
 	kinds["debugCaption"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.debugCaption(c, specText(n, "text"))
 	}

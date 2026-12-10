@@ -69,6 +69,7 @@ export const KIT_CLASSES = Object.freeze([
   "set-text-w", "set-select-w", "set-select", "set-select__v", "set-pop", "set-opt", "set-opt--hi", "set-opt__check", "set-opt__hint", "set-help",
   "set-help--err", "set-help--warn", "set-toast", "set-toast__text", "set-keys", "set-path", "set-path--elide", "set-value", "set-value--mono",
   "set-choice", "set-choice__body", "set-choice__text", "set-keys__item", "set-keys__key", "set-keys__label", "set-folder-box",
+  "set-activity-dot",
   "set-link",
 ]);
 

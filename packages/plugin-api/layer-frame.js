@@ -6,6 +6,7 @@
 // edges resize the layer. Each control runs its core command with the tab of the layer and is an element of the window. The shown
 // overlay of the tab of a layer holds the seat of the layer, so the view of that overlay draws the head too. The module imports only
 // modules of this package, so the core root serves it to a view.
+import { controlsActivityDotElement } from "./ui-shapes.js";
 import { createBinder } from "./binder.js";
 import { createUi } from "./ui.js";
 
@@ -318,6 +319,13 @@ export function installLayerFrame(bridge, { window: win = globalThis.window, rep
     // default: a tab that reported no title is named by its plugin.
     const text = entry.title ?? entry.plugin;
     if (title.textContent !== text) title.textContent = text;
+    // The declared component draws a 7 point dot in the activity color; a tab without an activity has none.
+    const activity = ["attention", "running", "failed", "idle"].includes(entry.activity) ? entry.activity : null;
+    if (shown.activity !== activity) {
+      shown.activity = activity;
+      title.parentElement.querySelector(".set-activity-dot")?.remove();
+      if (activity !== null) title.before(controlsActivityDotElement(doc, { activity }));
+    }
     // default: an activity without a badge, idle or none, shows no badge.
     const badgeOf = ACTIVITY_BADGES[entry.activity] ?? null;
     if (shown.badge !== badgeOf) {

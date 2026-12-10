@@ -5761,3 +5761,37 @@ impl RenderOnce for ControlsSliderRange {
 }
 
 // generated:end controlsSliderRange
+
+// generated:begin controlsActivityDot by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
+
+/// ControlsActivityDot is the activity dot of a layer tab chip, in the tone of activity.
+#[derive(IntoElement)]
+pub struct ControlsActivityDot {
+    activity: SharedString,
+    look: FrameLook,
+}
+
+impl ControlsActivityDot {
+    pub fn new(activity: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            activity: activity.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for ControlsActivityDot {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let fill = match self.activity.as_ref() {
+            "attention" => self.look.palette.focus,
+            "running" => self.look.palette.rail,
+            "failed" => self.look.palette.fail,
+            "idle" => self.look.palette.muted,
+            _ => self.look.palette.muted,
+        };
+        let diameter = self.look.length("notice-dot-size");
+        div().flex_none().size(diameter).rounded_full().bg(fill)
+    }
+}
+
+// generated:end controlsActivityDot
