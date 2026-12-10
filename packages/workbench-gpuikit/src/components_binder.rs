@@ -7,7 +7,7 @@ use std::rc::Rc;
 use gpui_kit::{
     AnyElement, App, Bounds, Display, Element, ElementId, FocusHandle, GlobalElementId,
     InspectorElementId, IntoElement, LayoutId, ParentElement, Pixels, Refineable, SharedString,
-    Style, StyleRefinement, Styled, Window, div,
+    Style, StyleRefinement, Styled, Visibility, Window, div,
 };
 
 use crate::{
@@ -424,7 +424,15 @@ impl Element for Bound {
         if child.is_some() {
             self.drawn(window);
         }
-        self.record(child.as_ref().map(|_| bounds), window);
+        let bounds = child.as_ref().and_then(|_| {
+            let mut style = Style::default();
+            style.refine(&self.style);
+            (style.visibility != Visibility::Hidden
+                && bounds.size.width > Pixels::ZERO
+                && bounds.size.height > Pixels::ZERO)
+                .then_some(bounds)
+        });
+        self.record(bounds, window);
         if let Some(child) = child {
             let dialog = self.role == Some("dialog");
             if dialog {

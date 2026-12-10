@@ -13199,7 +13199,7 @@ function rustRow(component) {
     // A row of reveal focus shows while its focus handle holds the keyboard focus (F1987-34.27).
     const terms = [...look.reveal.flags.map((flag) => `self.${rustSnake(flag)}`), ...(look.reveal.focus !== undefined ? ["within"] : [])];
     // A row with no flag shows by the group hover alone: its rest is set on the row, with no condition of no term.
-    if (terms.length === 0) calls.push(`.${leave ? "w_0().h_0().overflow_hidden()" : "opacity(0.)"}${hover}`);
+    if (terms.length === 0) calls.push(`.${leave ? "w_0().h_0().overflow_hidden().invisible()" : "opacity(0.)"}${hover}`);
     else calls.push(`.when(!(${terms.join(" || ")}), |row| {`, ...shown, "})");
   }
   // Below each breakpoint the row stacks its items or changes its gap; a canvas over the row measures its width and keeps, in a state of
