@@ -123,14 +123,15 @@ func TestADeclaredSectionDrawsItsRowsInABox(t *testing.T) {
 	t.Fatalf("no pixel of the section label S is the text color %v", fg)
 }
 
-// pageTextNodes are the text nodes of the page, right of the menu: the head, the pane and the foot of the tab.
+// pageTextNodes are the text nodes of the page, right of the menu: the head, the pane and the foot of the tab. The name of the head is a
+// heading and its description a paragraph (the spec roles), so they are text nodes too.
 func pageTextNodes(f *shellFixture) []ui.ElementNode {
 	start := f.box("core.settings-tab.pane", "").X
 	var found []ui.ElementNode
 	var walk func(nodes []ui.ElementNode)
 	walk = func(nodes []ui.ElementNode) {
 		for _, node := range nodes {
-			if node.Role == ui.RoleText && node.Bounds.X >= start {
+			if (node.Role == ui.RoleText || node.Role == ui.RoleHeading || node.Role == ui.RoleParagraph) && node.Bounds.X >= start {
 				found = append(found, node)
 			}
 			walk(node.Children)

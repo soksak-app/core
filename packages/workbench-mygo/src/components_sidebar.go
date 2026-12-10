@@ -62,8 +62,8 @@ func hiddenSection(c *ui.Context, binder *Binder, item, name string, children fu
 
 // seatBox draws the seat of a section, the element of the surface that the body of the section holds: it fills the body, which is sized
 // by sidebarSectionBody, and keeps the key, the group and the label of its surface.
-func seatBox(c *ui.Context, place SidebarSeat, children func()) {
-	ui.Box(c).Key(place.SurfaceID).Role(ui.RoleGroup).Label(place.Title).Fill().Children(children)
+func seatBox(c *ui.Context, place SidebarSeat, afterLayout func(ui.Rect), children func()) {
+	ui.Box(c).Key(place.SurfaceID).Role(ui.RoleGroup).Label(place.Title).Fill().AfterLayout(afterLayout).Children(children)
 }
 
 // verticalScroll draws the scroll area of a vertical list in its size.
@@ -100,11 +100,6 @@ func (s *Shell) sidebarSectionBody(c *ui.Context, width, height float32, childre
 // sectionRow draws the row of the sections of a horizontal list in its size.
 func sectionRow(c *ui.Context, width, room float32, children func()) {
 	ui.Row(c).Size(width, room).Children(children)
-}
-
-// setTabs draws the column that holds the tab strip and the body of the selected section.
-func setTabs(c *ui.Context, width, room float32, children func()) {
-	ui.Column(c).Size(width, room).Children(children)
 }
 
 // generated:begin sidebarHeadOrder by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
@@ -506,3 +501,13 @@ func (s *Shell) sidebarTabsBox(c *ui.Context, width, height float32, children fu
 }
 
 // generated:end sidebarTabsBox
+// generated:begin sidebarSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarSet draws the set of a sidebar, a column in its size: a tabs set holds its tab strip at the content height and then the section of
+// the selected tab, which fills the rest, and a list set holds its sections in order: a row of no element name, and children draws its
+// items.
+func (s *Shell) sidebarSet(c *ui.Context, width, height float32, children func()) {
+	sizeAxes(ui.Column(c), width, height).Children(children)
+}
+
+// generated:end sidebarSet

@@ -465,7 +465,12 @@ func (s *Shell) settingsButton(c *ui.Context, control *SettingsControl) {
 	if control.draftValue {
 		params = func() map[string]any { return s.draftParams(control) }
 	}
-	s.controlsButton(c, control.Name, command, control.Label, control.item(), "", control.Icon, params, control.iconOnly, control.Disabled,
+	// An icon-only button has no visible label, so its label is its tip (docs/spec/settings.md#pages).
+	tip := ""
+	if control.iconOnly {
+		tip = control.Label
+	}
+	s.controlsButton(c, control.Name, command, control.Label, control.item(), tip, control.Icon, params, control.iconOnly, control.Disabled,
 		control.On != nil && *control.On, variant, size)
 }
 

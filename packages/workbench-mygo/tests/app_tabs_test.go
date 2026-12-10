@@ -48,6 +48,10 @@ func newTabApp(t *testing.T, stored *surfaceHost, document string) *tabApp {
 // newTabAppAt is newTabApp with the time of the application.
 func newTabAppAt(t *testing.T, stored *surfaceHost, document string, time workbench.TabClock) *tabApp {
 	t.Helper()
+	// A window has a backing scale, and the verification of each frame divides by it (surfaceShellOn gives the same window).
+	if stored.window.Scale == 0 {
+		stored.window = workbench.WindowView{Visible: true, Scale: 2, Width: 1200, Height: 800}
+	}
 	f := &tabApp{t: t, window: &appWindow{}, queue: make(steps, 1024), stored: stored, replies: make(chan map[string]any, 64)}
 	table := func(host.Frontend) map[string]workbench.HostCall {
 		calls := stored.surfaceTable()

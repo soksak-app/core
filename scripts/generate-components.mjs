@@ -12016,7 +12016,8 @@ function goTextMethod(component) {
     }
     lines.push(`\t${local} := s.binder.Press(c, ${element.name}, ${pressing})${role}${font}${marked}${centered}${row}${rounded}${goSelf(look)}`);
     // An optional title is the tooltip of the element while it is given.
-    if (title?.optional) lines.push(`\tif ${title.name} != "" {`, `\t\t${local}.Tooltip(${title.name})`, "\t}");
+    // A text of children carries its optional title in the role chain already (F1987-30.06), so the title is set here for every other part.
+    if (title?.optional && !(component.parts.kind === "text" && childrenOf(component) !== undefined)) lines.push(`\tif ${title.name} != "" {`, `\t\t${local}.Tooltip(${title.name})`, "\t}");
     // The keys focus the pressed element, which draws the focus of a part in place of the ring of the system, at the corner of the part.
     // A button of the behavior focus draws the highlighted state in place of it and hands its pressed element to focus.
     lines.push(...(focus ? [`\t${local}.FocusRing(false)`, `\thighlighted := focus(${local})`] : [`\ts.partFocus(${local}, ${local}.FocusVisible(), ${corner})`]));
@@ -16384,20 +16385,39 @@ function pageChoices(component, text) {
     .map((param) => `  if (!${JSON.stringify(param.values)}.includes(${param.name})) throw new Error(\`${component.name} ${param.name} \${${param.name}} is not one of ${choiceList(param)}\`);`);
   return checks.length === 0 ? text : text.replace(signature, [signature, ...checks].join("\n"));
 }
+/**
+ * The type of each parameter of a Go method signature by name: a name without its own type takes the type of the next name that has one
+ * (`a, b string`). A choice is checked only where the signature takes it as a string, so a parameter of the same name and another type,
+ * such as the rectangle `side ui.Rect` of sidebarGrip beside its choice `edge string`, is left as it is.
+ */
+function goParamTypes(signature) {
+  const list = signature.slice(signature.indexOf("(", signature.indexOf(")") + 1) + 1);
+  let depth = 0, part = "";
+  const parts = [];
+  for (const char of list) {
+    if (char === "(" ) depth += 1;
+    if (char === ")") { if (depth === 0) break; depth -= 1; }
+    if (char === "," && depth === 0) { parts.push(part.trim()); part = ""; continue; }
+    part += char;
+  }
+  if (part.trim() !== "") parts.push(part.trim());
+  const types = new Map();
+  let type = null;
+  for (const one of parts.reverse()) {
+    const space = one.indexOf(" ");
+    const name = space < 0 ? one : one.slice(0, space);
+    if (space >= 0) type = one.slice(space + 1).trim();
+    types.set(name, type);
+  }
+  return types;
+}
 /** The mygo method text of component with each choice of its signature set to its default when it is none of its values. */
 function goChoices(component, text) {
   const head = new RegExp(`^(func \\(s \\*Shell\\) ${component.name}\\([^\\n]*\\{)$`, "m");
   const signature = head.exec(text)?.[1];
   if (signature === undefined) return text;
-  // A choice is checked where the method takes it as a string, alone or in a group of strings; a seam takes its side as a ui.Rect
-  // (F1987-45.44).
-  const params = signature.slice(signature.indexOf("(") + 1, signature.lastIndexOf(")"));
-  const strings = new Set(params.split(/,\s*/).reduceRight((out, part) => {
-    const [name, type] = part.trim().split(/\s+/);
-    const typed = type ?? out.type;
-    return { type: typed, names: typed === "string" ? [...out.names, name] : out.names };
-  }, { type: undefined, names: [] }).names);
-  const checks = choiceParams(component).filter((param) => strings.has(param.name))
+  const types = goParamTypes(signature);
+  const checks = choiceParams(component).filter((param) => types.get(param.name) === "string")
     .map((param) => `\t${param.name} = s.choiceOr(${JSON.stringify(component.name)}, ${JSON.stringify(param.name)}, ${param.name}, ${JSON.stringify(param.default ?? param.values[0])}, ${param.values.map((value) => JSON.stringify(value)).join(", ")})`);
   return checks.length === 0 ? text : text.replace(signature, [signature, ...checks].join("\n"));
 }
@@ -16764,7 +16784,6 @@ export function rustSpecArg(component, name, type) {
   if (type === "u32" && specParam(component, rustCamel(name))?.kind === "depth") return `spec_depth(n, ${prop})`;
   if (type === "Option<f32>") return `spec_fraction(n, ${prop})`;
   if (type === SPEC_SIZE_TYPE) return `spec_size(n, ${prop})`;
-  if (type === "(Pixels, Pixels)") return `spec_size_px(n, ${prop})`;
   // A number of the spec (the time of a countdown) reads as a length does, 0 when the node gives none.
   if (type === "f32") return `f32::from(spec_length(n, ${prop}))`;
   if (type === "Pixels") {

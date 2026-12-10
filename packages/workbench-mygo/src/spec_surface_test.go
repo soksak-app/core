@@ -732,3 +732,21 @@ func TestSpecLoadCountsPerSecondPerProcessAndTimesTheLast256(t *testing.T) {
 		t.Fatalf("times of no sample %+v", times)
 	}
 }
+
+// TestSpecAxisReadsFillAsSizeFillAndNullAsContent is the size of a spec node per axis: a fill is sizeFill, a null or a missing axis is the
+// content (0), and a number is px.
+func TestSpecAxisReadsFillAsSizeFillAndNullAsContent(t *testing.T) {
+	n := SpecDrawn{Props: map[string]any{"size": []any{"fill", nil}}}
+	if got := specAxis(n, "size", 0); got != sizeFill {
+		t.Fatalf("fill axis = %v, want sizeFill", got)
+	}
+	if got := specAxis(n, "size", 1); got != 0 {
+		t.Fatalf("null axis = %v, want the content 0", got)
+	}
+	if got := specAxis(n, "size", 2); got != 0 {
+		t.Fatalf("missing axis = %v, want the content 0", got)
+	}
+	if got := specAxis(SpecDrawn{Props: map[string]any{"size": []any{float64(12), "fill"}}}, "size", 0); got != 12 {
+		t.Fatalf("px axis = %v, want 12", got)
+	}
+}

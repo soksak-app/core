@@ -720,6 +720,37 @@
       }
     },
     {
+      "name": "sidebarSet",
+      "family": "sidebar",
+      "summary": "the set of a sidebar, a column in its size: a tabs set holds its tab strip at the content height and then the section of the selected tab, which fills the rest, and a list set holds its sections in order",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "size",
+          "kind": "size"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set"
+        }
+      }
+    },
+    {
       "name": "sidebarGrip",
       "family": "sidebar",
       "summary": "the grip band on the inner edge of a card sidebar: a drag sizes the side and a press folds or opens it, and a folded side shows three dots at its center",

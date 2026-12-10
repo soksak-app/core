@@ -929,14 +929,9 @@ button.sidebar-head__fold:focus-visible{outline:var(--bw) solid var(--rail);outl
 /* generated:begin sidebarSection by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .set__section{display:flex;flex-direction:column}
 /* generated:end sidebarSection */
-/* An open section with an integer height has that height and gives way when the sidebar is shorter, because a view is a native view
-   that no overflow clips (docs/spec/plugins.md#sections). */
-.set__section:not([data-height=fill]):not([hidden]){flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
-.set__section:not([data-height=fill]) > .set__body{flex:0 1 var(--section-height);height:var(--section-height)}
-/* Fill sections share the height that the other sections leave, and keep their caption, when they declare one, and the minimum section height. */
-.set__section[data-height=fill]:not([hidden]){flex:1 1 0;min-height:var(--section-min-h);display:flex;flex-direction:column}
-.set__section[data-height=fill][data-caption]:not([hidden]){min-height:calc(var(--sidebar-section-header-height) + var(--section-min-h))}
-.set__section[data-height=fill] > .set__body{flex:1 1 auto}
+/* The size of a section and of its body is set by the spec (sidebarSection, sidebarSectionBody) and by sidebar-sections.js, which keeps
+   the least height and the caption of a fill section (docs/spec/plugins.md#sections). A hidden section has no box. */
+.set__section[hidden]{display:none}
 /* A horizontal list divides the section width within the same height and scrolls each body. */
 .set[data-orientation=horizontal][data-layout=list]{flex-direction:row;min-width:0}
 .set[data-orientation=horizontal][data-layout=list] > .set__section{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column}
@@ -1238,3 +1233,6 @@ button.tab__x:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0
 /* generated:begin sidebarTabsBox by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .sidebar-tabs-box{display:flex;flex-direction:column}
 /* generated:end sidebarTabsBox */
+/* generated:begin sidebarSet by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
+.set{display:flex;flex-direction:column}
+/* generated:end sidebarSet */
