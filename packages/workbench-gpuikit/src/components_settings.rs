@@ -7743,6 +7743,55 @@ impl RenderOnce for SettingsTab {
 
 // generated:end settingsTab
 
+// generated:begin settingsSurface by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsSurface is the surface of the form components in a document of its own, such as a view: the text color, font, size and line
+/// height of the settings tab, a query container of its width and a surface whose Hangul words stay whole: a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct SettingsSurface {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsSurface {
+    /// new returns the surface of the form components in a document of its own, such as a view: the text color, font, size and line height of the settings tab, a query container of its width and a surface whose Hangul words stay whole.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SettingsSurface {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsSurface {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        div()
+            .flex()
+            .flex_col()
+            .text_color(p.fg)
+            .text_size(self.look.length("set-text"))
+            .line_height(gpui_kit::relative(d.number("line-height")))
+            .children(self.children)
+    }
+}
+
+// generated:end settingsSurface
 // generated:begin settingsMain by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 /// SettingsMain is the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the other

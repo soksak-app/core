@@ -2056,6 +2056,18 @@ export function settingsPluginLabApply(root) {
   return root;
 }
 // generated:end settingsPluginLab
+// generated:begin settingsSurface by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the surface of the form components in a document of its own, such as a view: the text color, font, size and line height of the settings tab, a query container of its width and a surface whose Hangul words stay whole in the document doc and returns it. */
+export function settingsSurfaceElement(doc) {
+  return settingsSurfaceApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsSurface on root, an element that the caller holds, and returns root. */
+export function settingsSurfaceApply(root) {
+  root.className = "set-surface";
+  return root;
+}
+// generated:end settingsSurface
 // generated:begin settingsMain by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the div of the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the other in the room beside the menu and the height of the tab in the document doc and returns it. */
 export function settingsMainElement(doc) {

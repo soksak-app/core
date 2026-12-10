@@ -47,13 +47,6 @@ export function formIcon(doc, markup) {
   return svg;
 }
 
-/** The surface of form components: the text color, font, size and line height of the settings tab, for a document of its own. */
-export function formSurface(doc, children) {
-  const el = part(doc, "div", "set-surface");
-  el.append(...children);
-  return el;
-}
-
 /** The box of the rows of a Section, controlsBox of the spec: a group named label when the label is not empty. */
 export function formBox(doc, children, label = "") {
   const box = controlsBoxApply(part(doc, "div", ""), { label });

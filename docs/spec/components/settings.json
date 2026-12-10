@@ -473,6 +473,42 @@
       }
     },
     {
+      "name": "settingsSurface",
+      "family": "settings",
+      "summary": "the surface of the form components in a document of its own, such as a view: the text color, font, size and line height of the settings tab, a query container of its width and a surface whose Hangul words stay whole",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "container": true,
+        "boxes": "border",
+        "color": "fg",
+        "text": {
+          "font": "ui-font",
+          "size": "set-text",
+          "line": "line-height",
+          "wrap": "keep"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-surface"
+        }
+      }
+    },
+    {
       "name": "settingsMain",
       "family": "settings",
       "summary": "the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the other in the room beside the menu and the height of the tab",

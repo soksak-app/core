@@ -6459,7 +6459,7 @@
       "name": "settingsSurface",
       "family": "settings",
       "summary": "the surface of the form components in a document of its own, such as a view: the text color, font, size and line height of the settings tab",
-      "spec": null,
+      "spec": "settingsSurface",
       "design": [
         {
           "file": "canvas/Components.dc.html",
@@ -6476,14 +6476,20 @@
         {
           "file": "packages/workbench/settings.css",
           "symbol": ".set-surface"
-        },
-        {
-          "file": "packages/workbench/components-form.js",
-          "symbol": "formSurface"
         }
       ],
-      "mygo": [],
-      "gpuikit": []
+      "mygo": [
+        {
+          "file": "packages/workbench-mygo/src/components_settings.go",
+          "symbol": "settingsSurface"
+        }
+      ],
+      "gpuikit": [
+        {
+          "file": "packages/workbench-gpuikit/src/components_settings.rs",
+          "symbol": "SettingsSurface"
+        }
+      ]
     },
     {
       "name": "settingsMenu",

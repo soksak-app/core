@@ -10,7 +10,7 @@
 
 import {
   BUTTON_SIZES, BUTTON_VARIANTS, TONES, contextIconMarkup, designIconMarkup, formBadge, formButton, formCaption, formChip, formField, formHelp,
-  formHelpText, formIcon, formKeyLine, formLink, formOverlayToggle, formPath, formRow, formSection, formSegmented, controlsToggleElement, formSelect, formSurface, formText, formToast, formValue, formChoice, setFormFolded,
+  formHelpText, formIcon, formKeyLine, formLink, formOverlayToggle, formPath, formRow, formSection, formSegmented, controlsToggleElement, formSelect, formText, formToast, formValue, formChoice, setFormFolded,
 } from "./ui-shapes.js";
 import { createBinder } from "./binder.js";
 import { CONTEXT_ICONS, DESIGN_ICONS, ICON_STROKES } from "./ui-icons.js";
@@ -160,7 +160,10 @@ export function createUi({ root, binder, report }) {
   /** Surface: the text color, font, size and line height of the settings tab, the container of the components of a page. */
   function Surface({ children = [] } = {}) {
     requireNodes("Surface", "children", children);
-    return formSurface(doc, children);
+    const el = doc.createElement("div");
+    el.className = "set-surface";
+    el.append(...children);
+    return el;
   }
 
   /** Button: a variant (primary, secondary, ghost or danger), a size (md 28 or sm 24), an optional design icon before the label, and the icon-only form. */
