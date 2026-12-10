@@ -2491,6 +2491,106 @@
       }
     },
     {
+      "name": "settingsPreviewBody",
+      "family": "settings",
+      "summary": "the body of a sample card of the look preview: its sample lines, which keep their line breaks and break no line, clipped by the card, padded by set-preview-pad-y and u-6, in the font of the font setting at the size setting with the line set-preview-line-height in fg2",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "lines",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "lines"
+      },
+      "look": {
+        "direction": "column",
+        "clip": true,
+        "padding": [
+          "set-preview-pad-y",
+          "u-6"
+        ],
+        "text": {
+          "fontToken": "font",
+          "size": "size",
+          "line": "set-preview-line-height",
+          "color": "fg2",
+          "wrap": "lines"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-preview__body"
+        }
+      },
+      "files": {
+        "page": "components-pages.js"
+      }
+    },
+    {
+      "name": "settingsPreviewSpan",
+      "family": "settings",
+      "summary": "one span of a sample line of the look preview by its tone: plain in fg2, the color of its body, bold in fg at weight-strong, and accent in rail",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "tone",
+          "kind": "choice",
+          "values": [
+            "plain",
+            "bold",
+            "accent"
+          ],
+          "default": "plain"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "wrap": "lines",
+        "color": "fg2"
+      },
+      "states": [],
+      "modifiers": [
+        {
+          "modifier": "tone",
+          "value": "bold",
+          "look": {
+            "color": "fg",
+            "weight": "weight-strong"
+          }
+        },
+        {
+          "modifier": "tone",
+          "value": "accent",
+          "look": {
+            "color": "rail"
+          }
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-preview__span"
+        }
+      },
+      "files": {
+        "page": "components-pages.js"
+      }
+    },
+    {
       "name": "settingsFoot",
       "family": "settings",
       "summary": "the foot of the settings tab, set-foot-h high on bg1 under a rule line, padded by u-8 at each side, with the line of saving at its start and the undo toast at its end",

@@ -310,25 +310,17 @@ button.set-button--name:focus-visible{outline:var(--bw) solid var(--rail);outlin
 .set-preview__head{display:flex;align-items:center;gap:var(--card-head-gap);height:var(--head-h);padding:0 var(--card-head-pad);border-bottom:var(--bw) solid var(--rule);font-family:var(--set-preview-font);font-size:calc(var(--size) * var(--card-tab-at-base) / var(--text-base));color:var(--fg2)}
 /* generated:end settingsPreviewHead */
 
-.set-preview__body b {
-  color: var(--fg);
-  font-weight: 600;
-}
 
-.set-preview__body em {
-  color: var(--rail);
-  font-style: normal;
-}
 
-.set-preview__body {
-  padding: var(--set-preview-pad-y) var(--u-6);
-  font-family: var(--font);
-  font-size: var(--size);
-  line-height: var(--set-preview-line-height);
-  color: var(--fg2);
-  white-space: pre;
-  overflow: hidden;
-}
+/* generated:begin settingsPreviewBody by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-preview__body{display:block;position:relative;overflow:hidden;padding:var(--set-preview-pad-y) var(--u-6);font-family:var(--font);font-size:var(--size);line-height:var(--set-preview-line-height);white-space:pre;color:var(--fg2)}
+/* generated:end settingsPreviewBody */
+
+/* generated:begin settingsPreviewSpan by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-preview__span{white-space:pre;color:var(--fg2)}
+.set-preview__span[data-tone="bold"]{color:var(--fg);font-weight:var(--weight-strong)}
+.set-preview__span[data-tone="accent"]{color:var(--rail)}
+/* generated:end settingsPreviewSpan */
 
 /* The foot of the design (.c-foot): its height holds the top border. */
 /* generated:begin settingsFoot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */

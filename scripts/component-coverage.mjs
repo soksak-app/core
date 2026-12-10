@@ -223,7 +223,9 @@ export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ s
   // A length parameter of the component is measured by its caller; a padding {metric, border} is a chrome metric inside the line of the
   // frame; a theme space is written by the settings from the gap (F1987-32.10).
   const given = (component, value) => typeof value === "string" && (component.params ?? []).some((param) => param.name === value && param.kind === "length");
+  // The text size of a row of lines may be size, the size setting itself, a theme token (F1987-61.05).
   const placed = (component, field, value) => given(component, value) || (typeof value === "string" && THEME_SPACES.has(value))
+    || (field === "size" && value === "size")
     || (value !== null && typeof value === "object" && Object.keys(value).sort().join() === "border,metric" && chrome.has(value.metric))
     || onScale(field, value);
   const check = (component, place, look) => {

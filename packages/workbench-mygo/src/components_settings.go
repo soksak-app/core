@@ -1534,6 +1534,35 @@ func (s *Shell) settingsPreviewHead(c *ui.Context, children func()) {
 
 // generated:end settingsPreviewHead
 
+// generated:begin settingsPreviewBody by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPreviewBody draws the body of a sample card of the look preview: its sample lines, which keep their line breaks and break no
+// line, clipped by the card, padded by set-preview-pad-y and u-6, in the font of the font setting at the size setting with the line
+// set-preview-line-height in fg2: a row of no element name, and lines draws its items.
+func (s *Shell) settingsPreviewBody(c *ui.Context, lines func()) {
+	ui.Column(c).Padding(float32(s.options.Declared.ChromeNumber("set-preview-pad-y", "px")), s.step("u-6"), float32(s.options.Declared.ChromeNumber("set-preview-pad-y", "px")), s.step("u-6")).Clip().Font(s.fontToken("font")).FontSize(float32(s.settings.Value("size").(float64))).LineHeight(float32(s.options.Declared.ChromeNumber("set-preview-line-height", ""))).TextColor(s.palette.Fg2).Children(lines)
+}
+
+// generated:end settingsPreviewBody
+
+// generated:begin settingsPreviewSpan by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPreviewSpan draws one span of a sample line of the look preview by its tone: plain in fg2, the color of its body, bold in fg at
+// weight-strong, and accent in rail, showing text in the color fg2. It is no element.
+func (s *Shell) settingsPreviewSpan(c *ui.Context, text string, tone string) {
+	tone = s.choiceOr("settingsPreviewSpan", "tone", tone, "plain", "plain", "bold", "accent")
+	color, weight := s.palette.Fg2, s.weight("weight-regular")
+	if tone == "bold" {
+		color, weight = s.palette.Fg, s.weight("weight-strong")
+	}
+	if tone == "accent" {
+		color = s.palette.Rail
+	}
+	ui.Text(c, text).SingleLine().FontWeight(weight).TextColor(color)
+}
+
+// generated:end settingsPreviewSpan
+
 // drawSettingsGroup draws a section of a page as the group of the design (.c-grp, .c-grp-t, .c-grp-d): its label in the text color and
 // its description above the box (.c-card) that holds its rows, with one edge line between two rows. Every section of every page has
 // this drawing, and each group has set-grp-gap under it, the last one too, as the design draws .c-grp (docs/spec/settings.md#pages).

@@ -5332,6 +5332,136 @@ impl RenderOnce for SettingsPreviewHead {
 
 // generated:end settingsPreviewHead
 
+// generated:begin settingsPreviewBody by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPreviewBody is the body of a sample card of the look preview: its sample lines, which keep their line breaks and break no line,
+/// clipped by the card, padded by set-preview-pad-y and u-6, in the font of the font setting at the size setting with the line
+/// set-preview-line-height in fg2: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsPreviewBody {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SettingsPreviewBody {
+    /// new returns the body of a sample card of the look preview: its sample lines, which keep their line breaks and break no line, clipped by the card, padded by set-preview-pad-y and u-6, in the font of the font setting at the size setting with the line set-preview-line-height in fg2.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for SettingsPreviewBody {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPreviewBody {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let p = self.look.palette;
+        div()
+            .flex()
+            .flex_col()
+            .relative()
+            .overflow_hidden()
+            .pt(self.look.length("set-preview-pad-y"))
+            .pr(self.look.step("u-6"))
+            .pb(self.look.length("set-preview-pad-y"))
+            .pl(self.look.step("u-6"))
+            .stack_font(&self.look.palette.font_token("font"))
+            .text_size(px(self.look.size))
+            .line_height(gpui_kit::relative(
+                declarations().number("set-preview-line-height"),
+            ))
+            .text_color(p.fg2)
+            .children(self.children)
+    }
+}
+
+// generated:end settingsPreviewBody
+
+// generated:begin settingsPreviewSpan by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPreviewSpan is one span of a sample line of the look preview by its tone: plain in fg2, the color of its body, bold in fg at
+/// weight-strong, and accent in rail, showing text in the color fg2. It is no element.
+#[derive(IntoElement)]
+pub struct SettingsPreviewSpan {
+    text: SharedString,
+    tone: SharedString,
+    look: FrameLook,
+}
+
+impl SettingsPreviewSpan {
+    pub fn new(
+        text: impl Into<SharedString>,
+        tone: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            text: text.into(),
+            tone: crate::components::choice_or(
+                "settingsPreviewSpan",
+                "tone",
+                tone.into(),
+                "plain",
+                &["plain", "bold", "accent"],
+            ),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl SettingsPreviewSpan {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_color(self.look.palette.fg2)
+            .when(&*self.tone == "bold", |text| {
+                text.text_color(self.look.palette.fg)
+                    .font_weight(self.look.weight("weight-strong"))
+            })
+            .when(&*self.tone == "accent", |text| {
+                text.text_color(self.look.palette.rail)
+            })
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for SettingsPreviewSpan {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end settingsPreviewSpan
+
 /// PreviewCard is a sample card of the look preview: the name of its head and its lines, each a list of spans with their tones.
 pub struct PreviewCard {
     pub name: SharedString,
