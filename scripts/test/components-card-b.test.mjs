@@ -470,3 +470,10 @@ test("the head row of a content card is the generated cardHead with its line and
   assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /^func \(s \*Shell\) cardLine\(/m);
   assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /let row = card_head_row\(/);
 });
+
+test("the text of a card status line is its own child, not the label of the surface state that it holds", () => {
+  // The surface state at the start of the status line holds a cardStatusText label of its own, which it replaces on each state.
+  assert.match(read("packages/workbench/plane.js"), /let statusText = status\.querySelector\(":scope > \.status__text"\);/);
+  assert.match(read("packages/workbench/plane.js"), /el\.querySelector\(":scope > \.status > \.status__text"\)/);
+  assert.match(read("packages/workbench/core-exposure.js"), /el\.querySelector\(":scope > \.status > \.status__text"\)/);
+});
