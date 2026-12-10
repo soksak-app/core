@@ -66,7 +66,8 @@ test("position is drawn by the page, mygo and gpuikit on a text and on a row", (
 test("pointerEvents none lets the pointer through on the page and in mygo, and gpuikit draws no hitbox", () => {
   for (const part of [one(text({ ...SMALL, pointerEvents: "none" })), one(row({ gap: "u-1", pointerEvents: "none" }))]) {
     assert.match(pageCss(part), /^\.sample-(line|row)\{[^}]*pointer-events:none[;}]/);
-    assert.match(mygo(part), /\.PassThrough\(\)/);
+    // pointer-events is inherited on the page, so mygo lets the pointer through the part and its children (F1982-3).
+    assert.match(mygo(part), /\.IgnoreInput\(true\)/);
     // A div of gpui has a hitbox only where it has a handler or occludes, and a text or a row of the spec has none.
     assert.doesNotMatch(gpuikit(part), /occlude|block_mouse|on_click|on_mouse/);
   }
