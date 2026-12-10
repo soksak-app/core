@@ -95,3 +95,13 @@ test("gpuikit keeps the place top and the slots of the top layer of a placed top
   const fields = [...struct.matchAll(/^\s*(\w+):/gm)].map(([, field]) => field);
   assert.deepEqual(fields.filter((field, at) => fields.indexOf(field) !== at), [], `the struct names a field twice: ${fields}`);
 });
+
+// pointer-events none of the page holds for the children of the part, which inherit it, so mygo lets the pointer through the part and
+// everything inside it (IgnoreInput) and not the box alone (PassThrough): the label of the drop target and the title of the chip ghost
+// then give no cover over a native view either (docs/spec/native-surfaces.md#top-layer, F1982-3).
+test("mygo lets the pointer through a part of pointerEvents none and its children", () => {
+  const ghost = { ...sampleChip, name: "sampleThrough", look: { ...sampleChip.look, pointerEvents: "none" } };
+  const block = writerOf("mygo")(readSpec({ components: [ghost] }, DECLARATION)[0]);
+  assert.match(block, /\.IgnoreInput\(true\)/, block);
+  assert.doesNotMatch(block, /\.PassThrough\(\)/, block);
+});
