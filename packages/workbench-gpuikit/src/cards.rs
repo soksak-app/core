@@ -437,11 +437,13 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
                 // The corners are planeFocusMark of the spec.
                 PlaneFocusMark::new(mark, head_dot_look(draw.look)).into_any_element()
             }));
+            // The drag of the chip of a layer shows its drop target, the card under the point, with the same preview (F1980-3).
             let preview = draw
                 .model
                 .dragging
                 .as_ref()
-                .and_then(|dragging| dragging.preview());
+                .and_then(|dragging| dragging.preview())
+                .or_else(|| draw.model.layer_drop_preview());
             if let Some(preview) = preview {
                 let rect = at(preview.x, preview.y, preview.w, preview.h);
                 parts.push(
