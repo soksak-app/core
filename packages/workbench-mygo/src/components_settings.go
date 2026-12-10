@@ -653,7 +653,7 @@ func (s *Shell) settingsPageDescription(c *ui.Context, name, text string) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, keptLines(text)).Padding(s.metrics.setHeadDescGap, 0, 0, 0).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg2).Role(ui.RoleParagraph)
+	ui.Text(at, keptLines(text)).Padding(s.metrics.setHeadDescGap, 0, 0, 0).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.metrics.setTextSm).TextColor(s.palette.Fg2).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsPageDescription
@@ -663,7 +663,7 @@ func (s *Shell) settingsPageDescription(c *ui.Context, name, text string) {
 // settingsSectionNote draws the note line under the box of a section, one paragraph that stands set-desc-after-gap below the box and wraps
 // within the reading width, showing text in the color muted. It is no element.
 func (s *Shell) settingsSectionNote(c *ui.Context, text string) {
-	ui.Text(c, text).Padding(s.metrics.setDescAfterGap, 0, s.metrics.setGrpDGap, s.metrics.setGrpIndent).MaxWidth(s.step("w-reading")).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(c, text).Padding(s.metrics.setDescAfterGap, 0, s.metrics.setGrpDGap, s.metrics.setGrpIndent).MaxWidth(s.step("w-reading")).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsSectionNote
@@ -733,7 +733,7 @@ func (s *Shell) settingsBrowseHead(c *ui.Context, lines func()) {
 // settingsHeadScope draws the side of the page head, the scope control or the badge Global only with the folder caption under it, stacked
 // at its start with no space between them: a row of no element name, and parts draws its items.
 func (s *Shell) settingsHeadScope(c *ui.Context, parts func()) {
-	ui.Column(c).AlignItems(ui.Start).Children(parts)
+	ui.Column(c).MinWidth(0).AlignItems(ui.Start).Children(parts)
 }
 
 // generated:end settingsHeadScope
@@ -743,7 +743,7 @@ func (s *Shell) settingsHeadScope(c *ui.Context, parts func()) {
 // set-text-xs in the muted color, breaking after a space, a hyphen and a path separator, showing text in the color muted. It is the element
 // name.
 func (s *Shell) settingsHeadFolder(c *ui.Context, name, text string) {
-	ui.Text(s.binder.Name(c, name, ""), pathBreaks(text)).Wrap().MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
+	ui.Text(s.binder.Name(c, name, ""), pathBreaks(text)).Label(text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).Font(s.options.Declared.ChromeValue("ui-mono-font")).FontSize(s.metrics.setTextXs).TextColor(s.palette.Muted).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsHeadFolder
@@ -792,7 +792,7 @@ func (s *Shell) settingsBrowseText(c *ui.Context, items func()) {
 // settingsPluginWarnText draws the text of the warning of the row Requires, at set-text-help in the warn color, which wraps, showing text
 // in the color warn. It is no element.
 func (s *Shell) settingsPluginWarnText(c *ui.Context, text string) {
-	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Warn).Role(ui.RoleParagraph)
+	ui.Text(c, text).Wrap().MinWidth(0).Shrink(1).MaxWidthPercent(100).FontSize(s.metrics.setTextHelp).TextColor(s.palette.Warn).Role(ui.RoleParagraph)
 }
 
 // generated:end settingsPluginWarnText
@@ -1286,6 +1286,14 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 		}
 		if group.bare {
 			s.drawBareRows(c, group.rows, pane, inner)
+			return
+		}
+		if group.browse {
+			s.settingsBrowseColumn(c, func() {
+				for _, row := range group.rows {
+					s.drawSettingsRow(c, row, inner)
+				}
+			})
 			return
 		}
 		// The tool row of Installed stands before the box and its browse card after it, outside the card of the rows
@@ -2114,21 +2122,16 @@ func (s *Shell) drawSettingsFoot(c *ui.Context, pane settingsPane) {
 	})
 }
 
-// drawClosedHint draws the hint at the bottom right of the work screen: the text of the closed settings tab and the button that
-// opens it (docs/spec/settings.md#opening-and-closing). The box is the generated closedHint of the spec, which this places u-8 from the
-// right and above the status bar, so the status line keeps its own content.
+// drawClosedHint places the hint of the closed settings tab (docs/spec/settings.md#opening-and-closing): the generated closedHint of the
+// spec with its text and the primary sm reopen Button, in a holder of no size at the bottom right of the work screen above the status
+// bar, so the spec places the hint u-8 from the right and the bottom of the work screen.
 func (s *Shell) drawClosedHint(c *ui.Context) {
-	metric := func(name string) float32 { return float32(s.options.Declared.ChromeNumber(name, "px")) }
-	edge := s.step("u-8")
-	hint := s.closedHint(c, func() {
-		// The hint sets no font of its own on the page, so its text has the UI font of the page.
-		ui.Text(c, "설정이 닫혀 있다").SingleLine().Font(s.settingsFont()).FontSize(metric("set-text-sm")).TextColor(s.palette.Fg2)
-		// The open button is the primary Button of the component set at the size sm with the settings icon, as the page draws it
-		// (button({variant: "primary", size: "sm", icon: "settings"})).
-		s.settingsButton(c, &SettingsControl{Name: "core.settings-tab.reopen", Label: "설정 열기", Icon: "settings", Primary: true, small: true,
-			Command: &ControlCommand{Name: "core.settings.open"}})
+	ui.Box(c).Absolute().Right(0).Bottom(s.statusBarHeight()).Size(0, 0).Children(func() {
+		s.closedHint(c, "설정이 닫혀 있다", func() {
+			s.settingsButton(c, &SettingsControl{Name: "core.settings-tab.reopen", Label: "설정 열기", Icon: "settings", Primary: true, small: true,
+				Command: &ControlCommand{Name: "core.settings.open"}})
+		})
 	})
-	hint.Absolute().Right(edge).Bottom(edge + s.statusBarHeight())
 }
 
 // drawStatusList draws a Status as the wide row of the design: its label area over the list (.set-status), a box of the rule border and

@@ -14,6 +14,7 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
+// contract: accent-foreground.every-case
 func TestAccentForegroundCases(t *testing.T) {
 	text, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "spec", "cases", "accent-foreground.json"))
 	if err != nil {

@@ -21,13 +21,14 @@ use crate::{
         group_focus_color, head_dot_look, sided, space_row_height,
     },
     components_chrome::ChromeBarAdd,
+    components_home::{ProjectColumn, ProjectColumnTab, ProjectColumnTabClose, ProjectRow},
     components_notice::{
-        NoticeCardAction, NoticeCardClose, NoticeCardText, notice_card_line, notice_icon,
+        NoticeCardAction, NoticeCardClose, NoticeCardLine, NoticeCardMark, NoticeCardText,
+        NoticeCardTitle,
     },
     components_sidebar::{
         SetCalls, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarNoSet,
-        SidebarNotice, card_surface, head_fold_absent, head_spacer, set_header,
-        sidebar_notice_line, sidebar_set,
+        card_surface, head_fold_absent, head_spacer, set_header, sidebar_set,
     },
     components_work::{ProjectTabs, WorkParts, empty_state, placeholder, work_area, work_column},
     declarations::declarations,
@@ -61,24 +62,126 @@ pub fn card_count(project: &Project) -> usize {
         })
 }
 
-/// work draws the work area of width by height for project: its space row and the stage of its active space.
+/// work draws the work area of width by height for project: its space row and the stage of its active space, beside the column of
+/// the project tabs while projectTabs is `left` or `right` and above their row while it is `bottom`
+/// ([values](../../../docs/spec/settings.md#values)).
 pub fn work(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl IntoElement {
     let row = space_row_height(&draw.frame);
+    let place = crate::chrome::project_tabs_place(draw);
+    let look = draw.frame;
+    let column = look.length("project-column-w");
+    let tabs = match place.as_str() {
+        "left" => ProjectTabs {
+            left: column,
+            ..ProjectTabs::default()
+        },
+        "right" => ProjectTabs {
+            right: column,
+            ..ProjectTabs::default()
+        },
+        // The row is a project chip with the padding above and below it and the line of its top edge.
+        "bottom" => ProjectTabs {
+            bottom: look.length("project-chip-h")
+                + look.length("project-column-pad") * 2.
+                + look.palette.bw,
+            ..ProjectTabs::default()
+        },
+        _ => ProjectTabs::default(),
+    };
+    let side = |at: &str| (place == at).then(|| project_column(draw, at).into_any_element());
+    let plane_width = (width - tabs.left - tabs.right).max(px(0.));
+    let plane_height = (height - tabs.bottom - row).max(px(0.));
     work_area(
         width,
         height,
-        ProjectTabs::default(),
+        tabs,
         WorkParts {
             work: work_column(
                 spaces(draw, project),
-                plane(draw, project, width, (height - row).max(px(0.))),
+                plane(draw, project, plane_width, plane_height),
             )
             .into_any_element(),
-            left: None,
-            right: None,
-            bottom: None,
+            left: side("left"),
+            right: side("right"),
+            bottom: (place == "bottom").then(|| project_row(draw).into_any_element()),
         },
     )
+}
+
+/// project_column draws the column of the project tabs at place, `left` or `right` of the work area: the component projectColumn
+/// with a tab of the column for each project of the window, or its rename field while it is renamed, then the add button.
+fn project_column(draw: &Draw, place: &str) -> impl IntoElement {
+    let model = draw.model;
+    let mut column = ProjectColumn::new(
+        draw.binder,
+        "core.projects.column",
+        "프로젝트 탭",
+        place.to_string(),
+        draw.frame,
+    );
+    for id in &model.open {
+        let Some(project) = model.project(id) else {
+            continue;
+        };
+        if crate::chrome::renamed(draw, "project", &project.id) {
+            column = column.part(crate::chrome::rename_field(draw, false));
+            continue;
+        }
+        // The tab is projectColumnTab of the spec, and its close control projectColumnTabClose.
+        column = column.part(
+            ProjectColumnTab::new(
+                draw.binder,
+                "core.project-tab",
+                project.id.clone(),
+                project.title.clone(),
+                draw.frame,
+            )
+            .on(model.shown.as_deref() == Some(project.id.as_str()))
+            .tint(crate::chrome::project_tint(project))
+            .activity(
+                "core.activity.project",
+                model.project_activity(&project.id).map(str::to_string),
+            )
+            .on_press(draw.press("core.project.activate", json!({"id": project.id})))
+            .on_rename(draw.press(
+                "core.rename.begin",
+                json!({"kind": "project", "id": project.id}),
+            ))
+            .close(ProjectColumnTabClose::new(
+                draw.binder,
+                "core.project-tab.close",
+                draw.press("core.project.close", json!({"id": project.id})),
+                draw.frame,
+            )),
+        );
+    }
+    column.part(
+        ChromeBarAdd::new(
+            draw.binder,
+            "core.project-tab.add",
+            "+",
+            "column",
+            draw.frame,
+        )
+        .on_press(draw.press("core.projects.browse", json!({}))),
+    )
+}
+
+/// project_row draws the row of the project tabs under the work area: the component projectRow with the bar tabs of the projects of
+/// the window, then the add button.
+fn project_row(draw: &Draw) -> impl IntoElement {
+    ProjectRow::new("프로젝트 탭", draw.frame)
+        .children(crate::chrome::bar_tabs(draw))
+        .child(
+            ChromeBarAdd::new(
+                draw.binder,
+                "core.project-tab.add",
+                "+",
+                "project",
+                draw.frame,
+            )
+            .on_press(draw.press("core.projects.browse", json!({}))),
+        )
 }
 
 /// spaces draws the space row of project, as wide as the work column: a tab for each space, with its close control while the project has more than
@@ -997,14 +1100,6 @@ pub fn drawn_plane(binder: &Binder) -> Option<Bounds<Pixels>> {
 /// `● <title> · <text> · [<action>] · ×` with the name of its tab before the title when that tab is not the active tab and the count
 /// after a title that merged occurrences ([card status line](../../../docs/spec/notifications.md#card-status-line)).
 fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl IntoElement {
-    let p = draw.palette();
-    let (icon, tone) = match entry.kind.as_str() {
-        "success" => (p.ok, None),
-        "warning" => (p.warn, Some(p.warn)),
-        "error" => (p.no, Some(p.no)),
-        "progress" => (p.muted, None),
-        _ => (p.rail, None),
-    };
     let mut title = counted_title(&entry.title, entry.count);
     let active = card_data::active_tab(data).and_then(|tab| tab["id"].as_str().map(str::to_string));
     if active.as_deref() != Some(line.tab.as_str()) {
@@ -1012,6 +1107,25 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
         let label = entry.source["label"].as_str().unwrap_or_default();
         title = format!("{label} · {title}");
     }
+    // The line holds its notice while the pointer is on it or the keyboard focus is in it, across the width of the status line.
+    CardLineHold::new(draw.frame)
+        .hold(draw.line_hold(&entry.id))
+        .part(notice_card(draw, line.card.clone(), title, entry))
+}
+
+/// notice_card draws the notice line of entry keyed by item, the card or the sidebar whose status line shows it: the generated
+/// NoticeCardLine with the mark of its kind, title, the text, the first action and the close control, tinted in the tone of a warning or
+/// an error ([card status line](../../../docs/spec/notifications.md#card-status-line)).
+fn notice_card(
+    draw: &Draw,
+    item: impl Into<SharedString>,
+    title: String,
+    entry: &Notice,
+) -> NoticeCardLine {
+    let tone = match entry.kind.as_str() {
+        "warning" | "error" => entry.kind.as_str(),
+        _ => "plain",
+    };
     let mut tail = Vec::new();
     if !entry.text.is_empty() {
         tail.push(NoticeCardText::new(entry.text.clone(), draw.frame).into_any_element());
@@ -1043,23 +1157,17 @@ fn notice_line(draw: &Draw, line: &Line, entry: &Notice, data: &Value) -> impl I
             .on_press(draw.press("core.notices.close", json!({"id": entry.id})))
             .into_any_element(),
     );
-    let line = notice_card_line(
+    NoticeCardLine::new(
         draw.binder,
-        &draw.look,
-        line.card.clone(),
+        "core.card.notice",
+        item,
+        title.clone(),
         tone,
-        title,
-        notice_icon(
-            &format!("notice-{}", entry.kind),
-            declarations().length("notice-glyph"),
-            icon,
-        ),
-        tail,
-    );
-    // The line holds its notice while the pointer is on it or the keyboard focus is in it, across the width of the status line.
-    CardLineHold::new(draw.frame)
-        .hold(draw.line_hold(&entry.id))
-        .part(line)
+        draw.frame,
+    )
+    .part(NoticeCardMark::new(entry.kind.clone(), draw.frame))
+    .part(NoticeCardTitle::new(title, draw.frame))
+    .children(tail)
 }
 
 /// status_text returns the text that the status line of a card with data shows: the footer text that its active tab reported, empty
@@ -1847,41 +1955,16 @@ fn card(
             // The status line of the side shows the newest notice of its sidebar `<card>:<side>` in place of its status text, keyed by
             // that sidebar, as the page paints sidebarLineOf into its footer (F1987-15.12).
             let notice = draw.model.sidebar_line(&key).map(|entry| {
-                let notice = SidebarNotice {
-                    id: entry.id.clone().into(),
-                    kind: entry.kind.clone().into(),
-                    title: counted_title(&entry.title, entry.count).into(),
-                    text: entry.text.clone().into(),
-                    // The line shows the first action only.
-                    action: entry.actions.first().map(|action| {
-                        (
-                            // default: check_action_form requires a text label of each action.
-                            action["label"]
-                                .as_str()
-                                // default: a notice action without a label shows an empty button text, as on the other hosts.
-                                .unwrap_or_default()
-                                .to_string()
-                                .into(),
-                            draw.press(
-                                // default: check_action_form requires a text command of each action.
-                                action["command"].as_str().unwrap_or_default(),
-                                // default: an action without params runs its command with the empty params.
-                                action.get("params").cloned().unwrap_or_else(|| json!({})),
-                            ),
-                        )
-                    }),
-                    close: draw.press("core.notices.close", json!({"id": entry.id})),
-                };
                 // The line holds its notice while the pointer is on it or the keyboard focus is in it, as a card status line does.
                 (
                     SharedString::from(entry.title.clone()),
                     crate::components_sidebar::SidebarLineHold::new(draw.frame)
                         .hold(draw.line_hold(&entry.id))
-                        .part(sidebar_notice_line(
-                            draw.binder,
-                            &notice,
+                        .part(notice_card(
+                            draw,
                             key.clone(),
-                            &sidebar_look,
+                            counted_title(&entry.title, entry.count),
+                            entry,
                         ))
                         .into_any_element(),
                 )

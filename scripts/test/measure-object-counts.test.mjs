@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 
 import { connect } from "@soksak/client";
 import { startCasePlayer } from "@soksak/client/testing";
 
 import * as counts from "../measure-object-counts.mjs";
 import { countsOf, measure } from "../measure-object-counts.mjs";
+import { builtProgram } from "../cargo-build-folder.mjs";
 
 const OPERATIONS = counts.operationsFor(["probe"]);
 
@@ -247,7 +247,7 @@ test("runtime figures that are not non-negative integers are an error that names
 });
 
 /** The sok that `make build-sok` builds. The operation steps run it, so a missing build is an error that names the file and the command. */
-const SOK = fileURLToPath(new URL("../../target/debug/sok", import.meta.url));
+const SOK = builtProgram("sok");
 
 /**
  * The operation steps of a window `w1` of the case player of the case `name`: each command runs the real sok on the configuration

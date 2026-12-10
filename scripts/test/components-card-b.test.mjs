@@ -303,7 +303,7 @@ test("the strip of the tabs of a card head is the generated cardTabStrip in the 
   assert.deepEqual(component.look, { align: "center", gap: "card-tabs-gap", grow: true, scroll: "x" });
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   assert.match(read("packages/workbench/app.css"), /\.chrome__tabs\{[^}]*overflow-x:auto;overflow-y:hidden;scrollbar-width:none/);
-  assert.match(read("packages/workbench/plane.js"), /cardTabStripApply\(/);
+  assert.match(read("packages/workbench/plane.js"), /cardTabStripElement\(document\)/);
   assert.match(read("packages/workbench-mygo/src/cards.go"), /s\.cardTabStrip\(c, func\(\) \{/);
   assert.match(read("packages/workbench-gpuikit/src/components_cards.rs"), /CardTabStrip::new\(/);
   assert.doesNotMatch(read("packages/workbench-mygo/src/components_cards.go"), /func tabStrip\(|func tabRow\(/);

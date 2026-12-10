@@ -25,7 +25,9 @@ use crate::{
     },
     components_sidebar::SidebarStatus,
     declarations::declarations,
-    layout::head::{HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold},
+    layout::head::{
+        ChoicesFit, HeadWidths, OverlaysFit, TabsFit, ToolsFit, fold, fold_with_choices,
+    },
     plane_drag::{DividerDrag, DividerHold, HeaderDrag, HeaderHold},
     settings_controls::{Command, Gesture, Gestures},
     surfaces::{Slot, SurfaceSlots},
@@ -113,6 +115,7 @@ fn head_button(
                 tip.unwrap_or_default(),
                 icon,
                 key,
+                // default: a button that names no pressed state is not pressed.
                 pressed.unwrap_or(false),
                 !enabled,
                 head_dot_look(look),
@@ -273,6 +276,7 @@ impl CardHead {
                     .as_ref()
                     .map_or(0., |(text, _)| badge_width(text, window) + gap),
             overlays_width: overlays_width(&self.overlays, window),
+            choices_width: 0.,
             gap,
             tools_width: tools_width(&self.look, &self.tools),
             more_width: button,
@@ -1284,8 +1288,17 @@ impl SpaceTabClose {
 // generated:end spaceTabClose
 // generated:begin cardTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 
-/// TabMenu is the handler that a right click on a tab button runs with the point of the click in the window.
-pub type TabMenu = Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>;
+/// TabMenu is the handler that a right click on a tab button runs with the point of the click in the window. It is a type of the component
+/// set, so the component file exports no alias of a GPUI type (F1987-37.06).
+#[derive(Clone)]
+pub struct TabMenu(Rc<dyn Fn(Point<Pixels>, &mut Window, &mut App)>);
+
+impl TabMenu {
+    /// new returns the handler that runs menu with the point of the click in the window.
+    pub fn new(menu: impl Fn(Point<Pixels>, &mut Window, &mut App) + 'static) -> Self {
+        Self(Rc::new(menu))
+    }
+}
 
 /// CardTab is a tab of a card head: the whole tab is the button `core.card.tab`, which shows the tab, with its name in card-tab-at-base
 /// inside the padding tab-pad-y and tab-pad-x, cut at tab-max-w, and the close control CardTabClose after the name; it shows its whole name
@@ -1490,7 +1503,7 @@ impl RenderOnce for CardTab {
             .when_some(self.menu, |tab, menu| {
                 tab.on_mouse_down(MouseButton::Right, move |event, window, cx| {
                     cx.stop_propagation();
-                    menu(event.position, window, cx)
+                    (menu.0)(event.position, window, cx)
                 })
             })
             .when_some(self.activity, |tab, activity| {
@@ -1981,21 +1994,20 @@ impl GroupHeader {
             self.look.palette.bw
         };
         let pad = f64::from(f32::from(declarations().length("card-head-pad") + border));
-        // The choices of the owner stand in every stage, so they take their width and the head gap from the room of the name, as the
-        // elements that lead it do ([owned groups](../../../docs/spec/groups.md#owned-groups)).
-        let lead = match &self.choices {
-            Some(offered) => {
-                f64::from(f32::from(choices_width(&self.look, offered, window)))
-                    + points("card-head-gap")
-            }
+        // The choices of the owner take their width and the head gap from the room of the name, as the elements that lead it do,
+        // and fold into the ⋯ menu when the grab width of the name and ⋯ no longer fit beside them
+        // ([owned groups](../../../docs/spec/groups.md#owned-groups)).
+        let choices_width = match &self.choices {
+            Some(offered) => f64::from(f32::from(choices_width(&self.look, offered, window))),
             None => 0.,
         };
         HeadWidths {
             width: f64::from(f32::from(self.size.0)),
             padding_left: pad,
             padding_right: pad,
-            lead,
+            lead: 0.,
             overlays_width: 0.,
+            choices_width,
             gap: points("card-head-gap"),
             tools_width: tools_width(&self.look, &self.tools),
             more_width: points("card-button"),
@@ -2012,13 +2024,14 @@ impl GroupHeader {
 impl RenderOnce for GroupHeader {
     fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
         let d = declarations();
-        let (tabs_fit, tools_fit, _) = fold(&self.widths(window));
+        let (tabs_fit, tools_fit, _, choices_fit) = fold_with_choices(&self.widths(window));
         // In the ham stage the name folds with its padding, so the choices and the head buttons keep their places
         // (docs/spec/groups.md#headers).
         let folded = tabs_fit == TabsFit::Ham;
         let look = self.look;
         let mut acts = head_acts(&self.tools, tools_fit);
         acts.insert("tools".into(), json!(tools_fit.name()));
+        acts.insert("choices".into(), json!(choices_fit.name()));
         let size = look.text("text-small-at-base");
         let (icon, gap) = activity_mark(size);
         let activity = self.activity.map(|activity| {
@@ -2062,30 +2075,33 @@ impl RenderOnce for GroupHeader {
             look,
             self.presses.tools,
         );
-        let choices = self.choices.map(|offered| {
-            let choices = offered
-                .choices
-                .into_iter()
-                .map(|choice| Choice {
-                    value: choice.clone(),
-                    text: choice,
-                    icon: None,
-                    count: None,
-                    disabled: false,
-                })
-                .collect();
-            ControlsSegmented::new(
-                &self.binder,
-                "core.group.choices",
-                "core.group.choice",
-                choices,
-                look.unframed(),
-            )
-            .item(self.key.clone())
-            .now(offered.choice)
-            .label("배치")
-            .on_choose(choosing(offered.choose))
-        });
+        let choices = self
+            .choices
+            .filter(|_| choices_fit == ChoicesFit::Bar)
+            .map(|offered| {
+                let choices = offered
+                    .choices
+                    .into_iter()
+                    .map(|choice| Choice {
+                        value: choice.clone(),
+                        text: choice,
+                        icon: None,
+                        count: None,
+                        disabled: false,
+                    })
+                    .collect();
+                ControlsSegmented::new(
+                    &self.binder,
+                    "core.group.choices",
+                    "core.group.choice",
+                    choices,
+                    look.unframed(),
+                )
+                .item(self.key.clone())
+                .now(offered.choice)
+                .label("배치")
+                .on_choose(choosing(offered.choose))
+            });
         let tools = tool_parts(&self.binder, &self.key, look, self.tools, tools_fit);
         // The header reports for its group card the state of each tool, as the head of a content card reports its acts.
         self.binder.report(
@@ -3926,6 +3942,11 @@ impl RenderOnce for CardHeadButton {
                 },
                 self.look.look(),
             )
+            .when(self.disabled, |button| {
+                button
+                    .opacity(declarations().number("disabled-opacity"))
+                    .cursor_not_allowed()
+            })
             .when(self.disabled, |button| {
                 button
                     .opacity(declarations().number("disabled-opacity"))

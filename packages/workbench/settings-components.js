@@ -9,7 +9,7 @@ import { formBadge, formCaption, formChip, formChoice, formField, formLink, form
   formSelect, formText, formToast, controlsToggleElement, formValue, formButton, controlsNumberElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement,
   controlsStepUnitTextElement, controlsStepValueElement, controlsSliderUnitElement, controlsSliderValueBoxElement, controlsSliderValueElement,
   controlsSliderElement, controlsSliderRangeElement, controlsAppliedMarkElement,
-  controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement }
+  controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement, foldSummaryText, BUTTON_VARIANTS, BUTTON_SIZES }
   from "./components-form.js";
 import { projectMarkElement, setupStatusElement } from "./components-home.js";
 import { designIcon, icon } from "./icons.js";
@@ -79,13 +79,11 @@ export function toast({ text }) {
 }
 
 /**
- * The content of the hint of a closed settings tab: its text and the open settings button with the gear icon, which runs core.settings.open
- * (docs/spec/settings.md#opening-and-closing).
+ * The reopen button of the hint of a closed settings tab: the open settings button with the gear icon, which runs core.settings.open
+ * (docs/spec/settings.md#opening-and-closing); closedHintElement of the spec draws the hint around it.
  */
-export function closedHintContent() {
-  const text = element("span", "closed-hint__text", "설정이 닫혀 있다");
-  const open = button({ label: "설정 열기", variant: "primary", size: "sm", icon: "settings", command: "core.settings.open", expose: "core.settings-tab.reopen" });
-  return [text, open];
+export function closedHintOpen() {
+  return button({ label: "설정 열기", variant: "primary", size: "sm", icon: "settings", command: "core.settings.open", expose: "core.settings-tab.reopen" });
 }
 
 /**

@@ -64,6 +64,7 @@ fn status(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Result<Value, St
 
 /// Each category of core lists the loaded plugins that serve it in the order of their ids, and a category that no plugin serves lists
 /// none.
+// contract: plugin-categories.every-case
 #[test]
 fn the_status_lists_the_plugins_of_each_category_in_the_order_of_their_ids() {
     let mut app = TestAppContext::single();

@@ -138,6 +138,7 @@ export function settingsFoldElement(doc, { name, label, chevron, expanded = fals
  */
 export function formSection(doc, { label = null, titleName = null, description = null, before = [], box = null, after = [], fold = null }) {
   // The section is settingsSection of the spec, a group named after its title (docs/spec/settings.md#controls).
+  // default: a section without a title is a group of no name.
   const el = settingsSectionElement(doc, { label: label ?? "" });
   let head = null;
   if (fold !== null) {
@@ -148,6 +149,7 @@ export function formSection(doc, { label = null, titleName = null, description =
     // gives one; a summary node stands in the summary of the head.
     const title = settingsFoldTitleElement(doc);
     const text = typeof fold.summary === "string" ? fold.summary : "";
+    // default: a fold that brings no end parts has an empty end slot.
     head = settingsFoldElement(doc, { name: fold.name, label, chevron: fold.chevron, expanded: !fold.folded, summary: text, end: fold.end ?? [] });
     if (fold.name === undefined) delete head.dataset.expose;
     if (fold.summary !== null && fold.summary !== undefined && typeof fold.summary !== "string") head.querySelector(".set-fold__summary").append(fold.summary);
@@ -173,6 +175,11 @@ export function formSection(doc, { label = null, titleName = null, description =
   el.append(...after);
   if (fold !== null) el.dataset.folded = String(fold.folded);
   return { el, head };
+}
+
+/** The text of the summary of a fold: a text, the text of a node, or empty for none. */
+export function foldSummaryText(summary) {
+  return summary === null ? "" : typeof summary === "string" ? summary : summary.textContent;
 }
 
 /** Sets the fold of a folded Section: its state, the expanded state of its head and the shown box (docs/spec/settings.md#controls). */

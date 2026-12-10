@@ -1364,7 +1364,8 @@
       },
       "look": {
         "direction": "column",
-        "align": "start"
+        "align": "start",
+        "shrink": "width"
       },
       "states": [],
       "behaviors": [],
@@ -2150,7 +2151,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "set-browse-column"
+          "class": "set-browse-column",
+          "tag": "div"
         }
       }
     },

@@ -899,6 +899,11 @@ func (s *Shell) drawLayerSeats(c *ui.Context) {
 		s.holdSurface(surface)
 		s.surfaces.drawn[seated.tab.ID] = box
 		s.holdSurface(seated)
+		// A spec surface has no view: the window draws its tree with the generated components in the frame of the layer.
+		if s.spec != nil && s.spec.surfaces[seated.tab.ID] != nil {
+			placedSlot(c, seated.tab.ID, float32(box.X), float32(box.Y), float32(box.W), float32(box.H), func() { s.drawSpec(c, seated.tab.ID) })
+			continue
+		}
 		if view, key, ok := s.options.Element(seated.tab.ID); ok {
 			placedView(c, view, key, float32(box.X), float32(box.Y), float32(box.W), float32(box.H))
 		}

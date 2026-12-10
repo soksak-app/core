@@ -645,6 +645,7 @@ export function cardHeadButtonElement(doc, { name, label, tip, icon, item = "", 
   el.disabled = disabled;
   el.dataset.expose = name;
   if (item !== "") el.dataset.key = item;
+  // default: a button without its own tooltip shows its label.
   el.title = tip || label;
   el.setAttribute("aria-label", label);
   el.innerHTML = designIcon(icon, "icon");

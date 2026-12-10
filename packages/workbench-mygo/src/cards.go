@@ -907,7 +907,8 @@ func (s *Shell) drawStatus(c *ui.Context, id string, data *layout.CardData, fold
 			s.drawSurfaceStatus(c, id, active.ID)
 		}
 		if notice := s.errors.cardNotice(id); notice != nil {
-			s.drawCardNotice(c, id, data, notice)
+			// The line stands in cardLineHold of the spec, as on the page and in gpuikit (docs/spec/components/card.json).
+			s.cardLineHold(c, func() { s.drawCardNotice(c, id, data, notice) })
 		} else {
 			text := s.cardFooterText(data)
 			if fold != "" {

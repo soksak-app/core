@@ -93,7 +93,7 @@ export function createHome(root) {
   brand.append(parts.homeLogoElement(document, { icon: 'brand-logo', label: 'soksak' }), parts.homeQuestionElement(document, { text: '어디서 시작할까?' }));
   const panel = parts.homePanelElement(document);
   panel.append(brand, parts.homeSearch(), actionsRow, list, homeFoot());
-  const pad = parts.homePadApply(document.createElement("main"));
+  const pad = parts.homePadElement(document);
   pad.append(panel);
   parts.homeScreenApply(root).replaceChildren(pad);
   const search = root.querySelector('[data-expose="core.home.search"]');

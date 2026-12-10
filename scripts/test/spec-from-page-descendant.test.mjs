@@ -54,7 +54,16 @@ test("a part whose only class is a modifier of a shared class takes the modifier
   assert.equal(component.look?.gap, "u-2");
 });
 
+/** The checkout with a part whose places are the functions of missing-plugins.js, which make the data of a notice and no element. */
+function readData(path) {
+  if (path !== INVENTORY) return readFileSync(join(ROOT, path), "utf8");
+  const inventory = JSON.parse(readFileSync(join(ROOT, INVENTORY), "utf8"));
+  inventory.parts.push({ name: "sampleNote", family: "sidebar", summary: "a sample note that a notice draws", spec: null, design: [],
+    page: [{ file: "packages/workbench/missing-plugins.js", symbol: "missingText" }, { file: "packages/workbench/missing-plugins.js", symbol: "missingGroups" }] });
+  return JSON.stringify(inventory);
+}
+
 test("a part whose page code makes no element is data that another part draws, and the todo says so", () => {
-  const { todo } = convertPart("sidebarMissingNote");
+  const { todo } = convertPart("sampleNote", readData);
   assert.ok(todo.some((each) => each.kind === "source" && each.what === "no element"), JSON.stringify(todo));
 });

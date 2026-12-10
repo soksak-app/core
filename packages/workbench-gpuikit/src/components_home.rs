@@ -469,7 +469,7 @@ impl RenderOnce for HomeLogo {
             format!("brand-text-{}", self.look.palette.mode),
             size,
         )
-        .ok();
+        .ok(); // silent: a declaration that cannot draw the icon draws none
         crate::components::accessible(
             div().id(gpui_kit::ElementId::Name(self.label.clone())),
             "img",
