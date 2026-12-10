@@ -375,14 +375,17 @@ fn the_home_search_is_the_generated_box_of_the_home_measures(app: &mut TestAppCo
             .collect()
     });
     assert_eq!(text_of(cx, &input_states[0]), "~/code");
-    // The one input of the field starts after the edge, the start padding u-6, the icon and the gap u-6: 40 inside the edge, the
-    // text start of the design.
+    // The one input of the field starts after the edge, the start padding home-search-pad-start, the icon and the gap
+    // home-search-gap: 40 from the outer edge, the text start of the design (.ln-search input, padding-left 40 in a border box).
     assert_eq!(inputs.len(), 1, "the field holds one input: {inputs:?}");
     let edge = f32::from(Palette::declared("midnight", "dark").unwrap().bw);
-    let u6 = length("u-6");
     assert_eq!(
         inputs[0].origin.x,
-        frame.origin.x + px(edge + u6 + length("home-search-icon") + u6)
+        frame.origin.x
+            + px(edge
+                + length("home-search-pad-start")
+                + length("home-search-icon")
+                + length("home-search-gap"))
     );
 }
 
