@@ -133,12 +133,6 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 .set-row-branch::before{content:"";position:absolute;left:var(--set-row-sub-branch-x);top:calc(0px - var(--bw));height:calc(var(--center) + var(--bw));width:var(--set-row-sub-branch-w);border-left:var(--bw) solid var(--edge);border-bottom:var(--bw) solid var(--edge);border-bottom-left-radius:var(--set-row-sub-branch-r);pointer-events:none}
 /* generated:end settingsRowBranch */
 
-.set-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--u-2);
-}
-
 /* A row has the label on the left and the control in the control column (docs/spec/settings.md#rows). */
 .set-row {
   display: grid;

@@ -564,13 +564,7 @@ button.picker__item[data-active]{background:var(--acc-soft)}
    Controls do not use the default browser appearance. The default select and checkbox do not follow the theme colors,
    so only they would stay unchanged when the theme changes.                                */
 .set-card__head .act{margin-left:auto}
-.set-card__body{display:flex;min-height:0}
 
-.set-scope-tabs{display:flex;gap:var(--u-8);margin-bottom:var(--u-8);border-bottom:var(--bw) solid var(--edge)}
-.set-scope-tabs button{padding:var(--u-4) var(--u-2);margin-bottom:calc(0px - var(--bw));border:0;border-bottom:var(--scope-tab-mark) solid transparent;
-  background:transparent;color:var(--muted);font:inherit;font-size:var(--text-control);cursor:pointer}
-.set-scope-tabs button:hover{color:var(--fg)}
-.set-scope-tabs button[aria-pressed=true]{color:var(--fg);border-bottom-color:var(--rail)}
 
 /* The layer of the debug view covers the whole plane and holds the card. While the view is open, the layer blocks the divider drag
    behind it. It paints no dim: native surfaces are composited above this document, so only part of the screen would be darkened, and
@@ -659,11 +653,6 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 .set-card__head{display:flex;align-items:center;gap:var(--set-card-head-gap);flex:0 0 auto;height:var(--set-card-head-h);padding:0 var(--set-card-head-pad-end) 0 var(--set-card-head-pad-start);width:var(--fill);border-bottom:var(--bw) solid var(--edge)}
 /* generated:end debugHead */
 
-.text-field{width:var(--fill);min-width:0;height:var(--field-h);padding:var(--field-pad-y) var(--u-4);
-  border:var(--bw) solid var(--edge);border-radius:var(--r-2);
-  background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control)}
-.text-field:hover{border-color:var(--rail)}
-.text-field:focus-visible{outline:0;border-color:var(--focus)}
 
 
 /* On/off value. */
@@ -902,8 +891,6 @@ button.notice-center__clear-all:focus-visible{outline:var(--bw) solid var(--rail
 button.notice-line__action{font-size:var(--text-small);flex:none;white-space:nowrap;border:0;background:none;padding:0;color:var(--focus);cursor:pointer}
 button.notice-line__action:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end noticeCardAction */
-.set-reset { font-size: var(--text-caption); }
-.set-row:has(.set-reset) { flex-wrap: wrap; }
 /* The mark of the common tab that the project value of a setting applies stands where the project tab has its reset (docs/spec/settings.md#scope-of-a-control). */
 
 /* The text scale of card content is the product of the frame scale and the card scale (docs/spec/text-size.md). The plane uses data-text-zoom and --text-zoom only when that value is not

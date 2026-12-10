@@ -55,7 +55,8 @@ test("every loose rule of the repository has one of the four classes and a draft
   const bySelector = new Map(rules.map((rule) => [rule.selector, rule]));
   assert.equal(bySelector.get(".tabs").class, "holder");
   assert.equal(bySelector.get(".tabs").target, null);
-  assert.equal(bySelector.get(".text-field").class, "dead");
+  // The twelve dead rules of the repository left with the apply of 27.103 (.text-field, .sr-only among them).
+  assert.equal(rules.filter((rule) => rule.class === "dead").length, 0);
   // The project tab close button: page code barTabClose builds it, also when the generated block of spaceTabClose names the class.
   assert.equal(bySelector.get(".project-column .bar-tab:hover .bar-tab__x").target, "projectColumnTab");
 });

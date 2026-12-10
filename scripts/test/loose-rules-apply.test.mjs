@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { classifyRules, planDead, sheetSelectors, withoutRules } from "../loose-rules.mjs";
+import { classifyRules, planDead, repositoryLooseRules, sheetSelectors, withoutRules } from "../loose-rules.mjs";
 
 const SHEET = "packages/workbench/app.css";
 const CSS = [".live{color:red}", ".dead-one{display:flex;", "  gap:1px}", "/* a comment */", ".dead-one:hover{color:blue}", ".kept{gap:0}"].join("\n");
@@ -64,8 +64,11 @@ test("--apply dead without a record refuses, and with one it plans and writes no
     writeFileSync(record, JSON.stringify({ selectors: sheetSelectors(), classes: [], contexts: [] }));
     const dry = spawnSync(process.execPath, [script, "--apply", "dead", "--dry", record], { encoding: "utf8" });
     assert.equal(dry.status, 0, dry.stderr);
-    // .text-field is named by no page code and no element carries it; its three rules leave.
-    assert.match(dry.stdout, /^\.text-field:hover\s+packages\/workbench\/app\.css:\d+/m);
+    // Every rule that leaves is named with its place, and the count of the plan is the count of the dead rules of the repository;
+    // the apply of 27.103 removed the twelve that were dead, so the plan of the repository is empty now.
+    const leaving = dry.stdout.split("\n").filter((line) => /^\S+\s+packages\/workbench\/[^:]+:\d+$/.test(line));
+    const dead = repositoryLooseRules({ selectors: sheetSelectors(), classes: [], contexts: [] }).rules.filter((rule) => rule.class === "dead");
+    assert.deepEqual(leaving, dead.map((rule) => `${rule.selector}  ${rule.file}:${rule.line}`));
     assert.match(dry.stdout, /the page draws the same: \d+ rules leave\n--dry: nothing is written/);
     const unknown = spawnSync(process.execPath, [script, "--apply", "gone"], { encoding: "utf8" });
     assert.equal(unknown.status, 2);
