@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { copyFindings } from "../check-generated-copies.mjs";
+import { DECLARATION_COPIES, copyFindings } from "../check-generated-copies.mjs";
 import { KIT_CLASSES, VIEW_UI_FILES, kitStyle, viewUiFiles, viewUiFindings } from "../generate-view-ui.mjs";
 
 function withTree(files, run) {
@@ -139,4 +139,14 @@ test("the kit keeps a container query with the rules of the kit inside it and th
   });
   assert.deepEqual([...properties], [["--space-1", "4px"]]);
   assert.equal(css, `:where(${KIT_CLASSES.map((name) => `.${name}`).join(", ")}) {\n  --space-1: 4px;\n}\n\n@container (max-width: 479.98px) {\n  .set-row {\n    gap: var(--space-1);\n  }\n}\n`);
+});
+
+// The check compares all five tracked copies of workbench.json, the sok copy and the copies of the host libraries and of the two native
+// workbenches, and each of them is byte-equal to its source in the repository.
+test("every tracked copy of workbench.json is checked and equals its source", () => {
+  const copies = DECLARATION_COPIES.filter(([source]) => source === "packages/workbench/workbench.json").map(([, copy]) => copy).sort();
+  assert.deepEqual(copies, ["packages/host/go/src/workbench.json", "packages/host/rust/src/workbench.json", "packages/sok/go/src/workbench.json",
+    "packages/workbench-gpuikit/src/workbench.json", "packages/workbench-mygo/src/workbench.json"]);
+  const root = fileURLToPath(new URL("../../", import.meta.url));
+  assert.deepEqual(copyFindings(root), []);
 });

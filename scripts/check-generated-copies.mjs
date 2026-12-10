@@ -24,6 +24,20 @@ export const SOK_COPIES = [
   ['docs/spec/cases/plugin-categories.json', 'packages/sok/go/src/plugin-categories.json'],
 ];
 
+/**
+ * The copies of workbench.json that a Go embed and a Rust crate read inside their own package: the host libraries and the two native
+ * workbenches. Each is byte-equal to packages/workbench/workbench.json, as the sok copy is.
+ */
+export const WORKBENCH_COPIES = [
+  ['packages/workbench/workbench.json', 'packages/host/go/src/workbench.json'],
+  ['packages/workbench/workbench.json', 'packages/host/rust/src/workbench.json'],
+  ['packages/workbench/workbench.json', 'packages/workbench-gpuikit/src/workbench.json'],
+  ['packages/workbench/workbench.json', 'packages/workbench-mygo/src/workbench.json'],
+];
+
+/** Every tracked declaration copy that the check compares with its source: the sok copies and the workbench copies. */
+export const DECLARATION_COPIES = [...SOK_COPIES, ...WORKBENCH_COPIES];
+
 /** Lists the files below a folder as paths relative to it, sorted. */
 export function filesUnder(folder, prefix = '') {
   return readdirSync(join(folder, prefix), { withFileTypes: true })
@@ -32,7 +46,7 @@ export function filesUnder(folder, prefix = '') {
 }
 
 /** Returns one finding per copy whose bytes differ from its source, or that is missing. */
-export function copyFindings(root, pairs = SOK_COPIES) {
+export function copyFindings(root, pairs = DECLARATION_COPIES) {
   const findings = [];
   for (const [source, copy] of pairs) {
     if (!existsSync(join(root, copy))) {
