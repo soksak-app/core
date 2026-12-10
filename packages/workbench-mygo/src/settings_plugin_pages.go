@@ -888,8 +888,10 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 		if item.Maker != nil && *item.Maker == "soksak" {
 			badges = append(badges, pluginBadge(b, "공식", "neutral"))
 		}
-		badges = append(badges, s.pluginAction(b, busy, item.ID, "install", label, "core.plugins.install", map[string]any{"plugin": item.ID}))
-		info = append(info, settingsRow{name: item.Name, markID: item.ID, markName: item.Name, description: previewMeta(*item), controls: badges})
+		install := s.pluginAction(b, busy, item.ID, "install", label, "core.plugins.install", map[string]any{"plugin": item.ID})
+		// The first row is settingsPluginPreviewRow: the Mark, the name with its badges and the meta line, and the install button.
+		info = append(info, settingsRow{preview: true, name: item.Name, markID: item.ID, markName: item.Name, description: previewMeta(*item), badges: badges,
+			controls: []*SettingsControl{install}})
 		preview = true
 		// An uninstalled plugin has no loaded manifest, so it adds no sections, settings or sidecar choices of its own: the add column shows a dash.
 		info = append(info, s.registryInfo(*item)...)

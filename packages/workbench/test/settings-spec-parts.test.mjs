@@ -39,7 +39,7 @@ test("the meta line of a plugin row is the paragraph settingsPluginMeta on the p
   assert.match(blockOf(CSS, "settingsPluginMeta"), /font-family:var\(--ui-mono-font\);font-size:var\(--set-text-xs\)/);
   assert.match(blockOf(CSS, "settingsPluginMeta"), /padding:var\(--set-plugin-meta-gap\) 0 0 0/);
   assert.ok(!read("packages/workbench/components-plugins.js").includes("function plugMeta("), "the page keeps plugMeta");
-  assert.equal(read("packages/workbench/settings-plugins.js").match(/settingsPluginMetaElement\(document, \{ text: /g)?.length, 3);
+  assert.equal(read("packages/workbench/settings-plugins.js").match(/settingsPluginMetaElement\(document, \{ text: /g)?.length, 4);
 });
 
 test("the list of plugin rows is the column settingsPluginList on the page", () => {

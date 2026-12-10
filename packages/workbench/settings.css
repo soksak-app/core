@@ -307,6 +307,10 @@ button.set-button--name{display:flex;align-items:center;border:0;background:none
 .set-button--name__label{font-size:var(--set-text);font-weight:var(--weight-strong);flex:none;white-space:nowrap}
 button.set-button--name:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end settingsPluginName */
+/* generated:begin settingsPluginPreviewRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-plugin-preview{display:flex;align-items:center;gap:var(--set-plugin-row-gap);padding:var(--set-plugin-row-pad-y) var(--set-plugin-row-pad-x);width:var(--fill)}
+.set-plugin-preview__lead{display:flex;min-width:0;align-items:center;gap:var(--set-lead-gap);flex:1 1 0;min-width:0;min-height:0}
+/* generated:end settingsPluginPreviewRow */
 
 /* An account row stacks its head, its captions and its buttons (docs/spec/settings.md#plugin-page). */
 /* generated:begin settingsBrowseCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */

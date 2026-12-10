@@ -3947,6 +3947,88 @@ impl RenderOnce for SettingsPluginName {
 }
 
 // generated:end settingsPluginName
+// generated:begin settingsPluginPreviewRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+/// SettingsPluginPreviewRow is the first row of a plugin page before install (.c-row of pluginPreviewC): a group named label of its lead,
+/// the Mark and the head set-lead-gap apart, and its install button, set-plugin-row-gap apart, padded by set-plugin-row-pad-y and
+/// set-plugin-row-pad-x: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct SettingsPluginPreviewRow {
+    label: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    lead: Vec<gpui_kit::AnyElement>,
+    key: Option<SharedString>,
+}
+
+impl SettingsPluginPreviewRow {
+    /// new returns the first row of a plugin page before install (.c-row of pluginPreviewC): a group named label of its lead, the Mark and the head set-lead-gap apart, and its install button, set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x.
+    pub fn new(label: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            label: label.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+            lead: Vec::new(),
+            key: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// lead adds part as the next part of the lead of the row.
+    pub fn lead(mut self, part: impl IntoElement) -> Self {
+        self.lead.push(part.into_any_element());
+        self
+    }
+
+    /// keyed keys the row by key in place of its label, so two rows of one label are two elements.
+    pub fn keyed(mut self, key: impl Into<SharedString>) -> Self {
+        self.key = Some(key.into());
+        self
+    }
+}
+
+impl ParentElement for SettingsPluginPreviewRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SettingsPluginPreviewRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        // default: a row without its own key is keyed by its label, unique in its group.
+        let id = ElementId::Name(self.key.unwrap_or_else(|| self.label.clone()));
+        crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .items_center()
+            .gap(self.look.length("set-plugin-row-gap"))
+            .pt(self.look.length("set-plugin-row-pad-y"))
+            .pr(self.look.length("set-plugin-row-pad-x"))
+            .pb(self.look.length("set-plugin-row-pad-y"))
+            .pl(self.look.length("set-plugin-row-pad-x"))
+            .w_full()
+            .child(
+                div()
+                    .flex()
+                    .min_w_0()
+                    .flex_grow(1.)
+                    .flex_basis(gpui_kit::px(0.))
+                    .min_w_0()
+                    .min_h_0()
+                    .items_center()
+                    .gap(self.look.length("set-lead-gap"))
+                    .children(self.lead),
+            )
+            .children(self.children)
+    }
+}
+
+// generated:end settingsPluginPreviewRow
 
 // generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
@@ -5813,6 +5895,7 @@ pub struct PluginRow {
     actions: Vec<PluginAction>,
     notices: Vec<SharedString>,
     busy: bool,
+    preview: bool,
 }
 
 impl PluginRow {
@@ -5835,6 +5918,7 @@ impl PluginRow {
             actions: Vec::new(),
             notices: Vec::new(),
             busy: false,
+            preview: false,
         }
     }
 
@@ -5893,7 +5977,9 @@ impl PluginRow {
         name: impl Into<SharedString>,
         mark: impl IntoElement,
     ) -> Self {
-        Self::new(None, id.into(), name.into(), mark.into_any_element())
+        let mut row = Self::new(None, id.into(), name.into(), mark.into_any_element());
+        row.preview = true;
+        row
     }
 
     /// badge adds a badge after the name.
@@ -6157,6 +6243,7 @@ fn plugin_row_lines(
         actions,
         notices,
         busy,
+        preview,
     } = row;
     let title = match open {
         // The name of a row of Browse is settingsPluginName of the spec, the button that opens the page of the plugin.
@@ -6203,17 +6290,28 @@ fn plugin_row_lines(
         });
     // The row is settingsPluginRow of the spec, named by the name of the row; the rule line between two rows of the list stands at the
     // top of each row after the first, as the page draws it.
-    let row = SettingsPluginRow::new(name.clone(), look.unframed())
-        .keyed(key.clone())
-        .lead(div().flex_shrink_0().child(mark))
-        .lead(head)
-        .child(
-            SettingsPluginActions::new(look.unframed()).children(
-                actions
-                    .into_iter()
-                    .map(|action| plugin_action(binder, look, &key, &name, busy, action)),
-            ),
-        );
+    let actions = SettingsPluginActions::new(look.unframed()).children(
+        actions
+            .into_iter()
+            .map(|action| plugin_action(binder, look, &key, &name, busy, action)),
+    );
+    let mark = div().flex_shrink_0().child(mark);
+    // The first row of a plugin page before install is settingsPluginPreviewRow, whose lead keeps set-lead-gap.
+    let row = if preview {
+        SettingsPluginPreviewRow::new(name.clone(), look.unframed())
+            .keyed(key.clone())
+            .lead(mark)
+            .lead(head)
+            .child(actions)
+            .into_any_element()
+    } else {
+        SettingsPluginRow::new(name.clone(), look.unframed())
+            .keyed(key.clone())
+            .lead(mark)
+            .lead(head)
+            .child(actions)
+            .into_any_element()
+    };
     let line = div()
         .w_full()
         .when(rule, |line| line.border_t(p.bw).border_color(p.rule))

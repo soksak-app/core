@@ -193,7 +193,7 @@ func TestEachSharedPreviewCaseShowsThePageBeforeInstallation(t *testing.T) {
 			if len(wantBadges) == 0 {
 				wantBadges = [][2]string{}
 			}
-			drawn := map[string]any{"title": card.name, "badges": badgePairs(card.controls), "meta": card.description, "install": last.Label,
+			drawn := map[string]any{"title": card.name, "badges": badgePairs(card.badges), "meta": card.description, "install": last.Label,
 				"info": info, "needs": needs, "note": box.note}
 			want := map[string]any{"title": c.Title, "badges": wantBadges, "meta": c.Meta, "install": c.Install, "info": c.Info, "needs": wantNeeds,
 				"note": c.Note}

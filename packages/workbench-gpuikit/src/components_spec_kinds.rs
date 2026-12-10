@@ -216,6 +216,7 @@ pub fn generated_spec_kinds(binder: Rc<Binder>, look: FrameLook, press: SpecPres
     kinds.insert("settingsPluginList".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginList::new(look).children(children).into_any_element()) });
     kinds.insert("settingsPluginRow".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginRow::new(spec_text(n, "label"), look).keyed(spec_text(n, "key")).children(children).into_any_element()) });
     kinds.insert("settingsPluginName".into(), { let (binder, press) = (binder.clone(), press.clone()); SpecDrawer::new(move |n: &SpecDrawn, _children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginName::new(&binder, n.expose.clone(), spec_text(n, "label"), n.item.clone(), look).on_press(spec_press(&press, n, "press")).into_any_element()) });
+    kinds.insert("settingsPluginPreviewRow".into(), { SpecDrawer::new(move |n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginPreviewRow::new(spec_text(n, "label"), look).keyed(spec_text(n, "key")).children(children).into_any_element()) });
     kinds.insert("settingsAccountList".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsAccountList::new(look).children(children).into_any_element()) });
     kinds.insert("settingsPluginActions".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsPluginActions::new(look).children(children).into_any_element()) });
     kinds.insert("settingsSetList".into(), { SpecDrawer::new(move |_n: &SpecDrawn, children: Vec<AnyElement>, _window: &mut Window, _cx: &mut App| crate::components_settings::SettingsSetList::new(look).children(children).into_any_element()) });
@@ -448,6 +449,7 @@ pub fn generated_spec_props() -> BTreeMap<&'static str, Vec<SpecProp>> {
     props.insert("settingsPluginMeta", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsPluginRow", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("settingsPluginName", vec![SpecProp { name: "label", kind: "text", required: true }]);
+    props.insert("settingsPluginPreviewRow", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("settingsSetCard", vec![SpecProp { name: "label", kind: "text", required: true }]);
     props.insert("settingsSetTitle", vec![SpecProp { name: "text", kind: "text", required: true }]);
     props.insert("settingsSetEditorName", vec![SpecProp { name: "text", kind: "text", required: true }]);

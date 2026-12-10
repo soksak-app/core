@@ -97,6 +97,10 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		s.drawCatalogRow(c, row, pane)
 		return
 	}
+	if row.preview {
+		s.drawPreviewRow(c, row, pane)
+		return
+	}
 	// A row that wraps stacks its lines at its start, so a control stands in the middle of its row only in a row that does not.
 	marked := slices.ContainsFunc(row.controls, func(control *SettingsControl) bool {
 		return strings.HasPrefix(control.item(), "reset:") || control.kind == controlMark
@@ -262,6 +266,29 @@ func (s *Shell) drawCatalogRow(c *ui.Context, row settingsRow, pane settingsPane
 			for _, line := range row.catalogLines {
 				s.drawControl(c, line, pane)
 			}
+		})
+	}, func() {
+		s.settingsPluginActions(c, func() {
+			for _, control := range row.controls {
+				s.drawControl(c, control, pane)
+			}
+		})
+	})
+}
+
+// drawPreviewRow draws the first row of the page of an uninstalled plugin as settingsPluginPreviewRow of the spec: the Mark, the head
+// with the name and its badges and the meta line, and the install button in settingsPluginActions (docs/spec/settings.md#plugin-page).
+func (s *Shell) drawPreviewRow(c *ui.Context, row settingsRow, pane settingsPane) {
+	s.settingsPluginPreviewRow(c, row.name, func() {
+		s.drawMark(c, row.markID, row.markName)
+		s.settingsPluginHead(c, func() {
+			s.settingsPluginLab(c, func() {
+				s.controlsRowName(c, row.name)
+				for _, badge := range row.badges {
+					s.drawControl(c, badge, pane)
+				}
+			})
+			s.settingsPluginMeta(c, row.description)
 		})
 	}, func() {
 		s.settingsPluginActions(c, func() {
@@ -1321,6 +1348,21 @@ func (s *Shell) settingsPluginName(c *ui.Context, name, command, label, item str
 }
 
 // generated:end settingsPluginName
+// generated:begin settingsPluginPreviewRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsPluginPreviewRow draws the first row of a plugin page before install (.c-row of pluginPreviewC): a group named label of its lead,
+// the Mark and the head set-lead-gap apart, and its install button, set-plugin-row-gap apart, padded by set-plugin-row-pad-y and
+// set-plugin-row-pad-x: a row of no element name, and each nested part draws its items.
+func (s *Shell) settingsPluginPreviewRow(c *ui.Context, label string, lead, children func()) {
+	ui.Row(c).Padding(float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-x", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-y", "px")), float32(s.options.Declared.ChromeNumber("set-plugin-row-pad-x", "px"))).FillWidth().AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-plugin-row-gap", "px"))).Role(ui.RoleGroup).Label(label).Children(func() {
+		ui.Row(c).MinWidth(0).Grow(1).Basis(0).MinWidth(0).MinHeight(0).AlignItems(ui.Center).Gap(float32(s.options.Declared.ChromeNumber("set-lead-gap", "px"))).Children(func() {
+			lead()
+		})
+		children()
+	})
+}
+
+// generated:end settingsPluginPreviewRow
 
 // generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
@@ -1658,8 +1700,8 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 						index = end
 						continue
 					}
-					if row.plugin != "" {
-						// A row of Installed holds its own padding, so the element core.settings-tab.plugin-row is the whole row (.set-plugin-row).
+					if row.plugin != "" || row.preview {
+						// A row of Installed and the first row of a plugin page before install hold their own padding, so the element core.settings-tab.plugin-row is the whole row (.set-plugin-row).
 						s.drawSettingsRow(c, row, inner)
 					} else {
 						s.drawBoxRow(c, row, pane, inner)

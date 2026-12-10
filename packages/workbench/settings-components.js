@@ -1806,6 +1806,27 @@ export function settingsPluginNameElement(doc, { name, label, item = "" } = {}) 
   return el;
 }
 // generated:end settingsPluginName
+// generated:begin settingsPluginPreviewRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the first row of a plugin page before install (.c-row of pluginPreviewC): a group named label of its lead, the Mark and the head set-lead-gap apart, and its install button, set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x, a group named label, in the document doc and returns it. */
+export function settingsPluginPreviewRowElement(doc, { lead = [], children = [], label = "" } = {}) {
+  return settingsPluginPreviewRowApply(doc.createElement("div"), { lead, children, label });
+}
+
+/** Sets the class and the attributes of settingsPluginPreviewRow on root, an element that the caller holds, and returns root. */
+export function settingsPluginPreviewRowApply(root, { lead = [], children = [], label = "" } = {}) {
+  root.className = "set-plugin-preview";
+  if (label !== "") {
+    root.setAttribute("role", "group");
+    root.setAttribute("aria-label", label);
+  }
+  const doc = root.ownerDocument;
+  const leadEl = doc.createElement("div");
+  leadEl.className = "set-plugin-preview__lead";
+  leadEl.append(...lead);
+  root.append(leadEl, ...children);
+  return root;
+}
+// generated:end settingsPluginPreviewRow
 
 // generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the meta line of a plugin row, its category, its package or key and its version in the mono font on one line that the row cuts with an ellipsis in the document doc, showing text. */

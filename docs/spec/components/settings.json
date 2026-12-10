@@ -1026,6 +1026,70 @@
       }
     },
     {
+      "name": "settingsPluginPreviewRow",
+      "family": "settings",
+      "summary": "the first row of a plugin page before install (.c-row of pluginPreviewC): a group named label of its lead, the Mark and the head set-lead-gap apart, and its install button, set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x",
+      "element": null,
+      "role": "group",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "lead",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "label": "label",
+        "children": [
+          {
+            "kind": "row",
+            "key": "lead",
+            "look": {
+              "grow": true,
+              "shrink": "width",
+              "align": "center",
+              "gap": "set-lead-gap"
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "lead"
+              }
+            ]
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-plugin-row-gap",
+        "padding": [
+          "set-plugin-row-pad-y",
+          "set-plugin-row-pad-x"
+        ],
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-preview",
+          "tag": "div"
+        }
+      }
+    },
+    {
       "name": "settingsAccountList",
       "family": "settings",
       "summary": "the list of the account rows of a plugin, or of one row for each plugin of the agent page, one column that fills the width of its section",

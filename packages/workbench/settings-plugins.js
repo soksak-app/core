@@ -5,7 +5,7 @@ import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js"
 import { CATEGORY_LABELS, settingDefinitions } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
 import { badge, button as componentButton, caption, letterMark, section, settingsAccountListElement, settingsPluginActionsElement, settingsPluginListElement, settingsPluginMetaElement, settingsPluginNeedElement, settingsPluginNeedNameElement, settingsPluginNeedsElement, settingsPluginRemovalElement, settingsSectionNoteElement, toggle } from "./settings-components.js";
-import { settingsPluginNameElement, settingsBrowseBoxElement, settingsBrowseCardElement, settingsBrowseTextElement, settingsBrowseTitleElement, settingsPluginSectionsElement, settingsPluginToolElement, settingsPluginWarnElement, settingsPluginWarnMarkElement, settingsPluginWarnTextElement, settingsToolFillElement, settingsToolSearchElement } from "./settings-components.js";
+import { settingsPluginNameElement, settingsPluginPreviewRowElement, settingsBrowseBoxElement, settingsBrowseCardElement, settingsBrowseTextElement, settingsBrowseTitleElement, settingsPluginSectionsElement, settingsPluginToolElement, settingsPluginWarnElement, settingsPluginWarnMarkElement, settingsPluginWarnTextElement, settingsToolFillElement, settingsToolSearchElement } from "./settings-components.js";
 import { plugCaption, plugChip, plugHead, plugLab, plugName, plugRow, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
 import { mark } from "./commands.js";
@@ -533,6 +533,18 @@ function contributionLines(id) {
  * the install button, which names the required plugins that install with it; the rows requires, sidecars and contributes; and the line under the box
  * (docs/spec/settings.md#plugin-page).
  */
+/**
+ * The first row of the page of an uninstalled plugin, settingsPluginPreviewRow of the spec: the Mark, the head with the name and its badge
+ * and the meta line, and the install button in the actions (docs/spec/settings.md#plugin-page).
+ */
+function previewRow(item, meta, install) {
+  const lab = [plugName(item.name), ...(item.maker === "soksak" ? [badge({ text: "공식" })] : [])];
+  const head = plugHead([plugLab(lab), settingsPluginMetaElement(document, { text: meta })]);
+  const el = settingsPluginPreviewRowElement(document, { label: item.name, lead: [letterMark(item), head], children: [pluginActionsOf([install])] });
+  el.dataset.row = "install";
+  return el;
+}
+
 function previewSection(item, lines) {
   // default: a plugin without a version that installation selects names no dependency.
   const needs = (item.dependencies ?? []).map((id) => ({ name: nameOfPlugin(id), installed: statusRows().find((other) => other.id === id)?.installed != null }));
@@ -557,7 +569,7 @@ function previewSection(item, lines) {
   // The line under the box is the paragraph settingsSectionNote of the spec (docs/spec/settings.md#plugin-page).
   const after = settingsSectionNoteElement(document, { text: "설치하면 왼쪽 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다." });
   return section({ rows: [...lines,
-    row({ label: item.name, lead: letterMark(item), meta, control: install, key: "install", badges: item.maker === "soksak" ? [badge({ text: "공식" })] : [] }),
+    previewRow(item, meta, install),
     row({ label: "분류", description: categories, key: "category" }),
     row({ label: "만든 이", description: maker, key: "maker" }),
     // The listing refuses a registry entry without installs (docs/spec/settings.md#browse), so the count is always present.
