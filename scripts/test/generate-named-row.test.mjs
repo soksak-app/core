@@ -69,8 +69,12 @@ test("the reader takes an item on a named text, which mygo binds the text with a
   // An item still needs an element name: a text of no element name and an optional element name are refused.
   assert.throws(() => readOne(sampleName({ element: null, params: [{ name: "text", kind: "text" }, { name: "item", kind: "item" }] })),
     /an item needs an element name/);
-  assert.throws(() => readOne(sampleName({ params: [{ name: "name", kind: "element", optional: true }, { name: "text", kind: "text" },
-    { name: "item", kind: "item" }] })), /an item needs an element name/);
+  // A text of an optional element name keys its element by the item while the name is given (F1987-30.06): the page exposes the text when
+  // its name is a string, and gpuikit names the element by its builder named.
+  const [optional] = readOne(sampleName({ params: [{ name: "name", kind: "element", optional: true }, { name: "text", kind: "text" },
+    { name: "item", kind: "item" }] }));
+  assert.match(writerOf("page", 0)(optional), /export function sampleNameElement\(doc, \{ name = null, text \} = \{\}\)/);
+  assert.match(writerOf("gpuikit")(optional), /pub fn named\(mut self, binder: &Rc<Binder>, name: impl Into<SharedString>\) -> Self/);
 });
 
 test("a named row takes an item, a label and the role listitem or status, which each writer draws", () => {
