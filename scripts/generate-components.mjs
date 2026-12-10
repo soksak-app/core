@@ -218,7 +218,8 @@ const TAB_LOOK_KEYS = Object.freeze(["color", "hover", "on", "focus", "padY", "p
 // A frame is the box of a content card: its fill, its border of the theme width in its edge color and its radius, clipped, with its rows
 // head, body and foot; the focus ring colors its border in the focus color, and at the seam, where the card has no border of its own,
 // the ring paints the line of the plane around it (F1987-32.28).
-const FRAME_LOOK_KEYS = Object.freeze(["fill", "edge", "focus", "rows"]);
+// childShrink lets every direct child of the frame shrink below its content in width, as its grid tracks of minmax(0,1fr) need (F1987-51.04).
+const FRAME_LOOK_KEYS = Object.freeze(["fill", "edge", "focus", "rows", "childShrink"]);
 // A gutter is the room of the stage around the plane: the stage pads the plane by its gap, the gap less the line of the stage, and by the
 // insets that put the plane on the device pixel grid; at the seam the plane stands at the line. The plane is the element of the role
 // group under every card (F1987-32.26).
@@ -2625,6 +2626,7 @@ export function readSpec(spec, declaration) {
       for (const key of ["fill", "edge", "focus"]) if (!tokens.has(value[key])) refuse(name, `the look ${key} ${value[key]} is no theme token`);
       if (!Array.isArray(value.rows) || value.rows.length !== 2 || value.rows.some((row) => !Object.hasOwn(chrome, row))) refuse(name, "the look rows of a frame are the chrome heights of its head and its foot");
       if (typeof component.targets?.page?.focused !== "string") refuse(name, "the page target of a frame names the flag of its focus");
+      if (value.childShrink !== undefined && value.childShrink !== true) refuse(name, "the look childShrink of a frame is true");
       if (component.states.length > 0 || (component.modifiers ?? []).length > 0) refuse(name, "a frame has no state and no modifier");
     } else if (kind === "gutter") {
       onlyKeys(name, "the look", component.look, GUTTER_LOOK_KEYS);
@@ -7047,6 +7049,10 @@ function pageFrameRules(component) {
     `:root[data-focus-ind=border] ${focused}{border-color:${cssColor(focus)}}`,
     `:root[data-seam=line] ${selector}{border-width:0;border-radius:0}`,
     `:root[data-seam=line][data-focus-ind=border] ${focused}{outline:var(--bw) solid ${cssColor(focus)}}`,
+    // The default min-width auto of a grid child expands its column to min-content, and overflow hidden only clips the display, so a
+    // native surface would be drawn outside the card. mygo and gpuikit size each child of the card by the rectangle of the shell, so the
+    // shrink of the children is a page rule only.
+    ...(component.look.childShrink === true ? [`${selector} > *{min-width:0}`] : []),
   ].join("\n");
 }
 

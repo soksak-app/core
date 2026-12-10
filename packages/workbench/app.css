@@ -232,11 +232,8 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 :root[data-focus-ind=border] [data-card-id][data-focused=true]{border-color:var(--focus)}
 :root[data-seam=line] .card{border-width:0;border-radius:0}
 :root[data-seam=line][data-focus-ind=border] [data-card-id][data-focused=true]{outline:var(--bw) solid var(--focus)}
-/* generated:end cardFrame */
-/* The default min-width auto of a grid child expands the column to min-content, and
-   overflow:hidden only clips the display and does not shrink the rect. Then the native surface
-   would be drawn outside the card. The declared rect cannot be larger than the clip area. */
 .card > *{min-width:0}
+/* generated:end cardFrame */
 /* Native composition opens the card body as an exact hole. The chrome and the status row
    each own their background, so they are not covered again with the card background. */
 .card > .chrome,.card > .status{background:var(--card)}

@@ -1291,7 +1291,8 @@
         "rows": [
           "head-h",
           "foot-h"
-        ]
+        ],
+        "childShrink": true
       },
       "states": [],
       "behaviors": [],
