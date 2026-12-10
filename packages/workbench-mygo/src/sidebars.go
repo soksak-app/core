@@ -183,8 +183,17 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 	read("sidebar-head-gap", &m.SidebarHeadGap)
 	read("foot-h", &m.FootH)
 	read("section-min-h", &m.SectionMinH)
-	read("weight-regular", &m.TabWeight)
-	read("weight-strong", &m.TabWeightOn)
+	// The weights are steps of the scale, not chrome metrics: a tab chip measures at weight-regular and weight-strong, the weights that
+	// sidebarTab draws (docs/spec/host-parity.md#the-scale).
+	weight := func(step string, into *float32) {
+		value, ok := declared.Scale.Weight[step]
+		if !ok {
+			failed = fmt.Errorf("the scale declares no weight %s", step)
+		}
+		*into = float32(value)
+	}
+	weight("regular", &m.TabWeight)
+	weight("strong", &m.TabWeightOn)
 	read("line-height", &m.SectionHeadLine)
 	read("sidebar-tab-text", &m.TabText)
 	read("sidebar-tab-pad-y", &m.TabPadY)
