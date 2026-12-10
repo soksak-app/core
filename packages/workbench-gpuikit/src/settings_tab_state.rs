@@ -5,7 +5,7 @@
 use serde_json::{Map, Value, json};
 
 use crate::{
-    binder::Binder,
+    binder::{Binder, Element},
     declarations::declarations,
     settings_sets::side_name,
     shell::{Confirm, Model, Screen, SettingChange},
@@ -424,10 +424,27 @@ impl Model {
     /// settings_tab_status returns the status `core.settings-tab` of the window whose last frame binder holds, or null while the window
     /// has no settings tab ([status](../../../docs/spec/settings.md#status)).
     pub fn settings_tab_status(&self, binder: &Binder) -> Value {
+        self.settings_tab_status_of(binder, &binder.tree())
+    }
+
+    /// settings_tab_status_behind returns the status of settings_tab_status for a tab behind the shown screen: its members that list
+    /// the elements of the page list those of the page that the last frame laid out behind, as the page shows them when the tab comes
+    /// to the front ([status](../../../docs/spec/settings.md#status)).
+    pub fn settings_tab_status_behind(&self, binder: &Binder) -> Value {
+        let mut tree = binder.tree();
+        // The title bar holds the chip of the tab in front and behind, so it stays; the page behind takes the place of the screen.
+        tree.retain(|element| {
+            matches!(&*element.name, "core.settings-tab.chip" | "core.settings-tab.close")
+        });
+        tree.extend(binder.behind_tree());
+        self.settings_tab_status_of(binder, &tree)
+    }
+
+    /// settings_tab_status_of returns the status `core.settings-tab` whose controls are the elements of the tab among tree.
+    fn settings_tab_status_of(&self, binder: &Binder, tree: &[Element]) -> Value {
         if !self.settings.open {
             return Value::Null;
         }
-        let tree = binder.tree();
         let results = self.search_results();
         let controls: Vec<Value> = tree
             .iter()

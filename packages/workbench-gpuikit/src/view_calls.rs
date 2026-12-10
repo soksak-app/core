@@ -106,6 +106,7 @@ pub enum Route {
     StatusUnwatch,
     Native,
     NativeOn,
+    DataFile,
     State,
     SurfaceMenu,
     TextSizeRead,
@@ -144,7 +145,8 @@ pub enum Route {
 /// of a progress notice and `tab.done` and `page.done` end it, `runtime.command.register` registers a command that the view serves,
 /// `runtime.data.get`, `set` and `replace` read and write the project data of the plugin of the view, `runtime.data.on` follows its changes, `runtime.status.watch` and
 /// `runtime.status.unwatch` start and end the watch of a status, `runtime.native.call` passes the exposure of the view to the host,
-/// `runtime.native.on` subscribes the view to a host event, `tab.state.read` and `tab.state.write` read and write the tab state of
+/// `runtime.native.on` subscribes the view to a host event, `runtime.dataFile.append`, `read` and `remove` reach the data files
+/// of the plugin of the view, `tab.state.read` and `tab.state.write` read and write the tab state of
 /// the tab of the view and `overlay.state.read` and `overlay.state.write` the overlay state of a tab overlay, and `surface.menu`
 /// opens the context menu of the surface of the view, and `runtime.textSize.read` and `runtime.textSize.on` read and follow the text
 /// scale of the view ([rendering](../../../docs/spec/text-size.md#rendering)), `runtime.settings.read` and `runtime.settings.on`
@@ -185,6 +187,9 @@ pub fn route(command: &str) -> Route {
         "runtime.status.unwatch" => Route::StatusUnwatch,
         "runtime.native.call" => Route::Native,
         "runtime.native.on" => Route::NativeOn,
+        "runtime.dataFile.append" | "runtime.dataFile.read" | "runtime.dataFile.remove" => {
+            Route::DataFile
+        }
         "overlay.state.read" | "overlay.state.write" | "tab.state.read" | "tab.state.write" => {
             Route::State
         }
@@ -233,6 +238,56 @@ pub fn route(command: &str) -> Route {
         _ => Route::Refused(format!(
             "view call {command} is not implemented in the gpuikit workbench"
         )),
+    }
+}
+
+/// MAX_SAFE_INTEGER is the largest integer that a JavaScript number holds exactly, the bound of `Number.isSafeInteger` that the page
+/// checks.
+const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
+
+/// data_file reads the params of a data file call of the view of call and returns its host call with its argument: `dataFileAppend
+/// {surface, name, text}`, `dataFileRead {surface, name, from, to}`, whose from and to are non-negative integers, and `dataFileRemove
+/// {surface, name}`, as the page checks them; the host checks the name and the range and finds the plugin by the surface
+/// ([data files](../../../docs/spec/native-surfaces.md#data-files)).
+pub fn data_file(call: &Call) -> Result<(&'static str, Value), String> {
+    let command = &call.command;
+    if !call.params.is_object() {
+        return Err(format!("view call {command} requires an object"));
+    }
+    let name = call.params["name"]
+        .as_str()
+        .ok_or_else(|| format!("view call {command} requires a name"))?;
+    match command.as_str() {
+        "runtime.dataFile.append" => {
+            let text = call.params["text"]
+                .as_str()
+                .ok_or_else(|| format!("view call {command} requires a text"))?;
+            Ok((
+                "dataFileAppend",
+                json!({"surface": call.surface, "name": name, "text": text}),
+            ))
+        }
+        "runtime.dataFile.read" => {
+            let bound = |key: &str| {
+                call.params[key]
+                    .as_u64()
+                    .filter(|value| *value <= MAX_SAFE_INTEGER)
+            };
+            match (bound("from"), bound("to")) {
+                (Some(from), Some(to)) => Ok((
+                    "dataFileRead",
+                    json!({"surface": call.surface, "name": name, "from": from, "to": to}),
+                )),
+                _ => Err(format!(
+                    "view call {command} requires from and to as non-negative integers"
+                )),
+            }
+        }
+        "runtime.dataFile.remove" => Ok((
+            "dataFileRemove",
+            json!({"surface": call.surface, "name": name}),
+        )),
+        _ => Err(format!("view call {command} is not a data file call")),
     }
 }
 

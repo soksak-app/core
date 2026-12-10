@@ -552,6 +552,40 @@ export function planeDropPreviewElement(root, { name, label } = {}) {
 }
 // generated:end planeDropPreview
 
+// generated:begin planeDropLabel by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the label at the centre of the drop target of a drag of the chip of a layer: its text in rail on bg in a box of a line of rail in the document doc, showing text. */
+export function planeDropLabelElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "drop__label";
+  el.textContent = text;
+  return el;
+}
+// generated:end planeDropLabel
+
+// generated:begin layerChipGhost by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the div of the chip ghost of a drag of the chip of a layer: a copy of the chip, its grip and the title of the layer, at the point of the drag, which takes no pointer, a group labelled by label in the document doc and returns it. */
+export function layerChipGhostElement(doc, { title, grip = "settings-grip", children = [], name, label = "", lifted = false } = {}) {
+  return layerChipGhostApply(doc.createElement("div"), { title, grip, children, name, label, lifted });
+}
+
+/** Sets the class and the attributes of layerChipGhost on root, an element that the caller holds, and returns root. */
+export function layerChipGhostApply(root, { title, grip = "settings-grip", children = [], name, label = "", lifted = false } = {}) {
+  root.className = "layer-ghost";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "group");
+  if (label !== "") root.setAttribute("aria-label", label);
+  root.classList.toggle("layer-ghost--lifted", lifted);
+  const doc = root.ownerDocument;
+  root.insertAdjacentHTML("beforeend", designIcon(grip, "design"));
+  const titleEl = doc.createElement("span");
+  titleEl.className = "layer-ghost__title";
+  titleEl.textContent = title;
+  root.append(titleEl);
+  root.append(...children);
+  return root;
+}
+// generated:end layerChipGhost
+
 // generated:begin planeDivider by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
 /**
  * Sets the element name name and the flag grip of root, the grab area of a boundary of the plane over the edges of the cards beside it,

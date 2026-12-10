@@ -108,33 +108,41 @@ fn a_missing_scale_step_draws_zero_and_queues_its_error_once() {
     assert_eq!(take_draw_errors(), ["the scale has no step u-999"]);
 }
 
+/// The declarations of the workbench with the chrome token name set to value, as a build whose workbench.json declares it. No declared
+/// token is a box: a padding names one length for each side (F1987-33.04), so a case of a box sets its own token.
+fn with_chrome(name: &str, value: &str) -> Declarations {
+    let mut workbench: Value =
+        serde_json::from_str(include_str!("../src/workbench.json")).expect("workbench.json");
+    workbench["chrome"][name] = json!(value);
+    Declarations::parse(
+        include_str!("../src/exposure.json"),
+        include_str!("../src/shortcuts.json"),
+        &workbench.to_string(),
+    )
+    .expect("the declarations with the token")
+}
+
 /// A box of one to four lengths gives its four edges in the order of CSS.
 #[test]
 fn a_box_gives_its_four_edges() {
-    let declared = declarations();
-    let [top, right, bottom, left] = declared.lengths("notice-item-pad");
-    let text = declared.token("notice-item-pad");
-    let lengths: Vec<f32> = text
-        .split_whitespace()
-        .map(|length| length.trim_end_matches("px").parse().unwrap())
-        .collect();
-    let expected = match lengths[..] {
-        [all] => [all; 4],
-        [y, x] => [y, x, y, x],
-        [top, x, bottom] => [top, x, bottom, x],
-        [top, right, bottom, left] => [top, right, bottom, left],
-        _ => panic!("notice-item-pad is {text}"),
-    };
-    assert_eq!([top, right, bottom, left].map(f32::from), expected);
+    for (value, expected) in [
+        ("10px", [10., 10., 10., 10.]),
+        ("0 5px", [0., 5., 0., 5.]),
+        ("10px 12px 14px", [10., 12., 14., 12.]),
+        ("9px 10px 10px 14px", [9., 10., 10., 14.]),
+    ] {
+        let declared = with_chrome("sample-box", value);
+        assert_eq!(declared.lengths("sample-box").map(f32::from), expected, "{value}");
+    }
 }
 
-/// A box takes a length of zero without its unit, as CSS takes it: `notice-bar-pad` is `0 12px 10px 14px`.
+/// A box takes a length of zero without its unit, as CSS takes it: `0 12px 10px 14px`.
 #[test]
 fn a_box_takes_a_zero_without_its_unit() {
-    let declared = declarations();
-    assert_eq!(declared.token("notice-bar-pad"), "0 12px 10px 14px");
+    let declared = with_chrome("sample-box", "0 12px 10px 14px");
+    assert_eq!(declared.token("sample-box"), "0 12px 10px 14px");
     assert_eq!(
-        declared.lengths("notice-bar-pad"),
+        declared.lengths("sample-box"),
         [px(0.), px(12.), px(10.), px(14.)]
     );
 }
@@ -487,4 +495,3 @@ fn the_sidebar_order_reads_and_a_gone_shell_queues_its_error() {
 fn the_built_in_declarations_parse_with_their_pages() {
     assert!(!declarations().settings_pages().is_empty());
 }
-

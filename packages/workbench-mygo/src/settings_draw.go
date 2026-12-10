@@ -41,7 +41,7 @@ type settingsPane struct {
 	setCardR, setCardGap float32
 	// setCardNameGap and setCardLineGap are the gap of the head of a set card and the gap between the lines of its body.
 	setCardNameGap, setCardLineGap                                             float32
-	scopePadY, scopePadX, scopeMark, nameGap, captionGap, lineHeight, tracking float32
+	nameGap, captionGap, lineHeight, tracking float32
 	// helpSize is the size of the footer of a card group, cardPadY and cardPadX the padding of its card.
 	helpSize, cardPadY, cardPadX                                                                      float32
 	paneTop, paneX, paneBottom, headPadB, navR, headSideGap, rowGap, fieldPadY, buttonPadX, fieldPadX float32
@@ -120,7 +120,6 @@ func (s *Shell) readSettingsPane() settingsPane {
 		headH: metric("set-card-head-h"), headGap: metric("set-card-head-gap"), headPadStart: metric("set-card-head-pad-start"), headPadEnd: metric("set-card-head-pad-end"),
 		setCardNameGap: metric("set-card-name-gap"), setCardLineGap: metric("set-card-line-gap"),
 		controlW: metric("set-control-w"), rowH: metric("set-row-h"), setCardPadY: metric("set-card-pad-y"), setCardPadX: metric("set-card-pad-x"), setCardR: metric("set-card-r"), setCardGap: metric("set-card-gap"), gap: metric("set-grp-gap"),
-		scopePadY: metric("u-4"), scopePadX: metric("u-2"), scopeMark: metric("scope-tab-mark"),
 		paneTop: metric("u-8"), paneX: metric("set-pad-x"), paneBottom: metric("set-pane-pad-b"), headPadB: metric("set-head-pad-b"), navR: metric("set-r"), headSideGap: metric("u-8"), rowGap: metric("u-4"),
 		btnSmPad: metric("set-btn-sm-pad"), fieldH: metric("field-h"), buttonSmH: metric("button-sm-h"), fieldPadY: metric("field-pad-y"), buttonPadX: metric("u-6"), fieldPadX: metric("u-4"),
 		swatchGap: metric("theme-swatch-gap"),

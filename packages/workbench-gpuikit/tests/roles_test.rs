@@ -51,6 +51,8 @@ fn answer(host: &Shared, name: &str, argument: Value) -> Result<Value, String> {
         // The host answers a layout preparation with its ticket and placements
         // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
         "syncSurfaces" => return Ok(json!({"ticket": 1, "placements": []})),
+        // The tab state store that the window reads when it opens is empty.
+        "workspace" if argument["kind"] == "tabState" => return Ok(Value::Null),
         "workspace" if argument["kind"] == "snapshot" => {
             return Ok(json!({"projects": [], "common": {}, "pluginData": {}}));
         }

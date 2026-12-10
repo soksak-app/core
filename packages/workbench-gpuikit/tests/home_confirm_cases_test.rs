@@ -98,6 +98,8 @@ fn host() -> Calls {
         // The host holds the theme that the workbench sends before a placement and answers null.
         "setTheme" => Ok(Value::Null),
         "log" => Ok(Value::Null),
+        // The tab state store that the window reads when it opens is empty.
+        "workspace" if argument["kind"] == "tabState" => Ok(Value::Null),
         _ => Err(format!(
             "the confirm state calls no host call {name} {argument}"
         )),

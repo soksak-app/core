@@ -994,10 +994,10 @@ fn wire_shape(shape: &Shape) -> Value {
     })
 }
 
-/// wire_top_item returns item as the layout request carries it: `{id, rect, radius}` with `rect` its bounds in window points, the
+/// wire_top_item returns item as the layout request carries it: `{id, rect, radius, input?}` with `rect` its bounds in window points, the
 /// coordinates of the surface rectangles.
 fn wire_top_item(item: &TopItem) -> Value {
-    json!({
+    let mut wired = json!({
         "id": item.id.as_ref(),
         "rect": {
             "x": f64::from(f32::from(item.bounds.origin.x)),
@@ -1006,7 +1006,12 @@ fn wire_top_item(item: &TopItem) -> Value {
             "h": f64::from(f32::from(item.bounds.size.height)),
         },
         "radius": f64::from(f32::from(item.radius)),
-    })
+    });
+    // An item of no input carries input false; every other item takes input without the member.
+    if !item.input {
+        wired["input"] = json!(false);
+    }
+    wired
 }
 
 /// wire_start returns the start values start as the request carries them: their declarations as the index of the equal entry of

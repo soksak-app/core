@@ -145,7 +145,7 @@ func declaredChromeMetric(name string) float64 {
 func GlobalKeys() []string { return slices.Clone(global) }
 
 // WorkspaceRequest is one storage operation. Kind is one of snapshot, add, patch, remove, move, settings, tabState,
-// tabStatePut, notices, noticesPut, tabSession, tabSessionPut, tabSessions, roles, rolesPut, rolesStatus, roleDefine, roleDefinitionRemove, role, rolePut,
+// tabStatePut, notices, noticesPut, tabSession, tabSessionPut, tabSessions, tabFiles, tabFilesRemove, tabFilesMove, roles, rolesPut, rolesStatus, roleDefine, roleDefinitionRemove, role, rolePut,
 // roleConfirm and roleRemove.
 type WorkspaceRequest struct {
 	Kind        string   `json:"kind"`
@@ -166,6 +166,8 @@ type WorkspaceRequest struct {
 	Key     string          `json:"key,omitempty"`
 	Base    json.RawMessage `json:"base,omitempty"`
 	Default json.RawMessage `json:"default,omitempty"`
+	// To is the surface to which the operation tabFilesMove moves the tab files of Tab (docs/spec/projects.md#persistence).
+	To string `json:"to,omitempty"`
 }
 
 // readProjects reads the projects of projects.json, which holds them under the `projects` member beside the format
@@ -839,6 +841,13 @@ func (w *Workspace) Apply(req WorkspaceRequest) (any, error) {
 		return putTabSession(w.directory, req.Tab, req.Regions)
 	case "tabSessions":
 		return listTabSessions(w.directory)
+	// The folders of the tab files of the surfaces (docs/spec/projects.md#persistence).
+	case "tabFiles":
+		return listTabFiles(w.directory)
+	case "tabFilesRemove":
+		return nil, removeTabFiles(w.directory, req.Tab)
+	case "tabFilesMove":
+		return nil, moveTabFiles(w.directory, req.Tab, req.To)
 	case "roles":
 		return readRoles(filepath.Join(w.directory, "roles.json"))
 	case "rolesStatus":
@@ -1013,9 +1022,9 @@ func (h *Host) runWorkspace(req WorkspaceRequest) (any, error) {
 			if result == true {
 				h.notifyWorkspace()
 			}
-		case "tabState", "tabStatePut", "notices", "noticesPut", "tabSession", "tabSessionPut", "tabSessions", "roles", "rolesPut", "rolesStatus", "role":
-			// The tab state store, the notice store, the tab sessions, the role definitions and the role read change no project or
-			// setting, so no window is notified. The role writes change projects.json, so every window reads its spaces again.
+		case "tabState", "tabStatePut", "notices", "noticesPut", "tabSession", "tabSessionPut", "tabSessions", "tabFiles", "tabFilesRemove", "tabFilesMove", "roles", "rolesPut", "rolesStatus", "role":
+			// The tab state store, the notice store, the tab sessions, the tab files, the role definitions and the role read change no
+			// project or setting, so no window is notified. The role writes change projects.json, so every window reads its spaces again.
 		case "snapshot":
 			h.mu.Lock()
 			ids := make([]string, 0, len(h.owners))

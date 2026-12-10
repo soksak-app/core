@@ -100,6 +100,8 @@ fn host(writes: Arc<Mutex<Vec<Value>>>) -> Calls {
             }
             // The home checks the folder of each project, which is readable.
             ("projectFolder", _) => Ok(json!({"root": argument, "identity": "1:1"})),
+            // The tab state store that the window reads when it opens is empty.
+            ("workspace", Some("tabState")) => Ok(Value::Null),
             ("workspace", Some("patch")) => {
                 decode::<workspace::Request>("request", &argument)?;
                 writes.lock().expect("the writes").push(argument);

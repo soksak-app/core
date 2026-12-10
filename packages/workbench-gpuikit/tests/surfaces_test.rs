@@ -286,6 +286,7 @@ fn picker(x: f32) -> TopItem {
             size: size(px(240.), px(300.)),
         },
         radius: px(8.),
+        input: true,
     }
 }
 

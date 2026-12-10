@@ -4681,6 +4681,18 @@ pub fn window_sidecar_send_answered<O: crate::sidecars::Owner>(
 
 /// Runs the declared program of a view call of its surface, in the project folder of the view
 /// (docs/spec/native-surfaces.md#program-runs). It answers the reply of an exit, and None for a run that ended before its exit.
+/// The plugin of the view of surface in the window, which owns the data files that the view names (docs/spec/native-surfaces.md#data-files).
+pub fn data_file_plugin(
+    data: &crate::windows::WindowData,
+    surface: &str,
+) -> Result<String, String> {
+    let views = data.documents.views().lock();
+    views
+        .get(surface)
+        .map(|view| view.plugin.clone())
+        .ok_or_else(|| format!("data file: surface {surface} has no view"))
+}
+
 pub fn program_run(
     data: &crate::windows::WindowData,
     environment: Vec<(std::ffi::OsString, std::ffi::OsString)>,

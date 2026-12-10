@@ -818,6 +818,144 @@
       }
     },
     {
+      "name": "planeDropLabel",
+      "family": "card",
+      "summary": "the label at the centre of the drop target of a drag of the chip of a layer: its text in rail on bg in a box of a line of rail",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "weight": "weight-strong",
+        "wrap": "none",
+        "color": "rail",
+        "padding": [
+          "u-2",
+          "drop-label-pad-x"
+        ],
+        "radius": "r-2",
+        "fill": "bg",
+        "border": "rail",
+        "pointerEvents": "none"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "drop__label"
+        }
+      }
+    },
+    {
+      "name": "layerChipGhost",
+      "family": "card",
+      "summary": "the chip ghost of a drag of the chip of a layer: a copy of the chip, its grip and the title of the layer, at the point of the drag, which takes no pointer",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "title",
+          "kind": "text"
+        },
+        {
+          "name": "grip",
+          "kind": "icon",
+          "default": "settings-grip"
+        },
+        {
+          "name": "lifted",
+          "kind": "flag"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "label": "label",
+        "children": [
+          {
+            "kind": "icon",
+            "icon": "grip",
+            "look": {
+              "size": "set-text-help",
+              "stroke": "design",
+              "color": "muted"
+            }
+          },
+          {
+            "kind": "text",
+            "text": "title",
+            "look": {
+              "size": "set-text-xs",
+              "weight": "weight-strong",
+              "wrap": "none"
+            }
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-chip-gap",
+        "padding": [
+          "u-1",
+          "u-4",
+          "u-1",
+          "u-3"
+        ],
+        "background": "bg",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "radius": "set-r-chip",
+        "shadow": "ghost-shadow",
+        "pointerEvents": "none",
+        "topItem": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "layer-ghost"
+        }
+      },
+      "modifiers": [
+        {
+          "modifier": "lifted",
+          "look": {
+            "opacity": "ghost-opacity"
+          }
+        }
+      ]
+    },
+    {
       "name": "planeDivider",
       "family": "card",
       "summary": "the grab area of a boundary of the plane over the edges of the cards beside it, with its grip at its center",
@@ -893,7 +1031,10 @@
       "look": {
         "edge": "rule",
         "radius": "r-rail",
-        "seam": "square"
+        "seam": "square",
+        "share": [
+          "top"
+        ]
       },
       "states": [],
       "behaviors": [],
@@ -902,7 +1043,19 @@
         "page": {
           "class": "stage"
         }
-      }
+      },
+      "holders": [
+        {
+          "holder": "workScreen",
+          "direct": true,
+          "follows": "projectColumn",
+          "look": {
+            "share": [
+              "left"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "groupHead",

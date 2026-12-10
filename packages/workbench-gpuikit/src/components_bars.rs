@@ -609,4 +609,3 @@ impl RenderOnce for StatusLayerIcon {
 }
 
 // generated:end statusLayerIcon
-
