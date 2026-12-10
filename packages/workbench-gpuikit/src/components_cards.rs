@@ -1194,7 +1194,7 @@ impl RenderOnce for SpaceTab {
                     crate::components_activity::ActivityIcon::new(
                         &self.binder,
                         (name, self.key.clone()),
-                        activity,
+                        activity.clone(),
                         declarations().activity_name(&activity).to_string(),
                         size,
                         crate::components::Look {

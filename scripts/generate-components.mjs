@@ -7148,6 +7148,12 @@ function goChip(component) {
 function rustChip(component) {
   const chip = component.parts.kind === "chip";
   let template = CHIP_TEMPLATES[chip ? "chip.rs" : "close.rs"];
+  if (chip) {
+    template = template.replace(
+      "                        activity,\n                        declarations().activity_name(&activity).to_string(),",
+      "                        activity.clone(),\n                        declarations().activity_name(&activity).to_string(),",
+    );
+  }
   const { look } = component;
   // A color of the caller is an option that a builder sets, its default drawn for none (F1987-34.29).
   for (const param of chip ? component.params.filter((item) => item.kind === "color") : []) {
