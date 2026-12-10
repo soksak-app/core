@@ -1948,14 +1948,15 @@ test("mygo names each option of controlsSelect with the element of its item", ()
   assert.match(block, /s\.binder\.Name\(c, option, choice\.Value\)\n\t+row := selector\.Item\(choice\.Value\)/);
 });
 
-// An open list stays open while the focus is elsewhere, as the debug view's list does when the card takes the focus (docs/spec/debug.md:
-// an open list stays open); Tab closes it, as a native select's list does.
+// The list closes as the focus leaves the box and its list for anything but its own options, as by Tab, Shift+Tab or a command, in place of
+// the Tab key alone, and a press inside the box or its list holds it open until its option chooses (F1987-25.61, F1987-25.62). Tab leaves the
+// box and the list, so it closes the list; the focus that leaves the box for the list of the box closes nothing.
 test("mygo closes the select list on Tab, not when the focus leaves the box", () => {
   const go = read("packages/workbench-mygo/src/components_controls.go");
   const start = go.indexOf("func (s *Shell) controlsSelect(");
   const block = go.slice(start, go.indexOf("// generated:end controlsSelect", start));
-  assert.match(block, /trigger\.Shortcut\(0, ui\.KeyTab\)/);
-  assert.doesNotMatch(block, /trigger\.Focused\(\)/);
+  assert.match(block, /within := trigger\.Focused\(\) \|\| panel\.FocusWithin\(\) \|\| \*pressing\n\tif selector\.Open\(\) && \*focused && !within && !trigger\.Changed\(\) \{\n\t\tselector\.SetOpen\(false\)\n\t\}/);
+  assert.doesNotMatch(block, /ui\.KeyTab/);
 });
 
 // The key line of the controls has a column gap, gap, and a row gap, gapY, which every host writes as its two gaps: CSS column-gap and
