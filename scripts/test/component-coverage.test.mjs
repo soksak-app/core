@@ -215,3 +215,12 @@ test("controlsKeyLine and controlsFolder are drawn from the spec, and controlsCh
   }
   assert.deepEqual(states.get("controlsChoiceRow")?.hand, [], "controlsChoiceRow is drawn by hand");
 });
+
+// The row of Installed and the row of Browse are the generated part settingsPluginRow of the spec on every workbench, and the name button
+// of a row of Browse is its own generated part settingsPluginName, so the row of Browse names no place of the name (F1987-40.15).
+test("settingsPluginRow and settingsBrowseRow are drawn from the spec, and the name of a Browse row is its own part", () => {
+  const states = new Map(repositoryCoverage().map((state) => [state.name, state]));
+  for (const name of ["settingsPluginRow", "settingsBrowseRow", "settingsPluginName"]) {
+    assert.equal(states.get(name)?.fromSpec, true, `${name} is drawn by hand: ${JSON.stringify(states.get(name)?.hand)}`);
+  }
+});
