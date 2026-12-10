@@ -164,12 +164,12 @@ func (s *Shell) drawDebugFileRow(c *ui.Context, st DebugStyle, file DebugEntry, 
 		params := map[string]any{"path": file.Path}
 		s.debugFileActions(c, func() {
 			if hasState {
-				s.cardButton(c, "core.debug.state", "core.debug.state", "상태", file.Path, "", "", params, false, true)
+				s.cardButton(c, "core.debug.state", "core.debug.state", "상태", file.Path, "", "", params, false, true, false)
 			} else {
 				debugFileSpace(c)
 			}
-			s.cardButton(c, "core.debug.view", "core.debug.view", "보기", file.Path, "", "", params, false, true)
-			s.cardButton(c, "core.debug.save", "core.debug.save", "저장", file.Path, "", "", params, false, true)
+			s.cardButton(c, "core.debug.view", "core.debug.view", "보기", file.Path, "", "", params, false, true, false)
+			s.cardButton(c, "core.debug.save", "core.debug.save", "저장", file.Path, "", "", params, false, true, false)
 		})
 	})
 }
@@ -293,8 +293,8 @@ func (s *Shell) drawDebugTimelineRow(c *ui.Context, st DebugStyle, index int, ro
 			mark, label = "●", "행 선택 해제"
 		}
 		item := strconv.Itoa(index)
-		s.cardButton(c, "core.debug.timeline.select", "core.debug.timeline.select", mark, item, "", label, map[string]any{"row": index, "selected": !row.Selected}, false, false)
-		s.cardButton(c, "core.debug.timeline.context", "core.debug.timeline.context", "주변", item, "", "행 주변 보기", map[string]any{"row": index}, false, false)
+		s.cardButton(c, "core.debug.timeline.select", "core.debug.timeline.select", mark, item, "", label, map[string]any{"row": index, "selected": !row.Selected}, false, false, true)
+		s.cardButton(c, "core.debug.timeline.context", "core.debug.timeline.context", "주변", item, "", "행 주변 보기", map[string]any{"row": index}, false, false, true)
 		s.debugLine(c, "core.debug.timeline.row", item, row.Line, row.Context, row.Selected)
 	})
 }

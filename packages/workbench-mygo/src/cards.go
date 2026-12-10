@@ -894,7 +894,7 @@ func (s *Shell) drawSurfaceStatus(c *ui.Context, card, tab string) {
 		s.cardStatusText(c, text, color)
 		if phase == "error" {
 			// The control reloads the view of the failed tab through core.tab.reload (docs/spec/native-surfaces.md#view-surfaces).
-			s.cardButton(c, "core.tab.reload", "core.tab.reload", "다시 불러오기", tab, "", "", tabParam{Tab: tab}, false, false)
+			s.cardButton(c, "core.tab.reload", "core.tab.reload", "다시 불러오기", tab, "", "", tabParam{Tab: tab}, false, false, false)
 		}
 	})
 }

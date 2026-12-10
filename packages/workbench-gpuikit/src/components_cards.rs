@@ -1974,6 +1974,7 @@ pub fn card_status(
                     "",
                     false,
                     false,
+                    false,
                     look.unframed(),
                 )
                 .on_press(press),
@@ -2497,6 +2498,7 @@ pub struct CardButton {
     accessible: SharedString,
     disabled: bool,
     fill: bool,
+    indebugtimelinerow: bool,
     look: FrameLook,
     press: Option<Press>,
     commands: crate::settings_controls::Gestures,
@@ -2513,6 +2515,7 @@ impl CardButton {
         accessible: impl Into<SharedString>,
         disabled: bool,
         fill: bool,
+        indebugtimelinerow: bool,
         look: FrameLook,
     ) -> Self {
         Self {
@@ -2524,6 +2527,7 @@ impl CardButton {
             accessible: accessible.into(),
             disabled,
             fill,
+            indebugtimelinerow,
             look: look.unframed(),
             press: None,
             commands: crate::settings_controls::Gestures::default(),
@@ -2594,6 +2598,7 @@ impl CardButton {
                 button.hover(move |style| style.border_color(hover_border))
             })
             .when(self.fill, |button| button.w_full())
+            .when(self.indebugtimelinerow, |button| button.flex_none())
             .when(self.disabled, |button| {
                 button
                     .opacity(self.look.opacity("alpha-4"))

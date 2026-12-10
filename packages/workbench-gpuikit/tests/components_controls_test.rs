@@ -224,6 +224,7 @@ fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppConte
                 "",
                 false,
                 false,
+                false,
                 look().unframed(),
             )
             .on_press(presses[0].clone())
@@ -236,6 +237,7 @@ fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppConte
                 "held",
                 "",
                 true,
+                false,
                 false,
                 look().unframed(),
             )

@@ -91,7 +91,7 @@ func (s *Shell) drawEmptyState(c *ui.Context, id string) {
 			if !state.Enabled {
 				title = state.Title
 			}
-			button := s.cardButton(c, "core.card.empty-add", "core.card.empty-add", state.Action, id, title, "", cardParam{Card: id}, !state.Enabled, false).Shrink(0)
+			button := s.cardButton(c, "core.card.empty-add", "core.card.empty-add", state.Action, id, title, "", cardParam{Card: id}, !state.Enabled, false, false).Shrink(0)
 			s.anchored("core.card.empty-add/"+id, button)
 		})
 		ui.Text(c, state.Line).FillWidth().Shrink(0).PaddingX(s.metrics.space3).TextAlign(ui.Center).LineHeight(s.metrics.lineHeight).

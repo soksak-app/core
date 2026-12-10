@@ -616,7 +616,6 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 /* generated:begin debugTimelineRow by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-card__pick{display:flex;align-items:flex-start;gap:var(--u-4);width:var(--fill)}
 /* generated:end debugTimelineRow */
-.dbg-card__pick .ui-button{flex:none}
 /* generated:begin debugNote by scripts/generate-components.mjs from docs/spec/components/debug.json; edit the spec, not this block */
 .dbg-note{font-size:var(--size-small);flex:none;white-space:nowrap;color:var(--muted)}
 /* generated:end debugNote */
@@ -657,6 +656,7 @@ button.picker__item[data-active]{background:var(--acc-soft)}
 button.ui-button{display:flex;align-items:center;padding:var(--field-pad-y) var(--u-6);border:var(--bw) solid var(--edge);background:var(--bg);border-radius:var(--r-2);box-sizing:border-box;justify-content:center;color:var(--fg);cursor:pointer}
 .ui-button__label{font-size:var(--text-control);line-height:var(--line-height);flex:none;white-space:nowrap}
 button.ui-button.ui-button--fill{width:var(--fill)}
+.dbg-card__pick button.ui-button{flex:0 0 auto}
 button.ui-button:hover:not(:disabled){border-color:var(--rail)}
 button.ui-button:disabled{opacity:var(--alpha-4);cursor:not-allowed}
 button.ui-button:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}

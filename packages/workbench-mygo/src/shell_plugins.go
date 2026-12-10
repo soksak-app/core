@@ -149,7 +149,7 @@ func (s *Shell) drawPluginPlaceholder(c *ui.Context, tab layout.Tab) {
 	if action != "" {
 		command := "core.plugins." + action
 		button = func() {
-			s.cardButton(c, "core.card.placeholder-action", command, label, tab.Plugin, "", "", pluginParam{Plugin: tab.Plugin}, false, false)
+			s.cardButton(c, "core.card.placeholder-action", command, label, tab.Plugin, "", "", pluginParam{Plugin: tab.Plugin}, false, false, false)
 		}
 	}
 	s.drawPlaceholder(c, line, button)

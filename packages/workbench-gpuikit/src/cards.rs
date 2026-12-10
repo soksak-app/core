@@ -2028,6 +2028,7 @@ fn card(
                 "",
                 false,
                 false,
+                false,
                 content.unframed(),
             )
             .on_press(draw.press(command, json!({ "plugin": plugin })))
@@ -2048,6 +2049,7 @@ fn card(
                 state.title.unwrap_or_default(),
                 "",
                 !state.enabled,
+                false,
                 false,
                 content.unframed(),
             )

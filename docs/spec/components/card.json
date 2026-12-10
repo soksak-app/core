@@ -322,7 +322,15 @@
         "page": {
           "class": "ui-button"
         }
-      }
+      },
+      "holders": [
+        {
+          "holder": "debugTimelineRow",
+          "look": {
+            "fixed": true
+          }
+        }
+      ]
     },
     {
       "name": "cardToolRow",

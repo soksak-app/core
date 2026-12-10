@@ -583,6 +583,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 "",
                 false,
                 false,
+                false,
                 style.look.unframed(),
             )
             .on_press(close.clone()),
@@ -606,6 +607,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 "",
                 "",
                 "",
+                false,
                 false,
                 false,
                 style.look.unframed(),
@@ -699,6 +701,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 "",
                 false,
                 false,
+                false,
                 style.look.unframed(),
             )
             .on_press(draw.press("core.debug.list", json!({})));
@@ -755,6 +758,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                                     "",
                                     false,
                                     true,
+                                    false,
                                     style.look.unframed(),
                                 )
                                 .on_press(draw.press("core.debug.state", file.clone()))
@@ -768,6 +772,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                                 "",
                                 false,
                                 true,
+                                false,
                                 style.look.unframed(),
                             )
                             .on_press(draw.press("core.debug.view", file.clone())),
@@ -780,6 +785,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                                 "",
                                 false,
                                 true,
+                                false,
                                 style.look.unframed(),
                             )
                             .on_press(draw.press("core.debug.save", file)),
@@ -800,6 +806,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 "",
                 saving,
                 false,
+                false,
                 style.look.unframed(),
             )
             .on_press(draw.press("core.debug.save-all", json!({})));
@@ -810,6 +817,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
                 "",
                 "",
                 "",
+                false,
                 false,
                 false,
                 style.look.unframed(),
@@ -877,6 +885,7 @@ fn timeline_pane(
             "",
             false,
             false,
+            false,
             style.look.unframed(),
         )
         .on_press(draw.press("core.debug.list", json!({}))),
@@ -887,6 +896,7 @@ fn timeline_pane(
             "",
             "",
             "",
+            false,
             false,
             false,
             style.look.unframed(),
@@ -905,6 +915,7 @@ fn timeline_pane(
                 "",
                 "",
                 "",
+                false,
                 false,
                 false,
                 style.look.unframed(),
@@ -985,6 +996,7 @@ fn timeline_pane(
                 "",
                 false,
                 false,
+                false,
                 style.look.unframed(),
             )
             .on_press(draw.press("core.debug.timeline.save", json!({}))),
@@ -1011,6 +1023,7 @@ fn timeline_pane(
                 label,
                 false,
                 false,
+                true,
                 style.look.unframed(),
             )
             .on_press(draw.press(
@@ -1026,6 +1039,7 @@ fn timeline_pane(
                 "행 주변 보기",
                 false,
                 false,
+                true,
                 style.look.unframed(),
             )
             .on_press(draw.press("core.debug.timeline.context", json!({"row": index}))),
