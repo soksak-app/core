@@ -10,6 +10,7 @@ import (
 // or idle, with the activity name as label and tooltip: the image name of item, named and tipped by label, the icon of activity of the
 // table of the spec at the share activity-icon-em of text, and returns it.
 func (s *Shell) activityIcon(c *ui.Context, name, item, activity, label string, text float32) ui.Element {
+	activity = s.choiceOr("activityIcon", "activity", activity, "idle", "attention", "failed", "running", "idle")
 	icon := "activity-attention"
 	switch activity {
 	case "failed":

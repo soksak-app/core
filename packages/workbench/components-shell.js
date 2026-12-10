@@ -132,6 +132,7 @@ const activityIconIcons = Object.freeze({"attention":"activity-attention","faile
  * icon of activity of the table activityIconIcons, which iconOf draws at the stroke activity.
  */
 export function activityIconElement(doc, { name, activity = "idle", label, iconOf }) {
+  if (!["attention","failed","running","idle"].includes(activity)) throw new Error(`activityIcon activity ${activity} is not one of attention, failed, running, idle`);
   const el = doc.createElement("span");
   el.className = "activity";
   el.setAttribute("role", "img");
