@@ -26,7 +26,7 @@ func TestScaleStepsAreTheStepsOfThePage(t *testing.T) {
 		"line-loose-title": 23, "line-loose-heading": 26,
 		"mix-1": 8, "mix-2": 15, "mix-3": 25, "mix-4": 40, "mix-5": 55,
 		"alpha-1": 0.08, "alpha-2": 0.15, "alpha-3": 0.25, "alpha-4": 0.45, "alpha-5": 0.5, "alpha-6": 0.7, "alpha-7": 0.35,
-		"weight-regular": 400, "weight-strong": 600,
+		"weight-regular": 400, "weight-medium": 550, "weight-strong": 600,
 		"ratio-sidebar-edge": 0.3, "ratio-activity-icon": 1.2, "ratio-activity-gap": 0.5,
 		"w-action": 56, "w-control": 264, "w-debug-card": 640, "w-launcher": 664, "w-project-column": 64,
 		"w-menu": 208, "w-picker-min": 168, "w-picker": 264, "w-picker-grouped": 304, "w-search": 208, "w-reading": 600, "w-search-min": 200, "w-sort": 152, "w-order-select": 200, "w-account-kind": 112, "w-status-badge": 80, "w-swatch-min": 80, "w-label": 72, "w-side-name": 56, "w-step": 26, "w-step-number": 40, "w-number-box": 76,
