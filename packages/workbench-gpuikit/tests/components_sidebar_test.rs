@@ -11,8 +11,8 @@ use std::{cell::Cell, rc::Rc};
 
 use frame::{draw, draw_in, find, rect};
 use gpui_kit::{
-    Bounds, InteractiveElement, IntoElement, ParentElement, Styled, VisualTestContext, div, hsla,
-    point, px, size,
+    Bounds, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
+    VisualTestContext, div, hsla, point, px, size,
 };
 use soksak_workbench_gpuikit::{
     binder::Press,
