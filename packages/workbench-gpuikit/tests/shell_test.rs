@@ -302,8 +302,8 @@ impl Host {
     }
 
     /// made returns the host calls that the shell made for its commands, in their order: every call but the reads of the appearance
-    /// of the system, of the application update, of the plugin state, of the notification state, of the role status and of the tab
-    /// state store and the theme placement that the shell makes when the window opens, the tellings of the diagnostic settings, the
+    /// of the system, of the application update, of the plugin state, of the notification state, of the role status, of the tab
+    /// state store and of the folders of the tab files and the theme placement that the shell makes when the window opens, the tellings of the diagnostic settings, the
     /// layout requests of the frames, which a shown error changes too because an error toast is an item of the top layer
     /// ([top layer](../../../docs/spec/native-surfaces.md#top-layer)) and which [placed](Self::placed) returns, and the checks of the
     /// folders of the projects of the workspace, which the project home makes each time it is shown.
@@ -325,6 +325,7 @@ impl Host {
                     && !name.ends_with("Surfaces")
                     && !roles::is_read(name, argument)
                     && !(name == "workspace" && argument["kind"] == "tabState")
+                    && !(name == "workspace" && argument["kind"] == "tabFiles")
                     && !checks_folder(name, argument)
             })
             .collect()
@@ -635,7 +636,12 @@ fn a_placement_that_sends_no_preparation_cancels_the_transaction_that_its_frame_
             .iter()
             .map(|(name, _)| name.as_str())
             .collect::<Vec<_>>(),
-        ["syncSurfaces", "presentSurfaces", "syncSurfaces", "presentSurfaces"],
+        [
+            "syncSurfaces",
+            "presentSurfaces",
+            "syncSurfaces",
+            "presentSurfaces"
+        ],
         "the first lines are placed, then the toasts: {opened:?}"
     );
     assert_eq!(opened[0].1.get("topLayer"), None, "{opened:?}");
@@ -4773,8 +4779,12 @@ fn a_refused_pin_shows_its_error_and_keeps_the_pin() {
             .map(|project| project.pinned)
     });
     assert_eq!(pinned, Some(false));
+    // The pin writes the store once; the window draws its error toasts through the surface calls, which the pin does not make.
     assert_eq!(
-        host.made(),
+        host.made()
+            .into_iter()
+            .filter(|(name, _)| name == "workspace")
+            .collect::<Vec<_>>(),
         [(
             "workspace".to_string(),
             json!({"kind": "patch", "id": "q", "patch": {"pinned": true}})
