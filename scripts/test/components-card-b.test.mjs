@@ -81,7 +81,10 @@ test("a stretch of a boundary line is the generated planeRule plate in the three
   // a card crosses the line, the flag virtual of the view (docs/spec/groups.md#drawing).
   assert.equal(component.parts.kind, "plate");
   assert.deepEqual(component.look, { fill: "rule" });
-  assert.deepEqual(component.modifiers, [{ modifier: "virtual", look: { fill: { of: "rule", alpha: "sp-line-crossing-mix" } } }]);
+  // The faded stretch follows the setting fullRule: over the cards at the level ruleOver, or not drawn (F1987-50.05).
+  assert.deepEqual(component.modifiers, [{ modifier: "virtual", look: { fill: { of: "rule", alpha: "sp-line-crossing-mix" } } },
+    { modifier: "virtual", setting: { name: "fullRule", value: "over" }, look: { level: "ruleOver" } },
+    { modifier: "virtual", setting: { name: "fullRule", value: "none" }, look: { hidden: true } }]);
   assert.deepEqual(hosts, { page: "spec", mygo: "spec", gpuikit: "spec" });
   const css = read("packages/workbench/app.css");
   assert.ok(css.includes(".sp-rule{position:absolute;pointer-events:none;background:var(--rule)}"), "the page fills .sp-rule");

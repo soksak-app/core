@@ -1469,7 +1469,7 @@ test("a row of place stands over its parent at its anchor and offsets, and a row
 test("a row of level stands in its named level over its siblings and the window, on every host", () => {
   const [rail] = readSpec({ components: [bareRow({ place: { anchor: "fill" }, level: "rail" })] }, DECLARATION);
   assert.equal(generator.LAYERS.rail, 3);
-  assert.deepEqual(Object.keys(generator.LAYERS), ["base", "raised", "grip", "rail", "divider", "drop", "popup", "focus", "toast", "notice", "modal"]);
+  assert.deepEqual(Object.keys(generator.LAYERS), ["base", "raised", "grip", "rail", "divider", "drop", "popup", "ruleOver", "focus", "toast", "notice", "modal"]);
   assert.match(writerOf("page", 1)(rail), /^\.sample-tools\{display:flex;position:absolute;inset:0;z-index:3\}$/m);
   assert.match(writerOf("mygo")(rail), /ui\.Row\(c\)\.Absolute\(\)\.Top\(0\)\.Right\(0\)\.Bottom\(0\)\.Left\(0\)\.ZIndex\(3\)/);
   // GPUI has no z-index: a level inside the parent stays there in the order its holder gives (F1987-14.10).

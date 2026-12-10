@@ -145,7 +145,8 @@ const anchorSides = (anchor) => {
 // window, and each host draws the number of its level (F1987-14.03): the page its z-index, mygo its ZIndex, and gpuikit, which has no
 // z-index, a level above base as a deferred element of that priority, which paints after the tree in the order of the priorities. The
 // numbers are those of app.css, so a part the converter reads from the page keeps its order there.
-export const LAYERS = Object.freeze({ base: 0, raised: 1, grip: 2, rail: 3, divider: 4, drop: 40, popup: 41, focus: 80, toast: 190, notice: 191, modal: 200 });
+// ruleOver is the faded stretch of a boundary line that the setting fullRule places over the cards and their surfaces (F1987-50.05).
+export const LAYERS = Object.freeze({ base: 0, raised: 1, grip: 2, rail: 3, divider: 4, drop: 40, popup: 41, ruleOver: 70, focus: 80, toast: 190, notice: 191, modal: 200 });
 
 /** Whether track is a track {shrink: <metric>} of a chrome metric that shrinks to nothing. */
 const isShrinkTrack = (track) => track !== null && typeof track === "object" && Object.hasOwn(track, "shrink");
@@ -2713,8 +2714,23 @@ export function readSpec(spec, declaration) {
       }
       if (component.states.length > 0) refuse(name, "a plate has no state");
       for (const modifier of component.modifiers ?? []) {
-        onlyKeys(name, `the modifier ${modifier.modifier} look`, modifier.look, PLATE_LOOK_KEYS);
-        if (modifier.look.fill !== undefined) color(`the modifier ${modifier.modifier}`, modifier.look.fill);
+        const where = `the modifier ${modifier.modifier}`;
+        // A modifier of a setting draws while its flag is set and the declared choice of the settings has its value: the level of LAYERS
+        // over the cards, or hidden (F1987-50.05).
+        if (modifier.setting !== undefined) {
+          onlyKeys(name, `${where} setting`, modifier.setting, ["name", "value"]);
+          const values = declaration.settings?.choices?.[modifier.setting.name];
+          if (!Array.isArray(values)) refuse(name, `${where} the setting ${modifier.setting.name} is no choice of the settings`);
+          if (!values.includes(modifier.setting.value)) refuse(name, `${where} the setting ${modifier.setting.name} has no value ${modifier.setting.value}`);
+          onlyKeys(name, `${where} look`, modifier.look, ["level", "hidden"]);
+          if (Object.keys(modifier.look).length !== 1) refuse(name, `${where} of a setting draws one of level and hidden`);
+          if (modifier.look.level !== undefined && !Object.hasOwn(LAYERS, modifier.look.level)) refuse(name, `${where} level ${modifier.look.level} is not one of ${Object.keys(LAYERS).join(", ")}`);
+          if (modifier.look.hidden !== undefined && modifier.look.hidden !== true) refuse(name, `${where} hidden is not true`);
+          continue;
+        }
+        if (modifier.look.level !== undefined || modifier.look.hidden !== undefined) refuse(name, `${where} level and hidden need a setting`);
+        onlyKeys(name, `${where} look`, modifier.look, PLATE_LOOK_KEYS);
+        if (modifier.look.fill !== undefined) color(where, modifier.look.fill);
       }
     } else if (kind === "stack") {
       // Every length of a stack is a chrome metric, and its scale and its share are chrome numbers, the share above none and below one.
@@ -3139,7 +3155,8 @@ export function readSpec(spec, declaration) {
     // A modifier draws its look while the caller sets its flag or gives its choice the value of the modifier.
     for (const modifier of component.modifiers ?? []) {
       const where = `the modifier ${modifier.modifier}`;
-      onlyKeys(name, where, modifier, ["modifier", "value", "look", "hover", "design", "textAs", ...(modifier.held === undefined ? [] : ["held"]), ...(kind === "row" && component.place !== undefined ? ["place"] : [])]);
+      onlyKeys(name, where, modifier, ["modifier", "value", "look", "hover", "design", "textAs", ...(modifier.held === undefined ? [] : ["held"]), ...(kind === "row" && component.place !== undefined ? ["place"] : []),
+        ...(kind === "plate" ? ["setting"] : [])]);
       // A modifier of a placed row changes the lengths of its place (F1987-42.07).
       if (modifier.place !== undefined) {
         onlyKeys(name, `${where} place`, modifier.place, Object.keys(PLACE_LENGTHS));
@@ -8397,7 +8414,7 @@ function rustHandle(component) {
 /** The flags of a plate, in the order of its parameters. */
 const plateFlags = (component) => component.params.filter((param) => param.kind === "flag").map((param) => param.name);
 /** The fill of a plate while flag is set, or undefined when its modifier changes no fill. */
-const plateFill = (component, flag) => (component.modifiers ?? []).find((modifier) => modifier.modifier === flag)?.look.fill;
+const plateFill = (component, flag) => (component.modifiers ?? []).find((modifier) => modifier.modifier === flag && modifier.setting === undefined)?.look.fill;
 /** A Rust identifier for a name of the spec: a raw identifier for a reserved word. */
 const rustIdent = (name) => (["virtual", "type", "move", "ref", "box", "final", "override", "priv", "abstract"].includes(name) ? `r#${name}` : name);
 
@@ -8433,6 +8450,10 @@ function pagePlateRules(component) {
     ...(seam === undefined ? [] : [`:root[data-seam=line] ${selector}{border-radius:0;border-width:var(--bw)}`]),
     ...plateFlags(component).filter((flag) => plateFill(component, flag) !== undefined)
       .map((flag) => `${selector}[data-${flag}=true]{background:${cssColor(plateFill(component, flag))}}`),
+    // A modifier of a setting draws under the data of the root that the settings set; mygo and gpuikit paint the plate where their caller
+    // paints it, at the layer the setting chooses (F1987-50.05).
+    ...(component.modifiers ?? []).filter((modifier) => modifier.setting !== undefined).map((modifier) => `:root[data-${kebab(modifier.setting.name)}=${modifier.setting.value}] `
+      + `${selector}[data-${modifier.modifier}=true]{${modifier.look.level === undefined ? "display:none" : `z-index:${LAYERS[modifier.look.level]}`}}`),
   ].join("\n");
 }
 
