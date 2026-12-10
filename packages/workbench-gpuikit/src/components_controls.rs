@@ -5327,8 +5327,15 @@ impl ControlsButton {
             .aria_disabled(self.disabled)
             .track_focus(&focus)
             .cursor_pointer()
-            .when(!self.tip.is_empty(), |button| {
-                button.tipped(self.tip.clone(), self.look.look())
+            .when(self.icon_only || !self.tip.is_empty(), |button| {
+                button.tipped(
+                    if self.icon_only {
+                        self.label.clone()
+                    } else {
+                        self.tip.clone()
+                    },
+                    self.look.look(),
+                )
             })
             .flex()
             .items_center()

@@ -897,7 +897,9 @@ func (s *Shell) controlsButton(c *ui.Context, name, command, label, item, tip, i
 		background = s.alpha(s.palette.Fg, "alpha-2")
 	}
 	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).FontSize(textSize).Disabled(disabled).DimDisabled(false).Justify(ui.Center).Shrink(0).AlignItems(ui.Center).Gap(s.step("u-3")).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setR)
-	if tip != "" {
+	if iconOnly {
+		button.Tooltip(label)
+	} else if tip != "" {
 		button.Tooltip(tip)
 	}
 	s.partFocus(button, button.FocusVisible(), s.metrics.setR)

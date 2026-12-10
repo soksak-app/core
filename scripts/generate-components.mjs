@@ -293,6 +293,18 @@ const hiddenText = (component, lines, indent) => {
   if (flag === undefined) return lines;
   return lines.flatMap((line) => (line.startsWith(`${indent}ui.Text(`) ? [`${indent}if !${flag} {`, `${indent}\t${line.slice(indent.length)}`, `${indent}}`] : [line]));
 };
+// The tooltip lines of a pressed element in mygo: an optional title while it is given, and the text of the part while the flag of a
+// modifier of textAs label hides that text, as the page sets the title of an icon-only button to its label (F1987-47.10).
+const goTitleLines = (component, title, local, indent) => {
+  const flag = textAsFlag(component);
+  const label = component.parts?.text;
+  if (flag !== undefined && label !== undefined) {
+    const lines = [`${indent}if ${flag} {`, `${indent}\t${local}.Tooltip(${label})`];
+    if (title?.optional) lines.push(`${indent}} else if ${title.name} != "" {`, `${indent}\t${local}.Tooltip(${title.name})`);
+    return [...lines, `${indent}}`];
+  }
+  return title?.optional ? [`${indent}if ${title.name} != "" {`, `${indent}\t${local}.Tooltip(${title.name})`, `${indent}}`] : [];
+};
 // A let of a color that is longer than a line breaks the arguments of its mix one a line, as rustfmt does (F1987-7.105).
 export const rustLet = (name, expr) => {
   const line = `        let ${name} = ${expr};`;
@@ -11801,8 +11813,9 @@ function goTextMethod(component) {
       lines.push(`\t\t${local} ${focus ? "=" : ":="} s.binder.Press(c, ${element.name}, ${pressing})${role}${font}${marked}`,
         `\t\t${local}.Absolute().Left(0).Top(0).Right(0).Bottom(0)${focus ? ".FocusRing(false)" : ""}`,
         focus ? `\t\thighlighted := focus(${local})` : `\t\ts.partFocus(${local}, ${local}.FocusVisible(), ${corner})`);
-      // An optional title is the tooltip of the pressed element while it is given.
-      if (title?.optional) lines.push(`\t\tif ${title.name} != "" {`, `\t\t\t${local}.Tooltip(${title.name})`, "\t\t}");
+      // An optional title is the tooltip of the pressed element while it is given, and the label is its title while a modifier of textAs
+      // label hides its text, as the page writes its title (F1987-47.10).
+      lines.push(...goTitleLines(component, title, local, "\t\t"));
       const hoverLines = [];
       if (hover !== undefined) {
         hoverLines.push(...commentLines("\t\t//", `The hover draws ${hoverText(hover)}${hover.design === undefined ? "" : ` (${hover.design})`}.`));
@@ -11824,8 +11837,9 @@ function goTextMethod(component) {
     if (vertical.length > 0) lines.push("\tvertical := false", ...vertical.flatMap((each) => [`\tif ${each.go} {`, "\t\tvertical = true", "\t}"]));
     lines.push(`\t${local} := s.binder.Press(c, ${element.name}, ${pressing})${role}${font}${marked}${centered}${row}${rounded}${goSelf(look)}`);
     if (vertical.length > 0) lines.push("\tif vertical {", `\t\t${local}.Column()`, "\t}");
-    // An optional title is the tooltip of the element while it is given.
-    if (title?.optional) lines.push(`\tif ${title.name} != "" {`, `\t\t${local}.Tooltip(${title.name})`, "\t}");
+    // An optional title is the tooltip of the element while it is given, and the label is its title while a modifier of textAs label hides
+    // its text, as the page writes its title (F1987-47.10).
+    lines.push(...goTitleLines(component, title, local, "\t"));
     // The keys focus the pressed element, which draws the focus of a part in place of the ring of the system, at the corner of the part.
     // A button of the behavior focus draws the highlighted state in place of it and hands its pressed element to focus.
     lines.push(...(focus ? [`\t${local}.FocusRing(false)`, `\thighlighted := focus(${local})`] : [`\ts.partFocus(${local}, ${local}.FocusVisible(), ${corner})`]));
@@ -15550,7 +15564,15 @@ function rustTextComponent(component) {
   else if (title !== undefined && !accessible) lines.push(`            .id(ElementId::Name(self.${element.name}.clone()))`);
   if (title !== undefined && !title.optional) lines.push(`            .tipped(self.${title.name}.clone(), self.look.look())`);
   // An optional title is the tooltip of the element while it is given, as the page sets no title for an absent one.
-  if (title?.optional) {
+  // The text of the part is the title while the flag of a modifier of textAs label hides it, as the page writes it (F1987-47.10).
+  const textAs = textAsFlag(component);
+  if (textAs !== undefined && component.parts?.text !== undefined && press) {
+    const flag = rustSnake(textAs);
+    const text = rustSnake(component.parts.text);
+    const tip = title?.optional ? `if self.${flag} { self.${text}.clone() } else { self.${title.name}.clone() }` : `self.${text}.clone()`;
+    const when = title?.optional ? `self.${flag} || !self.${title.name}.is_empty()` : `self.${flag}`;
+    lines.push(`            .when(${when}, |${local}| {`, `                ${local}.tipped(${tip}, self.look.look())`, "            })");
+  } else if (title?.optional) {
     const set = `${local}.tipped(self.${title.name}.clone(), self.look.look())`;
     const one = `            .when(!self.${title.name}.is_empty(), |${local}| {`;
     lines.push(one, `                ${set}`, "            })");
