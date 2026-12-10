@@ -66,11 +66,11 @@ test("the reader takes an item on a named text, which mygo binds the text with a
   const gpuikit = writerOf("gpuikit")(paragraph);
   assert.match(gpuikit, /item: SharedString,/);
   assert.match(gpuikit, /let id = ElementId::Name\(format!\("\{\}\/\{\}", self\.name, self\.item\)\.into\(\)\);/);
-  // An item still needs an element name: a text of no element name and an optional element name are refused.
+  // An item still needs an element name: a text of no element name is refused. A text of an optional element name takes an item, which
+  // keys its element while the name is given, as controlsBadge of docs/spec/components/controls.json does.
   assert.throws(() => readOne(sampleName({ element: null, params: [{ name: "text", kind: "text" }, { name: "item", kind: "item" }] })),
     /an item needs an element name/);
-  assert.throws(() => readOne(sampleName({ params: [{ name: "name", kind: "element", optional: true }, { name: "text", kind: "text" },
-    { name: "item", kind: "item" }] })), /an item needs an element name/);
+  assert.doesNotThrow(() => readOne(sampleName({ params: [{ name: "name", kind: "element", optional: true }, ...sampleName().params.slice(1) ] })));
 });
 
 test("a named row takes an item, a label and the role listitem or status, which each writer draws", () => {

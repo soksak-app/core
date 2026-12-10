@@ -139,7 +139,8 @@ test("border names its sides, a theme color and a style, and the reader refuses 
   refused(row({ border: { sides: ["top", "top"], color: "rule" } }), /the look border names the side top twice/);
   refused(row({ border: { sides: ["top"], color: "red" } }), /the look border color red is no color parameter and no theme token/);
   refused(row({ border: { sides: ["top"], color: "rule", style: "dotted" } }), /the look border style dotted is not dashed/);
-  refused(row({ border: { sides: ["top"], color: "rule", width: "bw" } }), /the look border has the unknown field width/);
+  // A border may be a chrome metric wide, as the edge of a theme preview is theme-box-border, so bw is refused as no chrome metric.
+  refused(row({ border: { sides: ["top"], color: "rule", width: "bw" } }), /the look border width bw is no chrome metric/);
   refused(row({ radius: "u-2" }), /the look radius u-2 is no step r- of the scale/);
 });
 
@@ -909,7 +910,8 @@ test("the reader takes a field of a text value, a type, a placeholder, the role 
   refused(field({ parts: { kind: "field", value: "value", type: "date" } }), /the field type date is not text or number/);
   refused(field({ parts: { kind: "field", value: "value", type: "text", placeholder: "name" } }), /its field placeholder name is no text parameter/);
   refused(field({ role: "button", behaviors: ["press"] }), /a field part needs the role textbox/);
-  refused({ ...text({ color: "muted" }), role: "textbox" }, /the role textbox needs a field part/);
+  // A rename field takes the role textbox too, as tabRenameField of card.json does.
+  refused({ ...text({ color: "muted" }), role: "textbox" }, /the role textbox needs a field or a rename part/);
   refused(field({ look: { ...field().look, wrap: "none" } }), /the look has the unknown field wrap/);
   refused(field({ look: { ...field().look, height: { text: "huge", space: "u-2" } } }), /the look height text huge is no text step of the scale/);
   // A radius may be a chrome metric too, as the field of the settings is set-r round (F1987-7.70).

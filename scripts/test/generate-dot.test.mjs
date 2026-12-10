@@ -80,7 +80,8 @@ test("the reader takes a dot that is an element of the role image with a label a
     [elementDot({ parts: { kind: "dot", label: "label", item: "other" } }), /its item other is no text parameter/],
     [elementDot({ params: [{ name: "name", kind: "element", optional: true }, ...elementDot().params.slice(1)] }), /the element of a dot is not optional/],
     [elementDot({ element: "label" }), /its element label is no parameter of the kind element/],
-    [{ ...stateDot(), name: "sampleText", element: null, role: "image", params: [label], parts: { kind: "text", text: "label" }, look: {} }, /the role image needs a dot or an image part/],
+    // A mark takes the role image too, as the mark of an entry of the notice center does.
+    [{ ...stateDot(), name: "sampleText", element: null, role: "image", params: [label], parts: { kind: "text", text: "label" }, look: {} }, /the role image needs a dot, an image part or a mark/],
   ]) {
     assert.throws(() => read(component), refusal);
   }
