@@ -163,7 +163,10 @@ fn exposure(commands: Vec<Value>) -> Value {
     json!({"exposes": {
         "status": [named("core.surface.document"), named("core.surface.input")],
         "commands": declared,
-        "element": [named("core.modal.place"), named("core.modal.places"), named("core.modal.close")],
+        "element": [
+            "core.modal.place", "core.modal.places", "core.modal.close", "core.layer.chip", "core.layer.move", "core.layer.resize",
+            "core.layer.home", "core.layer.hide", "core.layer.off", "core.tab.overlay",
+        ].map(named),
     }})
 }
 
