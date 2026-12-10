@@ -366,7 +366,7 @@ function updateCard(el, card, rect) {
   // The head and the status line of a content card are keyed by the card, as mygo keys them and gpuikit records the item (F2117).
   setData(chrome, "key", card.id);
   setData(status, "key", card.id);
-  let statusText = status.querySelector(".status__text");
+  let statusText = status.querySelector(":scope > .status__text");
   if (!statusText) {
     statusText = parts.cardStatusTextElement(document);
     status.appendChild(statusText);
@@ -2361,7 +2361,7 @@ const redrawTabReports = () => {
       name.parentElement.dataset.tabState = data.tabState;
     }
     paintTabTips(chrome, card);
-    const statusText = el.querySelector(":scope > .status .status__text");
+    const statusText = el.querySelector(":scope > .status > .status__text");
     // default: a card not drawn yet has no folded-side text.
     if (statusText && !isPlace(card.id)) paintFoot(statusText, card, cardStatusText(card, tabsOf(card), cardFolds.get(card.id) ?? null));
     if (statusText && !isPlace(card.id) && activeTab(card)) setTabError(activeTab(card).id, tabError(activeTab(card).id));
