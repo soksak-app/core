@@ -2430,6 +2430,53 @@ fn the_bell_opens_the_notice_center_and_the_debug_view_opens_over_the_window() {
     assert_eq!(count(&binder, "core.debug.card"), 0);
 }
 
+/// The open notice center follows the window and the frame text factor (F1987-42.11, docs/spec/notifications.md#notice-center):
+/// after a resize of the window and a change of the text size while the center is open, the popover and the drawer still start
+/// below the bell of the grown title bar row, the drawer ends at the bottom of the window and the popover inside it.
+#[test]
+fn the_open_notice_center_follows_the_window_and_the_text_size() {
+    for style in ["popover", "drawer"] {
+        let mut app = TestAppContext::single();
+        let (binder, shell, cx) = open(&mut app, workspace());
+        perform(
+            &shell,
+            cx,
+            "core.settings.set",
+            json!({"patch": {"noticeCenterStyle": style}, "scope": "common"}),
+        );
+        redraw(cx);
+        press(&binder, cx, "core.chrome.notices", 0);
+        let height = 520.;
+        cx.simulate_resize(size(gpui_kit::px(900.), gpui_kit::px(height as f32)));
+        perform(
+            &shell,
+            cx,
+            "core.settings.set",
+            json!({"patch": {"textSize": 2}, "scope": "common"}),
+        );
+        redraw(cx);
+        let (_, bell_y, _, bell_h) = bounds(&binder, "core.chrome.notices", 0);
+        let (_, y, _, h) = bounds(&binder, "core.notices.panel", 0);
+        assert!(
+            y >= bell_y + bell_h,
+            "the {style} starts at {y}, above the bottom {} of the bell of the grown row",
+            bell_y + bell_h
+        );
+        if style == "drawer" {
+            assert!(
+                (y + h - height).abs() <= 0.5,
+                "the drawer ends at {}, the window at {height}",
+                y + h
+            );
+        }
+        assert!(
+            y + h <= height + 0.5,
+            "the {style} ends at {}, below the window at {height}",
+            y + h
+        );
+    }
+}
+
 /// type_into enters text into the element name, as typing the text does, and draws the next frame.
 fn type_into(binder: &Binder, cx: &mut VisualTestContext, name: &str, text: &str) {
     let typed = cx.update(|window, cx| {

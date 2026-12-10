@@ -46,8 +46,8 @@ func browseShell(t *testing.T, count int, change func(page map[string]any)) (*se
 	state := `{"core":"1.0.0","registry":"file:///registry/index.json","index":{"format":3,"plugins":[` + strings.Join(plugins, ",") +
 		`],"sidecars":[],"packs":[],"revoked":{"plugins":[],"sidecars":[]},"error":null},"installed":{"format":1,"plugins":{},"sidecars":{}},` +
 		`"folders":0,"firstRun":false,"starter":null,"held":[]}`
-	s := &Shell{settings: store, settingsTab: newSettingsTab()}
-	s.settingsTab.page = "browse"
+	s := &Shell{settings: store, settingsState: newSettingsTab()}
+	s.settingsState.page = "browse"
 	s.pluginOperations = NewPluginOperations(nil, nil, func() []LoadedPlugin { return nil }, func() map[string]bool { return nil },
 		func() map[string]string { return nil }, func() {})
 	s.pluginOperations.state = &PluginsState{}
@@ -73,7 +73,12 @@ func browseSection(page map[string]any) map[string]any {
 func commandOfControl(model *settingsModel, name string) string {
 	for _, group := range model.groups {
 		for _, row := range group.rows {
-			for _, control := range row.controls {
+			// A row of Browse holds its name button apart from its controls (settingsPluginName).
+			controls := row.controls
+			if row.catalogName != nil {
+				controls = append([]*SettingsControl{row.catalogName}, controls...)
+			}
+			for _, control := range controls {
 				if control.Name == name && control.Command != nil {
 					return control.Command.Name
 				}

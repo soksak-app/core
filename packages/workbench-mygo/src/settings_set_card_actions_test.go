@@ -36,11 +36,11 @@ func TestTheSetCardActionsHaveTheVariantsOfTheWebSetCard(t *testing.T) {
 			b := &settingsBuilder{model: &settingsModel{labels: map[string]string{}}, counts: map[string]int{}, descriptions: map[string]string{}}
 			set := StoredSet{ID: "set-a", Title: "작업", Sections: []string{}, Layout: "list"}
 			if tc.editing {
-				s.settingsTab.editing = set.ID
+				s.settingsState.editing = set.ID
 			}
 			if tc.confirming {
-				s.settingsTab.confirm.kind = "set"
-				s.settingsTab.confirm.id = set.ID
+				s.settingsState.confirm.kind = "set"
+				s.settingsState.confirm.id = set.ID
 			}
 			row, err := s.setRow(b, set, nil, "common")
 			if err != nil {

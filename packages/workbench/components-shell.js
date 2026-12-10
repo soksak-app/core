@@ -70,6 +70,19 @@ export function plane(doc = document) {
   return el;
 }
 
+// generated:begin settingsTab by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the settings tab surface: the menu column and the main column side by side on bg1, in the UI font at set-text and the line height of the chrome in the document doc and returns it. */
+export function settingsTabElement(doc) {
+  return settingsTabApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsTab on root, an element that the caller holds, and returns root. */
+export function settingsTabApply(root) {
+  root.className = "settings-tab";
+  return root;
+}
+// generated:end settingsTab
+
 /**
  * The work area: the settings tab, mounted while the tab is in front, and the work screen with the hint of a closed settings tab, the space
  * tabs (the planes of one project), the stage with the plane, and the project tabs at the bottom (settings projectTabs = bottom). When the
@@ -77,13 +90,14 @@ export function plane(doc = document) {
  */
 export function workArea(doc = document) {
   const area = part("div", "workarea", "workarea", {}, doc);
-  const settingsTab = part("section", "settingsTab", "settings-tab", { "aria-label": "설정" }, doc);
+  // The settings tab is settingsTab of the spec (docs/spec/settings.md#pages).
+  const settingsTab = settingsTabApply(part("section", "settingsTab", null, { "aria-label": "설정" }, doc));
   settingsTab.hidden = true;
   const work = part("div", "work", "work", {}, doc);
   const hint = part("div", "closedHint", null, {}, doc);
   hint.hidden = true;
   const stage = planeStageElement(part("main", null, null, {}, doc));
-  stage.append(part("div", "sidebarEdges", "sidebar-edges", {}, doc), plane(doc));
+  stage.append(plane(doc));
   // The row of the project tabs is projectRow of the spec; bar-tabs.js takes it out of the work screen while the tabs stand elsewhere.
   const bottom = projectRowApply(part("div", "projectRow", null, {}, doc), { label: "프로젝트 탭" });
   work.append(hint, spaceRowApply(part("div", "spaceBar", null, {}, doc)), stage, bottom);
@@ -108,18 +122,28 @@ export function shell(doc = document) {
   return fragment;
 }
 
-/** The activity icon of a tab or a group: an image that the activity names, with its expose name. */
-export function activityIcon(expose) {
-  const icon = element("span", "activity");
-  icon.dataset.expose = expose;
-  icon.setAttribute("role", "img");
-  return icon;
-}
+// generated:begin activityIcon by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+/** The declared icon of each value of activity of activityIcon, the table of the spec. */
+const activityIconIcons = Object.freeze({"attention":"activity-attention","failed":"activity-failed","running":"activity-running","idle":"activity-idle"});
 
-/** Draws the glyph of an activity into icon, the declared icon iconName. */
-export function activityGlyph(icon, iconName) {
-  icon.innerHTML = iconMarkup(iconName);
+/**
+ * Creates the activity glyph before the name of a tab, a group header, a space tab or a project tab: attention, failed, running or idle,
+ * with the activity name as label and tooltip in the document doc: the image exposed as the element name, named and tipped by label, the
+ * icon of activity of the table activityIconIcons, which iconOf draws at the stroke activity.
+ */
+export function activityIconElement(doc, { name, activity = "idle", label, iconOf }) {
+  if (!["attention","failed","running","idle"].includes(activity)) throw new Error(`activityIcon activity ${activity} is not one of attention, failed, running, idle`);
+  const el = doc.createElement("span");
+  el.className = "activity";
+  el.setAttribute("role", "img");
+  el.dataset.expose = name;
+  el.dataset.activity = activity;
+  el.setAttribute("aria-label", label);
+  el.title = label;
+  el.innerHTML = iconOf(activityIconIcons[activity], "activity");
+  return el;
 }
+// generated:end activityIcon
 
 /** The seat of a layer: the slot that the surface of a layer is placed in, at the frame of the layer (docs/spec/plugins.md#layers). */
 export function layerSeat() {
@@ -443,6 +467,7 @@ export function chromeSettingsChipCloseElement(doc, { name, label, icon } = {}) 
 // generated:begin chromeBarAdd by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the add button + at the end of a tab strip or of the column of the projects in the document doc, showing text, exposed as the element name. */
 export function chromeBarAddElement(doc, { name, text, place = "project" } = {}) {
+  if (!["project","space","column"].includes(place)) throw new Error(`chromeBarAdd place ${place} is not one of project, space, column`);
   const el = doc.createElement("button");
   el.className = "bar-tab-add";
   el.type = "button";
@@ -486,10 +511,10 @@ export function topLayerCopyApply(root, { markup = "", classes = "" } = {}) {
 }
 /** Places el, an element of topLayerCopy, at the lengths left, top, width, height in px, and returns el. */
 export function topLayerCopyPlace(el, { left, top, width, height } = {}) {
-  el.style.left = `${left}px`;
-  el.style.top = `${top}px`;
-  el.style.width = `${width}px`;
-  el.style.height = `${height}px`;
+  el.style.left = `${typeof left === "number" ? `${left}px` : left}`;
+  el.style.top = `${typeof top === "number" ? `${top}px` : top}`;
+  el.style.width = `${typeof width === "number" ? `${width}px` : width}`;
+  el.style.height = `${typeof height === "number" ? `${height}px` : height}`;
   return el;
 }
 // generated:end topLayerCopy

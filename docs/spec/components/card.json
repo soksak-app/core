@@ -1123,7 +1123,8 @@
       "targets": {
         "page": {
           "class": "bar-tab__root",
-          "grow": "group__rename"
+          "grow": "group__rename",
+          "fill": "project-column"
         }
       }
     },
@@ -1255,7 +1256,8 @@
       "targets": {
         "page": {
           "class": "card",
-          "focused": "focused"
+          "focused": "focused",
+          "identity": "card-id"
         }
       }
     },
@@ -1295,6 +1297,66 @@
         "page": {
           "class": "tab",
           "name": "tab__name",
+          "card": "card"
+        }
+      }
+    },
+    {
+      "name": "groupCard",
+      "family": "card",
+      "summary": "the frame and the body of a group card",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "group"
+      },
+      "look": {
+        "head": "card",
+        "line": {
+          "gap": "edge",
+          "seam": "rule"
+        },
+        "body": {
+          "of": "bg",
+          "into": "card",
+          "fade": "group-fill-fade"
+        },
+        "frame": "edge",
+        "owned": "rail",
+        "focus": "focus",
+        "focusFade": "group-focus-fade"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "group",
+          "focus": "group-focus"
+        }
+      }
+    },
+    {
+      "name": "cardHead",
+      "family": "card",
+      "summary": "the head row of a content card",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "head",
+        "dot": "cardHeadDot"
+      },
+      "look": {
+        "pad": "card-head-pad",
+        "gap": "card-head-gap",
+        "line": "line"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "chrome",
           "card": "card"
         }
       }

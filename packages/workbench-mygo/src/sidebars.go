@@ -207,11 +207,6 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 	read("card-head-gap", &m.CardHeadGap)
 	read("card-head-pad", &m.CardHeadPad)
 	read("u-4", &m.StatusPad)
-	read("fold-button", &m.FoldButton)
-	read("card-icon", &m.FoldIcon)
-	m.HideIcon = iconDocument(declared, "card-close", "icon", declared.Icons["card-close"].SVG)
-	// The fold control rounds at the radius step r-2 of the theme radius, as --r-2 of the page.
-	m.FoldRadius = func(radius float32) float32 { return float32(declared.Scale.Radius(2, float64(radius))) }
 	share := func(name string, into *float32) {
 		value, ok := declared.Share(name)
 		if !ok {
@@ -219,7 +214,6 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 		}
 		*into = float32(value)
 	}
-	share("inset-mix", &m.FoldHoverMix)
 	// The selected tab of a tabs set takes the rail at the alpha step alpha-3, as a chosen chip (--chip-on).
 	m.ChipOnMix = float32(declared.ChromeNumber("alpha-3", ""))
 	share("set-tab-ring-mix", &m.TabRingMix)
@@ -528,9 +522,9 @@ func (s *Sidebars) CardFrame(set *SidebarSet, space, side string, owner FocusedS
 		Status: layout.SideName(side) + " 사이드바 · " + set.Title}
 	frame.Label = frame.Status
 	// The set must stop before the native-input grip at the inner card edge
-	// (example-model.md); its status line still spans the full column.
-	border, _ := s.options.Look() // silent: the inset takes the line width; the caption size has no part in it.
-	inset := float32(s.divider) + border
+	// (example-model.md); its status line still spans the full column. The line of the inner edge is the border of the sidebarCard,
+	// outside the box that the frame is drawn in, as the page keeps the set the margin divider inside that border (F1987-42.16).
+	inset := float32(s.divider)
 	switch side {
 	case "left":
 		frame.SetInsets.Right = inset
@@ -645,7 +639,7 @@ func (s *Sidebars) fill(frame *SidebarFrame, set *SidebarSet) {
 }
 
 // Draw draws the frame at box, in window coordinates. The warning of a missing plugin stands in the status line of the sidebar (fill).
-func (s *Sidebars) Draw(c *ui.Context, frame SidebarFrame, box layout.Rect) {
+func (s *Sidebars) Draw(c *ui.Context, frame SidebarFrame, box layout.Rect, shown bool) {
 	// The status names the rect of the set, as the page reports the box of `.set`: the set stands inside the insets of the frame and
 	// below the head of a window sidebar or above its status line of a card sidebar (DrawSidebar).
 	inset := frame.SetInsets
@@ -657,7 +651,7 @@ func (s *Sidebars) Draw(c *ui.Context, frame SidebarFrame, box layout.Rect) {
 			drawn.rect = set
 		}
 	}
-	s.options.Shell.DrawSidebar(c, s.options.Binder, frame, s.drawnMetrics(), float32(box.W), float32(box.H), func(c *ui.Context, seat SidebarSeat) {
+	s.options.Shell.DrawSidebar(c, s.options.Binder, frame, s.drawnMetrics(), float32(box.W), float32(box.H), shown, func(c *ui.Context, seat SidebarSeat) {
 		if s.options.Seat == nil {
 			return
 		}

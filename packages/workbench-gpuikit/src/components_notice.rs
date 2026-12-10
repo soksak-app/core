@@ -7,56 +7,23 @@
 use std::{rc::Rc, time::Duration};
 
 use gpui_kit::{
-    Animation, AnimationExt, AnyElement, App, Axis, BoxShadow, Edges, ElementId, FocusHandle,
-    FontWeight, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels, RenderOnce,
-    Rgba, SharedString, StatefulInteractiveElement, Styled, Transformation, Window,
-    base::{Button, Radio, RadioGroup},
-    div, percentage, point,
+    Animation, AnimationExt, App, Axis, ElementId, FocusHandle, FontWeight, InteractiveElement,
+    IntoElement, KeyDownEvent, ParentElement, Pixels, RenderOnce, Rgba, SharedString,
+    StatefulInteractiveElement, Styled, Transformation, Window,
+    base::{Radio, RadioGroup},
+    div, percentage,
     prelude::FluentBuilder,
-    px, relative, rgba, svg,
+    relative, svg,
 };
 
 use crate::{
     binder::{Binder, Press},
-    components::{FontStack, FrameLook, Icon, Look, StackFont, Tipped, mix, transparent},
+    components::{FontStack, FrameLook, Icon, Look, StackFont, Tipped},
     components_binder::Bound,
-    components_top::TopShape,
     components_controls::Choice,
     declarations::declarations,
     surfaces::SurfaceSlots,
 };
-
-/// edges returns the declared box name, the padding shorthand of CSS, as its four edges.
-fn edges(name: &str) -> Edges<Pixels> {
-    let [top, right, bottom, left] = declarations().lengths(name);
-    Edges {
-        top,
-        right,
-        bottom,
-        left,
-    }
-}
-
-/// padded gives element the padding edges.
-fn padded<E: Styled>(element: E, edges: Edges<Pixels>) -> E {
-    element
-        .pt(edges.top)
-        .pr(edges.right)
-        .pb(edges.bottom)
-        .pl(edges.left)
-}
-
-/// shadow returns the declared shadow prefix in black at its alpha, with its offset across when across is true.
-fn shadow(prefix: &str, across: bool) -> Vec<BoxShadow> {
-    let shadow = declarations().shadow(prefix, across);
-    vec![BoxShadow {
-        color: mix(rgba(0x000000ff), shadow.alpha, transparent()).into(),
-        offset: point(shadow.x, shadow.y),
-        blur_radius: shadow.blur,
-        spread_radius: px(0.),
-        inset: false,
-    }]
-}
 
 /// notice_icon draws the declared notice icon name of `workbench.json`, size on each side, in color: the icon in the box of its
 /// declaration at the named stroke icon, as the page workbench draws the icons of the notices.
@@ -64,58 +31,161 @@ pub fn notice_icon(name: &str, size: Pixels, color: Rgba) -> Icon {
     Icon::new(SharedString::from(name.to_string()), size, color).drawn("icon")
 }
 
-/// notice_panel draws the panel of the center below the title bar of height top, named `core.notices.panel` with the role `group`,
-/// `notice-center-w` wide on the card fill with the radius `notice-radius`: a drawer at the right edge of the full body height with
-/// the shadow `notice-drawer-shadow-*`, or a popover at the inset `toast-right` of at most `notice-center-max-h` with the shadow
-/// `notice-shadow-*`. The panel is the object `notices` of the top layer of the window of the slots layer, its box with the radius
-/// `notice-radius` ([top layer](crate::top_layer)).
-pub fn notice_panel(
-    binder: &Rc<Binder>,
-    look: &Look,
-    drawer: bool,
-    top: Pixels,
-    body: Pixels,
-    content: impl IntoElement,
-    layer: Option<&Rc<SurfaceSlots>>,
-) -> impl IntoElement {
-    let declared = declarations();
-    let panel = div()
-        .w(declared.length("notice-center-w"))
-        .flex()
-        .flex_col()
-        .overflow_hidden()
-        .bg(look.palette.card)
-        .rounded(declared.length("notice-radius"))
-        .when_some(notice_line(look, NoticeLine::Panel), |panel, line| {
-            panel.border(look.palette.bw).border_color(line)
-        })
-        .map(|panel| {
-            if drawer {
-                panel.h(body).shadow(shadow("notice-drawer-shadow", true))
-            } else {
-                panel
-                    .h(declared.length("notice-center-max-h").min(body))
-                    .shadow(shadow("notice-shadow", false))
-            }
-        })
-        .child(content);
-    div()
-        .absolute()
-        .top(top)
-        .map(|place| {
-            if drawer {
-                place.right_0()
-            } else {
-                place.right(declared.length("toast-right"))
-            }
-        })
-        .child(TopShape::new(
-            layer,
-            "notices",
-            declared.length("notice-radius"),
-            Bound::new(binder.clone(), "core.notices.panel", panel).role("group"),
-        ))
+// generated:begin noticePanel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticePanel is the panel of the notice center: a popover under the bell or a drawer at the right edge below the title bar, which scrolls
+/// its head, filters, groups and foot: a row in card, recorded as the element of its name with the role group and the label label. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct NoticePanel {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    below: Pixels,
+    room: Pixels,
+    style: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    scroll: Option<gpui_kit::ScrollHandle>,
+    top: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,
 }
+
+impl NoticePanel {
+    /// LEVEL is the level of LAYERS of the part: its holder adds the siblings in the order of their LEVEL.
+    pub const LEVEL: u8 = 191;
+
+    /// new returns the panel of the notice center: a popover under the bell or a drawer at the right edge below the title bar, which scrolls its head, filters, groups and foot of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        below: Pixels,
+        room: Pixels,
+        style: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            below,
+            room,
+            style: crate::components::choice_or(
+                "noticePanel",
+                "style",
+                style.into(),
+                "popover",
+                &["popover", "drawer"],
+            ),
+            look: look.unframed(),
+            children: Vec::new(),
+            scroll: None,
+            top: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// scrolled_by makes the row scroll by the scroll handle scroll of its caller, which the rows inside it scroll into view.
+    pub fn scrolled_by(mut self, scroll: &gpui_kit::ScrollHandle) -> Self {
+        self.scroll = Some(scroll.clone());
+        self
+    }
+}
+
+impl ParentElement for NoticePanel {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl NoticePanel {
+    fn object(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let id = ElementId::Name(self.name.clone());
+        let row = crate::components::accessible(div().id(id), "group", self.label.clone())
+            .flex()
+            .flex_col()
+            .overflow_y_scroll()
+            .when_some(self.scroll.clone(), |row, scroll| row.track_scroll(&scroll))
+            .absolute()
+            .top(self.below)
+            .w(self.look.length("notice-center-w"))
+            .bg(p.card)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.line2)
+            .rounded(self.look.length("notice-radius"))
+            .shadow(vec![gpui_kit::BoxShadow {
+                color: gpui_kit::black().opacity(d.number("notice-shadow-alpha")),
+                offset: gpui_kit::point(gpui_kit::px(0.), self.look.length("notice-shadow-y")),
+                blur_radius: self.look.length("notice-shadow-blur"),
+                spread_radius: gpui_kit::px(0.),
+                inset: false,
+            }])
+            .map(|row| {
+                if &*self.style == "drawer" {
+                    row.h(self.room).right(gpui_kit::px(0.))
+                } else {
+                    row.right(self.look.length("toast-right"))
+                        .max_h(self.look.length("notice-center-max-h").min(self.room))
+                }
+            })
+            .when(&*self.style == "drawer", |row| {
+                row.rounded(gpui_kit::px(0.))
+                    .shadow(vec![gpui_kit::BoxShadow {
+                        color: gpui_kit::black().opacity(d.number("notice-drawer-shadow-alpha")),
+                        offset: gpui_kit::point(
+                            self.look.length("notice-drawer-shadow-x"),
+                            self.look.length("notice-drawer-shadow-y"),
+                        ),
+                        blur_radius: self.look.length("notice-drawer-shadow-blur"),
+                        spread_radius: gpui_kit::px(0.),
+                        inset: false,
+                    }])
+            })
+            .children(self.children);
+        let layered = Bound::new(self.binder, self.name, row)
+            .role("group")
+            .text(self.label);
+        gpui_kit::deferred(layered).with_priority(191)
+    }
+}
+
+impl NoticePanel {
+    /// top makes the component an object of the top layer of the window of the slots top: its frames record its box with the radius
+    /// of its look as the item id of the layer. Without slots it records nothing.
+    pub fn top(
+        mut self,
+        top: Option<&std::rc::Rc<crate::surfaces::SurfaceSlots>>,
+        id: impl Into<SharedString>,
+    ) -> Self {
+        self.top = top.map(|slots| (slots.clone(), id.into()));
+        self
+    }
+}
+
+impl RenderOnce for NoticePanel {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let top = self.top.take();
+        let radius = if &*self.style == "drawer" {
+            gpui_kit::px(0.)
+        } else {
+            self.look.length("notice-radius")
+        };
+        crate::components_top::TopShape::of(top, radius, self.object(window, cx))
+    }
+}
+
+// generated:end noticePanel
 
 /// NoticeLine is a line of the center: the border of its panel, or the line under the filter row, above an entry or above the foot.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -183,27 +253,6 @@ pub fn notice_button_look(look: &Look, button: NoticeButton) -> NoticeButtonLook
             hover: None,
         },
     }
-}
-
-/// notice_scroll draws the scroll area of the center, which holds its parts: its head, filters, groups and foot.
-pub fn notice_scroll(parts: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
-    div()
-        .id("notices-scroll")
-        .size_full()
-        .overflow_y_scroll()
-        .flex()
-        .flex_col()
-        .children(parts)
-}
-
-/// notice_column draws a column of the parts of the center with the gap `toast-gap`: a group, or the text and the rows of an entry.
-pub fn notice_column(parts: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
-    div()
-        .w_full()
-        .flex()
-        .flex_col()
-        .gap(declarations().length("toast-gap"))
-        .children(parts)
 }
 
 // generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
@@ -796,7 +845,14 @@ impl RenderOnce for NoticeUnreadDot {
             _ => self.look.palette.rail,
         };
         let diameter = self.look.step("u-3");
-        div().flex_none().size(diameter).rounded_full().bg(fill)
+        div()
+            .absolute()
+            .top(declarations().length("notice-dot-top"))
+            .left(declarations().length("notice-dot-left"))
+            .flex_none()
+            .size(diameter)
+            .rounded_full()
+            .bg(fill)
     }
 }
 
@@ -870,10 +926,16 @@ impl RenderOnce for NoticeEntryMark {
                 .into_any_element()
         };
         match self.named {
-            Some((binder, name)) => Bound::new(binder, name, div().flex_none().child(mark))
-                .item(self.item.clone())
-                .role("img")
-                .into_any_element(),
+            Some((binder, name)) => {
+                let id = ElementId::Name(format!("{}/{}", name, self.item).into());
+                let marked = crate::components::accessible(div().id(id), "img", name.clone())
+                    .flex_none()
+                    .child(mark);
+                Bound::new(binder, name, marked)
+                    .item(self.item.clone())
+                    .role("img")
+                    .into_any_element()
+            }
             None => mark,
         }
     }
@@ -1378,8 +1440,8 @@ impl RenderOnce for NoticeHeadButton {
 
 // generated:begin noticeHeadGear by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
-/// NoticeHeadGear is the settings gear of the head of the notice center, at the size of the title bar gear: the declared icon icon at the
-/// named stroke icon in the color fg2. It is the element of its name with the role button, and text is its name and its tooltip.
+/// NoticeHeadGear is the settings gear of the head of the notice center, on the metrics of the title bar gear chromeAct: the declared icon
+/// icon at the named stroke act in the color fg2. It is the element of its name with the role button, and text is its name and its tooltip.
 #[derive(IntoElement)]
 pub struct NoticeHeadGear {
     binder: Rc<Binder>,
@@ -1446,7 +1508,7 @@ impl RenderOnce for NoticeHeadGear {
         let ring = crate::components::part_focus(&self.look);
         let color = self.look.palette.fg2;
         let size = self.look.length("act-icon");
-        let icon = crate::components::Icon::new(self.icon, size, color).drawn("icon");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("act");
         let button = crate::components::accessible(div().id(id), "button", self.text.clone())
             .track_focus(&focus)
             .cursor_pointer()
@@ -1454,9 +1516,9 @@ impl RenderOnce for NoticeHeadGear {
             .flex_none()
             .items_center()
             .justify_center()
-            .w(self.look.length("notice-icon-box"))
-            .h(self.look.length("notice-icon-box"))
-            .rounded(self.look.length("notice-radius-sm"))
+            .w(self.look.length("act-w"))
+            .h(self.look.length("act-h"))
+            .rounded(self.look.step("r-2"))
             .tipped(self.text.clone(), self.look.look())
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
@@ -1520,7 +1582,6 @@ impl RenderOnce for NoticeFilters {
             .flex()
             .items_center()
             .flex_none()
-            .h(self.look.length("notice-seg-h"))
             .gap(self.look.length("toast-gap"))
             .pr(self.look.length("notice-bar-pad-right"))
             .pb(self.look.length("notice-bar-pad-bottom"))
@@ -1697,7 +1758,7 @@ impl RenderOnce for NoticeFilter {
                 .flex()
                 .items_center()
                 .px(d.length("notice-filter-pad-x"))
-                .text_size(self.look.step("size-caption"))
+                .text_size(self.look.text("text-caption-at-base"))
                 .text_color(ink)
                 .whitespace_nowrap()
                 .h(d.length("notice-seg-h"))
@@ -1762,7 +1823,13 @@ impl NoticeCardLine {
             name: name.into(),
             item: item.into(),
             label: label.into(),
-            tone: tone.into(),
+            tone: crate::components::choice_or(
+                "noticeCardLine",
+                "tone",
+                tone.into(),
+                "plain",
+                &["plain", "warning", "error"],
+            ),
             look: look.unframed(),
             children: Vec::new(),
         }
@@ -1892,6 +1959,7 @@ impl NoticeClearAllButton {
             .flex_none()
             .whitespace_nowrap()
             .text_size(self.look.text("text-caption-at-base"))
+            .font_weight(self.look.weight("weight-regular"))
             .text_color(self.look.palette.rail)
             .focus_visible(move |style| style.shadow(ring))
             .when_some(self.press.clone(), |button, press| {
@@ -2198,53 +2266,167 @@ impl RenderOnce for NoticeCardText {
 
 // generated:end noticeCardText
 
-/// notice_entry draws the press target of an entry, a button named `core.notices.entry` with the role `button`, which runs press
-/// when a person or the binder presses it: a row with the padding `notice-item-pad` and the gap `toast-gap`, on the bg color while
-/// the entry is shown. While the entry is unread, dot is its unread dot, NoticeUnreadDot, which stands at `notice-dot-left` and
-/// `notice-dot-top`.
-pub fn notice_entry(
-    binder: &Rc<Binder>,
-    look: &Look,
-    id: impl Into<SharedString>,
+// generated:begin noticeEntry by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeEntry is one entry of the notice center, one press target: its mark, its body and its side column under a rule, on bg while it is
+/// shown: a row, recorded as the element of its name keyed by its item with the role button and the label label. Its children are its
+/// items.
+#[derive(IntoElement)]
+pub struct NoticeEntry {
+    binder: Rc<Binder>,
+    name: SharedString,
+    item: SharedString,
+    label: SharedString,
     shown: bool,
-    dot: Option<NoticeUnreadDot>,
-    press: Press,
-    content: impl IntoElement,
-) -> impl IntoElement {
-    let declared = declarations();
-    let click = press.clone();
-    let id: SharedString = id.into();
-    let entry = padded(
-        Button::new(SharedString::from(format!("core.notices.entry:{id}")))
-            .relative()
-            .w_full()
-            .flex()
-            .flex_row()
-            .items_start()
-            .gap(declared.length("toast-gap")),
-        edges("notice-item-pad"),
-    )
-    .when(shown, |entry| entry.bg(look.palette.bg))
-    .when_some(notice_line(look, NoticeLine::Entry), |entry, line| {
-        entry.border_t(look.palette.bw).border_color(line)
-    })
-    .on_click(move |_, window, cx| click(window, cx))
-    .when_some(dot, |entry, dot| {
-        // The spec has no field of a place yet, so the entry places its unread dot by hand.
-        entry.child(
-            div()
-                .absolute()
-                .left(declared.length("notice-dot-left"))
-                .top(declared.length("notice-dot-top"))
-                .child(dot),
-        )
-    })
-    .child(content);
-    Bound::new(binder.clone(), "core.notices.entry", entry)
-        .role("button")
-        .disabled(false)
-        .on_press(press)
+    reveal: bool,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+    scroll: Option<gpui_kit::ScrollHandle>,
 }
+
+impl NoticeEntry {
+    /// new returns one entry of the notice center, one press target: its mark, its body and its side column under a rule, on bg while it is shown of the element name name.
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        shown: bool,
+        reveal: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            item: item.into(),
+            label: label.into(),
+            shown,
+            reveal,
+            look: look.unframed(),
+            children: Vec::new(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+            scroll: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// on_press makes press the press of the row, which a click and the binder run.
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+
+    /// scrolled_by gives the row the scroll handle of the scroller that holds it, which it scrolls to its box while it is revealed.
+    pub fn scrolled_by(mut self, scroll: &gpui_kit::ScrollHandle) -> Self {
+        self.scroll = Some(scroll.clone());
+        self
+    }
+}
+
+impl ParentElement for NoticeEntry {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for NoticeEntry {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let press = self.press.clone();
+        let revealed = window.use_keyed_state(
+            ElementId::Name(format!("{}/{}/reveal", self.name, self.item).into()),
+            cx,
+            |_, _| false,
+        );
+        let reveal = self.reveal && !*revealed.read(cx);
+        revealed.update(cx, |shown, _| *shown = self.reveal);
+        let p = self.look.palette;
+        let zero = gpui_kit::TrackSize::Length(gpui_kit::px(0.).into());
+        let cols = [
+            gpui_kit::GridTrack::length(self.look.length("notice-item-grid")),
+            gpui_kit::GridTrack::minmax(zero, gpui_kit::TrackSize::Fr(1.)),
+            gpui_kit::GridTrack::auto(),
+        ];
+        let row = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .grid()
+            .items_start()
+            .relative()
+            .overflow_hidden()
+            .gap(self.look.length("toast-gap"))
+            .pt(self.look.length("notice-item-pad-top"))
+            .pr(self.look.length("notice-item-pad-right"))
+            .pb(self.look.length("notice-item-pad-bottom"))
+            .pl(self.look.length("notice-item-pad-left"))
+            .w_full()
+            .grid_template_cols(cols)
+            .border_t(p.bw)
+            .border_color(p.rule)
+            .when(self.shown, |row| row.bg(p.bg))
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(press.clone(), |row, press| {
+                row.on_click(move |_, window, cx| press(window, cx))
+            })
+            .when_some(self.scroll.clone().filter(|_| reveal), |row, scroll| {
+                row.relative().child(
+                    gpui_kit::canvas(
+                        move |bounds, _, _| crate::components::reveal_nearest(&scroll, bounds),
+                        |_, _, _, _| {},
+                    )
+                    .absolute()
+                    .size_full(),
+                )
+            })
+            .children(self.children);
+        let bound = Bound::new(self.binder, self.name, row)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(press.is_none());
+        match press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end noticeEntry
 
 // generated:begin noticeProgressBar by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
@@ -2515,31 +2697,85 @@ impl RenderOnce for NoticeCardClose {
 
 // generated:end noticeCardClose
 
+/// notice_progress draws the bar of the progress of a save of the logs folder (`debug_progress`) in the look of `NoticeProgressBar`
+/// of the components spec, `u-2` high with ends round at `u-1`: the track in `line2` with the done part of fraction, between 0 and 1,
+/// in `rail`. `gpui_base::Progress` around it reports its value, so it has no role of its own; the debug family moves it to the spec.
+pub fn notice_progress(look: &Look, fraction: f32) -> impl IntoElement {
+    let declared = declarations();
+    let (height, radius) = (declared.length("u-2"), declared.length("u-1"));
+    div()
+        .w_full()
+        .h(height)
+        .flex()
+        .flex_row()
+        .bg(look.palette.line2)
+        .rounded(radius)
+        .child(
+            div()
+                .w(relative(fraction.clamp(0., 1.)))
+                .h_full()
+                .bg(look.palette.rail)
+                .rounded(radius),
+        )
+}
+
 /// effective_reduce_motion is the reduced motion of the application: the override of the application when one is set, else the
 /// platform value, the rule of `effectiveReduceMotion` of mygo and `reduceMotionValue` of the page.
 pub fn effective_reduce_motion(override_motion: Option<bool>, platform: bool) -> bool {
+    // default: an application without its own override follows the platform value, as the doc line states.
     override_motion.unwrap_or(platform)
 }
 
-/// notice_entry_parts draws the parts of an entry in its row: the mark of its kind in a column `notice-item-grid` wide, its body,
-/// which takes the free width, and its side column (NoticeSide) with the time and the close control, which keeps its size.
-pub fn notice_entry_parts(
-    mark: impl IntoElement,
-    body: impl IntoElement,
-    side: impl IntoElement,
-) -> impl IntoElement {
-    let declared = declarations();
-    div()
-        .w_full()
-        .flex()
-        .flex_row()
-        .items_start()
-        .child(
-            div()
-                .flex_none()
-                .w(declared.length("notice-item-grid"))
-                .child(mark),
-        )
-        .child(div().flex_1().min_w_0().child(body))
-        .child(div().flex_none().child(side))
+// generated:begin noticeEntryBody by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+/// NoticeEntryBody is the body of an entry of the notice center: its title, its text, its progress, its meta line and its actions: a row of
+/// no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct NoticeEntryBody {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl NoticeEntryBody {
+    /// new returns the body of an entry of the notice center: its title, its text, its progress, its meta line and its actions.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for NoticeEntryBody {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for NoticeEntryBody {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
+            .children(self.children)
+    }
+}
+
+// generated:end noticeEntryBody
+
+impl NoticeCardLine {
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(&mut self, children.into_iter().map(IntoElement::into_any_element));
+        self
+    }
 }

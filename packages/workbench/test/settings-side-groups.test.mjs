@@ -24,7 +24,7 @@ const ctx = await startSettingsTab(null, {
 const WINDOW_DESCRIPTION = "이 플러그인의 탭이 포커스 카드의 활성 탭인 동안 쓰는 창 사이드바. 세트를 고른 변만 바뀌고, 위에 있는 줄부터 자리를 잡는다.";
 const CARD_DESCRIPTION = "카드 안쪽 네 변. 세트를 고른 변만 보이고, 위에 있는 줄부터 자리를 잡는다. 순서는 이 플러그인의 카드에만 적용된다.";
 
-const groupNamed = (name) => [...document.querySelectorAll("section")].find((section) => section.querySelector(":scope > .set-group__name")?.textContent === name);
+const groupNamed = (name) => [...document.querySelectorAll(".set-group")].find((group) => group.querySelector(":scope > .set-group__name")?.textContent === name);
 
 // The rule block of a selector in the stylesheet, as its declarations without spaces.
 const ruleOf = (selector) => {
@@ -45,21 +45,24 @@ test("each sidebar group of a plugin page holds the four rows of the side list d
     assert.equal(group.querySelector(".set-order"), null, "the group draws no order box inside the card");
     const rows = [...list.children];
     assert.deepEqual(rows.map((row) => row.className), ["set-side-row", "set-side-row", "set-side-row", "set-side-row"]);
-    assert.deepEqual(rows.map((row) => row.querySelector(".set-side__name").textContent), ["왼쪽", "오른쪽", "위", "아래"]);
-    assert.equal(rows[0].querySelector(".set-side__n").textContent, "1");
-    assert.ok(rows[0].querySelector(":scope > .set-select-w"), "the set select is a cell of the row");
+    assert.deepEqual(rows.map((row) => row.querySelector(".set-side-row__label").textContent), ["왼쪽", "오른쪽", "위", "아래"]);
+    assert.equal(rows[0].querySelector(".set-side-row__number").textContent, "1");
+    assert.ok(rows[0].querySelector(":scope > .set-side-row__controls > .set-side__select > .set-select-w"), "the set select is a cell of the row");
     assert.equal(rows[0].querySelectorAll(":scope > .set-side__buttons > button").length, 2);
   }
 });
 
-test("a side list row has the grid, height, padding, separator and text of the design's .sl-r", () => {
+test("a side list row has the columns, height, padding, separator and text of the design's .sl-r", () => {
+  // The list and its rows are the generated parts settingsSideList and settingsSideRow; the rule line stands between two rows.
   assert.equal(ruleOf(".set-side-list"), "display:flex;flex-direction:column;margin:0;padding:0;list-style:none;width:var(--fill)");
-  assert.equal(ruleOf(".set-side-row"), "display:grid;grid-template-columns:var(--set-side-n)var(--set-side-name-w)minmax(0,1fr)var(--set-order-select-w);"
-    + "grid-auto-flow:column;grid-auto-columns:auto;column-gap:var(--u-4);align-items:center;box-sizing:border-box;min-height:var(--set-side-row-min-h);"
-    + "padding:var(--set-side-pad-y)var(--set-side-pad-end)var(--set-side-pad-y)var(--set-side-pad-start);border-top:var(--bw)solidvar(--rule);");
-  assert.equal(ruleOf(".set-side-row:first-child"), "border-top:0;");
-  assert.equal(ruleOf(".set-side__n"), "color:var(--muted);font-family:var(--ui-mono-font);font-size:var(--set-text-xs);font-weight:600;");
-  assert.equal(ruleOf(".set-side__name"), "font-size:var(--set-text);font-weight:600;");
+  assert.match(readFileSync(new URL("../settings.css", import.meta.url), "utf8"), /^\.set-side-list>\*\+\*\{border-top:var\(--bw\) solid var\(--rule\)\}$/m);
+  assert.equal(ruleOf(".set-side-row"), "display:flex;align-items:center;gap:var(--u-4);min-height:var(--set-side-row-min-h);"
+    + "padding:var(--set-side-pad-y)var(--set-side-pad-end)var(--set-side-pad-y)var(--set-side-pad-start);width:var(--fill)");
+  assert.equal(ruleOf(".set-side-row__n"), "display:flex;width:var(--set-side-n);flex:00auto");
+  assert.equal(ruleOf(".set-side-row__number"), "font-family:var(--ui-mono-font);font-size:var(--set-text-xs);font-weight:var(--weight-strong);flex:none;white-space:nowrap;color:var(--muted)");
+  assert.equal(ruleOf(".set-side-row__name"), "display:flex;width:var(--set-side-name-w);flex:00auto");
+  assert.match(ruleOf(".set-side-row__label"), /font-size:var\(--set-text\);font-weight:var\(--weight-strong\);/);
+  assert.equal(ruleOf(".set-side__select"), "display:flex;flex-direction:column;flex:00auto;width:var(--set-order-select-w)");
   assert.deepEqual(["set-side-n", "set-side-name-w", "set-side-row-min-h", "set-side-pad-y", "set-side-pad-end", "set-side-pad-start", "set-order-select-w"].map((name) => CHROME[name]),
     ["18px", "56px", "44px", "6px", "8px", "14px", "200px"]);
 });
@@ -86,7 +89,7 @@ test("the workspace sidebar group draws its side list in its card, four rows wit
   const card = workspace.querySelector(":scope > .set-box > .set-side-list");
   assert.ok(card, "the sidebar group holds the side list in its card");
   const rows = [...card.querySelectorAll(".set-side-row")];
-  assert.deepEqual(rows.map((row) => row.querySelector(".set-side__name").textContent), ["왼쪽", "오른쪽", "위", "아래"]);
+  assert.deepEqual(rows.map((row) => row.querySelector(".set-side-row__label").textContent), ["왼쪽", "오른쪽", "위", "아래"]);
   for (const row of rows) {
     assert.equal(row.querySelectorAll('[data-expose="core.settings-tab.link"]').length, 1, "each row has its set select");
     assert.equal(row.querySelectorAll('[data-expose="core.settings-tab.side"]').length, 1, "each row has its switch");

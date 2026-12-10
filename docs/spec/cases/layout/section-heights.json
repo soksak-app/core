@@ -1,0 +1,10 @@
+{
+"description":"The heights of the bodies of the sections of a vertical list set (docs/spec/plugins.md#sections): a section with a height has it, fill sections share what the other sections leave, each keeping its caption and the least height, and the sections with a height give way together when the set is shorter. Each case gives the room of the set, the least height of a fill section (section-min-h), the height of a caption row and the sections, each a height in points or fill and whether it declares a caption; heights are the body heights, which every host computes alike.",
+"cases":[
+ {"name":"two sections with a height that fit keep their heights","room":400,"least":32,"caption":24,"sections":[{"height":160,"caption":false},{"height":100,"caption":false}],"heights":[160,100]},
+ {"name":"a fill section takes what a section with a height and its caption leave","room":400,"least":32,"caption":24,"sections":[{"height":160,"caption":true},{"height":"fill","caption":false}],"heights":[160,216]},
+ {"name":"sections with a height give way together in a short set","room":130,"least":32,"caption":24,"sections":[{"height":160,"caption":false},{"height":100,"caption":false}],"heights":[80,50]},
+ {"name":"a fill section keeps its least height while the sections with a height give way","room":100,"least":32,"caption":24,"sections":[{"height":160,"caption":false},{"height":"fill","caption":true}],"heights":[44,32]},
+ {"name":"fill sections share the room after their captions","room":300,"least":32,"caption":24,"sections":[{"height":"fill","caption":true},{"height":"fill","caption":false}],"heights":[138,138]}
+]
+}

@@ -5,7 +5,7 @@ import { bind, mark } from "./commands.js";
 import { designIcon } from "./icons.js";
 import { showError } from "./shown-errors.js";
 import { chromeBellCountElement, chromeBellElement } from "./components-shell.js";
-import { noticeCardActionElement, noticeCardCloseElement, noticeCardLineElement, noticeCardMarkElement, noticeCardTextElement, noticeCardTitleElement, noticeCenter, noticeCenterBody, noticeCenterEntry, noticeCenterGroup, noticeCenterGroups, noticeClearAllButtonElement, noticeClearButtonElement, noticeEmptyBellElement, noticeEmptyElement, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryMarkElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFootElement, noticeFilterElement, noticeFiltersElement, noticeFootTextElement, noticeGroupLabelElement, noticeGroupNameElement, noticeHeadButtonElement, noticeHeadElement, noticeHeadGearElement, noticeHeadingElement, noticeMetaElement, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSideElement, noticeSourceElement, noticeSpacerElement, noticeTimeElement, noticeUnreadDotElement, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastTextElement, toastTitleElement, toastStackUpdate } from "./components-notice.js";
+import { noticeCardActionElement, noticeCardCloseElement, noticeCardLineElement, noticeCardMarkElement, noticeCardTextElement, noticeCardTitleElement, noticeCenterGroup, noticeCenterGroups, noticeClearAllButtonElement, noticeClearButtonElement, noticeEmptyBellElement, noticeEmptyElement, noticeEmptyTextElement, noticeEntryActionsElement, noticeEntryBodyElement, noticeEntryElement, noticeEntryMarkElement, noticeEntryTextElement, noticeEntryTitleElement, noticeFilterElement, noticeFiltersElement, noticeFootApply, noticeFootElement, noticeFootTextElement, noticeGroupLabelElement, noticeGroupNameElement, noticeHeadApply, noticeHeadButtonElement, noticeHeadElement, noticeHeadGearElement, noticeHeadingElement, noticeMetaElement, noticePanelApply, noticePanelElement, noticePanelPlace, noticeProgressBarElement, noticeQuietLabelElement, noticeSeparator, noticeSideElement, noticeSourceElement, noticeSpacerElement, noticeTimeElement, noticeUnreadDotElement, toastActionElement, toastActionRowElement, toastBarElement, toastBodyElement, toastBoxElement, toastCloseElement, toastHeadElement, toastLineCloseElement, toastLineElement, toastMarkElement, toastMoreElement, toastStackElement, toastStackUpdate, toastTextElement, toastTitleElement } from "./components-notice.js";
 import { onTabReports, onToastChange } from "./tab-reports.js";
 import { value as settingValue } from "./settings.js";
 import { controlsToggleElement } from "./components-form.js";
@@ -248,11 +248,15 @@ export function mountNoticeView(document, store) {
     const status = store.status();
     // The entries with their group: status() reports the entries of core.notices without the group, which the groups need.
     const entries = store.entries();
-    if (!center) center = noticeCenter(document);
-    center.dataset.style = status.style;
-    center.dataset.expose = "core.notices.panel";
-    center.setAttribute("aria-label", "알림");
-    const head = noticeHeadElement(document);
+    // The panel is a popover under the bell or a drawer at the right edge of the room below the title bar, whose row grows with the
+    // frame factor (docs/spec/notifications.md#notice-center).
+    const panel = { name: "core.notices.panel", label: "알림", style: status.style };
+    if (center) noticePanelApply(center, panel);
+    else center = noticePanelElement(document, panel);
+    // The place names the drawn row and the window as CSS lengths, so a resize of the window or a change of the frame text factor
+    // moves and sizes the open center with no redraw and no listener (F1987-42.11).
+    noticePanelPlace(center, { below: "var(--chrome-row)", room: "calc(100vh - var(--chrome-row))", style: status.style });
+    const head = noticeHeadApply(document.createElement("header"));
     head.append(noticeHeadingElement(document, { text: "알림" }), noticeSpacerElement(document));
     // The read-all control is an icon button of the head, named by its label; it is disabled while no notice is unread, as the design
     // states (disabled:!unread).
@@ -319,13 +323,15 @@ export function mountNoticeView(document, store) {
   }
 
   function entryNode(entry) {
-    const node = noticeCenterEntry(document);
+    // core.notices.show marks its entry as the shown entry, which scrolls into view once the center holds it.
+    const shown = store.state.shown === entry.id;
+    const node = noticeEntryElement(document, { name: "core.notices.entry", item: entry.id, label: entry.title, shown, reveal: shown });
     node.dataset.kind = entry.kind;
     node.dataset.id = entry.id;
     node.dataset.read = String(entry.read);
     // The ring of a progress entry is the element that the check of the turning ring samples (docs/spec/notifications.md#notice-center).
     const mark = noticeEntryMarkElement(document, { ...markOf(entry.kind), name: entry.kind === "progress" ? "core.notices.ring" : null, item: entry.id });
-    const body = noticeCenterBody(document);
+    const body = noticeEntryBodyElement(document);
     body.append(noticeEntryTitleElement(document, { text: entry.title }));
     if (entry.text) body.append(noticeEntryTextElement(document, { text: entry.text }));
     if (entry.kind === "progress") body.append(noticeProgressBarElement(document, entry.progress));
@@ -354,7 +360,6 @@ export function mountNoticeView(document, store) {
     // An unread entry shows the unread dot in the tone of its kind.
     if (!entry.read) node.append(noticeUnreadDotElement(document, { kind: entry.kind }));
     // A press on the entry reads it (core.notices.read); the press on a card entry also focuses its card (docs/spec/notifications.md#notice-center).
-    node.dataset.expose = "core.notices.entry";
     bind(node, "core.notices.read", { id: entry.id });
     if (entry.source.kind === "card") {
       node.addEventListener("click", (event) => {
@@ -374,13 +379,6 @@ export function mountNoticeView(document, store) {
 
   function redrawCenter() {
     drawCenter();
-    // core.notices.show scrolls the center to its entry and marks it as the shown entry.
-    const shown = store.state.shown;
-    const target = shown === null ? null : center?.querySelector(`.notice-center__entry[data-id="${shown}"]`);
-    if (target) {
-      target.dataset.shown = "true";
-      target.scrollIntoView({ block: "nearest" });
-    }
     for (const bell of document.querySelectorAll(".notice-bell")) bell.refresh();
   }
 

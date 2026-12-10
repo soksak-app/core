@@ -124,7 +124,10 @@ impl PluginSetting {
 pub fn sides() -> &'static [Value] {
     match declarations().setting_order("sidebarOrder") {
         Some(sides) => sides,
-        None => panic!("workbench.json declares no order sidebarOrder"),
+        None => crate::components::fell_back(
+            "workbench.json declares no order sidebarOrder".to_string(),
+            &[],
+        ),
     }
 }
 

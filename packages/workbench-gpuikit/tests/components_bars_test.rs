@@ -14,6 +14,7 @@ use soksak_workbench_gpuikit::{
     components_bars::{
         StatusBar, StatusButton, StatusSpacer, StatusText, WorkStatusBarValues, work_status_bar,
     },
+    components_spec::SpecLength,
     declarations::declarations,
     shortcuts::shortcut_hint,
 };
@@ -31,7 +32,7 @@ fn a_status_bar_holds_its_items_from_both_ends(app: &mut TestAppContext) {
     let (binder, _, cx) = draw(app, (0, 600.), move |binder, _| {
         let p = look.palette;
         vec![
-            StatusBar::new(binder, "core.statusbar", (px(600.), height), p.bw, look)
+            StatusBar::new(binder, "core.statusbar", (SpecLength::Px(600.), SpecLength::Px(f32::from(height))), p.bw, look)
                 .child(StatusText::new("core", p.fg2, look).named(binder, "core.statusbar.project"))
                 .child(StatusText::new("·", p.muted, look))
                 .child(StatusSpacer)
@@ -107,7 +108,7 @@ fn the_work_status_bar_is_the_bar_of_its_spec(app: &mut TestAppContext) {
                 let (commands, command) = (commands.clone(), command.to_string());
                 Rc::new(move |_, _| commands.borrow_mut().push(command.clone()))
             };
-            let size = (px(600.), height);
+            let size = (SpecLength::Px(600.), SpecLength::Px(f32::from(height)));
             vec![
                 work_status_bar(binder, size, look.palette.bw, look, values, press)
                     .into_any_element(),

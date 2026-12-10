@@ -38,6 +38,117 @@
       }
     },
     {
+      "name": "noticePanel",
+      "family": "notice",
+      "summary": "the panel of the notice center: a popover under the bell or a drawer at the right edge below the title bar, which scrolls its head, filters, groups and foot",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "style",
+          "kind": "choice",
+          "values": [
+            "popover",
+            "drawer"
+          ],
+          "default": "popover"
+        },
+        {
+          "name": "below",
+          "kind": "length"
+        },
+        {
+          "name": "room",
+          "kind": "length"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label",
+        "placed": true
+      },
+      "look": {
+        "direction": "column",
+        "width": "notice-center-w",
+        "scroll": true,
+        "background": "card",
+        "text": {
+          "scale": "text-caption-at-base",
+          "color": "fg"
+        },
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "line2"
+        },
+        "radius": "notice-radius",
+        "shadow": {
+          "y": "notice-shadow-y",
+          "blur": "notice-shadow-blur",
+          "opacity": "notice-shadow-alpha"
+        },
+        "topItem": true,
+        "level": "notice"
+      },
+      "place": {
+        "position": "fixed",
+        "top": "below",
+        "right": "toast-right",
+        "maxHeight": {
+          "min": [
+            "notice-center-max-h",
+            "room"
+          ]
+        }
+      },
+      "states": [],
+      "modifiers": [
+        {
+          "modifier": "style",
+          "value": "drawer",
+          "design": "docs/spec/notifications.md#notice-center",
+          "look": {
+            "radius": "u-0",
+            "shadow": {
+              "x": "notice-drawer-shadow-x",
+              "y": "notice-drawer-shadow-y",
+              "blur": "notice-drawer-shadow-blur",
+              "opacity": "notice-drawer-shadow-alpha"
+            }
+          },
+          "place": {
+            "right": "u-0",
+            "height": "room",
+            "maxHeight": null
+          }
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center",
+          "tag": "section"
+        }
+      }
+    },
+    {
       "name": "noticeGroupName",
       "family": "notice",
       "summary": "the name of a group of the notice center in one line",
@@ -206,7 +317,10 @@
         "wrap": "none",
         "color": "fg2",
         "fill": "bg4",
-        "padding": ["u-0", "u-3"],
+        "padding": [
+          "u-0",
+          "u-3"
+        ],
         "radius": "notice-radius-xs"
       },
       "states": [],
@@ -340,7 +454,12 @@
       },
       "look": {
         "diameter": "u-3",
-        "fill": "kind"
+        "fill": "kind",
+        "place": {
+          "anchor": "top-left",
+          "x": "notice-dot-left",
+          "y": "notice-dot-top"
+        }
       },
       "states": [],
       "behaviors": [],
@@ -386,14 +505,34 @@
       "element": "name",
       "role": "button",
       "params": [
-        { "name": "name", "kind": "element" },
-        { "name": "text", "kind": "text" }
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
       ],
-      "parts": { "kind": "button", "text": "text" },
-      "look": { "scale": "text-caption-at-base", "wrap": "none", "color": "rail" },
+      "parts": {
+        "kind": "button",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-caption-at-base",
+        "wrap": "none",
+        "color": "rail",
+        "weight": "weight-regular"
+      },
       "states": [],
-      "behaviors": ["press"],
-      "targets": { "page": { "class": "notice-center__clear-all" } }
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "notice-center__clear-all"
+        }
+      }
     },
     {
       "name": "noticeClearButton",
@@ -402,15 +541,38 @@
       "element": "name",
       "role": "button",
       "params": [
-        { "name": "name", "kind": "element" },
-        { "name": "text", "kind": "text" },
-        { "name": "item", "kind": "item" }
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        }
       ],
-      "parts": { "kind": "button", "text": "text" },
-      "look": { "scale": "text-caption-at-base", "weight": "notice-title-weight", "wrap": "none", "color": "fg3" },
+      "parts": {
+        "kind": "button",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-caption-at-base",
+        "weight": "notice-title-weight",
+        "wrap": "none",
+        "color": "fg3"
+      },
       "states": [],
-      "behaviors": ["press"],
-      "targets": { "page": { "class": "notice-center__clear" } }
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "notice-center__clear"
+        }
+      }
     },
     {
       "name": "noticeCardAction",
@@ -419,15 +581,37 @@
       "element": "name",
       "role": "button",
       "params": [
-        { "name": "name", "kind": "element" },
-        { "name": "text", "kind": "text" },
-        { "name": "item", "kind": "item" }
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        }
       ],
-      "parts": { "kind": "button", "text": "text" },
-      "look": { "scale": "text-small-at-base", "wrap": "none", "color": "focus" },
+      "parts": {
+        "kind": "button",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-small-at-base",
+        "wrap": "none",
+        "color": "focus"
+      },
       "states": [],
-      "behaviors": ["press"],
-      "targets": { "page": { "class": "notice-line__action" } }
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "notice-line__action"
+        }
+      }
     },
     {
       "name": "noticeCardText",
@@ -436,14 +620,32 @@
       "element": "name",
       "role": null,
       "params": [
-        { "name": "name", "kind": "element", "optional": true },
-        { "name": "text", "kind": "text" }
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
       ],
-      "parts": { "kind": "text", "text": "text" },
-      "look": { "scale": "text-small-at-base", "wrap": "ellipsis", "color": "muted" },
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-small-at-base",
+        "wrap": "ellipsis",
+        "color": "muted"
+      },
       "states": [],
       "behaviors": [],
-      "targets": { "page": { "class": "notice-line__text" } }
+      "targets": {
+        "page": {
+          "class": "notice-line__text"
+        }
+      }
     },
     {
       "name": "noticeMeta",
@@ -638,6 +840,114 @@
       }
     },
     {
+      "name": "noticeEntry",
+      "family": "notice",
+      "summary": "one entry of the notice center, one press target: its mark, its body and its side column under a rule, on bg while it is shown",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "shown",
+          "kind": "flag"
+        },
+        {
+          "name": "reveal",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "columns": [
+          "notice-item-grid",
+          "fr",
+          "auto"
+        ],
+        "align": "start",
+        "gap": "toast-gap",
+        "padding": [
+          "notice-item-pad-top",
+          "notice-item-pad-right",
+          "notice-item-pad-bottom",
+          "notice-item-pad-left"
+        ],
+        "width": "fill",
+        "border": {
+          "sides": [
+            "top"
+          ],
+          "color": "rule"
+        },
+        "clip": true,
+        "scrollInto": "reveal"
+      },
+      "states": [],
+      "modifiers": [
+        {
+          "modifier": "shown",
+          "look": {
+            "background": "bg"
+          },
+          "design": "docs/spec/notifications.md#commands-and-statuses"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "notice-center__entry"
+        }
+      }
+    },
+    {
+      "name": "noticeEntryBody",
+      "family": "notice",
+      "summary": "the body of an entry of the notice center: its title, its text, its progress, its meta line and its actions",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "grow": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-center__body"
+        }
+      }
+    },
+    {
       "name": "noticeEmpty",
       "family": "notice",
       "summary": "the empty state of the list of the notice center: its bell above the text of the filter",
@@ -731,7 +1041,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "notice-center__foot"
+          "class": "notice-center__foot",
+          "tag": "footer"
         }
       }
     },
@@ -766,7 +1077,8 @@
       "behaviors": [],
       "targets": {
         "page": {
-          "class": "notice-center__head"
+          "class": "notice-center__head",
+          "tag": "header"
         }
       }
     },
@@ -983,7 +1295,7 @@
     {
       "name": "noticeHeadGear",
       "family": "notice",
-      "summary": "the settings gear of the head of the notice center, at the size of the title bar gear",
+      "summary": "the settings gear of the head of the notice center, on the metrics of the title bar gear chromeAct",
       "element": "name",
       "role": "button",
       "params": [
@@ -1009,11 +1321,11 @@
       "look": {
         "icon": {
           "size": "act-icon",
-          "stroke": "icon",
-          "width": "notice-icon-box",
-          "height": "notice-icon-box"
+          "stroke": "act",
+          "width": "act-w",
+          "height": "act-h"
         },
-        "radius": "notice-radius-sm",
+        "radius": "r-2",
         "color": "fg2"
       },
       "states": [],
@@ -1046,7 +1358,6 @@
         "width": "fill",
         "align": "center",
         "gap": "toast-gap",
-        "height": "notice-seg-h",
         "fixed": true,
         "padding": [
           "u-0",
@@ -1106,7 +1417,7 @@
         "item": {
           "element": "choice",
           "look": {
-            "size": "size-caption",
+            "scale": "text-caption-at-base",
             "wrap": "none",
             "color": "muted",
             "padding": [
@@ -1191,9 +1502,9 @@
           "notice-line-gap"
         ],
         "clip": true,
-          "text": {
-            "scale": "text-small-at-base"
-          }
+        "text": {
+          "scale": "text-small-at-base"
+        }
       },
       "states": [],
       "modifiers": [

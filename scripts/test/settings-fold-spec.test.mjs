@@ -6,10 +6,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8").split("\n");
-const settings = readFileSync(new URL("../settings-components.js", import.meta.url), "utf8");
-const form = readFileSync(new URL("../components-form.js", import.meta.url), "utf8");
-const kit = readFileSync(new URL("../../plugin-api/ui.js", import.meta.url), "utf8");
+const css = readFileSync(new URL("../../packages/workbench/settings.css", import.meta.url), "utf8").split("\n");
+const settings = readFileSync(new URL("../../packages/workbench/settings-components.js", import.meta.url), "utf8");
+const form = readFileSync(new URL("../../packages/workbench/components-form.js", import.meta.url), "utf8");
+const kit = readFileSync(new URL("../../packages/plugin-api/ui.js", import.meta.url), "utf8");
 
 test("the rules of the fold head are the generated block settingsFold, and no hand rule draws them", () => {
   const start = css.findIndex((line) => line.includes("generated:begin settingsFold "));

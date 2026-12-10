@@ -893,7 +893,7 @@ func (s *Shell) leavePlace() {
 func (s *Shell) browse() error {
 	// The project home comes to the front; an open settings tab stays open behind it, as a press on a project tab leaves it
 	// (docs/spec/settings.md#opening-and-closing).
-	s.settingsTab.front = false
+	s.settingsState.front = false
 	s.keep()
 	s.leavePlace()
 	s.browsing = true

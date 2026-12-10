@@ -5,24 +5,33 @@
 
 use std::rc::Rc;
 
-use gpui_kit::{Bounds, IntoElement, ParentElement, Pixels, Point, SharedString, Size, Styled, px};
+use gpui_kit::{Bounds, IntoElement, Pixels, Point, SharedString, Size, px};
 use serde_json::{Value, json};
 
 use crate::{
     binder::{Binder, Press},
     card_badge,
     card_sidebars::DrawnSides,
+    components_bars::StatusSpacer,
+    components_binder::Bound,
+    components_binder::Reported,
     components_cards::{
-        CardBody, CardButton, CardHead, CardLineHold, CardStatus, CardStatusText, CardTab, Frame, GroupChoices, GroupColors, GroupHeader, GroupPresses, HeadPresses, HeadTool, OverlayToggle, PlaneDivider, PlaneDropPreview, PlaneFocusMark, PlaneGutter, PlaneRail, PlaneRule, PlaneStage, SideColumn, SpaceRow, SpaceTab, SpaceTabClose, TAB_LIST, card_frame, card_place, card_status, dragged, group_card, group_focus_color, head_dot_look, sided, space_row_height,
+        CardBody, CardButton, CardHead, CardLineHold, CardStatus, CardStatusText, CardTab, Frame,
+        GroupChoices, GroupColors, GroupHeader, GroupPresses, HeadPresses, HeadTool, OverlayToggle,
+        PlaneDivider, PlaneDropPreview, PlaneFocusMark, PlaneGutter, PlaneRule, plane_rail_box, plane_rail_from_path,
+        PlaneStage, SideColumn, SpaceRow, SpaceTab, SpaceTabClose, TAB_LIST, card_frame,
+        card_place, card_status, dragged, group_card, group_focus_color, head_dot_look, sided,
+        space_row_height,
     },
     components_chrome::ChromeBarAdd,
+    components_home::{ProjectColumn, ProjectColumnTab, ProjectColumnTabClose, ProjectRow},
     components_notice::{
         NoticeCardAction, NoticeCardClose, NoticeCardLine, NoticeCardMark, NoticeCardText,
         NoticeCardTitle,
     },
     components_sidebar::{
-        SetCalls, SidebarHeadLayout, SidebarHeadOrder, SidebarHeadTitle, SidebarLook, SidebarNoSet,
-        card_surface, head_fold_absent, head_spacer, set_header, sidebar_set,
+        SetCalls, SidebarFold, SidebarFoldHold, SidebarHead, SidebarHeadLayout, SidebarHeadOrder,
+        SidebarHeadTitle, SidebarLook, SidebarNoSet, CardSurface, sidebar_set,
     },
     components_work::{ProjectTabs, WorkParts, empty_state, placeholder, work_area, work_column},
     declarations::declarations,
@@ -56,24 +65,129 @@ pub fn card_count(project: &Project) -> usize {
         })
 }
 
-/// work draws the work area of width by height for project: its space row and the stage of its active space.
+/// work draws the work area of width by height for project: its space row and the stage of its active space, beside the column of
+/// the project tabs while projectTabs is `left` or `right` and above their row while it is `bottom`
+/// ([values](../../../docs/spec/settings.md#values)).
 pub fn work(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl IntoElement {
     let row = space_row_height(&draw.frame);
+    let place = crate::chrome::project_tabs_place(draw);
+    let look = draw.frame;
+    let column = look.length("project-column-w");
+    let tabs = match place.as_str() {
+        "left" => ProjectTabs {
+            left: column,
+            ..ProjectTabs::default()
+        },
+        "right" => ProjectTabs {
+            right: column,
+            ..ProjectTabs::default()
+        },
+        // The row is a project chip with the padding above and below it and the line of its top edge.
+        "bottom" => ProjectTabs {
+            bottom: look.length("project-chip-h")
+                + look.length("project-column-pad") * 2.
+                + look.palette.bw,
+            ..ProjectTabs::default()
+        },
+        _ => ProjectTabs::default(),
+    };
+    let side = |at: &str| (place == at).then(|| project_column(draw, at).into_any_element());
+    let plane_width = (width - tabs.left - tabs.right).max(px(0.));
+    let plane_height = (height - tabs.bottom - row).max(px(0.));
     work_area(
         width,
         height,
-        ProjectTabs::default(),
+        tabs,
         WorkParts {
             work: work_column(
                 spaces(draw, project),
-                plane(draw, project, width, (height - row).max(px(0.))),
+                plane(draw, project, plane_width, plane_height),
             )
             .into_any_element(),
-            left: None,
-            right: None,
-            bottom: None,
+            left: side("left"),
+            right: side("right"),
+            bottom: (place == "bottom").then(|| project_row(draw).into_any_element()),
         },
     )
+}
+
+/// project_column draws the column of the project tabs at place, `left` or `right` of the work area: the component projectColumn
+/// with a tab of the column for each project of the window, or its rename field while it is renamed, then the add button.
+fn project_column(draw: &Draw, place: &str) -> impl IntoElement {
+    let model = draw.model;
+    let mut column = ProjectColumn::new(
+        draw.binder,
+        "core.projects.column",
+        "프로젝트 탭",
+        place.to_string(),
+        draw.frame,
+    );
+    for id in &model.open {
+        let Some(project) = model.project(id) else {
+            continue;
+        };
+        if crate::chrome::renamed(draw, "project", &project.id) {
+            column = column.part(crate::chrome::rename_field(draw, false));
+            continue;
+        }
+        // The tab is projectColumnTab of the spec, and its close control projectColumnTabClose.
+        column = column.part(
+            ProjectColumnTab::new(
+                draw.binder,
+                "core.project-tab",
+                project.id.clone(),
+                project.title.clone(),
+                draw.frame,
+            )
+            .on(model.shown.as_deref() == Some(project.id.as_str()))
+            .tint(crate::chrome::project_tint(project))
+            .activity(
+                "core.activity.project",
+                model.project_activity(&project.id).map(str::to_string),
+            )
+            .command(Command::new(
+                "core.project.activate",
+                json!({"id": project.id}),
+            ))
+            .on_rename(draw.press(
+                "core.rename.begin",
+                json!({"kind": "project", "id": project.id}),
+            ))
+            .close(ProjectColumnTabClose::new(
+                draw.binder,
+                "core.project-tab.close",
+                draw.press("core.project.close", json!({"id": project.id})),
+                draw.frame,
+            )),
+        );
+    }
+    column.part(
+        ChromeBarAdd::new(
+            draw.binder,
+            "core.project-tab.add",
+            "+",
+            "column",
+            draw.frame,
+        )
+        .on_press(draw.press("core.projects.browse", json!({}))),
+    )
+}
+
+/// project_row draws the row of the project tabs under the work area: the component projectRow with the bar tabs of the projects of
+/// the window, then the add button.
+fn project_row(draw: &Draw) -> impl IntoElement {
+    ProjectRow::new("프로젝트 탭", draw.frame)
+        .children(crate::chrome::bar_tabs(draw))
+        .child(
+            ChromeBarAdd::new(
+                draw.binder,
+                "core.project-tab.add",
+                "+",
+                "project",
+                draw.frame,
+            )
+            .on_press(draw.press("core.projects.browse", json!({}))),
+        )
 }
 
 /// spaces draws the space row of project, as wide as the work column: a tab for each space, with its close control while the project has more than
@@ -107,7 +221,7 @@ fn spaces(draw: &Draw, project: &Project) -> impl IntoElement {
                     .space_activity(&project.id, &id)
                     .map(str::to_string),
             )
-            .on_press(draw.press("core.space.activate", json!({"id": id})))
+            .command(Command::new("core.space.activate", json!({"id": id})))
             .on_rename(draw.press("core.rename.begin", json!({"kind": "space", "id": id})));
         if closable {
             tab = tab.close(SpaceTabClose::new(
@@ -282,21 +396,25 @@ fn plane(draw: &Draw, project: &Project, width: Pixels, height: Pixels) -> impl 
             let groups = rail_drawn
                 .as_ref()
                 .map_or_else(Vec::new, |(_, group)| vec![group.clone()]);
-            draw.binder
-                .report(RAIL_REPORT.into(), "".into(), json!({"groups": groups}));
+            // The binder starts the reports of a frame when its root prepaints, after this render, so the report is an element.
+            parts.push(
+                Reported::new(
+                    draw.binder.clone(),
+                    RAIL_REPORT,
+                    "",
+                    json!({"groups": groups}),
+                )
+                .into_any_element(),
+            );
             if let Some((path, _)) = rail_drawn {
                 parts.push(
-                    gpui_kit::div()
-                        .absolute()
-                        .left(px(inset))
-                        .top(px(inset))
-                        .w(plane.width)
-                        .h(plane.height)
-                        .child(PlaneRail::new(
-                            move |builder, origin| rail_steps(&path, builder, origin),
-                            head_dot_look(draw.look),
-                        ))
-                        .into_any_element(),
+                    plane_rail_box(
+                        inset,
+                        plane.width,
+                        plane.height,
+                        plane_rail_from_path(path, head_dot_look(draw.look)),
+                    )
+                    .into_any_element(),
                 );
             }
             parts.extend(rule_layer(true));
@@ -420,40 +538,84 @@ fn window_sidebar(
             .map(IntoElement::into_any_element)
         });
     let scope = draw.model.applied(side).1;
-    let fold = head_fold_absent(
-        draw.binder,
-        draw.press(
-            "core.settings.change",
-            json!({"key": side, "value": false, "scope": scope}),
-        ),
+    let press = draw.press(
+        "core.settings.change",
+        json!({"key": side, "value": false, "scope": scope}),
     );
-    let head = match draw.model.window_sidebar_head(side) {
-        Ok(head) => set_header(
-            draw.binder,
-            &look,
-            [
-                Some(SidebarHeadOrder::new(head.number.to_string(), draw.frame).into_any_element()),
-                Some(SidebarHeadTitle::new(head.title, draw.frame).into_any_element()),
-                head.badge
-                    .map(|badge| SidebarHeadLayout::new(badge, draw.frame).into_any_element()),
-                Some(head_spacer().into_any_element()),
-                Some(fold.into_any_element()),
-            ]
-            .into_iter()
-            .flatten(),
-        )
-        .into_any_element(),
-        Err(error) => CardStatusText::new(error, p.no, draw.look.unframed()).into_any_element(),
+    let (binder, frame_look, error_look) = (draw.binder.clone(), draw.frame, draw.look.unframed());
+    let shown = (
+        draw.model.window_sidebar_head(side),
+        crate::settings_sets::side_name(side),
+    );
+    let key = side.to_string();
+    // The head is drawn with the hover of the card: the × is SidebarFold of the spec in SidebarFoldHold, which the hover of the card or
+    // the focus of the hold shows, and a fold that does not show keeps its element without an area, as the page keeps its button.
+    let head = move |hovered: bool| -> gpui_kit::AnyElement {
+        match shown {
+            // The head row is SidebarHead of the spec, keyed by its side as mygo keys it.
+            (Ok(head), Ok(name)) => {
+                let fold = if hovered {
+                    SidebarFoldHold::new(key.clone(), true, frame_look)
+                        .part(
+                            SidebarFold::new(
+                                &binder,
+                                "core.sidebar.fold",
+                                format!("{name} 창 사이드바 숨기기"),
+                                "card-close",
+                                key.clone(),
+                                frame_look,
+                            )
+                            .on_press(press),
+                        )
+                        .into_any_element()
+                } else {
+                    Bound::absent(binder.clone(), "core.sidebar.fold")
+                        .item(key.clone())
+                        .role("button")
+                        .text(format!("{name} 창 사이드바 숨기기"))
+                        .on_press(press)
+                        .into_any_element()
+                };
+                SidebarHead::new(
+                    &binder,
+                    "core.sidebar.head",
+                    format!("{name} 창 사이드바"),
+                    key.clone(),
+                    frame_look,
+                )
+                .children(
+                    [
+                        Some(
+                            SidebarHeadOrder::new(head.number.to_string(), frame_look)
+                                .into_any_element(),
+                        ),
+                        Some(SidebarHeadTitle::new(head.title, frame_look).into_any_element()),
+                        head.badge.map(|badge| {
+                            SidebarHeadLayout::new(badge, frame_look).into_any_element()
+                        }),
+                        Some(StatusSpacer.into_any_element()),
+                        Some(fold),
+                    ]
+                    .into_iter()
+                    .flatten(),
+                )
+                .into_any_element()
+            }
+            (Err(error), _) | (_, Err(error)) => {
+                CardStatusText::new(error, p.no, error_look).into_any_element()
+            }
+        }
     };
-    card_surface(
+    // The surface of the window sidebar draws its head with the hover of the card (F1987-35.30).
+    CardSurface::new(
         draw.binder,
-        side,
+        side.to_string(),
         rect,
-        0.,
         f32::from(frame.border),
         f32::from(frame.radius),
         &look,
-        [head].into_iter().chain(set),
+        head,
+        set,
     )
     .into_any_element()
 }
@@ -704,57 +866,6 @@ fn rail_outline(
 
 /// The name under which the plane reports the rail outline that the last frame drew.
 const RAIL_REPORT: &str = "core.rail";
-
-/// rail_steps adds the steps of the path text path, its moves, lines, arcs and closes in plane points, to builder from origin.
-fn rail_steps(path: &str, builder: &mut gpui_kit::PathBuilder, origin: Point<Pixels>) {
-    let at = |x: f64, y: f64| Point {
-        x: origin.x + px(x as f32),
-        y: origin.y + px(y as f32),
-    };
-    let mut command = ' ';
-    let mut numbers: Vec<f64> = Vec::new();
-    let flush = |command: char, numbers: &mut Vec<f64>, builder: &mut gpui_kit::PathBuilder| {
-        match (command, numbers.as_slice()) {
-            ('M', [x, y]) => builder.move_to(at(*x, *y)),
-            ('L', [x, y]) => builder.line_to(at(*x, *y)),
-            ('A', [rx, ry, rotation, large, sweep, x, y]) => builder.arc_to(
-                Point {
-                    x: px(*rx as f32),
-                    y: px(*ry as f32),
-                },
-                px(*rotation as f32),
-                *large != 0.,
-                *sweep != 0.,
-                at(*x, *y),
-            ),
-            ('Z', []) => builder.close(),
-            // silent: the outline writes only these steps, so no other step reaches here.
-            _ => {}
-        }
-        numbers.clear();
-    };
-    let mut word = String::new();
-    for ch in path.chars().chain(std::iter::once(' ')) {
-        if matches!(ch, 'M' | 'L' | 'A' | 'Z') || ch.is_whitespace() {
-            if !word.is_empty() {
-                // silent: the outline writes numbers of two places, which parse.
-                numbers.push(word.parse().unwrap_or(0.));
-                word.clear();
-            }
-            if !ch.is_whitespace() {
-                if command != ' ' {
-                    flush(command, &mut numbers, builder);
-                }
-                command = ch;
-            }
-        } else {
-            word.push(ch);
-        }
-    }
-    if command != ' ' {
-        flush(command, &mut numbers, builder);
-    }
-}
 
 /// rail returns the value of the status `core.rail` of the window that shows model and whose elements record into binder, with the
 /// plane of the size plane that the window drew last: null while `core.grid` is null, and otherwise the rail outline `path` and its
@@ -1723,7 +1834,7 @@ fn card(
             .on(key == active_id)
             .focused(focused == Some(id))
             .activity(activity)
-            .on_press(draw.press("core.tab.select", json!({"tab": key})))
+            .command(Command::new("core.tab.select", json!({"tab": key})))
             .on_menu(draw.tab_menu(&key));
         match closes {
             true => chip.on_close(draw.press("core.tab.close", json!({"tab": key}))),

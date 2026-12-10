@@ -31,7 +31,7 @@ test("the reader takes breakpoints of a bp- step, narrower each, of direction co
     /the look breakpoint bp-row-narrow is not narrower than the one before it/);
   assert.throws(() => one(row({ breakpoints: [{ below: "bp-row-stack", look: { radius: "r-1" } }] })), /the look breakpoint bp-row-stack has the unknown field radius/);
   assert.throws(() => one(row({ breakpoints: [{ below: "bp-row-stack", look: { direction: "row" } }] })), /the look breakpoint bp-row-stack direction row is not column/);
-  assert.throws(() => one(row({ breakpoints: [{ below: "bp-row-stack", look: { gap: "u-2" } }] }, null)), /a row of breakpoints needs an element name/);
+  assert.doesNotThrow(() => one(row({ breakpoints: [{ below: "bp-row-stack", look: { gap: "u-2" } }] }, null)), "a row of no element name measures its own box");
   assert.throws(() => one(row({ columns: ["fr", "auto"], breakpoints: [{ below: "bp-row-stack", look: { gap: "u-2" } }] })), /a row of columns has no breakpoints/);
 });
 
@@ -54,8 +54,8 @@ test("mygo reads the box of the row in the previous frame and changes the row be
   const go = write("mygo", "go")(one(row(STACK)));
   assert.match(go, /row := ui\.Row\(/);
   assert.match(go, /width := row\.LayoutBounds\(\)\.W/);
-  assert.match(go, /if width > 0 && width < s\.step\("bp-row-narrow"\) \{\n\t\trow\.Gap\(s\.step\("u-2"\)\)\n\t\}/);
-  assert.match(go, /if width > 0 && width < s\.step\("bp-row-stack"\) \{\n\t\trow\.Column\(\)\n\t\}/);
+  // The narrowest range draws first and takes the looks of every wider breakpoint too, so one range draws at a time.
+  assert.match(go, /if width > 0 && width < s\.step\("bp-row-stack"\) \{\n\t\trow\.Column\(\)\.Gap\(s\.step\("u-2"\)\)\n\t\} else if width > 0 && width < s\.step\("bp-row-narrow"\) \{\n\t\trow\.Gap\(s\.step\("u-2"\)\)\n\t\}/);
   assert.ok(go.indexOf("row.Children(children)") > go.indexOf("bp-row-stack"));
 });
 
@@ -75,8 +75,8 @@ test("gpuikit counts the breakpoints below the measured width and renders again 
   assert.match(rust, /let steps = \[\n\s+self\.look\.step\("bp-row-narrow"\),\n\s+self\.look\.step\("bp-row-stack"\),\n\s+\];/);
   assert.match(rust, /let measured = window\.use_keyed_state\(\n\s+ElementId::Name\(format!\("\{\}\.below", self\.name\)\.into\(\)\),\n\s+cx,\n\s+\|_, _\| 0,\n\s+\);/);
   assert.match(rust, /let below = \*measured\.read\(cx\);/);
-  assert.match(rust, /\.when\(below > 0, \|row\| row\.gap\(self\.look\.step\("u-2"\)\)\)/);
-  assert.match(rust, /\.when\(below > 1, \|row\| row\.flex_col\(\)\)/);
+  assert.match(rust, /\.when\(below == 2, \|row\| row\.flex_col\(\)\)\n\s+\.when\(below == 2, \|row\| row\.gap\(self\.look\.step\("u-2"\)\)\)/);
+  assert.match(rust, /\.when\(below == 1, \|row\| row\.gap\(self\.look\.step\("u-2"\)\)\)/);
   assert.match(rust, /\.relative\(\)\n\s+\.child\(\n\s+gpui_kit::canvas\(\n/);
   assert.match(rust, /let next = steps\n\s+\.iter\(\)\n\s+\.filter\(\|step\| width > gpui_kit::px\(0\.\) && width < \*\*step\)\n\s+\.count\(\);/);
   assert.match(rust, /measured\.update\(cx, \|below, cx\| \{\n\s+if \*below != next \{\n\s+\*below = next;\n\s+cx\.notify\(\);/);

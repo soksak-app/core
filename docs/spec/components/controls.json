@@ -632,7 +632,8 @@
         },
         "radius": "set-box-r",
         "background": "card",
-        "container": true
+        "container": true,
+        "between": "rule"
       },
       "states": [],
       "behaviors": [],
@@ -2146,6 +2147,11 @@
           "kind": "item"
         },
         {
+          "name": "text",
+          "kind": "text",
+          "default": ""
+        },
+        {
           "name": "children",
           "kind": "children"
         },
@@ -2156,7 +2162,8 @@
       ],
       "parts": {
         "kind": "row",
-        "children": "children"
+        "children": "children",
+        "text": "text"
       },
       "look": {
         "align": "center",

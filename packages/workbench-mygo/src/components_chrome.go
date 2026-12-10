@@ -33,7 +33,7 @@ func (s *Shell) bellCount(c *ui.Context) func() {
 // the tab to the front, and the close control, which runs core.settings.close. The group and the open button take the state active
 // while the tab is in front (docs/spec/components/menu.json).
 func (s *Shell) drawSettingsChip(c *ui.Context) {
-	if !s.settingsTab.open {
+	if !s.settingsState.open {
 		return
 	}
 	front := s.settingsTabInFront()
@@ -91,7 +91,7 @@ func (s *Shell) drawChrome(c *ui.Context) {
 		ui.Row(c).Grow(1).MinWidth(0).Clip().AlignItems(ui.Center).Gap(s.frameLength(s.metrics.tabsGap)).Children(func() {
 			if !browsing && s.projectTabsPlace() == "top" {
 				for _, project := range s.projects {
-					s.drawBarTab(c, s.projectTab(c, project))
+					s.drawProjectTab(c, project, false, 0)
 				}
 				s.chromeBarAdd(c, "core.project-tab.add", "core.projects.browse", "+", nil, "project")
 			}
@@ -339,6 +339,7 @@ func (s *Shell) chromeSettingsChipClose(c *ui.Context, name, command, label, ico
 // chromeBarAdd draws the add button + at the end of a tab strip or of the column of the projects, showing text in the color muted. It
 // presses the command command with params under the element name name.
 func (s *Shell) chromeBarAdd(c *ui.Context, name, command, text string, params any, place string) ui.Element {
+	place = s.choiceOr("chromeBarAdd", "place", place, "project", "project", "space", "column")
 	background := ui.Color{}
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.frameLength(s.step("size-title"))).AlignItems(ui.Center).Justify(ui.Center).Radius(s.frameLength(s.metrics.barTabRadius))
 	s.partFocus(button, button.FocusVisible(), s.frameLength(s.metrics.barTabRadius))

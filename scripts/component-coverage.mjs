@@ -28,6 +28,9 @@ const KIT_RULES = "packages/workbench/settings.css";
 const KIT_STYLE = "packages/plugin-api/ui-style.js";
 // The custom elements of the plugin binding, one generated block for each component of a family that a plugin draws.
 const ELEMENTS = "packages/plugin-api/ui-elements.js";
+// The code that the plugin kit writes by hand beside the copies of the generator: a class of a part that it names as a literal is drawn by
+// hand, whatever the spec gives (F1987-40.22).
+const KIT_HAND = "packages/plugin-api/ui.js";
 const PLUGIN_FAMILIES = Object.freeze(["controls", "room"]);
 // The plugin that draws a family in a repository of its own, by the family: the views of the clubhouse plugin draw the room. The inventory
 // names under the name of the plugin the places where it draws a part by hand, which this script cannot read, so each such place is a
@@ -113,9 +116,17 @@ export function coverage(inventory, read) {
       const block = part.spec === null ? undefined : blocksOf(text, file).get(part.spec);
       return block !== undefined && line >= block.start && line <= block.end;
     }) ? "spec" : "hand";
+    // A class that the kit file names as a literal is drawn by hand: the kit writes it where no generator writes it.
+    const classes = (part.page ?? []).filter(({ symbol }) => symbol.startsWith(".")).map(({ symbol }) => symbol.slice(1).split(/[\s:.]/)[0]);
+    // A fixture of the coverage may hold no kit file: its text is then empty.
+    const kitText = (() => { try { return textOf(KIT_HAND) ?? ""; } catch { return ""; } })();
+    for (const cls of kitClassFindings(kitText, classes)) {
+      hosts[PLUGIN_HOST] = "hand";
+      hand.push({ file: KIT_HAND, symbol: `.${cls}`, lines: 1 });
+    }
     // binding: whether a part of a plugin family has its custom element, the block of its component in ui-elements.js; null for a part
-    // that only core draws.
-    const binding = !PLUGIN_FAMILIES.includes(part.family) ? null
+    // that only core draws, and for a part that the plugin composes from the generic kinds of core, whose elements draw it (F1987-6.94).
+    const binding = !PLUGIN_FAMILIES.includes(part.family) || (part.composition ?? null) !== null ? null
       : part.spec !== null && blocksOf(textOf(ELEMENTS), ELEMENTS).has(part.spec);
     for (const name of OUTSIDE_NAMES) {
       if (OUTSIDE[part.family] !== name && (part[name] ?? []).length > 0) {
@@ -171,9 +182,12 @@ export function families(states) {
 
 /**
  * The theme shape radii: r of a card and r-rail of the rail around the cards, which the settings write from the theme and the gap
- * (docs/spec/settings.md#values). They are tokens, as a color is, so a radius of them is on the scale.
+ * (docs/spec/settings.md#values). They are tokens, as a color is, so a radius of them is on the scale. The radius card is the radius
+ * of a card frame: var(--r) in the page and the theme radius of mygo and gpuikit, which the seam line takes away (F1987-45.08).
  */
-const THEME_RADII = new Set(["r", "r-rail"]);
+const THEME_RADII = new Set(["r", "r-rail", "card"]);
+/** The space tokens of the theme that the settings write from the gap, which the scale does not hold (docs/spec/settings.md#values). */
+const THEME_SPACES = new Set(["half-gap"]);
 
 /** The fields of a look that take a step of the scale, by the kind of the step (docs/spec/host-parity.md#the-scale). */
 const STEP_FIELDS = Object.freeze({ size: "size", line: "line", weight: "weight", padX: "u", gap: "u", radius: "r" });
@@ -202,13 +216,22 @@ export function outsideScale(components, steps = new Set(Object.keys(scaleOf({ s
   const width = (value) => (value !== null && typeof value === "object" ? Object.keys(value).join() === "ratio" && steps.has(value.ratio)
     && value.ratio.startsWith("ratio-") : chrome.has(value) || (steps.has(value) && String(value).startsWith("w-")));
   const words = (value) => (value !== null && typeof value === "object" ? `${value.ratio} of ${value.of ?? "the theme radius"}` : value);
+  // A length parameter of the component is measured by its caller; a padding {metric, border} is a chrome metric inside the line of the
+  // frame; a theme space is written by the settings from the gap (F1987-32.10).
+  const given = (component, value) => typeof value === "string" && (component.params ?? []).some((param) => param.name === value && param.kind === "length");
+  const placed = (component, field, value) => given(component, value) || (typeof value === "string" && THEME_SPACES.has(value))
+    || (value !== null && typeof value === "object" && Object.keys(value).sort().join() === "border,metric" && chrome.has(value.metric))
+    || onScale(field, value);
   const check = (component, place, look) => {
+    // The line of a group card and of a card head is the color of the rule under its head (F1987-32.32).
+    const ruled = ["group", "head"].includes(component.parts?.kind);
     for (const field of Object.keys(STEP_FIELDS)) {
-      if (look[field] !== undefined && !onScale(field, look[field])) findings.push(`${component.family} ${component.name}: ${place} ${field} ${words(look[field])}`);
+      if (field === "line" && ruled) continue;
+      if (look[field] !== undefined && !placed(component, field, look[field])) findings.push(`${component.family} ${component.name}: ${place} ${field} ${words(look[field])}`);
     }
     // A row is a chrome metric high, and a progress bar a space step (F1987-6.22).
     const barHeight = component.parts?.kind === "progress" && steps.has(look.height) && String(look.height).startsWith("u-");
-    if (typeof look.height === "string" && !chrome.has(look.height) && !barHeight) findings.push(`${component.family} ${component.name}: ${place} height ${look.height}`);
+    if (typeof look.height === "string" && !chrome.has(look.height) && !barHeight && !given(component, look.height)) findings.push(`${component.family} ${component.name}: ${place} height ${look.height}`);
     // A track of a grid is fr, auto, a width of the scale or a chrome metric, or a track object of one chrome metric: {fill} repeats as
     // many columns of that least width as fit and {shrink} shrinks from that width to none (F1987-14.14); rows hold the same tracks.
     const track = (value) => (value !== null && typeof value === "object"
@@ -276,6 +299,16 @@ export function literals(components) {
     for (const state of component.states ?? []) walk(component, `the state ${state.state}`, state.look);
   }
   return findings;
+}
+
+/**
+ * The classes of a list that the text names as a string literal, in quotes or a template: a class the plugin kit writes by hand
+ * (F1987-40.22). A class inside a longer literal, such as set-row-pad for set-row, is no finding of set-row.
+ */
+export function kitClassFindings(text, classes) {
+  const written = [...text.matchAll(/(?:className\s*=\s*|classList\.(?:add|remove|toggle)\(|\bclass=|setAttribute\(\s*"class",\s*)(["'`])([^"'`]*)\1/g)]
+    .flatMap((match) => match[2].split(/\s+/));
+  return classes.filter((cls) => written.includes(cls));
 }
 
 /**

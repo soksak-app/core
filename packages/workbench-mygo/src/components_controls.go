@@ -170,6 +170,7 @@ func (s *Shell) controlsSegmented(c *ui.Context, name, choice, label, item strin
 			}
 			color := s.palette.Fg2
 			if on {
+				button.FontWeight(s.weight("weight-strong"))
 				color = s.palette.Fg
 				ring := faded(s.palette.Rail, s.chromePercent("set-seg-on-mix"))
 				button.Background(s.palette.AccSoft).DrawOver(func(painter *ui.Painter, box ui.Rect) {
@@ -235,10 +236,7 @@ func (s *Shell) controlsSelect(c *ui.Context, name, option, current, label, item
 	}
 	trigger.ShowChildren()
 	open := selector.Open()
-	if open && trigger.Shortcut(0, ui.KeyTab) {
-		selector.SetOpen(false)
-		open = false
-	}
+	focused := ui.Local(trigger, "focused", func() bool { return false })
 	// Down and Up move the highlight round at the ends while the list is open; ui.SelectBase stops at the ends.
 	at := ui.Local(trigger, "at", func() int { return 0 })
 	if open && len(options) > 0 {
@@ -264,7 +262,7 @@ func (s *Shell) controlsSelect(c *ui.Context, name, option, current, label, item
 		ui.Text(s.binder.Name(c, current, item), shown).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).TextColor(s.palette.Fg).Grow(1)
 		ui.Icon(c, s.declaredIcon("settings-down", "design")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(s.palette.Muted)
 	})
-	selector.Popup(func(panel ui.Element) {
+	panel := selector.Popup(func(panel ui.Element) {
 		panel.Padding(s.step("u-2"), s.step("u-2"), s.step("u-2"), s.step("u-2")).Background(s.palette.Card).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.metrics.setPopR).Shadow(0, s.metrics.setPopShadowY, s.metrics.setPopShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("set-pop-shadow-opacity", "")))).AttachEdgeMargin(s.metrics.setPopEdge).Margin(s.metrics.setPopGap, 0, 0, 0)
 		// The options past the most height of the list scroll.
 		ui.Scroll(c).FillWidth().MaxHeight(s.metrics.setPopMaxH - s.step("u-2") - s.step("u-2") - 2*s.palette.BorderWidth).Children(func() {
@@ -292,6 +290,16 @@ func (s *Shell) controlsSelect(c *ui.Context, name, option, current, label, item
 			}
 		})
 	})
+	// The list closes as the focus leaves the box for anything but its own options, as by Tab, Shift+Tab or a command; a press on an
+	// option chooses it before the list closes.
+	// A press inside the box or its list leaves the focus nowhere until its option chooses, so it holds the list open.
+	pressing := ui.Local(trigger, "pressing", func() bool { return false })
+	*pressing = selector.Open() && !trigger.Focused() && (*pressing || trigger.PressedInside())
+	within := trigger.Focused() || panel.FocusWithin() || *pressing
+	if selector.Open() && *focused && !within && !trigger.Changed() {
+		selector.SetOpen(false)
+	}
+	*focused = within
 	if trigger.Changed() && !off {
 		run(press(value))
 	}
@@ -349,7 +357,7 @@ func (s *Shell) controlsRowDescription(c *ui.Context, text string) {
 // controlsBox draws the box of the rows of a Section of the component set, the card of the design (.c-card) in the rule line on the card
 // fill, which its rows lay out by: a row of no element name, and rows draws its items.
 func (s *Shell) controlsBox(c *ui.Context, label string, rows func()) {
-	ui.Column(c).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(s.metrics.setBoxR).Role(ui.RoleGroup).Label(label).Children(rows)
+	ui.Column(c).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Rule).Radius(s.metrics.setBoxR).Gap(s.palette.BorderWidth).Dividers(s.palette.BorderWidth, s.palette.Rule).Role(ui.RoleGroup).Label(label).Children(rows)
 }
 
 // generated:end controlsBox
@@ -875,6 +883,8 @@ func (s *Shell) controlsSearchKeyText(c *ui.Context, text string) {
 // danger, the sizes md and sm, an icon-only square and disabled, showing label in the color fg. It presses the command command with params
 // under the element name name.
 func (s *Shell) controlsButton(c *ui.Context, name, command, label, item, tip, icon string, params any, iconOnly, disabled, selected bool, variant, size string) ui.Element {
+	variant = s.choiceOr("controlsButton", "variant", variant, "secondary", "secondary", "primary", "ghost", "danger")
+	size = s.choiceOr("controlsButton", "size", size, "md", "md", "sm")
 	color, background, edge, textSize, pad := s.palette.Fg, s.palette.Card, s.palette.Edge, s.metrics.setText, [4]float32{0, s.metrics.setBtnPad, 0, s.metrics.setBtnPad}
 	if variant == "primary" {
 		color, background, edge = s.palette.AccFg, s.palette.Rail, s.palette.Rail
@@ -894,7 +904,7 @@ func (s *Shell) controlsButton(c *ui.Context, name, command, label, item, tip, i
 	if selected {
 		background = s.alpha(s.palette.Fg, "alpha-2")
 	}
-	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Tooltip(tip).Cursor(ui.CursorPointer).FontSize(textSize).Disabled(disabled).DimDisabled(false).Justify(ui.Center).Shrink(0).AlignItems(ui.Center).Gap(s.step("u-3")).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setR)
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).FontSize(textSize).Disabled(disabled).DimDisabled(false).Justify(ui.Center).Shrink(0).AlignItems(ui.Center).Gap(s.step("u-3")).Padding(pad[0], pad[1], pad[2], pad[3]).Radius(s.metrics.setR)
 	if tip != "" {
 		button.Tooltip(tip)
 	}
@@ -980,7 +990,7 @@ func (s *Shell) controlsTextBox(c *ui.Context, name, label string, children func
 // controlsHelpLine draws the help line under a control: its warn icon and its message at the error or the warn color, hidden while no
 // message is shown as the element name, which is also its label of the item item: a row, and children draws its items.
 func (s *Shell) controlsHelpLine(c *ui.Context, name, item string, children func(), shown bool) {
-	row := ui.Row(s.binder.Name(c, name, item)).Margin(s.step("u-2"), 0, 0, 0).AlignItems(ui.Center).Gap(s.step("u-2")).Role(ui.RoleStatus).Label(name)
+	row := ui.Row(s.binder.Name(c, name, item)).Margin(s.step("u-2"), 0, 0, 0).AlignItems(ui.Center).Gap(s.step("u-2")).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setTextHelp).LineHeight(float32(s.options.Declared.ChromeNumber("set-help-line", ""))).Role(ui.RoleStatus).Label(name)
 	if !(shown) {
 		row.Hidden(true)
 	}

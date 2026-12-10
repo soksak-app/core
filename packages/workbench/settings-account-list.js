@@ -71,8 +71,6 @@ export function accountList({ plugin, accounts, kinds, commands, params, draft }
     key: `account-kind:${plugin}`, options: kinds.map((item) => [item.value, item.label]), now: kind,
     command: "core.settings-tab.account-kind", params: { plugin }, valueName: "kind", expose: "core.settings-tab.account-kind",
   });
-  // The kind select is 110 px wide through the declared token set-account-kind-w (docs/spec/settings.md#plugin-page).
-  kindSelect.classList.add("set-account__kind");
   const error = accountIdError(draft.id, accounts);
   const add = componentButton({ label: "추가",
     expose: "core.settings-tab.account-add", command: role.add, params: { plugin, id: draft.id, kind }, disabled: draft.id === "" || error !== null,

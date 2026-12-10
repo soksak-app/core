@@ -56,28 +56,6 @@ func (s *Shell) groupHeadTools(id string) []headTool {
 		Title: names["group-menu"], Icon: "card-close"}, true))
 }
 
-// drawGroupCard draws the group card id whose rectangle is rect as one container (docs/spec/groups.md#drawing): its body filled with the
-// color of the level of its members, its header, the band of head-h at the top of the rectangle (docs/spec/groups.md#drawn-rectangles),
-// and its frame, the border and the radius of a card on the rectangle, drawn over the header so the line runs around the whole card and
-// the header keeps the rounded corners. The cards inside it draw over the rest of the rectangle, one gap inside the frame.
-func (s *Shell) drawGroupCard(c *ui.Context, id string, rect layout.Rect, inset float32) {
-	record, _ := s.planes.Group(id) // silent: drawWork draws a group card of the tree.
-	head, _ := s.groupHeadRect(id)  // silent: a group card has a header.
-	// The frame lets the pointer through to the plane, whose press clears the focus (docs/spec/groups.md#focus).
-	card := s.binder.Press(c, "core.group", "core.card.focus", id, focusParam{})
-	s.anchored("core.group/"+id, card)
-	groupBody(card.FocusRing(false).Role(ui.RoleGroup).Label(record.Name).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).
-		Size(float32(rect.W), float32(rect.H)), groupBodyLook(s.palette, s.planes.Level(id)+1, s.metrics.groupFillFade)).PassThrough()
-	s.groupHeadBox(c, head, inset, func() { s.drawGroupHead(c, id, record.Name, float32(head.W), float32(head.H)) })
-	s.groupFrame(c, id, rect, inset)
-	// At the seam the frame has no border, and its line is the line of the plane around it; the mark of the focus colors that line, as
-	// the focus ring of a content card does. A nested group card and the focused card draw later, so the innermost mark owns a line that
-	// several marked boxes end on (docs/spec/groups.md#drawing).
-	if s.palette.Seam() && s.frameColor(id) != s.palette.Edge {
-		s.groupSeamFrame(c, id, rect, inset)
-	}
-}
-
 // groupOwned reports whether a plugin owns the group card id, whose frame is then rail (docs/spec/groups.md#drawing). No group of this
 // tree records an owner yet: the owner record of the owned groups (F1973) gives it from the box of the group.
 func (s *Shell) groupOwned(id string) bool {
@@ -303,7 +281,7 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 			s.drawRenameField(c, 0, size, true)
 		} else {
 			if activity != "" {
-				s.drawActivity(c, "core.activity.group", id, activity, icon).MarginEnd(iconGap - m.cardHeadGap)
+				s.drawActivity(c, "core.activity.group", id, activity, size).MarginEnd(iconGap - m.cardHeadGap)
 			}
 			// The name, groupName of the spec, fills the header outside its buttons and stands at the start of the place of the tab strip,
 			// where the first tab of a content card stands, without its start padding beside the icon of the activity. In the ham stage no room

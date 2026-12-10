@@ -67,7 +67,10 @@ pub fn picker_lengths(size: f32, radius: f32, frame: f32) -> HashMap<&'static st
         .map(|(name, step)| {
             // default: none is substituted; a missing picker step panics with its name.
             let value = steps.get(*step).unwrap_or_else(|| {
-                panic!("the scale has no step {step} of the picker length {name}")
+                crate::components::fell_back(
+                    format!("the scale has no step {step} of the picker length {name}"),
+                    &0.,
+                )
             });
             (*name, px(value * frame))
         })
@@ -200,6 +203,7 @@ fn run_key(
     let Some((_, press)) = keys.iter().find(|(key, _)| {
         let key = match Keystroke::parse_with_os(key, os) {
             Ok(key) => key,
+            // invariant: the keys of a layer come from the built-in shortcuts.json, whose keys a test presses.
             Err(error) => panic!("the key {key} of the layer: {error}"),
         };
         key.modifiers == pressed.modifiers && key.key == pressed.key

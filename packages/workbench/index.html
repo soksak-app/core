@@ -573,7 +573,7 @@ const sidebarSwitches = chromeSwitches().map(({ side, icon: name, title, expose 
   return { side, button };
 });
 // The edge of a hidden side that has a choice shows its + <side> button (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-const sideEdges = createSidebarEdges(document.getElementById("sidebarEdges"), { appliedPatch, links: () => value("links"), value });
+const sideEdges = createSidebarEdges(document.querySelector("#work > .stage"), { appliedPatch, links: () => value("links"), value });
 // The separator is chromeToolSeparator of docs/spec/components/menu.json, the design .tb-sep.
 const separator = chromeToolSeparatorElement(document);
 // The settings button is chromeAct of docs/spec/components/menu.json, a plain button of the design that is no toggle.

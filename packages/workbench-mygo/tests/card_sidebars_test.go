@@ -66,8 +66,10 @@ func TestACardShowsItsSetBesideItsContent(t *testing.T) {
 	if side.Y != head.Y+head.H || line.Y != side.Y+side.H || line.Y+line.H != status.Y+status.H {
 		t.Fatalf("the sidebar %+v and its status line %+v do not run from below the header %+v to the end of the footer %+v", side, line, head, status)
 	}
-	if line.W != columnWidth {
-		t.Fatalf("status line width %v must preserve full sidebar column width %v", line.W, columnWidth)
+	// The line of the inner edge is the border of the sidebarCard, which holds the status line inside it, as .card-sidebar holds
+	// .card-sidebar__status on the page (F1987-42.16).
+	if line.W != columnWidth-cardBorder {
+		t.Fatalf("status line width %v must be the sidebar column width %v inside its inner line", line.W, columnWidth)
 	}
 	if status.X != box.X+cardBorder+columnWidth || status.W != box.W-2*cardBorder-columnWidth {
 		t.Fatalf("the footer %+v does not span the content column of the card %+v", status, box)
@@ -138,11 +140,12 @@ func TestATopSideLiesInTheContentColumn(t *testing.T) {
 	f.run("core.card.sidebar.set", map[string]string{"card": card, "side": "left", "set": "set-install"})
 	// The set of the left side stops before its border and grip; its status line spans the whole column.
 	left, top := f.box("core.card.sidebar.status", card+":left"), f.box("core.sidebar", card+":top")
-	if top.X != left.X+left.W {
+	if top.X != left.X+left.W+cardBorder {
 		t.Fatalf("the top side %+v does not start after the column of the left side %+v", top, left)
 	}
-	// The top side is 190 tall: its set, the inner border and grip (7) below the set, and the status line.
-	if line := f.box("core.card.sidebar.status", card+":top"); line.Y != top.Y+top.H+cardBorder+6 || line.Y+line.H-top.Y != 190 {
+	// The top side is 190 tall: its set, the grip (6) below the set, the status line and the line of its inner edge under it, as
+	// .card-sidebar holds .set, its margin and .card-sidebar__status above its border on the page (F1987-42.16).
+	if line := f.box("core.card.sidebar.status", card+":top"); line.Y != top.Y+top.H+6 || line.Y+line.H-top.Y != 190-cardBorder {
 		t.Fatalf("the top side is %+v and its status line %+v", top, line)
 	}
 	value, err := f.shell.Registry().Read("core.sidebars")
@@ -223,8 +226,8 @@ func TestAFoldedSideOpensAgainFromTheHeader(t *testing.T) {
 func TestTheSizeOfASideIsStoredWithinItsBounds(t *testing.T) {
 	f, card := cardSidebar(t, "right")
 	f.run("core.card.sidebar.size", map[string]any{"card": card, "side": "right", "size": 240})
-	// The size is the width of the column, which the status line spans.
-	if line := f.box("core.card.sidebar.status", card+":right"); line.W != 240 {
+	// The size is the width of the column, whose status line spans it inside the line of its inner edge.
+	if line := f.box("core.card.sidebar.status", card+":right"); line.W != 240-cardBorder {
 		t.Fatalf("the column of the side is %+v", line)
 	}
 	if sides := f.storedSides(card); sides["right"].(map[string]any)["size"] != float64(240) {
@@ -274,7 +277,7 @@ func TestTheGripSizesTheSideAndAPressFoldsIt(t *testing.T) {
 	f.tester.Frame()
 	f.tester.Release(x+30, y)
 	f.settle()
-	if line := f.box("core.card.sidebar.status", item); line.W != 220 {
+	if line := f.box("core.card.sidebar.status", item); line.W != 220-cardBorder {
 		t.Fatalf("after the drag the column of the side is %+v", line)
 	}
 	grip = f.box("core.card.sidebar.grip", item)

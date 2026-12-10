@@ -44,11 +44,12 @@ import { emptySlot, mountSurface, mountedSurface, onTabParams, placePluginPlaceh
 import { closeModal, dialogSurface, modalOf, modalTabState, onDialogChange, openModal } from "./dialogs.js";
 import { nameOfWindow, nameWindow } from "./window-name.js";
 import { drawDialogSeat } from "./dialog-seat.js";
-import { layerSeat, pickerLayerElement } from "./components-shell.js";
+import { layerSeat, pickerLayerApply, pickerLayerElement } from "./components-shell.js";
 import { emitEvent } from "./page-log.js";
 import { formBadge, TONES } from "./components-form.js";
 import shortcutTable from "./shortcuts.json" with { type: "json" };
 import * as parts from "./components-card.js";
+import { sidebarFoldElement, sidebarFoldHoldElement, sidebarGripDraw, sidebarGripElement, sidebarHeadApply } from "./components-sidebar.js";
 import { trace } from "./performance.js";
 import { onPluginOperations, pluginOperations } from "./installed-plugins.js";
 import { setSurfaceStatus, setTabError, surfaceErrorText } from "./surface-status.js";
@@ -95,7 +96,7 @@ export const pressSurface = (tabId) => {
   // default: a surface without the seat of a layer is the tab of its id.
   raiseLayer(slot?.dataset.layerTab ?? tabId);
   // default: a press whose surface has no slot reaches no card (null); the record names it.
-  const card = slot?.closest(".card")?.dataset.cardId ?? null;
+  const card = slot?.closest("[data-card-id]")?.dataset.cardId ?? null;
   const decision = !slot ? "no-slot" : card === focusedId ? "focused" : "focus";
   emitEvent("debug", "workbench.surface.press", { surface: tabId, card, focused: focusedId, decision });
   slot?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
@@ -343,21 +344,27 @@ function updateCard(el, card, rect) {
     }
     // The head row shows the position of the side in sidebarOrder counted from 1, the name and the layout badge of its set, and the ×
     // that turns the sidebar off (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-    chrome.classList.add("sidebar-head");
-    if (!chrome.querySelector(".sidebar-head__order")) {
-      chrome.replaceChildren(...parts.sidebarHeadParts());
+    const head = el.querySelector(":scope > .sidebar-head");
+    // The head is named by its side in every host (sidebarHead of docs/spec/components/sidebar.json).
+    const headLabel = `${SIDE_NAMES[side]} 창 사이드바`;
+    if (head.getAttribute("aria-label") !== headLabel) sidebarHeadApply(head, { name: "core.sidebar.head", label: headLabel });
+    if (!head.querySelector(".sidebar-head__order")) {
+      head.replaceChildren(...parts.sidebarHeadParts());
     }
-    setText(chrome.querySelector(".sidebar-head__order"), String(value("sidebarOrder").indexOf(side) + 1));
-    setText(chrome.querySelector(".sidebar-head__name"), set ? set.title : SIDE_NAMES[side]);
-    setText(chrome.querySelector(".sidebar-head__layout"), set ? (set.layout === "tabs" ? "탭" : "목록") : "");
+    setText(head.querySelector(".sidebar-head__order"), String(value("sidebarOrder").indexOf(side) + 1));
+    setText(head.querySelector(".sidebar-head__name"), set ? set.title : SIDE_NAMES[side]);
+    setText(head.querySelector(".sidebar-head__layout"), set ? (set.layout === "tabs" ? "탭" : "목록") : "");
     // The × of the head turns this sidebar off. It is shown while the pointer is over the sidebar or the sidebar has focus (CSS).
-    let fold = chrome.querySelector(":scope > .sidebar-head__fold");
-    if (!fold || fold.dataset.side !== side) {
-      fold?.remove();
-      fold = parts.sidebarFold({ side, title: `${SIDE_NAMES[side]} 창 사이드바 숨기기`, iconName: FOLD_ICONS[side] });
+    // The × is sidebarFold of the spec in sidebarFoldHold, which shows it while the pointer is over the card or the focus is in it.
+    let fold = head.querySelector(":scope > .sidebar-head__fold-hold > .sidebar-head__fold");
+    if (!fold || fold.dataset.key !== side) {
+      fold?.parentElement.remove();
+      fold = sidebarFoldElement(document, { name: "core.sidebar.fold", label: `${SIDE_NAMES[side]} 창 사이드바 숨기기`, icon: FOLD_ICONS[side], item: side });
       // The fold writes the scope that the applied value of the side comes from (docs/spec/settings.md#scope-of-a-control).
       bind(fold, "core.settings.change", () => ({ key: side, value: false, scope: appliedPatch(side, false).scope }));
-      chrome.appendChild(fold);
+      const hold = sidebarFoldHoldElement(document);
+      hold.appendChild(fold);
+      head.appendChild(hold);
     }
     return;
   }
@@ -366,7 +373,7 @@ function updateCard(el, card, rect) {
   // The head and the status line of a content card are keyed by the card, as mygo keys them and gpuikit records the item (F2117).
   setData(chrome, "key", card.id);
   setData(status, "key", card.id);
-  let statusText = status.querySelector(".status__text");
+  let statusText = status.querySelector(":scope > .status__text");
   if (!statusText) {
     statusText = parts.cardStatusTextElement(document);
     status.appendChild(statusText);
@@ -762,7 +769,7 @@ export const dragState = () => {
    which includes the border, so the border is added for the tab strip to end where the drawn head ends. At the seam the border is 0, so
    the value is not written but measured from the drawn card. */
 const cardBorder = () => {
-  const el = plane.querySelector(".card");
+  const el = plane.querySelector("[data-card-id]");
   return el ? parseFloat(getComputedStyle(el).borderTopWidth) : 0;
 };
 
@@ -836,7 +843,7 @@ function bindPlane() {
   plane.dataset.expose = "core.plane";
   bind(plane, "core.card.focus", { card: null },
     // default: a press target that is no element, such as the document, has no closest and is in no card.
-    { event: "pointerdown", when: (e) => e.button === 0 && !e.target.closest?.(".card, .group, button, input") });
+    { event: "pointerdown", when: (e) => e.button === 0 && !e.target.closest?.("[data-card-id], .group, button, input") });
 }
 
 // A press on the name of a group card, which fills its header outside its buttons, its tool menu and its rename field, drags the group
@@ -1470,7 +1477,7 @@ function drawCardSidebars(el, card, rect) {
   // default: a drawing that was not predicted (a document without a host, a card with no element at prediction time) draws the current state.
   const presentation = transactionSeats?.get(card.id)?.presentation ?? cardSidebars(card, rect);
   for (const side of SIDEBAR_SIDES) {
-    const existing = el.querySelector(`:scope > .card-sidebar[data-side-of="${side}"]`);
+    const existing = el.querySelector(`:scope > .card-sidebar[data-side="${side}"]`);
     // default: a side with no display state has no sidebar.
     const state = presentation[side] ?? null;
     const set = resolveSidebarSet(card, side, sets, defaults, linkedCardSet(card, side));
@@ -1485,7 +1492,8 @@ function drawCardSidebars(el, card, rect) {
     if (!body) {
       // A sidebar ends with a status line that describes its own side and set (docs/spec/example-model.md).
       body = parts.cardSidebarBody(side);
-      const handle = parts.cardSidebarGrip(side);
+      // The grip is the generated sidebarGrip, keyed by the side <card>:<side> as mygo and gpuikit key it (F1987-42.15).
+      const handle = sidebarGripElement(document, { name: "core.card.sidebar.grip", key: `${card.id}:${side}`, side });
       body.appendChild(handle);
       // What follows the drawing area is the sidebar frame and not a surface, so it is placed at the end of the card and not after .slot.
       const status = el.querySelector(".status");
@@ -1493,7 +1501,7 @@ function drawCardSidebars(el, card, rect) {
       // The sides stand top, bottom, left, right in the document whatever order they were shown in, so a side goes before the first
       // later side that the card already holds (docs/spec/example-model.md#example-model).
       const later = SIDEBAR_SIDES.slice(SIDEBAR_SIDES.indexOf(side) + 1)
-        .map((next) => el.querySelector(`:scope > .card-sidebar[data-side-of="${next}"]`)).find((next) => next !== null);
+        .map((next) => el.querySelector(`:scope > .card-sidebar[data-side="${next}"]`)).find((next) => next !== null);
       // default: a card that holds no later side puts the side before its status region.
       (later ?? status).before(body);
       bindSidebarGrip(el, handle, side, defaults, run);
@@ -1501,7 +1509,8 @@ function drawCardSidebars(el, card, rect) {
     const handle = body.querySelector(".card-sidebar__grip");
     mark(handle, "core.card.sidebar.size", { card: card.id, side });
     const name = sideName(side);
-    handle.title = state.autoCollapsed ? `공간 부족으로 ${name} 사이드바 자동 접힘` : state.collapsed ? `눌러 ${name} 사이드바 펼치기` : `끌어 크기 바꾸기 · 눌러 ${name} 사이드바 접기`;
+    const title = state.autoCollapsed ? `공간 부족으로 ${name} 사이드바 자동 접힘` : state.collapsed ? `눌러 ${name} 사이드바 펼치기` : `끌어 크기 바꾸기 · 눌러 ${name} 사이드바 접기`;
+    sidebarGripDraw(handle, { side, folded: state.collapsed, title });
     el.dataset[`sidebar${side[0].toUpperCase()}${side.slice(1)}`] = state.collapsed ? "folded" : "open";
     el.style.setProperty(`--p${side[0]}`, state.collapsed ? "var(--divider)" : `${deviceGridSize(state.shownSize, gridScale())}px`);
     // default: a sidebar section of a card with no tabs has no surface context (null) — it is the same context as the left window sidebar.
@@ -1975,7 +1984,7 @@ function drawActivities() {
   for (const b of plane.querySelectorAll(".chrome__tabs .tab[data-tab-id]")) {
     drawActivity(b, b.querySelector(".tab__name"), Object.hasOwn(tabs, b.dataset.tabId) ? tabs[b.dataset.tabId] : null, "core.activity.tab");
   }
-  for (const chrome of plane.querySelectorAll(".card[data-card-id] > .chrome:has(> .chrome__overlays)")) {
+  for (const chrome of plane.querySelectorAll("[data-card-id] > .chrome:has(> .chrome__overlays)")) {
     // default: a head outside the cards of the grid draws no toggle.
     const card = grid.card(chrome.parentElement.dataset.cardId);
     if (card) drawOverlayToggles(chrome, card);
@@ -2003,7 +2012,7 @@ export function redrawActivities() {
 function centreTabs() {
   for (const strip of plane.querySelectorAll(".chrome__tabs")) {
     const chrome = strip.parentElement;
-    const card = grid.card(strip.closest(".card")?.dataset.cardId);
+    const card = grid.card(strip.closest("[data-card-id]")?.dataset.cardId);
     if (!card?.data) continue;
     fitChrome(chrome, strip);
     if (!tabDrag) centreTab(strip, card.data.activeId);
@@ -2348,7 +2357,7 @@ setVisibleTab((id) => {
 
 // When a surface announces a tab title, only the tab name is rewritten. The layout does not change, so nothing is redrawn or stored.
 const redrawTabReports = () => {
-  for (const el of document.querySelectorAll(".card[data-card-id]")) {
+  for (const el of document.querySelectorAll("[data-card-id]")) {
     const card = grid?.card(el.dataset.cardId);
     const chrome = el.querySelector(".chrome");
     if (!card?.data || !chrome) continue;
@@ -2361,7 +2370,7 @@ const redrawTabReports = () => {
       name.parentElement.dataset.tabState = data.tabState;
     }
     paintTabTips(chrome, card);
-    const statusText = el.querySelector(":scope > .status .status__text");
+    const statusText = el.querySelector(":scope > .status > .status__text");
     // default: a card not drawn yet has no folded-side text.
     if (statusText && !isPlace(card.id)) paintFoot(statusText, card, cardStatusText(card, tabsOf(card), cardFolds.get(card.id) ?? null));
     if (statusText && !isPlace(card.id) && activeTab(card)) setTabError(activeTab(card).id, tabError(activeTab(card).id));
@@ -2541,7 +2550,7 @@ function knownPlugin(id) {
 }
 
 /** The element of a card. The tool buttons and the tab list button are inside it. */
-const cardElement = (id) => plane.querySelector(`.card[data-card-id="${CSS.escape(id)}"]`);
+const cardElement = (id) => plane.querySelector(`[data-card-id="${CSS.escape(id)}"]`);
 
 // default: it is null when there is no fullscreen card.
 export const fullscreenCard = () => view?.fullscreenCard ?? null;
@@ -2671,6 +2680,7 @@ export function openCardTools(id) {
     active: b.getAttribute("aria-pressed") === "true" }));
   // A group header that folded the choices of its owner lists them first, the stored choice pressed (docs/spec/groups.md#owned-groups).
   const owned = group && holder.dataset.choices === "menu" ? ownedGroup(id).owned : null;
+  // default: a header of no folded owned group lists no choices.
   const choiceItems = (owned?.choices ?? []).map((choice) => ({ key: `choice-${choice}`, name: choice, mark: "", svg: "",
     active: choice === owned.choice }));
   const items = [...choiceItems, ...overlayItems, ...[...acts.querySelectorAll(".chrome__act")].filter((b) => !b.disabled && !b.hidden && !kept.includes(b)).map((b) => ({

@@ -748,6 +748,7 @@ fn is_instant(value: &Value) -> bool {
     let form = regex::Regex::new(
         r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$",
     )
+    // invariant: a constant pattern, which the tests of this module compile.
     .expect("the instant pattern");
     let Some(found) = form.captures(text) else {
         return false;

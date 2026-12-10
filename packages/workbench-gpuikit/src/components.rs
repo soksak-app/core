@@ -324,6 +324,7 @@ pub fn accessible(
         "tablist" => Role::TabList,
         "tab" => Role::Tab,
         "dialog" => Role::Dialog,
+        "textbox" => Role::TextInput,
         _ => Role::Unknown,
     };
     element.test_support().role(role).aria_label(label)
@@ -359,6 +360,27 @@ pub fn kept_lines(text: SharedString) -> SharedString {
         .collect::<Vec<_>>()
         .join("\n")
         .into()
+}
+
+/// kept_words returns the drawn text of a generated text that keeps its words whole: a word joiner, at which no line breaks, between two
+/// adjacent letters of Hangul, Han or kana, as word-break keep-all of the page keeps them (docs/spec/settings.md#text-layout).
+pub fn kept_words(text: SharedString) -> SharedString {
+    let mut kept = String::with_capacity(text.len());
+    let mut previous: Option<char> = None;
+    for letter in text.chars() {
+        if previous.is_some_and(is_kept_letter) && is_kept_letter(letter) {
+            kept.push('\u{2060}');
+        }
+        kept.push(letter);
+        previous = Some(letter);
+    }
+    kept.into()
+}
+
+/// is_kept_letter tells the letters of Hangul, Han and kana, between which keep-all gives no line break.
+fn is_kept_letter(letter: char) -> bool {
+    matches!(letter, '\u{1100}'..='\u{11FF}' | '\u{3040}'..='\u{30FF}' | '\u{3130}'..='\u{318F}'
+        | '\u{3400}'..='\u{4DBF}' | '\u{4E00}'..='\u{9FFF}' | '\u{AC00}'..='\u{D7AF}' | '\u{F900}'..='\u{FAFF}')
 }
 
 /// path_breaks returns the drawn text of a generated text of a path with a zero-width space after each space, hyphen, slash and
@@ -430,6 +452,22 @@ pub fn part_focus_handle(
         .tab_stop(stop)
 }
 
+/// reveal_nearest scrolls the scroller of scroll by the least distance that shows the box bounds of an element inside it, its top when
+/// the box is higher than the view, as `scrollIntoView({ block: "nearest" })` of the page and ScrollIntoView of mygo do; a box that
+/// the view already shows scrolls nothing.
+pub fn reveal_nearest(scroll: &gpui_kit::ScrollHandle, bounds: gpui_kit::Bounds<Pixels>) {
+    let view = scroll.bounds();
+    let mut offset = scroll.offset();
+    if bounds.top() < view.top() || bounds.size.height > view.size.height {
+        offset.y += view.top() - bounds.top();
+    } else if bounds.bottom() > view.bottom() {
+        offset.y -= bounds.bottom() - view.bottom();
+    } else {
+        return;
+    }
+    scroll.set_offset(offset);
+}
+
 /// FrameLook is what the components of the frame chrome draw with: the colors of the applied theme, the text size setting and the
 /// frame factor, the common setting textSize, with which every length and text of the frame chrome grows
 /// ([rendering](../../../docs/spec/text-size.md#rendering)).
@@ -446,8 +484,52 @@ thread_local! {
     static SCALE_STEPS: RefCell<Option<((u32, u32), HashMap<String, f32>)>> = const { RefCell::new(None) };
 }
 
-/// scale_step returns the step name of the scale at the text size size and the radius radius. A generated component names only a step
-/// that the build declares, so an unknown name is a defect of the build.
+thread_local! {
+    /// DRAW_ERRORS holds the errors of the drawing that the shell has not recorded yet, and REPORTED the errors already queued once,
+    /// so a miss that every frame repeats is recorded once.
+    static DRAW_ERRORS: RefCell<(Vec<String>, HashSet<String>)> = RefCell::new((Vec::new(), HashSet::new()));
+}
+
+/// draw_error queues the error text of a drawing that falls back instead of stopping the frame, once per text.
+pub fn draw_error(text: String) {
+    DRAW_ERRORS.with(|errors| {
+        let (queued, reported) = &mut *errors.borrow_mut();
+        if reported.insert(text.clone()) {
+            queued.push(text);
+        }
+    });
+}
+
+/// fell_back queues the error text of a read of runtime data (state, a reply of the host, a spec, plugin input, the window) that the
+/// drawing cannot use, once, and returns the neutral fallback, so the frame goes on.
+pub fn fell_back<T>(text: String, fallback: T) -> T {
+    draw_error(text);
+    fallback
+}
+
+/// choice_or is value when it is one of values, the values of the choice param of the component component; any other value queues the
+/// error of the drawing once and is fallback, the default of the choice, so a wrong value of a plugin tree costs no frame (F1987-38.45).
+pub(crate) fn choice_or(
+    component: &str,
+    param: &str,
+    value: SharedString,
+    fallback: &'static str,
+    values: &[&str],
+) -> SharedString {
+    if values.contains(&value.as_ref()) {
+        return value;
+    }
+    draw_error(format!("{component} {param} {value} is not one of {}", values.join(", ")));
+    SharedString::new_static(fallback)
+}
+
+/// take_draw_errors returns the queued errors of the drawing and empties the queue.
+pub fn take_draw_errors() -> Vec<String> {
+    DRAW_ERRORS.with(|errors| std::mem::take(&mut errors.borrow_mut().0))
+}
+
+/// scale_step returns the step name of the scale at the text size size and the radius radius. A name that the scale does not hold
+/// is a defect of the build, which draws 0 and queues its error once instead of stopping the frame.
 pub(crate) fn scale_step(size: f32, radius: f32, name: &str) -> f32 {
     SCALE_STEPS.with(|cache| {
         let mut cache = cache.borrow_mut();
@@ -455,11 +537,14 @@ pub(crate) fn scale_step(size: f32, radius: f32, name: &str) -> f32 {
         if cache.as_ref().map(|(at, _)| *at) != Some(key) {
             *cache = Some((key, declarations().scale_steps(size, radius)));
         }
-        let (_, steps) = cache.as_ref().expect("the steps were computed above");
-        *steps
-            .get(name)
-            // default: none is substituted; a scale step the scale lacks panics by name.
-            .unwrap_or_else(|| panic!("the scale has no step {name}"))
+        match cache.as_ref().and_then(|(_, steps)| steps.get(name)) {
+            Some(step) => *step,
+            // A step that the scale does not hold draws 0 and queues its error once.
+            None => {
+                draw_error(format!("the scale has no step {name}"));
+                0.
+            }
+        }
     })
 }
 
@@ -505,12 +590,36 @@ impl FrameLook {
     }
 
     /// opacity returns the opacity name: an alpha step of the scale, such as `alpha-5`, or a chrome opacity token, such as
-    /// `set-disabled-opacity` of a disabled control ([controls](../../../docs/spec/settings.md#controls)).
+    /// `set-disabled-opacity` of a disabled control ([controls](../../../docs/spec/settings.md#controls)). A name that is
+    /// neither draws opaque and queues its error once, which the shell records, so a missing token never stops the frame.
     pub fn opacity(&self, name: &str) -> f32 {
-        if name.starts_with("alpha-") {
-            scale_step(self.size, f32::from(self.palette.r), name)
-        } else {
-            declarations().number(name)
+        // An alpha step reads the cached steps of the scale without the panic of scale_step on a miss.
+        let step = name
+            .starts_with("alpha-")
+            .then(|| {
+                let key = (self.size.to_bits(), f32::from(self.palette.r).to_bits());
+                SCALE_STEPS.with(|cache| {
+                    let mut cache = cache.borrow_mut();
+                    if cache.as_ref().map(|(at, _)| *at) != Some(key) {
+                        *cache = Some((
+                            key,
+                            declarations().scale_steps(self.size, f32::from(self.palette.r)),
+                        ));
+                    }
+                    cache
+                        .as_ref()
+                        .and_then(|(_, steps)| steps.get(name).copied())
+                })
+            })
+            .flatten();
+        match step.or_else(|| declarations().chrome_number(name)) {
+            Some(opacity) => opacity,
+            None => {
+                draw_error(format!(
+                    "the opacity {name} is no alpha step of the scale and no chrome number"
+                ));
+                1.
+            }
         }
     }
 
@@ -752,9 +861,15 @@ impl FontStack {
         Ok(Self { families })
     }
 
-    /// declared reads the font stack stack of `workbench.json`; a stack that [FontStack::read] refuses is an error of the declaration.
+    /// declared reads the font stack stack of `workbench.json`; a stack that [FontStack::read] refuses is an error of the declaration,
+    /// which falls back to system-ui.
     pub fn declared(stack: &str) -> Self {
-        Self::read(stack).expect("workbench.json")
+        // A stack that names no family draws the generic system-ui and queues its error once.
+        Self::read(stack).unwrap_or_else(|error| {
+            draw_error(format!("workbench.json: {error}"));
+            // invariant: system-ui is a generic family that read takes.
+            Self::read("system-ui").expect("system-ui is a generic family")
+        })
     }
 
     /// families returns the families of the stack in their order.
@@ -765,6 +880,17 @@ impl FontStack {
     /// choose returns the family and the fallbacks of the stack over the families held: the first family that the text system
     /// holds, with the sans family of gpui-base held always, and the held families after it. A stack without a held family takes its
     /// first family, which GPUI replaces with its own fallback stack and logs.
+    /// choose_unchecked returns the first family of the stack and the others as its fallbacks, without the held families.
+    pub fn choose_unchecked(&self) -> (SharedString, FontFallbacks) {
+        // invariant: read refuses a stack that names no family, so the first family exists.
+        let first = self.families[0].clone();
+        let rest = self.families[1..]
+            .iter()
+            .map(SharedString::to_string)
+            .collect();
+        (first, FontFallbacks::from_fonts(rest))
+    }
+
     pub fn choose(&self, held: &HashSet<String>) -> (SharedString, FontFallbacks) {
         let sans = TypographyTokens::default().sans;
         let is_held = |family: &SharedString| *family == sans || held.contains(family.as_ref());
@@ -851,8 +977,11 @@ pub trait StackFont: Styled + Sized {
     fn stack_font(mut self, stack: &FontStack) -> Self {
         let (family, fallbacks) = FONT_FAMILIES.with(|held| match &*held.borrow() {
             Some(held) => stack.choose(held),
-            None => panic!(
+            // The families were not read on this thread yet: the stack draws as written, without the check of the held families.
+            None => fell_back(
                 "the font families of the text system were not read on this thread: read_font_families runs before a component draws"
+                    .to_string(),
+                stack.choose_unchecked(),
             ),
         });
         let style = self.text_style();
@@ -999,7 +1128,10 @@ fn document(name: &str, stroke: &str, elements: &str) -> String {
 fn box_size(view_box: &str) -> (&str, &str) {
     match view_box.split(' ').collect::<Vec<_>>()[..] {
         [_, _, width, height] => (width, height),
-        _ => panic!("the view box {view_box:?} is not four numbers"),
+        _ => fell_back(
+            format!("the view box {view_box:?} is not four numbers"),
+            ("16", "16"),
+        ),
     }
 }
 
@@ -1059,9 +1191,12 @@ pub fn logo_shape() -> f32 {
     let (wide, high) = box_size(declarations().declared_icon("brand-logo").view_box);
     match (wide.parse::<f32>(), high.parse::<f32>()) {
         (Ok(wide), Ok(high)) if high > 0. => wide / high,
-        _ => {
-            panic!("the box of the icon brand-logo is {wide} by {high}, not a width over a height")
-        }
+        _ => fell_back(
+            format!(
+                "the box of the icon brand-logo is {wide} by {high}, not a width over a height"
+            ),
+            1.,
+        ),
     }
 }
 
@@ -1313,9 +1448,11 @@ impl Logo {
     /// new returns the logo of the mode mode, dark or light.
     pub fn new(mode: impl Into<SharedString>, height: Pixels) -> Self {
         let mode = mode.into();
-        if mode != "dark" && mode != "light" {
-            panic!("the logo has no mode {mode}");
-        }
+        let mode = if mode != "dark" && mode != "light" {
+            fell_back(format!("the logo has no mode {mode}"), "dark".into())
+        } else {
+            mode
+        };
         Self { mode, height }
     }
 }
@@ -1506,9 +1643,8 @@ impl Hold {
     }
 }
 
-/// RangeChange is the change of a generated range: it runs with the value at each move of a drag, and with done at the release
-/// ([controls](../../../docs/spec/settings.md#controls)).
-pub type RangeChange = std::rc::Rc<dyn Fn(f32, bool, &mut Window, &mut App)>;
+/// RangeChange is the handler type of binder.rs that a generated range runs; a component file exports no GPUI type of its own.
+pub use crate::binder::RangeChange;
 
 /// RangeEvents is the subscription of a generated range to the events of its state, kept in the element state of the range: change
 /// holds the handler of the last frame that drew the range.
@@ -1551,4 +1687,44 @@ pub fn range_change(
         }
     });
     *events.read(cx).change.borrow_mut() = Some(change);
+}
+
+#[cfg(test)]
+mod choice_tests {
+    use super::{SharedString, choice_or, take_draw_errors};
+
+    /// A choice param of a generated component takes one of its values in every host: a value that is none of them queues one error of
+    /// the drawing and draws the default, and the same wrong value again queues nothing (F1987-38.47).
+    #[test]
+    fn an_out_of_choice_value_queues_one_error_and_draws_the_fallback() {
+        take_draw_errors();
+        let choices = ["secondary", "primary", "ghost", "danger"];
+        let drawn = choice_or(
+            "controlsButton",
+            "variant",
+            SharedString::from("loud-f1987-38-47"),
+            "secondary",
+            &choices,
+        );
+        assert_eq!(drawn.as_ref(), "secondary");
+        let kept = choice_or(
+            "controlsButton",
+            "variant",
+            SharedString::from("ghost"),
+            "secondary",
+            &choices,
+        );
+        assert_eq!(kept.as_ref(), "ghost");
+        choice_or(
+            "controlsButton",
+            "variant",
+            SharedString::from("loud-f1987-38-47"),
+            "secondary",
+            &choices,
+        );
+        assert_eq!(
+            take_draw_errors(),
+            ["controlsButton variant loud-f1987-38-47 is not one of secondary, primary, ghost, danger"]
+        );
+    }
 }

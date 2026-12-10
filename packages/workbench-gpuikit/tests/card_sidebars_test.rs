@@ -761,3 +761,28 @@ fn a_section_is_refused_the_params_of_a_tab() {
         "{reply}"
     );
 }
+
+/// A stored sidebars state, or a stored side, that is no object is refused by every writer and by the reader, with an error and
+/// no change of the data: no writer stops on it, and none writes into it.
+#[test]
+fn a_stored_sidebar_state_that_is_no_object_is_refused_by_each_writer() {
+    use soksak_workbench_gpuikit::layout::sidebars::{self, SidebarSizes};
+    let sizes = SidebarSizes {
+        size: 190.0,
+        min: 120.0,
+        max: 480.0,
+    };
+    let sets = Map::new();
+    for stored in [json!({"sidebars": "left"}), json!({"sidebars": {"left": 1}})] {
+        let mut data = stored.clone();
+        assert!(sidebars::set_sidebar("a", &mut data, "left", "inherit", &sets).is_err());
+        assert!(
+            sidebars::toggle_sidebar("a", &mut data, "left", sizes, None, &sets, false).is_err()
+        );
+        assert!(
+            sidebars::size_sidebar("a", &mut data, "left", 200.0, sizes, None, &sets).is_err()
+        );
+        assert!(sidebars::effective_sidebar("a", &data, "left", sizes, None, &sets).is_err());
+        assert_eq!(data, stored, "the refused state stays as stored");
+    }
+}

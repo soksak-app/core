@@ -54,17 +54,17 @@ test("the head of the left window sidebar shows 1 and its × turns the sidebar o
     assert.ok(side, "the left window sidebar is drawn");
     const order = value("sidebarOrder").indexOf("left") + 1;
     // The head row is the top row of the sidebar: the position, the name of the set, its layout badge and the × (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-    const head = side.querySelector(":scope > header.chrome.sidebar-head");
+    const head = side.querySelector(":scope > header.sidebar-head");
     assert.ok(head, "the sidebar has no head row");
     assert.equal(head.querySelector(".sidebar-head__order").textContent, String(order), "the head shows the position of the side in sidebarOrder");
     assert.equal(head.querySelector(".sidebar-head__name").textContent, "Fixture", "the head shows the name of the set");
     assert.equal(head.querySelector(".sidebar-head__layout").textContent, "목록", "the head shows the layout badge of the set");
     assert.equal(side.querySelector(":scope > .status"), null, "the sidebar keeps its status line below the head");
-    const fold = head.querySelector(":scope > .sidebar-head__fold");
+    const fold = head.querySelector(":scope > .sidebar-head__fold-hold > .sidebar-head__fold");
     assert.ok(fold, "the head has the × control");
     assert.equal(fold.dataset.expose, "core.sidebar.fold");
     assert.equal(fold.dataset.command, "core.settings.change");
-    assert.equal(fold.dataset.side, "left");
+    assert.equal(fold.dataset.key, "left");
     assert.match(fold.innerHTML, /<svg width="16" height="16" viewBox="0 0 16 16"/, "the × of the head is the design icon on the 16 viewBox");
     assert.match(fold.innerHTML, /M4\.5 4\.5l7 7M11\.5 4\.5l-7 7/, "the × of the head is the design close path");
   } finally {
@@ -153,8 +153,8 @@ test("the window head is the height of a card head, with the design gap between 
   assert.match(head, /height:var\(--head-h\)/, "the head is not the height of a card head");
   assert.doesNotMatch(head, /margin-bottom|min-height/, "the head has a space below it or a height of its own");
   assert.match(head, /gap:var\(--sidebar-head-gap\)/, "the items of the head are 6 px apart");
-  assert.match(css, /\.card:has\(> \.sidebar-head\)\{grid-template-rows:minmax\(0,var\(--head-h\)\) minmax\(0,1fr\)\}/,
-    "the grid row of the head is not the card head row");
+  assert.match(css, /\.sidebar-window\{position:absolute;display:flex;flex-direction:column;/,
+    "the frame of a window sidebar is not the column whose first row is the head");
   assert.equal(declared.chrome["sidebar-head-min-h"], undefined, "the chrome metrics declare a head height of the window sidebar");
   assert.equal(declared.chrome["sidebar-head-margin"], undefined, "the chrome metrics declare a space below the window sidebar head");
   assert.equal(declared.chrome["sidebar-head-gap"], "6px");

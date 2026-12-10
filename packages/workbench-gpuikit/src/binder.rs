@@ -13,6 +13,8 @@ use std::{
 
 use gpui_kit::{App, Bounds, FocusHandle, Pixels, SharedString, Window};
 
+use crate::components_binder::Prepainting;
+
 /// Pressing is the closure of a [Press].
 type Pressing = dyn Fn(&mut Window, &mut App);
 
@@ -21,6 +23,10 @@ pub type Press = Rc<Pressing>;
 
 /// Value is the handler that an input of a value into an element runs with that value: the handler that key input runs.
 pub type Value = Rc<dyn Fn(&str, &mut Window, &mut App)>;
+
+/// RangeChange is the change of a generated range: it runs with the value at each move of a drag, and with done at the release
+/// ([controls](../../../docs/spec/settings.md#controls)).
+pub type RangeChange = Rc<dyn Fn(f32, bool, &mut Window, &mut App)>;
 
 /// Text is the handler that a change of the text of a field runs with the text: the handler that key input runs.
 pub type Text = Rc<dyn Fn(SharedString, &mut Window, &mut App)>;
@@ -203,6 +209,7 @@ impl Binder {
     /// close_above ends the elements above a dialog surface that open_above started.
     pub fn close_above(&self) {
         let open = self.above.get();
+        // invariant: close_above runs only in the draw function that ran open_above before it.
         assert!(open > 0, "close_above ran without open_above");
         self.above.set(open - 1);
     }
@@ -231,15 +238,24 @@ impl Binder {
         mem::take(&mut *self.failures.borrow_mut())
     }
 
-    /// report adds to the frame the value that the component of the element of the name name reports for the object key.
-    pub fn report(&self, name: SharedString, key: SharedString, value: serde_json::Value) {
-        self.report_at(name, key, value, None);
+    /// report adds to the frame the value that the component of the element of the name name reports for the object key. Only an
+    /// element in its prepaint holds a [Prepainting]: the frame starts its reports when the root prepaints, so a report of a render
+    /// would be cleared before the frame commits.
+    pub fn report(
+        &self,
+        prepainting: &Prepainting,
+        name: SharedString,
+        key: SharedString,
+        value: serde_json::Value,
+    ) {
+        self.report_at(prepainting, name, key, value, None);
     }
 
     /// report_at adds to the frame the value that the component of the element of the name name reports for the object key, with the
     /// bounds that GPUI gave that element in window points, None for an element out of the layout.
     pub fn report_at(
         &self,
+        _: &Prepainting,
         name: SharedString,
         key: SharedString,
         value: serde_json::Value,
@@ -371,6 +387,7 @@ impl Binder {
     /// close_dialog ends the children of the dialog element that open_dialog started.
     pub fn close_dialog(&self) {
         let open = self.dialogs.get();
+        // invariant: close_dialog runs only in the draw function that opened the dialog before it.
         assert!(open > 0, "close_dialog ran without an open dialog");
         self.dialogs.set(open - 1);
     }
@@ -403,6 +420,7 @@ impl Binder {
         let mut frame = self.frame.borrow_mut();
         let recorded = frame
             .last_mut()
+            // invariant: every call follows the record of its element in the same draw function.
             .expect("record_focus runs after the record of its element");
         recorded.element.focus = Some(focus.clone());
     }

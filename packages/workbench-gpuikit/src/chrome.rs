@@ -2,17 +2,19 @@
 //! [status bar](../../../docs/spec/external-sidebars.md#status-bar)): the page composes them from the title bar and bar components.
 
 use gpui_kit::{AnyElement, IntoElement, ParentElement, Pixels, Styled, div, px};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::{
+    components::hex,
     components_bars::{HomeStatusBarValues, WorkStatusBarValues, home_status_bar, work_status_bar},
     components_cards::TabRenameField,
     components_chrome::{
         ChromeAct, ChromeBar, ChromeBarAdd, ChromeBell, ChromeBellCount, ChromeBrand, ChromeSwitch,
         ChromeToolSeparator, ChromeTools, SettingsChip, chrome_height,
     },
-    components_tabs::{BarTab, TabClose, TabKind},
+    components_home::{ProjectTab, ProjectTabClose},
     declarations::declarations,
+    settings_controls::Command,
     shell::{Draw, Screen},
     shortcuts::shortcut_hint,
 };
@@ -35,7 +37,7 @@ pub fn chrome_bar(draw: &Draw) -> impl IntoElement {
     let screen = model.screen();
     let mut tabs: Vec<AnyElement> = Vec::new();
     let mut tools: Vec<AnyElement> = Vec::new();
-    let bar = ChromeBar::new(
+    let mut bar = ChromeBar::new(
         draw.binder,
         "core.chrome.bar",
         chrome_height(&look),
@@ -52,41 +54,9 @@ pub fn chrome_bar(draw: &Draw) -> impl IntoElement {
         )
         .on_press(draw.press("core.projects.browse", json!({}))),
     );
-    if screen != Screen::Home {
-        for id in &model.open {
-            let Some(project) = model.project(id) else {
-                continue;
-            };
-            if renamed(draw, "project", &project.id) {
-                tabs.push(rename_field(draw, false).into_any_element());
-                continue;
-            }
-            tabs.push(
-                BarTab::new(
-                    draw.binder,
-                    "core.project-tab",
-                    project.id.clone(),
-                    project.title.clone(),
-                    TabKind::Project,
-                    look,
-                )
-                .on(model.shown.as_deref() == Some(project.id.as_str()))
-                .activity(
-                    "core.activity.project",
-                    model.project_activity(&project.id).map(str::to_string),
-                )
-                .on_press(draw.press("core.project.activate", json!({"id": project.id})))
-                .on_rename(draw.press(
-                    "core.rename.begin",
-                    json!({"kind": "project", "id": project.id}),
-                ))
-                .close(TabClose {
-                    name: "core.project-tab.close".into(),
-                    label: "닫기".into(),
-                    press: draw.press("core.project.close", json!({"id": project.id})),
-                })
-                .into_any_element(),
-            );
+    if screen != Screen::Home && project_tabs_place(draw) == "top" {
+        for tab in bar_tabs(draw) {
+            bar = bar.part(tab);
         }
         tabs.push(
             ChromeBarAdd::new(draw.binder, "core.project-tab.add", "+", "project", look)
@@ -193,6 +163,72 @@ pub fn bell_title(unread: usize) -> String {
     }
 }
 
+/// project_tabs_place is the applied setting projectTabs, the place of the project tabs: `top`, `bottom`, `left` or `right`
+/// ([values](../../../docs/spec/settings.md#values)).
+pub fn project_tabs_place(draw: &Draw) -> String {
+    let (value, scope) = draw.model.applied("projectTabs");
+    let Some(place) = value.as_str() else {
+        panic!("the applied setting projectTabs of the {scope} scope is no text: {value}")
+    };
+    place.to_string()
+}
+
+/// bar_tabs draws the tabs of the projects of the window as chips of a bar, the title bar or the row under the work area: each the
+/// bar tab of its project, or the rename field while it is renamed.
+pub fn bar_tabs(draw: &Draw) -> Vec<AnyElement> {
+    let model = draw.model;
+    let mut tabs = Vec::new();
+    for id in &model.open {
+        let Some(project) = model.project(id) else {
+            continue;
+        };
+        if renamed(draw, "project", &project.id) {
+            tabs.push(rename_field(draw, false).into_any_element());
+            continue;
+        }
+        tabs.push(
+            ProjectTab::new(
+                draw.binder,
+                "core.project-tab",
+                project.id.clone(),
+                project.title.clone(),
+                draw.frame,
+            )
+            .on(model.shown.as_deref() == Some(project.id.as_str()))
+            .tint(project_tint(project))
+            .activity(
+                "core.activity.project",
+                model.project_activity(&project.id).map(str::to_string),
+            )
+            .command(Command::new(
+                "core.project.activate",
+                json!({"id": project.id}),
+            ))
+            .on_rename(draw.press(
+                "core.rename.begin",
+                json!({"kind": "project", "id": project.id}),
+            ))
+            .close(ProjectTabClose::new(
+                draw.binder,
+                "core.project-tab.close",
+                draw.press("core.project.close", json!({"id": project.id})),
+                draw.frame,
+            ))
+            .into_any_element(),
+        );
+    }
+    tabs
+}
+
+/// project_tint returns the color of the project record, which a project tab is in front on, and None for a project of no color.
+pub fn project_tint(project: &crate::shell::Project) -> Option<gpui_kit::Rgba> {
+    project
+        .record
+        .get("color")
+        .and_then(Value::as_str)
+        .and_then(|color| hex(color).ok())
+}
+
 /// renamed returns whether the rename in progress renames the target kind id.
 pub fn renamed(draw: &Draw, kind: &str, id: &str) -> bool {
     draw.model
@@ -238,6 +274,7 @@ pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElemen
     let look = draw.frame;
     let line = look.palette.bw;
     let press = |command: &str| draw.press(command, json!({}));
+    let size = (crate::components_spec::SpecLength::Px(f32::from(width)), crate::components_spec::SpecLength::Px(f32::from(height)));
     match model.opened().filter(|_| model.screen() != Screen::Home) {
         None => {
             let counts = model.plugin_counts().and_then(Result::ok);
@@ -249,7 +286,7 @@ pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElemen
                 plugins_read: counts.is_some(),
                 can_return: model.opened().is_some(),
             };
-            home_status_bar(draw.binder, (width, height), line, look, values, press)
+            home_status_bar(draw.binder, size, line, look, values, press)
         }
         Some(project) => {
             let values = WorkStatusBarValues {
@@ -259,7 +296,7 @@ pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElemen
                 mode: draw.applied.mode.clone().into(),
                 settings_key: shortcut_hint("core.settings.open").into(),
             };
-            work_status_bar(draw.binder, (width, height), line, look, values, press)
+            work_status_bar(draw.binder, size, line, look, values, press)
         }
     }
 }

@@ -2,7 +2,7 @@
 // (docs/spec/host-parity.md#components-from-one-spec). These tests hold each written component to the look of its reference: the design
 // file docs/design/settings-projects-plugins.html where it draws the part, the page where it does not.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -416,7 +416,7 @@ test("every host draws the key hints of the footer from the spec, and homeHint, 
 test("the buttons of a row are homeRowActions, a row shown while the row is selected or pinned or while the pointer is over home-row", () => {
   const actions = repositorySpec().find((component) => component.name === "homeRowActions");
   assert.ok(actions, "the spec has homeRowActions");
-  assert.deepEqual(actions.look.reveal, { flags: ["selected", "pinned"], hover: "home-row" });
+  assert.deepEqual(actions.look.reveal, { flags: ["selected", "pinned"], on: "hover", of: "homeRow", group: "home-row" });
   assert.equal(actions.look.gap, "home-ra-gap");
 });
 
@@ -473,7 +473,7 @@ test("the row of the launcher buttons is the row homeActions of the family home,
   assert.equal(declarationsOf(read(CSS), ".home__actions").get("flex-wrap"), "wrap");
   assert.notEqual(blockOf(PAGE, "homeActions"), "", `${PAGE} has no generated block homeActions`);
   assert.equal(read(PAGE).includes("export function homeRegion("), false, "the page keeps homeRegion");
-  assert.match(read("packages/workbench/home.js"), /parts\.homeActionsElement\(document\.createElement\('div'\)\)/);
+  assert.match(read("packages/workbench/home.js"), /parts\.homeActionsElement\(document\)/);
   assert.notEqual(blockOf(MYGO, "homeActions"), "", `${MYGO} has no generated block homeActions`);
   assert.equal(read(MYGO).includes("ui.Row(c).Gap(s.metrics.homeActsGap).Children("), false, "mygo draws the row of the buttons by hand");
   assert.match(read(MYGO), /s\.homeActions\(c, func\(\) \{/);
@@ -587,10 +587,10 @@ test("the column of the project tabs is the row projectColumn, whose place right
   assert.deepEqual(column?.look.border, { sides: ["right"], color: "edge" });
   assert.deepEqual(column?.modifiers, [{ modifier: "place", value: "right", look: { sides: ["left"] } }]);
   for (const path of [PAGE, MYGO, GPUIKIT]) assert.notEqual(blockOf(path, "projectColumn"), "", `${path} has no generated block projectColumn`);
-  assert.equal(read("packages/workbench/components-bar.js").includes("export function projectColumn("), false, "the page keeps projectColumn");
+  assert.equal(existsSync(new URL("../../packages/workbench/components-bar.js", import.meta.url)), false, "the page keeps components-bar.js");
   assert.equal(read("packages/workbench/app.css").includes(".project-column{"), false, "app.css keeps the hand rule .project-column");
   assert.match(read("packages/workbench-mygo/src/components_projects.go"), /s\.projectColumn\(c, "core\.projects\.column", func\(\) \{/);
-  assert.equal(read("packages/workbench-gpuikit/src/components_projects.rs").includes("pub fn project_column("), false, "gpuikit keeps project_column");
+  assert.equal(existsSync(new URL("../../packages/workbench-gpuikit/src/components_projects.rs", import.meta.url)), false, "gpuikit keeps project_column");
 });
 
 // The row of the project tabs under the work area (F1987-34.18): projectRow is the row of the family home, the group of the project tabs
@@ -604,7 +604,7 @@ test("the row of the project tabs under the work area is the row projectRow with
   for (const path of [PAGE, MYGO, GPUIKIT]) assert.notEqual(blockOf(path, "projectRow"), "", `${path} has no generated block projectRow`);
   assert.equal(read("packages/workbench/app.css").includes(".tabs--bottom{"), false, "app.css keeps the hand rule .tabs--bottom");
   assert.match(read("packages/workbench-mygo/src/components_projects.go"), /s\.projectRow\(c, func\(\) \{/);
-  assert.equal(read("packages/workbench-gpuikit/src/components_projects.rs").includes("pub fn project_row("), false, "gpuikit keeps project_row");
+  assert.equal(existsSync(new URL("../../packages/workbench-gpuikit/src/components_projects.rs", import.meta.url)), false, "gpuikit keeps project_row");
 });
 
 // The project row (F1987-34.21): homeRow is the grid row of the family home of the mark, the name and path column, the meta and the row

@@ -10,6 +10,9 @@ import "github.com/egoist/mygo/ui"
 // genericText draws one text run of a spec surface: its size, tone, weight and font from its props, ellipsis at its end, showing text in
 // the color fg. A nonempty name exposes the item as the element of that name, whose text the commands read.
 func (s *Shell) genericText(c *ui.Context, name, text string, mono, accented bool, textSize, tone, textWeight string) {
+	textSize = s.choiceOr("genericText", "textSize", textSize, "default", "default", "caption")
+	tone = s.choiceOr("genericText", "tone", tone, "default", "default", "muted", "warn", "accent")
+	textWeight = s.choiceOr("genericText", "textWeight", textWeight, "default", "default", "strong")
 	color, weight, font, size := s.palette.Fg, s.weight("weight-regular"), s.options.Declared.ChromeValue("ui-font"), s.step("size-small")
 	if textSize == "caption" {
 		size = s.step("size-caption")
@@ -63,6 +66,7 @@ func (s *Shell) genericDivider(c *ui.Context, label string) {
 // form time, the clock time of the start after its first hour, showing label in the color fg. A nonempty name exposes the item as the
 // element of that name, whose text the commands read.
 func (s *Shell) genericElapsedText(c *ui.Context, name, label string, accented bool, tone string) {
+	tone = s.choiceOr("genericElapsedText", "tone", tone, "default", "default", "muted", "warn", "accent")
 	color := s.palette.Fg
 	if tone == "muted" {
 		color = s.palette.Fg3
@@ -100,6 +104,8 @@ func (s *Shell) genericRow(c *ui.Context, children func()) {
 // genericColumn draws a vertical stack of a spec surface: its items at the start, the center or the end across it, scrolled on y and
 // filling the remaining height by its props: a row of no element name, and children draws its items.
 func (s *Shell) genericColumn(c *ui.Context, children func(), fill bool, align, scroll string) {
+	align = s.choiceOr("genericColumn", "align", align, "stretch", "stretch", "start", "center", "end")
+	scroll = s.choiceOr("genericColumn", "scroll", scroll, "none", "none", "y")
 	row := ui.Column(c).Gap(s.step("u-3"))
 	if scroll == "y" {
 		row = ui.Scroll(c).Column().Gap(s.step("u-3"))
@@ -126,6 +132,7 @@ func (s *Shell) genericColumn(c *ui.Context, children func(), fill bool, align, 
 // genericButton draws a push button of a spec surface: its label in an edged box, filled with the accent for the tone accent, showing label
 // in the color fg. It presses the command command with params under the element name name.
 func (s *Shell) genericButton(c *ui.Context, name, command, label string, params any, disabled bool, tone string) ui.Element {
+	tone = s.choiceOr("genericButton", "tone", tone, "default", "default", "accent")
 	color, background, edge := s.palette.Fg, s.palette.Bg, s.palette.Edge
 	if tone == "accent" {
 		color, background, edge = s.palette.AccFg, s.palette.Rail, s.palette.Rail
@@ -179,6 +186,7 @@ func (s *Shell) genericChoiceGroup(c *ui.Context, name, choice, label, item stri
 			}
 			color := s.palette.Fg2
 			if on {
+				button.FontWeight(s.weight("weight-strong"))
 				color = s.palette.Fg
 				ring := faded(s.palette.Rail, s.chromePercent("set-seg-on-mix"))
 				button.Background(s.palette.AccSoft).DrawOver(func(painter *ui.Painter, box ui.Rect) {
@@ -244,10 +252,7 @@ func (s *Shell) genericSelect(c *ui.Context, name, option, current, label, item 
 	}
 	trigger.ShowChildren()
 	open := selector.Open()
-	if open && trigger.Shortcut(0, ui.KeyTab) {
-		selector.SetOpen(false)
-		open = false
-	}
+	focused := ui.Local(trigger, "focused", func() bool { return false })
 	// Down and Up move the highlight round at the ends while the list is open; ui.SelectBase stops at the ends.
 	at := ui.Local(trigger, "at", func() int { return 0 })
 	if open && len(options) > 0 {
@@ -273,7 +278,7 @@ func (s *Shell) genericSelect(c *ui.Context, name, option, current, label, item 
 		ui.Text(s.binder.Name(c, current, item), shown).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).TextColor(s.palette.Fg).Grow(1)
 		ui.Icon(c, s.declaredIcon("settings-down", "design")).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(s.palette.Muted)
 	})
-	selector.Popup(func(panel ui.Element) {
+	panel := selector.Popup(func(panel ui.Element) {
 		panel.Padding(s.step("u-2"), s.step("u-2"), s.step("u-2"), s.step("u-2")).Background(s.palette.Card).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.metrics.setPopR).Shadow(0, s.metrics.setPopShadowY, s.metrics.setPopShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("set-pop-shadow-opacity", "")))).AttachEdgeMargin(s.metrics.setPopEdge).Margin(s.metrics.setPopGap, 0, 0, 0)
 		// The options past the most height of the list scroll.
 		ui.Scroll(c).FillWidth().MaxHeight(s.metrics.setPopMaxH - s.step("u-2") - s.step("u-2") - 2*s.palette.BorderWidth).Children(func() {
@@ -301,6 +306,16 @@ func (s *Shell) genericSelect(c *ui.Context, name, option, current, label, item 
 			}
 		})
 	})
+	// The list closes as the focus leaves the box for anything but its own options, as by Tab, Shift+Tab or a command; a press on an
+	// option chooses it before the list closes.
+	// A press inside the box or its list leaves the focus nowhere until its option chooses, so it holds the list open.
+	pressing := ui.Local(trigger, "pressing", func() bool { return false })
+	*pressing = selector.Open() && !trigger.Focused() && (*pressing || trigger.PressedInside())
+	within := trigger.Focused() || panel.FocusWithin() || *pressing
+	if selector.Open() && *focused && !within && !trigger.Changed() {
+		selector.SetOpen(false)
+	}
+	*focused = within
 	if trigger.Changed() && !off {
 		run(press(value))
 	}
@@ -342,6 +357,8 @@ func (s *Shell) genericTextArea(c *ui.Context, name string, draft *string, hint 
 // genericCard draws a bordered, padded box of a spec surface that stacks its children: its tone end takes the accent fill, warn a border of
 // warn, answering a border of the accent and none a dashed border: a row of no element name, and children draws its items.
 func (s *Shell) genericCard(c *ui.Context, children func(), tone, color string) {
+	tone = s.choiceOr("genericCard", "tone", tone, "default", "default", "start", "end", "warn", "answering", "none")
+	color = s.choiceOr("genericCard", "color", color, "none", "none", "0", "1", "2", "3", "4", "5")
 	row := ui.Column(c).Padding(s.step("u-3"), s.step("u-4"), s.step("u-3"), s.step("u-4")).Gap(s.step("u-2")).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Edge).Radius(s.step("r-2"))
 	if color == "0" {
 		row.Background(s.palette.Member0).BorderColor(s.palette.Rail)
@@ -623,6 +640,7 @@ func (s *Shell) genericRichText(c *ui.Context, blocks []genericRichTextBlock, on
 // genericList draws the rows of a list of a spec surface: stacked from the top, or wrapped into responsive lines of cards for the layout
 // grid: a row of no element name, and children draws its items.
 func (s *Shell) genericList(c *ui.Context, children func(), layout string) {
+	layout = s.choiceOr("genericList", "layout", layout, "column", "column", "grid")
 	row := ui.Column(c)
 	if layout == "grid" {
 		row = ui.Row(c).Wrap()

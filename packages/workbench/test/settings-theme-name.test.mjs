@@ -15,9 +15,10 @@ function ruleOf(selector) {
 }
 
 test("the name of a theme swatch is fg2 and the name of the chosen swatch is fg at weight 600", () => {
-  assert.ok(ruleOf(".set-theme__n").includes("color:var(--fg2)"), "the name of a swatch is not fg2");
-  const chosen = ruleOf('.set-theme[aria-checked="true"] .set-theme__n');
-  assert.ok(chosen.includes("color:var(--fg)") && chosen.includes("font-weight:600"), "the name of the chosen swatch is not fg at weight 600");
+  // The name inherits the color and the weight of the generated swatch settingsThemeSwatch (F1987-40.03).
+  assert.ok(ruleOf("button.set-theme").includes("color:var(--fg2)"), "the name of a swatch is not fg2");
+  const chosen = ruleOf('button.set-theme[aria-checked="true"]');
+  assert.ok(chosen.includes("color:var(--fg)") && chosen.includes("font-weight:var(--weight-strong)"), "the name of the chosen swatch is not fg at weight-strong, 600");
 });
 
 // A ghost Button draws its label in fg2 and the hovered one in fg, as the design .c-btn.ghost and .c-btn.ghost:hover do

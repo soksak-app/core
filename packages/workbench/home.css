@@ -77,7 +77,7 @@ button.home-action:focus-visible{outline:var(--bw) solid var(--rail);outline-off
 /* generated:end homeRowMain */
 
 /* generated:begin homeRowName by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
-button.home-row__name{display:flex;align-items:center;gap:var(--u-3);align-self:flex-start;border:0;background:none;padding:0;color:var(--fg);cursor:pointer}
+button.home-row__name{display:flex;align-items:center;gap:var(--home-name-gap);align-self:flex-start;border:0;background:none;padding:0;color:var(--fg);cursor:pointer}
 .home-row__name__label{font-size:var(--home-name-text);font-weight:var(--weight-strong);line-height:var(--line-height);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .home-row__name__badge{display:flex;align-items:center;margin-inline-start:auto}
 button.home-row__name:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
@@ -147,25 +147,6 @@ button.home-row__remove:focus-visible{outline:var(--bw) solid var(--rail);outlin
 .set-actions{display:flex;align-items:center;gap:var(--u-2);flex-wrap:wrap;margin:0 0 var(--set-actions-margin) 0}
 /* generated:end setupSummary */
 body[data-screen=home] .chrome-bar__acts{margin-left:auto}
-/* The edge of a hidden side with a choice: the + <side> button shows while the pointer is over the edge (docs/spec/external-sidebars.md). */
-.sidebar-edges{position:absolute;inset:0;pointer-events:none;z-index:2}
-.sidebar-edge{position:absolute;display:flex;align-items:center;justify-content:center;pointer-events:auto}
-.sidebar-edge[hidden]{display:none}
-/* The edge of a left or right side is a strip of the edge width, 2 points from its side and 30% from the top and the bottom; a top or bottom edge is
-   the same strip across the width (design: .edge.l, .edge.r, .edge.t and .edge.b, docs/design/settings-projects-plugins.html). */
-.sidebar-edge[data-side=left]{left:var(--sidebar-edge-inset);top:var(--sidebar-edge-offset);bottom:var(--sidebar-edge-offset);width:var(--sidebar-edge-w)}
-.sidebar-edge[data-side=right]{right:var(--sidebar-edge-inset);top:var(--sidebar-edge-offset);bottom:var(--sidebar-edge-offset);width:var(--sidebar-edge-w)}
-.sidebar-edge[data-side=top]{top:var(--sidebar-edge-inset);left:var(--sidebar-edge-offset);right:var(--sidebar-edge-offset);height:var(--sidebar-edge-w)}
-.sidebar-edge[data-side=bottom]{bottom:var(--sidebar-edge-inset);left:var(--sidebar-edge-offset);right:var(--sidebar-edge-offset);height:var(--sidebar-edge-w)}
-/* The label of a left or right edge stacks its characters vertically (writing-mode vertical-rl). */
-.sidebar-edge[data-side=left] .sidebar-edge__button{writing-mode:vertical-rl}
-.sidebar-edge[data-side=right] .sidebar-edge__button{writing-mode:vertical-rl}
-/* The edge button has a dashed border that is transparent at rest, and its label is fg3 (design: .edge). */
-.sidebar-edge__button{opacity:0;border:var(--bw) dashed transparent;border-radius:var(--r-2);background:none;color:var(--fg3);font-size:var(--text-caption);padding:0 var(--u-4)}
-/* The button shows while the content area of the stage is hovered (design: .area:hover .edge), with the card background and the line2 border. */
-.stage:hover .sidebar-edge__button{opacity:var(--opaque);border-color:var(--line2);background:var(--card)}
-.sidebar-edge__button:hover{color:var(--fg);border-color:var(--focus);background:var(--acc-soft)}
-.sidebar-edge__button:focus-visible{color:var(--fg);border-color:var(--focus);background:var(--acc-soft)}
 /* The settings tab chip beside the project tabs, whose look is the generated block chromeSettingsChip of app.css, and the container of the
    settings content (docs/spec/settings.md#opening-and-closing). */
 .settings-chip[hidden],.settings-tab[hidden],.work[hidden]{display:none}
@@ -184,6 +165,32 @@ body[data-screen=home] .chrome-bar__acts{margin-left:auto}
 .project-row{display:flex;align-items:center;gap:var(--tabs-gap);flex:0 0 auto;position:relative;overflow:hidden;padding:var(--project-column-pad);border-top:var(--bw) solid var(--edge);background:var(--card)}
 :root[data-frame-text] .project-row{zoom:var(--frame-text)}
 /* generated:end projectRow */
+
+/* generated:begin projectTab by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.bar-tab{display:flex;align-items:center;gap:var(--bar-tab-gap);height:var(--project-chip-h);padding:0 var(--project-chip-pad);border:0;border-radius:var(--bar-tab-radius);background:none;color:var(--fg3);font-family:var(--bar-tab-font-stack);font-size:var(--bar-tab-font-size);cursor:pointer;max-width:var(--bar-tab-max-w);white-space:nowrap}
+.bar-tab:hover{background:var(--chip-hover)}
+.bar-tab[data-on=true]{background:var(--bar-tab-tint-at-project-tab-mix, color-mix(in srgb, var(--rail) var(--alpha-3), transparent));color:var(--fg)}
+.bar-tab__name{overflow:hidden;text-overflow:ellipsis}
+.bar-tab{--bar-tab-tint-at-project-tab-mix:color-mix(in srgb, var(--bar-tab-tint) var(--project-tab-mix), transparent)}
+/* generated:end projectTab */
+
+/* generated:begin projectTabClose by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.bar-tab__x{opacity:var(--bar-tab-x-opacity);padding:0 var(--bar-tab-x-pad);flex:0 0 auto;cursor:pointer}
+.bar-tab__x:hover{opacity:var(--opaque)}
+/* generated:end projectTabClose */
+
+/* generated:begin projectColumnTab by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.project-column .bar-tab{display:flex;align-items:center;gap:var(--bar-tab-gap);height:var(--project-tab-h);padding:0 var(--project-tab-pad);border:0;border-radius:var(--bar-tab-radius);background:none;color:var(--fg3);font-family:var(--bar-tab-font-stack);font-size:var(--bar-tab-font-size);cursor:pointer;max-width:var(--bar-tab-max-w);white-space:nowrap;position:relative;width:var(--fill);justify-content:center}
+.project-column .bar-tab:hover{background:var(--chip-hover)}
+.project-column .bar-tab[data-on=true]{background:var(--bar-tab-tint-at-project-tab-mix, color-mix(in srgb, var(--rail) var(--alpha-3), transparent));color:var(--fg)}
+.project-column .bar-tab__name{overflow:hidden;text-overflow:ellipsis;max-width:var(--fill);text-align:center}
+.project-column .bar-tab{--bar-tab-tint-at-project-tab-mix:color-mix(in srgb, var(--bar-tab-tint) var(--project-tab-mix), transparent)}
+/* generated:end projectColumnTab */
+
+/* generated:begin projectColumnTabClose by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
+.project-column .bar-tab__x{position:absolute;top:var(--project-tab-x-inset);right:var(--project-tab-x-inset);opacity:0;padding:0 var(--bar-tab-x-pad);flex:0 0 auto;cursor:pointer}
+.project-column .bar-tab:hover .bar-tab__x,.project-column .bar-tab:focus-within .bar-tab__x{opacity:var(--opaque)}
+/* generated:end projectColumnTabClose */
 /* generated:begin setupControl by scripts/generate-components.mjs from docs/spec/components/home.json; edit the spec, not this block */
 .set-setup{display:flex;flex-direction:column;align-items:flex-start;gap:var(--set-caption-gap);flex:1 1 0;min-width:0;min-height:0;padding:var(--u-4) 0}
 /* generated:end setupControl */

@@ -8,23 +8,24 @@ const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
 const { chrome } = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
 
 test("the popover of the notice center casts the declared popover shadow", () => {
-  assert.ok(css.includes("box-shadow: 0 var(--notice-shadow-y) var(--notice-shadow-blur) rgb(0 0 0 / var(--notice-shadow-alpha))"));
+  // The panel is noticePanel of the components spec, whose generated rule is written without spaces (F1987-42.07).
+  assert.match(css, /\.notice-center\{[^}]*box-shadow:0 var\(--notice-shadow-y\) var\(--notice-shadow-blur\) rgb\(0 0 0 \/ var\(--notice-shadow-alpha\)\)/);
   assert.equal(chrome["notice-shadow-y"], "14px");
   assert.equal(chrome["notice-shadow-blur"], "36px");
   assert.equal(chrome["notice-shadow-alpha"], ".32");
 });
 
 test("the drawer of the notice center casts the declared drawer shadow", () => {
-  assert.ok(css.includes("box-shadow: var(--notice-drawer-shadow-x) var(--notice-drawer-shadow-y) var(--notice-drawer-shadow-blur) rgb(0 0 0 / var(--notice-drawer-shadow-alpha))"));
+  assert.match(css, /\.notice-center\[data-style="drawer"\]\{[^}]*box-shadow:var\(--notice-drawer-shadow-x\) var\(--notice-drawer-shadow-y\) var\(--notice-drawer-shadow-blur\) rgb\(0 0 0 \/ var\(--notice-drawer-shadow-alpha\)\)/);
   assert.equal(chrome["notice-drawer-shadow-x"], "-12px");
   assert.equal(chrome["notice-drawer-shadow-blur"], "32px");
   assert.equal(chrome["notice-drawer-shadow-alpha"], ".25");
 });
 
-// The unread dot is noticeUnreadDot of the components spec, of the step u-3; the entry places it at notice-dot-left and notice-dot-top.
+// The unread dot is noticeUnreadDot of the components spec, of the step u-3, placed by its look at notice-dot-left and notice-dot-top.
 test("the unread dot of an entry is the dot of the spec at the declared place", () => {
   assert.match(css, /\.notice-center__dot\{flex:none;width:var\(--u-3\);height:var\(--u-3\);/);
-  assert.match(css, /\.notice-center__entry > \.notice-center__dot \{ position: absolute; left: var\(--notice-dot-left\); top: var\(--notice-dot-top\); \}/);
+  assert.match(css, /\.notice-center__dot\{[^}]*position:absolute;top:var\(--notice-dot-top\);left:var\(--notice-dot-left\)\}/);
   assert.equal(chrome["notice-entry-dot-size"], undefined);
 });
 

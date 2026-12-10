@@ -59,3 +59,6 @@ export const Badge = kind("Badge");
 
 /** Draws item once per element of items, an array value, with the element as the row item:. */
 export const Each = ({ items, item }) => node("Each", { props: { items }, item });
+
+/** Draws the case named by the value of on, else default, else nothing. */
+export const Switch = (members) => node("Switch", members);

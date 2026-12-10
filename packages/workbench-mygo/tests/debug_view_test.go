@@ -381,6 +381,38 @@ func TestChoosingAStateFileRunsTheComparison(t *testing.T) {
 	}
 }
 
+// The open list of a select closes as the focus leaves its box for anything but its own options: Tab, Shift+Tab and a
+// command that moves the focus (TestAFocusCommandClosesTheOpenStateSelect) close it and run nothing (docs/spec/components/controls.json controlsSelect).
+func TestFocusLeavingTheStateSelectClosesItsList(t *testing.T) {
+	for _, leave := range []struct {
+		name string
+		move func(tt *ui.Tester)
+	}{
+		{"Tab", func(tt *ui.Tester) { tt.Key(0, ui.KeyTab) }},
+		{"Shift+Tab", func(tt *ui.Tester) { tt.Key(ui.Shift, ui.KeyTab) }},
+	} {
+		t.Run(leave.name, func(t *testing.T) {
+			var calls []call
+			view := workbench.DebugView{State: &workbench.DebugStateView{Path: "logs/state-a.json", Compare: []string{"logs/state-b.json"}}}
+			tt := drawDebug(&view, noErrors(), debugViewShell(t, &calls))
+			pressPositional(t, tt, "core.debug.state.with", 0)
+			if !tt.HasText("logs/state-b.json") {
+				t.Fatal("the press did not open the list")
+			}
+			leave.move(tt)
+			tt.Frame()
+			if tt.HasText("logs/state-b.json") {
+				t.Fatalf("%s left the list open", leave.name)
+			}
+			for _, c := range calls {
+				if c.name == "core.debug.state.compare" {
+					t.Fatalf("%s ran %+v", leave.name, calls)
+				}
+			}
+		})
+	}
+}
+
 func TestChoosingALevelRunsTheFilter(t *testing.T) {
 	var calls []call
 	view := timelineView()

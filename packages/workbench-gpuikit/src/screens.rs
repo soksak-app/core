@@ -27,11 +27,11 @@ use crate::{
     },
     components_notice::{
         NoticeClearAllButton, NoticeClearButton, NoticeEmpty, NoticeEmptyBell, NoticeEmptyText,
-        NoticeEntryActions, NoticeEntryMark, NoticeEntryText, NoticeEntryTitle, NoticeFilter,
-        NoticeFilters, NoticeFoot, NoticeFootText, NoticeGroupLabel, NoticeGroupName, NoticeHead,
-        NoticeHeadButton, NoticeHeadGear, NoticeHeading, NoticeMeta, NoticeProgressBar,
-        NoticeQuietLabel, NoticeSide, NoticeSource, NoticeSpacer, NoticeTime, NoticeUnreadDot,
-        notice_column, notice_entry, notice_entry_parts, notice_panel, notice_scroll,
+        NoticeEntry, NoticeEntryActions, NoticeEntryBody, NoticeEntryMark, NoticeEntryText,
+        NoticeEntryTitle, NoticeFilter, NoticeFilters, NoticeFoot, NoticeFootText,
+        NoticeGroupLabel, NoticeGroupName, NoticeHead, NoticeHeadButton, NoticeHeadGear,
+        NoticeHeading, NoticeMeta, NoticePanel, NoticeProgressBar, NoticeQuietLabel, NoticeSide,
+        NoticeSource, NoticeSpacer, NoticeTime, NoticeUnreadDot,
     },
     debug::{megabytes, size_text, Content},
     debug_timeline::{Timeline, CHOICES, FIELDS, WARNING},
@@ -422,16 +422,24 @@ pub fn notice_center(draw: &Draw, top: Pixels, body: Pixels) -> impl IntoElement
             ])
             .into_any_element(),
     );
-    let drawer = model.applied("noticeCenterStyle").0 == "drawer";
-    notice_panel(
+    // The panel scrolls its parts as the popover or the drawer of the setting, the object notices of the top layer of the window.
+    let style = if model.applied("noticeCenterStyle").0 == "drawer" {
+        "drawer"
+    } else {
+        "popover"
+    };
+    NoticePanel::new(
         draw.binder,
-        &draw.look,
-        drawer,
+        "core.notices.panel",
+        "알림",
         top,
         body,
-        notice_scroll(parts),
-        Some(draw.surfaces),
+        style,
+        draw.frame,
     )
+    .scrolled_by(&draw.fields.notice_scroll)
+    .top(Some(draw.surfaces), "notices")
+    .children(parts)
 }
 
 /// center_entry draws the entry entry of the center at the time now: the turning ring of a progress entry or the icon of its kind,
@@ -512,24 +520,36 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
             .into_any_element(),
         );
     }
-    let press = match card {
-        Some(card) => draw.press("core.card.focus", json!({"card": card})),
-        None => draw.press("core.notices.read", json!({"id": entry.id})),
-    };
-    let dot = (!entry.read).then(|| NoticeUnreadDot::new(entry.kind.clone(), draw.frame));
-    notice_entry(
+    // A press reads the entry, and then focuses the card of a card entry whose card exists, as the page and mygo press it.
+    let read = draw.press("core.notices.read", json!({"id": entry.id}));
+    let focus = card.map(|card| draw.press("core.card.focus", json!({"card": card})));
+    let press: Press = Rc::new(move |window: &mut Window, cx: &mut App| {
+        read(window, cx);
+        if let Some(focus) = &focus {
+            focus(window, cx);
+        }
+    });
+    draw.binder
+        .command_press(&press, "core.notices.read", json!({"id": entry.id}));
+    let shown = draw.model.notices.shown.as_deref() == Some(entry.id.as_str());
+    let mut entry_node = NoticeEntry::new(
         draw.binder,
-        &draw.look,
+        "core.notices.entry",
         entry.id.clone(),
-        draw.model.notices.shown.as_deref() == Some(entry.id.as_str()),
-        dot,
-        press,
-        notice_entry_parts(
-            mark,
-            notice_column(body),
-            NoticeSide::new(draw.frame).parts(side),
-        ),
+        entry.title.clone(),
+        shown,
+        shown,
+        draw.frame,
     )
+    .on_press(press)
+    .scrolled_by(&draw.fields.notice_scroll)
+    .part(mark)
+    .part(NoticeEntryBody::new(draw.frame).children(body))
+    .part(NoticeSide::new(draw.frame).children(side));
+    if !entry.read {
+        entry_node = entry_node.part(NoticeUnreadDot::new(entry.kind.clone(), draw.frame));
+    }
+    entry_node
 }
 
 /// debug draws the debug view over the window with its head and its close control, and a pane that shows the file that the view
@@ -540,7 +560,13 @@ fn center_entry(draw: &Draw, entry: &Notice, now: &ZonedDateTime) -> impl IntoEl
 /// and the state button of a state file ([debug view](../../../docs/spec/debug.md)).
 pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement {
     let style = DebugStyle::declared(&draw.applied.theme, &draw.applied.scheme, draw.look.size)
-        .expect("the debug view");
+        .unwrap_or_else(|error| {
+            crate::components::draw_error(format!("the debug view: {error}"));
+            let d = crate::shell::default_look();
+            // invariant: the built-in default theme, whose debug view a test draws.
+            DebugStyle::declared(&d.theme, &d.scheme, draw.look.size)
+                .expect("the default debug view")
+        });
     let binder = draw.binder;
     let shown = &draw.model.debug;
     let close = draw.press("core.debug.close", json!({}));
@@ -566,6 +592,7 @@ pub fn debug(draw: &Draw, window: &mut Window, cx: &mut App) -> impl IntoElement
     let (bar, body) = match (&shown.viewing, &shown.state) {
         (None, None) if shown.timeline.is_some() => {
             let Some(timeline) = shown.timeline.as_ref() else {
+                // invariant: the arm matched only with a shown timeline.
                 unreachable!("the arm holds a shown timeline");
             };
             let (bar, body) = timeline_pane(draw, &style, timeline, window, cx);

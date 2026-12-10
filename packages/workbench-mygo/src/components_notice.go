@@ -9,25 +9,15 @@ import (
 // The components of the notice center and of the notice mark of a tab (F1290-13). Each one draws one object of the center, and the page
 // functions of notice_center_draw.go and tab_notifications.go compose them. The metrics and colors of the shell are read here.
 
-// noticeScroll draws the scroll area of the center, which holds its head, filters, groups and foot.
-func noticeScroll(c *ui.Context, s *Shell, children func()) {
-	ui.Scroll(c).Fill().Column().Children(children)
+// generated:begin noticeEntryBody by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeEntryBody draws the body of an entry of the notice center: its title, its text, its progress, its meta line and its actions: a row
+// of no element name, and children draws its items.
+func (s *Shell) noticeEntryBody(c *ui.Context, children func()) {
+	ui.Column(c).Grow(1).Basis(0).MinWidth(0).MinHeight(0).Children(children)
 }
 
-// noticeColumn draws a column of the center: a group, or the text and rows of an entry.
-func noticeColumn(c *ui.Context, s *Shell, children func()) {
-	ui.Column(c).FillWidth().Gap(s.metrics.toastGap).Children(children)
-}
-
-// noticeEntryBox draws the box that holds an entry and its icon, which stands over the entry as its sibling.
-func noticeEntryBox(c *ui.Context, children func()) {
-	ui.Box(c).FillWidth().Children(children)
-}
-
-// noticeIconRoom draws the room of the icon of an entry, which the icon overlays.
-func noticeIconRoom(c *ui.Context, s *Shell) {
-	ui.Box(c).Size(s.metrics.noticeGlyph, 0).Shrink(0)
-}
+// generated:end noticeEntryBody
 
 // generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
@@ -135,10 +125,10 @@ func (s *Shell) noticeFootText(c *ui.Context, name, text string) {
 // noticeClearAllButton draws the clear-all control of the foot of the notice center, which runs core.notices.clear-all in one line, showing
 // text in the color rail. It presses the command command with params under the element name name.
 func (s *Shell) noticeClearAllButton(c *ui.Context, name, command, text string, params any) ui.Element {
-	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.textCaption())
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Cursor(ui.CursorPointer).FontSize(s.textCaption()).FontWeight(s.weight("weight-regular"))
 	s.partFocus(button, button.FocusVisible(), 0)
 	button.Children(func() {
-		ui.Text(c, text).SingleLine().FontSize(s.textCaption()).TextColor(s.palette.Rail)
+		ui.Text(c, text).SingleLine().FontSize(s.textCaption()).FontWeight(s.weight("weight-regular")).TextColor(s.palette.Rail)
 	})
 	return button
 }
@@ -227,7 +217,7 @@ func (s *Shell) noticeUnreadDot(c *ui.Context, kind string) ui.Element {
 		fill = s.palette.No
 	}
 	diameter := s.step("u-3")
-	return ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill)
+	return ui.Box(c).Size(diameter, diameter).Radius(diameter / 2).Shrink(0).Background(fill).Absolute().Top(s.metrics.noticeDotTop).Left(s.metrics.noticeDotLeft)
 }
 
 // generated:end noticeUnreadDot
@@ -387,17 +377,17 @@ func (s *Shell) noticeHeadButton(c *ui.Context, name, command, text, icon string
 
 // generated:begin noticeHeadGear by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 
-// noticeHeadGear draws the settings gear of the head of the notice center, at the size of the title bar gear: the declared icon icon at the
-// named stroke icon in the color fg2, and text is its name and its tooltip. It presses the command command with params under the element
-// name name.
+// noticeHeadGear draws the settings gear of the head of the notice center, on the metrics of the title bar gear chromeAct: the declared
+// icon icon at the named stroke act in the color fg2, and text is its name and its tooltip. It presses the command command with params
+// under the element name name.
 func (s *Shell) noticeHeadGear(c *ui.Context, name, command, text, icon string, params any) ui.Element {
 	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(text).Tooltip(text).Cursor(ui.CursorPointer)
-	s.partFocus(button, button.FocusVisible(), s.metrics.noticeRadiusSm)
-	button.Size(s.metrics.noticeIconBox, s.metrics.noticeIconBox).Shrink(0).Center().Radius(s.metrics.noticeRadiusSm)
+	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
+	button.Size(s.metrics.actW, s.metrics.actH).Shrink(0).Center().Radius(s.step("r-2"))
 	color := s.palette.Fg2
 	button.Children(func() {
 		size := s.metrics.actIcon
-		ui.Icon(c, s.declaredIcon(icon, "icon")).Size(size, size).TextColor(color)
+		ui.Icon(c, s.declaredIcon(icon, "act")).Size(size, size).TextColor(color)
 	})
 	return button
 }
@@ -409,7 +399,7 @@ func (s *Shell) noticeHeadGear(c *ui.Context, name, command, text, icon string, 
 // noticeFilters draws the filter row of the notice center above a rule: its filters, a space, the quiet label and switch: a row of no
 // element name, and children draws its items.
 func (s *Shell) noticeFilters(c *ui.Context, children func()) {
-	ui.Row(c).Height(s.metrics.noticeSegH).Shrink(0).Padding(0, float32(s.options.Declared.ChromeNumber("notice-bar-pad-right", "px")), float32(s.options.Declared.ChromeNumber("notice-bar-pad-bottom", "px")), float32(s.options.Declared.ChromeNumber("notice-bar-pad-left", "px"))).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Rule).Children(children)
+	ui.Row(c).Shrink(0).Padding(0, float32(s.options.Declared.ChromeNumber("notice-bar-pad-right", "px")), float32(s.options.Declared.ChromeNumber("notice-bar-pad-bottom", "px")), float32(s.options.Declared.ChromeNumber("notice-bar-pad-left", "px"))).FillWidth().AlignItems(ui.Center).Gap(s.metrics.toastGap).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Rule).Children(children)
 }
 
 // generated:end noticeFilters
@@ -442,9 +432,10 @@ func (s *Shell) noticeFilter(c *ui.Context, name, choice, label, item string, op
 			button.Disabled(dead)
 			color := s.palette.Muted
 			if on {
+				button.FontWeight(s.weight("weight-strong"))
 				color = s.palette.Fg
 			}
-			size := s.step("size-caption")
+			size := s.textCaption()
 			button.Row().Height(s.metrics.noticeSegH).Padding(0, float32(s.options.Declared.ChromeNumber("notice-filter-pad-x", "px")), 0, float32(s.options.Declared.ChromeNumber("notice-filter-pad-x", "px"))).AlignItems(ui.Center).FontSize(size).Children(func() {
 				if option.Icon != "" {
 					ui.Icon(c, s.designIcon(option.Icon)).Size(s.metrics.setMenuIcon, s.metrics.setMenuIcon).Shrink(0).TextColor(color)
@@ -469,6 +460,7 @@ func (s *Shell) noticeFilter(c *ui.Context, name, choice, label, item string, op
 // close control, tinted in the tone of a warning or an error as the element name labelled by label of the item item: a row, and children
 // draws its items. It returns the row, which its caller places.
 func (s *Shell) noticeCardLine(c *ui.Context, name, item, label string, children func(), tone string) ui.Element {
+	tone = s.choiceOr("noticeCardLine", "tone", tone, "plain", "plain", "warning", "error")
 	row := ui.Row(s.binder.Name(c, name, item)).Height(s.metrics.noticeLineH).Shrink(0).Padding(0, s.metrics.noticeLineGap, 0, s.metrics.noticeLineGap).FillWidth().AlignItems(ui.Center).Gap(s.metrics.noticeLineGap).Clip().Role(ui.RoleStatus).Label(label)
 	if tone == "warning" {
 		row.Background(faded(s.palette.Warn, s.chromePercent("notice-tone-mix")))
@@ -552,31 +544,44 @@ func (s *Shell) noticeCardClose(c *ui.Context, name, command, text string, param
 
 // generated:end noticeCardClose
 
-// noticePanel draws the panel of the center, which holds its children: a drawer at the right edge with the full body height, or a
-// popover over the toasts with at most notice-center-max-h. top is the height of the title bar and body the height below it.
-func noticePanel(c *ui.Context, s *Shell, drawer bool, top, body float32, children func()) {
-	m := s.metrics
-	panel := s.exposedBox(c, "core.notices.panel", "", "").Absolute().Top(top).Background(s.palette.Card).Radius(m.noticeRadius)
-	if drawer {
-		panel.Right(0).Size(m.noticeCenterW, body).Shadow(m.noticeDrawerShadowX, m.noticeDrawerShadowY, m.noticeDrawerShadowBlur, 0, ui.RGBA(0, 0, 0, m.noticeDrawerShadowAlpha))
-	} else {
-		panel.Right(m.toastRight).Size(m.noticeCenterW, min(m.noticeCenterMaxH, body)).Shadow(0, m.noticeShadowY, m.noticeShadowBlur, 0, ui.RGBA(0, 0, 0, m.noticeShadowAlpha))
+// generated:begin noticePanel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticePanel draws the panel of the notice center: a popover under the bell or a drawer at the right edge below the title bar, which
+// scrolls its head, filters, groups and foot as the element name labelled by label: a row, and children draws its items. It returns the
+// row, which its caller places.
+func (s *Shell) noticePanel(c *ui.Context, name, label string, children func(), below, room float32, style string) ui.Element {
+	style = s.choiceOr("noticePanel", "style", style, "popover", "popover", "drawer")
+	row := ui.Scroll(s.binder.Name(c, name, "")).Width(s.metrics.noticeCenterW).Background(s.palette.Card).BorderWidth(s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth, s.palette.BorderWidth).BorderColor(s.palette.Line2).Radius(s.metrics.noticeRadius).Shadow(0, s.metrics.noticeShadowY, s.metrics.noticeShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("notice-shadow-alpha", "")))).Absolute().Top(below).ZIndex(191).Role(ui.RoleGroup).Label(label)
+	if style == "drawer" {
+		row.Radius(0).Shadow(s.metrics.noticeDrawerShadowX, s.metrics.noticeDrawerShadowY, s.metrics.noticeDrawerShadowBlur, 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("notice-drawer-shadow-alpha", ""))))
 	}
-	// The panel draws its border of the border width in line2 inside its box (.notice-center).
-	panel.Border(s.palette.BorderWidth, s.palette.Line2).Role(ui.RoleGroup).Label("알림").Children(children)
+	if style == "drawer" {
+		row.Height(room).Right(0)
+	} else {
+		row.Right(s.metrics.toastRight).MaxHeight(min(s.metrics.noticeCenterMaxH, room))
+	}
+	return row.Children(children)
 }
 
-// noticeEntry draws the press target of an entry as a row with the padding of an entry, and marks the shown entry with the background.
-func noticeEntry(c *ui.Context, s *Shell, entry ui.Element, shown bool, children func()) {
-	m := s.metrics
+// generated:end noticePanel
+
+// generated:begin noticeEntry by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+
+// noticeEntry draws one entry of the notice center, one press target: its mark, its body and its side column under a rule, on bg while it
+// is shown as the element name labelled by label of the item item: a row, and children draws its items.
+func (s *Shell) noticeEntry(c *ui.Context, name, item, label string, steps []PressStep, children func(), shown, reveal bool) {
+	row := s.binder.PressAll(c, name, item, steps...).Grid().ColumnTracks(ui.Fixed(float32(s.options.Declared.ChromeNumber("notice-item-grid", "px"))), ui.Fr(1), ui.FitContent()).Padding(float32(s.options.Declared.ChromeNumber("notice-item-pad-top", "px")), float32(s.options.Declared.ChromeNumber("notice-item-pad-right", "px")), float32(s.options.Declared.ChromeNumber("notice-item-pad-bottom", "px")), float32(s.options.Declared.ChromeNumber("notice-item-pad-left", "px"))).FillWidth().AlignItems(ui.Start).Gap(s.metrics.toastGap).BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.Rule).Clip().Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).ShowChildren()
 	if shown {
-		entry.Background(s.palette.Bg)
+		row.Background(s.palette.Bg)
 	}
-	pad := m.noticeItemPad
-	// An entry stands below a line of the border width in rule (.notice-center__entry).
-	entry.FillWidth().Row().AlignItems(ui.Start).Gap(m.toastGap).Padding(pad[0], pad[1], pad[2], pad[3]).
-		BorderWidth(s.palette.BorderWidth, 0, 0, 0).BorderColor(s.palette.Rule).Children(children)
+	s.partFocus(row, row.FocusVisible(), 0)
+	if reveal {
+		row.ScrollIntoView()
+	}
+	row.Children(children)
 }
+
+// generated:end noticeEntry
 
 // noticeRingPeriod is the time of one turn of the notice ring, the chrome metric spinner-turn, as on the page and in gpuikit.
 func (s *Shell) noticeRingPeriod() time.Duration {

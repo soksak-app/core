@@ -70,9 +70,25 @@ test("the scrolling pane of the debug card is written from the spec", () => {
   fromSpec("debugPane");
 });
 
-test("the warning of a missing plugin of a sidebar is a notice, so no workbench draws a note of its own", () => {
-  const at = inventory.parts.findIndex((part) => part.name === "sidebarMissingNote");
-  assert.ok(at >= 0, "the inventory lists sidebarMissingNote");
-  for (const host of ["page", "mygo", "gpuikit"]) assert.equal(states[at].hosts[host], "none", `sidebarMissingNote in ${host}`);
-  assert.ok(states[at].fromSpec, "sidebarMissingNote is written from the spec");
+test("the head row of a window sidebar is written from the spec", () => {
+  fromSpec("sidebarHead");
+});
+
+test("the fold control of the head of a window sidebar is written from the spec", () => {
+  fromSpec("sidebarFold");
+});
+
+test("a section of a set and the body of a section are written from the spec, the body in the page too", () => {
+  fromSpec("sidebarSection");
+  const spec = JSON.parse(readFileSync(join(REPOSITORY, "docs/spec/components/sidebar.json"), "utf8"));
+  const section = spec.components.find((component) => component.name === "sidebarSection");
+  assert.ok(section, "the sidebar spec has sidebarSection");
+  assert.ok(section.params.some((param) => param.kind === "size"), "sidebarSection takes a size parameter");
+  assert.ok(spec.components.some((component) => component.name === "sidebarSectionBody"), "the sidebar spec has sidebarSectionBody");
+  const page = readFileSync(join(REPOSITORY, "packages/workbench/components-sidebar.js"), "utf8");
+  for (const name of ["sidebarSection", "sidebarSectionBody"]) assert.match(page, new RegExp(`generated:begin ${name} by`), `${name} is generated in the page`);
+});
+
+test("the frame of a window sidebar is written from the spec", () => {
+  fromSpec("sidebarWindow");
 });

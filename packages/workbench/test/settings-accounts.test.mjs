@@ -112,7 +112,7 @@ test("the new account form draws its identifier field in mono, its kind select a
   const field = document.querySelector('[data-expose="core.settings-tab.account-id"]');
   assert.ok(field.classList.contains("set-input--mono"), "the identifier field is not in the mono font");
   const select = document.querySelector('[data-expose="core.settings-tab.account-kind"]');
-  assert.ok(select.closest(".set-account__kind"), "the kind select has no set-account__kind wrapper");
+  assert.ok(select.closest(".set-account-new__kind"), "the kind select has no settingsAccountKindBox wrapper");
   const add = document.querySelector('[data-expose="core.settings-tab.account-add"]');
   assert.ok(add.classList.contains("set-btn") && add.dataset.variant === "primary", "the button 추가 is not the primary Button of the component set");
   assert.ok(add.querySelector("svg"), "the button 추가 draws no plus icon");

@@ -58,8 +58,8 @@ test("a row draws the colors of its color parameters, which its caller gives, on
   assert.match(go, /func \(s \*Shell\) sampleCell\(c \*ui\.Context, fill, edge ui\.Color, children func\(\)\)/, go);
   assert.match(go, /\.Background\(fill\)/, go);
   const rust = writerOf("gpuikit")(component);
-  assert.match(rust, /fill: gpui_kit::Rgba,/, rust);
-  assert.match(rust, /pub fn new\(fill: gpui_kit::Rgba, edge: gpui_kit::Rgba, look: FrameLook\)/, rust);
+  assert.match(rust, /fill: Rgba,/, rust);
+  assert.match(rust, /pub fn new\(fill: Rgba, edge: Rgba, look: FrameLook\)/, rust);
   assert.match(rust, /\.bg\(self\.fill\)/, rust);
 });
 

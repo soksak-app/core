@@ -9,8 +9,8 @@ use std::collections::HashMap;
 use serde_json::{Map, Value, json};
 
 use crate::{
-    contributions, declarations::Shortcut, layout::card_data,
-    settings_plugins::Form, shell::Model, tab_overlays::cards_of,
+    contributions, declarations::Shortcut, layout::card_data, settings_plugins::Form, shell::Model,
+    tab_overlays::cards_of,
 };
 
 /// CORE_ROOT is the core root of a view, from which it imports the module of a contribution item

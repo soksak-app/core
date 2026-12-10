@@ -6,7 +6,7 @@ import { isSettingAddress } from "@soksak/plugin-api";
 import { CHROME } from "./chrome-metrics.js";
 import { bind, mark } from "./commands.js";
 import { formBadge, formCaption, formChip, formChoice, formField, formLink, formHelp, formHelpText, formKeyLine, formSection, formSegmented,
-  formSelect, formText, formToast, controlsToggleElement, formValue, formButton, controlsNumberElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement,
+  formSelect, formText, formToast, controlsToggleElement, formValue, controlsButtonElement, controlsNumberElement, controlsStepButtonElement, controlsStepRuleElement, controlsStepUnitElement,
   controlsStepUnitTextElement, controlsStepValueElement, controlsSliderUnitElement, controlsSliderValueBoxElement, controlsSliderValueElement,
   controlsSliderElement, controlsSliderRangeElement, controlsAppliedMarkElement,
   controlsSearchBoxElement, controlsSearchFieldElement, controlsSearchIconElement, controlsSearchKeyElement, controlsSearchKeyTextElement, foldSummaryText, BUTTON_VARIANTS, BUTTON_SIZES }
@@ -15,8 +15,7 @@ import { projectMarkElement, setupStatusElement } from "./components-home.js";
 import { designIcon, icon } from "./icons.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
 import { showError } from "./shown-errors.js";
-import { keyText, MAC_KEYS, shortcutText, shortcutTextOf } from "./key-text.js";
-export { keyText, MAC_KEYS, shortcutText, shortcutTextOf };
+import shortcutTable from "./shortcuts.json" with { type: "json" };
 
 /** Creates an element with a class and a text. */
 function element(tag, className, text = null) {
@@ -110,13 +109,11 @@ export function value({ text, mono = false }) {
 }
 
 /**
- * The head of a search result: its title, its count line, and the scope segment or the badge that the caller passes
- * (docs/spec/settings.md#search).
+ * The head of a search result, the page head settingsPageHead of the spec: the title “<query>” 찾기, the count line as its description, and
+ * the scope segment or the badge that the caller passes (docs/spec/settings.md#search).
  */
 export function searchHead({ query, countLine, scope }) {
-  const head = element("div", "set-search__head");
-  head.append(element("h2", "set-search__title", `“${query}” 찾기`), caption(countLine), scope);
-  return head;
+  return pageHead({ title: `“${query}” 찾기`, description: countLine, scope });
 }
 
 /** The list of the SetupStatus: the rows of the setup parts and the actions below them (docs/spec/settings.md#agents). */
@@ -154,9 +151,13 @@ export function chipRow(nodes) {
  */
 export function button({ label, variant = "secondary", size = "md", icon = null, iconOnly = false, disabled = false, command, params = {},
   expose = "core.settings-tab.button", key = null, title = null }) {
-  // The button of the component set: formButton, the generated element of controlsButton that refuses a variant or a size outside the
-  // spec, whose icon is the markup of the declared icon (F1987-7.114).
-  const el = formButton(document, { label, variant, size, icon: icon === null ? null : designIcon(icon), iconOnly, disabled, title });
+  // A variant and a size are the names of the design, the same check as the view component kit makes (formButton).
+  if (!BUTTON_VARIANTS.includes(variant)) throw new Error(`button variant ${variant} is not one of ${BUTTON_VARIANTS.join(", ")}`);
+  if (!BUTTON_SIZES.includes(size)) throw new Error(`button size ${size} is not one of ${BUTTON_SIZES.join(", ")}`);
+  // The button of the component set: the generated element of controlsButton, whose icon is the markup of the declared icon (F1987-7.114).
+  const el = controlsButtonElement(document, { name: expose, label, variant, size, icon: icon === null ? null : designIcon(icon), iconOnly, disabled });
+  // The tip of an icon-only button is its label, which the part gives it (docs/spec/host-parity.md); another button shows its title.
+  if (title !== null && !iconOnly) el.title = title;
   el.dataset.expose = expose;
   if (key !== null) el.dataset.key = key;
   mark(el, command, params);
@@ -230,16 +231,6 @@ export function appliedChip({ text, key }) {
   // The mark is controlsAppliedMark of the spec (docs/spec/components/controls.json), the warn badge that opens the project scope.
   const el = controlsAppliedMarkElement(document, { name: "core.settings-tab.applied", item: key, label: text });
   mark(el, "core.settings-tab.scope", { scope: "project" });
-  return el;
-}
-
-/** The name of a catalog entry, which opens the detail of its plugin when it is pressed (docs/spec/settings.md#plugins). */
-export function entryName({ label, expose, command, params, key }) {
-  const el = element("button", "set-button--name", label);
-  el.type = "button";
-  el.dataset.expose = expose;
-  el.dataset.key = key;
-  mark(el, command, params);
   return el;
 }
 
@@ -508,6 +499,70 @@ export function slider({ key, now, min, max, step, unit, label = "", disabled = 
   return wrap;
 }
 
+// The key text of each platform (docs/spec/exposure.md#keyboard-shortcuts): the modifiers in their display order with their text, the
+// text after each modifier, and the text of the named keys of shortcuts.json. The key text is a fixed table of the keys that shortcuts.json
+// uses; a key outside it is an error. On Linux and Windows cmd and ctrl are both the Control key.
+const MAC_KEY_TEXT = {
+  modifiers: [["ctrl", "⌃"], ["opt", "⌥"], ["shift", "⇧"], ["cmd", "⌘"]],
+  after: "",
+  keys: { Backspace: "⌫", Enter: "↩", Escape: "⎋", Tab: "⇥", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" },
+};
+const NAMED_KEY_TEXT = {
+  modifiers: [["cmd", "Ctrl"], ["ctrl", "Ctrl"], ["opt", "Alt"], ["shift", "Shift"]],
+  after: "+",
+  keys: { Backspace: "Backspace", Enter: "Enter", Escape: "Escape", Tab: "Tab", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" },
+};
+
+/**
+ * Whether the page shows the macOS key text. navigator.platform names the platform of the web view or the browser that delivers the keys of
+ * the page, and a value that begins with Mac is macOS; the page receives no other fact of its platform (docs/spec/exposure.md#keyboard-shortcuts).
+ */
+export const MAC_KEYS = navigator.platform.startsWith("Mac");
+
+/**
+ * The key text of the shortcuts.json entry whose command is name, such as ⌘F on macOS and Ctrl+F elsewhere, or null while its key is empty
+ * (docs/spec/settings.md#controls). table is the shortcut declaration, shortcuts.json by default, and mac selects the macOS key text.
+ */
+export function shortcutText(name, table = shortcutTable, mac = MAC_KEYS) {
+  const entries = table.shortcuts.filter((entry) => entry.command === name);
+  if (entries.length === 0) throw new Error(`the shortcut ${name} has no entry in shortcuts.json`);
+  const keys = [...new Set(entries.map((entry) => entry.key))];
+  if (keys.length > 1) throw new Error(`the shortcut ${name} has ${keys.length} keys in shortcuts.json: ${keys.join(", ")}`);
+  return keyText(name, keys[0], mac);
+}
+
+/**
+ * The key text of the shortcuts.json entry whose command is name and whose params hold param with value, such as ⌘B for core.sidebar.toggle
+ * with side left on macOS, or null while its key is empty. table is the shortcut declaration, shortcuts.json by default, and mac selects
+ * the macOS key text.
+ */
+export function shortcutTextOf(name, param, value, table = shortcutTable, mac = MAC_KEYS) {
+  const entries = table.shortcuts.filter((entry) => entry.command === name && entry.params?.[param] === value);
+  if (entries.length !== 1) throw new Error(`the shortcut ${name} with ${param} ${value} has ${entries.length} entries in shortcuts.json, not one`);
+  return keyText(name, entries[0].key, mac);
+}
+
+/**
+ * The key text of shortcut, a key in the form of shortcuts.json that name names in errors, or null when shortcut is empty. mac selects the
+ * macOS key text, and the Linux and Windows key text otherwise.
+ */
+export function keyText(name, shortcut, mac = MAC_KEYS) {
+  if (shortcut === "") return null;
+  const table = mac ? MAC_KEY_TEXT : NAMED_KEY_TEXT;
+  const parts = shortcut.split("+");
+  const key = parts.pop();
+  for (const part of parts) {
+    if (!table.modifiers.some(([modifier]) => modifier === part)) throw new Error(`the shortcut ${name} has the modifier ${part}, which has no key text`);
+  }
+  if (!mac && parts.includes("cmd") && parts.includes("ctrl")) {
+    throw new Error(`the shortcut ${name} has cmd and ctrl, which are both the Control key on Linux and Windows`);
+  }
+  const modifiers = table.modifiers.filter(([modifier]) => parts.includes(modifier)).map(([, text]) => `${text}${table.after}`).join("");
+  if (key.length === 1) return `${modifiers}${key.toUpperCase()}`;
+  if (!Object.hasOwn(table.keys, key)) throw new Error(`the shortcut ${name} has the key ${key}, which has no key text`);
+  return `${modifiers}${table.keys[key]}`;
+}
+
 /**
  * KeyLine: a wrapping line of pairs [key text, label], each key in a key box followed by its label, then the controls, as the design's
  * .lay-cap (docs/spec/settings.md#order-rows).
@@ -584,7 +639,7 @@ export function order({ key, now, labels, disabled = false, command = "core.sett
 }
 
 // generated:begin settingsSideList by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the ol of the side list of a sidebar group, a list of its rows that stand directly in the card of the section with no border, a list named label, in the document doc and returns it. */
+/** Creates the ol of the side list of a sidebar group, a list of its rows that stand directly in the card of the section with no border, the rule line between two rows, a list named label, in the document doc and returns it. */
 export function settingsSideListElement(doc, { label = "" } = {}) {
   return settingsSideListApply(doc.createElement("ol"), { label });
 }
@@ -599,6 +654,74 @@ export function settingsSideListApply(root, { label = "" } = {}) {
   return root;
 }
 // generated:end settingsSideList
+// generated:begin settingsSideRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the li of one row of a side list (.sl-r): its number in set-side-n in the mono font, its side name in set-side-name-w at weight-strong, its marks in the width that is left, its controls and then its children, the buttons up and down, u-4 apart, at least set-side-row-min-h high, a group labelled by label in the document doc and returns it. */
+export function settingsSideRowElement(doc, { number, marks = [], controls = [], children = [], name, label = "" } = {}) {
+  return settingsSideRowApply(doc.createElement("li"), { number, marks, controls, children, name, label });
+}
+
+/** Sets the class and the attributes of settingsSideRow on root, an element that the caller holds, and returns root. */
+export function settingsSideRowApply(root, { number, marks = [], controls = [], children = [], name, label = "" } = {}) {
+  root.className = "set-side-row";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "listitem");
+  if (label !== "") root.setAttribute("aria-label", label);
+  const doc = root.ownerDocument;
+  const nEl = doc.createElement("div");
+  nEl.className = "set-side-row__n";
+  const numberEl = doc.createElement("span");
+  numberEl.className = "set-side-row__number";
+  numberEl.textContent = number;
+  nEl.append(numberEl);
+  const nameEl = doc.createElement("div");
+  nameEl.className = "set-side-row__name";
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set-side-row__label";
+  labelEl.textContent = label;
+  nameEl.append(labelEl);
+  const spareEl = doc.createElement("div");
+  spareEl.className = "set-side-row__spare";
+  spareEl.append(...marks);
+  const controlsEl = doc.createElement("div");
+  controlsEl.className = "set-side-row__controls";
+  controlsEl.append(...controls);
+  root.append(nEl, nameEl, spareEl, controlsEl, ...children);
+  return root;
+}
+// generated:end settingsSideRow
+// generated:begin settingsSideSelect by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the span of the column of the set select of a side row, set-order-select-w wide in the document doc and returns it. */
+export function settingsSideSelectElement(doc) {
+  return settingsSideSelectApply(doc.createElement("span"));
+}
+
+/** Sets the class and the attributes of settingsSideSelect on root, an element that the caller holds, and returns root. */
+export function settingsSideSelectApply(root) {
+  root.className = "set-side__select";
+  return root;
+}
+// generated:end settingsSideSelect
+// generated:begin settingsSideNote by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the note of a side row, such as the note that a side shows only while its plugin has the focus, in the caption size in muted in the document doc, showing text. */
+export function settingsSideNoteElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-side__note";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsSideNote
+// generated:begin settingsSideMoves by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the span of the buttons up and down of a side row, next to each other with no gap (.sl-mv) in the document doc and returns it. */
+export function settingsSideMovesElement(doc) {
+  return settingsSideMovesApply(doc.createElement("span"));
+}
+
+/** Sets the class and the attributes of settingsSideMoves on root, an element that the caller holds, and returns root. */
+export function settingsSideMovesApply(root) {
+  root.className = "set-side__buttons";
+  return root;
+}
+// generated:end settingsSideMoves
 /**
  * SideList: an Order with row controls, the design's side list (.sl) of a sidebar group, whose rows stand directly in the card of the section
  * (docs/spec/settings.md#order-rows). The list is named by label, the label of its section. Each row shows its number, its side name, the marks and the note, the row controls and the buttons ↑
@@ -611,15 +734,16 @@ export function sideList({ key, label, now, labels, disabled = false, command = 
   list.dataset.key = key;
   now.forEach((item, index) => {
     const label = orderLabel(key, labels, item);
-    const row = element("li", "set-side-row");
-    row.dataset.key = `${key}:${item}`;
-    const spare = element("span", "set-side__spare");
-    spare.append(...rowMarks(item));
+    // The row and its parts are the generated parts of the spec (docs/spec/settings.md#order-rows).
     const note = rowNote(item);
-    if (note !== null) spare.append(element("span", "set-side__note", note));
-    const buttons = element("span", "set-side__buttons");
-    buttons.append(...moveButtons({ key, now, index, label, disabled, command, scope }));
-    row.append(element("span", "set-side__n", String(index + 1)), element("span", "set-side__name", label), spare, ...rowControls(item), buttons);
+    const marks = [...rowMarks(item), ...(note === null ? [] : [settingsSideNoteElement(document, { text: note })])];
+    const controls = rowControls(item).map((control) => (control.classList.contains("set-select-w")
+      ? settingsSideSelectElement(document).appendChild(control).parentElement : control));
+    const moves = settingsSideMovesElement(document);
+    moves.append(...moveButtons({ key, now, index, label, disabled, command, scope }));
+    const row = settingsSideRowElement(document, { name: "core.settings-tab.side-row", number: String(index + 1), label, marks, controls,
+      children: [moves] });
+    row.dataset.key = `${key}:${item}`;
     list.append(row);
   });
   return list;
@@ -645,30 +769,17 @@ export function theme({ themes, now, mode, disabled = false, scope = "common" })
   for (const t of themes) {
     const on = t.name === now;
     const c = t[mode];
-    const el = element("button", "set-theme");
-    el.type = "button";
-    el.setAttribute("role", "radio");
-    el.setAttribute("aria-checked", String(on));
+    // The swatch, its preview and its parts are the generated parts of the spec in the colors of the theme (docs/spec/settings.md#theme):
+    // the box bg1 with the line edge, the rail bar and two cards bg2 with the line2 edge, the first with the rail dot.
+    const rail = settingsThemeRailElement(document, { fill: c.rail });
+    const first = settingsThemeCardElement(document, { fill: c.bg2, edge: c.line2 });
+    first.append(settingsThemeDotElement(document, { fill: c.rail }));
+    const preview = settingsThemePreviewElement(document, { fill: c.bg1, edge: c.line });
+    preview.append(rail, first, settingsThemeCardElement(document, { fill: c.bg2, edge: c.line2 }));
+    const el = settingsThemeSwatchElement(document, { name: "core.settings-tab.theme", label: t.name, item: `theme:${t.name}`, checked: on, disabled,
+      children: [preview] });
     el.dataset.on = String(on);
-    el.dataset.expose = "core.settings-tab.theme";
-    el.dataset.key = `theme:${t.name}`;
-    el.disabled = disabled;
     mark(el, "core.settings.theme", { name: t.name, scope });
-    // The preview is the box bg1 with the line edge, the rail bar and two cards bg2 with the line2 edge, the first with the rail dot.
-    const preview = element("span", "set-theme__pv");
-    preview.style.background = c.bg1;
-    preview.style.borderColor = c.line;
-    preview.style.setProperty("--dot", c.rail);
-    const rail = element("i", "");
-    rail.style.background = c.rail;
-    preview.append(rail);
-    for (let i = 0; i < 2; i += 1) {
-      const card = element("b", "");
-      card.style.background = c.bg2;
-      card.style.borderColor = c.line2;
-      preview.append(card);
-    }
-    el.append(preview, element("span", "set-theme__n", t.name));
     grid.append(el);
   }
   return grid;
@@ -811,22 +922,32 @@ export function status({ rows, label = "" }) {
  * Each change runs core.settings.sets.update or core.settings.sets.row with the set id and the scope.
  */
 export function setEditor({ set, remaining, scope = "common" }) {
-  const root = element("div", "set-edit");
+  // The editor is the generated settingsSetEditor, whose lines settingsSetEditorLine hold a label column and a value column
+  // (docs/spec/settings.md#set-editor).
+  const root = settingsSetEditorElement(document);
   root.dataset.set = set.id;
-  root.append(element("span", "lab", "이름"), text({
+  const line = (label, value) => {
+    const labelEl = settingsSetEditorLabelElement(document);
+    labelEl.append(typeof label === "string" ? settingsSetEditorNameElement(document, { text: label }) : label);
+    const valueEl = settingsSetEditorValueElement(document);
+    valueEl.append(value);
+    const el = settingsSetEditorLineElement(document);
+    el.append(labelEl, valueEl);
+    return el;
+  };
+  root.append(line("이름", text({
     key: `${set.id}.title`, now: set.title, kind: "text", label: "세트 이름", command: "core.settings.sets.update", params: { id: set.id, scope },
     valueName: "title", scope, expose: "core.settings-tab.set-title", validate: (value) => (value.trim() === "" ? "이름이 필요하다." : null),
-  }));
-  const layout = segmented({
+  })));
+  root.append(line("배치", segmented({
     key: `layout:${set.id}`, options: [["list", "목록"], ["tabs", "탭"]], now: set.layout, command: "core.settings.sets.update",
     expose: "core.settings-tab.layout", params: (value) => ({ id: set.id, layout: value, scope }), label: "배치",
-  });
-  root.append(element("span", "lab", "배치"), layout);
-  const sections = element("div", "set-secs");
+  })));
+  const sections = settingsSetEditorSectionsElement(document);
   if (set.sections.length === 0) {
-    sections.append(element("span", "set-caption", "아직 섹션이 없다."));
+    sections.append(caption("아직 섹션이 없다."));
   } else {
-    const chips = element("div", "set-chips");
+    const chips = settingsPluginSectionsElement(document);
     set.sections.forEach((section, index) => chips.append(chip({
       text: section.label, key: section.id, missing: section.missing,
       remove: { command: "core.settings.sets.row", params: { id: set.id, action: "remove", index, scope } },
@@ -840,9 +961,9 @@ export function setEditor({ set, remaining, scope = "common" }) {
       expose: "core.settings-tab.add",
     }));
   }
-  root.append(element("span", "lab", "섹션"), sections);
-  root.append(element("span", "set-caption", "바꾼 값은 바로 저장된다. 같은 섹션은 한 세트에 한 번만 들어간다."));
-  root.append(button({ label: "완료", variant: "primary", size: "sm", command: "core.settings-tab.edit", params: { set: null }, expose: "core.settings-tab.edit" }));
+  root.append(line("섹션", sections));
+  root.append(line(caption("바꾼 값은 바로 저장된다. 같은 섹션은 한 세트에 한 번만 들어간다."),
+    button({ label: "완료", variant: "primary", size: "sm", command: "core.settings-tab.edit", params: { set: null }, expose: "core.settings-tab.edit" })));
   return root;
 }
 
@@ -857,23 +978,24 @@ export function setNewButton({ scope = "common" }) {
  * core.settings-tab.edit, which reads done while the set is edited, and core.settings-tab.delete, which runs core.settings-tab.confirm {kind: "set", id, answer: "ask"}.
  */
 export function setRow({ set, usedBy, editing = false, confirming = false, scope = "common" }) {
-  const row = element("div", editing ? "set-set set-set--on" : "set-set");
+  // The card and its parts are the generated settingsSetCard, settingsSetBody, settingsSetHead, settingsSetTitle and settingsSetActions
+  // (docs/spec/settings.md#sidebar-sets).
+  const title = set.title.trim() === "" ? "(이름 없음)" : set.title;
+  const row = settingsSetCardElement(document, { name: "core.settings-tab.set-card", item: set.id, label: title, on: editing });
   row.dataset.set = set.id;
-  row.dataset.expose = "core.settings-tab.set-card";
   row.dataset.key = set.id;
-  const body = element("div", "set-set__body");
-  const head = element("span", "set-set__head");
-  head.append(element("span", "set-set__title", set.title.trim() === "" ? "(이름 없음)" : set.title));
+  const head = settingsSetHeadElement(document);
+  head.append(settingsSetTitleElement(document, { text: title }));
   head.append(badge({ text: set.layout === "tabs" ? "탭" : "목록", tone: "neutral" }));
   if (usedBy.length > 0) head.append(caption(`· 쓰는 곳: ${usedBy.join(", ")}`, { help: true }));
-  body.append(head);
-  const chips = element("div", "set-chips");
+  const chips = settingsPluginSectionsElement(document);
   if (set.sections.length === 0) chips.append(caption("섹션 없음", { help: true, regular: true }));
   for (const section of set.sections) {
     chips.append(chip({ text: section.label, key: section.id, missing: section.missing }));
   }
-  body.append(chips);
-  const actions = element("div", "set-set__actions");
+  const body = settingsSetBodyElement(document);
+  body.append(head, chips);
+  const actions = settingsSetActionsElement(document);
   if (confirming) {
     actions.append(setConfirm({ set, uses: usedBy }));
   } else {
@@ -886,13 +1008,8 @@ export function setRow({ set, usedBy, editing = false, confirming = false, scope
   row.append(body, actions);
   return row;
 }
-
-/**
- * The confirmation of a removal under the row of a set: its line, and the buttons core.settings-tab.confirm-no (answer no) and core.settings-tab.confirm-yes (answer yes). A set that a link
- * uses becomes unused when it is removed, so the line says so (docs/spec/settings.md#stored-sets-and-links).
- */
 export function setConfirm({ set, uses }) {
-  const wrap = element("div", "set-confirm");
+  const wrap = settingsSetConfirmElement(document);
   wrap.append(caption(uses.length > 0 ? "쓰는 곳은 “사용 안 함”이 된다." : "삭제할까?", { help: true, regular: true }));
   wrap.append(button({ label: "취소", variant: "ghost", size: "sm", command: "core.settings-tab.confirm", params: { kind: "set", id: set.id, answer: "no" }, expose: "core.settings-tab.confirm-no" }));
   wrap.append(button({ label: "삭제", variant: "danger", size: "sm", command: "core.settings-tab.confirm", params: { kind: "set", id: set.id, answer: "yes" }, expose: "core.settings-tab.confirm-yes" }));
@@ -1259,6 +1376,110 @@ export function settingsThemeGridApply(root) {
 }
 // generated:end settingsThemeGrid
 
+// generated:begin settingsThemeSwatch by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates one theme swatch, the radio of a theme: its preview over its name in the UI mono font at set-text-xs, fg2, and fg at weight 600 with the rail edge on acc-soft while its theme is the chosen one in the document doc, showing label, exposed as the element name. */
+export function settingsThemeSwatchElement(doc, { name, label, item = "", checked = false, disabled = false, children = [] } = {}) {
+  const el = doc.createElement("button");
+  el.className = "set-theme";
+  el.type = "button";
+  el.setAttribute("role", "radio");
+  el.setAttribute("aria-checked", String(checked));
+  el.disabled = disabled;
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  const childrenEl = doc.createElement("span");
+  childrenEl.className = "set-theme__children";
+  childrenEl.append(...children);
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set-theme__label";
+  labelEl.textContent = label;
+  el.append(childrenEl, labelEl);
+  return el;
+}
+// generated:end settingsThemeSwatch
+
+// generated:begin settingsThemePreview by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the preview box of a theme swatch in the bg1 of its theme with its line edge, which holds the rail bar and the two cards in the document doc and returns it. */
+export function settingsThemePreviewElement(doc, { fill = "", edge = "" } = {}) {
+  return settingsThemePreviewApply(doc.createElement("div"), { fill, edge });
+}
+
+/** Sets the class and the attributes of settingsThemePreview on root, an element that the caller holds, and returns root. */
+export function settingsThemePreviewApply(root, { fill = "", edge = "" } = {}) {
+  root.className = "set-theme__pv";
+  if (fill !== "") {
+    root.style.setProperty("--set-theme__pv-fill", fill);
+  } else {
+    root.style.removeProperty("--set-theme__pv-fill");
+  }
+  if (edge !== "") {
+    root.style.setProperty("--set-theme__pv-edge", edge);
+  } else {
+    root.style.removeProperty("--set-theme__pv-edge");
+  }
+  return root;
+}
+// generated:end settingsThemePreview
+
+// generated:begin settingsThemeRail by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the rail bar of a theme preview over its start across its height, in the rail of the theme in the document doc and returns it. */
+export function settingsThemeRailElement(doc, { fill = "" } = {}) {
+  return settingsThemeRailApply(doc.createElement("div"), { fill });
+}
+
+/** Sets the class and the attributes of settingsThemeRail on root, an element that the caller holds, and returns root. */
+export function settingsThemeRailApply(root, { fill = "" } = {}) {
+  root.className = "set-theme__rail";
+  if (fill !== "") {
+    root.style.setProperty("--set-theme__rail-fill", fill);
+  } else {
+    root.style.removeProperty("--set-theme__rail-fill");
+  }
+  return root;
+}
+// generated:end settingsThemeRail
+
+// generated:begin settingsThemeCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of a card of a theme preview in the bg2 of its theme with its line2 edge, which holds the dot of the first card in the document doc and returns it. */
+export function settingsThemeCardElement(doc, { fill = "", edge = "" } = {}) {
+  return settingsThemeCardApply(doc.createElement("div"), { fill, edge });
+}
+
+/** Sets the class and the attributes of settingsThemeCard on root, an element that the caller holds, and returns root. */
+export function settingsThemeCardApply(root, { fill = "", edge = "" } = {}) {
+  root.className = "set-theme__card";
+  if (fill !== "") {
+    root.style.setProperty("--set-theme__card-fill", fill);
+  } else {
+    root.style.removeProperty("--set-theme__card-fill");
+  }
+  if (edge !== "") {
+    root.style.setProperty("--set-theme__card-edge", edge);
+  } else {
+    root.style.removeProperty("--set-theme__card-edge");
+  }
+  return root;
+}
+// generated:end settingsThemeCard
+
+// generated:begin settingsThemeDot by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the dot of the first card of a theme preview at its bottom end corner, in the rail of the theme in the document doc and returns it. */
+export function settingsThemeDotElement(doc, { fill = "" } = {}) {
+  return settingsThemeDotApply(doc.createElement("div"), { fill });
+}
+
+/** Sets the class and the attributes of settingsThemeDot on root, an element that the caller holds, and returns root. */
+export function settingsThemeDotApply(root, { fill = "" } = {}) {
+  root.className = "set-theme__dot";
+  if (fill !== "") {
+    root.style.setProperty("--set-theme__dot-fill", fill);
+  } else {
+    root.style.removeProperty("--set-theme__dot-fill");
+  }
+  return root;
+}
+// generated:end settingsThemeDot
+
 // generated:begin settingsPluginRemoval by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the div of the removal control of an installed plugin page, the button Remove… or, while the removal is asked, the buttons Cancel and Remove, u-4 apart on one line in the document doc and returns it. */
 export function settingsPluginRemovalElement(doc) {
@@ -1334,6 +1555,248 @@ export function settingsSetListApply(root) {
 }
 // generated:end settingsSetList
 
+// generated:begin settingsSetCard by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the card of one sidebar set (.set-row): its body and its actions set-card-gap apart, padded by set-card-pad-y and set-card-pad-x, in the rule edge of the set-card-r corner on the background color, the rail edge while the set is edited, a group named by the set, a group labelled by label in the document doc and returns it. */
+export function settingsSetCardElement(doc, { name, label = "", on = false } = {}) {
+  return settingsSetCardApply(doc.createElement("div"), { name, label, on });
+}
+
+/** Sets the class and the attributes of settingsSetCard on root, an element that the caller holds, and returns root. */
+export function settingsSetCardApply(root, { name, label = "", on = false } = {}) {
+  root.className = "set-set";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "group");
+  if (label !== "") root.setAttribute("aria-label", label);
+  root.classList.toggle("set-set--on", on);
+  return root;
+}
+// generated:end settingsSetCard
+
+// generated:begin settingsSetBody by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the body of a set card, its head over the line of its section chips, set-card-line-gap apart, which takes the rest of the card in the document doc and returns it. */
+export function settingsSetBodyElement(doc) {
+  return settingsSetBodyApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsSetBody on root, an element that the caller holds, and returns root. */
+export function settingsSetBodyApply(root) {
+  root.className = "set-set__body";
+  return root;
+}
+// generated:end settingsSetBody
+
+// generated:begin settingsSetHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the head of a set card, its name, its layout badge and its usage line set-card-name-gap apart on a line that wraps in the document doc and returns it. */
+export function settingsSetHeadElement(doc) {
+  return settingsSetHeadApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsSetHead on root, an element that the caller holds, and returns root. */
+export function settingsSetHeadApply(root) {
+  root.className = "set-set__head";
+  return root;
+}
+// generated:end settingsSetHead
+
+// generated:begin settingsSetTitle by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the name of a set on its card in fg at weight 600, broken anywhere in the document doc, showing text. */
+export function settingsSetTitleElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-set__title";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsSetTitle
+
+// generated:begin settingsSetActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the actions of a set card, its buttons or the confirmation of its removal, u-2 apart at its end in the document doc and returns it. */
+export function settingsSetActionsElement(doc) {
+  return settingsSetActionsApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsSetActions on root, an element that the caller holds, and returns root. */
+export function settingsSetActionsApply(root) {
+  root.className = "set-set__actions";
+  return root;
+}
+// generated:end settingsSetActions
+
+// generated:begin settingsSetConfirm by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the confirmation of the removal of a set, its line and the buttons Cancel and Delete u-4 apart in the document doc and returns it. */
+export function settingsSetConfirmElement(doc) {
+  return settingsSetConfirmApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsSetConfirm on root, an element that the caller holds, and returns root. */
+export function settingsSetConfirmApply(root) {
+  root.className = "set-confirm";
+  return root;
+}
+// generated:end settingsSetConfirm
+
+// generated:begin settingsSetEditor by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the editor of the edited set (.set-edit): its lines u-4 apart in a box padded by u-6 in the rail edge of the small corner of the theme on the card color in the document doc and returns it. */
+export function settingsSetEditorElement(doc) {
+  return settingsSetEditorApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsSetEditor on root, an element that the caller holds, and returns root. */
+export function settingsSetEditorApply(root) {
+  root.className = "set-edit";
+  return root;
+}
+// generated:end settingsSetEditor
+
+// generated:begin settingsSetEditorLine by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of one line of the set editor, its label column and its value column u-6 apart in the document doc and returns it. */
+export function settingsSetEditorLineElement(doc) {
+  return settingsSetEditorLineApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsSetEditorLine on root, an element that the caller holds, and returns root. */
+export function settingsSetEditorLineApply(root) {
+  root.className = "set-edit__line";
+  return root;
+}
+// generated:end settingsSetEditorLine
+
+// generated:begin settingsSetEditorLabel by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the label column of a line of the set editor, set-label-w wide in the document doc and returns it. */
+export function settingsSetEditorLabelElement(doc) {
+  return settingsSetEditorLabelApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsSetEditorLabel on root, an element that the caller holds, and returns root. */
+export function settingsSetEditorLabelApply(root) {
+  root.className = "set-edit__label";
+  return root;
+}
+// generated:end settingsSetEditorLabel
+
+// generated:begin settingsSetEditorValue by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the value column of a line of the set editor, which takes the rest of the line in the document doc and returns it. */
+export function settingsSetEditorValueElement(doc) {
+  return settingsSetEditorValueApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsSetEditorValue on root, an element that the caller holds, and returns root. */
+export function settingsSetEditorValueApply(root) {
+  root.className = "set-edit__value";
+  return root;
+}
+// generated:end settingsSetEditorValue
+
+// generated:begin settingsSetEditorSections by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the sections of the set editor, its chips or the line No sections yet over the select Add section…, u-2 apart in the document doc and returns it. */
+export function settingsSetEditorSectionsElement(doc) {
+  return settingsSetEditorSectionsApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsSetEditorSections on root, an element that the caller holds, and returns root. */
+export function settingsSetEditorSectionsApply(root) {
+  root.className = "set-secs";
+  return root;
+}
+// generated:end settingsSetEditorSections
+
+// generated:begin settingsSetEditorName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the name of a line of the set editor (.lab) in fg at the caption size and the row name weight in the document doc, showing text. */
+export function settingsSetEditorNameElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "lab";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsSetEditorName
+
+// generated:begin settingsAccount by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of one account of a plugin (.set-account), a group of its lines u-4 apart: its head, its captions, its error, its usage and its buttons, a group labelled by label in the document doc and returns it. */
+export function settingsAccountElement(doc, { name, label = "" } = {}) {
+  return settingsAccountApply(doc.createElement("div"), { name, label });
+}
+
+/** Sets the class and the attributes of settingsAccount on root, an element that the caller holds, and returns root. */
+export function settingsAccountApply(root, { name, label = "" } = {}) {
+  root.className = "set-account";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "group");
+  if (label !== "") root.setAttribute("aria-label", label);
+  return root;
+}
+// generated:end settingsAccount
+
+// generated:begin settingsAccountHead by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the head of an account, its identifier, its kind value and its login badge u-2 apart on a line that wraps in the document doc and returns it. */
+export function settingsAccountHeadElement(doc) {
+  return settingsAccountHeadApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsAccountHead on root, an element that the caller holds, and returns root. */
+export function settingsAccountHeadApply(root) {
+  root.className = "set-account__head";
+  return root;
+}
+// generated:end settingsAccountHead
+
+// generated:begin settingsAccountName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the identifier of an account in the UI mono font at set-text in fg in the document doc, showing text. */
+export function settingsAccountNameElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-account__name";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsAccountName
+
+// generated:begin settingsAccountKind by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, whose holder shows the label of the kind as its tooltip in the document doc, showing text. */
+export function settingsAccountKindElement(doc, { text } = {}) {
+  const el = doc.createElement("span");
+  el.className = "set-account__kind";
+  el.textContent = text;
+  return el;
+}
+// generated:end settingsAccountKind
+
+// generated:begin settingsAccountButtons by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the buttons of an account u-2 apart on a line that wraps in the document doc and returns it. */
+export function settingsAccountButtonsElement(doc) {
+  return settingsAccountButtonsApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsAccountButtons on root, an element that the caller holds, and returns root. */
+export function settingsAccountButtonsApply(root) {
+  root.className = "set-account__buttons";
+  return root;
+}
+// generated:end settingsAccountButtons
+
+// generated:begin settingsAccountNew by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the form of a new account (.acct-add): the identifier field, the kind select and the button Add u-4 apart, at the start of the column in the document doc and returns it. */
+export function settingsAccountNewElement(doc) {
+  return settingsAccountNewApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsAccountNew on root, an element that the caller holds, and returns root. */
+export function settingsAccountNewApply(root) {
+  root.className = "set-account-new";
+  return root;
+}
+// generated:end settingsAccountNew
+
+// generated:begin settingsAccountKindBox by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the box of the kind select of a new account, set-account-kind-w wide in the document doc and returns it. */
+export function settingsAccountKindBoxElement(doc) {
+  return settingsAccountKindBoxApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsAccountKindBox on root, an element that the caller holds, and returns root. */
+export function settingsAccountKindBoxApply(root) {
+  root.className = "set-account-new__kind";
+  return root;
+}
+// generated:end settingsAccountKindBox
+
 // generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the div of the actions of a plugin row, its buttons and its switch in one line at the start of the action column of the row, set-control-w wide in the document doc and returns it. */
 export function settingsPluginActionsElement(doc) {
@@ -1372,6 +1835,63 @@ export function settingsPluginListApply(root) {
   return root;
 }
 // generated:end settingsPluginList
+// generated:begin settingsPluginRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of one row of the plugin pages (.c-row of a plugin): a plugin row of Installed, the core update row, the row of an outdated sidecar, a row of Browse or the first row of a plugin page before install, a group named label of its lead and its actions, set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x; the caller gives it its element name, a group named label, in the document doc and returns it. */
+export function settingsPluginRowElement(doc, { lead = [], children = [], label = "" } = {}) {
+  return settingsPluginRowApply(doc.createElement("div"), { lead, children, label });
+}
+
+/** Sets the class and the attributes of settingsPluginRow on root, an element that the caller holds, and returns root. */
+export function settingsPluginRowApply(root, { lead = [], children = [], label = "" } = {}) {
+  root.className = "set-plugin-row";
+  if (label !== "") {
+    root.setAttribute("role", "group");
+    root.setAttribute("aria-label", label);
+  }
+  const doc = root.ownerDocument;
+  const leadEl = doc.createElement("div");
+  leadEl.className = "set-plugin-row__lead";
+  leadEl.append(...lead);
+  root.append(leadEl, ...children);
+  return root;
+}
+// generated:end settingsPluginRow
+// generated:begin settingsPluginName by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the name of a catalog plugin in its row of Browse (.bl-n), a button of no frame at set-text in weight-strong in fg that opens the page of the plugin in the document doc, showing label, exposed as the element name. */
+export function settingsPluginNameElement(doc, { name, label, item = "" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "set-button--name";
+  el.type = "button";
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  const labelEl = doc.createElement("span");
+  labelEl.className = "set-button--name__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
+}
+// generated:end settingsPluginName
+// generated:begin settingsPluginPreviewRow by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the first row of a plugin page before install (.c-row of pluginPreviewC): a group named label of its lead, the Mark and the head set-lead-gap apart, and its install button, set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x, a group named label, in the document doc and returns it. */
+export function settingsPluginPreviewRowElement(doc, { lead = [], children = [], label = "" } = {}) {
+  return settingsPluginPreviewRowApply(doc.createElement("div"), { lead, children, label });
+}
+
+/** Sets the class and the attributes of settingsPluginPreviewRow on root, an element that the caller holds, and returns root. */
+export function settingsPluginPreviewRowApply(root, { lead = [], children = [], label = "" } = {}) {
+  root.className = "set-plugin-preview";
+  if (label !== "") {
+    root.setAttribute("role", "group");
+    root.setAttribute("aria-label", label);
+  }
+  const doc = root.ownerDocument;
+  const leadEl = doc.createElement("div");
+  leadEl.className = "set-plugin-preview__lead";
+  leadEl.append(...lead);
+  root.append(leadEl, ...children);
+  return root;
+}
+// generated:end settingsPluginPreviewRow
 
 // generated:begin settingsPluginMeta by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the meta line of a plugin row, its category, its package or key and its version in the mono font on one line that the row cuts with an ellipsis in the document doc, showing text. */
@@ -1540,6 +2060,18 @@ export function settingsPluginLabApply(root) {
   return root;
 }
 // generated:end settingsPluginLab
+// generated:begin settingsSurface by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the surface of the form components in a document of its own, such as a view: a column of the text color, font, size and line height of the settings tab, the container of its rows, in border boxes and whole words in the document doc and returns it. */
+export function settingsSurfaceElement(doc) {
+  return settingsSurfaceApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of settingsSurface on root, an element that the caller holds, and returns root. */
+export function settingsSurfaceApply(root) {
+  root.className = "set-surface";
+  return root;
+}
+// generated:end settingsSurface
 // generated:begin settingsMain by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 /** Creates the div of the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the other in the room beside the menu and the height of the tab in the document doc and returns it. */
 export function settingsMainElement(doc) {

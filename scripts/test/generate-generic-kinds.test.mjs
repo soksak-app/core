@@ -93,7 +93,7 @@ test("a modifier of a row draws the alignment, the growth and the scroll on y of
   const probe = (look) => ({ family: "generic", components: [{ name: "probeColumn", kind: "Probe", family: "generic", summary: "a probe", element: null, role: null,
     params: [{ name: "fill", kind: "flag" }, { name: "children", kind: "children" }], parts: { kind: "row", children: "children" }, look: {}, states: [], behaviors: [],
     modifiers: [{ modifier: "fill", look }], targets: { page: { class: "probe" } } }] });
-  assert.throws(() => readSpec(probe({ shadow: "bg" }), declaration), /the modifier fill has the unknown field shadow/);
+  assert.throws(() => readSpec(probe({ shadow: "bg" }), declaration), /the modifier fill shadow bg is no shadow of steps or chrome lengths/);
   assert.throws(() => readSpec(probe({ scroll: "x" }), declaration), /the modifier fill scroll is not y/);
   assert.throws(() => readSpec(probe({ flow: "x" }), declaration), /the modifier fill flow is not wrap/);
 });

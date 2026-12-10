@@ -30,7 +30,7 @@ test("an edge shows only for a hidden side that has a choice, and never on the p
   const links = [{ place: "left", plugin: null, set: "fixture-set" }, { place: "window-top", plugin: "fixture", set: "fixture-set" }];
   const visible = { left: false, right: false, top: false, bottom: false };
   const edges = createSidebarEdges(document.getElementById("edges"), { appliedPatch, links: () => links, value: (side) => visible[side] });
-  const shown = () => [...document.querySelectorAll(".sidebar-edge")].filter((edge) => !edge.hidden).map((edge) => edge.dataset.side);
+  const shown = () => [...document.querySelectorAll(".sidebar-edge")].filter((edge) => edge.style.display !== "none").map((edge) => edge.dataset.side);
   edges.draw(false);
   assert.deepEqual(shown(), ["left", "top"], "a hidden side with a general or a plugin choice shows its edge");
   visible.left = true;

@@ -73,10 +73,12 @@ pub fn remove_space(project: &mut Value, id: &str) -> Result<Option<Value>, Stri
     let Some(closing) = closing_space(project, id)? else {
         return Ok(None);
     };
+    // invariant: closing_space writes at as the index of the space that it found in the same list.
     let at = closing["at"].as_u64().expect("the index of the space") as usize;
     let next = closing["next"].get("id").cloned();
     let removed = project["spaces"]
         .as_array_mut()
+        // invariant: closing_space found the space in this list.
         .expect("the spaces of the project")
         .remove(at);
     if let Some(next) = next {

@@ -15,6 +15,7 @@ export function noticeSeparator(document) {
 // generated:begin toastStack by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
 /** Creates the stack of the toasts above the status bar of the window, newest lowest, in the form form: toast-right from the right edge and toast-bottom above the status bar, or in the form line centered toast-line-bottom above it; at most toast-width wide and toast-stack-share of the height of the window high, scrolled when taller; in the form deck each item behind the front one rises by toast-deck-lift at the scale toast-deck-scale until spread spreads them in the document doc. */
 export function toastStackElement(doc, { form = "card", spread = false } = {}) {
+  if (!["card","line","deck"].includes(form)) throw new Error(`toastStack form ${form} is not one of card, line, deck`);
   return toastStackUpdate(doc.createElement("div"), { form, spread });
 }
 
@@ -140,12 +141,31 @@ export function toastBarElement(doc, { left, time, held = false } = {}) {
 }
 // generated:end toastBar
 
-/** The notice center, the section of the popover or the drawer form; the view sets its state and its position (docs/spec/notifications.md#notice-center). */
-export function noticeCenter(document) {
-  const node = document.createElement("section");
-  node.className = "notice-center";
-  return node;
+// generated:begin noticePanel by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the section of the panel of the notice center: a popover under the bell or a drawer at the right edge below the title bar, which scrolls its head, filters, groups and foot, a group labelled by label in the document doc and returns it. */
+export function noticePanelElement(doc, { name, label = "", style = "popover" } = {}) {
+  if (!["popover","drawer"].includes(style)) throw new Error(`noticePanel style ${style} is not one of popover, drawer`);
+  return noticePanelApply(doc.createElement("section"), { name, label, style });
 }
+
+/** Sets the class and the attributes of noticePanel on root, an element that the caller holds, and returns root. */
+export function noticePanelApply(root, { name, label = "", style = "popover" } = {}) {
+  root.className = "notice-center";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "group");
+  if (label !== "") root.setAttribute("aria-label", label);
+  root.dataset.style = style;
+  return root;
+}
+/** Places el, an element of noticePanel, at the lengths below, room in px by style, and returns el. */
+export function noticePanelPlace(el, { below, room, style = "popover" } = {}) {
+  el.style.top = `${typeof below === "number" ? `${below}px` : below}`;
+  el.style.height = style === "drawer" ? `${typeof room === "number" ? `${room}px` : room}` : "";
+  el.style.right = style === "drawer" ? "0px" : "var(--toast-right)";
+  el.style.maxHeight = style === "drawer" ? "" : `min(var(--notice-center-max-h), ${typeof room === "number" ? `${room}px` : room})`;
+  return el;
+}
+// generated:end noticePanel
 
 // generated:begin noticeHeading by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the title of the head of the notice center in one line in the document doc, showing text, exposed when name is a string. */
@@ -217,19 +237,38 @@ export function noticeEmptyTextElement(doc, { name = null, text } = {}) {
 }
 // generated:end noticeEmptyText
 
-/** One entry of the notice center; the view sets its kind, id and read state. */
-export function noticeCenterEntry(document) {
-  const node = document.createElement("div");
-  node.className = "notice-center__entry";
-  return node;
+// generated:begin noticeEntry by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the div of one entry of the notice center, one press target: its mark, its body and its side column under a rule, on bg while it is shown, a group labelled by label in the document doc and returns it. */
+export function noticeEntryElement(doc, { name, item = "", label = "", shown = false, reveal = false } = {}) {
+  return noticeEntryApply(doc.createElement("div"), { name, item, label, shown, reveal });
 }
 
-/** The body of an entry of the notice center: its title, its text, its progress, its meta line and its actions. */
-export function noticeCenterBody(document) {
-  const node = document.createElement("div");
-  node.className = "notice-center__body";
-  return node;
+/** Sets the class and the attributes of noticeEntry on root, an element that the caller holds, and returns root. */
+export function noticeEntryApply(root, { name, item = "", label = "", shown = false, reveal = false } = {}) {
+  root.className = "notice-center__entry";
+  if (name !== undefined) root.dataset.expose = name;
+  root.setAttribute("role", "button");
+  if (label !== "") root.setAttribute("aria-label", label);
+  root.tabIndex = 0;
+  if (item !== "") root.dataset.key = item;
+  if (reveal) queueMicrotask(() => root.scrollIntoView({ block: "nearest" }));
+  root.classList.toggle("notice-center__entry--shown", shown);
+  return root;
 }
+// generated:end noticeEntry
+
+// generated:begin noticeEntryBody by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
+/** Creates the div of the body of an entry of the notice center: its title, its text, its progress, its meta line and its actions in the document doc and returns it. */
+export function noticeEntryBodyElement(doc) {
+  return noticeEntryBodyApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of noticeEntryBody on root, an element that the caller holds, and returns root. */
+export function noticeEntryBodyApply(root) {
+  root.className = "notice-center__body";
+  return root;
+}
+// generated:end noticeEntryBody
 
 // generated:begin noticeEntryTitle by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the title of an entry of the notice center, which wraps in the document doc, showing text, exposed when name is a string. */
@@ -348,9 +387,9 @@ export function noticeEmptyBellElement(doc, { icon }) {
 // generated:end noticeEmptyBell
 
 // generated:begin noticeFoot by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
-/** Creates the div of the foot of the notice center below a rule: its text and its clear-all button at the two ends in the document doc and returns it. */
+/** Creates the footer of the foot of the notice center below a rule: its text and its clear-all button at the two ends in the document doc and returns it. */
 export function noticeFootElement(doc) {
-  return noticeFootApply(doc.createElement("div"));
+  return noticeFootApply(doc.createElement("footer"));
 }
 
 /** Sets the class and the attributes of noticeFoot on root, an element that the caller holds, and returns root. */
@@ -361,9 +400,9 @@ export function noticeFootApply(root) {
 // generated:end noticeFoot
 
 // generated:begin noticeHead by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
-/** Creates the div of the head of the notice center: its title, its quiet switch and its icon buttons in the document doc and returns it. */
+/** Creates the header of the head of the notice center: its title, its quiet switch and its icon buttons in the document doc and returns it. */
 export function noticeHeadElement(doc) {
-  return noticeHeadApply(doc.createElement("div"));
+  return noticeHeadApply(doc.createElement("header"));
 }
 
 /** Sets the class and the attributes of noticeHead on root, an element that the caller holds, and returns root. */
@@ -444,7 +483,7 @@ export function noticeHeadButtonElement(doc, { name, text, icon, disabled = fals
 // generated:end noticeHeadButton
 
 // generated:begin noticeHeadGear by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
-/** Creates the settings gear of the head of the notice center, at the size of the title bar gear in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
+/** Creates the settings gear of the head of the notice center, on the metrics of the title bar gear chromeAct in the document doc, drawing the declared icon icon with text as its name and tooltip, exposed as the element name. */
 export function noticeHeadGearElement(doc, { name, text, icon = "settings" } = {}) {
   const el = doc.createElement("button");
   el.className = "notice-center__gear";
@@ -452,7 +491,7 @@ export function noticeHeadGearElement(doc, { name, text, icon = "settings" } = {
   el.dataset.expose = name;
   el.title = text;
   el.setAttribute("aria-label", text);
-  el.innerHTML = designIcon(icon, "icon");
+  el.innerHTML = designIcon(icon, "act");
   return el;
 }
 // generated:end noticeHeadGear
@@ -521,6 +560,7 @@ export function noticeFilterElement(doc, { name, choice, label, options, now, re
 // generated:begin noticeCardLine by scripts/generate-components.mjs from docs/spec/components/notice.json; edit the spec, not this block
 /** Creates the div of the status line of a card that shows its newest notice: its mark, its title, its text, its first action and its close control, tinted in the tone of a warning or an error, a group labelled by label in the document doc and returns it. */
 export function noticeCardLineElement(doc, { name, label = "", tone = "plain" } = {}) {
+  if (!["plain","warning","error"].includes(tone)) throw new Error(`noticeCardLine tone ${tone} is not one of plain, warning, error`);
   return noticeCardLineApply(doc.createElement("div"), { name, label, tone });
 }
 

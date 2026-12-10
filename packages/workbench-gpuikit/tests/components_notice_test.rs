@@ -11,10 +11,10 @@ use soksak_workbench_gpuikit::{
     components_binder::Root,
     components_controls::Choice,
     components_notice::{
-        NoticeButtonLook, NoticeCardLine, NoticeClearButton, NoticeEntryMark, NoticeEntryTitle,
-        NoticeFilter, NoticeHead, NoticeHeadButton, NoticeHeadGear, NoticeHeading, NoticeLine,
-        NoticeMeta, NoticeSource, NoticeUnreadDot, notice_button_look, notice_column, notice_entry,
-        notice_icon, notice_line, notice_panel, notice_scroll,
+        NoticeCardLine, NoticeClearButton, NoticeEntry, NoticeEntryBody, NoticeEntryMark,
+        NoticeEntryTitle, NoticeFilter, NoticeHead, NoticeHeadButton, NoticeHeadGear,
+        NoticeHeading, NoticeLine, NoticeMeta, NoticePanel, NoticeSource, NoticeUnreadDot,
+        notice_icon, notice_line,
     },
     declarations::declarations,
 };
@@ -55,34 +55,42 @@ impl Render for Notices {
             NoticeHeadButton::new(binder, name, name, "notice-read", disabled, frame(&look))
         };
         Root::new(binder.clone())
-            .child(notice_panel(
-                binder,
-                &look,
-                false,
-                px(30.),
-                px(600.),
-                notice_scroll([div()
-                    .child(
-                        NoticeHead::new(frame(&look)).children([div()
-                            .child(NoticeHeading::new("Notices", frame(&look)))
-                            .child(
-                                head("core.notices.read-all", false).on_press(self.press("read")),
-                            )
-                            .child(
-                                head("core.notices.clear", true).on_press(self.press("clear")),
-                            )]),
-                    )
-                    .child(notice_entry(
+            .child(
+                NoticePanel::new(
+                    binder,
+                    "core.notices.panel",
+                    "Notices",
+                    px(30.),
+                    px(600.),
+                    "popover",
+                    frame(&look),
+                )
+                .part(
+                    NoticeHead::new(frame(&look)).children([div()
+                        .child(NoticeHeading::new("Notices", frame(&look)))
+                        .child(head("core.notices.read-all", false).on_press(self.press("read")))
+                        .child(head("core.notices.clear", true).on_press(self.press("clear")))]),
+                )
+                .part(
+                    NoticeEntry::new(
                         binder,
-                        &look,
+                        "core.notices.entry",
                         "n1",
+                        "The build ended.",
                         false,
-                        Some(NoticeUnreadDot::new("info", frame(&look))),
-                        self.press("entry"),
-                        notice_column([NoticeEntryTitle::new("The build ended.", frame(&look))]),
-                    ))]),
-                None,
-            ))
+                        false,
+                        frame(&look),
+                    )
+                    .on_press(self.press("entry"))
+                    .part(div())
+                    .part(
+                        NoticeEntryBody::new(frame(&look))
+                            .part(NoticeEntryTitle::new("The build ended.", frame(&look))),
+                    )
+                    .part(div())
+                    .part(NoticeUnreadDot::new("info", frame(&look))),
+                ),
+            )
             .child(NoticeCardLine::new(
                 binder,
                 "core.card.notice",
@@ -116,10 +124,9 @@ fn the_center_keeps_its_width_and_its_controls_record_their_roles_and_press() {
     let bounds = panel.bounds.expect("the panel has no bounds");
     assert_eq!(bounds.size.width, declared.length("notice-center-w"));
     assert_eq!(bounds.origin.y, px(30.));
-    assert_eq!(
-        bounds.size.height,
-        declared.length("notice-center-max-h").min(px(600.))
-    );
+    // The popover fits its parts, at most notice-center-max-h and the room below its top high.
+    assert!(bounds.size.height > px(0.));
+    assert!(bounds.size.height <= declared.length("notice-center-max-h").min(px(600.)));
 
     let line = find("core.card.notice");
     assert_eq!(line.role, Some("status"));

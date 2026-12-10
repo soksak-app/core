@@ -107,6 +107,7 @@ fn axis(values: impl Iterator<Item = f64>) -> (Vec<f64>, impl Fn(f64) -> usize) 
             .iter()
             .find(|(known, _)| *known == value)
             .map(|(_, line)| *line)
+            // invariant: index holds every coordinate of the rectangles that the union reads.
             .expect("a coordinate of the union")
     };
     (lines, find)
@@ -171,6 +172,7 @@ fn union_loops(rects: &[[f64; 4]]) -> Vec<Vec<Point>> {
         loop {
             let ends = edges
                 .get_mut(&at)
+                // invariant: each vertex of a closed loop of the union has an edge out.
                 .expect("an edge leaves each vertex of a loop");
             // Where two loops touch at one vertex, the loop turns right, so each region keeps its own loop.
             let choice = match heading {

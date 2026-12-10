@@ -51,11 +51,13 @@ test("background.js holds no literal blur length, so its blur is the chrome metr
   assert.doesNotMatch(read("background.js"), /blur\([^)]*\d/);
 });
 
-test("the rules of a narrow row take their widths from the chrome metrics, and the page installs them after settings.css", () => {
+test("the rules of a narrow Choice take their widths from the chrome metrics, and the page installs them after settings.css", () => {
   const chrome = declared();
   assert.ok(ROW_WIDTH_RULES.includes(`@container (width < ${chrome["set-row-narrow-w"]}) {`));
   assert.ok(ROW_WIDTH_RULES.includes(`@container (width < ${chrome["set-row-stack-w"]}) {`));
-  assert.ok(ROW_WIDTH_RULES.includes(`max-width: ${chrome["set-row-label-max"]};`));
+  // A narrow row is drawn by the breakpoints of settingsRow, which give its label set-row-label-max of the row.
+  assert.ok(read("settings.css").includes(".set-row__label{flex:0 0 auto;max-width:var(--set-row-label-max)}"));
+  assert.equal(chrome["set-row-label-max"], "45%");
   // jsdom has no constructed stylesheets, so the document records the sheet that the page adopts after the one that it holds.
   class Sheet { replaceSync(text) { this.text = text; } }
   const held = new Sheet();

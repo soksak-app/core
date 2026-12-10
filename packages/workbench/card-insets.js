@@ -8,7 +8,7 @@ export function targetCardInsets(card, slot, bands) {
   const inner = slot.getBoundingClientRect();
   if (inner.width <= 0 || inner.height <= 0) return null;
   const drawn = Object.fromEntries(sides.map(side => {
-    const region = card.querySelector(`:scope > .card-sidebar[data-side-of="${side}"]`);
+    const region = card.querySelector(`:scope > .card-sidebar[data-side="${side}"]`);
     // A sidebar that does not exist takes no area.
     const rect = region?.getBoundingClientRect();
     return [side, rect ? (side === "left" || side === "right" ? rect.width : rect.height) : 0];
