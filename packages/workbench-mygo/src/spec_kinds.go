@@ -41,13 +41,13 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.cardOverlayRow(c, children)
 	}
 	kinds["layerDropTarget"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.layerDropTarget(c, n.Expose, specText(n, "label"), children)
+		s.layerDropTarget(c, n.Expose, specText(n, "label"), children, specLength(n, "left"), specLength(n, "top"), specLength(n, "width"), specLength(n, "height"))
 	}
 	kinds["planeDropLabel"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.planeDropLabel(c, specText(n, "text"))
 	}
 	kinds["layerChipGhost"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.layerChipGhost(c, n.Expose, specText(n, "label"), specText(n, "title"), specTextOr(n, "grip", "settings-grip"), children, specFlag(n, "lifted"))
+		s.layerChipGhost(c, n.Expose, specText(n, "label"), specText(n, "title"), specTextOr(n, "grip", "settings-grip"), children, specLength(n, "left"), specLength(n, "top"), specFlag(n, "lifted"))
 	}
 	kinds["groupHead"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.groupHead(c, n.Expose, n.Item, specLength(n, "height"), specColor(s, n, "head"), specColor(s, n, "line"), children)
@@ -1093,9 +1093,9 @@ func generatedSpecProps() map[string][]SpecProp {
 	props["cardButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
 	props["cardHeadButton"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "icon", Kind: "icon", Required: true}}
 	props["cardToolPair"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
-	props["layerDropTarget"] = []SpecProp{{Name: "label", Kind: "text", Required: true}}
+	props["layerDropTarget"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "left", Kind: "length", Required: true}, {Name: "top", Kind: "length", Required: true}, {Name: "width", Kind: "length", Required: true}, {Name: "height", Kind: "length", Required: true}}
 	props["planeDropLabel"] = []SpecProp{{Name: "text", Kind: "text", Required: true}}
-	props["layerChipGhost"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "title", Kind: "text", Required: true}}
+	props["layerChipGhost"] = []SpecProp{{Name: "label", Kind: "text", Required: true}, {Name: "title", Kind: "text", Required: true}, {Name: "left", Kind: "length", Required: true}, {Name: "top", Kind: "length", Required: true}}
 	props["groupHead"] = []SpecProp{{Name: "height", Kind: "length", Required: true}, {Name: "head", Kind: "color", Required: true}, {Name: "line", Kind: "color", Required: true}}
 	props["cardTabClose"] = []SpecProp{{Name: "color", Kind: "color", Required: true}}
 	props["controlsLink"] = []SpecProp{{Name: "text", Kind: "text", Required: true}, {Name: "url", Kind: "text", Required: true}}

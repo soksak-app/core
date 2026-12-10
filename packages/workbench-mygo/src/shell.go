@@ -1596,6 +1596,8 @@ func (s *Shell) View(c *ui.Context) {
 	})
 	s.withdrawPlaceholderErrors()
 	s.drawLayerSeats(c)
+	// The drop target and the chip ghost of a chip drag stand above the cards and the layers and below a dialog (F1982-3).
+	s.drawLayerDrop(c)
 	s.drawViewsBehindDialog(c)
 	s.drawDialogSurface(c, width, height)
 	if !dialogOpen {

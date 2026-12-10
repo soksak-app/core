@@ -12053,7 +12053,11 @@ function goRow(component) {
   else if (scrollX) chain = `${end}${scroller}.Children(func() {\n\t\t${chain}.FillHeight().Children(${items})\n\t})`;
   else chain = `${end}${chain}.Children(${items})`;
   // A row over the window stands in an overlay of mygo, the top layer of the window, and returns its element (F1987-36.11).
-  if (component.place?.over === "window") chain = `var row ui.Element\n\tui.Overlay(c, func() {\n\t\trow = ${chain.replace(/^return /, "")}\n\t})\n\treturn row`;
+  // A block that declares its row (row := ...) assigns it to the row of the overlay, and its lines indent into the closure (F1982-3).
+  if (component.place?.over === "window") {
+    const inner = chain.replace(/^return /, "").replace(/^row := /, "").replace(/\n\treturn row\.Children\(/, "\n\trow.Children(").replace(/\n\t/g, "\n\t\t");
+    chain = `var row ui.Element\n\tui.Overlay(c, func() {\n\t\trow = ${inner}\n\t})\n\treturn row`;
+  }
   const drawer = list === undefined ? component.parts.children : "each nested part";
   const comment = (bare ? `${component.name} draws ${component.summary}: a row of no element name, and ${drawer} draws its items.`
     : `${component.name} draws ${component.summary} as the element ${component.element}${component.parts.label === undefined ? ", which is also its label" : ` labelled by ${component.parts.label}`}${item === undefined ? "" : ` of the item ${item.name}`}: a row${paramsOf(component, "size").length > 0 ? " of the size width by height" : ""}${look.borderTop === undefined ? "" : ` whose top line has the width ${look.borderTop.width}`}, and ${drawer} draws its items.`)
@@ -14459,11 +14463,13 @@ function rustPlacedTop(component, part) {
   if (structAt < 0) fail("struct");
   const structEnd = block.indexOf("\n}\n", structAt);
   const held = component.hold === true;
-  let out = `${block.slice(0, structEnd)}\n    top: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,${held ? "\n    hold: Option<crate::components::Hold>," : ""}${block.slice(structEnd)}`;
+  // A place length top keeps the field top, so the slots of the top layer take the field top_item (F1982-3).
+  const slots = component.params.some((param) => param.name === "top") ? "top_item" : "top";
+  let out = `${block.slice(0, structEnd)}\n    ${slots}: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,${held ? "\n    hold: Option<crate::components::Hold>," : ""}${block.slice(structEnd)}`;
   const literalAt = out.indexOf("        Self {\n", out.indexOf(`impl ${type} {\n`));
   if (literalAt < 0) fail("literal of new on its lines");
   const literalEnd = out.indexOf("\n        }\n", literalAt);
-  out = `${out.slice(0, literalEnd)}\n            top: None,${held ? "\n            hold: None," : ""}${out.slice(literalEnd)}`;
+  out = `${out.slice(0, literalEnd)}\n            ${slots}: None,${held ? "\n            hold: None," : ""}${out.slice(literalEnd)}`;
   const render = `impl RenderOnce for ${type} {\n    fn render(self, `;
   if (!out.includes(render)) fail("render");
   // The radius of the box as the row and the button read it: a step of the frame look, a chrome metric of the declarations, or none.
@@ -14486,7 +14492,7 @@ function rustPlacedTop(component, part) {
     "        top: Option<&std::rc::Rc<crate::surfaces::SurfaceSlots>>,",
     "        id: impl Into<SharedString>,",
     "    ) -> Self {",
-    "        self.top = top.map(|slots| (slots.clone(), id.into()));",
+    `        self.${slots} = top.map(|slots| (slots.clone(), id.into()));`,
     "        self",
     "    }",
     ...(held ? ["", "    /// hold reports the pointer on the object to the handler of hold and keeps its focus handle, which holds the focus of its items.",
@@ -14495,7 +14501,7 @@ function rustPlacedTop(component, part) {
     "",
     `impl RenderOnce for ${type} {`,
     "    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {",
-    "        let top = self.top.take();",
+    `        let top = self.${slots}.take();`,
     ...(held ? ["        let hold = self.hold.take();"] : []),
     `        let radius = ${radius};`,
     ...(held ? ["        let object = self.object(window, cx);", "        crate::components_top::TopShape::of(top, radius, crate::components::Hold::on(hold, object))"]

@@ -587,6 +587,33 @@ fn a_drag_of_the_chip_of_a_layer_drops_the_tab_into_the_card_under_the_point(
     assert!(started["preview"].is_object(), "the target has a preview");
     // The drop target of the card under the point is drawn as the drop preview core.drop (F1980-3).
     assert_eq!(drawn_drops(&binder), 1, "the drag over b draws no drop preview");
+    // Canvas 9 of Main.dc.html: the dashed drop target with its label over b and the chip ghost at the point, objects of the top layer
+    // of no input above the native views (docs/spec/native-surfaces.md#top-layer, F1982-3).
+    let tree = binder.tree();
+    let target = tree
+        .iter()
+        .find(|element| element.name == "core.layer.drop" && element.bounds.is_some())
+        .expect("the drag over b draws no drop target core.layer.drop");
+    let ghost = tree
+        .iter()
+        .find(|element| element.name == "core.layer.ghost" && element.bounds.is_some())
+        .expect("the drag draws no chip ghost core.layer.ghost");
+    let at = ghost.bounds.expect("bounds").origin;
+    assert_eq!((f32::from(at.x), f32::from(at.y)), (1000., 600.), "the ghost stands at the point of the drag");
+    let items: Vec<(String, bool)> = shell.read_with(cx, |shell, _| {
+        shell
+            .surfaces()
+            .top_items()
+            .into_iter()
+            .map(|item| (item.id.to_string(), item.input))
+            .collect()
+    });
+    assert!(items.contains(&("layer drop".to_string(), false)), "the top items {items:?} hold no drop target of no input");
+    assert!(items.contains(&("layer ghost".to_string(), false)), "the top items {items:?} hold no chip ghost of no input");
+    assert!(
+        target.bounds.expect("bounds").size.width > px(0.),
+        "the drop target has no width"
+    );
     assert_eq!(
         drag(&shell, cx, 300., 300., "move"),
         Ok(json!({"tab": "a1", "card": null})),
@@ -594,6 +621,10 @@ fn a_drag_of_the_chip_of_a_layer_drops_the_tab_into_the_card_under_the_point(
     );
     assert_eq!(drag_status(&shell, cx)["target"], Value::Null);
     assert_eq!(drawn_drops(&binder), 0, "the drag over no card draws a drop preview");
+    assert!(
+        !binder.tree().iter().any(|element| element.name == "core.layer.drop" && element.bounds.is_some()),
+        "the drag over no card draws a drop target"
+    );
     assert_eq!(
         drag(&shell, cx, 1000., 600., "drop"),
         Ok(json!({"tab": "a1", "card": "b"}))

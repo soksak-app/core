@@ -4548,8 +4548,43 @@ function endLayerDrag() {
   if (!layerDrag) return;
   layerDrag = null;
   hideDrop();
+  drawLayerDrop(null, null);
   dragChanged();
 }
+
+/* The drop target and the chip ghost of the drag of the chip of a layer, made at the first drag: parts of the top layer of no input
+   above the native views, as canvas 9 of Main.dc.html draws them (docs/spec/plugins.md#layers, docs/spec/native-surfaces.md#top-layer). */
+let layerDropEl = null;
+let layerGhostEl = null;
+
+/**
+ * Draws the drop target over the card rect, a rectangle in plane coordinates, and the chip ghost of the layer tab at the point of the
+ * drag, or hides each without a value. The page draws both over the window, so the top layer copies them above the native views.
+ */
+function drawLayerDrop(rect, ghost) {
+  if (layerDropEl === null && (rect !== null || ghost !== null)) {
+    layerDropEl = parts.layerDropTargetElement(document, { name: "core.layer.drop", label: LAYER_DROP_LABEL });
+    layerDropEl.append(parts.planeDropLabelElement(document, { text: LAYER_DROP_LABEL }));
+    layerGhostEl = document.createElement("div");
+    document.body.append(layerDropEl, layerGhostEl);
+  }
+  if (layerDropEl === null) return;
+  layerDropEl.hidden = rect === null;
+  if (rect !== null) {
+    const host = plane.getBoundingClientRect();
+    parts.layerDropTargetPlace(layerDropEl, { left: host.left + rect.x, top: host.top + rect.y, width: rect.w, height: rect.h });
+  }
+  layerGhostEl.hidden = ghost === null;
+  if (ghost !== null) {
+    // The ghost is drawn again for its title, which follows the label of the tab.
+    layerGhostEl.replaceChildren();
+    parts.layerChipGhostApply(layerGhostEl, { name: "core.layer.ghost", label: ghost.title, title: ghost.title, lifted: true });
+    parts.layerChipGhostPlace(layerGhostEl, { left: ghost.x, top: ghost.y });
+  }
+}
+
+/** The label of the drop target of a chip drag, which canvas 9 of Main.dc.html writes. */
+const LAYER_DROP_LABEL = "여기에 놓으면 이 카드의 탭";
 
 /**
  * core.layer.drag: runs the drag of the chip of the layer tab from the points that its view sends; the card under the point is the drop
@@ -4570,8 +4605,13 @@ export function dragLayer({ tab: id, x, y, phase }) {
     return { tab: id, card: moveInLayout({ tab: id, card }).card };
   }
   layerDrag = { tab: id, moved: phase === "move", card };
-  // The drop target is the whole card that the tab joins (component drop); F1982 draws it with its label over the surfaces.
-  drawDrop(card === null ? undefined : tree.rect(card));
+  // The drop target is the whole card that the tab joins: the drop preview below the surfaces, which core.drag reports, and the dashed
+  // target with its label and the chip ghost at the point, which the top layer draws above them (F1982-3).
+  const rect = card === null ? null : tree.rect(card);
+  drawDrop(rect ?? undefined);
+  // The ghost copies the chip, which names the tab by its plugin before the tab reports a title (docs/spec/plugins.md#layers).
+  const layer = layerOf(id);
+  drawLayerDrop(rect, { x, y, title: tabLabel(id) ?? layer.tab.plugin });
   dragChanged();
   return { tab: id, card };
 }
