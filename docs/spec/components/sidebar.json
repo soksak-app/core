@@ -822,7 +822,7 @@
           "of": "planeStage",
           "hoverLook": {
             "border": "line2",
-            "background": "card"
+            "background": "bg2"
           }
         }
       },
@@ -962,7 +962,7 @@
           "look": {
             "color": "fg",
             "background": "acc-soft",
-            "border": "focus"
+            "border": "rail"
           },
           "design": "docs/design/settings-projects-plugins.html, .edge:hover and .edge:focus-visible"
         }

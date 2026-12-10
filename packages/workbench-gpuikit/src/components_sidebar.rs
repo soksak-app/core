@@ -1319,7 +1319,7 @@ impl RenderOnce for SidebarEdge {
                     .border(self.look.palette.bw)
                     .border_dashed()
                     .border_color(self.look.palette.line2)
-                    .bg(self.look.palette.card)
+                    .bg(self.look.palette.bg2)
             })
             .children(self.children)
     }
@@ -1330,7 +1330,7 @@ impl RenderOnce for SidebarEdge {
 
 /// SidebarEdgeButton is the button of the edge of a hidden window side: the plus icon, then the side name, which runs the side switch on in
 /// one line and takes the focus; its name stands fg3 at rest and fg on hover, showing label in the color fg3, which the hover draws in fg
-/// and the background in acc-soft and the border in focus. It is the element of its name with the role button.
+/// and the background in acc-soft and the border in rail. It is the element of its name with the role button.
 #[derive(IntoElement)]
 pub struct SidebarEdgeButton {
     binder: Rc<Binder>,
@@ -1403,7 +1403,7 @@ impl SidebarEdgeButton {
         let ring = crate::components::part_focus(&self.look);
         let fg = self.look.palette.fg;
         let hover_background = self.look.palette.acc_soft;
-        let hover_border = self.look.palette.focus;
+        let hover_border = self.look.palette.rail;
         let (hovered, on_hover) = crate::components::hovered(
             ElementId::Name(format!("{}/hover", self.name).into()),
             window,

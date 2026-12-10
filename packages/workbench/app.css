@@ -413,7 +413,7 @@ button.statusbar__item:focus-visible{outline:var(--bw) solid var(--rail);outline
 /* generated:begin sidebarEdge by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block */
 .sidebar-edge{position:absolute;display:flex;align-items:center;justify-content:center;opacity:0}
 .stage:hover .sidebar-edge{opacity:var(--opaque)}
-.stage:hover .sidebar-edge{border:var(--bw) dashed var(--line2);background:var(--card)}
+.stage:hover .sidebar-edge{border:var(--bw) dashed var(--line2);background:var(--bg2)}
 .sidebar-edge[data-side="left"]{}
 .sidebar-edge[data-side="right"]{}
 .sidebar-edge[data-side="top"]{}
@@ -425,7 +425,7 @@ button.sidebar-edge__button > svg{width:var(--card-icon);height:var(--card-icon)
 .sidebar-edge__button__label{font-size:var(--text-caption);flex:none;white-space:nowrap}
 button.sidebar-edge__button[data-side="left"]{writing-mode:vertical-rl}
 button.sidebar-edge__button[data-side="right"]{writing-mode:vertical-rl}
-button.sidebar-edge__button:hover{color:var(--fg);background:var(--acc-soft);border-color:var(--focus)}
+button.sidebar-edge__button:hover{color:var(--fg);background:var(--acc-soft);border-color:var(--rail)}
 button.sidebar-edge__button:focus-visible{outline:var(--bw) solid var(--rail);outline-offset:0;box-shadow:0 0 0 calc(var(--bw) + var(--set-focus-ring)) var(--acc-soft)}
 /* generated:end sidebarEdgeButton */
 .card-sidebar{min-width:0;min-height:0;user-select:none}

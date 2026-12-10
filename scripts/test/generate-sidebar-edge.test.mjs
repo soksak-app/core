@@ -59,11 +59,11 @@ test("mygo and gpuikit place the percentage of the side as a percent setter and 
 
 test("the edge is shown while the content area of the stage is hovered", () => {
   const edge = find("sidebarEdge");
-  assert.deepEqual(edge.look.reveal, { flags: [], on: "hover", of: "planeStage", hoverLook: { border: "line2", background: "card" } });
-  assert.deepEqual(readNamed("sidebarEdge").look.reveal, { flags: [], on: "hover", of: "planeStage", hoverLook: { border: "line2", background: "card" }, group: "stage" });
+  assert.deepEqual(edge.look.reveal, { flags: [], on: "hover", of: "planeStage", hoverLook: { border: "line2", background: "bg2" } });
+  assert.deepEqual(readNamed("sidebarEdge").look.reveal, { flags: [], on: "hover", of: "planeStage", hoverLook: { border: "line2", background: "bg2" }, group: "stage" });
   assert.match(writerOf("page", 1)(readNamed("sidebarEdge")), /\.stage:hover \.sidebar-edge\{opacity:var\(--opaque\)\}/);
-  // While the stage is hovered the edge draws the dashed line2 border and the card background, as .area:hover .edge does (design line 78).
-  assert.ok(writerOf("page", 1)(readNamed("sidebarEdge")).includes(".stage:hover .sidebar-edge{border:var(--bw) dashed var(--line2);background:var(--card)}"));
+  // While the stage is hovered the edge draws the dashed line2 border and the bg2 background, as .area:hover .edge does (design line 78).
+  assert.ok(writerOf("page", 1)(readNamed("sidebarEdge")).includes(".stage:hover .sidebar-edge{border:var(--bw) dashed var(--line2);background:var(--bg2)}"));
 });
 
 test("sidebarEdgeButton is a pressed button of the plus icon and the side name", () => {
@@ -78,6 +78,6 @@ test("sidebarEdgeButton is a pressed button of the plus icon and the side name",
   // The label of a left or right edge is written vertical, one character per line; the top and bottom edges read across (design line 80).
   assert.deepEqual(button.modifiers.map((modifier) => [modifier.modifier, modifier.value, modifier.look]), [["side", "left", { writing: "vertical" }], ["side", "right", { writing: "vertical" }]]);
   assert.ok(writerOf("page", 1)(readNamed("sidebarEdgeButton")).includes('button.sidebar-edge__button[data-side="left"]{writing-mode:vertical-rl}'));
-  assert.deepEqual(button.states.find((state) => state.state === "hover").look, { color: "fg", background: "acc-soft", border: "focus" });
+  assert.deepEqual(button.states.find((state) => state.state === "hover").look, { color: "fg", background: "acc-soft", border: "rail" });
   assert.equal(button.look.color, "fg3");
 });

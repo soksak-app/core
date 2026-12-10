@@ -314,7 +314,7 @@ func (s *Shell) sidebarEdge(c *ui.Context, children func(), side string, hovered
 		row.Opacity(0)
 	}
 	if hovered {
-		row.Border(s.palette.BorderWidth, s.palette.Line2).BorderStyle(ui.BorderDashed).Background(s.palette.Card)
+		row.Border(s.palette.BorderWidth, s.palette.Line2).BorderStyle(ui.BorderDashed).Background(s.palette.Bg2)
 	}
 	row.Children(children)
 }
@@ -339,11 +339,11 @@ func (s *Shell) sidebarEdgeButton(c *ui.Context, name, command, label, icon, ite
 		button.Column()
 	}
 	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
-	// The hover draws the label in the token fg and the background in acc-soft and the border in focus
+	// The hover draws the label in the token fg and the background in acc-soft and the border in rail
 	// (docs/design/settings-projects-plugins.html, .edge:hover and .edge:focus-visible).
 	hovered := button.Hovered()
 	if hovered {
-		color, background, edge = s.palette.Fg, s.palette.AccSoft, s.palette.Focus
+		color, background, edge = s.palette.Fg, s.palette.AccSoft, s.palette.Rail
 	}
 	button.Background(background).Border(s.palette.BorderWidth, edge)
 	button.Children(func() {
