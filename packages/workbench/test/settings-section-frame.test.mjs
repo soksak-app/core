@@ -2,7 +2,8 @@
 // an optional description (.c-grp-d), its rows in one box (.c-card), including a component that draws its own card, such as an Order, and no
 // separator line; a core page and a plugin page draw the same section (docs/spec/settings.md#controls). Two pages of the design draw other
 // parts around the box: the sets page draws its set rows without a box (renderSets, docs/spec/settings.md#sidebar-sets), and Installed draws
-// its tool row before the box and its browse card after it (pluginsPageC, docs/spec/settings.md#installed).
+// its tool row before the box and its browse card after it (pluginsPageC, docs/spec/settings.md#installed), and Browse draws its head,
+// its rows and its row of more in the column settingsBrowseColumn without a box (browsePageC, docs/spec/settings.md#browse, F1987-37.56).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -56,6 +57,7 @@ function shape(section) {
     // The look preview is its own box, the container of its cards (docs/spec/settings.md#look).
     if (child.matches("div.set-preview")) return "card";
     if (child.matches("div.sets")) return "sets";
+    if (child.matches("div.set-browse-column")) return "column";
     if (child.matches("div.set-tool")) return "tool";
     return `after:${child.tagName.toLowerCase()}.${child.className}`;
   });
@@ -74,8 +76,9 @@ test("every section of every page is the Section: a title, a description, one bo
       const parts = shape(section);
       const where = `${name}: section ${section.querySelector(":scope > h3")?.textContent ?? "(no title)"}`;
       assert.equal(section.className, "set-group", `${where} has the classes ${section.className}`);
-      if (name === "sets") {
-        assert.deepEqual(parts.filter((part) => part !== "title" && part !== "desc"), ["sets"], `${where} has the parts ${parts.join(", ")}, not the set rows without a box`);
+      if (name === "sets" || name === "browse") {
+        const bare = name === "sets" ? "sets" : "column";
+        assert.deepEqual(parts.filter((part) => part !== "title" && part !== "desc"), [bare], `${where} has the parts ${parts.join(", ")}, not the ${bare} without a box`);
         found.push(where);
         continue;
       }

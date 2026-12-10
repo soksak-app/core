@@ -52,9 +52,9 @@ export function formBox(doc, children, label = "") {
 }
 
 // generated:begin settingsSection by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
-/** Creates the div of a section of a settings page (.c-grp): the title or the fold head, the description, the parts before the box, the box of its rows and the parts after it, set-grp-gap above the next section; a group named after its title, a group named label, in the document doc and returns it. */
+/** Creates the section of a section of a settings page (.c-grp): the title or the fold head, the description, the parts before the box, the box of its rows and the parts after it, set-grp-gap above the next section; a group named after its title, a group named label, in the document doc and returns it. */
 export function settingsSectionElement(doc, { label = "" } = {}) {
-  return settingsSectionApply(doc.createElement("div"), { label });
+  return settingsSectionApply(doc.createElement("section"), { label });
 }
 
 /** Sets the class and the attributes of settingsSection on root, an element that the caller holds, and returns root. */

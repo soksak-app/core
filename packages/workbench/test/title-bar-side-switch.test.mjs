@@ -24,7 +24,8 @@ test("the side switch and the settings button of the title bar are fg2 at rest a
     assert.equal(rule(`${button}[aria-pressed="true"]`), "", `${button}: a pressed switch keeps fg2, as .c-btn.ghost follows .tb-tg[aria-pressed=true]`);
   }
   assert.doesNotMatch(css, /(^|[,}])\.act(\[data-on|\.tb-tg|--text)/m, "the on color, the side switch and the text variant of .act are gone");
-  assert.match(rule(".act"), /color:var\(--muted\)/, "the debug close and the home row buttons stay muted");
+  // The debug close is debugClose of docs/spec/components/debug.json, whose generated rule names its button (button.act).
+  assert.match(rule("button.act"), /color:var\(--muted\)/, "the debug close and the home row buttons stay muted");
 });
 
 test("the side switches and the settings button are made by the generated factories of chromeSwitch and chromeAct", () => {
