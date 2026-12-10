@@ -68,7 +68,9 @@ test("sidebarEdgeButton is a pressed button of the plus icon and the side name",
   const button = find("sidebarEdgeButton");
   assert.equal(button.role, "button");
   assert.equal(button.parts.kind, "button");
-  assert.deepEqual(button.parts, { kind: "button", text: "label", icon: "icon" });
+  assert.equal(button.parts.kind, "button");
+  assert.equal(button.parts.text, "label");
+  assert.deepEqual(button.parts.children.map((child) => [child.kind, child.kind === "icon" ? child.icon : child.text]), [["icon", "icon"], ["text", "label"]]);
   assert.deepEqual(button.params.map((param) => [param.name, param.kind]), [["name", "element"], ["label", "text"], ["icon", "icon"]]);
   assert.deepEqual(button.behaviors, ["press"]);
   assert.deepEqual(button.states.find((state) => state.state === "hover").look, { color: "fg", background: "acc-soft" });

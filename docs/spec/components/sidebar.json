@@ -782,6 +782,179 @@
           "tag": "aside"
         }
       }
+    },
+    {
+      "name": "sidebarEdge",
+      "family": "sidebar",
+      "summary": "the edge of a hidden window side with a choice: a strip 22 points wide, 2 points from its side and 30% short at each end, that holds the button of the side and is shown while the content area of the stage is hovered",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "side",
+          "kind": "choice",
+          "values": [
+            "left",
+            "right",
+            "top",
+            "bottom"
+          ],
+          "default": "left"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "place": {
+        "position": "absolute"
+      },
+      "look": {
+        "align": "center",
+        "justify": "center",
+        "reveal": {
+          "flags": [],
+          "on": "hover",
+          "of": "planeStage"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "modifiers": [
+        {
+          "modifier": "side",
+          "value": "left",
+          "look": {},
+          "place": {
+            "left": "sidebar-edge-inset",
+            "right": null,
+            "top": "sidebar-edge-offset",
+            "bottom": "sidebar-edge-offset",
+            "width": "sidebar-edge-w",
+            "height": null
+          }
+        },
+        {
+          "modifier": "side",
+          "value": "right",
+          "look": {},
+          "place": {
+            "left": null,
+            "right": "sidebar-edge-inset",
+            "top": "sidebar-edge-offset",
+            "bottom": "sidebar-edge-offset",
+            "width": "sidebar-edge-w",
+            "height": null
+          }
+        },
+        {
+          "modifier": "side",
+          "value": "top",
+          "look": {},
+          "place": {
+            "left": "sidebar-edge-offset",
+            "right": "sidebar-edge-offset",
+            "top": "sidebar-edge-inset",
+            "bottom": null,
+            "width": null,
+            "height": "sidebar-edge-w"
+          }
+        },
+        {
+          "modifier": "side",
+          "value": "bottom",
+          "look": {},
+          "place": {
+            "left": "sidebar-edge-offset",
+            "right": "sidebar-edge-offset",
+            "top": null,
+            "bottom": "sidebar-edge-inset",
+            "width": null,
+            "height": "sidebar-edge-w"
+          }
+        }
+      ],
+      "targets": {
+        "page": {
+          "class": "sidebar-edge"
+        }
+      }
+    },
+    {
+      "name": "sidebarEdgeButton",
+      "family": "sidebar",
+      "summary": "the button of the edge of a hidden window side: the plus icon, then the side name, which runs the side switch on in one line and takes the focus; its name stands fg3 at rest and fg on hover",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "icon",
+            "icon": "icon",
+            "look": {
+              "size": "card-icon",
+              "stroke": "design"
+            }
+          },
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "scale": "text-caption-at-base",
+              "wrap": "none"
+            }
+          }
+        ]
+      },
+      "look": {
+        "gap": "u-2",
+        "color": "fg3",
+        "radius": "r-2",
+        "padding": [
+          "u-0",
+          "u-4",
+          "u-0",
+          "u-4"
+        ]
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg",
+            "background": "acc-soft"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .edge:hover and .edge:focus-visible"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "sidebar-edge__button"
+        }
+      }
     }
   ]
 }

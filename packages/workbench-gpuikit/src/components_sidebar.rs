@@ -1244,6 +1244,221 @@ impl RenderOnce for SidebarCard {
 }
 
 // generated:end sidebarCard
+// generated:begin sidebarEdge by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarEdge is the edge of a hidden window side with a choice: a strip 22 points wide, 2 points from its side and 30% short at each end,
+/// that holds the button of the side and is shown while the content area of the stage is hovered: a row of no element name. Its children
+/// are its items.
+#[derive(IntoElement)]
+pub struct SidebarEdge {
+    side: SharedString,
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl SidebarEdge {
+    /// new returns the edge of a hidden window side with a choice: a strip 22 points wide, 2 points from its side and 30% short at each end, that holds the button of the side and is shown while the content area of the stage is hovered.
+    pub fn new(side: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            side: side.into(),
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+}
+
+impl ParentElement for SidebarEdge {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for SidebarEdge {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .justify_center()
+            .absolute()
+            .map(|row| {
+                if &*self.side == "left" {
+                    row.left(self.look.length("sidebar-edge-inset"))
+                        .top(gpui_kit::relative(0.3))
+                        .w(self.look.length("sidebar-edge-w"))
+                        .bottom(gpui_kit::relative(0.3))
+                } else if &*self.side == "right" {
+                    row.top(gpui_kit::relative(0.3))
+                        .w(self.look.length("sidebar-edge-w"))
+                        .right(self.look.length("sidebar-edge-inset"))
+                        .bottom(gpui_kit::relative(0.3))
+                } else if &*self.side == "top" {
+                    row.left(gpui_kit::relative(0.3))
+                        .top(self.look.length("sidebar-edge-inset"))
+                        .h(self.look.length("sidebar-edge-w"))
+                        .right(gpui_kit::relative(0.3))
+                } else if &*self.side == "bottom" {
+                    row.left(gpui_kit::relative(0.3))
+                        .h(self.look.length("sidebar-edge-w"))
+                        .right(gpui_kit::relative(0.3))
+                        .bottom(self.look.length("sidebar-edge-inset"))
+                } else {
+                    row
+                }
+            })
+            .when(!(), |row| {
+                row.opacity(0.)
+                    .group_hover("stage", |style| style.opacity(1.))
+            })
+            .children(self.children)
+    }
+}
+
+// generated:end sidebarEdge
+// generated:begin sidebarEdgeButton by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+/// SidebarEdgeButton is the button of the edge of a hidden window side: the plus icon, then the side name, which runs the side switch on in
+/// one line and takes the focus; its name stands fg3 at rest and fg on hover, showing label in the color fg3, which the hover draws in fg
+/// and the background in acc-soft. It is the element of its name with the role button.
+#[derive(IntoElement)]
+pub struct SidebarEdgeButton {
+    binder: Rc<Binder>,
+    name: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl SidebarEdgeButton {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            label: label.into(),
+            icon: icon.into(),
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.label.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl SidebarEdgeButton {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.label).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let fg = self.look.palette.fg;
+        let hover_background = self.look.palette.acc_soft;
+        let (hovered, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/hover", self.name).into()),
+            window,
+            cx,
+        );
+        let hover = hovered;
+        let mut color = self.look.palette.fg3;
+        if hover {
+            color = self.look.palette.fg;
+        }
+        let icon_hover = Some(fg);
+        let button = crate::components::accessible(div().id(id), "button", self.label.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .on_hover(on_hover)
+            .flex()
+            .items_center()
+            .gap(self.look.step("u-2"))
+            .group("sidebarEdgeButton")
+            .text_color(self.look.palette.fg3)
+            .pr(self.look.step("u-4"))
+            .pl(self.look.step("u-4"))
+            .rounded(self.look.step("r-2"))
+            .hover(move |style| style.text_color(fg).bg(hover_background))
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(
+                crate::components::Icon::new(
+                    self.icon.clone(),
+                    declarations().length("card-icon"),
+                    color,
+                )
+                .drawn("design")
+                .group_hover("sidebarEdgeButton", icon_hover),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .text_size(self.look.text("text-caption-at-base"))
+                    .child(self.label.clone()),
+            );
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.label)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl RenderOnce for SidebarEdgeButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.label.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end sidebarEdgeButton
 
 // generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 

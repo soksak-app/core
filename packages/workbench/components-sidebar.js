@@ -160,6 +160,44 @@ export function sidebarCardApply(root, { side = "left" } = {}) {
   return root;
 }
 // generated:end sidebarCard
+// generated:begin sidebarEdge by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the div of the edge of a hidden window side with a choice: a strip 22 points wide, 2 points from its side and 30% short at each end, that holds the button of the side and is shown while the content area of the stage is hovered in the document doc and returns it. */
+export function sidebarEdgeElement(doc, { side = "left" } = {}) {
+  return sidebarEdgeApply(doc.createElement("div"), { side });
+}
+
+/** Sets the class and the attributes of sidebarEdge on root, an element that the caller holds, and returns root. */
+export function sidebarEdgeApply(root, { side = "left" } = {}) {
+  root.className = "sidebar-edge";
+  root.dataset.side = side;
+  return root;
+}
+/** Places el, an element of sidebarEdge, at the lengths  in px by side, and returns el. */
+export function sidebarEdgePlace(el, { side = "left" } = {}) {
+  el.style.left = side === "left" ? "var(--sidebar-edge-inset)" : side === "right" ? "" : side === "top" ? "var(--sidebar-edge-offset)" : side === "bottom" ? "var(--sidebar-edge-offset)" : "";
+  el.style.top = side === "left" ? "var(--sidebar-edge-offset)" : side === "right" ? "var(--sidebar-edge-offset)" : side === "top" ? "var(--sidebar-edge-inset)" : side === "bottom" ? "" : "";
+  el.style.width = side === "left" ? "var(--sidebar-edge-w)" : side === "right" ? "var(--sidebar-edge-w)" : side === "top" ? "" : side === "bottom" ? "" : "";
+  el.style.height = side === "left" ? "" : side === "right" ? "" : side === "top" ? "var(--sidebar-edge-w)" : side === "bottom" ? "var(--sidebar-edge-w)" : "";
+  el.style.right = side === "left" ? "" : side === "right" ? "var(--sidebar-edge-inset)" : side === "top" ? "var(--sidebar-edge-offset)" : side === "bottom" ? "var(--sidebar-edge-offset)" : "";
+  el.style.bottom = side === "left" ? "var(--sidebar-edge-offset)" : side === "right" ? "var(--sidebar-edge-offset)" : side === "top" ? "" : side === "bottom" ? "var(--sidebar-edge-inset)" : "";
+  return el;
+}
+// generated:end sidebarEdge
+// generated:begin sidebarEdgeButton by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+/** Creates the button of the edge of a hidden window side: the plus icon, then the side name, which runs the side switch on in one line and takes the focus; its name stands fg3 at rest and fg on hover in the document doc, showing label, exposed as the element name. */
+export function sidebarEdgeButtonElement(doc, { name, label, icon } = {}) {
+  const el = doc.createElement("button");
+  el.className = "sidebar-edge__button";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.insertAdjacentHTML("beforeend", designIcon(icon, "design"));
+  const labelEl = doc.createElement("span");
+  labelEl.className = "sidebar-edge__button__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
+}
+// generated:end sidebarEdgeButton
 // generated:begin sidebarTabStrip by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 /** Creates the div of the strip of section chips of a tabs set, wrapping at the width in the document doc and returns it. */
 export function sidebarTabStripElement(doc) {

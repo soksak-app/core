@@ -337,6 +337,55 @@ func (s *Shell) sidebarCard(c *ui.Context, children func(), side string) ui.Elem
 }
 
 // generated:end sidebarCard
+// generated:begin sidebarEdge by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// hovered is the hover of the part planeStage, which the caller passes; the row shows while it holds.
+// sidebarEdge draws the edge of a hidden window side with a choice: a strip 22 points wide, 2 points from its side and 30% short at each
+// end, that holds the button of the side and is shown while the content area of the stage is hovered: a row of no element name, and
+// children draws its items.
+func (s *Shell) sidebarEdge(c *ui.Context, children func(), side string, hovered bool) {
+	row := ui.Row(c).AlignItems(ui.Center).Justify(ui.Center).Absolute()
+	if side == "left" {
+		row.Left(s.metrics.sidebarEdgeInset).TopPercent(30).Width(s.metrics.sidebarEdgeW).BottomPercent(30)
+	} else if side == "right" {
+		row.TopPercent(30).Width(s.metrics.sidebarEdgeW).Right(s.metrics.sidebarEdgeInset).BottomPercent(30)
+	} else if side == "top" {
+		row.LeftPercent(30).Top(s.metrics.sidebarEdgeInset).Height(s.metrics.sidebarEdgeW).RightPercent(30)
+	} else if side == "bottom" {
+		row.LeftPercent(30).Height(s.metrics.sidebarEdgeW).RightPercent(30).Bottom(s.metrics.sidebarEdgeInset)
+	} else {
+	}
+	if !(hovered) {
+		row.Opacity(0)
+	}
+	row.Children(children)
+}
+
+// generated:end sidebarEdge
+// generated:begin sidebarEdgeButton by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
+
+// sidebarEdgeButton draws the button of the edge of a hidden window side: the plus icon, then the side name, which runs the side switch on
+// in one line and takes the focus; its name stands fg3 at rest and fg on hover, showing label in the color fg3. It presses the command
+// command with params under the element name name.
+func (s *Shell) sidebarEdgeButton(c *ui.Context, name, command, label, icon string, params any) ui.Element {
+	color, background := s.palette.Fg3, ui.Color{}
+	button := s.binder.Press(c, name, command, "", params).Role(ui.RoleButton).Label(label).Cursor(ui.CursorPointer).AlignItems(ui.Center).Gap(s.step("u-2")).Padding(0, s.step("u-4"), 0, s.step("u-4")).Radius(s.step("r-2"))
+	s.partFocus(button, button.FocusVisible(), s.step("r-2"))
+	// The hover draws the label in the token fg and the background in acc-soft (docs/design/settings-projects-plugins.html, .edge:hover and
+	// .edge:focus-visible).
+	hovered := button.Hovered()
+	if hovered {
+		color, background = s.palette.Fg, s.palette.AccSoft
+	}
+	button.Background(background)
+	button.Children(func() {
+		ui.Icon(c, s.declaredIcon(icon, "design")).Size(s.metrics.cardIcon, s.metrics.cardIcon).TextColor(color)
+		ui.Text(c, label).SingleLine().FontSize(s.textCaption()).TextColor(color)
+	})
+	return button
+}
+
+// generated:end sidebarEdgeButton
 
 // generated:begin sidebarSectionName by scripts/generate-components.mjs from docs/spec/components/sidebar.json; edit the spec, not this block
 
