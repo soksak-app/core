@@ -71,9 +71,12 @@ test("a folded sidebar keeps its divider visible", async () => {
   const { readFile } = await import("node:fs/promises");
   const css = await readFile(new URL("../app.css", import.meta.url), "utf8");
   for (const side of model.SIDEBAR_SIDES) {
-    const dom = new JSDOM(`<style>${css}</style><div class="card" data-sidebar-${side}="folded"><aside class="card-sidebar" data-side-of="${side}"><div class="set"></div><div class="card-sidebar__grip" data-side-of="${side}"></div></aside></div>`);
+    // The body of a folded side is the generated sidebarCard folded, which plane.js marks by sidebarCardApply, and its set and its
+    // status line are hidden by their holder rules (docs/spec/components/sidebar.json).
+    const dom = new JSDOM(`<style>${css}</style><div class="card" data-sidebar-${side}="folded"><aside class="card-sidebar card-sidebar--folded" data-side="${side}"><div class="set"></div><footer class="card-sidebar__status"></footer><div class="card-sidebar__grip" data-side-of="${side}"></div></aside></div>`);
     try {
       assert.equal(dom.window.getComputedStyle(dom.window.document.querySelector(".set")).display, "none");
+      assert.equal(dom.window.getComputedStyle(dom.window.document.querySelector(".card-sidebar__status")).display, "none", `folded ${side} status line is shown`);
       assert.notEqual(dom.window.getComputedStyle(dom.window.document.querySelector(".card-sidebar__grip")).display, "none",
         `folded ${side} divider is hidden`);
     } finally { dom.window.close(); }
@@ -86,7 +89,7 @@ test("an open sidebar keeps its whole divider input area inside the sidebar", as
   const css = await readFile(new URL("../app.css", import.meta.url), "utf8");
   const inner = {top:"bottom",bottom:"top",left:"right",right:"left"};
   for (const side of model.SIDEBAR_SIDES) {
-    const dom = new JSDOM(`<style>${css}</style><article class="card" data-sidebar-${side}="open"><aside class="card-sidebar" data-side-of="${side}"><div class="card-sidebar__grip" data-side-of="${side}"></div></aside></article>`);
+    const dom = new JSDOM(`<style>${css}</style><article class="card" data-sidebar-${side}="open"><aside class="card-sidebar" data-side="${side}"><div class="card-sidebar__grip" data-side-of="${side}"></div></aside></article>`);
     try {
       const style = dom.window.getComputedStyle(dom.window.document.querySelector(".card-sidebar__grip"));
       assert.equal(style[inner[side]], "0px", `${side}: divider center is outside the sidebar's clipped input area`);
@@ -199,44 +202,51 @@ test("a drag stores an open choice with the size", () => {
 });
 
 test("a section view of an open sidebar stops before the boundary line, so the view does not cover the grip", async () => {
-  const { JSDOM } = await import("jsdom");
+  // The set of each side keeps the divider on the inner edge of its side and no margin on the other edges, the holder margin of
+  // sidebarSet in sidebarCard (docs/spec/components/sidebar.json). jsdom expands no margin shorthand that holds var(), so the cascade of
+  // the stylesheet is read by the style oracle of the repository, which expands each shorthand into its sides as a browser does.
   const { readFile } = await import("node:fs/promises");
+  const { rulesOf } = await import("../../../scripts/loose-rules.mjs");
+  const { cascadeOf } = await import("../../../scripts/style-oracle.mjs");
   const css = await readFile(new URL("../app.css", import.meta.url), "utf8");
+  const rules = rulesOf(css);
   for (const [side, margin] of [["left", "right"], ["right", "left"], ["top", "bottom"], ["bottom", "top"]]) {
-    const dom = new JSDOM(`<style>${css}</style><article class="card" data-sidebar-${side}="open"><aside class="card-sidebar" data-side-of="${side}"><div class="set"></div></aside></article>`);
-    try {
-      const style = dom.window.getComputedStyle(dom.window.document.querySelector(".set"));
-      assert.equal(style.getPropertyValue(`margin-${margin}`), "var(--divider)", `${side}: the set keeps the band of the grip`);
-    } finally {
-      dom.window.close();
+    const selector = `.card-sidebar[data-side="${side}"] > .set`;
+    const held = rules.filter((rule) => rule.selectors.some(([text]) => text === selector));
+    assert.ok(held.length > 0, `${side}: a rule of the set of the side`);
+    const drawn = cascadeOf(held, new Set([selector]));
+    for (const edge of ["top", "right", "bottom", "left"]) {
+      assert.equal(drawn.get(`margin-${edge}`), edge === margin ? "var(--divider)" : "0", `${side}: the margin ${edge} of the set`);
     }
   }
 });
 
-test("the fold of a sidebar status line is a stroke icon in the color of its button, not a filled shape", async () => {
-  const { readFile } = await import("node:fs/promises");
-  const css = await readFile(new URL("../app.css", import.meta.url), "utf8");
-  // The declarations are read from the rule, because jsdom does not keep the keyword of an SVG paint in a computed style.
-  const rule = css.match(/\.sidebar-head__fold svg\{([^}]*)\}/);
-  assert.ok(rule, "the rule of the fold icon");
-  const declared = new Map(rule[1].split(";").map((item) => item.split(":").map((part) => part.trim())));
-  assert.equal(declared.get("fill"), "none");
-  assert.equal(declared.get("stroke"), "currentColor");
-  assert.equal(declared.get("stroke-width"), "var(--icon-stroke)");
+test("the fold of a sidebar head is a stroke icon in the color of its button, not a filled shape", async () => {
+  // The fold is sidebarFold of the spec, whose icon is the declared icon at the named stroke icon (docs/spec/components/sidebar.json).
+  const { JSDOM } = await import("jsdom");
+  const dom = new JSDOM("");
+  globalThis.document = dom.window.document;
+  try {
+    const { sidebarFoldElement } = await import("../components-sidebar.js");
+    const fold = sidebarFoldElement(dom.window.document, { name: "core.sidebar.fold", label: "왼쪽 창 사이드바 숨기기", icon: "card-close", item: "left" });
+    const svg = fold.querySelector("svg");
+    assert.equal(svg.getAttribute("fill"), "none");
+    assert.equal(svg.getAttribute("stroke"), "currentColor");
+  } finally {
+    delete globalThis.document;
+    dom.window.close();
+  }
 });
 
-test("a section with an integer height gives way when the sidebar is short, and a fill section keeps its head and minimum height", async () => {
+test("a hidden section has no box, and only the generated rules of sidebarSection size a section by its height", async () => {
   const { JSDOM } = await import("jsdom");
   const { readFile } = await import("node:fs/promises");
   const css = await readFile(new URL("../app.css", import.meta.url), "utf8");
-  const dom = new JSDOM(`<style>${css}</style><div class="set"><section class="set__section" data-height="160"><div class="set__body"></div></section><section class="set__section" data-height="fill" id="plain"><div class="set__body"></div></section><section class="set__section" data-height="fill" data-caption id="captioned"><div class="set__body"></div></section></div>`);
+  const block = css.slice(css.indexOf("/* generated:begin sidebarSection by"), css.indexOf("/* generated:end sidebarSection */"));
+  assert.doesNotMatch(css.replace(block, ""), /data-height/, "the sizes of a section come from the look sectionHeight of the spec");
+  const dom = new JSDOM(`<style>${css}</style><div class="set"><section class="set__section" hidden><div class="set__body"></div></section></div>`);
   try {
-    const of = (selector) => dom.window.getComputedStyle(dom.window.document.querySelector(selector));
-    assert.equal(of(`[data-height="160"]`).getPropertyValue("flex"), "0 1 auto", "the section of an integer height shrinks");
-    assert.equal(of(`[data-height="160"]`).getPropertyValue("min-height"), "0px");
-    assert.equal(of(`[data-height="160"] > .set__body`).getPropertyValue("flex"), "0 1 var(--section-height)", "its body shrinks");
-    assert.equal(of("#plain").getPropertyValue("min-height"), "var(--section-min-h)", "a fill section without a caption keeps only the minimum height");
-    assert.equal(of("#captioned").getPropertyValue("min-height"), "calc(var(--sidebar-section-mt) + var(--sidebar-section-font-size) * var(--sidebar-section-line) + var(--sidebar-section-mb) + var(--section-min-h))", "a fill section with a declared caption keeps its caption and the minimum height");
+    assert.equal(dom.window.getComputedStyle(dom.window.document.querySelector(".set__section")).getPropertyValue("display"), "none");
     const { default: declaration } = await import("../workbench.json", { with: { type: "json" } });
     assert.equal(declaration.chrome["section-min-h"], "32px", "the minimum height of a fill section below its head");
   } finally {
@@ -263,7 +273,7 @@ test("the × of a window sidebar head is not drawn while the pointer is off the 
   const { readFile } = await import("node:fs/promises");
   const { JSDOM } = await import("jsdom");
   const css = await readFile(new URL("../app.css", import.meta.url), "utf8");
-  const dom = new JSDOM(`<style>${css}</style><div class="card"><div class="sidebar-head"><button class="sidebar-head__fold"></button></div></div>`);
-  const fold = dom.window.document.querySelector(".sidebar-head__fold");
-  assert.equal(dom.window.getComputedStyle(fold).display, "none");
+  const dom = new JSDOM(`<style>${css}</style><div class="card"><div class="sidebar-head"><span class="sidebar-head__fold-hold"><button class="sidebar-head__fold"></button></span></div></div>`);
+  const hold = dom.window.document.querySelector(".sidebar-head__fold-hold");
+  assert.equal(dom.window.getComputedStyle(hold).display, "none");
 });

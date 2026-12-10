@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const SESSION = "fixture-session";
 const SIDECAR = "@scope/fixture-sidecar";
@@ -16,6 +16,8 @@ const OWNER = "tab-aaaaa1";
 const OTHER = "tab-bbbbb1";
 // The page-wire case answers every call of the page in order; it is selected before the modules that read the host are imported.
 const wire = selectPageWire("owned-sessions-screen");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 wire.declareReply("sidecarSessions", { result: { sessions: [
   { session: "ses-keep", surface: "tab-aaaaa1", root: "/work/project", creation: "c-keep", size: { width: 640, height: 384, scale: 2 }, plugin: "fixture-session", program: null, params: null },
   { session: "ses-other", surface: "tab-bbbbb1", root: "/work/project", creation: "c-other", size: { width: 640, height: 384, scale: 2 }, plugin: "fixture-session", program: null, params: null },

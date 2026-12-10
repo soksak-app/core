@@ -564,8 +564,8 @@ fn document_message_is_sent_to_the_surface_or_its_reason_is_logged() {
     use soksak_host::documents::{Message, document_message};
     match document_message("tab-1", "page", r#"{"message":{"type":"reply","id":3}}"#) {
         Ok(Message::Forward(payload)) => assert_eq!(
-            payload.to_string(),
-            r#"{"document":"page","message":{"id":3,"type":"reply"},"surface":"tab-1"}"#
+            payload,
+            serde_json::json!({"document": "page", "message": {"id": 3, "type": "reply"}, "surface": "tab-1"})
         ),
         _ => panic!("the message was not forwarded"),
     }

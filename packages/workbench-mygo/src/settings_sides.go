@@ -34,7 +34,7 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 	if !ok {
 		return nil, nil, fmt.Errorf("sidebar order %s is not a list: %v", list.order, s.value(list.order))
 	}
-	inProject := s.settingsTab.scope == "project" && s.settings.Project() != ""
+	inProject := s.settingsState.scope == "project" && s.settings.Project() != ""
 	var projectLinks, commonLinks []StoredLink
 	if inProject && s.settings.Overridden("links") {
 		var err error
@@ -53,7 +53,9 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 		}
 		place := list.prefix + side
 		name := sideNames[side]
-		row := settingsRow{side: true, number: strconv.Itoa(index + 1), name: name}
+		row := settingsRow{side: true, sideItem: list.order + ":" + side, number: strconv.Itoa(index + 1), name: name}
+		// The row is the element core.settings-tab.side-row keyed <order key>:<side>, as the page keys it (docs/spec/settings.md#order-rows).
+		b.element("core.settings-tab.side-row", row.sideItem, name)
 		// A window side that the workspace hides is shown only while the plugin is focused, when the plugin links a set to it.
 		if !list.switches && strings.HasPrefix(place, "window-") {
 			shown, ok := s.value(side).(bool)
@@ -91,6 +93,7 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 		}
 		// A side that is off keeps its stored link and shows the select disabled (docs/spec/settings.md#pages).
 		link.Name, link.kind, link.Disabled = "core.settings-tab.link", controlSelect, list.switches && !on
+		link.hints = setHints(sets)
 		row.controls = append(row.controls, link)
 		if list.switches {
 			label := name + " 사이드바 보이기"

@@ -7,13 +7,15 @@ import test from "node:test";
 import { drained } from "./support/drained.mjs";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const pluginId = "fixture-keep";
 const setId = "fixture-keep-set";
 const treeId = (side) => `spc-aaaaaa/${side}/${pluginId}.tree`;
 
 const wire = selectPageWire("window-sidebar-keep-session");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 
 test("a switched window sidebar keeps its section surfaces hidden in the plane, and an arrangement keeps the sidebar that stays", { timeout: 5000 }, async () => {
   const markup = pageMarkup();
@@ -77,7 +79,7 @@ test("a switched window sidebar keeps its section surfaces hidden in the plane, 
     plane.adopt(plane.fresh(), "spc-aaaaaa");
     drawHeld();
     for (const side of ["left", "right"]) {
-      assert.ok(planeEl.querySelector(`.card[data-card-id="${side}"]`), `the ${side} sidebar stands`);
+      assert.ok(planeEl.querySelector(`[data-card-id="${side}"]`), `the ${side} sidebar stands`);
       assert.equal(slotsOf(treeId(side)).length, 1, `the ${side} sidebar seats its section once`);
     }
     const leftSlot = slotsOf(treeId("left"))[0];
@@ -86,7 +88,7 @@ test("a switched window sidebar keeps its section surfaces hidden in the plane, 
 
     // An arrangement that closes and inserts the window sidebars again keeps the slot of the sidebar that stays.
     switchTo("right", false);
-    assert.equal(planeEl.querySelector('.card[data-card-id="right"]'), null, "the right sidebar left the plane");
+    assert.equal(planeEl.querySelector('[data-card-id="right"]'), null, "the right sidebar left the plane");
     assert.equal(slotsOf(treeId("left"))[0], leftSlot, "the arrangement replaced the section slot of the left sidebar");
     assert.equal(leftSlot.closest("[hidden]"), null, "the section of the left sidebar stays shown");
 
@@ -98,7 +100,7 @@ test("a switched window sidebar keeps its section surfaces hidden in the plane, 
     assert.ok(sectionSurfaceShown(treeId("right")), "the kept section is not held by a sidebar of the frame");
     assert.deepEqual(sidebarsState().map(({ sidebar }) => sidebar), ["left"], "core.sidebars reports the hidden sidebar");
     // The kept set is not drawn, so its controls are inert and the audit of the workbench lists none of them.
-    assert.deepEqual(audit(document.body), [], "the audit lists the controls of the kept set");
+    assert.deepEqual(audit(document.body), [{ command: null, expose: "core.chrome.projects", role: "button", text: "soksak" }], "the audit lists only the logo of the title bar");
     assert.ok(mountedOf(treeId("right")) && !mountedOf(treeId("right")).disposed, "the switch off ended the view of the right section");
     const rightMounted = mountedOf(treeId("right"));
 
@@ -106,10 +108,10 @@ test("a switched window sidebar keeps its section surfaces hidden in the plane, 
     switchTo("right", true);
     const shown = slotsOf(treeId("right"));
     assert.equal(shown.length, 1, "the show seats the section once");
-    assert.ok(shown[0].closest('.card[data-card-id="right"]'), "the shown section stands outside its sidebar");
+    assert.ok(shown[0].closest('[data-card-id="right"]'), "the shown section stands outside its sidebar");
     assert.equal(shown[0].closest("[hidden]"), null, "the shown section stays hidden");
     assert.ok(sectionSurfaceShown(treeId("right")));
-    assert.deepEqual(audit(document.body), [], "the audit lists a control of the shown sidebar");
+    assert.deepEqual(audit(document.body), [{ command: null, expose: "core.chrome.projects", role: "button", text: "soksak" }], "the audit lists only the logo of the title bar");
     assert.equal(mountedOf(treeId("right")), rightMounted, "the show started a new view for the kept section");
     assert.equal(rightMounted.disposed, false, "the sidebar ended a surface");
     assert.equal(mountedOf(treeId("left")), leftMounted, "the sidebar ended the surface of the sidebar that stays");

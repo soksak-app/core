@@ -22,7 +22,7 @@ func (s *Shell) registerNotices() {
 		s.errors.ToggleNotices()
 		return s.noticeChanged()
 	})
-	s.registry.Command("core.notices.filter", func(raw json.RawMessage) (any, error) { return s.noticeFilter(raw) })
+	s.registry.Command("core.notices.filter", func(raw json.RawMessage) (any, error) { return s.noticeFilterCommand(raw) })
 	s.registry.Command("core.notices.show", func(raw json.RawMessage) (any, error) { return s.noticeShow(raw) })
 	s.registry.Command("core.toasts.list", func(raw json.RawMessage) (any, error) { return s.toastsList(raw) })
 	s.registry.Command("core.notices.read-all", func(json.RawMessage) (any, error) {
@@ -108,11 +108,14 @@ func (s *Shell) noticeAdd(raw json.RawMessage) (any, error) {
 		if err != nil {
 			return nil, Refuse(InvalidParams, "%s", err)
 		}
-		if fields.System != nil && *fields.System {
-			return nil, Refuse(InvalidParams, "core.notices.add with plugin takes no system flag; a page of the plugin posts system notices")
-		}
 		source = NoticeSource{Kind: "plugin", Plugin: name}
-		return s.addNotice(fields, source)
+		id, err := s.addNotice(fields, source)
+		if err != nil {
+			return nil, err
+		}
+		// A system notice of the plugin is kept under the plugin id (docs/spec/notifications.md#plugin-notices).
+		s.keepPluginNotice(name, fields)
+		return id, nil
 	}
 	card := rawText(cardRaw)
 	target, ok := s.planes.Card(card)
@@ -244,8 +247,8 @@ func rawText(raw json.RawMessage) string {
 	return string(raw)
 }
 
-// noticeFilter sets the filter of the center.
-func (s *Shell) noticeFilter(raw json.RawMessage) (any, error) {
+// noticeFilterCommand sets the filter of the center.
+func (s *Shell) noticeFilterCommand(raw json.RawMessage) (any, error) {
 	var params struct {
 		Filter json.RawMessage `json:"filter"`
 	}

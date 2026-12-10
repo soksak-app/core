@@ -1942,7 +1942,7 @@ fn attach_view(
                 }),
             )?;
             let theme = crate::theme::get(window)?;
-            let theme = serde_json::to_value(&theme).map_err(|error| error.to_string())?;
+            let theme = crate::json_write::json_value(&theme).map_err(|error| error.to_string())?;
             platform.add_document_script(document, &theme_script(&theme))?;
             let config = crate::config_directory(window.app_handle()).map_err(|e| e.to_string())?;
             let data_folder = plugin_data_folder(&config, plugin)?;
@@ -2287,9 +2287,10 @@ fn view_failed(
             }
             let record = data.documents.lifecycle().spec(surface);
             if !data.documents.lifecycle().fail(surface, Instant::now()) {
+                let dialog = record.as_ref().is_some_and(|spec| spec.start.is_dialog());
                 log_error(
                     "view channel",
-                    format!("{surface}: {}", view_stop_reason(surface)),
+                    format!("{surface}: {}", view_stop_reason(surface, dialog)),
                 );
                 let Some(spec) = record else {
                     return log_error(
@@ -2302,7 +2303,7 @@ fn view_failed(
                 if let Err(error) = crate::windows::emit_view_source_event(
                     window,
                     "view-stopped",
-                    view_stopped_event(surface, &spec.plugin),
+                    view_stopped_event(surface, &spec.plugin, dialog),
                 ) {
                     log_error("view channel", error);
                 }
@@ -2372,8 +2373,9 @@ fn post_theme(window: &Window, surface: &str) -> Result<(), String> {
     let handle = data
         .documents
         .get(&(surface.to_string(), VIEW_NAME.to_string()))?;
-    let message = theme_message(&serde_json::to_value(&theme).map_err(|error| error.to_string())?)
-        .to_string();
+    let message =
+        theme_message(&crate::json_write::json_value(&theme).map_err(|error| error.to_string())?)
+            .to_string();
     if post_document_via(|task| on_main(window, task), handle, message)? {
         Ok(())
     } else {
@@ -3197,8 +3199,8 @@ pub fn workbench_boxes(window: &Window, request: BoxRequest) -> Result<Boxes, St
         return Err("selector must not contain a NUL character".into());
     }
     let platform = platform::current()?;
-    let properties =
-        serde_json::to_string(&request.properties).map_err(|error| error.to_string())?;
+    let properties = crate::json_write::write_json_string(&request.properties)
+        .map_err(|error| error.to_string())?;
     let (sender, receiver) = std::sync::mpsc::sync_channel(1);
     let selector = request.selector.clone();
     with_document(window, &request.request, move |handle| {
@@ -3994,6 +3996,29 @@ pub fn plugin_data_folder(
     Ok(folder)
 }
 
+/// sorted_text writes value as JSON text with the members of each object in the order of their names, so a start script is the same
+/// text whether the build of serde_json keeps the order of the members (preserve_order, which the gpuikit workbench turns on for the
+/// whole build of an application) or sorts them.
+fn sorted_text(value: &Value) -> String {
+    fn sorted(value: &Value) -> Value {
+        match value {
+            Value::Object(members) => {
+                let mut names: Vec<&String> = members.keys().collect();
+                names.sort();
+                Value::Object(
+                    names
+                        .into_iter()
+                        .map(|name| (name.clone(), sorted(&members[name])))
+                        .collect(),
+                )
+            }
+            Value::Array(items) => Value::Array(items.iter().map(sorted).collect()),
+            other => other.clone(),
+        }
+    }
+    sorted(value).to_string()
+}
+
 /// The document-start script that sets window.sokSurface to the frozen start values of the view of surface, which the first page
 /// script of the view reads (docs/spec/native-surfaces.md#view-surfaces). A value that the surface has none of is carried as JSON
 /// null, except the origin, which must be present and of its form; a missing or malformed origin is refused. `levels` is the stored
@@ -4008,7 +4033,7 @@ pub fn surface_start_script(
     let params = start
         .params
         .as_ref()
-        .map_or_else(|| "null".to_string(), |value| value.to_string());
+        .map_or_else(|| "null".to_string(), sorted_text);
     let directory = view_origin_directory(surface, start.origin.as_ref())?.map_or_else(
         || "null".to_string(),
         |directory| Value::String(directory).to_string(),
@@ -4024,23 +4049,28 @@ pub fn surface_start_script(
     let declarations = start
         .declarations
         .as_ref()
-        .map_or_else(|| "{}".to_string(), |value| value.to_string());
+        .map_or_else(|| "{}".to_string(), sorted_text);
     crate::surfaces::check_view_diagnostics(surface, start.diagnostics.as_ref())?;
     let diagnostics = match start.diagnostics.as_ref() {
-        Some(value @ Value::Object(_)) => format!("Object.freeze({value})"),
+        Some(value @ Value::Object(_)) => format!("Object.freeze({})", sorted_text(value)),
         _ => "null".to_string(),
     };
     crate::surfaces::check_view_section(surface, start.section.as_ref())?;
     let section = match start.section.as_ref() {
-        Some(value @ Value::Object(_)) => format!("Object.freeze({value})"),
+        Some(value @ Value::Object(_)) => format!("Object.freeze({})", sorted_text(value)),
         _ => "null".to_string(),
     };
     crate::surfaces::check_view_dialog(surface, start.section.as_ref(), start.dialog.as_ref())?;
     let dialog = match start.dialog.as_ref() {
-        Some(value @ Value::Object(_)) => format!("Object.freeze({value})"),
+        Some(value @ Value::Object(_)) => format!("Object.freeze({})", sorted_text(value)),
         _ => "null".to_string(),
     };
-    let levels = Value::Object(levels.clone());
+    crate::surfaces::check_view_icon(surface, start.icon.as_ref())?;
+    let icon = match start.icon.as_ref() {
+        Some(value @ Value::String(_)) => value.to_string(),
+        _ => "null".to_string(),
+    };
+    let levels = sorted_text(&Value::Object(levels.clone()));
     let data_folder = Value::String(
         data_folder
             .to_str()
@@ -4054,7 +4084,7 @@ pub fn surface_start_script(
     );
     let id = Value::String(surface.to_string());
     Ok(format!(
-        "window.sokSurface = Object.freeze({{\"surface\":{id},\"params\":{params},\"origin\":Object.freeze({{\"directory\":{directory}}}),\"project\":{project},\"declarations\":Object.freeze({declarations}),\"diagnostics\":{diagnostics},\"section\":{section},\"dialog\":{dialog},\"levels\":Object.freeze({levels}),\"dataFolder\":{data_folder}}});"
+        "window.sokSurface = Object.freeze({{\"surface\":{id},\"params\":{params},\"origin\":Object.freeze({{\"directory\":{directory}}}),\"project\":{project},\"declarations\":Object.freeze({declarations}),\"diagnostics\":{diagnostics},\"section\":{section},\"dialog\":{dialog},\"icon\":{icon},\"levels\":Object.freeze({levels}),\"dataFolder\":{data_folder}}});"
     ))
 }
 

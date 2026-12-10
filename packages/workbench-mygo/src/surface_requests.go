@@ -19,6 +19,10 @@ type SurfaceLinks struct {
 	// surface that a frame left out is not held from that frame on, while its registrations stand until the host ends its view, so
 	// the choices that compare the plugin of a surface skip it (docs/spec/plugins.md#sections).
 	Plugin func(surface string) string
+	// Kind returns the kind of a surface as core.surfaces reports it, `tab`, `section`, `dialog`, `overlay` or `service`, from what
+	// the window holds of it and not from the form of its id, and an empty string for a surface that the window does not hold
+	// (docs/spec/exposure.md#surface-ids).
+	Kind func(surface string) string
 	// Preferred returns the order in which the surfaces answer a request that names none (docs/spec/exposure.md#choosing-a-surface).
 	Preferred func() []string
 	// Unloaded tells whether the memory saver released the tab of a surface.
@@ -30,6 +34,9 @@ type SurfaceLinks struct {
 	Frame func(surface string) (x, y float64, ok bool)
 	// BehindDialog tells whether an open dialog stands over the document of a surface (docs/spec/exposure.md).
 	BehindDialog func(surface string) bool
+	// DialogRefusal returns the refusal of a modal of the workbench while the window shows a dialog, and nil when it shows none
+	// (docs/spec/plugins.md#dialogs).
+	DialogRefusal func() error
 	// Forward makes the host call exposureForward and gives answer its reply in a later step.
 	Forward func(request map[string]any, answer func(value any, err error))
 	// Changed sends the value of a watched status to the host. surface is the surface that the watch names, and nil for none.
@@ -44,7 +51,13 @@ type SurfaceRegistered struct {
 	Kind    string `json:"kind"`
 	Name    string `json:"name"`
 	Closed  bool   `json:"closed"`
+	// Served is the spec surface on which the service Surface registered the status, which the registry holds on that spec surface
+	// (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+	Served string `json:"served,omitempty"`
 }
+
+// servedEntry is a status that a service registered on a spec surface: the service and the declaration key.
+type servedEntry struct{ service, key string }
 
 // SurfaceChange is a value that a surface sent for a watched status.
 type SurfaceChange struct {
@@ -92,11 +105,13 @@ type surfaceTable struct {
 	watches   map[string]*surfaceWatch
 	observers []*surfaceObserver
 	forwards  uint64
+	// served holds, for each spec surface, the statuses that a service registered on it.
+	served map[string][]servedEntry
 }
 
 func newSurfaceTable() surfaceTable {
 	return surfaceTable{declared: map[string]bool{}, exposes: map[string][]json.RawMessage{},
-		owners: map[string][]string{}, watches: map[string]*surfaceWatch{}}
+		owners: map[string][]string{}, watches: map[string]*surfaceWatch{}, served: map[string][]servedEntry{}}
 }
 
 // exposeKinds gives the entry kind of each key of the declaration file.
@@ -114,11 +129,13 @@ func registeredBySurface(kind, name string) bool {
 	return ownerOf(name) != "core" || surfaceNames[name] || (kind == "element" && frameElements[name])
 }
 
-// sectionSurface tells whether a surface id names a section, `<space id>/<sidebar id>/<section id>`. A tab id has no "/", and a tab
-// overlay starts with overlay/, which no space id is.
-func sectionSurface(surface string) bool {
-	return strings.Contains(surface, "/") && !overlaySurface(surface)
-}
+// chosenKinds are the kinds of the surfaces that a request without a surface chooses among after the service: the tabs and the tab
+// overlays (docs/spec/exposure.md#choosing-a-surface).
+var chosenKinds = map[string]bool{"tab": true, "overlay": true}
+
+// kindOf returns the kind of a surface from what the window holds of it, never from the form of its id
+// (docs/spec/exposure.md#surface-ids).
+func (r *Registry) kindOf(surface string) string { return r.surfaces.links.Kind(surface) }
 
 // sectionOf returns the section surface of the plugin owner that registered the entry first among owners, the surfaces that hold its
 // registration in registration order, or "" when none did: a view of another plugin reaches it while no tab surface of owner registered
@@ -126,7 +143,7 @@ func sectionSurface(surface string) bool {
 // the plugin link gives it no plugin, as the frame that leaves it out no longer holds it (docs/spec/exposure.md#choosing-a-surface).
 func (r *Registry) sectionOf(owners []string, owner string) string {
 	for _, candidate := range owners {
-		if sectionSurface(candidate) && r.surfaces.links.Plugin(candidate) == owner {
+		if r.kindOf(candidate) == "section" && r.surfaces.links.Plugin(candidate) == owner {
 			return candidate
 		}
 	}
@@ -138,7 +155,7 @@ func (r *Registry) sectionOf(owners []string, owner string) string {
 // (docs/spec/exposure.md#choosing-a-surface). The plugin link gives a service that the window no longer holds no plugin.
 func (r *Registry) serviceOf(owners []string, owner string) string {
 	for _, candidate := range owners {
-		if serviceSurface(candidate) && r.surfaces.links.Plugin(candidate) == owner {
+		if r.kindOf(candidate) == "service" && r.surfaces.links.Plugin(candidate) == owner {
 			return candidate
 		}
 	}
@@ -240,7 +257,31 @@ func (r *Registry) applyRegistration(event SurfaceRegistered) error {
 				delete(table.watches, key)
 			}
 		}
+		// The statuses that a service registered on spec surfaces end with the service.
+		for spec, entries := range table.served {
+			for _, entry := range entries {
+				if entry.service != event.Surface && spec != event.Surface {
+					continue
+				}
+				table.owners[entry.key] = slices.DeleteFunc(table.owners[entry.key], func(surface string) bool { return surface == spec })
+				for key, watched := range table.watches {
+					if watched.surface == spec && declarationKey("status", watched.name) == entry.key {
+						delete(table.watches, key)
+					}
+				}
+			}
+			if kept := slices.DeleteFunc(entries, func(entry servedEntry) bool {
+				return entry.service == event.Surface || spec == event.Surface
+			}); len(kept) > 0 {
+				table.served[spec] = kept
+			} else {
+				delete(table.served, spec)
+			}
+		}
 		return nil
+	}
+	if event.Served != "" && (event.Kind != "status" || table.links.Kind(event.Surface) != "service") {
+		return fmt.Errorf("only a service registers a status on a served surface")
 	}
 	if !r.isDeclared(event.Kind, event.Name) || !registeredBySurface(event.Kind, event.Name) {
 		return fmt.Errorf("surface %s registered undeclared %s %s", event.Surface, event.Kind, event.Name)
@@ -253,8 +294,19 @@ func (r *Registry) applyRegistration(event SurfaceRegistered) error {
 		return fmt.Errorf("surface %s of plugin %s cannot register %s", event.Surface, plugin, event.Name)
 	}
 	key := declarationKey(event.Kind, event.Name)
-	owners := slices.DeleteFunc(table.owners[key], func(surface string) bool { return surface == event.Surface })
-	table.owners[key] = append(owners, event.Surface)
+	owner := event.Surface
+	if event.Served != "" {
+		if table.links.Plugin(event.Served) != plugin {
+			return fmt.Errorf("view call registered status %s surface %s is not a spec surface of %s", event.Name, event.Served, plugin)
+		}
+		owner = event.Served
+		entry := servedEntry{service: event.Surface, key: key}
+		if !slices.Contains(table.served[owner], entry) {
+			table.served[owner] = append(table.served[owner], entry)
+		}
+	}
+	owners := slices.DeleteFunc(table.owners[key], func(surface string) bool { return surface == owner })
+	table.owners[key] = append(owners, owner)
 	return nil
 }
 
@@ -270,6 +322,18 @@ func (r *Registry) EntriesOf(surface string) []string {
 	}
 	slices.Sort(entries)
 	return entries
+}
+
+// ViewEntriesOf returns the entries of surface that its own view registered, in sorted order: the entries of EntriesOf without the
+// statuses that a service registered there with served. A spec surface has no view, so a window snapshot asks no document of a
+// surface without such entries (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+func (r *Registry) ViewEntriesOf(surface string) []string {
+	entries := r.EntriesOf(surface)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return slices.DeleteFunc(entries, func(key string) bool {
+		return slices.ContainsFunc(r.surfaces.served[surface], func(entry servedEntry) bool { return entry.key == key })
+	})
 }
 
 // ownersOf returns the surfaces that registered the entry, in registration order.
@@ -305,7 +369,8 @@ func (r *Registry) pick(kind, name string, requested json.RawMessage) (string, e
 	if service := r.serviceOf(owners, ownerOf(name)); service != "" {
 		return service, nil
 	}
-	choices := slices.DeleteFunc(owners, sectionSurface)
+	// The kind of a surface comes from what the window holds of it, never from the form of its id (F2060).
+	choices := slices.DeleteFunc(slices.Clone(owners), func(surface string) bool { return !chosenKinds[r.kindOf(surface)] })
 	if len(choices) == 0 {
 		return "", Refuse(Unregistered, "%s %s is not registered", kind, name)
 	}
@@ -424,6 +489,10 @@ func (r *Registry) forward(origin uint64, surface, method string, params json.Ra
 	r.mu.Lock()
 	r.surfaces.forwards++
 	request := map[string]any{"id": r.surfaces.forwards, "surface": surface, "method": method, "params": params}
+	// A status of a spec surface is answered by the service that registered it there, which reads the spec surface from served.
+	if service := r.servingService(surface, method, params); service != "" {
+		request["surface"], request["served"] = service, surface
+	}
 	r.mu.Unlock()
 	if origin != 0 {
 		request["origin"] = origin
@@ -455,6 +524,26 @@ func (r *Registry) forward(origin uint64, surface, method string, params json.Ra
 		}
 		answer(reply.Result, nil)
 	})
+}
+
+// servingService returns the service that registered on the spec surface the status of a status request, and an empty string for
+// any other request. The caller holds the lock.
+func (r *Registry) servingService(surface, method string, params json.RawMessage) string {
+	if !strings.HasPrefix(method, "status.") {
+		return ""
+	}
+	var named struct {
+		Name string `json:"name"`
+	}
+	if json.Unmarshal(params, &named) != nil { // silent: a request without a name has no served status and goes to the surface.
+		return ""
+	}
+	for _, entry := range r.surfaces.served[surface] {
+		if entry.key == declarationKey("status", named.Name) {
+			return entry.service
+		}
+	}
+	return ""
 }
 
 // placedRect moves the rectangle of an element of a view from its document into the window. The zoom of a view page is 1.
@@ -564,7 +653,7 @@ func (r *Registry) target(observer *surfaceObserver) *string {
 	if service := r.serviceOf(owners, ownerOf(observer.name)); service != "" {
 		return &service
 	}
-	choices := slices.DeleteFunc(slices.Clone(owners), func(surface string) bool { return sectionSurface(surface) || !held(surface) })
+	choices := slices.DeleteFunc(slices.Clone(owners), func(surface string) bool { return !chosenKinds[r.kindOf(surface)] || !held(surface) })
 	if len(choices) == 0 {
 		if section := r.sectionOf(owners, observer.sections); observer.sections != "" && section != "" {
 			return &section
@@ -730,7 +819,7 @@ func (r *Registry) RunOwned(name string, params, cids json.RawMessage, owner, su
 	case r.serviceOf(owners, owner) != "":
 		chosen = r.serviceOf(owners, owner)
 	default:
-		choices := slices.DeleteFunc(slices.Clone(owners), func(candidate string) bool { return sectionSurface(candidate) || !held(candidate) })
+		choices := slices.DeleteFunc(slices.Clone(owners), func(candidate string) bool { return !chosenKinds[r.kindOf(candidate)] || !held(candidate) })
 		for _, candidate := range links.Preferred() {
 			if slices.Contains(choices, candidate) {
 				chosen = candidate

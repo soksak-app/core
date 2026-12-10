@@ -902,14 +902,14 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 		purego.RegisterFunc(&functions.MainSpSurfaceFocusForRegion, address)
 	}
 	{
-		address, err := purego.Dlsym(library, "main_sp_surface_mark_dialog")
+		address, err := purego.Dlsym(library, "main_sp_surface_raise")
 		if err != nil {
-			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_mark_dialog: %w", err)
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_raise: %w", err)
 		}
 		if address == 0 {
-			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_mark_dialog: symbol has a null address")
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_raise: symbol has a null address")
 		}
-		purego.RegisterFunc(&functions.MainSpSurfaceMarkDialog, address)
+		purego.RegisterFunc(&functions.MainSpSurfaceRaise, address)
 	}
 	{
 		address, err := purego.Dlsym(library, "main_sp_surface_set_clip")
@@ -920,6 +920,16 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_set_clip: symbol has a null address")
 		}
 		purego.RegisterFunc(&functions.MainSpSurfaceSetClip, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "main_sp_surface_set_layer")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_set_layer: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_surface_set_layer: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpSurfaceSetLayer, address)
 	}
 	{
 		address, err := purego.Dlsym(library, "main_sp_surface_set_window_overlays")
@@ -1920,6 +1930,36 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 			return abi.NativeFunctions{}, fmt.Errorf("native API surfaceWatchMouse: symbol has a null address")
 		}
 		purego.RegisterFunc(&functions.SurfaceWatchMouse, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "topLayerViewAdopt")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API topLayerViewAdopt: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API topLayerViewAdopt: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.TopLayerViewAdopt, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "topLayerViewRemove")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API topLayerViewRemove: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API topLayerViewRemove: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.TopLayerViewRemove, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "topLayerViewSetItems")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API topLayerViewSetItems: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API topLayerViewSetItems: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.TopLayerViewSetItems, address)
 	}
 	{
 		address, err := purego.Dlsym(library, "uiEnqueue")

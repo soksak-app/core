@@ -416,3 +416,114 @@ fn a_modal_keeps_its_tab_files_as_long_as_its_tab_state(app: &mut TestAppContext
         calls(&workspace)
     );
 }
+
+/// settle runs the pending work of the window one step at a time and answers the steps that it took until no work is pending, or the
+/// error that names the work that still ran after limit steps, so a loop of the window fails the test with a message instead of
+/// holding it.
+fn settle(shell: &Entity<Shell>, cx: &mut VisualTestContext, limit: usize) -> Result<usize, String> {
+    for step in 0..limit {
+        if !cx.executor().tick() {
+            return Ok(step);
+        }
+    }
+    let shown = cx.update(|_, cx| shell.read(cx).model().failures.len());
+    Err(format!(
+        "the window still runs work after {limit} steps and shows {shown} errors"
+    ))
+}
+
+/// A host that refuses each placement leaves the window settled after a modal turns into a tab: each refusal shows once, as the
+/// redraw of its occurrence ([notices](../../../docs/spec/notifications.md#notices)), so the toasts and the layout request that
+/// they change place nothing again.
+#[gpui_kit::test]
+fn a_window_whose_placements_fail_settles_after_a_modal_place(app: &mut TestAppContext) {
+    let (shell, cx) = open(app);
+    let tab = answer(
+        &shell,
+        cx,
+        "core.layout.open",
+        json!({"card": "b", "plugin": "sign", "params": {"url": "https://a"}, "presentation": "modal"}),
+    )
+    .expect("the modal open")["tab"]
+        .clone();
+    let placed =
+        cx.update(|_, cx| shell.update(cx, |shell, cx| shell.answer("core.modal.place", &json!({"tab": tab}), cx)));
+    placed.expect("the place");
+    settle(&shell, cx, 2000).expect("the window settles");
+    let shown: Vec<(String, String)> = cx.update(|_, cx| {
+        shell
+            .read(cx)
+            .model()
+            .failures
+            .iter()
+            .map(|failure| (failure.place.clone(), failure.text.clone()))
+            .collect()
+    });
+    let mut once = shown.clone();
+    once.sort();
+    once.dedup();
+    assert_eq!(once.len(), shown.len(), "an error shows more than once: {shown:?}");
+}
+
+/// open_placing opens a window of 1200 by 800 whose shell shows the model and calls a host that takes each placement and answers every
+/// other call with null, and draws a frame.
+fn open_placing(app: &mut TestAppContext) -> (Entity<Shell>, &mut VisualTestContext) {
+    app.update(gpui_kit::init);
+    let binder = Rc::new(Binder::default());
+    let calls: Calls = Arc::new(|name, _| match name {
+        "appearance" => Ok(json!({"mode": "dark"})),
+        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
+        _ => Ok(Value::Null),
+    });
+    let (shell, cx) =
+        app.add_window_view(move |window, cx| Shell::new(binder, model(), calls, window, cx));
+    cx.simulate_resize(size(px(1200.), px(800.)));
+    redraw(cx);
+    (shell, cx)
+}
+
+/// `core.surfaces` lists the shown modal, a dialog surface, with its plugin, `kind` `modal`, `sidebar` null and `dialog`
+/// `{name: "@modal", opener}` of its start values, and the waiting modal not at all; the kind comes from the start values, not from
+/// the form of the id ([dialogs](../../../docs/spec/plugins.md#dialogs), [presentations](../../../docs/spec/plugins.md#presentations)).
+#[gpui_kit::test]
+// contract: surfaces.dialog-row
+fn the_surfaces_status_lists_the_shown_modal_with_the_kind_modal_and_its_dialog(
+    app: &mut TestAppContext,
+) {
+    let (shell, cx) = open_placing(app);
+    let open = |params: Value| json!({"card": "a", "plugin": "sign", "params": params, "presentation": "modal"});
+    let shown = answer(
+        &shell,
+        cx,
+        "core.layout.open",
+        open(json!({"url": "https://a"})),
+    )
+    .expect("the modal open")["tab"]
+        .clone();
+    let waiting = answer(
+        &shell,
+        cx,
+        "core.layout.open",
+        open(json!({"url": "https://b"})),
+    )
+    .expect("the second modal")["tab"]
+        .clone();
+    redraw(cx);
+    let listed = status(&shell, cx, "core.surfaces");
+    let rows = listed.as_array().expect("the rows of core.surfaces");
+    let row = rows
+        .iter()
+        .find(|row| row["surface"] == shown)
+        .unwrap_or_else(|| panic!("core.surfaces does not list the shown modal {shown}: {listed}"));
+    assert_eq!(
+        json!({"surface": row["surface"], "plugin": row["plugin"], "kind": row["kind"], "sidebar": row["sidebar"],
+            "dialog": row["dialog"], "visible": row["visible"], "placeholder": row["placeholder"]}),
+        json!({"surface": shown, "plugin": "sign", "kind": "modal", "sidebar": null,
+            "dialog": {"name": "@modal", "opener": "core"}, "visible": true, "placeholder": null}),
+        "the row of the shown modal"
+    );
+    assert!(
+        rows.iter().all(|row| row["surface"] != waiting),
+        "core.surfaces lists the waiting modal: {listed}"
+    );
+}

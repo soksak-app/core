@@ -353,6 +353,51 @@
       ]
     },
     {
+      "id": "top.description-wide-200",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>"
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "top.description-wide-201",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>"
+      },
+      "accepted": false,
+      "error": "plugin probe: description must be 1 to 200 characters",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
       "id": "top.maker-missing",
       "manifest": {
         "id": "probe",
@@ -414,6 +459,51 @@
         "icon": "<svg></svg>"
       },
       "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "top.maker-wide-100",
+      "manifest": {
+        "maker": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>"
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "top.maker-wide-101",
+      "manifest": {
+        "maker": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>"
+      },
+      "accepted": false,
+      "error": "plugin probe: maker must be 1 to 100 characters",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -3341,6 +3431,91 @@
       ]
     },
     {
+      "id": "surface.menu-title-wide-40",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "menu": [
+            {
+              "command": "probe.run",
+              "title": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+            }
+          ]
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "exposes": {
+          "commands": [
+            {
+              "name": "probe.run",
+              "description": "Runs.",
+              "params": {
+                "type": "object"
+              },
+              "result": {
+                "type": "null"
+              }
+            }
+          ]
+        }
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "surface.menu-title-wide-41",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "menu": [
+            {
+              "command": "probe.run",
+              "title": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+            }
+          ]
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "exposes": {
+          "commands": [
+            {
+              "name": "probe.run",
+              "description": "Runs.",
+              "params": {
+                "type": "object"
+              },
+              "result": {
+                "type": "null"
+              }
+            }
+          ]
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: surface menu title of probe.run must be 1 to 40 characters",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
       "id": "surface.menu-accepts",
       "manifest": {
         "maker": "soksak",
@@ -3850,7 +4025,7 @@
         "icon": "<svg></svg>"
       },
       "accepted": false,
-      "error": "plugin probe surface composition: composition kind must be view",
+      "error": "plugin probe surface composition: composition kind must be view or spec",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -6044,14 +6219,14 @@
               "description": "State.",
               "schema": {
                 "type": "object",
-                "minimum": 1
+                "pattern": "^a"
               }
             }
           ]
         }
       },
       "accepted": false,
-      "error": "probe exposes probe.s schema: unknown field minimum",
+      "error": "probe exposes probe.s schema: unknown field pattern",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -6177,6 +6352,147 @@
       },
       "accepted": false,
       "error": "probe exposes probe.s schema: unknown schema type null",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "exposes.schema-range-accepted",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "exposes": {
+          "status": [
+            {
+              "name": "probe.s",
+              "description": "State.",
+              "schema": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50
+              }
+            }
+          ]
+        }
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "exposes.schema-minimum-not-a-number",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "exposes": {
+          "status": [
+            {
+              "name": "probe.s",
+              "description": "State.",
+              "schema": {
+                "type": "integer",
+                "minimum": "1"
+              }
+            }
+          ]
+        }
+      },
+      "accepted": false,
+      "error": "probe exposes probe.s schema: minimum must be a number",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "exposes.schema-maximum-not-a-number",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "exposes": {
+          "status": [
+            {
+              "name": "probe.s",
+              "description": "State.",
+              "schema": {
+                "type": "integer",
+                "maximum": null
+              }
+            }
+          ]
+        }
+      },
+      "accepted": false,
+      "error": "probe exposes probe.s schema: maximum must be a number",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "exposes.schema-minimum-above-maximum",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "exposes": {
+          "status": [
+            {
+              "name": "probe.s",
+              "description": "State.",
+              "schema": {
+                "type": "integer",
+                "minimum": 5,
+                "maximum": 1
+              }
+            }
+          ]
+        }
+      },
+      "accepted": false,
+      "error": "probe exposes probe.s schema: minimum must not be greater than maximum",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -6871,6 +7187,182 @@
       ]
     },
     {
+      "id": "settings.description-wide-200",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Toggle",
+                    "key": "x",
+                    "label": "L",
+                    "default": true,
+                    "description": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings.description-wide-201",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Toggle",
+                    "key": "x",
+                    "label": "L",
+                    "default": true,
+                    "description": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: description must be 1 to 200 characters",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings.label-wide-40",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Toggle",
+                    "key": "x",
+                    "label": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings.label-wide-41",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Toggle",
+                    "key": "x",
+                    "label": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+                    "default": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: label must be 1 to 40 characters",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
       "id": "settings.enum-unknown-field",
       "manifest": {
         "maker": "soksak",
@@ -7126,6 +7618,97 @@
       ]
     },
     {
+      "id": "settings.string-default-wide-3",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Text",
+                    "key": "x",
+                    "label": "L",
+                    "kind": "text",
+                    "default": "😀😀😀",
+                    "maxLength": 3
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings.string-default-wide-4",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Text",
+                    "key": "x",
+                    "label": "L",
+                    "kind": "text",
+                    "default": "😀😀😀😀",
+                    "maxLength": 3
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: string default and maxLength are invalid",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
       "id": "settings.string-maxlength-missing",
       "manifest": {
         "maker": "soksak",
@@ -7247,6 +7830,95 @@
                     "label": "L",
                     "kind": "address",
                     "default": "ftp://x"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: address default must be empty or an http or https address",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings.address-default-wide-2048",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Text",
+                    "key": "x",
+                    "label": "L",
+                    "kind": "address",
+                    "default": "https://😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings.address-default-wide-2049",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Text",
+                    "key": "x",
+                    "label": "L",
+                    "kind": "address",
+                    "default": "https://😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
                   }
                 ]
               }
@@ -7815,6 +8487,71 @@
             {
               "id": "s",
               "title": "ttttttttttttttttttttttttttttttttttttttttt",
+              "sections": [],
+              "layout": "list"
+            }
+          ]
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: set s title must be 1 to 40 characters",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "sidebars.set-title-wide-40",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "sidebars": {
+          "sets": [
+            {
+              "id": "s",
+              "title": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+              "sections": [],
+              "layout": "list"
+            }
+          ]
+        }
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "sidebars.set-title-wide-41",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "sidebars": {
+          "sets": [
+            {
+              "id": "s",
+              "title": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
               "sections": [],
               "layout": "list"
             }
@@ -11331,6 +12068,175 @@
       ]
     },
     {
+      "id": "accounts.kind-label-wide-40",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "programs": {
+          "account-status": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-login": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-logout": {
+            "program": "node",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          }
+        },
+        "data": {
+          "accounts": {
+            "schema": {
+              "type": "array"
+            },
+            "default": [],
+            "scope": "plugin"
+          }
+        },
+        "accounts": {
+          "kinds": [
+            {
+              "value": "claude",
+              "label": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+            },
+            {
+              "value": "codex",
+              "label": "Codex"
+            }
+          ],
+          "programs": {
+            "status": "account-status",
+            "login": "account-login",
+            "logout": "account-logout"
+          }
+        }
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "bin/account.mjs"
+      ]
+    },
+    {
+      "id": "accounts.kind-label-wide-41",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "programs": {
+          "account-status": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-login": {
+            "program": "plugin:bin/account.mjs",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          },
+          "account-logout": {
+            "program": "node",
+            "args": [
+              {
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              {
+                "pattern": "^/.+$"
+              }
+            ]
+          }
+        },
+        "data": {
+          "accounts": {
+            "schema": {
+              "type": "array"
+            },
+            "default": [],
+            "scope": "plugin"
+          }
+        },
+        "accounts": {
+          "kinds": [
+            {
+              "value": "claude",
+              "label": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+            },
+            {
+              "value": "codex",
+              "label": "Codex"
+            }
+          ],
+          "programs": {
+            "status": "account-status",
+            "login": "account-login",
+            "logout": "account-logout"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: accounts kind claude label must be 1 to 40 characters",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "bin/account.mjs"
+      ]
+    },
+    {
       "id": "accounts.programs-form",
       "manifest": {
         "maker": "soksak",
@@ -12202,6 +13108,59 @@
       ]
     },
     {
+      "id": "presentations.accepts-tab-and-layer",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "presentations": [
+            "tab",
+            "layer"
+          ]
+        },
+        "mark": "P",
+        "icon": "<svg></svg>"
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "presentations.accepts-tab-modal-and-layer",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "presentations": [
+            "tab",
+            "modal",
+            "layer"
+          ]
+        },
+        "mark": "P",
+        "icon": "<svg></svg>"
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
       "id": "presentations.not-list",
       "manifest": {
         "maker": "soksak",
@@ -12270,7 +13229,7 @@
         "icon": "<svg></svg>"
       },
       "accepted": false,
-      "error": "plugin probe: surface.presentations window is not tab or modal",
+      "error": "plugin probe: surface.presentations window is not tab, modal or layer",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -12318,6 +13277,61 @@
           },
           "presentations": [
             "modal"
+          ]
+        },
+        "mark": "P",
+        "icon": "<svg></svg>"
+      },
+      "accepted": false,
+      "error": "plugin probe: surface.presentations must hold tab",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "presentations.layer-repeated",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "presentations": [
+            "tab",
+            "layer",
+            "layer"
+          ]
+        },
+        "mark": "P",
+        "icon": "<svg></svg>"
+      },
+      "accepted": false,
+      "error": "plugin probe: surface.presentations layer is repeated",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "presentations.layer-without-tab",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          },
+          "presentations": [
+            "modal",
+            "layer"
           ]
         },
         "mark": "P",
@@ -13082,7 +14096,7 @@
         "plugin.json",
         "ui/page.html"
       ],
-      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: tone must be ok, warn, acc or neutral"
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: tone must be ok, warn, err, acc or neutral"
     },
     {
       "id": "settings-props.badge-tone-err",
@@ -13122,12 +14136,11 @@
           }
         ]
       },
-      "accepted": false,
+      "accepted": true,
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
-      ],
-      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: tone must be ok, warn, acc or neutral"
+      ]
     },
     {
       "id": "settings-props.chip-accepts",
@@ -15139,6 +16152,505 @@
         ]
       },
       "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings.section-label-missing",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Folder",
+                    "label": "Folder",
+                    "key": "dir",
+                    "default": "~/Projects",
+                    "command": "probe.choose"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings.folder-default-wide-2048",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Folder",
+                    "label": "Folder",
+                    "key": "dir",
+                    "default": "/😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+                    "command": "probe.choose"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings.folder-default-wide-2049",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Folder",
+                    "label": "Folder",
+                    "key": "dir",
+                    "default": "/😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+                    "command": "probe.choose"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: default must be an absolute path or a path that starts with ~/",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings.section-description-wide-200",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+                "items": [
+                  {
+                    "component": "Folder",
+                    "label": "Folder",
+                    "key": "dir",
+                    "default": "~/Projects",
+                    "command": "probe.choose"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings.section-description-wide-201",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+                "items": [
+                  {
+                    "component": "Folder",
+                    "label": "Folder",
+                    "key": "dir",
+                    "default": "~/Projects",
+                    "command": "probe.choose"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page probe, section main: description must be 1 to 200 characters",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings.section-label-wide-40",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Folder",
+                    "label": "Folder",
+                    "key": "dir",
+                    "default": "~/Projects",
+                    "command": "probe.choose"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings.section-label-wide-41",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Folder",
+                    "label": "Folder",
+                    "key": "dir",
+                    "default": "~/Projects",
+                    "command": "probe.choose"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page probe, section main: label must be 1 to 40 characters",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings.page-description-wide-200",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Folder",
+                    "label": "Folder",
+                    "key": "dir",
+                    "default": "~/Projects",
+                    "command": "probe.choose"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings.page-description-wide-201",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Folder",
+                    "label": "Folder",
+                    "key": "dir",
+                    "default": "~/Projects",
+                    "command": "probe.choose"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page probe: description must be 1 to 200 characters",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings.page-label-wide-40",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Folder",
+                    "label": "Folder",
+                    "key": "dir",
+                    "default": "~/Projects",
+                    "command": "probe.choose"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings.page-label-wide-41",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "description": "Main section.",
+                "items": [
+                  {
+                    "component": "Folder",
+                    "label": "Folder",
+                    "key": "dir",
+                    "default": "~/Projects",
+                    "command": "probe.choose"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page probe: label must be 1 to 40 characters",
       "packageFiles": [
         "plugin.json",
         "ui/page.html"
@@ -17391,6 +18903,117 @@
       ]
     },
     {
+      "id": "settings.warn-wide-200",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Segmented",
+                    "key": "x",
+                    "label": "L",
+                    "default": "a",
+                    "values": [
+                      {
+                        "value": "a",
+                        "label": "A"
+                      },
+                      {
+                        "value": "b",
+                        "label": "B"
+                      }
+                    ],
+                    "warnIf": "b",
+                    "warn": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
+      "id": "settings.warn-wide-201",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        },
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "settings": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "description": "Probe settings.",
+            "sections": [
+              {
+                "id": "main",
+                "label": "Main",
+                "items": [
+                  {
+                    "component": "Segmented",
+                    "key": "x",
+                    "label": "L",
+                    "default": "a",
+                    "values": [
+                      {
+                        "value": "a",
+                        "label": "A"
+                      },
+                      {
+                        "value": "b",
+                        "label": "B"
+                      }
+                    ],
+                    "warnIf": "b",
+                    "warn": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: plugin.json settings: page probe, section main, item 0: warn must be 1 to 200 characters",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html"
+      ]
+    },
+    {
       "id": "settings.warn-if-not-a-value",
       "manifest": {
         "maker": "soksak",
@@ -18834,6 +20457,69 @@
       ]
     },
     {
+      "id": "tab-overlays.apps-wide-64",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+                "codex"
+              ]
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/gui.html"
+      ]
+    },
+    {
+      "id": "tab-overlays.apps-wide-65",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "GUI",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+                "codex"
+              ]
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab overlay gui apps must be a list of program names of 1 to 64 characters",
+      "packageFiles": [
+        "plugin.json",
+        "ui/gui.html"
+      ]
+    },
+    {
       "id": "tab-overlays.accepts-category-without-apps",
       "manifest": {
         "maker": "soksak",
@@ -19263,6 +20949,68 @@
       ]
     },
     {
+      "id": "tab-overlays.label-wide-16",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/gui.html"
+      ]
+    },
+    {
+      "id": "tab-overlays.label-wide-17",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "tabOverlays": [
+          {
+            "id": "gui",
+            "label": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+            "on": {
+              "category": "terminal",
+              "apps": [
+                "claude-code",
+                "codex"
+              ]
+            },
+            "composition": {
+              "kind": "view",
+              "page": "ui/gui.html"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe: tab overlay gui label must be 1 to 16 characters",
+      "packageFiles": [
+        "plugin.json"
+      ]
+    },
+    {
       "id": "tab-overlays.on-not-object",
       "manifest": {
         "maker": "soksak",
@@ -19667,6 +21415,1281 @@
       "error": "plugin probe tab overlay gui composition: page must be a path inside the plugin release that ends in .html",
       "packageFiles": [
         "plugin.json"
+      ]
+    },
+    {
+      "id": "ui.accepted",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.accepted-full",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            },
+            "list": {
+              "spec": "ui/list.json",
+              "state": {
+                "maxBytes": 1048576
+              }
+            }
+          },
+          "components": "ui/components.json"
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        },
+        "sections": [
+          {
+            "id": "probe.list",
+            "name": "List",
+            "height": "fill",
+            "composition": {
+              "kind": "spec",
+              "ui": "list"
+            }
+          }
+        ]
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.not-object",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": "ui/room.json",
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui must be {vocabulary, surfaces, components?}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.extra-member",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          },
+          "x": 1
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui must be {vocabulary, surfaces, components?}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.without-surfaces",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0"
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui must be {vocabulary, surfaces, components?}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.vocabulary-form",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui vocabulary must be <major>.<minor>",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.vocabulary-leading-zero",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.01",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui vocabulary must be <major>.<minor>",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.vocabulary-number",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": 1.0,
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui vocabulary must be <major>.<minor>",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.vocabulary-newer-minor",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.1",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui vocabulary 1.1 is not supported by core 1.0",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.vocabulary-other-major",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "2.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui vocabulary 2.0 is not supported by core 1.0",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.vocabulary-lower-major",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "0.9",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui vocabulary 0.9 is not supported by core 1.0",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.components-path",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          },
+          "components": "../x.json"
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui components must be a path inside the plugin release that ends in .json",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.components-extension",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          },
+          "components": "ui/components.js"
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui components must be a path inside the plugin release that ends in .json",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surfaces-empty",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {}
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surfaces must be a non-empty object",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surfaces-array",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": []
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surfaces must be a non-empty object",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surface-name",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            },
+            "Room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surface name Room must match ^[a-z][a-z0-9-]{0,63}$",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surface-sorted",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            },
+            "zed": {
+              "spec": 1
+            },
+            "alpha": {
+              "spec": 2
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surface alpha spec must be a path inside the plugin release that ends in .json",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surface-shape",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json",
+              "x": 1
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surface room must be {spec, state?}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surface-without-spec",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {}
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surface room must be {spec, state?}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surface-spec-path",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "/ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surface room spec must be a path inside the plugin release that ends in .json",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surface-state-shape",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json",
+              "state": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surface room state must be {maxBytes?}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surface-state-empty",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json",
+              "state": {}
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surface-max-bytes-zero",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json",
+              "state": {
+                "maxBytes": 0
+              }
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surface room state maxBytes must be a positive integer up to 4194304",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surface-max-bytes-over",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json",
+              "state": {
+                "maxBytes": 4194305
+              }
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surface room state maxBytes must be a positive integer up to 4194304",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surface-max-bytes-cap",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json",
+              "state": {
+                "maxBytes": 4194304
+              }
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": true,
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.composition-shape",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room",
+            "page": "ui/page.html"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe surface composition: spec composition must be {kind, ui}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.composition-without-ui",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe surface composition: spec composition must be {kind, ui}",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.composition-unknown-surface",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "hall"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe surface composition: ui hall is not a surface of ui.surfaces",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.section-unknown-surface",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        },
+        "sections": [
+          {
+            "id": "probe.list",
+            "name": "List",
+            "height": "fill",
+            "composition": {
+              "kind": "spec",
+              "ui": "list"
+            }
+          }
+        ]
+      },
+      "accepted": false,
+      "error": "plugin probe section probe.list composition: ui list is not a surface of ui.surfaces",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.requires-ui",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: a spec composition requires ui",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.requires-service",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: a spec composition requires a service",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.surface-named-by-none",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            },
+            "list": {
+              "spec": "ui/list.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "spec",
+            "ui": "room"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surface list is named by no composition",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
+      ]
+    },
+    {
+      "id": "ui.ui-without-composition",
+      "manifest": {
+        "maker": "soksak",
+        "id": "probe",
+        "name": "Probe",
+        "description": "Sample.",
+        "mark": "P",
+        "icon": "<svg></svg>",
+        "ui": {
+          "vocabulary": "1.0",
+          "surfaces": {
+            "room": {
+              "spec": "ui/room.json"
+            }
+          }
+        },
+        "service": {
+          "page": "service.html"
+        },
+        "surface": {
+          "composition": {
+            "kind": "view",
+            "page": "ui/page.html"
+          }
+        }
+      },
+      "accepted": false,
+      "error": "plugin probe: ui surface room is named by no composition",
+      "packageFiles": [
+        "plugin.json",
+        "ui/page.html",
+        "ui/room.json",
+        "ui/list.json",
+        "ui/components.json",
+        "service.html"
       ]
     }
   ]

@@ -7,8 +7,10 @@ import test from "node:test";
 const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
 
 test("the stage pads the plane by the gap less its border", () => {
-  const rule = /\.stage\{([^}]*)\}/.exec(css)?.[1];
-  assert.ok(rule, "app.css has no .stage rule");
+  // The generated planeStage draws the edge of .stage in a rule of its own, and the generated planeGutter pads it; the seam sets the pad
+  // to 0 in a rule of the root.
+  const rule = /^\.stage\{([^}]*--stage-pad:calc[^}]*)\}/m.exec(css)?.[1];
+  assert.ok(rule, "app.css has no .stage rule of its padding");
   assert.match(rule, /--stage-pad:calc\(var\(--half-gap\) \+ var\(--half-gap\) - var\(--bw\)\)/, "the stage pad is not the gap less the border");
 });
 

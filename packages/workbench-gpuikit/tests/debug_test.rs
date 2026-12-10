@@ -75,6 +75,9 @@ impl Host {
             json!({"path": "logs/events.jsonl", "size": 10, "truncated": true, "kind": "text", "text": "first\n둘째\n"}),
         );
         host.answer("debugSave", json!({"saved": "/home/person/events.jsonl"}));
+        // The host answers a layout preparation with its ticket and placements, which the placement of the debug view in the top
+        // layer sends ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
+        host.answer("syncSurfaces", json!({"ticket": 1, "placements": []}));
         host
     }
 
@@ -361,6 +364,27 @@ fn a_viewed_file_shows_its_text_or_its_image_until_the_list_shows() {
     assert_eq!(failures(&shell, cx), Vec::<String>::new());
 }
 
+/// The `length` of a shown text is its number of characters, Unicode scalar values ([status](../../../docs/spec/debug.md#status)),
+/// so a text of a character outside the basic plane and a line break has the length 2.
+#[test]
+fn the_length_of_a_viewed_text_counts_its_characters() {
+    let mut app = TestAppContext::single();
+    let host = Host::logs();
+    host.answer(
+        "debugRead",
+        json!({"path": "logs/events.jsonl", "size": 5, "truncated": false, "kind": "text", "text": "\u{1F600}\n"}),
+    );
+    let (shell, _, cx) = open(&mut app, &host);
+    perform(&shell, cx, "core.debug.open", json!({}));
+    perform(
+        &shell,
+        cx,
+        "core.debug.view",
+        json!({"path": "logs/events.jsonl"}),
+    );
+    assert_eq!(status(&shell, cx)["viewing"]["length"], json!(2));
+}
+
 /// A read that the host refuses, or an image that is no PNG data address, is the error of the view and of the command, and the
 /// view keeps what it showed.
 #[test]
@@ -492,6 +516,40 @@ fn count(binder: &Binder, name: &str) -> usize {
         .iter()
         .filter(|element| element.name == name)
         .count()
+}
+
+/// The buttons of the debug view take the keyboard focus as the buttons of the page do: `core.focus.set` focuses the button that
+/// saves the logs folder and `core.focus` reports it ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
+#[test]
+fn the_focus_command_focuses_a_button_of_the_debug_view() {
+    let mut app = TestAppContext::single();
+    let host = Host::logs();
+    let (shell, _, cx) = open(&mut app, &host);
+    perform(&shell, cx, "core.debug.open", json!({}));
+    let answered = cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.answer(
+                "core.focus.set",
+                &json!({"name": "core.debug.save-all"}),
+                cx,
+            )
+        })
+    });
+    redraw(cx);
+    assert_eq!(answered, Ok(Value::Null));
+    let changed: Changed = Rc::new(|_, _| {});
+    let focus = cx
+        .update(|_, cx| {
+            shell.update(cx, |shell, _| {
+                shell.status("status.get", &json!({"name": "core.focus"}), &changed)
+            })
+        })
+        .map_err(|refusal| refusal.message)
+        .expect("the status core.focus");
+    assert_eq!(
+        focus,
+        json!({"name": "core.debug.save-all", "index": 0, "surface": null})
+    );
 }
 
 /// `core.debug.save-all` saves the logs folder through `debugSaveAll`, whose answer starts the write that `debug-save-progress`

@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf16"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui"
 
@@ -487,7 +487,7 @@ func (s *Shell) openDebug(answer func(any, error)) {
 		answer(nil, err)
 		return
 	}
-	s.settingsTab.open = false
+	s.settingsState.open = false
 	*d = debugViewState{open: true, tasks: d.tasks, tokens: d.tokens, errors: d.errors}
 	s.options.Invalidate()
 	s.calls.Call("debugRecord", map[string]any{"workbench": s.debugStatuses()}, func(value any, err error) {
@@ -1197,7 +1197,7 @@ func (s *Shell) debugStatusOf() debugStatus {
 	}
 	if d.viewing != nil {
 		status.Viewing = &debugViewingStatus{Path: d.viewing.Path, Size: d.viewing.Size, Truncated: d.viewing.Truncated, Kind: d.viewing.Kind,
-			Length: len(utf16.Encode([]rune(d.viewing.Text))), Loaded: true}
+			Length: utf8.RuneCountInString(d.viewing.Text), Loaded: true}
 	}
 	if t := d.timeline; t != nil {
 		status.Timeline = &debugTimelineStatus{Following: t.following, Appended: t.appended, Held: len(t.rows), Older: t.older, Omitted: t.omitted,
@@ -1215,27 +1215,19 @@ func (s *Shell) debugStyle() DebugStyle {
 		return float32(s.options.Declared.ChromeNumber(name, "px"))
 	}
 	pane := s.readSettingsPane()
-	return DebugStyle{Scrim: s.dialogScrim(), Card: s.palette.Card, Background: s.palette.Bg, Edge: s.palette.Edge, Rail: s.palette.Rail, Fg: s.palette.Fg, Muted: s.palette.Muted,
-		Border: s.palette.BorderWidth, Radius: s.radiusMiddle(), ButtonRadius: s.radiusSmall(), Top: metric("set-card-top"),
-		HeadH: pane.headH, HeadGap: pane.headGap, HeadPadStart: pane.headPadStart, HeadPadEnd: pane.headPadEnd,
-		ShadowY: pane.shadowY, ShadowBlur: pane.shadowBlur, ShadowAlpha: pane.shadowAlpha,
+	return DebugStyle{Background: s.palette.Bg, Rail: s.palette.Rail, Fg: s.palette.Fg, Muted: s.palette.Muted, ButtonRadius: s.radiusSmall(),
 		PanePadX: metric("dbg-pane-pad-x"), PaneTop: metric("dbg-pane-pad-top"), PaneBottom: metric("dbg-pane-pad-bottom"),
-		RowGap: metric("dbg-row-gap"), RowH: metric("dbg-row-h"), ActW: metric("dbg-act-w"), BarGap: metric("dbg-bar-gap"), CaptionGap: pane.captionGap,
-		ActionsGap: metric("set-actions-gap"), ActionsMargin: metric("set-actions-margin"), FieldPadY: metric("field-pad-y"),
-		Space1: metric("space-1"), Space2: metric("space-2"), Space3: metric("space-3"),
-		LineHeight: pane.lineHeight, TextControl: s.textControl(), TextSmall: s.textSmall(), Plain: s.plainControls(),
-		Close: func(c *ui.Context, button ui.Element, title string) { s.drawAct(c, button, title, "close", false, 1) }}
+		RowGap: metric("dbg-row-gap"), RowH: metric("dbg-row-h"), BarGap: metric("dbg-bar-gap"), CaptionGap: pane.captionGap,
+		FieldPadY: metric("field-pad-y"),
+		Space1:    metric("u-2"), Space2: metric("u-4"), Space3: metric("u-6"),
+		LineHeight: pane.lineHeight, TextControl: s.textControl(), TextSmall: s.textSmall(), Plain: s.plainControls()}
 }
 
 // debugScreen is what DrawDebugView draws.
 func (s *Shell) debugScreen() DebugView {
 	d := &s.debugView
-	width := s.options.Declared.ChromeNumber("dbg-card-w", "px")
-	// The card is at most set-card-max-h of the window high, the viewport of the web page (max-height of .set-card), not of the content
-	// between the chrome and the status bar.
-	share := s.options.Declared.ChromeNumber("set-card-max-h", "vh") / 100
-	view := DebugView{CardWidth: float32(width), CardMaxHeight: s.drawnSize[1] * float32(share), Entries: d.entries,
-		Viewing: d.viewing, TextTail: d.viewing != nil && d.tail == d.viewing, Failure: d.problems(), Scroll: &d.scroll, Style: s.debugStyle()}
+	view := DebugView{Entries: d.entries,
+		Viewing: d.viewing, TextTail: d.viewing != nil && d.tail == d.viewing, Failure: d.problems(), Scroll: &d.scroll}
 	if operation := d.operation; operation != nil {
 		view.Operation = &DebugOperation{Action: operation.Action, State: operation.State, Writing: operation.Total != nil}
 		if operation.Path != nil {
@@ -1274,7 +1266,7 @@ func (s *Shell) drawDebug(c *ui.Context, width float32) {
 	}
 	overlayLayer(c, func() {
 		target := d.tail
-		DrawDebugView(c, s.binder, s.debugScreen(), s.errors).Children(func() {
+		s.DrawDebugView(c, s.debugScreen(), s.errors).Children(func() {
 			s.drawErrorToasts(c, width)
 		})
 		if target != nil && d.viewing == target {

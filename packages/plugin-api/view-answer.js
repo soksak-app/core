@@ -174,10 +174,11 @@ export const PLUGIN_HOST_CALLS = new Set(["exposureReply"]);
 export const REGION_EVENTS = new Set(["document-stream", "document-state", "document-message", "image-event"]);
 
 // The native events that plugin code may subscribe to through its native handle (docs/spec/native-surfaces.md#view-surfaces, docs/spec/exposure.md#relay).
-// The four region events, document-capture, the event that settles a region capture of the calling surface, and exposure-request, the
-// declared route of view exposure: the forwarded exposure request reaches the view through this subscription. Every other event name
-// is refused.
-export const PLUGIN_NATIVE_EVENTS = new Set([...REGION_EVENTS, "document-capture", "exposure-request"]);
+// The four region events, document-capture, the event that settles a region capture of the calling surface, exposure-request, the
+// declared route of view exposure: the forwarded exposure request reaches the view through this subscription, and group-choice, the
+// choice that the person pressed in the header of a group that the tab of the view owns (docs/spec/groups.md#owned-groups). Every other
+// event name is refused.
+export const PLUGIN_NATIVE_EVENTS = new Set([...REGION_EVENTS, "document-capture", "exposure-request", "group-choice"]);
 
 /**
  * The plugin-facing native handle of a surface: the host calls and the native events that plugin code reaches through runtime.native.
@@ -218,11 +219,59 @@ export const isOverlaySurface = (surface) => typeof surface === "string" && surf
 // served the calls of a tab, its menu and its dialogs either (docs/spec/plugins.md#tab-overlays).
 const presents = (command) => command.startsWith("tab.") || command === "surface.menu" || command === "runtime.dialog.open";
 
-async function run(command, params, { plugin, surface, tab, overlay, page, shortcuts, emitEvent, contributions, runCore, runOwned, startProject, runtime, composition, signal }) {
+// The members of the tab calls that a service makes for a spec surface of its plugin, beside surface (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+const SPEC_TAB_CALLS = new Map([["tab.state.read", []], ["tab.state.write", ["state"]], ["tab.params", ["params"]], ["tab.title", ["title"]],
+  ["tab.keep", ["reason", "on"]]]);
+// The project data calls, which a service sends for the project of a spec surface of its plugin when they name it (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+const SPEC_DATA_CALLS = new Set(["runtime.data.get", "runtime.data.set", "runtime.data.replace", "runtime.data.on"]);
+
+/**
+ * The call of a service that names a spec surface of its plugin, `tab.state.read {surface}`, `tab.state.write {surface, state}`,
+ * `tab.params {surface, params}`, `tab.title {surface, title}`, `tab.keep {surface, reason, on}` or a project data call with `surface`,
+ * as the call of that surface: its surface, its tab and its params, and for a data call the start project of the surface; null for any
+ * other call. specTab(surface) returns the tab of a spec surface of the plugin that the window holds, and null for any other surface.
+ */
+function specTabCall(command, params, plugin, specTab) {
+  if (SPEC_DATA_CALLS.has(command) && params !== null && typeof params === "object" && !Array.isArray(params) && Object.hasOwn(params, "surface")) {
+    const { surface: named, ...rest } = params;
+    const tab = typeof named === "string" && named !== "" && typeof specTab === "function" ? specTab(named) : null;
+    if (!tab) throw new Error(`ui ${named}: not a mounted spec surface of ${plugin}`);
+    // default: a spec surface without a recorded start project started with no project.
+    return { surface: named, tab, params: rest, project: () => (typeof tab.project === "function" ? tab.project() : null) ?? null };
+  }
+  const members = SPEC_TAB_CALLS.get(command);
+  if (!members || params === null || typeof params !== "object" || Array.isArray(params) || !Object.hasOwn(params, "surface")) return null;
+  const keys = Object.keys(params);
+  if (typeof params.surface !== "string" || params.surface === "" || keys.length !== members.length + 1
+    || !members.every((member) => Object.hasOwn(params, member))) {
+    throw new TypeError(`view call ${command} takes only ${["surface", ...members].join(" and ")}`);
+  }
+  const tab = typeof specTab === "function" ? specTab(params.surface) : null;
+  if (!tab) throw new Error(`ui ${params.surface}: not a mounted spec surface of ${plugin}`);
+  const own = { "tab.state.write": params.state, "tab.params": { params: params.params }, "tab.title": params.title,
+    // default: a command outside the table has no answer params, which the caller reads as null.
+    "tab.keep": { reason: params.reason, on: params.on } }[command] ?? null;
+  return { surface: params.surface, tab, params: own, project: null };
+}
+
+async function run(command, params, { plugin, surface, tab, overlay, page, shortcuts, emitEvent, contributions, runCore, runOwned, startProject, runtime, composition, signal, specTab, specCall }) {
+  // A service reads and writes the tab state and the params of a spec surface of its plugin, which has no view of its own to call them
+  // (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+  const spec = isServiceSurface(surface) ? specTabCall(command, params, plugin, specTab) : null;
+  if (spec) ({ surface, tab, params } = spec);
+  if (spec?.project) startProject = spec.project;
   if (isServiceSurface(surface) && presents(command)) throw new Error(`view call ${command} is not served to a service`);
   if (isOverlaySurface(surface) && presents(command)) throw new Error(`view call ${command} is not served to a tab overlay`);
 
   switch (command) {
+    // The messages of the plugin UI protocol go to the host of the spec surfaces of the window (docs/spec/plugin-ui.md#messages).
+    case "ui.on":
+    case "ui.state":
+    case "ui.patch":
+    case "ui.rows.reply":
+    case "ui.scroll":
+      if (typeof specCall !== "function") throw new Error(`view call ${command} is not served without a spec host`);
+      return specCall(command, params);
     case "tab.state.read":
       if (!tab?.state) throw new Error(`view call ${command}: the tab state is not declared`);
       return tab.state.read();
@@ -251,6 +300,12 @@ async function run(command, params, { plugin, surface, tab, overlay, page, short
         if (payload.kind === "element" && isServiceSurface(surface)) {
           throw new Error(`view call ${fields.name} element ${payload.name} is not served to a service`);
         }
+        // A service registers a status that its plugin keeps per spec surface on that surface
+        // (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+        if (payload.kind === "status" && isServiceSurface(surface) && Object.hasOwn(payload, "surface")
+          && !(typeof payload.surface === "string" && payload.surface !== "" && typeof specTab === "function" && specTab(payload.surface))) {
+          throw new Error(`view call ${fields.name} status ${payload.name} surface ${payload.surface} is not a spec surface of ${plugin}`);
+        }
         if (payload.kind === "command" && !surfaceDocumentEntry(payload.name, "command")) {
           throw new Error(`view call ${fields.name}: command ${payload.name} is registered through runtime.command.register`);
         }
@@ -262,6 +317,12 @@ async function run(command, params, { plugin, surface, tab, overlay, page, short
         if (typeof payload.name !== "string" || payload.name === "" || !("value" in payload)
           || !Number.isSafeInteger(payload.version) || payload.version < 1) {
           throw new TypeError(`view call ${fields.name} requires a non-empty name, a value and a positive integer version`);
+        }
+        // A service sends the value of a status of a spec surface of its plugin with that surface
+        // (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+        if (Object.hasOwn(payload, "surface") && !(isServiceSurface(surface) && typeof payload.surface === "string" && payload.surface !== ""
+          && typeof specTab === "function" && specTab(payload.surface))) {
+          throw new Error(`view call ${fields.name} status ${payload.name} surface ${payload.surface} is not a spec surface of ${plugin}`);
         }
         return runtime.exposure.changed(payload);
       }
@@ -416,7 +477,9 @@ async function run(command, params, { plugin, surface, tab, overlay, page, short
       // default: a subscription without params, or with null as runtime.data.on sends it, names no plugin.
       const named = params === null || params === undefined ? undefined : objectOf(command, params).plugin;
       const owner = dataOwnerOf(command, named, plugin, runtime.dependsOn);
-      await runtime.subscribe.data(owner === plugin ? undefined : owner);
+      // A service that names a spec surface follows the project data of that surface (event data {key, surface}).
+      if (spec) await runtime.subscribe.data(owner === plugin ? undefined : owner, spec.surface);
+      else await runtime.subscribe.data(owner === plugin ? undefined : owner);
       return null;
     }
     // The data files of the plugin of the view: an append-only file of a name, a byte range of it, and its remove

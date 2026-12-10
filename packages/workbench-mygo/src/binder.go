@@ -3,6 +3,7 @@ package workbench
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -21,6 +22,9 @@ type Binder struct {
 	// pointer takes the clicks of the elements, and focus holds the elements that a command can focus, when the binder belongs to a window.
 	pointer *PointerSequence
 	focus   *Focus
+	// spec routes the elements of the spec surfaces of the window: their presses run through the surface, which keeps the drawn
+	// revision and runs nothing while it is inert (docs/spec/plugin-ui.md#events-of-the-tree).
+	spec specRoute
 }
 
 // NewBinder returns the binder of registry. failed receives each command of an element that fails.
@@ -30,6 +34,12 @@ func NewBinder(registry *Registry, failed func(command string, err error)) *Bind
 
 // Attach gives the binder the pointer sequence and the focus of its window.
 func (b *Binder) Attach(pointer *PointerSequence, focus *Focus) { b.pointer, b.focus = pointer, focus }
+
+// Route gives the binder the spec surfaces of its window.
+func (b *Binder) Route(spec specRoute) { b.spec = spec }
+
+// specElement reports whether name is an element of a spec surface of the window.
+func (b *Binder) specElement(name string) bool { return b.spec != nil && b.spec.specDeclares(name) }
 
 // Watched gives the presses in element, a root of the workbench or an overlay, to the pointer sequence of the window.
 func (b *Binder) Watched(element ui.Element) ui.Element {
@@ -48,13 +58,23 @@ func (b *Binder) Bound(element ui.Element, name string) ui.Element {
 }
 
 // Press creates a button without a look that runs command with params, and gives it the element name name. item tells it from
-// the elements of the same name. Add its look and its children to the element that it returns.
+// the elements of the same name. Add its look and its children to the element that it returns. An empty command binds none: the
+// press reaches the pointer sequence and runs nothing (F1987-7.121).
 func (b *Binder) Press(c *ui.Context, name, command, item string, params any) ui.Element {
 	return b.Bound(pressElement(b.next(c, name, command, item, params)).OnClick(func() {
 		if b.pointer != nil {
 			b.pointer.Click(name)
 		}
-		b.run(command, params)
+		if b.specElement(name) && b.spec.specPress(name, item, params) {
+			return
+		}
+		if command != "" {
+			if read, ok := params.(func() map[string]any); ok {
+				b.run(command, read())
+			} else {
+				b.run(command, params)
+			}
+		}
 	}), name)
 }
 
@@ -63,6 +83,9 @@ func (b *Binder) PressWith(c *ui.Context, name, command, item string, params fun
 	return b.Bound(pressElement(b.next(c, name, command, item, nil)).OnClick(func() {
 		if b.pointer != nil {
 			b.pointer.Click(name)
+		}
+		if b.specElement(name) && b.spec.specPress(name, item, params()) {
+			return
 		}
 		b.run(command, params())
 	}), name)
@@ -99,7 +122,12 @@ func (b *Binder) Absent(c *ui.Context, name, command, item string, params any) u
 // the function that runs the command with the value of the widget.
 func (b *Binder) Control(c *ui.Context, name, command, item string) func(params any) {
 	b.next(c, name, command, item, nil)
-	return func(params any) { b.run(command, params) }
+	return func(params any) {
+		if b.specElement(name) && b.spec.specPress(name, item, params) {
+			return
+		}
+		b.run(command, params)
+	}
 }
 
 // Frame starts the elements of a frame: the params of the elements of the last frame are dropped, and each element that the frame keys
@@ -110,10 +138,17 @@ func (b *Binder) Frame() { clear(b.registry.params) }
 // and refuses a name or a command that is not declared. A command is declared by core or by a plugin, whose settings page names its own
 // commands (docs/spec/settings.md#declarations).
 func (b *Binder) next(c *ui.Context, name, command, item string, params any) *ui.Context {
+	// An element of a spec surface is declared by its spec, and its command is a command of its plugin, none while the surface is inert.
+	if b.specElement(name) {
+		key := Exposed{Name: name, Command: command, Item: item}
+		b.registry.params[key] = params
+		return c.Key(key)
+	}
 	if !b.registry.declared.Elements[name] {
 		panic(fmt.Sprintf("element name %s is not declared", name))
 	}
-	if !b.registry.isDeclared("command", command) {
+	// An empty command binds none (Press), so only a named command must be declared.
+	if command != "" && !b.registry.isDeclared("command", command) {
 		panic(fmt.Sprintf("command %s is not declared", command))
 	}
 	key := Exposed{Name: name, Command: command, Item: item}
@@ -162,6 +197,19 @@ type Unbound struct {
 	Text    string `json:"text"`
 }
 
+// auditTextLength is the number of characters to which the label of an unbound element is cut (docs/spec/exposure.md#user-interface).
+const auditTextLength = 40
+
+// auditText is the label of an unbound element, trimmed and cut to its first auditTextLength characters, a character being a Unicode
+// scalar value.
+func auditText(label string) string {
+	runes := []rune(strings.TrimSpace(label))
+	if len(runes) > auditTextLength {
+		runes = runes[:auditTextLength]
+	}
+	return string(runes)
+}
+
 // Audit lists each interactive element of tree that has no command or no element name.
 func Audit(tree []ui.ElementNode) []Unbound {
 	unbound := []Unbound{}
@@ -170,13 +218,13 @@ func Audit(tree []ui.ElementNode) []Unbound {
 		for _, node := range nodes {
 			// The list box of a select and its options are parts of the select, whose trigger holds the name and the command,
 			// as the options of a select of the page are no controls of their own.
-			if node.Role == ui.RoleList {
+			if node.Role == ui.RoleListBox {
 				continue
 			}
 			exposed, _ := node.Key.(Exposed) // silent: an element without this key is unbound, which the zero value reports.
 			// The panel of a popup catches the presses on it, and it is no control.
 			if node.Actions&interactive != 0 && node.Role != ui.RolePopup && (exposed.Name == "" || exposed.Command == "") {
-				unbound = append(unbound, Unbound{Role: AriaRole(node.Role), Expose: exposed.Name, Command: exposed.Command, Text: node.Label})
+				unbound = append(unbound, Unbound{Role: AriaRole(node.Role), Expose: exposed.Name, Command: exposed.Command, Text: auditText(node.Label)})
 			}
 			walk(node.Children)
 		}

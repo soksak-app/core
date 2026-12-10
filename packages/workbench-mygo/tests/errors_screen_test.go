@@ -58,7 +58,9 @@ func TestWithdrawingATabRemovesOnlyTheErrorsThatNameIt(t *testing.T) {
 	errors.Show("restored tab tab-ab", "session s-2 is not open", "")
 	errors.Show("workbench", "layout failed", "")
 	errors.WithdrawTab("tab-a")
-	if got, want := errors.Toasts(), []string{"session s-2 is not open", "layout failed"}; !slices.Equal(got, want) {
+	// The two session titles differ only in a digit run, so they are one entry of count 2 (docs/spec/notifications.md#notices);
+	// withdrawing tab-a takes its origin and leaves the entry shown for tab-ab with the merged count.
+	if got, want := errors.Toasts(), []string{"session s-2 is not open ×2", "layout failed"}; !slices.Equal(got, want) {
 		t.Fatalf("toasts after the tab closed are %q, want %q", got, want)
 	}
 }
@@ -100,7 +102,9 @@ func TestDismissedWorkbenchErrorReopensOnlyForANewOccurrence(t *testing.T) {
 		t.Error("dismissing the toast lost the active placement occurrence")
 	}
 	errors.ShowFrom("workbench", "placement", "failed", " @ placement")
-	if got := errors.Toasts(); !slices.Equal(got, []string{"failed"}) {
+	// The occurrence after recovery shows the entry again and counts on from its two merged occurrences
+	// (docs/spec/notifications.md#notices, as error-occurrences.test.mjs).
+	if got := errors.Toasts(); !slices.Equal(got, []string{"failed ×3"}) {
 		t.Errorf("a new placement failure opened toasts %q", got)
 	}
 	want := []string{"workbench: failed @ placement", "workbench: failed @ activity", "workbench: failed @ placement"}

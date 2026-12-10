@@ -10,28 +10,38 @@ import (
 
 // drawSpaces draws the row of the spaces of the project, a band of the card color with its edge under it.
 func (s *Shell) drawSpaces(c *ui.Context, project *projectRecord, width float32) {
-	m := s.metrics
-	ui.Row(c).Size(width, s.spaceRowHeight()).Padding(s.frameLength(m.spaceStripPadY), s.frameLength(m.spaceStripPad)).AlignItems(ui.Center).Gap(s.frameLength(m.spaceGap)).
-		Background(s.palette.Bg1).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Line).ObserveInput(s.placeInput(FrameScope())).Children(func() {
-		for _, space := range project.Spaces {
-			s.drawSpaceTab(c, project, space)
-		}
-		s.drawBarAdd(c, s.binder.Press(c, "core.space-tab.add", "core.space.add", "", nil), false)
+	// The column stretches the row to the width of the work area and gives its input the scope of the frame.
+	ui.Column(c).Width(width).AlignItems(ui.Stretch).ObserveInput(s.placeInput(FrameScope())).Children(func() {
+		s.spaceRow(c, func() {
+			for _, space := range project.Spaces {
+				s.drawSpaceTab(c, project, space)
+			}
+			s.chromeBarAdd(c, "core.space-tab.add", "core.space.add", "+", nil, "space")
+		})
 	})
 }
 
 func (s *Shell) drawSpaceTab(c *ui.Context, project *projectRecord, space layout.Space) {
-	radius := s.metrics.barTabRadius
+	target := renameTarget{"space", space.ID}
+	if s.renaming != nil && s.renaming.renameTarget == target {
+		s.drawRenameField(c, s.frameLength(s.metrics.barTabRootW), s.frameFont(s.textControl()), false)
+		return
+	}
 	_, _, _, activities := s.shownActivities()
-	tab := barTab{key: "space-" + space.ID, title: space.Title, on: space.ID == project.ActiveSpaceID, rename: renameTarget{"space", space.ID}, radius: [4]float32{radius, radius, radius, radius},
-		id: space.ID, activity: activities[space.ID], activityName: "core.activity.space",
-		pick: func() ui.Element {
-			return s.binder.Press(c, "core.space-tab", "core.space.activate", space.ID, idParam{space.ID})
-		}}
+	var activity func(text float32)
+	if act := activities[space.ID]; act != "" {
+		activity = func(text float32) { s.drawActivity(c, "core.activity.space", space.ID, act, text) }
+	}
+	var closing func() ui.Element
 	if len(project.Spaces) > 1 {
-		tab.close = func() ui.Element {
+		closing = func() ui.Element {
 			return s.binder.Press(c, "core.space-tab.close", "core.space.close", space.ID, idParam{space.ID})
 		}
 	}
-	s.drawBarTab(c, tab)
+	// The tab is spaceTab of the spec, and its close control spaceTabClose.
+	s.spaceTab(c, "space-"+space.ID, space.Title, space.ID == project.ActiveSpaceID,
+		func() ui.Element {
+			return s.binder.Press(c, "core.space-tab", "core.space.activate", space.ID, idParam{space.ID})
+		},
+		func(chip ui.Element) { s.renameOnDoubleClick(chip, target) }, activity, closing)
 }

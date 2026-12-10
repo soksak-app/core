@@ -51,13 +51,13 @@ test("the list shows the other toasts of the line form as a column, newest first
   store.show({ kind: "error", title: "second" });
   store.show({ kind: "error", title: "third" });
   assert.equal(store.toastStatus().listOpen, false);
-  assert.equal(document.querySelectorAll("#toasts .toast").length, 1, "the line shows one toast");
+  assert.equal(document.querySelectorAll("#toasts .toast, #toasts .toast-line").length, 1, "the line shows one toast");
   store.setList(true);
   assert.equal(store.toastStatus().listOpen, true);
-  const titles = [...document.querySelectorAll("#toasts .toast .toast__title")].map((node) => node.textContent);
+  const titles = [...document.querySelectorAll("#toasts .toast .toast__title, #toasts .toast-line .toast__title")].map((node) => node.textContent);
   assert.deepEqual(titles, ["third", "second", "first"]);
   store.setList(false);
-  assert.equal(document.querySelectorAll("#toasts .toast").length, 1);
+  assert.equal(document.querySelectorAll("#toasts .toast, #toasts .toast-line").length, 1);
 });
 
 test("the counter of the line form runs core.toasts.list with the opposite of the list state", (t) => {
@@ -105,13 +105,15 @@ test("core.notices reports the shown entry, and null while no entry is marked or
   assert.equal(store.status().shown, null);
 });
 
-test("show marks the drawn entry of the center as the shown entry", (t) => {
+test("show marks the drawn entry of the center as the shown entry", async (t) => {
   const { document, store, scrolls } = fixture(t);
   errorToasts(document).place(document.body);
   const id = store.show({ kind: "error", title: "save failed" });
   store.showEntry(id);
   const entry = document.querySelector(`.notice-center__entry[data-id="${id}"]`);
   assert.ok(entry, "the center draws the entry");
-  assert.equal(entry.dataset.shown, "true");
+  // The shown entry is the modifier shown of noticeEntry, which scrolls it into view once the center holds it (F1987-42.07).
+  assert.ok(entry.classList.contains("notice-center__entry--shown"));
+  await Promise.resolve();
   assert.deepEqual(scrolls.at(-1), { id, options: { block: "nearest" } }, "the center asks for the entry to scroll into view");
 });

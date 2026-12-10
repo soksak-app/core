@@ -73,10 +73,12 @@ pub fn remove_space(project: &mut Value, id: &str) -> Result<Option<Value>, Stri
     let Some(closing) = closing_space(project, id)? else {
         return Ok(None);
     };
+    // invariant: closing_space writes at as the index of the space that it found in the same list.
     let at = closing["at"].as_u64().expect("the index of the space") as usize;
     let next = closing["next"].get("id").cloned();
     let removed = project["spaces"]
         .as_array_mut()
+        // invariant: closing_space found the space in this list.
         .expect("the spaces of the project")
         .remove(at);
     if let Some(next) = next {
@@ -93,7 +95,7 @@ pub fn rename_space(project: &mut Value, id: &str, title: &str) -> Result<(), St
 }
 
 /// The ids of the tabs of every space of the project, in the order of the spaces, of the cards in their tree and
-/// of the tabs of each card.
+/// of the tabs of each card, and then of the layers of the space without a home.
 pub fn space_tab_ids(project: &Value) -> Result<Vec<String>, String> {
     Ok(space_tabs(project)?
         .iter()
@@ -102,7 +104,8 @@ pub fn space_tab_ids(project: &Value) -> Result<Vec<String>, String> {
         .collect())
 }
 
-/// The stored tabs of every space of the project, in the order of the spaces and of the cards of each space.
+/// The stored tabs of every space of the project, in the order of the spaces and of the cards of each space, and then the tabs of the
+/// layers of each space without a home ([layers](../../../../docs/spec/plugins.md#layers)).
 pub fn space_tabs(project: &Value) -> Result<Vec<Value>, String> {
     let mut held = Vec::new();
     for space in spaces(project) {
@@ -113,6 +116,10 @@ pub fn space_tabs(project: &Value) -> Result<Vec<Value>, String> {
                 continue;
             };
             held.extend(tabs.iter().cloned());
+        }
+        // default: a layout without layers without a home stores no member layers.
+        if let Some(Value::Array(layers)) = space["layout"].get("layers") {
+            held.extend(layers.iter().cloned());
         }
     }
     Ok(held)

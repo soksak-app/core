@@ -19,7 +19,10 @@ func (s *Shell) planeUnder(inset float32, rules []planeRule) func(*ui.Painter, u
 func (s *Shell) planeOver(inset float32, rules []planeRule, grips *[]dividerGrip) func(*ui.Painter, ui.Rect) {
 	return func(p *ui.Painter, r ui.Rect) {
 		s.drawRail(p, r, inset)
-		paintGrips(p, r, inset, *grips)
+		// Each grip is the one that planeDivider returned, placed in the plane at its inset.
+		for _, grip := range *grips {
+			planeDividerGrip(p, grip.rect, grip.color, r.X, r.Y)
+		}
 		s.drawRules(p, r, inset, rules, true)
 	}
 }
@@ -31,31 +34,16 @@ func (s *Shell) drawRail(p *ui.Painter, stage ui.Rect, inset float32) {
 	}
 	for _, group := range s.railGroups() {
 		path := outlinePath(group.Outline, at)
-		p.StrokePath(&path, s.palette.BorderWidth, s.palette.Rail)
+		// The line is planeRail of the spec.
+		s.planeRail(p, &path)
 	}
 	mark := s.focusMark()
 	if mark == nil {
 		return
 	}
-	const length, thick = 14, 1 // The chrome metrics focus-mark-len and focus-mark-t.
 	left, top := at(mark.X, mark.Y)
-	right, bottom := left+float32(mark.W), top+float32(mark.H)
-	for _, corner := range []ui.Rect{{X: left, Y: top, W: length, H: thick}, {X: left, Y: top, W: thick, H: length},
-		{X: right - length, Y: top, W: length, H: thick}, {X: right - thick, Y: top, W: thick, H: length},
-		{X: left, Y: bottom - thick, W: length, H: thick}, {X: left, Y: bottom - length, W: thick, H: length},
-		{X: right - length, Y: bottom - thick, W: length, H: thick}, {X: right - thick, Y: bottom - length, W: thick, H: length}} {
-		p.Fill(corner, s.palette.Focus, 0)
-	}
-}
-
-// paintGrips paints the grips of the dividers. The grips lie over the rail, whose outline runs along the boundaries.
-func paintGrips(p *ui.Painter, stage ui.Rect, inset float32, grips []dividerGrip) {
-	for _, grip := range grips {
-		rect := grip.rect
-		rect.X += stage.X + inset
-		rect.Y += stage.Y + inset
-		p.Fill(rect, grip.color, min(rect.W, rect.H)/2)
-	}
+	// The corners are planeFocusMark of the spec.
+	s.planeFocusMark(p, ui.Rect{X: left, Y: top, W: float32(mark.W), H: float32(mark.H)})
 }
 
 // drawRules paints the boundary lines. The solid stretches lie under the cards. The rest of a line, where a card crosses it, follows the
@@ -63,20 +51,15 @@ func paintGrips(p *ui.Painter, stage ui.Rect, inset float32, grips []dividerGrip
 func (s *Shell) drawRules(p *ui.Painter, stage ui.Rect, inset float32, rules []planeRule, over bool) {
 	place, _ := s.settings.Value("fullRule").(string) // silent: the settings store checks the type of the value.
 	for _, rule := range rules {
-		color := s.palette.Rule
-		if rule.Virtual {
-			if place == "none" || (place == "over") != over {
-				continue
-			}
-			color = faded(color, s.metrics.lineCrossingMix)
-		} else if over {
+		if (rule.Virtual && (place == "none" || (place == "over") != over)) || (!rule.Virtual && over) {
 			continue
 		}
-		p.Fill(ruleRect(rule, s.plane.Width(), s.plane.Height(), stage, inset, s.palette.StagePad()), color, 0)
+		// The stretch is planeRule of the spec.
+		s.planeRule(p, ruleRect(rule, s.plane.Width(), s.plane.Height(), stage, inset, s.palette.StagePad()), rule.Virtual)
 	}
 }
 
-// dividerGrip is the bar that a divider shows at its center, in the coordinates of the plane.
+// dividerGrip is the bar that a divider shows at its center, in the coordinates of the stage of the plane.
 type dividerGrip struct {
 	rect  ui.Rect
 	color ui.Color

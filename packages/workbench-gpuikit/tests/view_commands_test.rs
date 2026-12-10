@@ -6,6 +6,8 @@
 #[path = "support/cases.rs"]
 #[allow(dead_code)]
 mod cases;
+#[path = "support/plugin_state.rs"]
+mod plugin_state;
 #[path = "support/roles.rs"]
 mod roles;
 
@@ -19,6 +21,7 @@ use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::{
     binder::Binder,
     host_calls::Calls,
+    registry::Changed,
     shell::{Model, Project, Shell},
 };
 
@@ -73,6 +76,15 @@ fn open(
     app: &mut TestAppContext,
     answer: Value,
 ) -> (Entity<Shell>, &mut VisualTestContext, Record) {
+    open_model(app, answer, model())
+}
+
+/// open_model opens the window of [open] whose shell shows model.
+fn open_model(
+    app: &mut TestAppContext,
+    answer: Value,
+    model: Model,
+) -> (Entity<Shell>, &mut VisualTestContext, Record) {
     app.update(gpui_kit::init);
     let binder = Rc::new(Binder::default());
     let record: Record = Arc::default();
@@ -89,11 +101,12 @@ fn open(
             "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
             "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
             "viewRequest" => Ok(answer.clone()),
-            _ => Ok(Value::Null),
+            // The window reads the plugin state when it opens.
+            _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
         }
     });
     let (shell, cx) =
-        app.add_window_view(move |window, cx| Shell::new(binder, model(), calls, window, cx));
+        app.add_window_view(move |window, cx| Shell::new(binder, model, calls, window, cx));
     cx.simulate_resize(size(px(1200.), px(800.)));
     settle(cx);
     (shell, cx, record)
@@ -178,6 +191,17 @@ fn reply(
     payload[member] = value;
     cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_reply(&payload, cx)));
     settle(cx);
+}
+
+/// status reads the core status name of the window: its value, or the message of its refusal.
+fn status(shell: &Entity<Shell>, cx: &mut VisualTestContext, name: &str) -> Result<Value, String> {
+    let changed: Changed = Rc::new(|_, _| {});
+    cx.update(|_, cx| {
+        shell.update(cx, |shell, _| {
+            shell.status("status.get", &json!({"name": name}), &changed)
+        })
+    })
+    .map_err(|refusal| refusal.message)
 }
 
 /// The window plays the view side of the save close probe as the case `save-close-fixture-modified` records it: each call of the
@@ -479,4 +503,129 @@ fn a_forwarded_request_of_a_registered_command_reaches_the_view_as_a_view_reques
         )
     );
     assert_eq!(answered(&record, 11), None);
+}
+
+/// The core statuses of the plugin processes follow the commands of the views ([plugin processes](../../../docs/spec/plugin-processes.md)):
+/// `core.plugin.open-calls` counts a request that the view has not answered with the start of the oldest one, a reply ends it, a
+/// reply after the end of its view process is a late reply of `core.plugin.losses` that shows no error, a presentation wait that
+/// ended without the presentation is an abandoned one, and `core.plugin.views` holds the responsiveness that the host reported.
+// contract: exposure.status.plugin-views-rows
+#[test]
+fn the_plugin_process_statuses_follow_the_commands_of_the_views() {
+    let run = |id: u64| json!({"id": id, "method": "command.run", "params": {"name": "probeclose.save", "params": {}, "caller": {"kind": "core"}}});
+    let mut app = TestAppContext::single();
+    let (shell, cx, record) = open(&mut app, Value::Null);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &record,
+            1,
+            1,
+            "runtime.command.register",
+            &json!({"name": "probeclose.save"})
+        ),
+        Ok(Value::Null)
+    );
+    request(&shell, cx, run(1));
+    let sent = called(&record, "viewRequest").pop().expect("the request 1");
+    let open_calls = status(&shell, cx, "core.plugin.open-calls");
+    let started = open_calls
+        .as_ref()
+        .ok()
+        .and_then(|rows| rows[0]["oldestStartedAt"].as_u64())
+        .filter(|started| *started > 0);
+    assert_eq!(
+        open_calls,
+        Ok(json!([{"plugin": "probeclose", "count": 1, "oldestStartedAt": started}]))
+    );
+    reply(&shell, cx, &sent["id"], "result", Value::Null);
+    assert_eq!(answered(&record, 1), Some(json!({"id": 1, "result": null})));
+    assert_eq!(status(&shell, cx, "core.plugin.open-calls"), Ok(json!([])));
+    request(&shell, cx, run(2));
+    let sent = called(&record, "viewRequest").pop().expect("the request 2");
+    let ended = json!({"surface": SURFACE, "generation": 1});
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_ended(&ended, cx)));
+    settle(cx);
+    assert_eq!(status(&shell, cx, "core.plugin.open-calls"), Ok(json!([])));
+    reply(&shell, cx, &sent["id"], "result", Value::Null);
+    assert_eq!(
+        cx.update(|_, cx| {
+            shell
+                .read(cx)
+                .model()
+                .failures
+                .iter()
+                .map(|failure| failure.text.clone())
+                .collect::<Vec<_>>()
+        }),
+        Vec::<String>::new()
+    );
+    let abandoned = json!({"surface": SURFACE});
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.presentation_abandoned(&abandoned, cx)));
+    assert_eq!(
+        status(&shell, cx, "core.plugin.losses"),
+        Ok(json!([{"plugin": "probeclose", "abandoned": 1, "lateReplies": 1, "peerLost": 0}]))
+    );
+    let notice =
+        json!({"surface": SURFACE, "plugin": "probeclose", "generation": 2, "responsive": false});
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_responsiveness(&notice, cx)));
+    assert_eq!(
+        status(&shell, cx, "core.plugin.views"),
+        Ok(json!([{"plugin": "probeclose", "surface": SURFACE, "responsive": false}]))
+    );
+}
+
+/// A request of a view whose surface closes before the view replies ends with the end of its view and counts as a lost peer of its
+/// plugin in `core.plugin.losses`, and the view leaves `core.plugin.views` ([plugin processes](../../../docs/spec/plugin-processes.md#rules)).
+#[test]
+fn a_request_whose_surface_closes_is_a_lost_peer_of_its_plugin() {
+    let mut model = model();
+    // The card main holds a second tab, so the card stays when the tab of [SURFACE] closes.
+    model.projects[0].record["spaces"][0]["layout"]["state"]["root"]["data"]["tabs"]
+        .as_array_mut()
+        .expect("the tabs of the card main")
+        .push(json!({"id": "tab-dddddd", "plugin": "probeclose", "title": "probe 2", "origin": {"directory": null}}));
+    let mut app = TestAppContext::single();
+    let (shell, cx, record) = open_model(&mut app, Value::Null, model);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &record,
+            1,
+            1,
+            "runtime.command.register",
+            &json!({"name": "probeclose.save"})
+        ),
+        Ok(Value::Null)
+    );
+    let notice =
+        json!({"surface": SURFACE, "plugin": "probeclose", "generation": 1, "responsive": true});
+    cx.update(|_, cx| shell.update(cx, |shell, cx| shell.view_responsiveness(&notice, cx)));
+    request(
+        &shell,
+        cx,
+        json!({"id": 1, "method": "command.run", "params": {"name": "probeclose.save", "params": {}, "caller": {"kind": "core"}}}),
+    );
+    let sent = called(&record, "viewRequest").pop().expect("the request 1");
+    let closed = cx.update(|_, cx| {
+        shell.update(cx, |shell, cx| {
+            shell.answer("core.layout.close", &json!({"tab": SURFACE}), cx)
+        })
+    });
+    assert_eq!(closed, Ok(json!({"closed": true})));
+    settle(cx);
+    assert_eq!(
+        answered(&record, 1),
+        Some(
+            json!({"id": 1, "error": {"code": 1003, "message": format!("view request {} of {SURFACE} ended with its view", sent["id"])}})
+        )
+    );
+    assert_eq!(status(&shell, cx, "core.plugin.open-calls"), Ok(json!([])));
+    assert_eq!(
+        status(&shell, cx, "core.plugin.losses"),
+        Ok(json!([{"plugin": "probeclose", "abandoned": 0, "lateReplies": 0, "peerLost": 1}]))
+    );
+    assert_eq!(status(&shell, cx, "core.plugin.views"), Ok(json!([])));
 }

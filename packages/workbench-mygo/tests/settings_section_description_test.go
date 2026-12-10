@@ -24,10 +24,12 @@ func TestTheSectionDescriptionIsOneLineElevenPointFiveHigh(t *testing.T) {
 	if !ok {
 		t.Fatalf("the plugin page has no group description, texts %q", f.tester.Texts())
 	}
-	if want := title.Bounds.H * 11.5 / 12; !designNear(help.Bounds.H, want) {
-		t.Fatalf("the group description is %v high, want %v for 11.5 points", help.Bounds.H, want)
+	// Each box holds its gap below the text as its padding (sectionTextGaps), so the lines are the box less that gap.
+	titleGap, descriptionGap := sectionTextGaps(t)
+	if want := (title.Bounds.H - titleGap) * 11.5 / 12; !designNear(help.Bounds.H-descriptionGap, want) {
+		t.Fatalf("the group description is %v high above its gap, want %v for 11.5 points", help.Bounds.H-descriptionGap, want)
 	}
-	if gap := help.Bounds.Y - (title.Bounds.Y + title.Bounds.H); !designNear(gap, 2) {
+	if gap := help.Bounds.Y - (title.Bounds.Y + title.Bounds.H - titleGap); !designNear(gap, 2) {
 		t.Fatalf("the description starts %v below the title, want 2", gap)
 	}
 }

@@ -26,11 +26,30 @@ func (s *Shell) verifyStatus() any {
 		return nil
 	}
 	if !s.building {
-		if err := s.verification.Update(s.drawnPlaneShown(), s.verifyPlane, s.surfaces.failure); err != nil {
+		drawn := s.drawnPlaneShown()
+		if err := s.verification.Update(drawn, s.verifyPlane, s.surfaces.failure); err != nil {
 			s.failWindowRead(err)
+		}
+		// The read verified the drawn plane, so a changed line is its record (docs/spec/surface-composition.md#failure-behavior).
+		// A state without a drawn plane writes nothing and keeps the last line.
+		if drawn {
+			s.recordVerification()
 		}
 	}
 	return s.verification.Status()
+}
+
+// recordVerification writes the line of the verification of the drawn plane when it changed: a failure at level error and a pass
+// at level info (docs/spec/surface-composition.md#failure-behavior).
+func (s *Shell) recordVerification() {
+	line, failed, changed := s.verification.Line()
+	switch {
+	case !changed:
+	case failed:
+		s.events.Error(line)
+	default:
+		s.events.Info(line)
+	}
 }
 
 // failWindowRead shows err, the failure of a read of this window. A read that a step or a watcher started before the window closed
@@ -85,6 +104,9 @@ func (s *Shell) verifyPlane() ([]VerifyRow, error) {
 			continue // A surface that the commit holds and the window does not draw is what V7a counts as gone.
 		}
 		held := s.surfaces.held[id]
+		if held != nil && !viewed(held) {
+			continue // A spec surface has no view to verify (docs/spec/spec-renderer.md#seats-without-a-view).
+		}
 		// The framework paints each edge of a slot on the nearest device pixel, where standSurface declares the view, so a slot of a
 		// fractional layout value is drawn on those device pixels (docs/spec/native-surfaces.md#surface-host-container).
 		slot := DrawnSurface{Frame: inPlane(DevicePixels(box, window.Scale), origin), Dim: s.surfaceDimmed(id), Card: s.cardOfTab(id)}
@@ -114,6 +136,7 @@ func (s *Shell) verifyPlane() ([]VerifyRow, error) {
 			}
 			return len(data.TabList())
 		},
+		CanClose:   s.planes.CanClose,
 		Scale:      window.Scale,
 		CardRadius: float64(s.palette.Radius),
 		Latest:     s.surfaces.latest,
@@ -171,7 +194,7 @@ func inPlane(box layout.Rect, origin layout.Point) layout.Rect {
 // drawnRules returns the lines that drawRules draws, in the coordinates of the plane.
 func (s *Shell) drawnRules() []layout.Rect {
 	place, _ := s.settings.Value("fullRule").(string) // silent: the settings store checks the type of the value.
-	inset := s.stageInset()
+	inset := s.planeGutterInset()
 	rules := []layout.Rect{}
 	for _, rule := range s.planeRules() {
 		if rule.Virtual && place == "none" {

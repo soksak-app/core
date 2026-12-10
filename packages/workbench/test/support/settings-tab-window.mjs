@@ -6,7 +6,6 @@ import { JSDOM } from "jsdom";
 import { pageMemorySaver } from "./memory-saver.mjs";
 import { registerFinish, registerStart, selectPageWire, startPage } from "@soksak/runtime";
 import { HostWorkspaceStore } from "../../host-store.js";
-import { pageMarkup } from "./page-markup.mjs";
 
 /**
  * The default case of a settings tab start: the case of the test, or, for a start that a module makes with no test context, the case of
@@ -40,6 +39,10 @@ async function startSettingsTabPage(t, { setup = () => {}, connect = true, proje
   const caseName = wireCase ?? settingsStartCase(t);
   // The address names the project of the window, as the window of a project does.
   const url = project === null ? "http://localhost/" : `http://localhost/?project=${encodeURIComponent(project)}`;
+  // The case is the host before the markup loads: the markup imports the component modules, which reach host.js, and host.js decides
+  // at its load whether the page has a native host (packages/workbench/host.js native).
+  const startWire = connect ? selectPageWire(caseName) : null;
+  const { pageMarkup } = await import("./page-markup.mjs");
   const dom = new JSDOM(pageMarkup(), { url });
   dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
   globalThis.window = dom.window;
@@ -57,9 +60,6 @@ async function startSettingsTabPage(t, { setup = () => {}, connect = true, proje
   globalThis.dispatchEvent = dom.window.dispatchEvent.bind(dom.window);
 
   const memory = { common: {}, projects: [], refusals: 0 };
-  // A start with a connected store is a real page start: the page reads the appearance of the system and then applies the theme and the
-  // menu language (docs/spec/projects.md#shared-appearance). The host calls of the start are the case settings-start (docs/spec/cases/page-wire/README.md).
-  const startWire = connect ? selectPageWire(caseName) : null;
   // The teardown awaits the log events of the page before the window closes and before the start case finishes, so a batch that the page
   // sends at its end is matched inside the test (packages/workbench/page-log.js flushEvents).
   // A start outside a test (t is null) finishes at the end of the file: node:test runs the file-level after hook once every test ran.
@@ -86,7 +86,7 @@ async function startSettingsTabPage(t, { setup = () => {}, connect = true, proje
   if (connect) {
     // The store is the one of the native host: its calls go to the page wire, and the case holds their replies. The snapshot that the test
     // starts with is the seed of a recording, and a refused write is a declared reply of the case (docs/spec/cases/page-wire/README.md).
-    startWire.seedWorkspace({ settings: { format: 1, ...structuredClone(memory.common) }, "plugin-data": { format: 1, plugins: {} }, projects: { format: 4, projects: structuredClone(memory.projects) } });
+    startWire.seedWorkspace({ settings: { format: 1, ...structuredClone(memory.common) }, "plugin-data": { format: 1, plugins: {} }, projects: { format: 5, projects: structuredClone(memory.projects) } });
     if (refuse !== null) startWire.declareSettingsReply({ error: refuse });
     const storage = new HostWorkspaceStore(startWire);
     await startPage(startWire, storage, await import("../../projects.js"), {});

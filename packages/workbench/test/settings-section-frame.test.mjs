@@ -104,27 +104,32 @@ test("the Section has the styles of the design's .c-grp, .c-grp-t, .c-grp-d and 
     }
     return null;
   };
-  assert.deepEqual([rule(".set-group", "margin-bottom"), rule(".set-group", "border-bottom-style")], ["var(--set-grp-gap)", null]);
+  // The section is settingsSection of the spec, whose margin is one shorthand.
+  assert.deepEqual([rule(".set-group", "margin"), rule(".set-group", "border-bottom-style")], ["0 0 var(--set-grp-gap) 0", null]);
   assert.deepEqual([rule(".set-group__name", "font-size"), rule(".set-group__name", "font-weight"), rule(".set-group__name", "color")],
-    ["var(--set-text-sm)", "650", "var(--fg)"]);
+    ["var(--set-text-sm)", "var(--set-grp-t-weight)", "var(--fg)"]);
+  assert.equal(CHROME["set-grp-t-weight"], "650");
   assert.deepEqual([rule(".set-group__desc", "font-size"), rule(".set-group__desc", "color")], ["var(--set-text-help)", "var(--muted)"]);
-  assert.deepEqual([rule(".set-box", "border-color"), rule(".set-box", "background")], ["var(--rule)", "var(--card)"]);
+  assert.deepEqual([rule(".set-box", "border"), rule(".set-box", "background")], ["var(--bw) solid var(--rule)", "var(--card)"]);
 });
 
-test("the description of a section wraps within set-grp-d-w, 600 points", () => {
+test("the description of a section wraps within the reading width w-reading, 600 points", () => {
   const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
   const rule = /(?:^|\})\s*\.set-group__desc\s*\{([^}]*)\}/m.exec(css);
   assert.ok(rule, "settings.css has the rule .set-group__desc");
-  assert.match(rule[1].replace(/\s+/g, ""), /max-width:var\(--set-grp-d-w\)/);
-  assert.equal(CHROME["set-grp-d-w"], "600px");
+  assert.match(rule[1].replace(/\s+/g, ""), /max-width:var\(--w-reading\)/);
+  const scale = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8")).scale;
+  assert.equal(scale.width.reading, 600);
+  assert.equal(CHROME["set-grp-d-w"], undefined, "no metric of its own holds the width");
 });
 
 test("the Mark of a project and a plugin is one rule that reads mark, mark-r, mark-saturation and mark-lightness (docs/spec/projects.md#mark)", () => {
-  const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
+  // The rule is the generated block projectMark of home.css (F1987-34.05).
+  const css = readFileSync(new URL("../home.css", import.meta.url), "utf8");
   const rule = /(?:^|\})\s*\.mark\s*\{([^}]*)\}/m.exec(css);
-  assert.ok(rule, "settings.css has the rule .mark");
+  assert.ok(rule, "home.css has the rule .mark");
   const body = rule[1].replace(/\s+/g, "");
-  for (const part of ["width:var(--mark)", "height:var(--mark)", "border-radius:var(--mark-r)", "background:hsl(var(--mark-hue)var(--mark-saturation)var(--mark-lightness))"]) {
+  for (const part of ["width:var(--mark)", "height:var(--mark)", "border-radius:var(--mark-r)", "background:hsl(var(--hue)var(--mark-saturation)var(--mark-lightness))"]) {
     assert.ok(body.includes(part), `.mark has ${part}`);
   }
   assert.deepEqual([CHROME.mark, CHROME["mark-r"], CHROME["mark-saturation"], CHROME["mark-lightness"]], ["28px", "6px", "42%", "42%"]);

@@ -113,6 +113,17 @@ var hostStatus = map[string]hostEntry{
 					"draws": map[string]any{"type": "boolean"}, "alpha": map[string]any{"type": "number"},
 				}},
 			}},
+			"topLayer": map[string]any{"type": []any{"object", "null"}, "properties": map[string]any{
+				"items": map[string]any{"type": "array", "items": map[string]any{"type": "object", "properties": map[string]any{
+					"id": map[string]any{"type": "string"},
+					"rect": map[string]any{"type": "object", "properties": map[string]any{
+						"x": map[string]any{"type": "number"}, "y": map[string]any{"type": "number"},
+						"w": map[string]any{"type": "number"}, "h": map[string]any{"type": "number"},
+					}},
+					"radius": map[string]any{"type": "number"},
+				}}},
+				"blended": map[string]any{"type": "boolean"},
+			}},
 		}},
 	},
 	"host.buttons": {
@@ -211,6 +222,7 @@ var hostCommands = map[string]hostEntry{
 			"x": map[string]any{"type": "number"}, "y": map[string]any{"type": "number"}}, "required": []any{"x", "y"}},
 		Result: map[string]any{"type": "object", "properties": map[string]any{
 			"kind":       map[string]any{"type": "string", "enum": []string{"workbench", "document", "native"}},
+			"topLayer":   map[string]any{"type": "boolean"},
 			"surface":    map[string]any{"type": "string"},
 			"document":   map[string]any{"type": "string"},
 			"identifier": map[string]any{"type": "string"},
@@ -654,6 +666,9 @@ type SurfaceRegistration struct {
 	Surface string `json:"surface"`
 	Kind    string `json:"kind"`
 	Name    string `json:"name"`
+	// Served is the spec surface of the plugin of a service on which the service registers a status; the registration stays with the
+	// service (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+	Served string `json:"served,omitempty"`
 }
 
 // surfaceOf returns the id of the surface that the native web view viewID shows. It is empty when the view is not a surface.
@@ -740,10 +755,22 @@ func (h *Host) ExposureRegister(ctx context.Context, reqJSON json.RawMessage) er
 	return s.exposureRegister(uint64(s.window.ID()), req)
 }
 
+// CheckServedRegistration verifies the served surface of a registration: only a service registers a status on a served surface
+// (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+func CheckServedRegistration(surface, kind, served string) error {
+	if served != "" && (kind != "status" || !strings.HasPrefix(surface, "service/")) {
+		return fmt.Errorf("only a service registers a status on a served surface")
+	}
+	return nil
+}
+
 // recordRegistration validates the entry, records it with the window and announces it to the main page.
 func (s *Surfaces) recordRegistration(req SurfaceRegistration) error {
 	if req.Kind != "status" && req.Kind != "command" && req.Kind != "element" {
 		return fmt.Errorf("unknown exposure kind %q", req.Kind)
+	}
+	if err := CheckServedRegistration(req.Surface, req.Kind, req.Served); err != nil {
+		return err
 	}
 	// The only core names that a surface registers are core.surface.* (docs/spec/exposure.md).
 	core := strings.HasPrefix(req.Name, "core.") && !strings.HasPrefix(req.Name, "core.surface.")
@@ -1056,6 +1083,8 @@ func snapshotInWindow(reply json.RawMessage, facts string) (json.RawMessage, err
 	if err := json.Unmarshal(reply, &snapshot); err != nil {
 		return nil, fmt.Errorf("page exposure.snapshot is %s, not an object", reply)
 	}
+	// The writes of the moved parts keep the first refusal of a number that JSON cannot carry, which the snapshot returns.
+	var writes jsonWrites
 	var groups []map[string]json.RawMessage
 	if err := json.Unmarshal(snapshot["groups"], &groups); err != nil || groups == nil {
 		return nil, fmt.Errorf("page exposure.snapshot groups is %s, not an array of objects", snapshot["groups"])
@@ -1080,7 +1109,7 @@ func snapshotInWindow(reply json.RawMessage, facts string) (json.RawMessage, err
 				}
 				status["value"] = value
 			}
-			group["status"] = mustJSON(statuses)
+			group["status"] = writes.raw("core status", statuses)
 		}
 		var entries []map[string]json.RawMessage
 		if err := json.Unmarshal(group["element"], &entries); err != nil || entries == nil {
@@ -1101,14 +1130,15 @@ func snapshotInWindow(reply json.RawMessage, facts string) (json.RawMessage, err
 				if json.Unmarshal(item["rect"], &rect) != nil || rect == nil || json.Unmarshal(rect["x"], &x) != nil || json.Unmarshal(rect["y"], &y) != nil || x == nil || y == nil {
 					return nil, fmt.Errorf("page exposure.snapshot element %s has an item without a rect origin", name)
 				}
-				rect["x"], rect["y"] = mustJSON(*x+main.X), mustJSON(*y+main.Y)
-				item["rect"] = mustJSON(rect)
+				rect["x"] = writes.raw("element "+name+" rect x", *x+main.X)
+				rect["y"] = writes.raw("element "+name+" rect y", *y+main.Y)
+				item["rect"] = writes.raw("element "+name+" rect", rect)
 			}
-			entry["items"] = mustJSON(items)
+			entry["items"] = writes.raw("element "+name+" items", items)
 		}
-		group["element"] = mustJSON(entries)
+		group["element"] = writes.raw("elements", entries)
 	}
-	snapshot["groups"] = mustJSON(groups)
+	snapshot["groups"] = writes.raw("groups", groups)
 	// The numbers stay json.Number, so the members that the host does not move keep their text.
 	raw, ok := snapshot["layout"]
 	if !ok {
@@ -1121,8 +1151,11 @@ func snapshotInWindow(reply json.RawMessage, facts string) (json.RawMessage, err
 	if err := layoutInWindow(layout, main); err != nil {
 		return nil, err
 	}
-	snapshot["layout"] = mustJSON(layout)
-	return json.Marshal(snapshot)
+	snapshot["layout"] = writes.raw("layout", layout)
+	if writes.err != nil {
+		return nil, fmt.Errorf("page exposure.snapshot in the window: %w", writes.err)
+	}
+	return platform.WriteJSON(snapshot)
 }
 
 // layoutInWindow adds main to the x and y of the frame of each split, content card and group card of the layout of an
@@ -1133,7 +1166,7 @@ func layoutInWindow(layout any, main point) error {
 	}
 	object, ok := layout.(map[string]any)
 	if !ok {
-		return fmt.Errorf("page exposure.snapshot layout is %s, not an object", mustJSON(layout))
+		return fmt.Errorf("page exposure.snapshot layout is %s, not an object", jsonMessageText(layout))
 	}
 	root, ok := object["root"]
 	if !ok {
@@ -1147,7 +1180,7 @@ func layoutInWindow(layout any, main point) error {
 	}
 	groups, ok := object["groups"].([]any)
 	if !ok {
-		return fmt.Errorf("page exposure.snapshot layout groups is %s, not an array", mustJSON(object["groups"]))
+		return fmt.Errorf("page exposure.snapshot layout groups is %s, not an array", jsonMessageText(object["groups"]))
 	}
 	for _, group := range groups {
 		if !frameInWindow(group, main) {
@@ -1209,7 +1242,7 @@ func layoutPlanInWindow(name string, reply json.RawMessage, facts string) (json.
 	if proposal := plan["proposal"]; proposal != nil {
 		object, ok := proposal.(map[string]any)
 		if !ok {
-			return nil, fmt.Errorf("page %s proposal is %s, not an object", name, mustJSON(proposal))
+			return nil, fmt.Errorf("page %s proposal is %s, not an object", name, jsonMessageText(proposal))
 		}
 		if err := cardFramesInWindow("page "+name+" proposal", object, main); err != nil {
 			return nil, err
@@ -1278,7 +1311,7 @@ func surfaceFramesInWindow(value json.RawMessage, main point) (json.RawMessage, 
 	for _, entry := range entries {
 		object, ok := entry.(map[string]any)
 		if !ok {
-			return nil, fmt.Errorf("page status core.surfaces has the entry %s, not an object", mustJSON(entry))
+			return nil, fmt.Errorf("page status core.surfaces has the entry %s, not an object", jsonMessageText(entry))
 		}
 		for _, member := range []string{"declared", "applied"} {
 			// default: a placeholder has no frame and a retained view has the frame null.
@@ -1293,7 +1326,7 @@ func surfaceFramesInWindow(value json.RawMessage, main point) (json.RawMessage, 
 			if !isObject || !xRead || !yRead || xErr != nil || yErr != nil {
 				surface, named := object["surface"].(string)
 				if !named {
-					surface = string(mustJSON(object["surface"]))
+					surface = jsonMessageText(object["surface"])
 				}
 				return nil, fmt.Errorf("page status core.surfaces entry %s has no %s origin", surface, member)
 			}
@@ -2053,6 +2086,7 @@ type WindowStatus struct {
 	Documents         []WindowDocument  `json:"documents"`
 	Regions           []WindowRegion    `json:"regions"`
 	Modal             *WindowModal      `json:"modal"`
+	TopLayer          *WindowTopLayer   `json:"topLayer"`
 }
 
 // viewNames reads, on the UI thread, the ids of the surface web views and the addresses of the modal web views.
@@ -2122,8 +2156,10 @@ func (s *Surfaces) windowState() (WindowStatus, error) {
 	// The step reads the AppKit facts; the order of the window is read from the window server after the step, so the main thread
 	// does not wait for the window list.
 	var begun platform.WindowFactsRead
+	var topLayer *WindowTopLayer
 	err := s.useWindow(func(window platform.Window) error {
 		named = s.viewNames()
+		topLayer = s.topLayerStatus()
 		documents = s.documents.Names()
 		for _, key := range s.images.Names() {
 			handle, err := s.images.Get(key)
@@ -2151,7 +2187,9 @@ func (s *Surfaces) windowState() (WindowStatus, error) {
 	if err != nil {
 		return WindowStatus{}, err
 	}
-	return s.windowStatusFromFacts(text, framework.MainPage(), named, documents, regions)
+	status, err := s.windowStatusFromFacts(text, framework.MainPage(), named, documents, regions)
+	status.TopLayer = topLayer
+	return status, err
 }
 
 // windowStatusFromFacts is the value of host.window for the native window facts text, read against the surface hosts named, the
@@ -2292,11 +2330,20 @@ func (s *Surfaces) hit(x, y float64) (map[string]any, error) {
 		} `json:"hit"`
 	}
 	var documents map[uint64]DocumentKey
+	var top *WindowTopLayer
 	err := s.nativeFacts(func(window platform.Window) (string, error) { return system.WindowHit(window, x, y) }, &got, func() {
 		documents = s.documents.Names()
+		top = s.topLayerStatus()
 	})
 	if err != nil {
 		return nil, err
+	}
+	// The top layer lies above every view of the window, and the system hit test of a window does not know it on every host
+	// (docs/spec/native-surfaces.md#top-layer).
+	if top != nil {
+		if owner := topLayerOwner(top.Items, x, y); owner != nil {
+			return owner, nil
+		}
 	}
 	switch {
 	case got.View != 0 && documents[got.View].Surface != "":

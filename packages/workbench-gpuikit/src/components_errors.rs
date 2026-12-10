@@ -4,233 +4,1234 @@
 //! closes by itself belongs to the notice model, so the toasts are GPUI elements and not the `ToastManager` of `gpui_base`. Each
 //! component takes its measures from the chrome tokens of `workbench.json` and its colors from the look.
 
-use std::rc::Rc;
+use std::{rc::Rc, time::Duration};
 
 use gpui_kit::{
-    AnyElement, Bounds, InteractiveElement, IntoElement, ParentElement, Pixels, Rgba, SharedString,
-    StatefulInteractiveElement, Styled, base::Button, div, px, relative,
+    Animation, AnimationExt, AnyElement, App, ElementId, InteractiveElement, IntoElement,
+    ParentElement, Pixels, RenderOnce, Rgba, ScrollHandle, SharedString,
+    StatefulInteractiveElement, Styled, Transformation, Window, div, percentage,
+    prelude::FluentBuilder, relative, svg,
 };
 
 use crate::{
     binder::{Binder, Press},
-    components::{Icon, Look, mix, transparent},
+    components::{FrameLook, Tipped},
     components_binder::Bound,
     declarations::declarations,
 };
 
-/// toast_box draws the box of a toast of width, the `.c-toast` of the design: a row with the padding `toast-pad-top`,
-/// `toast-pad-right`, `toast-pad-bottom` and `toast-pad-x` and the gap `toast-gap`, on the card fill with the middle radius, the
-/// radius setting by `r-sm-ratio` rounded to a point, and the line height `line-height`. It holds parts in its row: the body of the
-/// toast, the action of the line form, and its close control.
-pub fn toast_box(
-    look: &Look,
-    radius: Pixels,
-    width: Pixels,
-    parts: Vec<AnyElement>,
-) -> impl IntoElement {
-    let declared = declarations();
-    div()
-        .w(width)
-        .flex_shrink_0()
-        .flex()
-        .flex_row()
-        .items_start()
-        .gap(declared.length("toast-gap"))
-        .pt(declared.length("toast-pad-top"))
-        .pr(declared.length("toast-pad-right"))
-        .pb(declared.length("toast-pad-bottom"))
-        .pl(declared.length("toast-pad-x"))
-        .bg(look.palette.card)
-        .rounded(px(
-            (f32::from(radius) * declared.number("r-sm-ratio")).round()
-        ))
-        .line_height(relative(declared.number("line-height")))
-        .children(parts)
+// The box, the line, the body and the action row of a toast are components of docs/spec/components/toast.json.
+
+// generated:begin toastBox by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastBox is the box of a toast in the card and the deck forms: its body, its close control and its bar: a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct ToastBox {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    top: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,
+    hold: Option<crate::components::Hold>,
 }
 
-/// toast_body draws the column of a toast that holds its title, its text and its actions, with the gap `toast-gap`, which takes the
-/// width that the close control leaves.
-pub fn toast_body(content: impl IntoElement) -> impl IntoElement {
-    div()
-        .flex_1()
-        .min_w_0()
-        .flex()
-        .flex_col()
-        .gap(declarations().length("toast-gap"))
-        .child(content)
+impl ToastBox {
+    /// new returns the box of a toast in the card and the deck forms: its body, its close control and its bar.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+            top: None,
+            hold: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
 }
 
-/// toast_title draws the title of a toast, wrapped, in tone, the color of the kind of its notice: no for an error and warn for a
-/// warning, the one text of a toast in that color.
-pub fn toast_title(tone: Rgba, text: impl Into<SharedString>) -> impl IntoElement {
-    div().text_color(tone).child(text.into())
+impl ParentElement for ToastBox {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
 }
 
-/// toast_text draws the text of a toast, wrapped, in fg, as the `.c-toast` of the design draws its text.
-pub fn toast_text(look: &Look, text: impl Into<SharedString>) -> impl IntoElement {
-    div().text_color(look.palette.fg).child(text.into())
+impl ToastBox {
+    fn object(self, _: &mut Window, _: &mut App) -> gpui_kit::Div {
+        let d = declarations();
+        let p = self.look.palette;
+        div()
+            .flex()
+            .items_start()
+            .relative()
+            .overflow_hidden()
+            .gap(self.look.length("toast-gap"))
+            .pt(self.look.length("toast-pad-top"))
+            .pr(self.look.length("toast-pad-right"))
+            .pb(self.look.length("toast-pad-bottom"))
+            .pl(self.look.length("toast-pad-x"))
+            .w(self.look.length("toast-width"))
+            .bg(p.card)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.edge)
+            .rounded(self.look.step("r-1"))
+            .shadow(vec![gpui_kit::BoxShadow {
+                color: gpui_kit::black().opacity(d.number("toast-shadow-opacity")),
+                offset: gpui_kit::point(gpui_kit::px(0.), self.look.length("toast-shadow-y")),
+                blur_radius: self.look.length("toast-shadow-blur"),
+                spread_radius: gpui_kit::px(0.),
+                inset: false,
+            }])
+            .children(self.children)
+    }
 }
 
-/// toast_action_row draws the row of the actions of a toast, with the gap `toast-gap`.
-pub fn toast_action_row(content: impl IntoElement) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .gap(declarations().length("toast-gap"))
-        .child(content)
+impl ToastBox {
+    /// top makes the component an object of the top layer of the window of the slots top: its frames record its box with the radius
+    /// of its look as the item id of the layer. Without slots it records nothing.
+    pub fn top(
+        mut self,
+        top: Option<&std::rc::Rc<crate::surfaces::SurfaceSlots>>,
+        id: impl Into<SharedString>,
+    ) -> Self {
+        self.top = top.map(|slots| (slots.clone(), id.into()));
+        self
+    }
+
+    /// hold reports the pointer on the object to the handler of hold and keeps its focus handle, which holds the focus of its items.
+    pub fn hold(mut self, hold: crate::components::Hold) -> Self {
+        self.hold = Some(hold);
+        self
+    }
 }
 
-/// toast_close draws the close control of a toast, the ghost close button of the design: a button named `core.notices.close` with
-/// the role `button` and the label label, which runs press when a person or the binder presses it, with the side padding
-/// `toast-more-pad-x` around the declared icon `settings-close` of the size `notice-glyph` in fg2, on the fill fg at the share
-/// `inset-mix` while the pointer is over it.
-pub fn toast_close(
-    binder: &Rc<Binder>,
-    look: &Look,
-    id: impl Into<SharedString>,
-    label: impl Into<SharedString>,
-    press: Press,
-) -> impl IntoElement {
-    let declared = declarations();
-    let click = press.clone();
-    let hover = mix(look.palette.fg, declared.share("inset-mix"), transparent());
-    let id: SharedString = id.into();
-    Bound::new(
-        binder.clone(),
-        "core.notices.close",
-        Button::new(SharedString::from(format!("core.notices.close:{id}")))
-            .accessibility_label(label.into())
-            .flex_none()
+impl RenderOnce for ToastBox {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let top = self.top.take();
+        let hold = self.hold.take();
+        let radius = self.look.step("r-1");
+        let object = self.object(window, cx);
+        crate::components_top::TopShape::of(top, radius, crate::components::Hold::on(hold, object))
+    }
+}
+
+// generated:end toastBox
+
+// generated:begin toastLine by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastLine is the line of a toast in the line form, in inverted colors: its head, its first action, its close control and its bar: a row
+/// of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct ToastLine {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+    top: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,
+    hold: Option<crate::components::Hold>,
+}
+
+impl ToastLine {
+    /// new returns the line of a toast in the line form, in inverted colors: its head, its first action, its close control and its bar.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+            top: None,
+            hold: None,
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for ToastLine {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl ToastLine {
+    fn object(self, _: &mut Window, _: &mut App) -> gpui_kit::Div {
+        let d = declarations();
+        let p = self.look.palette;
+        div()
             .flex()
             .items_center()
-            .justify_center()
-            .px(declared.length("toast-more-pad-x"))
-            .cursor_pointer()
-            .hover(move |button| button.bg(hover))
-            .on_click(move |_, window, cx| click(window, cx))
-            .child(Icon::new(
-                "settings-close",
-                declared.length("notice-glyph"),
-                look.palette.fg2,
-            )),
-    )
-    .role("button")
-    .text("")
-    .disabled(false)
-    .on_press(press)
-}
-
-/// toast_popup draws the box that holds the toast stack at its rectangle in the window.
-pub fn toast_popup(rect: Bounds<Pixels>, content: impl IntoElement) -> impl IntoElement {
-    div()
-        .absolute()
-        .left(rect.origin.x)
-        .top(rect.origin.y)
-        .w(rect.size.width)
-        .h(rect.size.height)
-        .child(content)
-}
-
-/// Align is the side to which the stack aligns its toasts: `End` for the card and the deck forms, at the right edge, and `Center` for
-/// the line form.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Align {
-    End,
-    Center,
-}
-
-/// toast_stack draws the stack of the toasts that fits its popup: a column of parts with the gap `toast-gap` at the bottom of the
-/// popup, aligned to align, as the toasts of the design rise from the bottom of the window.
-pub fn toast_stack(
-    align: Align,
-    parts: impl IntoIterator<Item = impl IntoElement>,
-) -> impl IntoElement {
-    let stack = div()
-        .size_full()
-        .flex()
-        .flex_col()
-        .justify_end()
-        .gap(declarations().length("toast-gap"));
-    match align {
-        Align::End => stack.items_end(),
-        Align::Center => stack.items_center(),
+            .relative()
+            .overflow_hidden()
+            .h(self.look.length("toast-line-h"))
+            .gap(self.look.length("toast-gap"))
+            .pr(self.look.length("toast-pad-right"))
+            .pl(self.look.length("toast-pad-x"))
+            .bg(p.fg)
+            .border_t(p.bw)
+            .border_r(p.bw)
+            .border_b(p.bw)
+            .border_l(p.bw)
+            .border_color(p.fg)
+            .rounded(self.look.length("toast-line-h"))
+            .shadow(vec![gpui_kit::BoxShadow {
+                color: gpui_kit::black().opacity(d.number("toast-shadow-opacity")),
+                offset: gpui_kit::point(gpui_kit::px(0.), self.look.length("toast-shadow-y")),
+                blur_radius: self.look.length("toast-shadow-blur"),
+                spread_radius: gpui_kit::px(0.),
+                inset: false,
+            }])
+            .children(self.children)
     }
-    .children(parts)
 }
 
-/// toast_scroll draws the scroll area of a stack that is taller than its popup, with the toasts aligned to the right edge.
-pub fn toast_scroll(toasts: impl IntoElement) -> impl IntoElement {
-    div()
-        .id("toasts-scroll")
-        .size_full()
-        .overflow_y_scroll()
-        .flex()
-        .flex_col()
-        .items_end()
-        .gap(declarations().length("toast-gap"))
-        .child(toasts)
+impl ToastLine {
+    /// top makes the component an object of the top layer of the window of the slots top: its frames record its box with the radius
+    /// of its look as the item id of the layer. Without slots it records nothing.
+    pub fn top(
+        mut self,
+        top: Option<&std::rc::Rc<crate::surfaces::SurfaceSlots>>,
+        id: impl Into<SharedString>,
+    ) -> Self {
+        self.top = top.map(|slots| (slots.clone(), id.into()));
+        self
+    }
+
+    /// hold reports the pointer on the object to the handler of hold and keeps its focus handle, which holds the focus of its items.
+    pub fn hold(mut self, hold: crate::components::Hold) -> Self {
+        self.hold = Some(hold);
+        self
+    }
 }
 
-/// toast_more draws the count of the toasts that the stack does not show, `.toast__more` of the page: a button named
-/// `core.toasts.more` with the role `button` on the card fill, rounded at `toast-line-h`, with the side padding `toast-more-pad-x` and
-/// its text at the caption size in tone, muted for the card form and the error color for the line form, which runs press when a person
-/// or the binder presses it.
-pub fn toast_more(
-    binder: &Rc<Binder>,
-    look: &Look,
-    text: impl Into<SharedString>,
-    tone: Rgba,
-    press: Press,
-) -> impl IntoElement {
-    let declared = declarations();
-    let click = press.clone();
-    let text: SharedString = text.into();
-    Bound::new(
-        binder.clone(),
-        "core.toasts.more",
-        Button::new("core.toasts.more")
+impl RenderOnce for ToastLine {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let top = self.top.take();
+        let hold = self.hold.take();
+        let radius = self.look.length("toast-line-h");
+        let object = self.object(window, cx);
+        crate::components_top::TopShape::of(top, radius, crate::components::Hold::on(hold, object))
+    }
+}
+
+// generated:end toastLine
+
+// generated:begin toastBody by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastBody is the body of a toast, which grows: its head, its text and the row of its actions: a row of no element name. Its children are
+/// its items.
+#[derive(IntoElement)]
+pub struct ToastBody {
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ToastBody {
+    /// new returns the body of a toast, which grows: its head, its text and the row of its actions.
+    pub fn new(_look: FrameLook) -> Self {
+        Self {
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for ToastBody {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ToastBody {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .flex_col()
+            .flex_grow(1.)
+            .flex_basis(gpui_kit::px(0.))
+            .min_w_0()
+            .min_h_0()
+            .children(self.children)
+    }
+}
+
+// generated:end toastBody
+
+// generated:begin toastActionRow by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastActionRow is the row of the actions of a toast, below its text: a row of no element name. Its children are its items.
+#[derive(IntoElement)]
+pub struct ToastActionRow {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ToastActionRow {
+    /// new returns the row of the actions of a toast, below its text.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for ToastActionRow {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ToastActionRow {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .gap(self.look.length("toast-gap"))
+            .pt(self.look.length("toast-gap"))
+            .children(self.children)
+    }
+}
+
+// generated:end toastActionRow
+
+// The stack of the toasts is ToastStack of docs/spec/components/toast.json.
+
+// generated:begin toastStack by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastStack is the stack of the toasts above the status bar of the window, newest lowest, in the form form: toast-right from the right
+/// edge and toast-bottom above the status bar, or in the form line centered toast-line-bottom above it; at most toast-width wide and
+/// toast-stack-share of the height of the window high, scrolled when taller; in the form deck each item behind the front one rises by
+/// toast-deck-lift at the scale toast-deck-scale until spread spreads them. Its items are its children from the top, the newest last;
+/// scroll keeps its offset, which starts at the newest item.
+#[derive(IntoElement)]
+pub struct ToastStack {
+    form: SharedString,
+    spread: bool,
+    width: Pixels,
+    bottom: Pixels,
+    height: Pixels,
+    items: Vec<AnyElement>,
+    scroll: ScrollHandle,
+    look: FrameLook,
+}
+
+impl ToastStack {
+    /// new returns the stack of the toasts above the status bar of the window, newest lowest, in the form form, in a window width wide and
+    /// height high whose status bar starts at bottom, scrolled by scroll.
+    pub fn new(
+        form: impl Into<SharedString>,
+        spread: bool,
+        width: Pixels,
+        bottom: Pixels,
+        height: Pixels,
+        scroll: ScrollHandle,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            form: crate::components::choice_or(
+                "toastStack",
+                "form",
+                form.into(),
+                "card",
+                &["card", "line", "deck"],
+            ),
+            spread,
+            width,
+            bottom,
+            height,
+            items: Vec::new(),
+            scroll,
+            look: look.unframed(),
+        }
+    }
+
+    /// behind returns look scaled by toast-deck-scale for an item behind the front one of the deck, its lengths, paddings, texts and radii
+    /// by the frame factor, as gpui gives no element a transform, or look while spread spreads the deck.
+    pub fn behind(look: FrameLook, spread: bool) -> FrameLook {
+        let scale = match spread {
+            true => 1.,
+            false => declarations().number("toast-deck-scale"),
+        };
+        FrameLook {
+            frame: look.frame * scale,
+            ..look
+        }
+    }
+
+    /// part adds item as its next item, below the items before it.
+    pub fn part(mut self, item: impl IntoElement) -> Self {
+        self.items.push(item.into_any_element());
+        self
+    }
+}
+
+impl RenderOnce for ToastStack {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let center = self.form.as_ref() == "line";
+        let deck = self.form.as_ref() == "deck";
+        let bleed = self.look.length("toast-shadow-blur");
+        let side = self.look.length("toast-right");
+        let wide = self.look.length("toast-width").min(self.width - side * 2.);
+        let centered = self.look.length("toast-line-bottom");
+        let above = self.look.length("toast-bottom");
+        let (left, above) = match center {
+            true => ((self.width - wide) / 2., centered),
+            false => (self.width - side - wide, above),
+        };
+        let rise = match self.spread {
+            true => self.look.length("toast-gap"),
+            false => self.look.length("toast-deck-lift"),
+        };
+        let count = self.items.len();
+        let mut items = Vec::with_capacity(count);
+        for (at, item) in self.items.into_iter().enumerate() {
+            items.push(match deck && at + 1 < count {
+                true => div()
+                    .flex_none()
+                    .mb(rise)
+                    .w_full()
+                    .flex()
+                    .justify_center()
+                    .child(item)
+                    .into_any_element(),
+                false => item,
+            });
+        }
+        if self.scroll.offset().y <= -self.scroll.max_offset().y {
+            self.scroll.scroll_to_bottom();
+        }
+        let stack = div()
+            .id("toasts")
+            .track_scroll(&self.scroll)
+            .absolute()
+            .left(left - bleed)
+            .bottom(self.height - self.bottom + above - bleed)
+            .w(wide + bleed * 2.)
+            .max_h(self.height * declarations().number("toast-stack-share") + bleed * 2.)
+            .p(bleed)
+            .overflow_y_scroll()
+            .flex()
+            .flex_col()
+            .gap(self.look.length("toast-gap"));
+        match center {
+            true => stack.items_center(),
+            false => stack.items_end(),
+        }
+        .children(items)
+    }
+}
+
+// generated:end toastStack
+
+// generated:begin toastHead by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastHead is the head of a toast: the mark of its kind and its title, at the first line of the title: a row of no element name. Its
+/// children are its items.
+#[derive(IntoElement)]
+pub struct ToastHead {
+    look: FrameLook,
+    children: Vec<gpui_kit::AnyElement>,
+}
+
+impl ToastHead {
+    /// new returns the head of a toast: the mark of its kind and its title, at the first line of the title.
+    pub fn new(look: FrameLook) -> Self {
+        Self {
+            look: look.unframed(),
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item, as its next child: a page composes the row through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
+
+    /// children adds the elements of children as the children of the component, in order, as its ParentElement does.
+    pub fn children(mut self, children: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        ParentElement::extend(
+            &mut self,
+            children.into_iter().map(IntoElement::into_any_element),
+        );
+        self
+    }
+
+    /// child adds child as the next child of the component, as its ParentElement does.
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        ParentElement::extend(&mut self, [child.into_any_element()]);
+        self
+    }
+}
+
+impl ParentElement for ToastHead {
+    fn extend(&mut self, elements: impl IntoIterator<Item = gpui_kit::AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for ToastHead {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .flex()
+            .items_start()
+            .gap(self.look.length("toast-gap"))
+            .children(self.children)
+    }
+}
+
+// generated:end toastHead
+
+// generated:begin toastMark by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastMark is the mark of the kind of a toast before its title, drawing the declared icon icon in the tone of kind, which turns while
+/// turning is set.
+#[derive(IntoElement)]
+pub struct ToastMark {
+    icon: SharedString,
+    kind: SharedString,
+    turning: bool,
+    look: FrameLook,
+}
+
+impl ToastMark {
+    pub fn new(
+        icon: impl Into<SharedString>,
+        kind: impl Into<SharedString>,
+        turning: bool,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            icon: icon.into(),
+            kind: kind.into(),
+            turning,
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for ToastMark {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let color = match self.kind.as_ref() {
+            "success" => self.look.palette.ok,
+            "warning" => self.look.palette.warn,
+            "error" => self.look.palette.no,
+            _ => self.look.palette.rail,
+        };
+        let size = declarations().length("notice-glyph");
+        let icon = crate::components::Icon::new(self.icon.clone(), size, color).drawn("icon");
+        if !self.turning || crate::components::reduce_motion(window, cx) {
+            return div().flex_none().child(icon).into_any_element();
+        }
+        let turn = Duration::from_secs_f32(declarations().unit("spinner-turn", "s"));
+        svg()
+            .path(icon.path())
             .flex_none()
-            .px(declared.length("toast-more-pad-x"))
-            .bg(look.palette.card)
-            .rounded(declared.length("toast-line-h"))
-            .text_size(look.text("text-caption-at-base"))
-            .text_color(tone)
-            .whitespace_nowrap()
+            .size(size)
+            .text_color(color)
+            .with_animation(
+                ElementId::Name(format!("toastMark/{}", self.icon).into()),
+                Animation::new(turn).repeat(),
+                |mark, delta| mark.with_transformation(Transformation::rotate(percentage(delta))),
+            )
+            .into_any_element()
+    }
+}
+
+// generated:end toastMark
+
+// generated:begin toastTitle by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastTitle is the title of a toast, which wraps, showing text in the color color. It is no element.
+#[derive(IntoElement)]
+pub struct ToastTitle {
+    text: SharedString,
+    color: Rgba,
+    look: FrameLook,
+}
+
+impl ToastTitle {
+    pub fn new(text: impl Into<SharedString>, color: Rgba, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            color,
+            look: look.unframed(),
+        }
+    }
+}
+
+impl ToastTitle {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .text_size(self.look.text("text-small-at-base"))
+            .font_weight(self.look.weight("weight-strong"))
+            .text_color(self.color)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for ToastTitle {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end toastTitle
+
+// generated:begin toastText by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastText is the text of a toast, which wraps, showing text in the color fg2. It is no element.
+#[derive(IntoElement)]
+pub struct ToastText {
+    text: SharedString,
+    look: FrameLook,
+}
+
+impl ToastText {
+    pub fn new(text: impl Into<SharedString>, look: FrameLook) -> Self {
+        Self {
+            text: text.into(),
+            look: look.unframed(),
+        }
+    }
+}
+
+impl ToastText {
+    fn drawn(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        div()
+            .min_w_0()
+            .text_size(self.look.text("text-small-at-base"))
+            .text_color(self.look.palette.fg2)
+            .child(self.text)
+    }
+}
+
+impl RenderOnce for ToastText {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+// generated:end toastText
+
+// generated:begin toastAction by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastAction is an action of a toast, whose press runs its command and closes the toast, showing text in the color focus. It is the
+/// element of its name with the role button.
+#[derive(IntoElement)]
+pub struct ToastAction {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl ToastAction {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            item: item.into(),
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl ToastAction {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .track_focus(&focus)
             .cursor_pointer()
-            .on_click(move |_, window, cx| click(window, cx))
-            .child(text.clone()),
-    )
-    .role("button")
-    .text(text)
-    .disabled(false)
-    .on_press(press)
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-small-at-base"))
+            .font_weight(self.look.weight("weight-strong"))
+            .text_color(self.look.palette.focus)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(self.text.clone());
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .text(self.text)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
 }
 
-/// toast_line draws the box of a toast of the line form, `.toast` of the page under `data-style="line"`: as wide as its parts up to
-/// `toast-width`, `toast-line-h` high and rounded at that height, with the side padding of a toast and its parts centred on one line.
-pub fn toast_line(look: &Look, parts: Vec<AnyElement>) -> impl IntoElement {
-    let declared = declarations();
-    div()
-        .flex_none()
-        .max_w(declared.length("toast-width"))
-        .h(declared.length("toast-line-h"))
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(declared.length("toast-gap"))
-        .pr(declared.length("toast-pad-right"))
-        .pl(declared.length("toast-pad-x"))
-        .bg(look.palette.card)
-        .rounded(declared.length("toast-line-h"))
-        .overflow_hidden()
-        .whitespace_nowrap()
-        .children(parts)
+impl RenderOnce for ToastAction {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
 }
 
-/// toast_deck_behind draws a toast of the deck form behind its front toast, which rises by `toast-deck-lift` under the toast below it.
-pub fn toast_deck_behind(toast: impl IntoElement) -> impl IntoElement {
-    div()
-        .flex_none()
-        .mb(declarations().length("toast-deck-lift"))
-        .child(toast)
+// generated:end toastAction
+
+// generated:begin toastClose by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastClose is the close control of a toast, which runs core.notices.close: the declared icon icon at the named stroke design in the
+/// color fg2, which the hover draws in fg and the background in inset. It is the element of its name with the role button, and text is its
+/// name and its tooltip.
+#[derive(IntoElement)]
+pub struct ToastClose {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    icon: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
 }
+
+impl ToastClose {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            icon: icon.into(),
+            item: item.into(),
+            look,
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl RenderOnce for ToastClose {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/{}/hover", self.name, self.item).into()),
+            window,
+            cx,
+        );
+        let color = if hover {
+            self.look.palette.fg
+        } else {
+            self.look.palette.fg2
+        };
+        let background = crate::components::mix(
+            self.look.palette.fg,
+            declarations().share("inset-mix"),
+            crate::components::transparent(),
+        );
+        let size = self.look.length("notice-glyph");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("design");
+        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.length("notice-icon-box"))
+            .h(self.look.length("notice-icon-box"))
+            .rounded(self.look.length("notice-radius-sm"))
+            .tipped(self.text.clone(), self.look.look())
+            .when(hover, |button| button.bg(background))
+            .on_hover(on_hover)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .text(self.text)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end toastClose
+
+// generated:begin toastLineClose by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastLineClose is the close control of a toast in the line form, in the inverted foregrounds of the line, which runs core.notices.close:
+/// the declared icon icon at the named stroke design in the color fg2-inv, which the hover draws in bg and the background in bg at
+/// inset-mix. It is the element of its name with the role button, and text is its name and its tooltip.
+#[derive(IntoElement)]
+pub struct ToastLineClose {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    icon: SharedString,
+    item: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+}
+
+impl ToastLineClose {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        item: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            icon: icon.into(),
+            item: item.into(),
+            look,
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl RenderOnce for ToastLineClose {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.item).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (hover, on_hover) = crate::components::hovered(
+            ElementId::Name(format!("{}/{}/hover", self.name, self.item).into()),
+            window,
+            cx,
+        );
+        let color = if hover {
+            self.look.palette.bg
+        } else {
+            self.look.palette.fg2_inv
+        };
+        let background = crate::components::mix(
+            self.look.palette.bg,
+            declarations().share("inset-mix"),
+            crate::components::transparent(),
+        );
+        let size = self.look.length("notice-glyph");
+        let icon = crate::components::Icon::new(self.icon, size, color).drawn("design");
+        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w(self.look.length("notice-icon-box"))
+            .h(self.look.length("notice-icon-box"))
+            .rounded(self.look.length("notice-radius-sm"))
+            .tipped(self.text.clone(), self.look.look())
+            .when(hover, |button| button.bg(background))
+            .on_hover(on_hover)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(icon);
+        let bound = Bound::new(self.binder, self.name, button)
+            .item(self.item.clone())
+            .focus(&focus)
+            .role("button")
+            .text(self.text)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+// generated:end toastLineClose
+
+// generated:begin toastMore by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastMore is the count of the toasts that the stack does not show, showing text in the color tone, in the tone of tone. It is the
+/// element of its name with the role button.
+#[derive(IntoElement)]
+pub struct ToastMore {
+    binder: Rc<Binder>,
+    name: SharedString,
+    text: SharedString,
+    tone: SharedString,
+    look: FrameLook,
+    press: Option<Press>,
+    commands: crate::settings_controls::Gestures,
+    top: Option<(std::rc::Rc<crate::surfaces::SurfaceSlots>, SharedString)>,
+}
+
+impl ToastMore {
+    pub fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        text: impl Into<SharedString>,
+        tone: impl Into<SharedString>,
+        look: FrameLook,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            text: text.into(),
+            tone: tone.into(),
+            look: look.unframed(),
+            press: None,
+            commands: crate::settings_controls::Gestures::default(),
+            top: None,
+        }
+    }
+
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// command makes the part run command, whose press the part makes from the command when it draws.
+    pub fn command(mut self, command: crate::settings_controls::Command) -> Self {
+        self.commands = self
+            .commands
+            .on(crate::settings_controls::Gesture::Press, command);
+        self
+    }
+
+    /// controls returns the control that the part shows for the status walk of the settings tab.
+    pub fn controls(&self) -> Vec<crate::settings_controls::Control> {
+        let mut control =
+            crate::settings_controls::Control::new(self.name.clone(), self.text.clone());
+        control.command = self.commands.press().cloned();
+        control.disabled = self.press.is_none() && self.commands.press().is_none();
+        vec![control]
+    }
+}
+
+impl ToastMore {
+    fn drawn(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        if self.press.is_none() {
+            self.press = self
+                .commands
+                .press()
+                .and_then(|command| self.binder.press(command));
+        }
+        let id = ElementId::Name(format!("{}/{}", self.name, self.text).into());
+        let focus = crate::components::part_focus_handle(id.clone(), true, window, cx);
+        let ring = crate::components::part_focus(&self.look);
+        let (fill, color) = match self.tone.as_ref() {
+            "error" => (self.look.palette.no, self.look.palette.bg),
+            _ => (self.look.palette.card, self.look.palette.muted),
+        };
+        let button = crate::components::accessible(div().id(id), "button", self.text.clone())
+            .track_focus(&focus)
+            .cursor_pointer()
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(self.look.text("text-caption-at-base"))
+            .text_color(color)
+            .pr(declarations().length("toast-more-pad-x"))
+            .pl(declarations().length("toast-more-pad-x"))
+            .rounded(declarations().length("toast-line-h"))
+            .bg(fill)
+            .focus_visible(move |style| style.shadow(ring))
+            .when_some(self.press.clone(), |button, press| {
+                button.on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    press(window, cx)
+                })
+            })
+            .child(self.text.clone());
+        let bound = Bound::new(self.binder, self.name, button)
+            .focus(&focus)
+            .role("button")
+            .text(self.text)
+            .disabled(self.press.is_none());
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
+}
+
+impl ToastMore {
+    fn object(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = self.text.clone();
+        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+    }
+}
+
+impl ToastMore {
+    /// top makes the component an object of the top layer of the window of the slots top: its frames record its box with the radius
+    /// of its look as the item id of the layer. Without slots it records nothing.
+    pub fn top(
+        mut self,
+        top: Option<&std::rc::Rc<crate::surfaces::SurfaceSlots>>,
+        id: impl Into<SharedString>,
+    ) -> Self {
+        self.top = top.map(|slots| (slots.clone(), id.into()));
+        self
+    }
+}
+
+impl RenderOnce for ToastMore {
+    fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let top = self.top.take();
+        let radius = self.look.length("toast-line-h");
+        crate::components_top::TopShape::of(top, radius, self.object(window, cx))
+    }
+}
+
+// generated:end toastMore
+
+// generated:begin toastBar by scripts/generate-components.mjs from docs/spec/components/toast.json; edit the spec, not this block
+
+/// ToastBar is the bar of the remaining time of a toast that closes by itself, along its bottom edge, from the share left of its full width
+/// to none in time milliseconds, which stands while held is set, or no bar while left is None or the motion is reduced.
+#[derive(IntoElement)]
+pub struct ToastBar {
+    left: Option<f32>,
+    time: f32,
+    held: bool,
+    color: Rgba,
+    look: FrameLook,
+}
+
+impl ToastBar {
+    pub fn new(left: Option<f32>, time: f32, held: bool, color: Rgba, look: FrameLook) -> Self {
+        Self {
+            left,
+            time,
+            held,
+            color,
+            look: look.unframed(),
+        }
+    }
+}
+
+impl RenderOnce for ToastBar {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let Some(left) = self.left else {
+            return div();
+        };
+        if crate::components::reduce_motion(window, cx) {
+            return div();
+        }
+        if !self.held && self.time > 0. {
+            window.request_animation_frame();
+        }
+        div()
+            .absolute()
+            .left_0()
+            .bottom_0()
+            .w(relative(left.clamp(0., 1.)))
+            .h(self.look.length("toast-bar"))
+            .bg(self.color)
+            .opacity(declarations().number("toast-bar-opacity"))
+    }
+}
+
+// generated:end toastBar

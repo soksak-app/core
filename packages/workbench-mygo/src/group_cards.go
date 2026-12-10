@@ -56,26 +56,10 @@ func (s *Shell) groupHeadTools(id string) []headTool {
 		Title: names["group-menu"], Icon: "card-close"}, true))
 }
 
-// drawGroupCard draws the group card id whose rectangle is rect as one container (docs/spec/groups.md#drawing): its body filled with the
-// color of the level of its members, its header, the band of head-h at the top of the rectangle (docs/spec/groups.md#drawn-rectangles),
-// and its frame, the border and the radius of a card on the rectangle, drawn over the header so the line runs around the whole card and
-// the header keeps the rounded corners. The cards inside it draw over the rest of the rectangle, one gap inside the frame.
-func (s *Shell) drawGroupCard(c *ui.Context, id string, rect layout.Rect, inset float32) {
-	record, _ := s.planes.Group(id) // silent: drawWork draws a group card of the tree.
-	head, _ := s.groupHeadRect(id)  // silent: a group card has a header.
-	// The frame lets the pointer through to the plane, whose press clears the focus (docs/spec/groups.md#focus).
-	card := s.binder.Press(c, "core.group", "core.card.focus", id, focusParam{})
-	s.anchored("core.group/"+id, card)
-	groupBody(card.FocusRing(false).Role(ui.RoleGroup).Label(record.Name).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).
-		Size(float32(rect.W), float32(rect.H)), groupBodyLook(s.palette, s.planes.Level(id)+1, s.metrics.groupFillFade)).PassThrough()
-	s.groupHeadBox(c, head, inset, func() { s.drawGroupHead(c, id, record.Name, float32(head.W), float32(head.H)) })
-	s.groupFrame(c, id, rect, inset)
-	// At the seam the frame has no border, and its line is the line of the plane around it; the mark of the focus colors that line, as
-	// the focus ring of a content card does. A nested group card and the focused card draw later, so the innermost mark owns a line that
-	// several marked boxes end on (docs/spec/groups.md#drawing).
-	if s.palette.Seam() && s.frameColor(id) != s.palette.Edge {
-		s.groupSeamFrame(c, id, rect, inset)
-	}
+// groupOwned reports whether a plugin owns the group card id, whose frame is then rail (docs/spec/groups.md#drawing). No group of this
+// tree records an owner yet: the owner record of the owned groups (F1973) gives it from the box of the group.
+func (s *Shell) groupOwned(id string) bool {
+	return false
 }
 
 // groupFocus is the number of levels from the focused content card up to the group card id that holds it, 1 for the group card that
@@ -108,7 +92,7 @@ func (s *Shell) headRects() []layout.Rect {
 // planeDividers are the dividers of the grid as drawn with the grip length of the chrome metrics, cut where they would cross a shown
 // group header (docs/spec/groups.md#drawing).
 func (s *Shell) planeDividers() []layout.DrawnDivider {
-	return layout.DrawnDividers(s.plane.Dividers(), s.headRects(), float64(s.metrics.gripLength))
+	return layout.DrawnDividers(s.plane.Dividers(), s.headRects(), float64(s.metrics.spGripLength))
 }
 
 // planeRule is a stretch of a rule of the grid to draw, and whether it may reach into the stage padding at the edge of the plane: only a
@@ -246,7 +230,9 @@ func (s *Shell) groupHeadRect(id string) (layout.Rect, bool) {
 func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height float32) {
 	m := s.metrics
 	tools := s.groupHeadTools(id)
-	size, family := s.tabText()
+	// The name is of the small text size, as the page draws .group__name; it measures in the font of a card tab.
+	_, family := s.tabText()
+	size := s.textSmall()
 	nameWidth := textWidth(c, name, size, family) + 2*m.tabPadX
 	// The icon of the activity of the group card stands before its name, so the name takes its width and the gap of the header with it
 	// (docs/spec/activity.md#drawing).
@@ -263,14 +249,19 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 	kept := keptTools(tools)
 	// The line of the frame runs over the ends of the header, so its content starts the head padding inside the line, as in a card head.
 	pad := m.cardHeadPad + s.palette.CardBorder()
-	fit := layout.FitHead(layout.Head{Width: float64(width), PaddingLeft: float64(pad), PaddingRight: float64(pad),
+	// The choices of the owner take their width and the head gap from the room of the name, as the elements that lead it do, and fold
+	// into the ⋯ menu when the grab width of the name and ⋯ no longer fit beside them, so the header never runs past its card
+	// (docs/spec/groups.md#owned-groups).
+	fit := layout.FitHead(layout.Head{Width: float64(width), PaddingLeft: float64(pad), PaddingRight: float64(pad), ChoicesWidth: float64(s.groupChoicesWidth(c, id)),
 		Gap: float64(m.cardHeadGap), ToolsWidth: float64(group), MoreWidth: float64(m.cardButton), KeptWidth: float64(s.keptWidth(kept)),
 		TabWidths: []float64{float64(nameWidth)}, TabGap: float64(m.cardTabsGap), Peek: float64(m.tabPeekW), MinTab: float64(m.tabMinW),
 		Grab: float64(m.tabGrabW)})
 	s.heads[id] = fit
 	kept = shownKept(fit, kept)
 	target := renameTarget{Kind: "group", ID: id}
-	s.groupHeader(c, id, width, height, pad, func() {
+	// The header is groupHead of the spec in the head color of its level and the line under it (docs/spec/groups.md#drawing).
+	look := s.palette.GroupLook(s.planes.Level(id)+1, s.metrics.groupFillFade, s.groupOwned(id))
+	s.groupHead(c, "core.group.header", id, height, look.Head, look.Line, func() {
 		absentSlots(c, func() {
 			if fit.Tools == "bar" {
 				s.binder.Absent(c, "core.card.tools", "core.card.tools", id, cardParam{Card: id})
@@ -287,35 +278,34 @@ func (s *Shell) drawGroupHead(c *ui.Context, id, name string, width, height floa
 			// The field takes the place of the name: its text starts where the text of the name started, so it starts its outline and its
 			// padding less the padding of the name before the name, grows to the end of the name, and keeps the size of the name
 			// (docs/spec/groups.md#headers).
-			s.drawRenameField(c, 0, size).Grow(1).Shrink(1).MarginStart(m.tabPadX - s.palette.BorderWidth - s.frameLength(m.barTabRootPad))
+			s.drawRenameField(c, 0, size, true)
 		} else {
-			nameStart := m.tabPadX
 			if activity != "" {
-				s.drawActivity(c, "core.activity.group", id, activity, icon).MarginEnd(iconGap - m.cardHeadGap)
-				nameStart = 0
+				s.drawActivity(c, "core.activity.group", id, activity, size).MarginEnd(iconGap - m.cardHeadGap)
 			}
-			// A press on the name, which fills the header outside its buttons, lands on no content card and clears the focus
-			// (docs/spec/groups.md#focus).
-			label := s.binder.Press(c, "core.group.name", "core.card.focus", id, focusParam{})
-			// The name stands at the start of the place of the tab strip, where the first tab of a content card stands; a button centres its
-			// content otherwise (docs/spec/groups.md#headers).
-			groupNameLabel(label, m.tabPadX, nameStart, name)
-			s.renameOnDoubleClick(label, target)
-			// The name grows over the room that the buttons leave, so a press on the header outside its buttons drags the group card. The
-			// buttons take their own presses, so only the name starts the drag, and its release ends it.
-			label.HandleInput(s.groupHeadInput(id))
-			label.Children(func() {
-				s.groupNameText(c, name, size)
-			})
+			// The name, groupName of the spec, fills the header outside its buttons and stands at the start of the place of the tab strip,
+			// where the first tab of a content card stands, without its start padding beside the icon of the activity. In the ham stage no room
+			// is left for the name, so it folds with its padding, and the choices and the head buttons keep their places inside the header. A
+			// press clears the focus, as it lands on no content card (docs/spec/groups.md#focus), a double press renames the group, and a drag
+			// moves the group card: the buttons take their own presses, so only the name starts the drag, and its release ends it
+			// (docs/spec/groups.md#headers).
+			s.groupName(c, "core.group.name", "core.card.focus", id, focusParam{}, name, activity != "", fit.Fit == "ham", func(label ui.Element) {
+				s.renameOnDoubleClick(label, target)
+			}, s.groupHeadInput(id))
+		}
+		// The choices of the owner stand after the name, before the buttons (docs/spec/groups.md#owned-groups).
+		if fit.Choices == "bar" {
+			s.drawGroupChoices(c, id)
 		}
 		if fit.Tools != "bar" {
 			s.drawKeptTools(c, id, kept)
-			s.headButton(c, "core.card.tools", "core.card.tools", id, cardParam{Card: id}, "카드 도구", s.headIcon("card-more", true), true, false)
+			s.anchored("core.card.tools/"+id, s.cardHeadButton(c, "core.card.tools", "core.card.tools", "카드 도구", "", "card-more", id, cardParam{Card: id}, false, false))
 			return
 		}
-		s.headToolsRow(c, func() {
+		// A group header has no overlay toggles, so its tool row stands after none (F1987-46.2).
+		s.cardToolRow(c, func() {
 			s.drawToolRow(c, id, tools)
-		})
+		}, false)
 	})
 }
 
@@ -334,12 +324,16 @@ type GroupCloseItem struct {
 }
 
 // GroupCloseMenu returns what core.group.menu opens for the group card id while the card fullscreen is fullscreen, "" while none is,
-// with the names of the card tools names: the items Close group and Ungroup, neither with an icon, or the refusal of the layout tools while
-// a card is fullscreen, because every item changes the layout (docs/spec/groups.md#headers), as groupCloseMenu of
-// packages/workbench/group-cards.js does.
-func GroupCloseMenu(names map[string]string, id, fullscreen string) GroupCloseMenuOf {
+// and whose owner tab is owner, "" for a group of the person, with the names of the card tools names: the items Close group and
+// Ungroup, neither with an icon, only Close group for an owned group, which closes its owner tab (docs/spec/groups.md#owned-groups), or
+// the refusal of the layout tools while a card is fullscreen, because every item changes the layout (docs/spec/groups.md#headers), as
+// groupCloseMenu of packages/workbench/group-cards.js does.
+func GroupCloseMenu(names map[string]string, id, fullscreen, owner string) GroupCloseMenuOf {
 	if fullscreen != "" {
 		return GroupCloseMenuOf{Refused: layoutHeld(id, fullscreen)}
+	}
+	if owner != "" {
+		return GroupCloseMenuOf{Items: []GroupCloseItem{{Key: "close", Name: names["group-close"]}}}
 	}
 	return GroupCloseMenuOf{Items: []GroupCloseItem{{Key: "close", Name: names["group-close"]}, {Key: "dissolve", Name: names["group-dissolve"]}}}
 }
@@ -355,7 +349,8 @@ func (s *Shell) openGroupMenu(id, anchor string) error {
 		return fmt.Errorf("card %s is not a group", id)
 	}
 	names := s.options.Declared.CardTools
-	menu := GroupCloseMenu(names, id, s.fullscreen)
+	owner := s.GroupOwner(id)
+	menu := GroupCloseMenu(names, id, s.fullscreen, owner)
 	if menu.Refused != "" {
 		return errors.New(menu.Refused)
 	}
@@ -373,6 +368,11 @@ func (s *Shell) openGroupMenu(id, anchor string) error {
 	layer, err := s.openPicker(names["group-menu"], items, func(key string) error {
 		if key == "dissolve" {
 			s.binder.run("core.group.dissolve", groupParam{Group: id})
+			return nil
+		}
+		// Close group of an owned group closes its owner tab, which releases the group (docs/spec/groups.md#owned-groups).
+		if owner != "" {
+			s.binder.run("core.tab.close", map[string]string{"tab": owner})
 			return nil
 		}
 		_, err := s.askedCloseCard(id)

@@ -3,7 +3,45 @@
 
 use gpui_kit::px;
 use serde_json::{Value, json};
-use soksak_workbench_gpuikit::declarations::{Declarations, declarations, rgba};
+use soksak_workbench_gpuikit::{
+    components::{FrameLook, Palette, take_draw_errors},
+    declarations::{Declarations, ICON_SHAPES, declarations, rgba},
+};
+
+/// A declared icon holds its SVG elements, the box of their coordinates and its shape, which belong to the coordinates of the icon and
+/// not to a place that draws it (F1987-6.9): the Lucide icons of the chrome are on the box 24, the design icons on 16, the arrows of a
+/// select on 7.5 by 10 and the logo on its own box, and the tool menu of a card head fills its dots.
+#[test]
+fn each_declared_icon_names_its_elements_its_box_and_its_shape() {
+    let declared = declarations();
+    for (name, view_box, shape) in [
+        ("panel-left", "0 0 24 24", "stroke"),
+        ("settings", "0 0 24 24", "stroke"),
+        ("settings-look", "0 0 16 16", "stroke"),
+        ("activity-running", "0 0 16 16", "stroke"),
+        ("card-more", "0 0 16 16", "fill"),
+        ("brand-logo", "0 0 323 80", "image"),
+    ] {
+        let icon = declared.declared_icon(name);
+        assert_eq!((icon.view_box, icon.shape), (view_box, shape), "{name}");
+        assert_eq!(icon.svg, declared.icon(name), "{name}");
+        assert!(icon.svg.starts_with('<'), "{name}");
+    }
+    for name in declared.icon_names() {
+        let icon = declared.declared_icon(name);
+        let numbers: Vec<f32> = icon
+            .view_box
+            .split(' ')
+            .filter_map(|number| number.parse().ok())
+            .collect();
+        assert_eq!(numbers.len(), 4, "the box of {name} is {:?}", icon.view_box);
+        assert!(
+            ICON_SHAPES.contains(&icon.shape),
+            "the shape of {name} is {:?}",
+            icon.shape
+        );
+    }
+}
 
 /// The declarations name the entries of the workbench, the first row of the shortcut table and the chrome metrics.
 #[test]
@@ -23,21 +61,51 @@ fn the_declarations_name_the_entries_of_the_workbench() {
     );
 }
 
-/// A value that a component reads and the declaration does not hold is a defect of the build: the read stops with its name, so no
-/// measure falls back to a value of the component.
+/// A value that a component reads and the declaration does not hold, or holds in another form, never stops the frame: each read falls
+/// back to its neutral value (length, step and number 0, color transparent, text empty, opacity 1) and queues its error once, which the
+/// shell records ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
 #[test]
-#[should_panic(expected = "workbench.json declares no chrome token none")]
-fn a_chrome_token_that_is_not_declared_stops_with_its_name() {
-    declarations().length("none");
+fn a_lookup_miss_falls_back_to_its_neutral_value_and_queues_its_error_once() {
+    let d = declarations();
+    take_draw_errors();
+    assert_eq!(d.token("none"), "");
+    assert_eq!(d.length("none"), px(0.));
+    assert_eq!(d.length("set-card-max-h"), px(0.));
+    assert_eq!(d.number("none"), 0.);
+    assert_eq!(d.share("none"), 0.);
+    assert_eq!(d.lengths("none"), [px(0.); 4]);
+    assert_eq!(d.rgba("none"), 0);
+    assert_eq!(d.length("none"), px(0.));
+    let errors = take_draw_errors();
+    for expected in [
+        "workbench.json declares no chrome token none",
+        "workbench.json: chrome token set-card-max-h is \"74vh\", not a length in px",
+    ] {
+        assert!(
+            errors.iter().any(|error| error == expected),
+            "{errors:?} lacks {expected}"
+        );
+    }
+    let unique: std::collections::HashSet<&String> = errors.iter().collect();
+    assert_eq!(
+        unique.len(),
+        errors.len(),
+        "each error is queued once: {errors:?}"
+    );
 }
 
-/// A chrome token of another unit stops with its name and its text.
+/// A step that the scale does not hold draws 0 and queues its error once.
 #[test]
-#[should_panic(
-    expected = "workbench.json: chrome token set-card-max-h is \"74vh\", not a length in px"
-)]
-fn a_chrome_token_of_another_unit_stops_with_its_name() {
-    declarations().length("set-card-max-h");
+fn a_missing_scale_step_draws_zero_and_queues_its_error_once() {
+    let look = FrameLook {
+        palette: Palette::declared("midnight", "dark").unwrap(),
+        size: 13.,
+        frame: 1.,
+    };
+    take_draw_errors();
+    assert_eq!(look.step("u-999"), px(0.));
+    assert_eq!(look.step("u-999"), px(0.));
+    assert_eq!(take_draw_errors(), ["the scale has no step u-999"]);
 }
 
 /// A box of one to four lengths gives its four edges in the order of CSS.
@@ -60,14 +128,14 @@ fn a_box_gives_its_four_edges() {
     assert_eq!([top, right, bottom, left].map(f32::from), expected);
 }
 
-/// A box takes a length of zero without its unit, as CSS takes it: `notice-filter-pad` is `0 9px`.
+/// A box takes a length of zero without its unit, as CSS takes it: `notice-bar-pad` is `0 12px 10px 14px`.
 #[test]
 fn a_box_takes_a_zero_without_its_unit() {
     let declared = declarations();
-    assert_eq!(declared.token("notice-filter-pad"), "0 9px");
+    assert_eq!(declared.token("notice-bar-pad"), "0 12px 10px 14px");
     assert_eq!(
-        declared.lengths("notice-filter-pad"),
-        [px(0.), px(9.), px(0.), px(9.)]
+        declared.lengths("notice-bar-pad"),
+        [px(0.), px(12.), px(10.), px(14.)]
     );
 }
 
@@ -92,10 +160,15 @@ fn exposure(commands: Vec<Value>) -> Value {
     let command = |name: &str| json!({"name": name, "params": {}});
     let mut declared = vec![command("core.surface.hit"), command("core.surface.clock")];
     declared.extend(commands);
+    let elements = [
+        "core.modal.place", "core.modal.places", "core.modal.close", "core.layer.chip", "core.layer.move", "core.layer.resize",
+        "core.layer.home", "core.layer.hide", "core.layer.off", "core.tab.overlay",
+    ]
+    .map(named);
     json!({"exposes": {
         "status": [named("core.surface.document"), named("core.surface.input")],
         "commands": declared,
-        "element": [named("core.modal.place"), named("core.modal.places"), named("core.modal.close")],
+        "element": elements,
     }})
 }
 
@@ -112,60 +185,51 @@ fn a_declaration_without_a_part_is_refused_with_the_file_and_the_part() {
             .err()
             .unwrap()
     };
+    // The parts of workbench.json in the order that the reader takes them: the file of the workbench without one of them is refused
+    // with that part, and a part of another form with its form.
+    let declared = |workbench: &Value| {
+        Declarations::parse(
+            include_str!("../src/exposure.json"),
+            include_str!("../src/shortcuts.json"),
+            &workbench.to_string(),
+        )
+        .err()
+    };
+    let workbench: Value =
+        serde_json::from_str(include_str!("../src/workbench.json")).expect("workbench.json");
+    assert_eq!(declared(&workbench), None);
+    for part in [
+        "fonts",
+        "themeTokens",
+        "chrome",
+        "scale",
+        "themes",
+        "icons",
+        "iconStrokes",
+        "cardTools",
+        "activities",
+        "settings",
+        "menuLanguages",
+        "settingsPages",
+        "settingsMenu",
+        "categoryLabels",
+    ] {
+        let mut without = workbench.clone();
+        without
+            .as_object_mut()
+            .expect("workbench.json is an object")
+            .remove(part)
+            .unwrap_or_else(|| panic!("workbench.json declares {part}"));
+        assert_eq!(
+            declared(&without),
+            Some(format!("workbench.json declares no {part}"))
+        );
+    }
+    let mut listed = workbench.clone();
+    listed["chrome"] = json!([]);
     assert_eq!(
-        refused(
-            exposure,
-            shortcuts,
-            r#"{"fonts": [], "chrome": {}, "themes": []}"#
-        ),
-        "workbench.json declares no icons"
-    );
-    assert_eq!(
-        refused(
-            exposure,
-            shortcuts,
-            r#"{"fonts": [], "chrome": [], "themes": [], "icons": {}}"#
-        ),
-        "workbench.json: chrome is [], not an object"
-    );
-    assert_eq!(
-        refused(
-            exposure,
-            shortcuts,
-            r#"{"fonts": [], "chrome": {}, "themes": [], "icons": {}}"#
-        ),
-        "workbench.json declares no cardTools"
-    );
-    assert_eq!(
-        refused(
-            exposure,
-            shortcuts,
-            r#"{"fonts": [], "chrome": {}, "themes": [], "icons": {}, "cardTools": {}}"#
-        ),
-        "workbench.json declares no activities"
-    );
-    let parts = r#""fonts": [], "chrome": {}, "themes": [], "icons": {}, "cardTools": {}, "activities": {}"#;
-    assert_eq!(
-        refused(exposure, shortcuts, &format!("{{{parts}}}")),
-        "workbench.json declares no settings"
-    );
-    assert_eq!(
-        refused(
-            exposure,
-            shortcuts,
-            &format!(r#"{{{parts}, "settings": {{"defaults": {{}}}}, "settingsPages": []}}"#)
-        ),
-        "workbench.json declares no menuLanguages"
-    );
-    assert_eq!(
-        refused(
-            exposure,
-            shortcuts,
-            &format!(
-                r#"{{{parts}, "settings": {{"defaults": {{}}}}, "menuLanguages": [], "settingsPages": []}}"#
-            )
-        ),
-        "workbench.json declares no settingsMenu"
+        declared(&listed),
+        Some("workbench.json: chrome is [], not an object".to_string())
     );
     assert_eq!(
         refused(
@@ -219,6 +283,7 @@ fn a_color_that_is_not_hexadecimal_is_refused() {
 /// ([command parameters](../../../docs/spec/exposure.md#command-parameters)).
 // contract: exposure.command-params.checked-before-the-run
 #[test]
+// contract: command-params.every-case
 fn the_params_of_each_case_are_refused_with_the_text_of_the_case() {
     let read = |path: &str| {
         std::fs::read_to_string(format!("{}/{path}", env!("CARGO_MANIFEST_DIR")))
@@ -268,5 +333,175 @@ fn params_that_are_no_object_and_an_undeclared_command_are_refused() {
     assert_eq!(
         declared.params_refusal("core.home.search", &json!({"query": "a"})),
         None
+    );
+}
+
+/// The font, icon, card tool, activity and settings reads never stop a frame either: a name that the declarations do not hold falls
+/// back to its neutral value (the generic family system-ui, a blank icon on the box 0 0 16 16 with the stroke width 1, an empty text,
+/// no default, no switch, no range) and queues its error once
+/// ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
+#[test]
+fn a_font_icon_tool_or_setting_miss_falls_back_and_queues_its_error_once() {
+    let d = declarations();
+    take_draw_errors();
+    assert_eq!(d.font_stack("none"), "system-ui");
+    let icon = d.declared_icon("none");
+    assert_eq!(
+        (icon.svg, icon.view_box, icon.shape),
+        ("", "0 0 16 16", "stroke")
+    );
+    assert_eq!(d.icon_stroke("none"), "1");
+    assert_eq!(d.card_tool("none"), "");
+    assert_eq!(d.activity_name("none"), "");
+    assert_eq!(d.default("none"), &Value::Null);
+    assert_eq!(d.font_stack("none"), "system-ui");
+    let errors = take_draw_errors();
+    for expected in [
+        "workbench.json declares no font none",
+        "workbench.json declares no icon none",
+        "workbench.json declares no icon stroke none",
+        "workbench.json declares no cardTools none",
+        "workbench.json declares no activities none",
+        "workbench.json declares no default of the setting none",
+    ] {
+        assert!(
+            errors.iter().any(|error| error == expected),
+            "{errors:?} lacks {expected}"
+        );
+    }
+    let unique: std::collections::HashSet<&String> = errors.iter().collect();
+    assert_eq!(
+        unique.len(),
+        errors.len(),
+        "each error is queued once: {errors:?}"
+    );
+}
+
+/// A font stack that names no family falls back to system-ui and queues its error once.
+#[test]
+fn a_font_stack_without_a_family_falls_back_to_system_ui() {
+    take_draw_errors();
+    assert_eq!(
+        soksak_workbench_gpuikit::components::FontStack::declared(""),
+        soksak_workbench_gpuikit::components::FontStack::read("system-ui").unwrap()
+    );
+    assert_eq!(take_draw_errors().len(), 1);
+}
+
+/// A stored theme that no declaration holds draws the look of the declared defaults and queues its error once.
+#[test]
+fn a_stored_theme_that_is_not_declared_draws_the_default_look() {
+    let environment =
+        json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
+    let mut model = soksak_workbench_gpuikit::shell::Model::declared("main", &environment, &[])
+        .expect("the model");
+    model.common.insert("theme".into(), json!("no-such-theme"));
+    model.common.insert("mode".into(), json!("dark"));
+    take_draw_errors();
+    assert_eq!(
+        model.drawn_look(),
+        Some(soksak_workbench_gpuikit::shell::default_look())
+    );
+    assert_eq!(take_draw_errors().len(), 1);
+}
+
+/// A stored mode of another form draws the default look too.
+#[test]
+fn a_stored_mode_of_another_form_draws_the_default_look() {
+    let environment =
+        json!({"workspace": {"focus": "a", "grid": {"root": {"card": "a", "tabs": []}}}});
+    let mut model = soksak_workbench_gpuikit::shell::Model::declared("main", &environment, &[])
+        .expect("the model");
+    model.common.insert("mode".into(), json!(5));
+    take_draw_errors();
+    assert_eq!(
+        model.drawn_look(),
+        Some(soksak_workbench_gpuikit::shell::default_look())
+    );
+    assert_eq!(take_draw_errors().len(), 1);
+}
+
+/// A card badge or activity of a name that no tone or activity has draws neutral or muted.
+#[test]
+fn an_unknown_badge_tone_or_activity_draws_neutral() {
+    let palette =
+        soksak_workbench_gpuikit::components::Palette::declared("midnight", "dark").unwrap();
+    take_draw_errors();
+    assert_eq!(
+        soksak_workbench_gpuikit::card_badge::tone("purple"),
+        soksak_workbench_gpuikit::components_controls::Tone::Neutral
+    );
+    // The activity icon is activityIcon of docs/spec/components/status.json: an activity that it does not hold draws as idle, in
+    // the muted color.
+    let _ = soksak_workbench_gpuikit::components_activity::ActivityIcon::new(
+        &std::rc::Rc::new(soksak_workbench_gpuikit::binder::Binder::default()),
+        ("core.activity.tab", "t"),
+        "busy",
+        "",
+        px(12.),
+        soksak_workbench_gpuikit::components::Look {
+            palette,
+            size: 13.,
+        },
+    );
+    assert_eq!(
+        take_draw_errors(),
+        [
+            "a card badge has no tone \"purple\"",
+            "activityIcon activity busy is not one of attention, failed, running, idle"
+        ]
+    );
+}
+
+/// The activity mark, the logo, its shape and the picker lengths read the declarations without a stop.
+#[test]
+fn the_activity_mark_the_logo_and_the_picker_lengths_draw() {
+    take_draw_errors();
+    let (icon, _) = soksak_workbench_gpuikit::components_activity::activity_mark(gpui_kit::px(10.));
+    assert!(icon > gpui_kit::px(0.));
+    assert!(soksak_workbench_gpuikit::components::logo_shape() > 0.);
+    let _ = soksak_workbench_gpuikit::components::Logo::new("sepia", gpui_kit::px(20.));
+    assert!(!soksak_workbench_gpuikit::components_picker::picker_lengths(13., 10., 1.).is_empty());
+    assert_eq!(take_draw_errors(), ["the logo has no mode sepia"]);
+}
+
+/// The sidebar order of the declarations reads, and a handler whose shell is gone queues its error once.
+#[test]
+fn the_sidebar_order_reads_and_a_gone_shell_queues_its_error() {
+    take_draw_errors();
+    assert!(!soksak_workbench_gpuikit::settings_plugins::sides().is_empty());
+    soksak_workbench_gpuikit::shell::shell_gone(
+        "core.test: the shell of a drawn element is gone".to_string(),
+    );
+    soksak_workbench_gpuikit::shell::shell_gone(
+        "core.test: the shell of a drawn element is gone".to_string(),
+    );
+    assert_eq!(
+        take_draw_errors(),
+        ["core.test: the shell of a drawn element is gone"]
+    );
+}
+
+/// The built-in declarations parse.
+#[test]
+fn the_built_in_declarations_parse_with_their_pages() {
+    assert!(!declarations().settings_pages().is_empty());
+}
+
+/// A component that draws a font stack before the shell read the font families of the text system on this thread takes the stack as
+/// written and queues its error once. This proves the fallback of 25.78, which was Green before this test.
+#[test]
+fn a_font_stack_before_the_families_are_read_draws_as_written_and_queues_once() {
+    use gpui_kit::div;
+    use soksak_workbench_gpuikit::components::{FontStack, StackFont};
+    let stack = FontStack::read("Menlo, monospace").unwrap();
+    take_draw_errors();
+    let _ = div().stack_font(&stack);
+    let _ = div().stack_font(&stack);
+    assert_eq!(
+        take_draw_errors(),
+        [
+            "the font families of the text system were not read on this thread: read_font_families runs before a component draws"
+        ]
     );
 }

@@ -420,7 +420,7 @@ func TestASyncThatRemovesASurfaceClosesItsRegionsBeforeTheSurface(t *testing.T) 
 // contract: view.placement.requires-current-page-declaration
 func TestSyncRequestRejectsAViewWithoutACurrentPageDeclaration(t *testing.T) {
 	composition := SurfaceComposition{Kind: "view", Page: "ui/page.html", Regions: []SurfaceRegion{{Name: "page", Kind: "document", Input: "native"}}, Overlays: []string{}}
-	surface := Surface{ID: "tab-unannounced", Visible: true, Plugin: "page", Composition: composition, Start: &ViewStart{Origin: json.RawMessage(`{"directory":null}`), Diagnostics: json.RawMessage(`null`), Section: json.RawMessage(`null`), Dialog: json.RawMessage(`null`), Process: "plugin"}, Rect: Rect{W: 10, H: 10}}
+	surface := Surface{ID: "tab-unannounced", Layer: 10, Visible: true, Plugin: "page", Composition: composition, Start: &ViewStart{Origin: json.RawMessage(`{"directory":null}`), Diagnostics: json.RawMessage(`null`), Section: json.RawMessage(`null`), Dialog: json.RawMessage(`null`), Process: "plugin"}, Rect: Rect{W: 10, H: 10}}
 	request := SyncRequest{Settled: true, Titlebar: 40, Surfaces: []Surface{surface}}
 	_, err := CheckSyncRequest(request, map[string]SurfaceComposition{}, map[string]string{})
 	if want := `surface "tab-unannounced" has no composition declaration in the current page`; err == nil || err.Error() != want {
@@ -578,6 +578,32 @@ func TestViewCompositionDeclaresPageWithOptionalRegions(t *testing.T) {
 	} {
 		if err := validateComposition("probe", composition); err == nil {
 			t.Fatalf("composition %+v is accepted", composition)
+		}
+	}
+}
+
+// A spec composition names a surface of the ui of its plugin and has no page, regions or overlays; another kind is refused.
+// contract: view.composition.spec
+func TestSpecCompositionNamesItsUISurface(t *testing.T) {
+	if err := validateComposition("probe", SurfaceComposition{Kind: "spec", UI: "room"}); err != nil {
+		t.Fatalf("spec composition: %v", err)
+	}
+	document := SurfaceRegion{Name: "page", Kind: "document", Input: "native"}
+	for _, item := range []struct {
+		composition SurfaceComposition
+		want        string
+	}{
+		{SurfaceComposition{Kind: "spec", UI: "room", Page: "ui/page.html"}, "spec composition must be {kind, ui}"},
+		{SurfaceComposition{Kind: "spec", UI: "room", Regions: []SurfaceRegion{document}}, "spec composition must be {kind, ui}"},
+		{SurfaceComposition{Kind: "spec", UI: "room", Overlays: []string{}}, "spec composition must be {kind, ui}"},
+		{SurfaceComposition{Kind: "spec"}, "spec composition ui \"\" must match ^[a-z][a-z0-9-]{0,63}$"},
+		{SurfaceComposition{Kind: "spec", UI: "Room"}, "spec composition ui \"Room\" must match ^[a-z][a-z0-9-]{0,63}$"},
+		{SurfaceComposition{Kind: "spec", UI: "9room"}, "spec composition ui \"9room\" must match ^[a-z][a-z0-9-]{0,63}$"},
+		{SurfaceComposition{Kind: "native"}, "surface composition must be view or spec"},
+	} {
+		err := validateComposition("probe", item.composition)
+		if err == nil || err.Error() != item.want {
+			t.Fatalf("composition %+v error %v, want %q", item.composition, err, item.want)
 		}
 	}
 }

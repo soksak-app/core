@@ -15,6 +15,7 @@ use soksak_workbench_gpuikit::{
 };
 use support::cases::{Case, CaseFile, List, load};
 
+// contract: session-program.every-case
 fn main() {
     let arguments = Arguments::from_args();
     let path = "session-program.json";

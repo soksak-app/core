@@ -611,9 +611,15 @@ type Platform interface {
 	// CreateSurface creates a logical SurfaceHost in the view that holds the surface hosts of window: below the main DOM web view, or
 	// in the native view of a window without one.
 	CreateSurface(window Window) (unsafe.Pointer, error)
-	// MarkDialogSurface marks the surface host of a dialog surface, so the surface hosts created after it stand below it
-	// (docs/spec/native-surfaces.md#surface-host-container). Call it on the main thread right after CreateSurface.
-	MarkDialogSurface(surface unsafe.Pointer) error
+	// SetSurfaceLayer gives the surface host the layer of the seat of its surface, 10, 20 or 30: the hosts of a window stand in the
+	// order of their layers and the hosts of one layer in the order in which they took it, so a new layer puts the host at the top of
+	// that layer (docs/spec/native-surfaces.md#surface-host-container). Call it on the main thread right after CreateSurface and at each
+	// change of the layer of the surface.
+	SetSurfaceLayer(surface unsafe.Pointer, layer int) error
+	// RaiseSurface puts the surface host at the top of its layer, as the raise of a pressed layer does
+	// (docs/spec/native-surfaces.md#surface-host-container). Call it on the main thread. A host of layer 20 has rounded corners and a
+	// shadow host directly below it, which SetSurfaceLayer gives and takes.
+	RaiseSurface(surface unsafe.Pointer) error
 	// RetainView keeps a view alive through its close until ReleaseView, and ReleaseView ends that. Call them on the main thread.
 	RetainView(view unsafe.Pointer)
 	ReleaseView(view unsafe.Pointer)
@@ -830,6 +836,24 @@ type Platform interface {
 	// RaiseShape raises the shape above its sibling views.
 	RaiseShape(shape unsafe.Pointer)
 	DestroyShape(shape unsafe.Pointer)
+
+	// CreateTopLayer creates the native top layer of the window above its surface hosts and returns its handle, or the reason why
+	// the platform has none (docs/spec/native-surfaces.md#top-layer). Call the top layer operations on the UI thread inside the
+	// layout transaction of the frame.
+	CreateTopLayer(window Window) (unsafe.Pointer, error)
+	// SetTopLayerItems gives the layer the items of an applied request, back to front: its drawn bounds and its hit region. An
+	// empty list leaves the layer without a drawing and without a point.
+	SetTopLayerItems(layer unsafe.Pointer, items []TopLayerItem)
+	// TopLayerBlended answers whether the system shows the alpha of the layer.
+	TopLayerBlended(layer unsafe.Pointer) bool
+	// DestroyTopLayer removes the layer when its window closes.
+	DestroyTopLayer(layer unsafe.Pointer)
+	// DrawsPageTopLayer answers whether the platform draws the top layer of a page host in its layer web view
+	// (docs/spec/native-surfaces.md#top-layer); the host states top-layer-ready to the main page only then.
+	DrawsPageTopLayer() bool
+	// AdoptTopLayer makes view, the transparent layer web view of the window, its top layer: above every view of the window, sized to
+	// it, taking no point until SetTopLayerItems gives it items. It returns the handle of the layer, which the other operations take.
+	AdoptTopLayer(window Window, view unsafe.Pointer) (unsafe.Pointer, error)
 
 	// WatchInput watches the presses, drags and key inputs of the window and returns the watch number.
 	WatchInput(window Window, input Input) (uintptr, error)
@@ -1329,3 +1353,12 @@ type ImageRefusal struct {
 type ErrTransportViolation string
 
 func (e ErrTransportViolation) Error() string { return string(e) }
+
+// TopLayerItem is an item of the top layer of a window: its rectangle in the coordinates of the surface rectangles and its corner
+// radius in points.
+type TopLayerItem struct {
+	X, Y, W, H, Radius float64
+}
+
+// ErrNoTopLayer is the refusal of a platform whose native top layer does not exist yet.
+var ErrNoTopLayer = errors.New("the platform draws no native top layer")

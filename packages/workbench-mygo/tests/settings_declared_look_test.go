@@ -123,14 +123,15 @@ func TestADeclaredSectionDrawsItsRowsInABox(t *testing.T) {
 	t.Fatalf("no pixel of the section label S is the text color %v", fg)
 }
 
-// pageTextNodes are the text nodes of the page, right of the menu: the head, the pane and the foot of the tab.
+// pageTextNodes are the text nodes of the page, right of the menu: the head, the pane and the foot of the tab. The name of the head is a
+// heading and its description a paragraph (the spec roles), so they are text nodes too.
 func pageTextNodes(f *shellFixture) []ui.ElementNode {
 	start := f.box("core.settings-tab.pane", "").X
 	var found []ui.ElementNode
 	var walk func(nodes []ui.ElementNode)
 	walk = func(nodes []ui.ElementNode) {
 		for _, node := range nodes {
-			if node.Role == ui.RoleText && node.Bounds.X >= start {
+			if (node.Role == ui.RoleText || node.Role == ui.RoleHeading || node.Role == ui.RoleParagraph) && node.Bounds.X >= start {
 				found = append(found, node)
 			}
 			walk(node.Children)
@@ -258,8 +259,8 @@ func TestTheRemovalButtonsOfAPluginPageAreDangerAndGhost(t *testing.T) {
 	}
 }
 
-// The value of a Slider is an editable number box of the input height and set-num-w wide, with the unit inside it; a number typed in
-// the box runs the command of the slider (docs/spec/settings.md#controls).
+// The value of a Slider is an editable number in a box of the input height and w-number-box wide, with the unit inside it; a number
+// typed in the box runs the command of the slider (docs/spec/settings.md#controls).
 func TestTheValueOfASliderIsAnEditableNumberBox(t *testing.T) {
 	f := declaredPluginPage(t, `{"component":"Slider","label":"Gap","key":"gap","default":4,"min":0,"max":10,"step":1,"unit":"px"}`)
 	declared, err := workbench.Declared()
@@ -267,8 +268,8 @@ func TestTheValueOfASliderIsAnEditableNumberBox(t *testing.T) {
 		t.Fatal(err)
 	}
 	fieldH, _ := declared.Metric("field-h")
-	width, _ := declared.Metric("set-num-w")
-	box := f.box("core.settings-tab.number-value", "acme.gap")
+	width := float64(declared.Scale.Steps(13, 10)["w-number-box"])
+	box := f.box("core.settings-tab.number-box", "acme.gap")
 	if math.Abs(float64(box.H)-fieldH) > 0.5 || math.Abs(float64(box.W)-width) > 0.5 {
 		t.Fatalf("the number box of acme.gap is %vx%v; want %vx%v", box.W, box.H, width, fieldH)
 	}

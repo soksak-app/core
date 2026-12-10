@@ -76,10 +76,10 @@ func TestTheButtonsOfASetAreASegment(t *testing.T) {
 	f.box("core.settings-tab.delete", "delete:set-1")
 }
 
-// The element of a search is the whole field with its border.
+// The box of a search is the whole field with its border (F1987-7.87).
 func TestTheSearchOfPluginsIsTheWholeField(t *testing.T) {
 	f := settingsSection(t, "plugins")
-	f.box("core.settings-tab.search", "plugin-search")
+	f.box("core.settings-tab.search-box", "core.settings-tab.search")
 }
 
 // A double-click rename exposes the whole input border box, whose shared height is 26.
@@ -130,8 +130,9 @@ func TestASectionNameHasTheWeightOfThePage(t *testing.T) {
 	f := sidebarShell(t)
 	name := element(t, f.tester, "core.sidebar.section.name", "left/fieldprobe.tree")
 	var semibold float32
+	size, weight, _ := captionLook(t)
 	ui.NewTester(func(c *ui.Context) {
-		semibold, _ = c.MeasureText(0, ui.Span{Text: name.Label, Font: sectionFont(t), Size: sidebarMetrics.SectionCapText, Weight: sidebarMetrics.SectionCapWeight})
+		semibold, _ = c.MeasureText(0, ui.Span{Text: name.Label, Font: sectionFont(t), Size: size, Weight: weight})
 	}, 400, 300).Frame()
 	if !designNear(name.Bounds.W, semibold) || name.Bounds.W > semibold+0.5 {
 		t.Fatalf("the name %q is %v wide, want %v", name.Label, name.Bounds.W, semibold)

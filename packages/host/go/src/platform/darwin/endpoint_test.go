@@ -102,7 +102,13 @@ func TestTheStopEndsTheWaitForAServiceProcess(t *testing.T) {
 // path over the limit of a unix socket address is refused before the directory is made.
 // contract: platform.darwin.endpoint-socket-is-private
 func TestTheEndpointSocketIsPrivate(t *testing.T) {
-	folder := t.TempDir()
+	// t.TempDir names the folder after the test, which with the long per-user temporary folder of macOS passes the 103 byte limit of
+	// a socket path, so the folder is a short one of the same temporary root.
+	folder, err := os.MkdirTemp("", "ep")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(folder) })
 	directory := filepath.Join(folder, "sockets")
 	if err := os.Mkdir(directory, 0700); err != nil {
 		t.Fatal(err)

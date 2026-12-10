@@ -11,7 +11,7 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
-use crate::{components_debug::DebugImage, debug_timeline::Timeline, shell::Model};
+use crate::{components_debug::ShownImage, debug_timeline::Timeline, shell::Model};
 
 /// CLOSED is the error of a command of the view while the view is closed.
 pub const CLOSED: &str = "the debug view is not open";
@@ -41,7 +41,7 @@ pub struct Listed {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Content {
     Text(String),
-    Image(DebugImage),
+    Image(ShownImage),
 }
 
 /// Viewing is the file that the view shows: its path, its size, whether its start was left out, and its content.
@@ -63,10 +63,14 @@ const VERSION_MEMBERS: [&str; 3] = ["core", "os", "installed"];
 
 /// STATE_FILE matches the path of a state file of the list, `logs/state-<time>.json`.
 static STATE_FILE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^logs/state-[^/]+\.json$").expect("the pattern of a state file"));
+    // invariant: a constant pattern, which the tests of this module compile.
+    LazyLock::new(|| {
+        Regex::new(r"^logs/state-[^/]+\.json$").expect("the pattern of a state file")
+    });
 
 /// IDENTIFIER matches a key that a path of a comparison joins with `.`.
 static IDENTIFIER: LazyLock<Regex> = LazyLock::new(|| {
+    // invariant: a constant pattern, which the tests of this module compile.
     Regex::new(r"^[A-Za-z_][A-Za-z0-9_-]*$").expect("the pattern of an identifier")
 });
 
@@ -481,7 +485,7 @@ impl Model {
         let debug = &self.debug;
         let viewing = debug.viewing.as_ref().map(|viewing| {
             let (kind, length) = match &viewing.content {
-                Content::Text(text) => ("text", text.encode_utf16().count()),
+                Content::Text(text) => ("text", text.chars().count()),
                 Content::Image(_) => ("image", 0),
             };
             json!({"path": viewing.path, "size": viewing.size, "truncated": viewing.truncated, "kind": kind,
@@ -552,7 +556,7 @@ pub fn read_viewing(answer: &Value) -> Result<Viewing, String> {
             let bytes = base64::engine::general_purpose::STANDARD
                 .decode(encoded)
                 .map_err(|error| format!("{path}: {error}"))?;
-            Content::Image(DebugImage::png(bytes))
+            Content::Image(ShownImage::png(bytes))
         }
         _ => return Err(refused()),
     };

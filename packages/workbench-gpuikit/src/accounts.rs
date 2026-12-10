@@ -22,6 +22,14 @@ pub const ACCOUNT_COMMANDS: [&str; 5] = [
     "core.accounts.logout",
 ];
 
+/// ID_MAX is the most characters of an account identifier, ASCII characters of the form `^[a-z0-9_-]{1,40}$`.
+pub const ID_MAX: usize = 40;
+
+/// SOURCE_MAX is the most characters of the source of a login and LABEL_MAX of the label of a usage line that a status program
+/// prints, Unicode scalar values ([accounts](../../../docs/spec/plugins.md#accounts)).
+pub const SOURCE_MAX: usize = 80;
+pub const LABEL_MAX: usize = 40;
+
 /// ID_FORM is the line that an identifier outside the form `^[a-z0-9_-]{1,40}$` shows.
 pub const ID_FORM: &str = "소문자, 숫자, _ - 만 쓸 수 있다.";
 
@@ -466,7 +474,7 @@ impl Model {
 
 /// is_account_id returns whether id has the form `^[a-z0-9_-]{1,40}$` of an account identifier.
 pub fn is_account_id(id: &str) -> bool {
-    (1..=40).contains(&id.len())
+    (1..=ID_MAX).contains(&id.len())
         && id
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
@@ -684,10 +692,10 @@ pub fn read_status(reply: &Value) -> Result<Value, String> {
             .as_str()
             .is_some_and(|text| (1..=max).contains(&text.chars().count()))
     };
-    if !members["source"].is_null() && !text(&members["source"], 80) {
-        return Err(
-            "printed a source that is not a text of 1 to 80 characters or null".to_string(),
-        );
+    if !members["source"].is_null() && !text(&members["source"], SOURCE_MAX) {
+        return Err(format!(
+            "printed a source that is not a text of 1 to {SOURCE_MAX} characters or null"
+        ));
     }
     if !members["until"].is_null() && !is_instant(&members["until"]) {
         return Err("printed an until that is not an ISO 8601 text or null".to_string());
@@ -707,9 +715,9 @@ pub fn read_status(reply: &Value) -> Result<Value, String> {
                 "printed usage {index} that is not {{label, used, resets}}"
             ));
         }
-        if !text(&line["label"], 40) {
+        if !text(&line["label"], LABEL_MAX) {
             return Err(format!(
-                "printed usage {index} with a label that is not 1 to 40 characters"
+                "printed usage {index} with a label that is not 1 to {LABEL_MAX} characters"
             ));
         }
         if !line["used"]
@@ -740,6 +748,7 @@ fn is_instant(value: &Value) -> bool {
     let form = regex::Regex::new(
         r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$",
     )
+    // invariant: a constant pattern, which the tests of this module compile.
     .expect("the instant pattern");
     let Some(found) = form.captures(text) else {
         return false;

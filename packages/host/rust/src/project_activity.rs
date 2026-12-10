@@ -58,7 +58,7 @@ fn check_activity(at: &str, value: &str) -> Result<(), String> {
         return Ok(());
     }
     // default: a string always serializes.
-    let text = serde_json::to_string(value).unwrap_or_default();
+    let text = crate::json_write::write_json_string(value).unwrap_or_default();
     Err(format!(
         "{at}: activity {text} is not one of {}",
         ACTIVITIES.join(", ")

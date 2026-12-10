@@ -18,13 +18,6 @@ use crate::windows::{
     NativeFailure, emit_window, open_owner, root_view, window_data, with_native_owner,
 };
 
-/// Tells whether surface is the id of a dialog surface, `dialog/<window>/<plugin>/<name>` (docs/spec/plugins.md#dialogs): the host marks its
-/// surface host, so the native container keeps it above every other surface host, and derives the dialog of the window from its
-/// placement.
-pub fn is_dialog_surface(surface: &str) -> bool {
-    surface.starts_with("dialog/")
-}
-
 /// The values that are needed to show a [data-native-modal] element in the main DOM.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -106,6 +99,8 @@ pub(crate) struct Overlay {
     dialog_keys: Mutex<bool>,
     /// Whether a dialog that the workbench draws itself is open (set_dialog_background).
     workbench_dialog: Mutex<bool>,
+    /// The radius in px of the blur behind a dialog that the workbench reported last (set_dialog_background).
+    dialog_radius: Mutex<Option<f64>>,
 }
 
 impl Overlay {
@@ -118,6 +113,31 @@ impl Overlay {
             // default: a lock that a panicking thread poisoned still holds the claim, which this call replaces; the panic
             // hook records the panic.
             .unwrap_or_else(PoisonError::into_inner) = enabled;
+    }
+
+    /// Records the radius in px of the blur behind a dialog, the chrome metric scrim-blur that the workbench reported.
+    pub fn set_dialog_radius(&self, radius: f64) {
+        *self
+            .dialog_radius
+            .lock()
+            // default: a lock that a panicking thread poisoned still holds the radius, which this call replaces; the panic
+            // hook records the panic.
+            .unwrap_or_else(PoisonError::into_inner) = Some(radius);
+    }
+
+    /// The radius in px of the blur behind a dialog: the one that the workbench reported last, else scrim-blur of the embedded
+    /// declaration, the same chrome metric, for a dialog that a modal web view or a dialog surface opened before any report.
+    pub fn dialog_radius(&self) -> Result<f64, String> {
+        let reported = *self
+            .dialog_radius
+            .lock()
+            // default: a lock that a panicking thread poisoned still holds the radius, which is only read; the panic hook
+            // records the panic.
+            .unwrap_or_else(PoisonError::into_inner);
+        match reported {
+            Some(radius) => Ok(radius),
+            None => declared_dialog_radius(),
+        }
     }
 
     fn workbench_dialog(&self) -> bool {
@@ -217,7 +237,7 @@ impl Overlay {
             .map(|modal| (modal.id.clone(), modal.content.mode.clone(), modal.visible))
     }
 
-    /// The dialog surface that the last placement shows, whose id starts with `dialog/`, or `None`.
+    /// The dialog surface that the last placement shows, a view whose held start value `dialog` is not null, or `None`.
     pub fn dialog_surface(&self) -> Option<String> {
         self.dialog_surface
             .lock()
@@ -261,11 +281,16 @@ impl Overlay {
 
     /// Records the dialog surface that the placement shows and returns whether it changed. The dialog state of the host
     /// derives it from the placed surfaces, because the workbench reports no other state of a dialog surface
-    /// (docs/spec/plugins.md#dialogs).
-    pub fn placed_dialog(&self, placed: &[crate::surfaces::Placement]) -> DialogPlacement {
+    /// (docs/spec/plugins.md#dialogs). is_dialog tells whether a surface is a dialog surface by the start value `dialog` of its
+    /// view that the host holds (ViewLifecycle::is_dialog), never by the form of its id (docs/spec/exposure.md#surface-ids).
+    pub fn placed_dialog(
+        &self,
+        placed: &[crate::surfaces::Placement],
+        is_dialog: impl Fn(&str) -> bool,
+    ) -> DialogPlacement {
         let shown = placed
             .iter()
-            .rfind(|placement| placement.visible && is_dialog_surface(&placement.id))
+            .rfind(|placement| placement.visible && is_dialog(&placement.id))
             .map(|placement| placement.id.clone());
         let mut held = self
             .dialog_surface
@@ -439,6 +464,21 @@ struct Picked {
 /// Sets the modal backdrop state on the main webview and the surface webviews of a window.
 pub(crate) fn set_background(window: &Window, enabled: bool) -> Result<(), String> {
     documents::set_background(window, enabled);
+    // The drawing of a workbench below the window composition, which draws no filter itself, is blurred by the host
+    // (docs/spec/hosts.md#gpuikit-decisions). The step does not wait, as the blur of the documents does not, and a window
+    // that closed before it is left alone.
+    let platform = platform::current()?;
+    // The radius that the workbench reported, scrim-blur; a window without its data is reported by the step, as a closed one.
+    let radius = window_data(window).and_then(|data| data.overlay.dialog_radius());
+    let held = window.clone();
+    crate::framework::Manager::post(window, move || {
+        let blurred = open_owner(&held).and_then(|owner| match owner {
+            Some(owner) => platform.set_window_dialog_background(owner, enabled, radius.clone()?),
+            None => Ok(()),
+        });
+        log_failure("dialog background", blurred);
+    })
+    .map_err(|e| e.to_string())?;
     for view in window.webviews() {
         let script = format!("window.__soksakBackground = {enabled}");
         if view.label() == window.label() {
@@ -570,17 +610,50 @@ pub(crate) fn discard(window: &Window, overlay: &Overlay) -> Result<(), String> 
     close_holding(|| overlay.discard(), || modal_hold(window, false))
 }
 
-/// The argument of [`set_dialog_background`].
+/// The argument of [`set_dialog_background`]: whether the dialog is open and the radius of the blur in px, the chrome metric
+/// scrim-blur of the design, which an open dialog needs (docs/spec/hosts.md#gpuikit-decisions).
 #[derive(Debug, Deserialize)]
 pub struct DialogBackground {
     pub enabled: bool,
+    #[serde(default)]
+    pub radius: Option<f64>,
+}
+
+impl DialogBackground {
+    /// Returns the request, or an error for an open dialog without a positive finite radius.
+    pub fn validated(self) -> Result<Self, String> {
+        match (self.enabled, self.radius) {
+            (true, Some(radius)) if radius > 0. && radius.is_finite() => Ok(self),
+            (true, radius) => Err(format!(
+                "setDialogBackground: an open dialog needs a positive radius in px, not {radius:?}"
+            )),
+            (false, _) => Ok(self),
+        }
+    }
+}
+
+/// scrim-blur of the embedded declaration in px.
+fn declared_dialog_radius() -> Result<f64, String> {
+    let declaration: serde_json::Value =
+        serde_json::from_str(crate::workspace::WORKBENCH_DECLARATION)
+            .map_err(|error| format!("workbench.json: {error}"))?;
+    declaration["chrome"]["scrim-blur"]
+        .as_str()
+        .and_then(|text| text.strip_suffix("px"))
+        // silent: a number that does not parse becomes the error of ok_or_else below, which names the declaration.
+        .and_then(|number| number.parse::<f64>().ok())
+        .ok_or_else(|| "workbench.json: chrome scrim-blur is not a length in px".to_string())
 }
 
 /// Records whether a dialog that the workbench of window draws itself is open, and blurs the document and image regions as a
 /// modal of the mode dialog does. A workbench that draws its dialogs itself calls it (docs/spec/hosts.md#gpuikit-decisions,
 /// K2), as the mygo workbench calls it on the Go language host library.
 pub fn set_dialog_background(window: &Window, request: DialogBackground) -> Result<(), String> {
+    let request = request.validated()?;
     let data = window_data(window)?;
+    if let Some(radius) = request.radius.filter(|_| request.enabled) {
+        data.overlay.set_dialog_radius(radius);
+    }
     data.overlay.set_workbench_dialog(request.enabled);
     documents::set_background(window, data.overlay.dialog());
     Ok(())
@@ -1081,14 +1154,19 @@ mod tests {
     // contract: modal.dialog-surface-blurs-the-other-documents
     #[test]
     fn a_placed_dialog_surface_is_a_dialog_that_blurs_the_other_surfaces() {
+        let views = held_views(&[("tab-1", None), ("dialog/main/probe/edit", Some("edit"))]);
+        let is_dialog = |surface: &str| views.is_dialog(surface);
         let overlay = Overlay::default();
         assert!(!overlay.dialog(), "no dialog before a placement");
         assert!(
             overlay
-                .placed_dialog(&[
-                    placement("tab-1", true),
-                    placement("dialog/main/probe/edit", true)
-                ])
+                .placed_dialog(
+                    &[
+                        placement("tab-1", true),
+                        placement("dialog/main/probe/edit", true)
+                    ],
+                    &is_dialog
+                )
                 .changed,
             "the first placement of the dialog changes the state"
         );
@@ -1103,13 +1181,13 @@ mod tests {
         );
         assert!(
             !overlay
-                .placed_dialog(&[placement("dialog/main/probe/edit", true)])
+                .placed_dialog(&[placement("dialog/main/probe/edit", true)], &is_dialog)
                 .changed,
             "a placement of the same dialog changes nothing"
         );
         assert!(
             overlay
-                .placed_dialog(&[placement("dialog/main/probe/edit", false)])
+                .placed_dialog(&[placement("dialog/main/probe/edit", false)], &is_dialog)
                 .changed,
             "a hidden dialog surface ends the dialog"
         );
@@ -1125,18 +1203,20 @@ mod tests {
     // contract: keyboard.dialog-surface-key-wait
     #[test]
     fn the_keys_wait_for_the_dialog_surface_until_it_takes_the_keyboard() {
+        let views = held_views(&[("tab-1", None), ("dialog/main/probe/edit", Some("edit"))]);
+        let is_dialog = |surface: &str| views.is_dialog(surface);
         let overlay = Overlay::default();
         let shown = [
             placement("tab-1", true),
             placement("dialog/main/probe/edit", true),
         ];
         assert_eq!(
-            overlay.placed_dialog(&shown).keys,
+            overlay.placed_dialog(&shown, &is_dialog).keys,
             Some(true),
             "the first placement of the dialog starts the key wait"
         );
         assert_eq!(
-            overlay.placed_dialog(&shown).keys,
+            overlay.placed_dialog(&shown, &is_dialog).keys,
             None,
             "a later placement keeps it"
         );
@@ -1153,17 +1233,17 @@ mod tests {
             "an ended wait ends once"
         );
         assert_eq!(
-            overlay.placed_dialog(&[]).keys,
+            overlay.placed_dialog(&[], &is_dialog).keys,
             None,
             "the end of a dialog that took the keyboard has no wait to end"
         );
-        assert_eq!(overlay.placed_dialog(&shown).keys, Some(true));
+        assert_eq!(overlay.placed_dialog(&shown, &is_dialog).keys, Some(true));
         assert_eq!(
-            overlay.placed_dialog(&[]).keys,
+            overlay.placed_dialog(&[], &is_dialog).keys,
             Some(false),
             "the end of a dialog that did not take the keyboard ends its wait"
         );
-        overlay.placed_dialog(&shown);
+        overlay.placed_dialog(&shown, &is_dialog);
         assert!(
             overlay.end_dialog(),
             "the start of a main page ends the dialog and its wait"
@@ -1172,6 +1252,58 @@ mod tests {
             !overlay.dialog(),
             "no dialog after the start of a main page"
         );
+    }
+
+    // The views of a sync of the surfaces: each surface with the name of its dialog, whose start value dialog is {name, opener}, or
+    // None for a view whose start value dialog is null.
+    fn held_views(views: &[(&str, Option<&str>)]) -> crate::view_lifecycle::ViewLifecycle {
+        let lifecycle = crate::view_lifecycle::ViewLifecycle::default();
+        for (surface, dialog) in views {
+            let start = crate::surfaces::ViewStart {
+                dialog: Some(dialog.map_or(
+                    serde_json::Value::Null,
+                    |name| serde_json::json!({"name": name, "opener": "tab-1"}),
+                )),
+                ..Default::default()
+            };
+            lifecycle.track(surface, 7, "probe", "ui/page.html", true, start.into());
+        }
+        lifecycle
+    }
+
+    // The host takes a placed surface as the dialog surface of the window by the start value dialog of its view, never by the form
+    // of its id (docs/spec/exposure.md#surface-ids): a shown surface whose start value dialog is set blurs and starts the key wait
+    // whatever its id, and a shown tab whose id starts with dialog/ and whose start value dialog is null does neither.
+    // contract: modal.dialog-surface-is-keyed-by-its-start-value
+    #[test]
+    fn the_host_keys_a_dialog_surface_by_its_start_value() {
+        let views = held_views(&[("dialog/x/y/z", None), ("tab-dialog", Some("@modal"))]);
+        let is_dialog = |surface: &str| views.is_dialog(surface);
+        let overlay = Overlay::default();
+        let tab = overlay.placed_dialog(&[placement("dialog/x/y/z", true)], &is_dialog);
+        assert!(
+            !tab.changed && tab.keys.is_none() && !overlay.dialog(),
+            "a tab of the form of a dialog id is no dialog"
+        );
+        assert_eq!(overlay.dialog_surface(), None);
+        let shown = overlay.placed_dialog(
+            &[
+                placement("dialog/x/y/z", true),
+                placement("tab-dialog", true),
+            ],
+            &is_dialog,
+        );
+        assert!(
+            shown.changed && shown.keys == Some(true) && overlay.dialog(),
+            "a surface whose start value dialog is set is the dialog"
+        );
+        assert_eq!(overlay.dialog_surface().as_deref(), Some("tab-dialog"));
+        assert!(
+            overlay.background_of("dialog/x/y/z") && !overlay.background_of("tab-dialog"),
+            "the tab behind the dialog is blurred and the dialog is not"
+        );
+        overlay.placed_dialog(&[placement("dialog/x/y/z", true)], &is_dialog);
+        assert!(!overlay.dialog(), "a placement without the dialog ends it");
     }
 
     // contract: modal.state.poisoned-lock-is-recovered, host.locks.poisoned-state-is-recovered

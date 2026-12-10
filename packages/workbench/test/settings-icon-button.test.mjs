@@ -20,7 +20,7 @@ const { designIcon } = await import("../icons.js");
 for (const icon of ["settings-right", "settings-close", "settings-reset"]) {
   test(`the icon button ${icon} is the small ghost icon-only Button with the design icon`, () => {
     const el = iconButton(icon, "제목", { expose: "core.fixture.icon", command: "core.fixture.open", params: {} });
-    assert.ok(el.classList.contains("set-btn") && el.classList.contains("set-btn--sm") && el.classList.contains("set-btn--icon"),
+    assert.ok(el.classList.contains("set-btn") && el.dataset.size === "sm" && el.classList.contains("set-btn--iconOnly"),
       `the icon button ${icon} has the classes ${el.className}, not the small icon-only Button`);
     assert.equal(el.dataset.variant, "ghost");
     assert.equal(el.getAttribute("aria-label"), "제목");

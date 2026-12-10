@@ -1,10 +1,12 @@
 //! The drag of a group header ([moving and dropping](../../../docs/spec/groups.md#moving-and-dropping)): a press and drag on the
-//! header of a group card outside its controls moves the group card. While it is dragged, each point resolves by the target search
+//! name of a group card, which fills its header outside its controls, moves the group card. While it is dragged, each point resolves by the target search
 //! of the rule of sizes ([target search](../../../docs/spec/groups.md#target-search)), `core.drag` reports the drag with `tab` `""`,
 //! the group card as `card`, the resolved `target` and as `preview` the rectangle that the move gives the group card, and the release
 //! runs `core.card.move {card, target, side}` with that target. A release with no target changes nothing and shows no error.
 
-use gpui_kit::{Pixels, Size};
+use std::rc::Rc;
+
+use gpui_kit::{App, Pixels, Size, Window};
 use serde_json::{Value, json};
 
 use crate::{
@@ -12,21 +14,66 @@ use crate::{
     layout::{
         groups::GroupTree,
         outline::Rect,
+        state::Axis,
         targets::{Anchor, DROP_EDGE, DropTarget, TargetOptions},
     },
+    settings_controls::Command,
     shell::Model,
 };
 
-/// HeaderDrag is the value that GPUI carries while the header of the group card `card` is dragged.
+/// HeaderDrag is the value that GPUI carries while the name of a group card is dragged: the drag command of the name,
+/// `core.card.move {card}` of the dragged group card, which the release completes with the target of the drop.
 #[derive(Clone, Debug)]
 pub struct HeaderDrag {
-    pub card: String,
+    pub command: Command,
 }
 
-/// GroupDragging is the drag of a group header in progress: the dragged group card, the band where the drag entered its line, the
-/// resolved target of the last point and the rectangle that the move to it gives the group card in plane points.
-#[derive(Clone, Debug, Default, PartialEq)]
+/// HeaderHold starts the drag of the name of a group card: it takes the drag.
+pub type HeaderHold = Rc<dyn Fn(&HeaderDrag, &mut Window, &mut App)>;
+
+/// DividerDrag is the value that GPUI carries while a divider is dragged ([drawing](../../../docs/spec/groups.md#drawing)): the drag
+/// command of the divider, `core.boundary.move` with the axis and the line of its boundary, and whether the line runs across y, so the
+/// pointer moves it along y.
+#[derive(Clone, Debug)]
+pub struct DividerDrag {
+    pub command: Command,
+    pub across_y: bool,
+}
+
+/// DividerHold starts the drag of a divider: it takes the drag and the point of the pointer along its axis in the stage.
+pub type DividerHold = Rc<dyn Fn(&DividerDrag, f64, &mut Window, &mut App)>;
+
+/// DividerDragging is the drag of a divider in progress: its drag command, where its line stood when the drag started (base), the
+/// point of the pointer along the axis in the stage where it started (from) and where it is now (at).
+#[derive(Clone, Debug, PartialEq)]
+pub struct DividerDragging {
+    command: Command,
+    base: f64,
+    from: f64,
+    at: f64,
+}
+
+impl DividerDragging {
+    /// line returns the axis and the line of the boundary that the drag moves, from the params of its command.
+    pub fn line(&self) -> Option<(Axis, f64)> {
+        let params = &self.command.params;
+        Some((
+            Axis::parse(params["axis"].as_str()?)?,
+            params["line"].as_f64()?,
+        ))
+    }
+
+    /// position returns where the drag puts the line: where it stood, moved as far as the pointer moved.
+    pub fn position(&self) -> f64 {
+        self.base + self.at - self.from
+    }
+}
+
+/// GroupDragging is the drag of a group header in progress: its drag command, the dragged group card, the band where the drag entered
+/// its line, the resolved target of the last point and the rectangle that the move to it gives the group card in plane points.
+#[derive(Clone, Debug, PartialEq)]
 pub struct GroupDragging {
+    pub command: Command,
     pub card: String,
     anchor: Option<Anchor>,
     target: Option<DropTarget>,
@@ -34,7 +81,8 @@ pub struct GroupDragging {
 }
 
 impl GroupDragging {
-    /// move_params returns the parameters of the `core.card.move` that the release runs, or None for a release with no target.
+    /// move_params returns the parameters of the drag command that the release runs, its params with the target and the side of the
+    /// drop, or None for a release with no target.
     pub fn move_params(&self) -> Option<Value> {
         let (target, side) = match self.target.as_ref()? {
             DropTarget::Add { target, side, .. } => (named(target), *side),
@@ -42,7 +90,10 @@ impl GroupDragging {
             // A group card holds no tabs, so a tab strip is no target of it.
             DropTarget::Strip(_) => return None,
         };
-        Some(json!({"card": self.card, "target": target, "side": side}))
+        let mut params = self.command.params.clone();
+        params["target"] = target;
+        params["side"] = json!(side);
+        Some(params)
     }
 
     /// preview returns the rectangle of the drop preview in plane points, or None while the drag has no target.
@@ -74,11 +125,20 @@ fn options() -> TargetOptions {
 }
 
 impl Model {
-    /// drag_begin starts the drag of the header of the group card card.
-    pub fn drag_begin(&mut self, card: &str) {
+    /// drag_begin starts the drag of the name of a group card with its drag command, `core.card.move {card}` of the dragged group card.
+    pub fn drag_begin(&mut self, command: Command) {
+        // default: a drag command without a card drags no group card of the tree, and its release has no target.
+        let card = command.params["card"]
+            .as_str()
+            // default: a drag command without a card drags no group card, and its release has no target.
+            .unwrap_or_default()
+            .to_string();
         self.dragging = Some(GroupDragging {
-            card: card.to_string(),
-            ..GroupDragging::default()
+            command,
+            card,
+            anchor: None,
+            target: None,
+            preview: None,
         });
     }
 
@@ -103,6 +163,40 @@ impl Model {
             None => (None, None),
         };
         Ok(())
+    }
+
+    /// divider_hold starts the drag of a divider with its drag command at the point from of the pointer along its axis in the stage, its
+    /// line standing at base.
+    pub fn divider_hold(&mut self, command: Command, base: f64, from: f64) {
+        self.divider_dragging = Some(DividerDragging {
+            command,
+            base,
+            from,
+            at: from,
+        });
+    }
+
+    /// divider_to moves the drag of a divider in progress to the point at of the pointer along its axis in the stage.
+    pub fn divider_to(&mut self, at: f64) {
+        if let Some(dragging) = self.divider_dragging.as_mut() {
+            dragging.at = at;
+        }
+    }
+
+    /// divider_preview returns the axis and the line of the boundary that the drag of a divider in progress moves and where it puts
+    /// it, which the plane draws while the drag lasts, or None without one.
+    pub fn divider_preview(&self) -> Option<(Axis, f64, f64)> {
+        let dragging = self.divider_dragging.as_ref()?;
+        let (axis, line) = dragging.line()?;
+        Some((axis, line, dragging.position()))
+    }
+
+    /// divider_release ends the drag of a divider in progress and returns its drag command and the position where it leaves the line,
+    /// which the release runs once ([minimum size](../../../docs/spec/groups.md#minimum-size)), or None without one.
+    pub fn divider_release(&mut self) -> Option<(Command, f64)> {
+        let dragging = self.divider_dragging.take()?;
+        let position = dragging.position();
+        Some((dragging.command, position))
     }
 
     /// drag_end ends the drag in progress and returns it.

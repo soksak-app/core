@@ -551,8 +551,8 @@ func TestAPluginPageShowsItsSettingsSectionsAndSidebarChoices(t *testing.T) {
 		t.Fatal("목록 leaves the page")
 	}
 	_, err := f.shell.Registry().Run("core.settings-tab.plugin", json.RawMessage(`{"plugin":"gone"}`))
-	if err == nil || err.Error() != "unknown plugin gone" {
-		t.Fatalf("unknown plugin: %v", err)
+	if err == nil || err.Error() != "plugin gone is not listed" {
+		t.Fatalf("a plugin that the state does not list: %v", err)
 	}
 }
 
@@ -731,6 +731,10 @@ func TestTheDebugViewSetsTheBackgroundOfTheWorkbench(t *testing.T) {
 	if background() != false || !slices.Equal(f.host.backgrounds, []bool{true, false}) {
 		t.Fatalf("the background is %v and the host received %v after the debug view", background(), f.host.backgrounds)
 	}
+	// The radius is scrim-blur of the design, 3px (docs/spec/hosts.md#native-views).
+	if !slices.Equal(f.host.radii, []float64{3, 3}) {
+		t.Fatalf("the host received the radii %v", f.host.radii)
+	}
 }
 
 // The scope segment and the group names of the settings tab are those of the page: the chosen scope is a segment of the Segmented with
@@ -742,8 +746,8 @@ func TestTheScopeSegmentAndGroupsOfTheSettingsTabAreThoseOfThePage(t *testing.T)
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
 	f.settle()
 	bg, fg := themeToken(t, "midnight", "dark", "bg"), themeToken(t, "midnight", "dark", "fg")
-	tab := f.box("core.settings-tab.scope", "pick:scope:common")
-	other := f.box("core.settings-tab.scope", "pick:scope:project")
+	tab := f.box("core.settings-tab.scope", "scope:common")
+	other := f.box("core.settings-tab.scope", "scope:project")
 	// The padding of a segment at its start, inside its ring, holds no text.
 	if got := f.pixelOf(other.X+3, other.Y+other.H/2); got != bg {
 		t.Fatalf("the other scope has the fill %v, want the page color %v", got, bg)
@@ -813,12 +817,13 @@ func TestKoreanTextBreaksAtTheSpaces(t *testing.T) {
 	}
 }
 
-// The browser rings a focused slider around its track and its thumb, in the focus color of the system.
-func TestAFocusedSliderTakesTheRingOfTheSystem(t *testing.T) {
+// A focused slider takes the focus of a part, as input.set-range:focus-visible of the page draws it: the edge of rail around its track
+// and the ring outside it, in place of the ring of the system (controlsSliderRange, docs/spec/components/controls.json).
+func TestAFocusedSliderTakesThePartFocus(t *testing.T) {
 	f := opened(t)
-	ring := ui.Color{R: 200, G: 30, B: 90, A: 255}
-	want := color.RGBA{ring.R, ring.G, ring.B, 255}
-	f.tester.SetPreferences(ui.Preferences{DarkFocusRing: ring})
+	// A ring of the system that the slider must not draw.
+	system := ui.Color{R: 200, G: 30, B: 90, A: 255}
+	f.tester.SetPreferences(ui.Preferences{DarkFocusRing: system})
 	f.tester.Key(0, ui.KeyTab)
 	f.settle()
 	f.run("core.focus.set", map[string]any{"name": "core.settings-tab.set", "index": sliderIndex(t, f)})
@@ -828,28 +833,20 @@ func TestAFocusedSliderTakesTheRingOfTheSystem(t *testing.T) {
 	if !ok {
 		t.Fatal("no slider of the gap")
 	}
-	// The element is the track, and the ring goes around the thumb that stands out of it by reach above and below.
-	track, width := slider.Bounds, plainLength(t, "ring-w")
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
-	thumb, _ := declared.Metric("set-range-thumb")
-	trackH, _ := declared.Metric("set-range-h")
-	reach := float32(thumb-trackH) / 2
-	box := ui.Rect{X: track.X, Y: track.Y - reach, W: track.W, H: track.H + 2*reach}
-	x := box.X + box.W/2
-	if got := f.pixelOf(x, box.Y-width/2); got != want {
-		t.Fatalf("the ring is %v, not %v, around %+v", got, want, box)
+	focus := workbench.PartFocus(f.palette(), declared)
+	edge := color.RGBA{focus.Edge.R, focus.Edge.G, focus.Edge.B, 255}
+	track := slider.Bounds
+	// The edge is the line of bw just outside the track, at the middle of its top side; the round ends of a track of set-range-r blend it.
+	if got := f.pixelOf(track.X+track.W/2, track.Y-focus.EdgeWidth/2); got != edge {
+		t.Fatalf("the edge above the track is %v, not the rail %v, around %+v", got, edge, track)
 	}
-	if got := f.pixelOf(box.X-width/2, box.Y+box.H/2); got != want {
-		t.Fatalf("the ring beside the track is %v, not %v, around %+v", got, want, box)
-	}
-	if got := f.pixelOf(x, box.Y-width-.5); got == want {
-		t.Fatalf("the ring goes past its width, around %+v", box)
-	}
-	if got := f.pixelOf(box.X+box.W/4, box.Y+.5); got == want {
-		t.Fatalf("the ring goes inside the box %+v", box)
+	ring := color.RGBA{system.R, system.G, system.B, 255}
+	if got := f.pixelOf(track.X+track.W/2, track.Y-focus.EdgeWidth-focus.Width/2); got == ring {
+		t.Fatalf("the slider draws the ring of the system around %+v", track)
 	}
 }
 
@@ -995,13 +992,14 @@ func plainLength(t *testing.T, name string) float32 {
 	return float32(value)
 }
 
-// The search of the settings is the Search of the design (.set-search-c of packages/workbench/settings.css): the .set-input field,
-// field-h high with the edge border on the background, the search icon at set-search-icon-x and the text from set-search-pad-start.
+// The search of the settings is the Search of the design (.c-search of the settings design): the box controlsSearchBox, field-h high with
+// the edge border on the background, the search icon at its border and u-4 (9, the design's .c-search>.ico) and the text from the icon
+// and u-3 after it (31), F1987-7.87.
 func TestTheSearchOfTheSettingsIsTheFieldOfTheDesign(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
 	f.settle()
-	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search", "")
+	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search-box", "core.settings-tab.search")
 	if !ok {
 		t.Fatalf("no search in %q", f.tester.Texts())
 	}
@@ -1030,7 +1028,9 @@ func TestTheSearchOfTheSettingsIsTheFieldOfTheDesign(t *testing.T) {
 		}
 		return float32(value)
 	}
-	x, size, text := length("set-search-icon-x"), length("set-menu-icon"), length("set-search-pad-start")
+	size := length("set-menu-icon")
+	x := bw + length("u-4")
+	text := x + size + length("u-3")
 	painted := func(from, to float32) bool {
 		for at := box.X + from; at < box.X+to; at += .5 {
 			for y := box.Y + box.H/2 - 2; y <= box.Y+box.H/2+2; y++ {
@@ -1042,23 +1042,23 @@ func TestTheSearchOfTheSettingsIsTheFieldOfTheDesign(t *testing.T) {
 		return false
 	}
 	if !painted(x, x+size) {
-		t.Fatal("the search has no search icon at set-search-icon-x")
+		t.Fatal("the search has no search icon at its border and u-4")
 	}
 	if painted(x+size+.5, text) {
-		t.Fatal("the text of the search begins before set-search-pad-start")
+		t.Fatal("the text of the search begins before u-3 after the icon")
 	}
 	if !painted(text, text+size) {
-		t.Fatal("the search has no placeholder at set-search-pad-start")
+		t.Fatal("the search has no placeholder u-3 after the icon")
 	}
 }
 
 // A focused search has the focus look of .set-input: the rail border and, outside it, the ring of set-focus-ring in chip-on, the
-// rail at chip-on-mix over what lies behind.
+// rail at the alpha step alpha-3 over what lies behind.
 func TestAFocusedSearchHasTheRailBorderAndTheRing(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
 	f.settle()
-	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search", "")
+	node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search-box", "core.settings-tab.search")
 	if !ok {
 		t.Fatalf("no search in %q", f.tester.Texts())
 	}
@@ -1067,10 +1067,8 @@ func TestAFocusedSearchHasTheRailBorderAndTheRing(t *testing.T) {
 		t.Fatal(err)
 	}
 	ring, _ := declared.Metric("set-focus-ring")
-	share, ok := declared.Share("chip-on-mix")
-	if !ok {
-		t.Fatal("no share chip-on-mix")
-	}
+	// A chosen chip is the rail at the alpha step alpha-3 of the scale.
+	share := declared.Scale.Steps(13, 10)["alpha-3"]
 	palette := f.palette()
 	x, top := node.Bounds.X+node.Bounds.W/2, node.Bounds.Y
 	outside := top - float32(ring)/2
@@ -1120,7 +1118,7 @@ func TestTheSearchOfInstalledIsTheWidthOfTheToolbarSearch(t *testing.T) {
 	}
 	check := func(border float32) {
 		t.Helper()
-		node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search", "")
+		node, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.search-box", "core.settings-tab.search")
 		if !ok {
 			t.Fatalf("no search in %q", f.tester.Texts())
 		}
@@ -1378,9 +1376,23 @@ func TestTheSidebarListIsOneGroupOfFourRowsInTheOrderOfSidebarOrder(t *testing.T
 		t.Error("the last row has a disabled ↑ or an enabled ↓")
 	}
 	// The rows of the list show their number and name in turn; the choices Left and Top of the project tab position stand in another group.
+	// The texts are the labels of the frame in order, less the label of each side row: a side row is a list item labelled by its side
+	// name (settingsSideRow), and that label is no shown text.
 	rowsShown := func(want []string) {
 		t.Helper()
-		texts := f.tester.Texts()
+		var texts []string
+		var walk func(nodes []ui.ElementNode)
+		walk = func(nodes []ui.ElementNode) {
+			for _, node := range nodes {
+				if exposed, ok := node.Key.(workbench.Exposed); !ok || exposed.Name != "core.settings-tab.side-row" {
+					if node.Label != "" && (len(node.Children) == 0 || node.Role == ui.RoleHeading || node.Role == ui.RoleParagraph) {
+						texts = append(texts, node.Label)
+					}
+				}
+				walk(node.Children)
+			}
+		}
+		walk(f.tester.ElementTree())
 		start := slices.Index(texts, "사이드바")
 		end := slices.Index(texts, "사이드바 크기")
 		if start < 0 || end < start {
@@ -1606,9 +1618,9 @@ func TestTheDependentRowsAreIndentedAndDisabledWhileTheirParentIsOff(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	indent, ok := declared.Metric("space-3")
+	indent, ok := declared.Metric("u-6")
 	if !ok {
-		t.Fatal("no metric space-3")
+		t.Fatal("no metric u-6")
 	}
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]any{"page": "behavior"})

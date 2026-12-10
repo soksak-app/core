@@ -45,7 +45,7 @@ const INPUT_ROLES = Object.freeze({
 // The implicit ARIA role of a tag that needs no attribute to have it (HTML-AAM), for the roles of the native element tree.
 const TAG_ROLES = Object.freeze({
   article: "article", dialog: "dialog", h1: "heading", h2: "heading", h3: "heading", h4: "heading", h5: "heading", h6: "heading", hr: "separator",
-  img: "img", li: "listitem", meter: "meter", nav: "navigation", ol: "list", progress: "progressbar", search: "search", table: "table", td: "cell",
+  img: "img", li: "listitem", meter: "meter", nav: "navigation", ol: "list", p: "paragraph", progress: "progressbar", search: "search", table: "table", td: "cell",
   th: "columnheader", tr: "row", ul: "list",
 });
 // The input types whose implicit role is combobox when the input names a list of suggestions (HTML-AAM).
@@ -82,13 +82,19 @@ export function roleOf(element) {
 // An element inside an inert subtree cannot be operated, so the audit does not examine it.
 const operable = (element) => element.closest("[inert]") === null;
 
+/** The label of an element in the audit: trimmed and cut to its first 40 characters, a character being a Unicode scalar value, so a character
+ * outside the basic plane takes one of them (docs/spec/exposure.md#user-interface). */
+export function labelText(text) {
+  return Array.from(text.trim()).slice(0, 40).join("");
+}
+
 const auditRow = (element, connected) => ({
   role: roleOf(element),
   // default: an absent exposure or command is reported as null.
   expose: element.dataset.expose ?? null,
   command: connected ? element.dataset.command ?? null : null, // default: an absent command is reported as null in the audit row.
   // default: an element without an accessible name, title or text has empty text.
-  text: (element.getAttribute("aria-label") || element.title || element.textContent || "").trim().slice(0, 40),
+  text: labelText(element.getAttribute("aria-label") || element.title || element.textContent || ""),
 });
 
 /** Audits actual connections of all binders in the current document, including its open shadow roots. */
@@ -105,6 +111,12 @@ export function auditDocument(root) {
 }
 
 /** The current value of a value input element. A checkbox yields a boolean. */
+/**
+ * The elements that carry a value: an input, a select, a textarea and the box of a Select of the component set (a button with
+ * aria-haspopup listbox, formSelect), whose press opens its list and whose choice fires change.
+ */
+const VALUE_INPUTS = 'input, select, textarea, button[aria-haspopup="listbox"]';
+
 export const valueOf = (el) => (el.type === "checkbox" ? el.checked : el.value);
 
 /** The command and parameters that the element points to. When value exists, it is added as the value parameter. */
@@ -184,7 +196,7 @@ export function createBinder(run, { check, changed = () => {} }) {
     const click = (e) => {
       const el = e.target.closest("[data-command]");
       // A directly connected element runs only with its own event. Running it again by delegation would run the command twice.
-      if (!el || !root.contains(el) || bound.has(el) || el.matches("input, select, textarea")) return;
+      if (!el || !root.contains(el) || bound.has(el) || el.matches(VALUE_INPUTS)) return;
       return go(commandOf(el), el);
     };
     root.addEventListener("click", click);
@@ -192,7 +204,7 @@ export function createBinder(run, { check, changed = () => {} }) {
     for (const type of ["change", "input"]) {
       const listener = (e) => {
         const el = e.target.closest("[data-command]");
-        if (!el || !root.contains(el) || bound.has(el) || !el.matches("input, select, textarea")) return;
+        if (!el || !root.contains(el) || bound.has(el) || !el.matches(VALUE_INPUTS)) return;
         if (type === "input" && !("live" in el.dataset)) return;
         return go(commandOf(el, valueOf(el)), el);
       };

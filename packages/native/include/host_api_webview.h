@@ -26,7 +26,10 @@ void main_view_release(void *view);
 void *main_sp_window_native_view(uintptr_t window);
 void *main_sp_surface_create(uintptr_t window);
 void main_sp_surface_close(void *surface);
-void main_sp_surface_mark_dialog(void *surface);
+// Gives the surface host its layer, 10, 20 or 30, on the main thread (sp_surface_set_layer).
+void main_sp_surface_set_layer(void *surface, int32_t layer);
+// Puts the surface host at the top of its layer on the main thread (sp_surface_raise).
+void main_sp_surface_raise(void *surface);
 void main_sp_surface_set_clip(void *surface, bool clipped, double x, double y, double width, double height);
 void main_webviewSetFrame(void *view, double x, double y, double width, double height);
 void main_sp_surface_focus(void *surface);
@@ -45,3 +48,12 @@ bool windowFileDrop(void *main, uintptr_t context);
 void modalViewConfigure(void* handle, const char* title, double radius);
 void modalViewFocus(void* handle, int take);
 void modalAligned(uintptr_t parentWindow, double x, double y, double w, double h, double* out);
+// The web view of the top layer of a page host (docs/spec/native-surfaces.md#top-layer). topLayerViewAdopt puts view, a transparent
+// web view of the window, above every other view of the window, sized to its content and resized with it, and makes it take no
+// point until topLayerViewSetItems gives it items; it returns 1, or 0 after it wrote the reason to the application log.
+// topLayerViewSetItems gives the view count items of five numbers each, x, y, width, height and the corner radius, in points from
+// the top left of the view: the view takes the pointer only inside them, by the hit rule of the top layer. topLayerViewRemove
+// takes the hit rule away before the view closes. Each runs on the main thread.
+int topLayerViewAdopt(uintptr_t window, void* view);
+void topLayerViewSetItems(void* view, const double* items, size_t count);
+void topLayerViewRemove(void* view);

@@ -200,7 +200,7 @@ func statusEntry(row map[string]any, read Status) map[string]any {
 }
 
 // snapshotItem is one element of an element name: its role and its rectangle as element.rect gives them, its text content, whether it is
-// behind the open dialog, the font size, font weight and corner radius it is drawn with, and the command and the params that it runs, or null. An element with an empty box, which the window does
+// behind the open dialog, the font size, font weight and corner radius it is drawn with, the command and the params that it runs, or null, and the level, checked and expanded states that it states. An element with an empty box, which the window does
 // not draw, has no item and answers nil.
 func (r *Registry) snapshotItem(name string, index int, node ui.ElementNode) (map[string]any, error) {
 	if node.Bounds.W <= 0 || node.Bounds.H <= 0 {
@@ -221,12 +221,24 @@ func (r *Registry) snapshotItem(name string, index int, node ui.ElementNode) (ma
 			params = value
 		}
 	}
-	return map[string]any{
+	item := map[string]any{
 		"index": index, "role": ElementRole(node.Role), "text": snapshotText(node.Text),
 		"rect":  map[string]any{"x": node.Bounds.X, "y": node.Bounds.Y, "width": node.Bounds.W, "height": node.Bounds.H},
 		"inert": node.Inert, "disabled": node.Disabled, "command": command, "params": params,
 		"fontSize": node.FontSize, "fontWeight": node.FontWeight, "radius": node.Radius,
-	}, nil
+	}
+	// The states that the element states: the level of a heading, whether a radio is checked and whether a button holds its list
+	// open. An item leaves out each state that its element does not state.
+	if node.Level > 0 && node.Role == ui.RoleHeading {
+		item["level"] = node.Level
+	}
+	if node.Checked != nil {
+		item["checked"] = *node.Checked
+	}
+	if node.Expanded != nil {
+		item["expanded"] = *node.Expanded
+	}
+	return item, nil
 }
 
 // pageSpace is \s of a regular expression of the page: the white space and the line ends of JavaScript.
@@ -249,8 +261,8 @@ func snapshotText(text string) string {
 	return joined
 }
 
-// surfaceGroups adds the group of each surface to groups in turn: a surface that is unloaded or registered nothing has no entries, a
-// surface whose document ends before it answers has the error 1003, and another failure of a surface fails the snapshot.
+// surfaceGroups adds the group of each surface to groups in turn: a surface that is unloaded or whose view registered nothing has no
+// entries, a surface whose document ends before it answers has the error 1003, and another failure of a surface fails the snapshot.
 func (r *Registry) surfaceGroups(origin uint64, surfaces []SnapshotSurface, groups []snapshotGroup, done func(groups []snapshotGroup, err error)) {
 	if len(surfaces) == 0 {
 		done(groups, nil)
@@ -262,7 +274,19 @@ func (r *Registry) surfaceGroups(origin uint64, surfaces []SnapshotSurface, grou
 	empty := func() {
 		group["status"], group["commands"], group["element"] = []any{}, []any{}, []any{}
 	}
-	if surface.State == "unloaded" || len(r.EntriesOf(surface.Surface)) == 0 {
+	// A spec surface is one group whose elements core registered from its drawn tree, each item inert while its service is not
+	// running (docs/spec/plugin-ui.md#service-end).
+	if r.specGroup != nil {
+		if names, inert, ok := r.specGroup(surface.Surface); ok {
+			if err := r.specPart(names, inert, group); err != nil {
+				done(nil, err)
+				return
+			}
+			r.surfaceGroups(origin, rest, append(groups, group), done)
+			return
+		}
+	}
+	if surface.State == "unloaded" || len(r.ViewEntriesOf(surface.Surface)) == 0 {
 		empty()
 		r.surfaceGroups(origin, rest, append(groups, group), done)
 		return
@@ -285,6 +309,35 @@ func (r *Registry) surfaceGroups(origin uint64, surfaces []SnapshotSurface, grou
 		}
 		r.surfaceGroups(origin, rest, append(groups, group), done)
 	})
+}
+
+// specPart fills group, the group of a spec surface, with an entry {name, items} of each element name that the window draws, each
+// item inert when inert holds.
+func (r *Registry) specPart(names []string, inert bool, group snapshotGroup) error {
+	drawn, err := r.drawn()
+	if err != nil {
+		return err
+	}
+	element := []map[string]any{}
+	for _, name := range names {
+		items := make([]map[string]any, 0, len(drawn[name]))
+		for index, node := range drawn[name] {
+			item, err := r.snapshotItem(name, index, node)
+			if err != nil {
+				return err
+			}
+			if item == nil {
+				continue
+			}
+			if inert {
+				item["inert"] = true
+			}
+			items = append(items, item)
+		}
+		element = append(element, map[string]any{"name": name, "items": items})
+	}
+	group["status"], group["commands"], group["element"] = []any{}, []any{}, element
+	return nil
 }
 
 // surfacePart is the group that a surface document answers.

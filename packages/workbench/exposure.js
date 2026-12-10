@@ -41,41 +41,32 @@ const ownerOf = (name) => name.slice(0, name.indexOf("."));
 const surfaceName = (name, kind) => ownerOf(name) !== "core" || surfaceDocumentEntry(name, kind);
 
 /**
- * Whether a surface id names a dialog surface, `dialog/<window>/<plugin id>/<dialog name>` (docs/spec/plugins.md#dialogs). No space has the id
- * dialog, so a section id never has this form.
+ * Whether a surface id has the form of a dialog surface id, `dialog/<window>/<plugin id>/<dialog name>` (docs/spec/plugins.md#dialogs). No
+ * space has the id dialog, so a section id never has this form, but a tab id may: the kind of a surface that the window holds comes from
+ * the window (docs/spec/exposure.md#surface-ids).
  */
 export function isDialogSurface(surface) {
   return surface.startsWith("dialog/");
 }
 
 /**
- * Whether a surface id names a section surface, `<space id>/<sidebar id>/<section id>` (docs/spec/plugins.md#sections). A tab id has no "/",
- * so the form tells a tab from a section and a dialog, a dialog id starts with dialog/.
- */
-export function isSectionSurface(surface) {
-  return surface.includes("/") && !isDialogSurface(surface) && !isServiceSurface(surface) && !isOverlaySurface(surface);
-}
-
-/**
- * Whether a surface id names a tab overlay, `overlay/<tab id>/<plugin>.<id>` (docs/spec/plugins.md#tab-overlays). No space has the id
- * overlay, so a section id never has this form.
+ * Whether a surface id has the form of a tab overlay id, `overlay/<tab id>/<plugin>.<id>` (docs/spec/plugins.md#tab-overlays). No space has
+ * the id overlay, so a section id never has this form, but a tab id may: the kind of a surface that the window holds comes from the window
+ * (docs/spec/exposure.md#surface-ids).
  */
 export { isOverlaySurface };
 
 /**
- * Whether a surface id names the service of a plugin, `service/<window>/<plugin>` (docs/spec/plugins.md#services). No space has the id
- * service, so a section id never has this form.
+ * Whether a surface id has the form of a service id, `service/<window>/<plugin>` (docs/spec/plugins.md#services). No space has the id
+ * service, so a section id never has this form, but a tab id may: the kind of a surface that the window holds comes from the window
+ * (docs/spec/exposure.md#surface-ids).
  */
 export function isServiceSurface(surface) {
   return surface.startsWith("service/");
 }
 
-/**
- * The surfaces of owners that a request without surface may choose, in registration order: the tab surfaces, whose ids have no "/". A
- * section or dialog surface answers only a request that names it or a command that its own view runs (docs/spec/exposure.md#choosing-a-surface).
- */
-// default: a name that no surface registered has no owners, so it has no tab surfaces.
-const tabSurfacesOf = (owners) => [...(owners?.keys() ?? [])].filter((surface) => !surface.includes("/"));
+/** The kinds of the surfaces that a request without surface chooses among, after the service (docs/spec/exposure.md#choosing-a-surface). */
+const CHOSEN_KINDS = new Set(["tab", "overlay"]);
 
 /** The key of one watch. A watch that names a surface and a watch that does not are different. */
 // default: as stated above, the surface of a watch that names no surface is null.
@@ -99,6 +90,9 @@ const viewSurfaces = new Map();
  * After the connection, configure receives the values that the document knows.
  *
  *   surfacePlugin(surface)  id of the plugin that owns the surface, or null for an unknown surface
+ *   surfaceKind(surface)    kind of the surface from what the window holds of it, tab, section, dialog, modal, service or overlay,
+ *                           or null for a surface that the window does not hold; never from the form of its id
+ *                           (docs/spec/exposure.md#surface-ids)
  *   preferred()             order to choose from when several surfaces registered a name: an array of surface ids
  *   registrationChanged()   called after the registration of a surface changed
  *   unloaded(surface)       whether the memory saver unloaded the tab of the surface (docs/spec/plugins.md#memory-saver)
@@ -109,7 +103,8 @@ export function createRegistry({ call = null, report = null } = {}) {
   if (call && typeof report !== "function") throw new TypeError("a registry with a host call needs report(error)");
   const declared = new Map();
   const coreDeclared = new Map();
-  const core = exposureEntries(coreDeclared, { place: (element) => options.elementPlace(element), inert: (element) => options.elementInert(element) });
+  const core = exposureEntries(coreDeclared, { place: (element) => options.elementPlace(element), inert: (element) => options.elementInert(element),
+    dialogRefusal: () => options.dialogRefusal() });
   const methods = new Map();
   /* For each declaration key, the surfaces that registered the entry. Registration order is kept. */
   const surfaces = new Map();
@@ -121,9 +116,14 @@ export function createRegistry({ call = null, report = null } = {}) {
   });
   /* Registrations of surfaces whose owner plugin is not known yet. revisit applies them when the layout that holds the surface is loaded. */
   const pending = new Map();
+  /* The spec surfaces whose statuses a service registered with served: for each spec surface, the service and the declaration keys
+     that it registered there (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface). */
+  const servedBy = new Map();
   /* Surface statuses being watched: for each watch key, the followed surface, the requested surface and the last delivered version. */
   const following = new Map();
   let options = {
+    // default: without a source of the surfaces of the window every registered surface is a tab.
+    surfaceKind: () => "tab",
     surfacePlugin: () => null, preferred: () => [], registrationChanged: () => {}, unloaded: () => false, background: () => false, leftOut: () => false,
     // Work to wait for after a core command ran. The document passes the drawing of the plane, so a command that changed the layout replies after it is drawn.
     settled: () => undefined,
@@ -133,6 +133,8 @@ export function createRegistry({ call = null, report = null } = {}) {
     elementPlace: () => null,
     // default: without a modal source no element is inert. It takes null for the document of a surface.
     elementInert: () => false,
+    // default: without a dialog source the window shows no dialog, so no command is refused behind one (docs/spec/plugins.md#dialogs).
+    dialogRefusal: () => null,
     // default: without the workbench of a window the snapshot has no layout, no plugin and no surface.
     snapshotParts: () => ({ layout: null, plugins: [], surfaces: [] }),
     // Called when an observation inside this document fails. It is reported as a page error (docs/spec/plugins.md#sections).
@@ -199,7 +201,10 @@ export function createRegistry({ call = null, report = null } = {}) {
    */
   async function forward(surface, method, params, origin) {
     if (!call) throw new ExposureError(EXPOSURE_ERRORS.gone, `surface ${surface} has no host`);
-    const request = origin === undefined ? { id: ++forwards, surface, method, params } : { id: ++forwards, origin, surface, method, params };
+    // A status of a spec surface is answered by the service that registered it there, which reads the spec surface from served.
+    const service = method.startsWith("status.") ? servedBy.get(surface)?.service : undefined;
+    const target = service === undefined ? { surface } : { surface: service, served: surface };
+    const request = origin === undefined ? { id: ++forwards, ...target, method, params } : { id: ++forwards, origin, ...target, method, params };
     const reply = await call("exposureForward", request);
     if (reply.error) throw new ExposureError(reply.error.code, reply.error.message);
     if (method === "element.rect" && reply.result && viewSurfaces.has(surface)) {
@@ -435,8 +440,11 @@ export function createRegistry({ call = null, report = null } = {}) {
     }
     for (const { surface, plugin, kind, state, visible } of chosen) {
       const group = { owner: "surface", surface, plugin, kind, state, visible };
-      // An unloaded surface has no document, and a surface that registered nothing has no entries to read.
-      if (state === "unloaded" || surfaceNames(surface).length === 0) {
+      // An unloaded surface has no document, and a surface that registered nothing has no entries to read. A spec surface has no
+      // document either: the statuses that its service registered there are entries of the service, so its own entries are only the
+      // others (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+      const served = servedBy.get(surface)?.keys;
+      if (state === "unloaded" || surfaceNames(surface).every((key) => served?.has(key))) {
         groups.push({ ...group, status: [], commands: [], element: [] });
         continue;
       }
@@ -516,12 +524,22 @@ export function createRegistry({ call = null, report = null } = {}) {
    */
   function serviceOf(owners, owner) {
     // default: a name that no surface registered has no owners, so it has no service.
-    return [...(owners?.keys() ?? [])].find((surface) => isServiceSurface(surface) && options.surfacePlugin(surface) === owner && !options.leftOut(surface));
+    return [...(owners?.keys() ?? [])].find((surface) => options.surfaceKind(surface) === "service" && options.surfacePlugin(surface) === owner && !options.leftOut(surface));
   }
 
   function sectionOf(owners, owner) {
     // default: a name that no surface registered has no owners, so it has no section surface.
-    return [...(owners?.keys() ?? [])].find((surface) => isSectionSurface(surface) && options.surfacePlugin(surface) === owner && !options.leftOut(surface));
+    return [...(owners?.keys() ?? [])].find((surface) => options.surfaceKind(surface) === "section" && options.surfacePlugin(surface) === owner && !options.leftOut(surface));
+  }
+
+  /**
+   * The surfaces of owners that a request without surface may choose, in registration order: the tabs and the tab overlays, as the
+   * window holds them whatever their ids hold (docs/spec/exposure.md#surface-ids). A section or dialog surface answers only a request
+   * that names it or a command that its own view runs (docs/spec/exposure.md#choosing-a-surface).
+   */
+  function tabSurfacesOf(owners) {
+    // default: a name that no surface registered has no owners, so it has no tab surfaces.
+    return [...(owners?.keys() ?? [])].filter((surface) => CHOSEN_KINDS.has(options.surfaceKind(surface)));
   }
 
   /**
@@ -631,6 +649,8 @@ export function createRegistry({ call = null, report = null } = {}) {
     configure(values) {
       options = { ...options, ...values };
     },
+    /** The kind of a surface from what the window holds of it, as the configured surfaceKind answers it (docs/spec/exposure.md#surface-ids). */
+    surfaceKind: (surface) => options.surfaceKind(surface),
 
     /** Calls listener after an exposure entry registration changes, and returns its unsubscribe function. */
     onRegistrationChange(listener) {
@@ -729,6 +749,18 @@ export function createRegistry({ call = null, report = null } = {}) {
     },
 
     /**
+     * Runs the command name of a spec surface on the service of its plugin owner: caller is the spec surface, and the request carries
+     * marks, the ui {surface, revision} of the drawn tree (docs/spec/plugin-ui.md#events-of-the-tree).
+     */
+    runUI(name, params, owner, caller, marks) {
+      const service = serviceOf(surfaces.get(declarationKey("command", name)), owner);
+      if (service === undefined) {
+        return Promise.reject(new ExposureError(EXPOSURE_ERRORS.unregistered, `the service of ${owner} has not registered command ${name}`));
+      }
+      return answer("command.run", { ...commandRequest(name, params, service, undefined, { kind: "surface", surface: caller }), ui: marks });
+    },
+
+    /**
      * Creates the table into which the state module of plugin owner registers entries in this document. There is one per plugin, and clear() removes all entries (docs/spec/exposure.md#registration).
      */
     plugin(owner) {
@@ -817,6 +849,9 @@ export function createRegistry({ call = null, report = null } = {}) {
      */
     holdsSurface: (plugin, surface) => options.surfacePlugin(surface) === plugin,
 
+    /** The plugin of surface in this window, as the workbench reports it, or null for a surface that it does not know. */
+    surfacePlugin: (surface) => options.surfacePlugin(surface),
+
     /** The applied frame {x, y, w, h} of surface in the window, or null when the composition has applied none. */
     surfaceFrame: (surface) => options.surfaceFrame(surface),
 
@@ -829,14 +864,27 @@ export function createRegistry({ call = null, report = null } = {}) {
     /**
      * Applies the registration or the removal of a surface. A registration that does not match the declaration is not applied, and an exception is thrown.
      */
-    registered({ surface, kind, name, closed }) {
+    registered({ surface, kind, name, closed, served }) {
       if (closed) {
         registrationTrace("closed", surface);
         pending.delete(surface);
         for (const owners of surfaces.values()) owners.delete(surface);
         for (const [watched, watch] of following) if (watch.surface === surface) following.delete(watched);
+        // The statuses that a service registered on spec surfaces end with the service.
+        for (const [spec, entry] of servedBy) {
+          if (entry.service !== surface && spec !== surface) continue;
+          servedBy.delete(spec);
+          for (const key of entry.keys) surfaces.get(key)?.delete(spec);
+          for (const [watched, watch] of following) {
+            if (watch.surface === spec && entry.keys.has(declarationKey("status", watch.name))) following.delete(watched);
+          }
+        }
         registrationChanged();
         return;
+      }
+      // A service registers a status that its plugin keeps per spec surface on that surface (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+      if (served !== undefined && (kind !== "status" || typeof served !== "string" || options.surfaceKind(surface) !== "service")) {
+        throw new Error("only a service registers a status on a served surface");
       }
       const key = declarationKey(kind, name);
       if (!declared.has(key) || !surfaceName(name, kind)) {
@@ -846,18 +894,27 @@ export function createRegistry({ call = null, report = null } = {}) {
       if (plugin === null) {
         // When the main page is read again, the host sends the registrations again before it loads the layout.
         if (!pending.has(surface)) pending.set(surface, []);
-        pending.get(surface).push({ kind, name });
+        pending.get(surface).push(served === undefined ? { kind, name } : { kind, name, served });
         registrationTrace("pending", surface, { kind, name });
         return;
       }
       if (ownerOf(name) !== "core" && plugin !== ownerOf(name)) {
         throw new Error(`surface ${surface} of plugin ${plugin} cannot register ${name}`);
       }
+      if (served !== undefined && options.surfacePlugin(served) !== plugin) {
+        throw new Error(`view call registered status ${name} surface ${served} is not a spec surface of ${plugin}`);
+      }
+      // default: a surface not served by another surface owns itself.
+      const owner = served ?? surface;
+      if (served !== undefined) {
+        if (servedBy.get(served)?.service !== surface) servedBy.set(served, { service: surface, keys: new Set() });
+        servedBy.get(served).keys.add(key);
+      }
       if (!surfaces.has(key)) surfaces.set(key, new Map());
       const owners = surfaces.get(key);
-      owners.delete(surface);
-      owners.set(surface, kind);
-      registrationTrace("registered", surface, { kind, name });
+      owners.delete(owner);
+      owners.set(owner, kind);
+      registrationTrace("registered", owner, { kind, name });
       registrationChanged();
     },
 

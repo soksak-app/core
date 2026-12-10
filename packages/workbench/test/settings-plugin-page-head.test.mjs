@@ -38,7 +38,7 @@ test("the plugin page draws the name and the description once, in its head", asy
   const tab = document.getElementById("settingsTab");
   const count = (text) => [...tab.querySelectorAll("*")].filter((el) => el.children.length === 0 && el.textContent === text).length;
   // Before installation the card row also names the plugin, as the design's pluginPreviewC draws it (docs/spec/settings.md#plugin-page).
-  const preview = tab.querySelector('.set-row[data-row="install"] .set-row__name')?.textContent === "Fixture" ? 1 : 0;
+  const preview = tab.querySelector('.set-plugin-preview[data-row="install"] .set-row__name')?.textContent === "Fixture" ? 1 : 0;
   assert.equal(count("Fixture"), 1 + preview, "the plugin name is drawn more than once outside the card row");
   assert.equal(count("Fixture card."), 1, "the plugin description is drawn more than once");
   assert.equal(tab.querySelector('[data-expose="core.settings-tab.plugins.about"]')?.closest(".set-head")?.tagName, "HEADER");
@@ -55,12 +55,13 @@ test("the info card of an installed plugin holds the rows 사용 and 제거 in o
   assert.deepEqual(rows.map((el) => el.querySelector(".set-row__name")?.textContent), ["사용", "제거"]);
   assert.equal(card.textContent.includes("Fixture card."), false, "the card draws the description again");
   const [, removal] = rows;
-  assert.equal(removal.querySelector(".set-caption")?.textContent, "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다.");
+  assert.equal(removal.querySelector(".set-row__desc")?.textContent, "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다.");
   const remove = removal.querySelector('[data-expose="core.settings-tab.delete"]');
   assert.ok(remove, "the row 제거 has no button");
   assert.equal(remove.textContent, "제거…");
   assert.equal(remove.dataset.variant, "danger");
-  assert.ok(remove.classList.contains("set-btn--sm"), "the button 제거… is not the small button of the design");
+  // The generated button (controlsButton) states its small size as data-size sm.
+  assert.equal(remove.dataset.size, "sm", "the button 제거… is not the small button of the design");
   assert.ok(remove.closest(".set-row__control"), "the button 제거… is not in the control column");
 });
 
@@ -80,7 +81,7 @@ test("every switch of the settings tab is the one Toggle of the component set", 
 });
 
 // The back link is the design link .vs-link.bl-back: the icon settings-left and the text, in the accent color (the declared rail) at set-text-sm, with
-// set-back-pad-y above and below, set-back-gap between the icon and the text and set-back-space below it, and no border or fill
+// set-back-pad-y above and below, the step u-4 between the icon and the text and set-back-space below it, and no border or fill
 // (docs/design/settings-projects-plugins.html; docs/spec/settings.md#plugin-page).
 test("the back link is the design link with the left icon in the accent color", async () => {
   await ctx.run("core.settings-tab.plugin", { plugin: "fixture" });
@@ -91,9 +92,11 @@ test("the back link is the design link with the left icon in the accent color", 
   assert.equal(back.textContent, "설치된 플러그인");
   const { readFileSync } = await import("node:fs");
   const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
-  const rule = css.match(/\.set-back \{([^}]*)\}/)?.[1] ?? "";
-  for (const declaration of ["color: var(--rail)", "font-size: var(--set-text-sm)", "padding: var(--set-back-pad-y) 0", "gap: var(--set-back-gap)",
-    "margin: 0 0 var(--set-back-space)", "border: 0", "background: none"]) {
+  // The rules are the generated block of settingsBackLink, whose gap is the step u-4 of the scale.
+  const rule = css.match(/\nbutton\.set-back\{([^}]*)\}/)?.[1] ?? "";
+  for (const declaration of ["color:var(--rail)", "padding:var(--set-back-pad-y) 0", "gap:var(--u-4)", "margin:0 0 var(--set-back-space)", "border:0",
+    "background:none"]) {
     assert.ok(rule.includes(declaration), `.set-back declares ${declaration}`);
   }
+  assert.match(css, /\n\.set-back__label\{font-size:var\(--set-text-sm\)/);
 });

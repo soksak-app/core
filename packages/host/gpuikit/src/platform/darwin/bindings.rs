@@ -1,4 +1,7 @@
-//! The calls that the main page of macOS makes, routed by name to the functions of the library.
+//! The calls that the main page makes, routed by name to the functions of the library. Only the main page of Windows includes
+//! this file (`../windows/windows.rs`): a window on macOS and on Linux holds the window composition of the native library and no
+//! main page (docs/spec/hosts.md#gpuikit-decisions, K2), and the file holds no macOS code. It stays at this path, which the parity
+//! check of the host calls reads (scripts/check-hosts-same.mjs), until the main page of Windows ends (F2116).
 //!
 //! The bootstrap script of the adapter sends each call as `{epoch, id, method, args}` over the ipc entry of wry,
 //! and [`route`] answers it with `__soksak.receive({epoch, id, result | error})` in the calling web view. The
@@ -355,6 +358,12 @@ fn dispatch(
             let request: OverlayRequest = argument(method, "request", body)?;
             json!(modals::show(window, request)?)
         }
+        "top_layer_draw" => {
+            let request: soksak_host::top_layer_page::DrawRequest =
+                argument(method, "request", body)?;
+            soksak_host::top_layer_page::draw(window, request)?;
+            Value::Null
+        }
         "overlay_place" => {
             let request: PlaceRequest = argument(method, "request", body)?;
             json!(modals::place(window, request)?)
@@ -533,21 +542,25 @@ fn dispatch(
             let plugin: String = argument(method, "plugin", body)?;
             let key: String = argument(method, "key", body)?;
             let value: String = argument(method, "value", body)?;
-            soksak_host::secret::set(&plugin, &key, &value)?;
+            soksak_host::secret::set(&soksak_host::secret_service(app)?, &plugin, &key, &value)?;
             Value::Null
         }
         "secret_get" => {
             exposure::authorize_main_caller(webview.label(), window.label(), "secretGet")?;
             let plugin: String = argument(method, "plugin", body)?;
             let key: String = argument(method, "key", body)?;
-            serde_json::to_value(soksak_host::secret::get(&plugin, &key)?)
-                .map_err(|error| error.to_string())?
+            serde_json::to_value(soksak_host::secret::get(
+                &soksak_host::secret_service(app)?,
+                &plugin,
+                &key,
+            )?)
+            .map_err(|error| error.to_string())?
         }
         "secret_delete" => {
             exposure::authorize_main_caller(webview.label(), window.label(), "secretDelete")?;
             let plugin: String = argument(method, "plugin", body)?;
             let key: String = argument(method, "key", body)?;
-            soksak_host::secret::delete(&plugin, &key)?;
+            soksak_host::secret::delete(&soksak_host::secret_service(app)?, &plugin, &key)?;
             Value::Null
         }
         "exposure_reply" => {
@@ -939,5 +952,5 @@ fn dispatch(
 }
 
 #[cfg(test)]
-#[path = "../../../tests/platform/darwin/bindings_test.rs"]
+#[path = "../../../tests/platform/windows/bindings_test.rs"]
 mod bindings_test;

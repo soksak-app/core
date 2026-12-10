@@ -2,6 +2,7 @@ package workbench
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"reflect"
@@ -9,23 +10,12 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-	sok "github.com/soksak-app/core/packages/sok/go/src"
 
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
 // The stage of a project: the cards of the plane with their head, tab strip, slot and status line, as packages/workbench/plane.js
 // draws them.
-
-// stageInset is the space around the plane. With a gap the plane holds the gutter on all four sides (.cards padding of
-// docs/design/settings-projects-plugins.html, shape.gutter). At the seam the gutter is 0 and the plane edge sits on the line of the stage, so the inset is
-// that line (docs/spec/settings.md#values).
-func (s *Shell) stageInset() float32 {
-	if s.palette.Seam() {
-		return s.palette.BorderWidth
-	}
-	return s.palette.Gap
-}
 
 // stageShare is how far the stage reaches over the bottom line of the space bar above it and over the right line of the project column
 // at its left: at the seam the stage shares those lines and draws its own line on them, so the edge of the plane is one line on each
@@ -48,7 +38,7 @@ func (s *Shell) drawWork(c *ui.Context, width, height float32) {
 	// The stage takes the height that the space row leaves, which is none when the window is lower than the rows, as the flex item of
 	// the page with min-height 0 takes no negative height.
 	stage := max(0, height-s.spaceRowHeight())
-	inset := s.stageInset()
+	inset := s.planeGutterInset()
 	// The plane stands on the device pixel grid, so the stage holds it moved by the part of a device pixel that the rows above and
 	// left of it leave.
 	shiftX, shiftY := s.alignPlane(width, stage)
@@ -78,7 +68,7 @@ func (s *Shell) drawWork(c *ui.Context, width, height float32) {
 	// The stage around the plane is the frame: a press there makes the frame the scope of the text size, and a press inside the plane
 	// leaves it to the cards (docs/spec/text-size.md#scope).
 	planeX, planeY := shiftX-shareLeft+inset, shiftY-shareTop+inset
-	stageBox(c, width, stage, func(ev ui.InputEvent) {
+	s.planeGutter(c, width, stage, func(ev ui.InputEvent) {
 		inside := ev.X >= planeX && ev.X < planeX+float32(s.planeBox.W) && ev.Y >= planeY && ev.Y < planeY+float32(s.planeBox.H)
 		if ev.Kind == ui.InputPointerDown && !inside {
 			s.pressPlace(FrameScope())
@@ -99,11 +89,11 @@ func (s *Shell) drawWork(c *ui.Context, width, height float32) {
 		}, s.planeUnder(inset, rules), s.planeOver(inset, rules, &grips), func() {
 			// The line around the stage stands where the stage does, outside the box that holds the plane on the grid, and at the seam over
 			// the lines of the bars that it shares.
-			s.drawStageEdge(c, -shiftX, -shiftY, width+shareLeft, stage+shareTop)
+			s.planeStage(c, ui.Rect{X: -shiftX, Y: -shiftY, W: width + shareLeft, H: stage + shareTop})
 			// The plane is the element core.plane below every card. The element tree holds only an element with a role, so the role group
 			// shows it there and in the window snapshot.
 			blur = s.binder.Control(c, "core.plane", "core.card.focus", "")
-			planeElement(c, inset, float32(s.planeBox.W), float32(s.planeBox.H))
+			s.planeGutterPlane(c, "core.plane", inset, float32(s.planeBox.W), float32(s.planeBox.H))
 			// Every card of every level in workbench order: a group card stands before the cards inside it, which lie over its rectangle.
 			cards := s.allCards()
 			s.forgetCardReads(cards)
@@ -117,7 +107,7 @@ func (s *Shell) drawWork(c *ui.Context, width, height float32) {
 						absentSlots(c, func() { s.binder.Absent(c, "core.group", "core.card.focus", card.ID, focusParam{}) })
 						continue
 					}
-					s.drawGroupCard(c, card.ID, rect, inset)
+					s.groupCardFrame(c, card.ID, rect, inset)
 					continue
 				}
 				data, err := s.readCard(card)
@@ -153,7 +143,7 @@ func (s *Shell) drawWork(c *ui.Context, width, height float32) {
 // how far the plane moved right and down from where the rows and the shared lines leave it. A window whose scale cannot be read shows
 // that failure and keeps the plane where the rows leave it.
 func (s *Shell) alignPlane(width, stage float32) (float32, float32) {
-	inset := s.stageInset()
+	inset := s.planeGutterInset()
 	left, top := s.stageShare()
 	area := layout.Rect{
 		X: float64(s.projectColumnWidth() + inset - left), Y: float64(s.chromeHeight() + s.spaceRowHeight() + inset - top),
@@ -206,9 +196,8 @@ func (s *Shell) drawCard(c *ui.Context, id string, data *layout.CardData, rect l
 	s.anchored("core.card/"+id, card)
 	// .card: its border says which card has the focus, without an outline. At the seam the card has no border of its own, and the
 	// focus paints the shared line around it (the seam rules of packages/workbench/app.css).
-	if focusBorder && s.palette.Seam() {
-		line := s.palette.BorderWidth
-		focusFrame(c, float32(rect.X)+inset-line, float32(rect.Y)+inset-line, float32(rect.W)+2*line, float32(rect.H)+2*line, line, s.palette.Focus)
+	if focusBorder {
+		s.cardFrameRing(c, float32(rect.X)+inset, float32(rect.Y)+inset, float32(rect.W), float32(rect.H))
 	}
 	cardFrame(card.FocusRing(false).Role(ui.RoleGroup).Label(id).Absolute().Left(float32(rect.X)+inset).Top(float32(rect.Y)+inset).Size(float32(rect.W), float32(rect.H)),
 		cardFrameLook(s.palette, border)).Column().Children(func() {
@@ -228,7 +217,8 @@ func (s *Shell) drawCard(c *ui.Context, id string, data *layout.CardData, rect l
 		// top and bottom sides and the status line under them. The sides follow the slot in the order of the page, top, bottom, left
 		// and right (SIDEBAR_SIDES of packages/workbench/plane.js), so the index of a side element names the same side on each host.
 		left, top, bottom := sides.extent("left"), sides.extent("top"), sides.extent("bottom")
-		cardBody(c, inner, body, func() {
+		// The body is cardBody of the spec.
+		s.cardBody(c, inner, body, func() {
 			cardSlot(c, left, top, width, slot, func() {
 				if active := data.ActiveTab(); active != nil {
 					box := layout.Rect{X: float64(x + left), Y: float64(y + top), W: float64(width), H: float64(slot)}
@@ -258,7 +248,8 @@ const tabCloseMark = "✕"
 // (.chrome of packages/workbench/app.css).
 func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides cardSides, width, height float32) {
 	m := s.metrics
-	tabs := data.TabList()
+	// The tab row draws the tabs of the card without the tabs of its layers (docs/spec/plugins.md#layers).
+	tabs := data.DrawnTabs()
 	active := data.ActiveTab()
 	size, family := s.tabText()
 	mark := textWidth(c, tabCloseMark, size, family)
@@ -283,10 +274,15 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 	buttons := float32(len(s.headTools(id)) + len(sides.shown))
 	group := buttons*m.cardButton + (buttons-1)*m.cardActsGap + 2*m.cardActsPad + 2*s.palette.BorderWidth + s.pairWidth(s.headTools(id))
 	kept := keptTools(s.headTools(id))
-	// The lead of the head is the accent dot, the head gap after it and the leading button, as cardHeader draws them. The fold counts the
+	// The lead of the head is the accent dot of the step u-3 (cardHeadDot), the head gap after it and the leading button, as cardHeader draws them. The fold counts the
 	// toggles of the overlays of the shown tab with the lead, with the head gap after them, and folds them into ⋯ before the tab drops
 	// (docs/spec/plugins.md#tab-overlays).
-	lead := m.cardHeadDot + m.cardHeadGap + m.cardButton
+	lead := s.step("u-3") + m.cardHeadGap + m.cardButton
+	// The badge of the owner stands in every stage, so it takes its width and the head gap from the room of the tabs
+	// (docs/spec/groups.md#owned-groups).
+	if badge := s.badgeWidth(c, id); badge > 0 {
+		lead += badge + m.cardHeadGap
+	}
 	var overlays []tabOverlayStatus
 	if active != nil && s.units[active.Plugin] != nil {
 		overlays = s.tabOverlays(*active)
@@ -335,36 +331,43 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 			growRow(c, func() { s.drawAbsentTabs(c, tabs) })
 		} else {
 			state := s.stripState(id, active, activeLeft, activeWidth, left-float64(m.cardTabsGap), float64(strip), fit.Fit)
-			tabStrip(c, id, strip, height, state, func() {
-				// The tabs that the head does not show stand in the flow, which keeps their order, so a head of one tab has no gap.
-				gap := m.cardTabsGap
-				if fit.Fit != "strip" {
-					gap = 0
-				}
-				tabRow(c, gap, func() {
+			s.cardTabStrip(c, func() {
+				if fit.Fit == "strip" {
 					for _, tab := range tabs {
-						on := active != nil && tab.ID == active.ID
-						if fit.Fit == "strip" || on {
-							s.drawTab(c, id, tab, on, size, min(m.tabMaxW, strip)-chrome)
+						s.cardTab(c, id, tab, active != nil && tab.ID == active.ID, size, min(m.tabMaxW, strip)-chrome)
+					}
+					return
+				}
+				// The head shows only the active tab. The tabs that it does not show take no room in a row without gap, so the
+				// elements of each name keep the order of the tabs in the tree, as the page keeps the hidden tabs in place.
+				ui.Row(c).Children(func() {
+					for _, tab := range tabs {
+						if active != nil && tab.ID == active.ID {
+							s.cardTab(c, id, tab, true, size, min(m.tabMaxW, strip)-chrome)
 						} else {
 							s.drawAbsentTabs(c, []layout.Tab{tab})
 						}
 					}
 				})
-			})
+			}, state)
 		}
 		if active != nil && fit.Overlays == "bar" {
 			s.drawOverlayToggles(c, *active, overlays)
 		}
+		s.drawCardBadge(c, id)
 		if fit.Tools == "bar" {
-			s.headToolsRow(c, func() {
+			// The tool row stands directly after the row of the overlay toggles while the tab has toggles and the head draws no badge
+			// between them, as the page draws .chrome__overlays:not([hidden]) + .chrome__acts, which a fold into ⋯ keeps (cardToolRow of
+			// the spec, F1987-46.2).
+			after := len(overlays) > 0 && s.CardBadgeOf(id) == nil
+			s.cardToolRow(c, func() {
 				s.drawSideToggles(c, id, sides)
 				s.drawTools(c, id)
-			})
+			}, after)
 			return
 		}
 		s.drawKeptTools(c, id, kept)
-		s.headButton(c, "core.card.tools", "core.card.tools", id, cardParam{Card: id}, "카드 도구", s.headIcon("card-more", true), true, false)
+		s.anchored("core.card.tools/"+id, s.cardHeadButton(c, "core.card.tools", "core.card.tools", "카드 도구", "", "card-more", id, cardParam{Card: id}, false, false))
 	})
 }
 
@@ -413,7 +416,7 @@ func (s *Shell) keptWidth(kept []headTool) float32 {
 // drawKeptTools draws the kept tools of the header of id before its tool menu button, while the other tools stand in the menu.
 func (s *Shell) drawKeptTools(c *ui.Context, id string, kept []headTool) {
 	for _, tool := range kept {
-		s.headButton(c, tool.Name, tool.Command, id, tool.Params, tool.Title, s.headIcon(tool.Icon, false), tool.Enabled, tool.Pressed).Checked(tool.Pressed)
+		s.anchored(tool.Name+"/"+id, s.cardHeadButton(c, tool.Name, tool.Command, tool.Title, "", tool.Icon, id, tool.Params, tool.Pressed, !tool.Enabled))
 	}
 }
 
@@ -460,7 +463,7 @@ func (s *Shell) drawAbsentCard(c *ui.Context, id string, data *layout.CardData, 
 		}
 		s.binder.Absent(c, "core.card.tab-list", "core.card.tab-list", id, cardParam{Card: id})
 		s.binder.Absent(c, "core.card.space-apps", "core.space.apps", id, cardParam{Card: id})
-		s.drawAbsentTabs(c, data.TabList())
+		s.drawAbsentTabs(c, data.DrawnTabs())
 		s.drawAbsentTools(c, id, sides, nil)
 		s.binder.Absent(c, "core.card.tools", "core.card.tools", id, cardParam{Card: id})
 	})
@@ -468,24 +471,19 @@ func (s *Shell) drawAbsentCard(c *ui.Context, id string, data *layout.CardData, 
 
 // drawSpaceApps draws the button at the start of the head of a fullscreen card, which lists the tabs of the space.
 func (s *Shell) drawSpaceApps(c *ui.Context, id string) {
-	apps := s.binder.Press(c, "core.card.space-apps", "core.space.apps", id, cardParam{Card: id})
-	s.anchored("core.card.space-apps/"+id, apps)
-	s.dressHeadButton(apps, "스페이스 앱", false)
-	color := s.headIconColor(apps)
-	apps.Label("스페이스 앱").Children(func() {
-		s.iconMark(c, s.headIcon("card-tabs", false), color)
-	})
+	s.anchored("core.card.space-apps/"+id, s.cardHeadButton(c, "core.card.space-apps", "core.space.apps", "스페이스 앱", "", "card-tabs", id, cardParam{Card: id}, false, false))
 }
 
 // drawTabList draws the button at the start of a head, which lists the tabs of the card.
 func (s *Shell) drawTabList(c *ui.Context, id string, tabs []layout.Tab) {
-	list := s.binder.Press(c, "core.card.tab-list", "core.card.tab-list", id, cardParam{Card: id})
+	// While the permission is denied, the tooltip of the button of a card with a kept system notice ends with the denied line
+	// (docs/spec/plugins.md#tab-reports).
+	ids := make([]string, 0, len(tabs))
+	for _, tab := range tabs {
+		ids = append(ids, tab.ID)
+	}
+	list := s.cardHeadButton(c, "core.card.tab-list", "core.card.tab-list", fmt.Sprintf("탭 %d개", len(tabs)), s.tabListTip(ids, "탭 목록"), "card-tabs", id, cardParam{Card: id}, false, false)
 	s.anchored("core.card.tab-list/"+id, list)
-	s.dressHeadButton(list, "탭 목록", false)
-	color := s.headIconColor(list)
-	list.Label(fmt.Sprintf("탭 %d개", len(tabs))).Children(func() {
-		s.iconMark(c, s.headIcon("card-tabs", false), color)
-	})
 }
 
 // stripState returns the scroll of the tab strip of a card. It centres the active tab when the tab or the place of its centre changes,
@@ -547,9 +545,30 @@ func (s *Shell) radiusMiddle() float32 {
 	return float32(math.Round(float64(s.palette.Radius * s.metrics.radiusMiddleRatio)))
 }
 
-// radiusSmall is the radius of a tab, of the group of tools and of a control inside it, --r-xs of packages/workbench/app.css.
+// radiusRatio is the theme radius at the chrome ratio name, rounded to the whole point, as the page rounds calc(var(--r) * ratio) to the
+// pixel: the radius of a row of the look radius {ratio}, as r-sm-ratio gives the card of a dialog its radius (F1987-8.64).
+func (s *Shell) radiusRatio(name string) float32 {
+	return float32(math.Round(float64(s.palette.Radius * float32(s.options.Declared.ChromeNumber(name, "")))))
+}
+
+// windowShare is the chrome share name, a length in vh, of the height of the window of c, as the page reads a vh length in its viewport:
+// the most height of a row of the look maxHeight, as set-card-max-h bounds the card of a dialog (F1987-8.64).
+func (s *Shell) windowShare(c *ui.Context, name string) float32 {
+	_, height := c.Size()
+	return height * float32(s.options.Declared.ChromeNumber(name, "vh")) / 100
+}
+
+// windowLess is the height of the window of c less length: the most height of a row of a flag modifier whose maxHeight keeps a margin
+// to the window, as the grouped picker layer keeps u-12 (F1987-8.67).
+func (s *Shell) windowLess(c *ui.Context, length float32) float32 {
+	_, height := c.Size()
+	return height - length
+}
+
+// radiusSmall is the radius of a tab, of the group of tools and of a control inside it, the radius step r-2 of the scale, as --r-2
+// of packages/workbench/app.css.
 func (s *Shell) radiusSmall() float32 {
-	return float32(math.Round(float64(s.palette.Radius * s.metrics.radiusSmallRatio)))
+	return s.step("r-2")
 }
 
 // tabName is the name that the head shows for a tab: the title its view reported, or the mark of its plugin and its stored name,
@@ -571,68 +590,6 @@ func (s *Shell) markedTab(tab layout.Tab) layout.Tab {
 	}
 	tab.Title = mark + " " + tab.Title
 	return tab
-}
-
-// drawTab draws a tab: a pill, filled only on the active tab, with its name cut to width and its close button.
-func (s *Shell) drawTab(c *ui.Context, card string, tab layout.Tab, on bool, size, width float32) {
-	m := s.metrics
-	name := s.tabName(tab)
-	line := lineBox(size, m.lineHeight)
-	family := s.fontFamily()
-	mark := textWidth(c, tabCloseMark, size, family)
-	holder := tabHolder(c, tab.ID)
-	color := s.cardTabColor(on)
-	if holder.Hovered() {
-		color = s.palette.Fg
-	}
-	if s.dragging != nil && s.dragging.tab == tab.ID {
-		holder.Opacity(m.tabDraggingOpacity)
-	}
-	holder.Children(func() {
-		// The whole tab is the button, so a press on its padding shows the tab. A press leaves the keyboard focus where it is, and the Tab
-		// key still stops here. A control does not hold a control, so the notice and the close button stand over the room it keeps for them.
-		pill := s.binder.Press(c, "core.card.tab", "core.tab.select", tab.ID, tabParam{tab.ID})
-		pill.KeepFocus()
-		tabPill(pill.PaddingY(m.tabPadY).Label(name).Tooltip(name), tabPillLook(s.palette, on, m.chipSelMix, s.radiusSmall()))
-		s.tabContextMenu(pill, tab.ID)
-		pill.HandleInput(s.tabInput(card, tab.ID))
-		s.tabBoxes[tab.ID] = pill.Bounds()
-		s.anchored("core.card.tab/"+tab.ID, pill)
-		start := m.tabPadX
-		// The icon of the activity of the tab stands before the name (docs/spec/activity.md#drawing).
-		// silent: shownActivities gives the activities of the tabs, the group cards, the projects and the spaces; a tab reads only those of the tabs.
-		tabs, _, _, _ := s.shownActivities()
-		activity, iconAt := tabs[tab.ID], start
-		icon, iconGap := s.activityMark(size)
-		if activity != "" {
-			start += icon + iconGap
-		}
-		pill.Children(func() {
-			// .tab[data-active=true] of the focused card: the border of the active tab takes the focus color of the ring of the card. It
-			// stands over the pill, so it takes no room from the name (docs/spec/example-model.md#card-tabs).
-			if on && card == s.focused {
-				focusRing(c, s.radiusSmall(), s.palette.BorderWidth, s.palette.Focus)
-			}
-			tabTextRow(c, m.tabGap+mark+2*m.tabXPad+m.tabPadX, start, func() {
-				drawCutText(c, name, size, m.lineHeight, family, color, width)
-			})
-		})
-		if activity != "" {
-			absoluteBox(c, iconAt, m.tabPadY+(line-icon)/2, func() {
-				s.drawActivity(c, "core.activity.tab", tab.ID, activity, icon)
-			})
-		}
-		closing := s.binder.Press(c, "core.card.tab-close", "core.tab.close", tab.ID, tabParam{tab.ID})
-		closing.Absolute().Top(m.tabPadY + (line-lineBox(size, m.lineHeightTight))/2).Right(m.tabPadX).PaddingX(m.tabXPad).Radius(s.radiusSmall()).Label("닫기").Tooltip("닫기")
-		if closing.Hovered() {
-			closing.Background(faded(s.palette.No, m.tabXHoverMix))
-		} else {
-			closing.Opacity(m.tabXOpacity)
-		}
-		closing.Children(func() {
-			s.closeMarkText(c, size, color)
-		})
-	})
 }
 
 // EmptyCardState is the empty state of the body of an empty card: its line, the label of its button, whether the button is enabled and
@@ -701,7 +658,134 @@ func (s *Shell) headTools(id string) []headTool {
 			Title: names["split-y"], Icon: "card-split-y"}, s.planes.CanSplit(id, "bottom")),
 	}
 	tools = append(tools, s.groupTools(id, "core.card", changes)...)
-	return append(tools, whole, changes(closing, canClose))
+	tools = append(tools, whole, changes(closing, canClose))
+	// The row follows the table of CardToolRow over the holds of the card: owned-held hides the tools that the nearest owned group does
+	// not declare (docs/spec/example-model.md#card-tools).
+	key := s.planes.Parent(id)
+	leaderOf, _ := s.planes.Leader(key) // silent: a level without a leader is led by no card.
+	row := CardToolRow(names, CardToolState{Fullscreen: fullscreen, Owned: s.ownedOfCard(id), Leads: s.planes.LeadCount(key) >= 2,
+		Leader: leaderOf == id, Can: CardToolCan{Close: canClose, X: s.planes.CanSplit(id, "right"), Y: s.planes.CanSplit(id, "bottom"),
+			GX: s.planes.CanGroup(id, "right"), GY: s.planes.CanGroup(id, "bottom")}})
+	shown := make(map[string]CardToolShown, len(row))
+	for _, tool := range row {
+		shown[tool.Key] = tool
+	}
+	kept := tools[:0]
+	for _, tool := range tools {
+		if state, ok := shown[tool.Do]; ok {
+			tool.Enabled, tool.Title = state.Enabled, state.Title
+			kept = append(kept, tool)
+		}
+	}
+	return kept
+}
+
+// CardToolState is the holds of a card that its tool row follows (docs/spec/cases/card-tools.json): Fullscreen, layout-held; Owned, nil
+// for a card of the person or the owned members of the nearest owned group, owned-held; Can, whether each close, split and group split
+// would succeed; Leads, whether the level of the card holds two or more members; and Leader, whether the card leads it.
+type CardToolState struct {
+	Fullscreen bool        `json:"fullscreen"`
+	Owned      *OwnedTools `json:"owned"`
+	Can        CardToolCan `json:"can"`
+	Leads      bool        `json:"leads"`
+	Leader     bool        `json:"leader"`
+}
+
+// OwnedTools is the owned members of a group that its cards read: Tools, the tools that the owner shows, nil when the group stores none.
+type OwnedTools struct {
+	Tools []string `json:"tools,omitempty"`
+}
+
+// CardToolCan tells whether the close, the splits and the group splits of a card would succeed.
+type CardToolCan struct {
+	Close bool `json:"close"`
+	X     bool `json:"x"`
+	Y     bool `json:"y"`
+	GX    bool `json:"gx"`
+	GY    bool `json:"gy"`
+}
+
+// CardToolShown is a shown tool of the row: its key, whether it is enabled and its tooltip.
+type CardToolShown struct {
+	Key     string `json:"key"`
+	Enabled bool   `json:"enabled"`
+	Title   string `json:"title"`
+}
+
+// cardToolTable is the tool table of the card head in the order of the row: the key of each tool, its name in cardTools, whether it
+// changes the layout, which layout-held disables, and the member of CardToolCan that enables it, "" for a tool that is enabled while the
+// layout is free (docs/spec/example-model.md#card-tools).
+var cardToolTable = []struct {
+	key, name string
+	layout    bool
+	can       string
+}{
+	{"add", "add", true, ""}, {"x", "split-x", true, "x"}, {"y", "split-y", true, "y"}, {"gx", "group-x", true, "gx"},
+	{"gy", "group-y", true, "gy"}, {"leader", "leader", true, ""}, {"fullscreen", "fullscreen", false, ""}, {"close", "close", true, "close"},
+}
+
+// CardToolRow returns the tool row of a card over its holds with the names of the card tools names: each shown tool in the order of the
+// row with whether it is enabled and its tooltip, as cardToolRow of packages/workbench/card-tools.js does. An owned group that stores no
+// tools shows the fullscreen tool alone, because the owner arranges its group.
+func CardToolRow(names map[string]string, state CardToolState) []CardToolShown {
+	var declared []string
+	if state.Owned != nil {
+		declared = state.Owned.Tools
+		if declared == nil {
+			declared = []string{"fullscreen"}
+		}
+	}
+	can := map[string]bool{"": true, "close": state.Can.Close, "x": state.Can.X, "y": state.Can.Y, "gx": state.Can.GX, "gy": state.Can.GY}
+	row := []CardToolShown{}
+	for _, tool := range cardToolTable {
+		if (tool.key == "leader" && !state.Leads) || (state.Owned != nil && !slices.Contains(declared, tool.key)) {
+			continue
+		}
+		switch {
+		case state.Fullscreen && tool.layout:
+			row = append(row, CardToolShown{Key: tool.key, Title: names["layout-held"]})
+		case tool.key == "fullscreen" && state.Fullscreen:
+			row = append(row, CardToolShown{Key: tool.key, Enabled: true, Title: names["restore"]})
+		case !can[tool.can] && tool.key == "close":
+			row = append(row, CardToolShown{Key: tool.key, Title: names["close-refused"]})
+		default:
+			row = append(row, CardToolShown{Key: tool.key, Enabled: can[tool.can], Title: names[tool.name]})
+		}
+	}
+	return row
+}
+
+// TabCloseShown tells whether a tab shows its close button: every tab of a card of the person, and only a closable tab of a card of an
+// owned group (docs/spec/example-model.md#card-tools).
+func TabCloseShown(owned, closable bool) bool {
+	return !owned || closable
+}
+
+// ownedOfCard is the owned members of the nearest group of the card id that a plugin owns, or nil for a card of the person.
+func (s *Shell) ownedOfCard(id string) *OwnedTools {
+	path := s.planes.Groups(id)
+	owned := s.planes.Owned()
+	for k := len(path) - 1; k >= 0; k-- {
+		members := owned[path[k]]
+		if _, held := members["owner"]; !held {
+			continue
+		}
+		out := &OwnedTools{}
+		if raw, held := members["tools"]; held {
+			out.Tools = []string{}
+			// The reader of the stored layout accepted only a list of card tools; a list that does not decode declares no tool.
+			if json.Unmarshal(raw, &out.Tools) != nil {
+				out.Tools = []string{}
+			}
+		}
+		return out
+	}
+	return nil
+}
+
+// tabClosable tells whether the tab is stored closable (docs/spec/projects.md#owned-members).
+func tabClosable(tab layout.Tab) bool {
+	return strings.TrimSpace(string(tab.Rest["closable"])) == "true"
 }
 
 // groupTools are the group split buttons of the card id toward right and toward bottom, enabled while the group of it toward that side
@@ -732,15 +816,15 @@ func (s *Shell) drawTools(c *ui.Context, id string) {
 // drawToolRow draws the head buttons tools of the card or group card id in their order, the two group split buttons inside one frame.
 func (s *Shell) drawToolRow(c *ui.Context, id string, tools []headTool) {
 	draw := func(tool headTool) {
-		button := s.headButton(c, tool.Name, tool.Command, id, tool.Params, tool.Title, s.headIcon(tool.Icon, false), tool.Enabled, tool.Pressed)
-		if tool.Do == "fullscreen" || tool.Do == "leader" {
-			button.Checked(tool.Pressed)
-		}
+		s.anchored(tool.Name+"/"+id, s.cardHeadButton(c, tool.Name, tool.Command, tool.Title, "", tool.Icon, id, tool.Params, tool.Pressed, !tool.Enabled))
 	}
 	for k := 0; k < len(tools); k++ {
 		if tools[k].Do == "gx" && k+1 < len(tools) && tools[k+1].Do == "gy" {
 			pair := tools[k : k+2]
-			s.drawPair(c, func() {
+			// One frame, cardToolPair of the spec, encloses the two group split buttons (docs/spec/groups.md#headers); the element tree
+			// names it by the names of its two buttons.
+			names := s.options.Declared.CardTools
+			s.cardToolPair(c, names["group-x"]+", "+names["group-y"], func() {
 				for _, tool := range pair {
 					draw(tool)
 				}
@@ -752,20 +836,12 @@ func (s *Shell) drawToolRow(c *ui.Context, id string, tools []headTool) {
 	}
 }
 
-// drawPair draws the rounded frame that encloses the two group split buttons, with the padding card-group-frame-pad between the frame
-// and the buttons (docs/spec/groups.md#headers).
-// The frame is a group of the element tree named by the names of its two buttons.
-func (s *Shell) drawPair(c *ui.Context, buttons func()) {
-	names := s.options.Declared.CardTools
-	s.pairRow(c, names["group-x"]+", "+names["group-y"], buttons)
-}
-
 // pairWidth is what the frame of the group split buttons adds to the width of the tool row tools: its border and its padding on each
 // side, or nothing for a row without the pair.
 func (s *Shell) pairWidth(tools []headTool) float32 {
 	for k := 0; k+1 < len(tools); k++ {
 		if tools[k].Do == "gx" && tools[k+1].Do == "gy" {
-			return 2 * (s.metrics.groupFramePad + s.palette.BorderWidth)
+			return 2 * (s.metrics.cardGroupFramePad + s.palette.BorderWidth)
 		}
 	}
 	return 0
@@ -789,7 +865,7 @@ func (s *Shell) HeadToolIcon(id, status string) (string, error) {
 // headIconElements returns the SVG elements of the declared icon name. The half of a split icon is a filled part of its strokes.
 func (s *Shell) headIconElements(name string) string {
 	half := fmt.Sprintf(`fill="currentColor" stroke="none" opacity="%g"`, s.metrics.cardActHalfOpacity)
-	return strings.ReplaceAll(s.options.Declared.Icons[name], `class="half"`, half)
+	return strings.ReplaceAll(s.options.Declared.Icons[name].SVG, `class="half"`, half)
 }
 
 // drawSurfaceStatus draws the state of the surface of the active tab at the start of the status row of the card, as setSurfaceStatus of
@@ -804,7 +880,7 @@ func (s *Shell) drawSurfaceStatus(c *ui.Context, card, tab string) {
 	switch {
 	case stopped:
 		phase = "error"
-	case s.surfaces.held[tab] != nil && s.surfaces.views[tab] == nil:
+	case s.surfaces.held[tab] != nil && s.surfaces.views[tab] == nil && !s.specMountedSurface(tab):
 		phase = "loading"
 	}
 	if phase != "error" {
@@ -819,43 +895,38 @@ func (s *Shell) drawSurfaceStatus(c *ui.Context, card, tab string) {
 		text = "표면 오류"
 		s.errors.Show(where, "표면 오류 · "+reason, "")
 	}
-	// The state shrinks with the status row and cuts its text with an ellipsis, so an error stays on the one line of the row; its whole
-	// text is the label and the tooltip of the text.
-	s.surfaceStatusRow(c, func() {
-		// The ring turns at each refresh of the display that shows the window, whatever its rate, as the CSS animation of the JavaScript
-		// workbench does, and each turn is a frame request of the surface.
-		s.surfaceSpinner(c, phase == "error", color, func() {
-			s.events.Emit(sok.LevelDebug, "workbench.frame.request", func() map[string]any {
-				return map[string]any{"surface": tab, "card": card, "reason": "loading"}
-			}, nil)
-		})
-		s.statusLabel(c, text, color)
+	// The state is cardSurfaceStatus of the spec: the mark, which turns while the view loads and is a dot once it stopped, and the label.
+	s.cardSurfaceStatus(c, func() {
+		icon := "surface-loading"
+		if phase == "error" {
+			icon = "surface-failed"
+		}
+		s.cardSurfaceMark(c, icon, phase == "loading")
+		s.cardStatusText(c, text, color)
 		if phase == "error" {
 			// The control reloads the view of the failed tab through core.tab.reload (docs/spec/native-surfaces.md#view-surfaces).
-			retry := s.binder.Press(c, "core.tab.reload", "core.tab.reload", tab, tabParam{Tab: tab})
-			s.dressHeadButton(retry, "다시 불러오기", false)
-			retry.Label("다시 불러오기").Children(func() {
-				s.captionMuted(c, "다시 불러오기")
-			})
+			s.cardButton(c, "core.tab.reload", "core.tab.reload", "다시 불러오기", tab, "", "", tabParam{Tab: tab}, false, false, false)
 		}
 	})
 }
 
 // drawStatus draws the status line of a card at height, with the text of the sides folded for lack of space when there is one.
 func (s *Shell) drawStatus(c *ui.Context, id string, data *layout.CardData, fold string, height float32) {
-	s.cardStatusRow(c, id, height, func() {
+	// The status line is cardStatus of the spec, named by its card.
+	s.cardStatus(c, "core.card.status", id, height, func() {
 		if active := data.ActiveTab(); active != nil {
 			s.drawSurfaceStatus(c, id, active.ID)
 		}
 		if notice := s.errors.cardNotice(id); notice != nil {
-			s.drawCardNotice(c, id, data, notice)
+			// The line stands in cardLineHold of the spec, as on the page and in gpuikit (docs/spec/components/card.json).
+			s.cardLineHold(c, func() { s.drawCardNotice(c, id, data, notice) })
 		} else {
-			text := s.cardStatusText(data)
+			text := s.cardFooterText(data)
 			if fold != "" {
 				text = fold
 			}
 			if text != "" {
-				s.statusNote(c, text, s.palette.Muted)
+				s.cardStatusText(c, text, s.palette.Muted)
 			}
 		}
 		// The operation error of the active tab is shown through the error display, which records it when it appears
@@ -1084,21 +1155,63 @@ type layoutOpenParam struct {
 	Path   *string         `json:"path"`
 	Params json.RawMessage `json:"params"`
 	Side   *string         `json:"side"`
-	// Neighbour puts a new tab in the neighbour toward Side when there is one, and Presentation is tab or modal
+	// Neighbour puts a new tab in the neighbour toward Side when there is one, and Presentation is tab, modal or layer
 	// (docs/spec/plugins.md#presentations).
 	Neighbour    *bool   `json:"neighbour"`
 	Presentation *string `json:"presentation"`
+	// Frame and Shown are the frame of a layer without a home and whether it is shown, which only the presentation layer takes
+	// (docs/spec/plugins.md#layers).
+	Frame *layerFrameParam `json:"frame"`
+	Shown *bool            `json:"shown"`
+}
+
+// checkLayoutOpen refuses the params of core.layout.open that its presentation does not take: a layer without a home has no card, so the
+// declaration does not require card and the layer refuses card, path, side and neighbour, and every other presentation requires card
+// and refuses frame and shown (docs/spec/cli.md#acting-on-a-layout).
+func checkLayoutOpen(raw json.RawMessage, value layoutOpenParam) error {
+	var named map[string]json.RawMessage
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &named); err != nil {
+			return fmt.Errorf("core.layout.open: %w", err)
+		}
+	}
+	has := func(keys ...string) bool {
+		return slices.ContainsFunc(keys, func(key string) bool {
+			_, held := named[key]
+			return held
+		})
+	}
+	if value.Presentation != nil && *value.Presentation == "layer" {
+		if has("card", "path", "side", "neighbour") {
+			return errors.New("invalid params for core.layout.open")
+		}
+		return nil
+	}
+	if !has("card") {
+		return errors.New("command core.layout.open: parameter card is required")
+	}
+	if has("frame", "shown") {
+		return errors.New("invalid params for core.layout.open")
+	}
+	return nil
 }
 
 // registerLayout registers the layout operations.
 func (s *Shell) registerLayout() {
 	s.registerLayoutPlan()
+	s.registerCardBadge()
+	s.registerGroupChoices()
 	s.registerModals()
+	s.registerLayers()
 	s.registerURLOpen()
 	s.registry.CommandLater("core.layout.open", func(raw json.RawMessage, answer func(any, error)) {
 		value, err := params[layoutOpenParam](raw)
 		if err != nil {
 			answer(nil, fmt.Errorf("core.layout.open: %w", err))
+			return
+		}
+		if err := checkLayoutOpen(raw, value); err != nil {
+			answer(nil, err)
 			return
 		}
 		if err := s.requirePlane(); err != nil {
@@ -1115,9 +1228,19 @@ func (s *Shell) registerLayout() {
 		if err := s.requirePlane(); err != nil {
 			return nil, err
 		}
+		// A layer without a home has no card to select it in, so the select shows and raises it (docs/spec/plugins.md#layers).
+		if entry := s.layerOf(value.Tab); entry != nil && entry.home == "" {
+			if err := s.showLooseLayer(entry); err != nil {
+				return nil, err
+			}
+			return map[string]any{"card": nil, "tab": entry.tab.ID}, nil
+		}
 		card, tab, err := s.layoutTab(value.Tab)
 		if err != nil {
 			return nil, err
+		}
+		if entry := s.layerOf(tab); entry != nil {
+			return s.moveLayerTab(entry, layoutMoveParam{Tab: tab, Card: card})
 		}
 		if err := s.showLayoutTab(card, tab); err != nil {
 			return nil, err
@@ -1137,6 +1260,10 @@ func (s *Shell) registerLayout() {
 		// No tab of the window takes the identifier of a closed tab, so a closed tab is in no layout.
 		if s.closedTabs[value.Tab] {
 			return closed(true), nil
+		}
+		// The close of a layer without a home is core.layer.off of it (docs/spec/plugins.md#layers).
+		if entry := s.layerOf(value.Tab); entry != nil && entry.home == "" {
+			return s.offLayer(tabParam{entry.tab.ID})
 		}
 		_, tab, err := s.layoutTab(value.Tab)
 		if err != nil {
@@ -1159,6 +1286,9 @@ type layoutMoveParam struct {
 func (s *Shell) moveLayoutTab(value layoutMoveParam) (map[string]string, error) {
 	if value.Side != nil && !splitSide(*value.Side) {
 		return nil, fmt.Errorf("unknown side %s; use left, right, top or bottom", *value.Side)
+	}
+	if entry := s.layerOf(value.Tab); entry != nil {
+		return s.moveLayerTab(entry, value)
 	}
 	from, tab, err := s.layoutTab(value.Tab)
 	if err != nil {
@@ -1192,8 +1322,11 @@ func (s *Shell) moveLayoutTab(value layoutMoveParam) (map[string]string, error) 
 }
 
 // openLayoutTab selects the first tab of the plugin with the params in the target card, or adds one to the card, or splits the card
-// toward the side with it.
+// toward the side with it; the presentation layer opens a layer without a home, whose answer names no card.
 func (s *Shell) openLayoutTab(value layoutOpenParam) (map[string]string, error) {
+	if value.Presentation != nil && *value.Presentation == "layer" {
+		return s.openLooseLayer(value)
+	}
 	switch {
 	case value.Plugin != nil && value.Path != nil:
 		return nil, fmt.Errorf("core.layout.open takes plugin or path, not both")
@@ -1349,7 +1482,7 @@ func (s *Shell) layoutCard(id string) (string, error) {
 	if _, ok := s.findCard(id); ok && !isPlace(id) {
 		return id, nil
 	}
-	return "", s.outOfLayout("card", id, func(cards []layout.Card) bool {
+	return "", s.outOfLayout("card", id, func(cards []layout.Card, _ []layout.Tab) bool {
 		return slices.ContainsFunc(cards, func(card layout.Card) bool { return card.ID == id && !isPlace(id) })
 	})
 }
@@ -1374,8 +1507,9 @@ func (s *Shell) layoutTab(id string) (string, string, error) {
 	if card := s.cardOfTab(id); card != "" {
 		return card, id, nil
 	}
-	return "", "", s.outOfLayout("tab", id, func(cards []layout.Card) bool {
-		found := false
+	// The tabs of a stored layout are those of its cards and of its layers without a home.
+	return "", "", s.outOfLayout("tab", id, func(cards []layout.Card, layers []layout.Tab) bool {
+		found := slices.ContainsFunc(layers, func(tab layout.Tab) bool { return tab.ID == id })
 		eachTab(cards, func(tab layout.Tab, _ bool) { found = found || tab.ID == id })
 		return found
 	})
@@ -1383,7 +1517,7 @@ func (s *Shell) layoutTab(id string) (string, string, error) {
 
 // outOfLayout is the failure of a card or a tab id that is not in the shown space: the other space of the shown project that holds it,
 // or no space.
-func (s *Shell) outOfLayout(kind, id string, holds func(cards []layout.Card) bool) error {
+func (s *Shell) outOfLayout(kind, id string, holds func(cards []layout.Card, layers []layout.Tab) bool) error {
 	project := s.opened()
 	for _, space := range project.Spaces {
 		if space.ID == project.ActiveSpaceID {
@@ -1397,7 +1531,7 @@ func (s *Shell) outOfLayout(kind, id string, holds func(cards []layout.Card) boo
 		if err != nil {
 			return fmt.Errorf("space %s: %w", space.ID, err)
 		}
-		if holds(cards) {
+		if holds(cards, stored.Layers) {
 			return fmt.Errorf("%s %s is in space %s, which is not active", kind, id, space.ID)
 		}
 	}

@@ -14,11 +14,13 @@ use soksak_workbench_gpuikit::{
     components::{Palette, read_font_families},
     components_binder::Root,
     components_settings::{
-        BackLink, KeyPair, MenuGroup, MenuItem, PageHead, PaneScroll, PreviewCard, PreviewLook,
-        PreviewTone, SettingsPane, foot, key_line, look_preview, main_column, menu, page_head,
+        BackLink, KeyPair, Line, MenuGroup, MenuItem, PageHead, PaneScroll, PreviewCard,
+        PreviewLook, PreviewTone, SettingsPane, SettingsPluginNeed, SettingsPluginNeedName,
+        SettingsPluginNeeds, foot, key_line, look_preview, main_column, menu, page_head,
         pane as settings_pane, section, settings_row, settings_tab, toast, wide_row,
     },
     declarations::declarations,
+    settings_controls::Command,
 };
 
 /// The width and the height of the window of the sheet condition (docs/spec/cases/form-components-sheet.json).
@@ -91,6 +93,7 @@ impl Element for Control {
     ) {
         self.binder.record(
             self.name.clone().into(),
+            "".into(),
             Some(bounds),
             None,
             None,
@@ -197,6 +200,7 @@ fn text<'a>(texts: &'a [test_support::TextSnapshot], text: &str) -> &'a test_sup
 /// Status, Chip) stands under its label while every other control stands beside it, in the control column at the end of the row
 /// (docs/spec/settings.md#rows).
 #[test]
+// contract: form-components-sheet.every-case
 fn the_rows_of_the_component_sheet_stand_in_the_order_of_the_sheet_with_a_wide_control_under_its_label()
  {
     let manifest = read("docs/spec/cases/component-sheet/plugin.json");
@@ -247,17 +251,18 @@ fn the_rows_of_the_component_sheet_stand_in_the_order_of_the_sheet_with_a_wide_c
             } else {
                 settings_row(&pane, label, "", control, None::<AnyElement>).into_any_element()
             };
-            (false, row)
+            (false, Line::row(row))
         });
         div()
             .w_full()
             .child(section(
+                binder,
                 &pane,
+                "probe",
                 &title,
                 &description,
                 rows,
                 Vec::<AnyElement>::new(),
-                true,
             ))
             .into_any_element()
     });
@@ -314,12 +319,13 @@ fn a_row_is_the_row_height_high_and_its_control_ends_the_control_column() {
         div()
             .w(px(600.))
             .child(section(
+                binder,
                 &pane,
+                "plain",
                 "",
                 "",
-                rows.map(|row| (false, row)),
+                rows.map(|row| (false, Line::row(row))),
                 Vec::<AnyElement>::new(),
-                true,
             ))
             .into_any_element()
     });
@@ -357,11 +363,19 @@ fn a_sub_row_starts_at_the_sub_row_padding() {
                 width: 40.,
                 height: 10.,
             };
-            (sub, control)
+            (sub, Line::own(control))
         });
         div()
             .w(px(600.))
-            .child(section(&pane, "", "", rows, Vec::<AnyElement>::new(), true))
+            .child(section(
+                binder,
+                &pane,
+                "untitled",
+                "",
+                "",
+                rows,
+                Vec::<AnyElement>::new(),
+            ))
             .into_any_element()
     });
     let border: f32 = Palette::declared("midnight", "dark")
@@ -398,15 +412,21 @@ fn the_menu_draws_its_groups_and_items_and_an_item_press_runs_its_handler() {
         SHEET_WINDOW.1,
         move |binder| {
             let item = |name: &str, id: &str, label: &str| {
-                let log = log.clone();
-                let id = id.to_string();
                 MenuItem::new(
                     name.to_string(),
-                    id.clone(),
+                    id.to_string(),
                     label.to_string(),
-                    "icons/settings-look.svg",
-                    Rc::new(move |_, _| log.borrow_mut().push(id.clone())),
+                    "settings-look",
+                    Command::new(name.to_string(), serde_json::json!({"id": id})),
                 )
+            };
+            let press = |command: &Command| -> Press {
+                let log = log.clone();
+                let id = command.params["id"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_string();
+                Rc::new(move |_, _| log.borrow_mut().push(id.clone()))
             };
             let groups = vec![
                 MenuGroup {
@@ -430,7 +450,7 @@ fn the_menu_draws_its_groups_and_items_and_an_item_press_runs_its_handler() {
             div()
                 .size_full()
                 .flex()
-                .child(menu(binder, &drawn_pane, search, groups))
+                .child(menu(binder, &drawn_pane, look(), &press, search, groups))
                 .into_any_element()
         },
         &["core.settings-tab.plugin-item", "core.settings-tab.nav"],
@@ -462,7 +482,7 @@ fn the_menu_draws_its_groups_and_items_and_an_item_press_runs_its_handler() {
     );
     for item in &items {
         let place = item.bounds.expect("an item in the layout");
-        assert_eq!(item.role, Some("menuitem"));
+        assert_eq!(item.role, Some("button"));
         assert_eq!(place.size.height, px(metric("set-menu-item-h")));
         assert_eq!(place.origin.x, px(metric("set-menu-pad-x")));
         // The rule line at the end of the menu takes the line width inside its width, so an item spans the rest without the padding.
@@ -475,12 +495,12 @@ fn the_menu_draws_its_groups_and_items_and_an_item_press_runs_its_handler() {
     let place = dot.bounds.expect("the dot in the layout");
     assert_eq!(
         (dot.role, place.size.width, place.size.height),
-        (Some("img"), px(metric("set-dot")), px(metric("set-dot")))
+        (Some("img"), px(metric("u-3")), px(metric("u-3")))
     );
     let plugin = items[2].bounds.expect("an item in the layout");
     assert_eq!(
         place.origin.x + place.size.width,
-        plugin.origin.x + plugin.size.width - px(metric("space-2"))
+        plugin.origin.x + plugin.size.width - px(metric("u-4"))
     );
     let order: Vec<f32> = ["설정", "모양", "설치됨", "플러그인", "프로브"]
         .iter()
@@ -496,21 +516,20 @@ fn the_menu_draws_its_groups_and_items_and_an_item_press_runs_its_handler() {
 /// The head of a plugin page draws its back link, the button core.settings-tab.back whose press runs its handler, the name of the
 /// plugin under it and each description line as the element core.settings-tab.plugins.about; its side holds the scope control and the
 /// folder caption core.settings-tab.folder, beside the title block with its top at the top of the head content. The head is padded by
-/// space-4 above and set-pad-x at its start (docs/spec/settings.md#page-head).
+/// u-8 above and set-pad-x at its start (docs/spec/settings.md#page-head).
 #[test]
 fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
     let pane = pane();
     let drawn_pane = pane.clone();
     let pressed = Rc::new(RefCell::new(0));
     let log = pressed.clone();
-    let (tree, texts) = drawn_and_pressed(
+    let (tree, _) = drawn_and_pressed(
         SHEET_WINDOW.0,
         SHEET_WINDOW.1,
         move |binder| {
             let log = log.clone();
             let back = BackLink {
                 label: "목록".into(),
-                icon: "icons/settings-left.svg".into(),
                 press: Rc::new(move |_, _| *log.borrow_mut() += 1),
             };
             let scope = Control {
@@ -519,7 +538,7 @@ fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
                 width: 160.,
                 height: 28.,
             };
-            let head = PageHead::plugin(back, "프로브", vec!["첫 줄".into(), "둘째 줄".into()])
+            let head = PageHead::plugin(back, "프로브", "첫 줄\n\n  둘째 줄 \n")
                 .scope(scope)
                 .folder("~/project");
             div()
@@ -549,27 +568,31 @@ fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
     );
     assert_eq!(
         (back.origin.x, back.origin.y),
-        (px(metric("set-pad-x")), px(metric("space-4")))
+        (px(metric("set-pad-x")), px(metric("u-8")))
     );
-    let name = text(&texts, "프로브").bounds();
+    // The name of the plugin is the title, the heading core.settings-tab.title of settingsPageTitle (F1987-7.23).
+    let title = element(&tree, "core.settings-tab.title");
+    assert_eq!(
+        (title.role, title.facts.level, title.facts.text.as_deref()),
+        (Some("heading"), Some(2), Some("프로브"))
+    );
+    let name = bounds(&tree, "core.settings-tab.title");
     assert!(name.origin.y >= back.origin.y + back.size.height + px(metric("set-back-space")));
     let about: Vec<&Recorded> = tree
         .iter()
         .filter(|element| element.name == "core.settings-tab.plugins.about")
         .collect();
-    assert_eq!(about.len(), 2);
+    // The description is one paragraph whose line breaks stay inside it, settingsPageDescription of the spec (F1987-7.27); the
+    // gap under the title is its top padding.
+    assert_eq!(about.len(), 1);
+    // The element text is the text content of the snapshot rule (exposure.md, item text): each run of white space is one space.
+    // The drawn paragraph keeps the line break.
     assert_eq!(
-        about
-            .iter()
-            .map(|line| line.facts.text.as_deref())
-            .collect::<Vec<_>>(),
-        [Some("첫 줄"), Some("둘째 줄")]
+        (about[0].role, about[0].facts.text.as_deref()),
+        (Some("paragraph"), Some("첫 줄 둘째 줄"))
     );
-    let first = about[0].bounds.expect("a line in the layout");
-    assert_eq!(
-        first.origin.y,
-        name.origin.y + name.size.height + px(metric("set-head-desc-gap"))
-    );
+    let first = about[0].bounds.expect("the description in the layout");
+    assert_eq!(first.origin.y, name.origin.y + name.size.height);
     let scope = bounds(&tree, "scope");
     let folder = bounds(&tree, "core.settings-tab.folder");
     assert_eq!(
@@ -581,6 +604,39 @@ fn the_head_of_a_plugin_page_draws_its_back_link_name_lines_and_side() {
         "the side stands beside the title block"
     );
     assert_eq!(folder.origin.y, scope.origin.y + scope.size.height);
+}
+
+/// The title of a section is the heading of level 3 core.settings-tab.section-title of controlsSectionTitle, and its description stands
+/// under it (docs/spec/settings.md#controls, F1987-7.30).
+#[test]
+fn the_title_of_a_section_is_the_heading_core_settings_tab_section_title() {
+    let pane = pane();
+    let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        div()
+            .w(px(600.))
+            .child(section(
+                binder,
+                &pane,
+                "theme",
+                "테마",
+                "보이는 값.",
+                [(false, Line::own(div().h(px(20.))))],
+                Vec::<AnyElement>::new(),
+            ))
+            .into_any_element()
+    });
+    let heading = element(&tree, "core.settings-tab.section-title");
+    assert_eq!(
+        (
+            heading.role,
+            heading.facts.level,
+            heading.facts.text.as_deref()
+        ),
+        (Some("heading"), Some(3), Some("테마"))
+    );
+    let title = bounds(&tree, "core.settings-tab.section-title");
+    let description = text(&texts, "보이는 값.").bounds();
+    assert_eq!(description.origin.y, title.origin.y + title.size.height);
 }
 
 /// The head of a core page draws its title and its description, and a narrow head puts its side below the title block
@@ -601,16 +657,23 @@ fn the_head_of_a_core_page_draws_its_title_and_wraps_its_side_below_a_narrow_tit
             .child(page_head(binder, &pane, head))
             .into_any_element()
     });
-    let title = text(&texts, "모양").bounds();
-    let description = text(&texts, "테마와 글자 크기").bounds();
+    let heading = element(&tree, "core.settings-tab.title");
     assert_eq!(
-        description.origin.y,
-        title.origin.y + title.size.height + px(metric("set-head-desc-gap"))
+        (
+            heading.role,
+            heading.facts.level,
+            heading.facts.text.as_deref()
+        ),
+        (Some("heading"), Some(2), Some("모양"))
     );
+    let title = bounds(&tree, "core.settings-tab.title");
+    // The gap under the title is the top padding of the description (F1987-7.27).
+    let description = text(&texts, "테마와 글자 크기").bounds();
+    assert_eq!(description.origin.y, title.origin.y + title.size.height);
     let badge = bounds(&tree, "badge");
     assert_eq!(
         badge.origin.y,
-        description.origin.y + description.size.height + px(metric("space-4"))
+        description.origin.y + description.size.height + px(metric("u-8"))
     );
     assert!(
         tree.iter()
@@ -653,16 +716,28 @@ fn the_main_column_gives_the_pane_the_room_between_the_head_and_the_foot() {
             height: 28.,
         };
         let column = main_column(
+            pane,
             head,
-            settings_pane(binder, pane, &scroll, "look", page),
+            settings_pane(binder, pane, &scroll, "look", [page]),
             foot(
                 pane,
-                "icons/badge-ok.svg",
                 "saved at once",
                 Some(toast(binder, pane, "theme changed", undo)),
             ),
         );
-        settings_tab(pane, menu(binder, pane, search, Vec::new()), column).into_any_element()
+        settings_tab(
+            pane,
+            menu(
+                binder,
+                pane,
+                look(),
+                &|_| Rc::new(|_: &mut Window, _: &mut App| {}) as Press,
+                search,
+                Vec::new(),
+            ),
+            column,
+        )
+        .into_any_element()
     });
     let (head, pane_box, page) = (
         bounds(&tree, "head"),
@@ -680,7 +755,7 @@ fn the_main_column_gives_the_pane_the_room_between_the_head_and_the_foot() {
         (page.origin.x, page.origin.y),
         (
             pane_box.origin.x + px(metric("set-pad-x")),
-            pane_box.origin.y + px(metric("space-4"))
+            pane_box.origin.y + px(metric("u-8"))
         )
     );
     let toast = element(&tree, "core.settings-tab.toast");
@@ -691,7 +766,7 @@ fn the_main_column_gives_the_pane_the_room_between_the_head_and_the_foot() {
     );
     assert_eq!(
         place.origin.x + place.size.width,
-        px(SHEET_WINDOW.0 - metric("space-4"))
+        px(SHEET_WINDOW.0 - metric("u-8"))
     );
     let undo = bounds(&tree, "undo");
     assert!(
@@ -713,16 +788,16 @@ fn the_pane_returns_to_its_top_when_its_scroll_key_changes() {
         y: px(-120.),
     };
     // A page of the key look, scrolled down, keeps its offset when it draws again.
-    let _ = settings_pane(&Rc::new(Binder::default()), &pane, &scroll, "look", div());
+    let _ = settings_pane(&Rc::new(Binder::default()), &pane, &scroll, "look", [div()]);
     scroll.handle().set_offset(down);
-    let _ = settings_pane(&Rc::new(Binder::default()), &pane, &scroll, "look", div());
+    let _ = settings_pane(&Rc::new(Binder::default()), &pane, &scroll, "look", [div()]);
     assert_eq!(scroll.handle().offset(), down);
     let _ = settings_pane(
         &Rc::new(Binder::default()),
         &pane,
         &scroll,
         "workspace",
-        div(),
+        [div()],
     );
     assert_eq!(scroll.handle().offset(), Point::default());
 }
@@ -745,7 +820,7 @@ fn the_key_line_wraps_its_pairs() {
         ];
         div()
             .w(px(150.))
-            .child(key_line(&pane, keys))
+            .child(key_line(&pane, keys, Vec::new()))
             .into_any_element()
     });
     let (first, label) = (
@@ -818,8 +893,45 @@ fn the_look_preview_is_a_group_named_by_the_label_of_its_section(app: &mut TestA
     assert_eq!(groups, [Some("미리보기".to_string())]);
 }
 
+/// The box of the rows of a Status is a list of the accessibility tree named by the label of its item, as in every host
+/// (docs/spec/settings.md#controls).
+#[gpui_kit::test]
+fn a_status_is_a_list_named_by_the_label_of_its_item(app: &mut TestAppContext) {
+    app.update(|cx| read_font_families(cx));
+    let binder = Rc::new(Binder::default());
+    let (_, cx) = app.add_window_view(|_, _| Page {
+        binder: binder.clone(),
+        draw: Box::new(|binder| {
+            let look = look();
+            let lines = vec![StatusLine {
+                state: "설치됨".into(),
+                tone: Tone::Ok,
+                label: "MCP 등록".into(),
+                path: "~/.claude.json".into(),
+                action: None,
+            }];
+            div()
+                .w(px(600.))
+                .child(status(binder, &look, "에이전트 설정", lines))
+                .into_any_element()
+        }),
+    });
+    cx.simulate_resize(size(px(SHEET_WINDOW.0), px(SHEET_WINDOW.1)));
+    cx.run_until_parked();
+    let lists: Vec<Option<String>> = cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx);
+        test_support::snapshots(window)
+            .into_iter()
+            .filter(|snapshot| snapshot.role() == Some(gpui_kit::Role::List))
+            .map(|snapshot| snapshot.label().map(str::to_string))
+            .collect()
+    });
+    assert_eq!(lists, [Some("에이전트 설정".to_string())]);
+}
+
 /// The look preview draws its two sample cards side by side in its box of set-preview-height; at the gap 0 the cards share one line, so
-/// the box pads them by the line width, and the head of a card holds the dot of card-head-dot and the name card-head-gap after it
+/// the box pads them by the line width, and the head of a card holds the dot CardHeadDot of u-3 and the name card-head-gap after it
 /// (docs/spec/settings.md#look).
 #[test]
 fn the_look_preview_draws_its_two_cards_in_its_box_at_the_applied_gap() {
@@ -868,8 +980,7 @@ fn the_look_preview_draws_its_two_cards_in_its_box_at_the_applied_gap() {
     );
     assert_eq!(
         first.origin.x,
-        border * 3.
-            + px(metric("card-head-pad") + metric("card-head-dot") + metric("card-head-gap"))
+        border * 3. + px(metric("card-head-pad") + metric("u-3") + metric("card-head-gap"))
     );
     assert_eq!(first.origin.y, second.origin.y);
     assert!(
@@ -921,7 +1032,7 @@ fn sides(log: &Rc<RefCell<Vec<String>>>) -> Vec<OrderItem> {
 }
 
 /// An Order is one box with the line width at each side whose rows of set-order-row-h follow each other, so four rows and the box are
-/// four rows and two lines high; a row holds its number in set-order-n after set-order-pad-start, its label space-2 after the number and
+/// four rows and two lines high; a row holds its number in set-order-n after set-order-pad-start, its label u-4 after the number and
 /// its buttons ↑ and ↓ at set-order-pad-end before the end of the box. The first row has no move up and the last no move down, and the
 /// press of a move runs its handler (docs/spec/settings.md#order-rows).
 #[test]
@@ -971,7 +1082,7 @@ fn an_order_draws_its_rows_one_after_another_with_their_moves() {
     assert_eq!(number.size.width, px(metric("set-order-n")));
     assert_eq!(
         text(&texts, "왼쪽").bounds().origin.x,
-        number.origin.x + number.size.width + px(metric("space-2"))
+        number.origin.x + number.size.width + px(metric("u-4"))
     );
     let second = moves[3].bounds.expect("the move in the layout");
     assert!(second.origin.y > down.origin.y + down.size.height);
@@ -985,12 +1096,14 @@ fn an_order_draws_its_rows_one_after_another_with_their_moves() {
     assert_eq!(*log.borrow(), ["왼쪽 down", "오른쪽 up"]);
 }
 
-/// A side list draws each side as the element core.settings-tab.side with the role listitem, set-side-row-min-h high with its padding,
-/// the number at set-side-pad-start and the side name in set-side-name-w after it; the set select stands in its column of
-/// set-order-select-w, space-2 before the further controls and the moves (docs/spec/settings.md#order-rows).
+/// A side list draws each side as the generated settingsSideRow, the element core.settings-tab.side-row with the role listitem,
+/// set-side-row-min-h high with its padding, the rule line of the list between two rows, the number at set-side-pad-start and the
+/// side name set-side-n and u-4 after it; the set select stands in its column of set-order-select-w, u-4 before the further controls
+/// and the moves (docs/spec/settings.md#order-rows).
 #[test]
 fn a_side_list_draws_its_rows_with_the_select_column_and_the_controls() {
     let look = look();
+    let bw = look.palette.bw;
     let log = Rc::new(RefCell::new(Vec::new()));
     let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
         let rows = sides(&log)
@@ -1014,32 +1127,34 @@ fn a_side_list_draws_its_rows_with_the_select_column_and_the_controls() {
             .collect();
         div()
             .w(px(900.))
-            .child(side_list(binder, &look, "sidebarOrder", rows))
+            .child(side_list(binder, &look, "sidebarOrder", "사이드바", rows))
             .into_any_element()
     });
     let rows: Vec<&Recorded> = tree
         .iter()
-        .filter(|element| element.name == "core.settings-tab.side")
+        .filter(|element| element.name == "core.settings-tab.side-row")
         .collect();
     assert_eq!(rows.len(), 4);
     assert!(rows.iter().all(|row| row.role == Some("listitem")));
     let first = rows[0].bounds.expect("a row in the layout");
     let second = rows[1].bounds.expect("a row in the layout");
     assert_eq!(first.size.height, px(metric("set-side-row-min-h")));
-    assert_eq!(second.origin.y, first.origin.y + first.size.height);
+    assert_eq!(
+        second.origin.y,
+        first.origin.y + first.size.height + bw
+    );
     let number = text(&texts, "1").bounds();
     assert_eq!(number.origin.x, px(metric("set-side-pad-start")));
     let name = text(&texts, "왼쪽").bounds();
     assert_eq!(
         name.origin.x,
-        number.origin.x + px(metric("set-side-n") + metric("space-2"))
+        number.origin.x + px(metric("set-side-n") + metric("u-4"))
     );
-    assert_eq!(name.size.width, px(metric("set-side-name-w")));
     let select = bounds(&tree, "select 0");
     let switch = bounds(&tree, "switch 0");
     assert_eq!(
         switch.origin.x,
-        select.origin.x + px(metric("set-order-select-w") + metric("space-2"))
+        select.origin.x + px(metric("set-order-select-w") + metric("u-4"))
     );
     let down = tree
         .iter()
@@ -1053,13 +1168,14 @@ fn a_side_list_draws_its_rows_with_the_select_column_and_the_controls() {
     );
 }
 
-/// An order row holds the card and the line under its box space-2 apart (docs/spec/settings.md#frame-components).
+/// An order row holds the card and the line under its box u-4 apart (docs/spec/settings.md#frame-components).
 #[test]
 fn an_order_row_puts_the_line_space_2_under_the_card() {
     let (tree, _) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
         div()
             .w(px(600.))
             .child(order_row(
+                &look(),
                 Control {
                     binder: binder.clone(),
                     name: "card".into(),
@@ -1078,7 +1194,7 @@ fn an_order_row_puts_the_line_space_2_under_the_card() {
     let (card, keys) = (bounds(&tree, "card"), bounds(&tree, "keys"));
     assert_eq!(
         keys.origin.y,
-        card.origin.y + card.size.height + px(metric("space-2"))
+        card.origin.y + card.size.height + px(metric("u-4"))
     );
 }
 
@@ -1105,10 +1221,11 @@ fn presses(tree: &[Recorded], name: &str) -> Vec<Option<Press>> {
         .collect()
 }
 
-/// A Status draws each row as the element core.settings-tab.status-row with the role status: the badge set-input-pad after the start
+/// A Status draws each row as the element core.settings-tab.status-row with the role listitem: the badge set-input-pad after the start
 /// of the row, the label set-status-badge-w and set-slider-gap after the badge column, set-status-pad-y under the top of the row, and
-/// the action Button set-input-pad before its end, which runs its handler. The rows follow each other inside the box, and a Status
-/// without rows draws no row (docs/spec/settings.md#controls).
+/// the action Button set-input-pad before its end, which runs its handler. The rows follow each other inside the box, settingsStatusList
+/// of the spec, the line bw of the rule between two, and a Status without rows draws no row (docs/spec/settings.md#controls,
+/// F1987-8.83).
 #[test]
 fn a_status_draws_its_rows_with_the_badge_column_and_the_action() {
     let look = look();
@@ -1133,8 +1250,8 @@ fn a_status_draws_its_rows_with_the_badge_column_and_the_action() {
         ];
         div()
             .w(px(600.))
-            .child(status(binder, &look, lines))
-            .child(status(binder, &look, Vec::new()))
+            .child(status(binder, &look, "연동 상태", lines))
+            .child(status(binder, &look, "", Vec::new()))
             .into_any_element()
     });
     let rows: Vec<&Recorded> = tree
@@ -1142,12 +1259,15 @@ fn a_status_draws_its_rows_with_the_badge_column_and_the_action() {
         .filter(|element| element.name == "core.settings-tab.status-row")
         .collect();
     assert_eq!(rows.len(), 2);
-    assert!(rows.iter().all(|row| row.role == Some("status")));
+    assert!(rows.iter().all(|row| row.role == Some("listitem")));
     let (first, second) = (
         rows[0].bounds.expect("a row in the layout"),
         rows[1].bounds.expect("a row in the layout"),
     );
-    assert_eq!(second.origin.y, first.origin.y + first.size.height);
+    assert_eq!(
+        second.origin.y,
+        first.origin.y + first.size.height + look.palette.bw
+    );
     let badge = bounds(&tree, "core.settings-tab.badge");
     assert_eq!(badge.origin.x, first.origin.x + px(metric("set-input-pad")));
     let label = text(&texts, "스킬").bounds();
@@ -1231,7 +1351,7 @@ fn the_setup_status_draws_the_summary_and_runs_the_actions_of_its_parts() {
     });
     assert_eq!(
         tree.iter()
-            .filter(|element| element.name == "core.settings-tab.setup")
+            .filter(|element| element.name == "core.settings-tab.status-row")
             .count(),
         3
     );
@@ -1296,9 +1416,9 @@ use soksak_workbench_gpuikit::{
 };
 
 /// SetList draws the row of each set as the element core.settings-tab.set-card with the role group, whose name stands
-/// set-card-pad-x inside its edge, with the editor of the edited set space-2 under its row and the button New set space-2 under the
+/// set-card-pad-x inside its edge, with the editor of the edited set u-4 under its row and the button New set u-4 under the
 /// last row at the start. The edited row offers Done, a confirmed row its answers in place of its buttons, and a set without a name
-/// shows the text (no name). The editor holds the name field after the label column of set-label-w, the error line space-1 under the
+/// shows the text (no name). The editor holds the name field after the label column of set-label-w, the error line u-2 under the
 /// field, and runs the handlers of its layout, its chip removals, its section select and Done
 /// (docs/spec/settings.md#sidebar-sets, docs/spec/settings.md#set-editor).
 #[test]
@@ -1397,13 +1517,12 @@ fn a_set_list_draws_its_cards_with_the_editor_and_runs_their_buttons() {
     let field = bounds(&tree, "name field");
     assert_eq!(
         field.origin.x,
-        cards[0].origin.x
-            + border
-            + px(metric("space-3") + metric("set-label-w") + metric("space-3"))
+        cards[0].origin.x + border + px(metric("u-6") + metric("set-label-w") + metric("u-6"))
     );
-    assert!(field.origin.y > cards[0].origin.y + cards[0].size.height + px(metric("space-2")));
+    assert!(field.origin.y > cards[0].origin.y + cards[0].size.height + px(metric("u-4")));
+    // The error line is controlsHelpLine of the spec, whose role is status in every host (docs/spec/components/controls.json).
     let error = element(&tree, "core.settings-tab.text-error");
-    assert_eq!(error.role, Some("alert"));
+    assert_eq!(error.role, Some("status"));
     assert!(
         error
             .facts
@@ -1413,13 +1532,13 @@ fn a_set_list_draws_its_cards_with_the_editor_and_runs_their_buttons() {
     );
     assert_eq!(
         error.bounds.expect("the error in the layout").origin.y,
-        field.origin.y + field.size.height + px(metric("space-1"))
+        field.origin.y + field.size.height + px(metric("u-2"))
     );
     let create = bounds(&tree, "core.settings-tab.create");
     assert_eq!(create.origin.x, cards[2].origin.x);
     assert_eq!(
         create.origin.y,
-        cards[2].origin.y + cards[2].size.height + px(metric("space-2"))
+        cards[2].origin.y + cards[2].size.height + px(metric("u-4"))
     );
     assert!(create.size.width < cards[2].size.width);
     let count = |name: &str| tree.iter().filter(|element| element.name == name).count();
@@ -1482,7 +1601,7 @@ fn mark(binder: &Rc<Binder>, name: &str) -> Control {
 
 /// The list of Installed draws the core update row, the outdated sidecar row and each plugin row one under another: the Mark
 /// set-plugin-row-pad-x after the start of a row, the name set-plugin-lead-gap after the Mark, and the actions in the column of
-/// set-control-w that ends set-plugin-row-pad-x before the end of the row, space-2 apart. The actions run their handlers, the notices of
+/// set-control-w that ends set-plugin-row-pad-x before the end of the row, u-4 apart. The actions run their handlers, the notices of
 /// the core update stand under its row, and a busy row disables its actions (docs/spec/settings.md#installed).
 #[test]
 fn a_plugin_list_draws_its_rows_with_the_mark_the_head_and_the_actions() {
@@ -1540,11 +1659,13 @@ fn a_plugin_list_draws_its_rows_with_the_mark_the_head_and_the_actions() {
             .and_then(|element| element.bounds)
             .expect("the row of web"),
     );
+    // A row and its notices are one item of settingsPluginList, whose look between draws the rule line, bw thick, between two items.
     let notice = bounds(&tree, "core.settings-tab.plugins.incompatible");
+    let bw = look.palette.bw;
     assert_eq!(notice.origin.y, app.origin.y + app.size.height);
-    assert_eq!(outdated.origin.y, notice.origin.y + notice.size.height);
-    assert_eq!(plain.origin.y, outdated.origin.y + outdated.size.height);
-    assert_eq!(web.origin.y, plain.origin.y + plain.size.height);
+    assert_eq!(outdated.origin.y, notice.origin.y + notice.size.height + bw);
+    assert_eq!(plain.origin.y, outdated.origin.y + outdated.size.height + bw);
+    assert_eq!(web.origin.y, plain.origin.y + plain.size.height + bw);
     let pad = px(metric("set-plugin-row-pad-x"));
     let lead = bounds(&tree, "mark probeplain");
     assert_eq!(lead.origin.x, plain.origin.x + pad);
@@ -1564,7 +1685,7 @@ fn a_plugin_list_draws_its_rows_with_the_mark_the_head_and_the_actions() {
     );
     assert_eq!(
         actions[1].origin.x,
-        actions[0].origin.x + actions[0].size.width + px(metric("space-2"))
+        actions[0].origin.x + actions[0].size.width + px(metric("u-4"))
     );
     assert_eq!(
         bounds(&tree, "core.settings-tab.plugin").size.width,
@@ -1608,8 +1729,8 @@ fn a_plugin_list_draws_its_rows_with_the_mark_the_head_and_the_actions() {
     );
 }
 
-/// The tool row of PluginHead holds the search in set-tool-search-w, the filter space-2 after it with its five counted choices and
-/// the update of all at the end of the line, with space-3 under the line; the browse card of InstalledList stands set-browse-card-mt
+/// The tool row of PluginHead holds the search in set-tool-search-w, the filter u-4 after it with its five counted choices and
+/// the update of all at the end of the line, with u-6 under the line; the browse card of InstalledList stands set-browse-card-mt
 /// under what precedes it, its button set-browse-card-pad-x inside its end (docs/spec/settings.md#installed).
 #[test]
 fn the_plugin_tool_and_the_browse_card_place_their_parts() {
@@ -1650,7 +1771,7 @@ fn the_plugin_tool_and_the_browse_card_place_their_parts() {
     let filter = bounds(&tree, "core.settings-tab.segmented");
     assert_eq!(
         filter.origin.x,
-        search.origin.x + px(metric("set-tool-search-w") + metric("space-2"))
+        search.origin.x + px(metric("set-tool-search-w") + metric("u-4"))
     );
     assert_eq!(
         tree.iter()
@@ -1667,7 +1788,7 @@ fn the_plugin_tool_and_the_browse_card_place_their_parts() {
             .iter()
             .map(|part| part.origin.y + part.size.height)
             .fold(px(0.), Pixels::max)
-            + px(metric("space-3"))
+            + px(metric("u-6"))
     );
     let nav = bounds(&tree, "core.settings-tab.nav");
     assert_eq!(
@@ -1704,12 +1825,10 @@ fn the_plugin_tool_and_the_browse_card_place_their_parts() {
     assert_eq!(*log.borrow(), ["filter updates", "update all", "browse"]);
 }
 
-use soksak_workbench_gpuikit::components_settings::{
-    BrowseCategory, BrowseHead, browse_head, browse_more,
-};
+use soksak_workbench_gpuikit::components_settings::{BrowseHead, browse_head, browse_more};
 
 /// BrowseHead draws the search and the sort in set-browse-sort-w at the end of its first line, the chips of the categories
-/// set-cat-h high and set-browse-cats-gap apart on the line space-2 under it, and the maker and the switch on the third line; a
+/// set-cat-h high and set-browse-cats-gap apart on the line u-4 under it, and the maker and the switch on the third line; a
 /// category without a plugin is disabled except All, and each control runs its handler with its value, as the button of the next
 /// rows runs its own; the sort takes a value (docs/spec/settings.md#browse).
 #[test]
@@ -1726,10 +1845,12 @@ fn the_browse_head_places_its_lines_and_runs_its_controls() {
             })
         };
         let hide = log.clone();
-        let category = |value: &str, text: &str, count: usize| BrowseCategory {
+        let category = |value: &str, text: &str, count: usize| Choice {
             value: value.to_string().into(),
             text: text.to_string().into(),
-            count,
+            icon: None,
+            count: Some(count),
+            disabled: value != "all" && count == 0,
         };
         let head = BrowseHead {
             sort: "installs".into(),
@@ -1806,7 +1927,7 @@ fn the_browse_head_places_its_lines_and_runs_its_controls() {
         first.origin.y,
         search.origin.y.min(sort.origin.y)
             + search.size.height.max(sort.size.height)
-            + px(metric("space-2"))
+            + px(metric("u-4"))
     );
     assert_eq!(
         tree.iter()
@@ -1844,7 +1965,7 @@ use soksak_workbench_gpuikit::components_settings::{
 };
 
 /// AccountList draws each account as the element core.settings-tab.account with the role group: the identifier, the kind in
-/// set-account-kind-w and the login badge on its head, its lines space-2 under one another, and the button of its login state with
+/// set-account-kind-w and the login badge on its head, its lines u-4 under one another, and the button of its login state with
 /// the removal; a running login offers its cancel, an unknown state no login button. The form of a new account holds the field, the
 /// kind in set-account-kind-w and the add, which has no press without its handler, and the error line under them
 /// (docs/spec/settings.md#plugin-page).
@@ -1877,6 +1998,7 @@ fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
         ];
         let kind = log.clone();
         let form = NewAccount {
+            plugin: "claude".into(),
             kinds: vec![SelectOption {
                 value: "claude".into(),
                 text: "Claude".into(),
@@ -1922,7 +2044,7 @@ fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
     assert_eq!(kind.size.width, px(metric("set-account-kind-w")));
     assert_eq!(
         kind.origin.x,
-        name.origin.x + name.size.width + px(metric("space-1"))
+        name.origin.x + name.size.width + px(metric("u-2"))
     );
     let source = bounds(&tree, "core.settings-tab.account-source");
     assert!(source.origin.y > name.origin.y + name.size.height);
@@ -1937,16 +2059,17 @@ fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
     assert_eq!(select.size.width, px(metric("set-account-kind-w")));
     assert_eq!(
         select.origin.y,
-        field.origin.y + field.size.height + px(metric("space-2"))
+        field.origin.y + field.size.height + px(metric("u-4"))
     );
     assert!(
         element(&tree, "core.settings-tab.account-add")
             .press
             .is_none()
     );
+    // The error line is controlsHelpLine of the spec, whose role is status in every host (docs/spec/components/controls.json).
     assert_eq!(
         element(&tree, "core.settings-tab.text-error").role,
-        Some("alert")
+        Some("status")
     );
     let mut pressed: Vec<Press> = Vec::new();
     for name in [
@@ -1978,7 +2101,7 @@ fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
 
 use gpui_kit::Pixels as Points;
 use soksak_workbench_gpuikit::components_controls::{
-    Button, Chip, Choice, Segmented, Select, Toggle,
+    Button, Chip, Choice, ControlsButton, ControlsSegmented, ControlsSelect, ControlsToggle,
 };
 
 /// SheetDrawn is the sheet page of the components of this test: the element tree and the texts of the frame.
@@ -2017,6 +2140,8 @@ fn sheet_drawn() -> SheetDrawn {
             value: value.to_string().into(),
             text: value.to_string().into(),
             icon: None,
+            count: None,
+            disabled: false,
         };
         div()
             .flex()
@@ -2025,39 +2150,66 @@ fn sheet_drawn() -> SheetDrawn {
             .w(px(600.))
             .child(button("버튼"))
             .child(button("작은 버튼").small())
-            .child(button("추가").icon("settings-plus").icon_only())
-            .child(
-                button("작은 추가")
-                    .small()
-                    .icon("settings-plus")
-                    .icon_only(),
-            )
-            .child(Toggle::new(
+            .child(ControlsButton::new(
+                binder,
+                "core.settings-tab.button",
+                "추가",
+                "",
+                "",
+                Some("settings-plus".into()),
+                true,
+                false,
+                false,
+                "secondary",
+                "md",
+                look.unframed(),
+            ))
+            .child(ControlsButton::new(
+                binder,
+                "core.settings-tab.button",
+                "작은 추가",
+                "",
+                "",
+                Some("settings-plus".into()),
+                true,
+                false,
+                false,
+                "secondary",
+                "sm",
+                look.unframed(),
+            ))
+            .child(ControlsToggle::new(
                 binder,
                 "core.settings-tab.set",
                 "토글",
                 true,
-                look,
+                look.unframed(),
             ))
-            .child(Segmented::new(
-                binder,
-                "core.settings-tab.segmented",
-                "core.settings-tab.layout",
-                vec![choice("turn"), choice("parallel")],
-                "turn",
-                look,
-            ))
-            .child(Select::new(
-                binder,
-                "core.settings-tab.choice",
-                vec![SelectOption {
-                    value: "open".into(),
-                    text: "열기".into(),
-                    hint: None,
-                }],
-                "open",
-                look,
-            ))
+            .child(
+                ControlsSegmented::new(
+                    binder,
+                    "core.settings-tab.segmented",
+                    "core.settings-tab.layout",
+                    vec![choice("turn"), choice("parallel")],
+                    look.unframed(),
+                )
+                .now("turn"),
+            )
+            .child(
+                ControlsSelect::new(
+                    binder,
+                    "core.settings-tab.choice",
+                    "core.settings-tab.choice",
+                    "core.settings-tab.select-value",
+                    vec![SelectOption {
+                        value: "open".into(),
+                        text: "열기".into(),
+                        hint: None,
+                    }],
+                    look.unframed(),
+                )
+                .now("open"),
+            )
             .child(Chip::new(
                 binder,
                 "core.settings-tab.value-chip",
@@ -2072,6 +2224,7 @@ fn sheet_drawn() -> SheetDrawn {
             .child(div().w(px(600.)).child(status(
                 binder,
                 &look,
+                "연동 상태",
                 vec![StatusLine {
                     state: "설치됨".into(),
                     tone: Tone::Ok,
@@ -2417,8 +2570,8 @@ fn the_meta_number_path_and_account_lines_take_the_ui_mono_font() {
                 .w(px(900.))
                 .child(page_head(binder, &drawn_pane, head))
                 .child(order(binder, &look, "order", rows))
-                .child(side_list(binder, &look, "sides", sides))
-                .child(status(binder, &look, lines))
+                .child(side_list(binder, &look, "sides", "사이드", sides))
+                .child(status(binder, &look, "Status", lines))
                 .child(plugin_row(binder, &look, plugin))
                 .child(account_list(binder, &look, accounts, div()))
                 .into_any_element()
@@ -2462,10 +2615,12 @@ fn the_category_counts_and_the_line_keys_take_the_ui_mono_font() {
         binder: binder.clone(),
         draw: Box::new(move |binder| {
             let none = || Rc::new(|_: SharedString, _: &mut Window, _: &mut App| {});
-            let category = |value: &str, text: &str, count: usize| BrowseCategory {
+            let category = |value: &str, text: &str, count: usize| Choice {
                 value: value.to_string().into(),
                 text: text.to_string().into(),
-                count,
+                icon: None,
+                count: Some(count),
+                disabled: value != "all" && count == 0,
             };
             let head = BrowseHead {
                 sort: "installs".into(),
@@ -2499,7 +2654,7 @@ fn the_category_counts_and_the_line_keys_take_the_ui_mono_font() {
                     },
                     head,
                 ))
-                .child(key_line(&pane, keys))
+                .child(key_line(&pane, keys, Vec::new()))
                 .into_any_element()
         }),
     });
@@ -2765,6 +2920,7 @@ fn a_row_draws_its_scope_marks_after_its_control() {
             ScopeMark::Applied {
                 project: "alpha".into(),
                 value: "forest".into(),
+                key: "theme".into(),
                 press: applied.clone(),
             },
         ]
@@ -3008,14 +3164,17 @@ fn tab_page(binder: &Rc<Binder>) -> AnyElement {
             name.to_string(),
             id.to_string(),
             label.to_string(),
-            "icons/chevron.svg",
-            none(),
+            "chevron",
+            Command::new(name.to_string(), serde_json::json!({})),
         )
     };
     let row = || div().h(px(20.));
+    let press = |_: &Command| none();
     let menu = menu(
         binder,
         &pane,
+        look(),
+        &press,
         div(),
         vec![MenuGroup {
             label: "일반".into(),
@@ -3026,19 +3185,15 @@ fn tab_page(binder: &Rc<Binder>) -> AnyElement {
         }],
     );
     let rows = section(
+        binder,
         &pane,
+        "rows",
         "",
         "",
-        [(false, row()), (true, row())],
+        [(false, Line::own(row())), (true, Line::own(row()))],
         Vec::<AnyElement>::new(),
-        true,
     );
-    let foot = foot(
-        &pane,
-        "icons/chevron.svg",
-        "저장됨",
-        Some(toast(binder, &pane, "바꿈", div())),
-    );
+    let foot = foot(&pane, "저장됨", Some(toast(binder, &pane, "바꿈", div())));
     div()
         .size_full()
         .debug_selector(|| "tab".into())
@@ -3050,6 +3205,7 @@ fn tab_page(binder: &Rc<Binder>) -> AnyElement {
                 .debug_selector(|| "menu".into())
                 .child(menu),
             main_column(
+                &pane,
                 div(),
                 div().flex_grow(1.).child(
                     div()
@@ -3223,10 +3379,12 @@ fn a_category_chip_under_the_pointer_moves_its_line_toward_the_text_color(
     let p = look().palette;
     let draw = |binder: &Rc<Binder>| {
         let none = || Rc::new(|_: SharedString, _: &mut Window, _: &mut App| {});
-        let category = |value: &str, text: &str, count: usize| BrowseCategory {
+        let category = |value: &str, text: &str, count: usize| Choice {
             value: value.to_string().into(),
             text: text.to_string().into(),
-            count,
+            icon: None,
+            count: Some(count),
+            disabled: value != "all" && count == 0,
         };
         let head = BrowseHead {
             sort: "installs".into(),
@@ -3264,5 +3422,470 @@ fn a_category_chip_under_the_pointer_moves_its_line_toward_the_text_color(
         "{} differences:\n{}",
         found.len(),
         found.join("\n")
+    );
+}
+
+use soksak_workbench_gpuikit::components_settings::SettingsSectionNote;
+
+/// The note line under the box of a section is SettingsSectionNote of the spec: it follows the box, and its frame holds set-desc-after-gap
+/// above the text and set-grp-d-gap under it (docs/spec/settings.md#plugin-page, F1987-7.31).
+#[test]
+fn the_note_under_the_box_of_a_section_stands_set_desc_after_gap_below_the_box() {
+    let pane = pane();
+    let note = "설치하면 왼쪽 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다.";
+    let (_, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        div()
+            .w(px(600.))
+            .child(section(
+                binder,
+                &pane,
+                "untitled",
+                "",
+                "",
+                [(false, Line::own(div().h(px(20.))))],
+                [SettingsSectionNote::new(note, pane.parts)],
+            ))
+            .into_any_element()
+    });
+    let line = text(&texts, note).bounds();
+    assert!(line.origin.y >= px(20.), "the note stands under the box");
+    assert!(
+        line.size.height
+            > px(metric("set-desc-after-gap") + metric("set-grp-d-gap") + metric("set-text-help")),
+        "the frame of the note holds its gaps and its line"
+    );
+    // w-reading is a width of the scale, not a chrome metric, and follows neither the text size nor the radius.
+    assert!(line.size.width <= px(declarations().scale_steps(13., 10.)["w-reading"]));
+}
+
+/// The description of a row is the paragraph ControlsRowDescription of the spec under the name of its row, within the label column
+/// (docs/spec/settings.md#rows, F1987-7.32).
+#[test]
+fn the_description_of_a_row_stands_under_its_name() {
+    let pane = pane();
+    let (_, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |_| {
+        div()
+            .w(px(600.))
+            .child(settings_row(
+                &pane,
+                "모서리",
+                "카드 모서리의 둥글기.",
+                div().w(px(40.)).h(px(20.)),
+                Vec::<AnyElement>::new(),
+            ))
+            .into_any_element()
+    });
+    let name = text(&texts, "모서리").bounds();
+    let description = text(&texts, "카드 모서리의 둥글기.").bounds();
+    assert!(description.origin.y >= name.origin.y + name.size.height);
+    assert_eq!(description.origin.x, name.origin.x);
+}
+
+use soksak_workbench_gpuikit::components_settings::SettingsMenuCount;
+
+/// The plain count at the end of a menu item is SettingsMenuCount of the spec, the description text of the design (.c-desc) at
+/// set-text-help: the count of the menu item stands as high as the count drawn alone (docs/spec/settings.md#menu, F1987-7.33).
+#[test]
+fn the_plain_count_of_a_menu_item_is_settings_menu_count() {
+    let pane = pane();
+    let drawn_pane = pane.clone();
+    let (_, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let groups = vec![MenuGroup {
+            label: "설정".into(),
+            items: vec![
+                MenuItem::new(
+                    "core.settings-tab.nav".to_string(),
+                    "installed".to_string(),
+                    "설치됨".to_string(),
+                    "settings-look",
+                    Command::new(
+                        "core.settings-tab.nav",
+                        serde_json::json!({"page": "installed"}),
+                    ),
+                )
+                .count("3"),
+            ],
+        }];
+        let search = Control {
+            binder: binder.clone(),
+            name: "search".into(),
+            width: 120.,
+            height: 28.,
+        };
+        div()
+            .size_full()
+            .flex()
+            .items_start()
+            .child(menu(
+                binder,
+                &drawn_pane,
+                look(),
+                &|_: &Command| Rc::new(|_: &mut Window, _: &mut App| {}) as Press,
+                search,
+                groups,
+            ))
+            .child(SettingsMenuCount::new("4", drawn_pane.parts))
+            .into_any_element()
+    });
+    let item = text(&texts, "3").bounds();
+    let alone = text(&texts, "4").bounds();
+    assert_eq!(item.size.height, alone.size.height);
+}
+
+use soksak_workbench_gpuikit::components_controls::ControlsRowName;
+
+/// The name line of a row is the text ControlsRowName of the spec at set-text and weight 550: the name of a row is as wide and as high as
+/// the name drawn alone, and the description stands under it (docs/spec/settings.md#rows, F1987-7.34).
+#[test]
+fn the_name_of_a_row_is_controls_row_name() {
+    let pane = pane();
+    let row_pane = pane.clone();
+    let (_, in_row) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |_| {
+        div()
+            .w(px(600.))
+            .child(settings_row(
+                &row_pane,
+                "모서리",
+                "",
+                div().w(px(40.)).h(px(20.)),
+                Vec::<AnyElement>::new(),
+            ))
+            .into_any_element()
+    });
+    let (_, alone) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |_| {
+        div()
+            .w(px(600.))
+            .child(ControlsRowName::new("모서리", pane.parts))
+            .into_any_element()
+    });
+    let row = text(&in_row, "모서리").bounds();
+    let name = text(&alone, "모서리").bounds();
+    assert_eq!(
+        (row.size.width, row.size.height),
+        (name.size.width, name.size.height)
+    );
+}
+
+/// The box of the rows of a section is ControlsBox of the spec, a group of the accessibility tree named after its section, as the page
+/// and mygo name it (docs/spec/settings.md#rows, F1987-7.35).
+#[gpui_kit::test]
+fn the_box_of_a_section_is_a_group_named_after_the_section(app: &mut TestAppContext) {
+    app.update(|cx| read_font_families(cx));
+    let binder = Rc::new(Binder::default());
+    let (_, cx) = app.add_window_view(|_, _| Page {
+        binder: binder.clone(),
+        draw: Box::new(|binder| {
+            let pane = pane();
+            let row = settings_row(
+                &pane,
+                "모서리",
+                "",
+                div().w(px(40.)).h(px(20.)),
+                None::<AnyElement>,
+            );
+            div()
+                .w(px(600.))
+                .child(section(
+                    binder,
+                    &pane,
+                    "look",
+                    "모양",
+                    "",
+                    [(false, Line::row(row))],
+                    Vec::<AnyElement>::new(),
+                ))
+                .into_any_element()
+        }),
+    });
+    cx.simulate_resize(size(px(SHEET_WINDOW.0), px(SHEET_WINDOW.1)));
+    cx.run_until_parked();
+    let groups: Vec<Option<String>> = cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx);
+        test_support::snapshots(window)
+            .into_iter()
+            .filter(|snapshot| snapshot.role() == Some(gpui_kit::Role::Group))
+            .map(|snapshot| snapshot.label().map(str::to_string))
+            .collect()
+    });
+    assert!(
+        groups.contains(&Some("모양 카드".to_string())),
+        "the groups are {groups:?}"
+    );
+}
+
+/// The box of the rows of a Status is settingsStatusList of the spec, a list of the accessibility tree named by the label of its item,
+/// as the page and mygo name it (docs/spec/settings.md#declarations, F1987-8.83).
+#[gpui_kit::test]
+fn the_box_of_a_status_is_a_list_named_by_its_item(app: &mut TestAppContext) {
+    app.update(|cx| read_font_families(cx));
+    let binder = Rc::new(Binder::default());
+    let (_, cx) = app.add_window_view(|_, _| Page {
+        binder: binder.clone(),
+        draw: Box::new(|binder| {
+            let lines = vec![StatusLine {
+                state: "설치됨".into(),
+                tone: Tone::Ok,
+                label: "스킬".into(),
+                path: "~/.claude/skills".into(),
+                action: None,
+            }];
+            div()
+                .w(px(600.))
+                .child(status(binder, &look(), "연동 상태", lines))
+                .into_any_element()
+        }),
+    });
+    cx.simulate_resize(size(px(SHEET_WINDOW.0), px(SHEET_WINDOW.1)));
+    cx.run_until_parked();
+    let lists: Vec<Option<String>> = cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx);
+        test_support::snapshots(window)
+            .into_iter()
+            .filter(|snapshot| snapshot.role() == Some(gpui_kit::Role::List))
+            .map(|snapshot| snapshot.label().map(str::to_string))
+            .collect()
+    });
+    assert_eq!(lists, [Some("연동 상태".to_string())]);
+}
+
+use soksak_workbench_gpuikit::components_settings::SettingsBackLink;
+
+/// The back link of a plugin page is SettingsBackLink of the spec: the link in the head is as wide and as high as the link drawn alone,
+/// set-back-pad-y above and below its line (docs/spec/settings.md#plugin-page, F1987-7.36).
+#[test]
+fn the_back_link_of_a_plugin_page_is_settings_back_link() {
+    let pane = pane();
+    let head_pane = pane.clone();
+    let (in_head, _) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let back = BackLink {
+            label: "목록".into(),
+            press: Rc::new(|_, _| {}),
+        };
+        div()
+            .w(px(900.))
+            .child(page_head(
+                binder,
+                &head_pane,
+                PageHead::plugin(back, "프로브", ""),
+            ))
+            .into_any_element()
+    });
+    let (alone, _) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        div()
+            .w(px(900.))
+            .child(
+                SettingsBackLink::new(
+                    binder,
+                    "core.settings-tab.back",
+                    "목록",
+                    "",
+                    "settings-left",
+                    pane.parts,
+                )
+                .on_press(Rc::new(|_, _| {})),
+            )
+            .into_any_element()
+    });
+    let head = bounds(&in_head, "core.settings-tab.back");
+    let link = bounds(&alone, "core.settings-tab.back");
+    assert_eq!(
+        (head.size.width, head.size.height),
+        (link.size.width, link.size.height)
+    );
+}
+
+/// The side menu is SettingsMenu of the spec: in a window lower than its items it stays as high as the window and scrolls them, so the
+/// search field on top keeps its place and the menu does not grow the tab (docs/spec/settings.md#menu, F1987-7.37).
+#[test]
+fn the_menu_is_settings_menu_and_scrolls_its_items_in_its_height() {
+    let pane = pane();
+    let (tree, _) = drawn(400., 160., move |binder| {
+        let search = Control {
+            binder: binder.clone(),
+            name: "search".into(),
+            width: 120.,
+            height: 28.,
+        };
+        let items = (0..12)
+            .map(|at| {
+                MenuItem::new(
+                    "core.settings-tab.nav",
+                    format!("page-{at}"),
+                    format!("페이지 {at}"),
+                    "chevron",
+                    Command::new(
+                        "core.settings-tab.nav",
+                        serde_json::json!({"page": format!("page-{at}")}),
+                    ),
+                )
+            })
+            .collect();
+        div()
+            .h(px(160.))
+            .flex()
+            .child(menu(
+                binder,
+                &pane,
+                look(),
+                &|_: &Command| Rc::new(|_: &mut Window, _: &mut App| {}) as Press,
+                search,
+                vec![MenuGroup {
+                    label: "설정".into(),
+                    items,
+                }],
+            ))
+            .into_any_element()
+    });
+    let search = bounds(&tree, "search");
+    let pad = declarations().length("set-menu-pad-y");
+    assert_eq!(search.origin.y, pad);
+}
+
+/// An item of the menu is SettingsMenuItem of the spec: a button of the role button, as the page and mygo name it, whose end holds the
+/// dot of an enabled plugin at the end of the item inside the padding u-4 (docs/spec/settings.md#menu, F1987-7.38).
+#[test]
+fn the_menu_item_is_settings_menu_item_with_its_end_at_the_end() {
+    let pane = pane();
+    let (tree, _) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let search = Control {
+            binder: binder.clone(),
+            name: "search".into(),
+            width: 120.,
+            height: 28.,
+        };
+        let item = MenuItem::new(
+            "core.settings-tab.plugin-item",
+            "plugin:probe",
+            "프로브",
+            "chevron",
+            Command::new(
+                "core.settings-tab.plugin",
+                serde_json::json!({"plugin": "probe"}),
+            ),
+        )
+        .selected(true)
+        .dot();
+        div()
+            .size_full()
+            .flex()
+            .child(menu(
+                binder,
+                &pane,
+                look(),
+                &|_: &Command| Rc::new(|_: &mut Window, _: &mut App| {}) as Press,
+                search,
+                vec![MenuGroup {
+                    label: "플러그인".into(),
+                    items: vec![item],
+                }],
+            ))
+            .into_any_element()
+    });
+    let item = tree
+        .iter()
+        .find(|element| element.name == "core.settings-tab.plugin-item")
+        .expect("the item is drawn");
+    assert_eq!(item.role, Some("button"));
+    let place = item.bounds.expect("an item in the layout");
+    let dot = bounds(&tree, "core.settings-tab.dot");
+    assert_eq!(
+        dot.origin.x + dot.size.width,
+        place.origin.x + place.size.width - px(metric("u-4"))
+    );
+}
+
+/// Two sections without a title are two boxes: the box of each is keyed by the key of its section, so GPUI keeps one accessible group
+/// for each and not one for both under the empty name (docs/spec/settings.md#controls, F1987-7.39).
+#[gpui_kit::test]
+fn two_sections_without_a_title_are_two_groups(app: &mut TestAppContext) {
+    app.update(|cx| read_font_families(cx));
+    let binder = Rc::new(Binder::default());
+    let (_, cx) = app.add_window_view(|_, _| Page {
+        binder: binder.clone(),
+        draw: Box::new(|binder| {
+            let pane = pane();
+            let row = || {
+                settings_row(
+                    &pane,
+                    "모서리",
+                    "",
+                    div().w(px(40.)).h(px(20.)),
+                    None::<AnyElement>,
+                )
+            };
+            div()
+                .w(px(600.))
+                .child(section(
+                    binder,
+                    &pane,
+                    "first",
+                    "",
+                    "",
+                    [(false, Line::row(row()))],
+                    Vec::<AnyElement>::new(),
+                ))
+                .child(section(
+                    binder,
+                    &pane,
+                    "second",
+                    "",
+                    "",
+                    [(false, Line::row(row()))],
+                    Vec::<AnyElement>::new(),
+                ))
+                .into_any_element()
+        }),
+    });
+    cx.simulate_resize(size(px(SHEET_WINDOW.0), px(SHEET_WINDOW.1)));
+    cx.run_until_parked();
+    let groups = cx.update(|window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx);
+        test_support::snapshots(window)
+            .into_iter()
+            .filter(|snapshot| {
+                snapshot.role() == Some(gpui_kit::Role::Group)
+                    && snapshot.label().unwrap_or("").is_empty()
+            })
+            .count()
+    });
+    assert_eq!(groups, 2);
+}
+
+/// The row Requires of the page before installation is the line SettingsPluginNeeds of the required plugins, the .pl-v of the design
+/// (`pluginPreviewC`): each name has its badge after it, and the next plugin stands after that badge on the same line, not under it
+/// (docs/spec/settings.md#plugin-page).
+#[test]
+fn the_required_plugins_of_the_row_needs_stand_on_one_line() {
+    let pane = pane();
+    let (_, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |_| {
+        div()
+            .w(px(600.))
+            .child(
+                SettingsPluginNeeds::new(pane.parts)
+                    .part(
+                        SettingsPluginNeed::new(pane.parts)
+                            .part(SettingsPluginNeedName::new("고스트", pane.parts))
+                            .part(div().w(px(40.)).h(px(16.))),
+                    )
+                    .part(
+                        SettingsPluginNeed::new(pane.parts)
+                            .part(SettingsPluginNeedName::new("터미널", pane.parts))
+                            .part(div().w(px(40.)).h(px(16.))),
+                    ),
+            )
+            .into_any_element()
+    });
+    let first = text(&texts, "고스트").bounds();
+    let second = text(&texts, "터미널").bounds();
+    assert_eq!(
+        second.origin.y, first.origin.y,
+        "the second plugin stands under the first"
+    );
+    assert!(
+        second.origin.x >= first.origin.x + first.size.width + px(40.) + px(metric("u-4")),
+        "the second plugin does not stand after the badge of the first and u-4"
     );
 }

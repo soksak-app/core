@@ -7,17 +7,20 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import { recordsOf, shownRecord } from "./support/records.mjs";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const pluginId = "fixture-placeholder-params";
 const version = "0.0.1";
 
 // The error text is shown in a toast of the notification path, where its title holds the line (docs/spec/exposure.md#error-presentation).
 const toastsWith = (text) => [...document.querySelectorAll(".toast")].filter((node) => node.querySelector(".toast__title")?.textContent === text);
+// contract: placeholder.params-is-an-error
 test("a stored tab whose params do not match its plugin is an error shown once, and withdrawn when its surface leaves", { timeout: 5000 }, async () => {
   // The host calls of the page are answered by the page-wire case (docs/spec/cases/page-wire/README.md). The case is selected before the modules of the page
   // are imported, because host.js reads the host when it is imported.
   const wire = selectPageWire("plane-placeholder-params");
+  // The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+  ({ pageMarkup } = await import("./support/page-markup.mjs"));
   const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
   // matchMedia, which JSDOM does not have. The view uses it only to subscribe to resolution changes, and this test does not change the resolution.
@@ -91,6 +94,10 @@ test("a stored tab whose params do not match its plugin is an error shown once, 
     const title = `${pluginId} ${version} 탭의 인자가 선언과 맞지 않습니다`;
     const text = `${title}: params do not match ${pluginId} surface.params`;
     assert.equal(toastsWith(title).length, 1, "the mismatched params did not show exactly one error toast");
+    // The card shows the state label in place of the line, without an action, and holds no view of the tab.
+    const shown = document.querySelector(`[data-plugin-placeholder="params"][data-plugin="${pluginId}"]`);
+    assert.equal(shown?.querySelector("p")?.textContent, "열 수 없음", "the params placeholder does not show its state label");
+    assert.equal(shown.querySelector("button"), null, "the params placeholder has an action");
     await flushEvents();
     assert.deepEqual(reports(), [`error workbench ${where}: ${text}`], "the mismatched params did not write their error to the application log");
 

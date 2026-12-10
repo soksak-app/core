@@ -8,11 +8,13 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const cases = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/layout-writes.json", import.meta.url), "utf8"));
 // The page-wire case answers every call of the page in order; it is selected before the modules that read the host are imported.
 const wire = selectPageWire("layout-writes");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 const dom = new JSDOM(pageMarkup(), { url: `http://localhost/?project=${cases.project.id}`, pretendToBeVisual: true });
 dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
 for (const [name, value] of Object.entries({ window: dom.window, document: dom.window.document, location: dom.window.location,
@@ -56,7 +58,7 @@ await installCoreExposure({ home: { state: () => null }, renames: { state: () =>
   memorySaver: await pageMemorySaver() });
 plane.nameWindow("main");
 
-wire.seedWorkspace({ settings: { format: 1 }, "plugin-data": { format: 1, plugins: {} }, projects: { format: 4, projects: [structuredClone(cases.project)] },
+wire.seedWorkspace({ settings: { format: 1 }, "plugin-data": { format: 1, plugins: {} }, projects: { format: 5, projects: [structuredClone(cases.project)] },
   open: [], geometry: { x: 1, y: 2, width: 300, height: 200 } });
 // The projects switch the plane as the page connects them (index.html); the test keeps every surface module and waits for no presentation.
 projects.onSwitch({ check: checkStoredLayout, save: plane.capture, load: plane.adopt, update: plane.settle, retain: () => {},

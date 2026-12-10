@@ -144,6 +144,16 @@ impl TabStates {
         Ok(())
     }
 
+    /// remove removes the entry of key and marks it for its write, which removes it from the store; a store that is not open and an
+    /// entry that it does not hold change nothing.
+    pub fn remove(&mut self, key: &str) {
+        if let Some(entries) = self.entries.as_mut()
+            && entries.remove(key).is_some()
+        {
+            self.pending.insert(key.to_string());
+        }
+    }
+
     /// kept returns whether the entry of key holds the mark `kept` of `core.tab.keep`, and refuses a read before the store is open
     /// ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
     pub fn kept(&self, key: &str) -> Result<bool, String> {
@@ -151,6 +161,53 @@ impl TabStates {
             .opened()?
             .get(key)
             .is_some_and(|entry| entry["kept"] == Value::Bool(true)))
+    }
+
+    /// label returns the field `label` of the entry of key, the last title that the tab reported, or None for a key without one and
+    /// for a store that is not open ([memory saver](../../../docs/spec/plugins.md#memory-saver)).
+    pub fn label(&self, key: &str) -> Option<&str> {
+        self.entries.as_ref()?.get(key)?.get("label")?.as_str()
+    }
+
+    /// set_label sets the field `label` of the entry of key to label, removes it for None, keeps the other fields of the entry and
+    /// marks the entry for its write; it refuses a write before the store is open.
+    pub fn set_label(&mut self, key: &str, label: Option<&str>) -> Result<(), String> {
+        let entries = self
+            .entries
+            .as_mut()
+            .ok_or("the tab state store is not open")?;
+        let entry = entries
+            .entry(key.to_string())
+            .or_insert_with(|| Value::Object(Map::new()));
+        match label {
+            Some(label) => entry["label"] = json!(label),
+            None => {
+                if let Some(fields) = entry.as_object_mut() {
+                    fields.remove("label");
+                }
+            }
+        }
+        self.pending.insert(key.to_string());
+        Ok(())
+    }
+
+    /// set_kept sets the mark `kept` of the entry of key when kept is true and removes it when kept is false, keeps the other fields
+    /// of the entry and marks the entry for its write; it refuses a write before the store is open.
+    pub fn set_kept(&mut self, key: &str, kept: bool) -> Result<(), String> {
+        let entries = self
+            .entries
+            .as_mut()
+            .ok_or("the tab state store is not open")?;
+        let entry = entries
+            .entry(key.to_string())
+            .or_insert_with(|| Value::Object(Map::new()));
+        if kept {
+            entry["kept"] = Value::Bool(true);
+        } else if let Some(fields) = entry.as_object_mut() {
+            fields.remove("kept");
+        }
+        self.pending.insert(key.to_string());
+        Ok(())
     }
 
     /// has_pending returns whether an entry changed since its last write.

@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const owner = "fixture-session";
 const other = "fixture-document";
@@ -32,6 +32,8 @@ test("a background session opens only for a tab without a mounted surface and en
   // The host calls and events of the page are answered by the page-wire case of this test (docs/spec/cases/page-wire/README.md). The case is
   // selected before the modules that read the host are imported.
   const wire = selectPageWire("background-sessions-context");
+  // The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+  ({ pageMarkup } = await import("./support/page-markup.mjs"));
   const markup = pageMarkup();
   const dom = new JSDOM(markup, { url: "http://localhost/?project=prj-session", pretendToBeVisual: true });
   // matchMedia, which JSDOM does not have. The view uses it only to subscribe to resolution changes.
@@ -136,7 +138,7 @@ test("a background session opens only for a tab without a mounted surface and en
     assert.equal(projects.initialProjectContextReady(), false, "the project context was committed before the activation");
     assert.deepEqual(wire.calls.filter(({ name }) => name === "sidecarSend"), [], "the preview opened a background session before the project context was committed");
     // The window receives the project of its address with its stored layout, and the folder of the project opens as the stored identity.
-    wire.seedWorkspace({ settings: { format: 1, "diagnostics.log": { lifecycle: "info" } }, projects: { format: 4, projects: [layoutOf("prj-session")] }, open: [], geometry: { x: 1, y: 2, width: 300, height: 200 } });
+    wire.seedWorkspace({ settings: { format: 1, "diagnostics.log": { lifecycle: "info" } }, projects: { format: 5, projects: [layoutOf("prj-session")] }, open: [], geometry: { x: 1, y: 2, width: 300, height: 200 } });
     wire.declareReply("projectFolder", { result: { root: "/work/session", identity: "id" } });
     wire.declareReply("projectOpen", { result: { local: true, staged: true } });
     wire.declareReply("workspace:tabSessions", { result: [] });

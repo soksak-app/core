@@ -60,9 +60,10 @@ func TestABadgeOfAPluginPageDrawsTheSentStatus(t *testing.T) {
 		t.Fatal("the Badge draws a badge before the status has a value")
 	}
 	r.watchState(surface)
-	r.call(surface, "runtime.native.call", stateChange([]any{map[string]any{"label": "연결됨", "tone": "ok"}, map[string]any{"label": "느림", "tone": "warn"}}))
+	r.call(surface, "runtime.native.call", stateChange([]any{map[string]any{"label": "연결됨", "tone": "ok"}, map[string]any{"label": "느림", "tone": "warn"}, map[string]any{"label": "끊김", "tone": "err"}}))
 	r.f.settle()
-	for _, control := range []struct{ label, tone string }{{"연결됨", "ok"}, {"느림", "warn"}} {
+	// A Badge takes the five tones of every Badge, err among them (docs/spec/settings.md#special-components).
+	for _, control := range []struct{ label, tone string }{{"연결됨", "ok"}, {"느림", "warn"}, {"끊김", "err"}} {
 		found := false
 		for _, each := range r.f.modal().Controls {
 			if each.Name == "core.settings-tab.badge" && each.Label == control.label {
@@ -98,8 +99,8 @@ func TestABadgeRefusesAValueOutsideItsForm(t *testing.T) {
 	r.f.run("core.settings-tab.plugin", map[string]any{"plugin": "textprobe"})
 	r.f.settle()
 	r.watchState(surface)
-	records := viewCallShowing(t, r.f, r.stored, surface, "runtime.native.call", stateChange([]any{map[string]any{"label": "깨짐", "tone": "err"}}))
-	want := `plugin textprobe status textprobe.state: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{"label":"깨짐","tone":"err"}]`
+	records := viewCallShowing(t, r.f, r.stored, surface, "runtime.native.call", stateChange([]any{map[string]any{"label": "깨짐", "tone": "red"}}))
+	want := `plugin textprobe status textprobe.state: the Badge reads [{label, tone}] with a tone of ok, warn, err, acc or neutral, it has [{"label":"깨짐","tone":"red"}]`
 	found := false
 	for _, record := range records {
 		if strings.Contains(record.text, want) {

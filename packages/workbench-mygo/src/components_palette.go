@@ -31,21 +31,28 @@ type Palette struct {
 	AccFg ui.Color
 	// AccSoft is the background of the order badge of a window sidebar head, the token acc-soft of the theme (docs/spec/settings.md#theme).
 	AccSoft ui.Color
+	// Fg2Inv is the inverted secondary foreground, the token fg2-inv of the theme: the secondary text on an inverted surface that fg fills,
+	// as the close control of the line form of a toast (docs/spec/settings.md#theme).
+	Fg2Inv ui.Color
+	// Member0 to Member5 are the member palette, the tokens member-0 to member-5 of the theme: the fill of a Card of a member color
+	// (docs/spec/spec-renderer.md#generic-kinds).
+	Member0, Member1, Member2, Member3, Member4, Member5 ui.Color
 	// Gap is the gap setting: the full distance between two adjacent cards, 0 for the seam (docs/spec/settings.md#values).
 	Radius, Gap, BorderWidth float32
 }
 
-// GroupLook is the colors of a group card (docs/spec/groups.md#drawing): Head is its header, Line the line under its header and Body the
-// area inside its frame around its members.
+// GroupLook is the colors of a group card (docs/spec/groups.md#drawing): Head is its header, Line the line under its header, Body the
+// area inside its frame around its members and Frame the line of its frame.
 type GroupLook struct {
-	Head, Line, Body ui.Color
+	Head, Line, Body, Frame ui.Color
 }
 
 // GroupLook is the colors of a group card whose members stand on level with the chrome value group-fill-fade (fade), groupLook of
 // packages/workbench/group-look.js (docs/spec/cases/group-look.json): the header is card, as the head of a content card; the line under
 // it is edge with a gap and rule at the seam, as under the head of a content card; the body is bg mixed into card by fade to the power
-// of level, each channel rounded, so each nesting level stands one step nearer to card.
-func (p Palette) GroupLook(level int, fade float64) GroupLook {
+// of level, each channel rounded, so each nesting level stands one step nearer to card; the frame is rail for a group that a plugin owns
+// (owned) and edge otherwise, so an owned group stands apart from a group of the person.
+func (p Palette) GroupLook(level int, fade float64, owned bool) GroupLook {
 	share := math.Pow(fade, float64(level))
 	blend := func(a, b uint8) uint8 { return uint8(math.Round(float64(a)*share + float64(b)*(1-share))) }
 	body := ui.Color{R: blend(p.Bg.R, p.Card.R), G: blend(p.Bg.G, p.Card.G), B: blend(p.Bg.B, p.Card.B), A: 255}
@@ -53,7 +60,11 @@ func (p Palette) GroupLook(level int, fade float64) GroupLook {
 	if p.Seam() {
 		line = p.Rule
 	}
-	return GroupLook{Head: p.Card, Line: line, Body: body}
+	frame := p.Edge
+	if owned {
+		frame = p.Rail
+	}
+	return GroupLook{Head: p.Card, Line: line, Body: body, Frame: frame}
 }
 
 // PaletteOf is the one palette builder of mygo: the palette of theme in the color scheme dark or light, with the radius and the gap
@@ -82,7 +93,8 @@ func (d *Declarations) PaletteOf(theme CatalogTheme, scheme string, radius, gap 
 		return Palette{}, err
 	}
 	palette := Palette{Bg0: color("bg0"), Bg1: color("bg1"), Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"), Bg2: color("bg2"), Line: color("line"), Bg4: color("bg4"), Line2: color("line2"), Fg3: color("fg3"), Fg2: color("fg2"),
-		Rail: color("rail"), AccFg: d.AccentForeground(color("rail")), AccSoft: color("acc-soft"), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"),
+		Rail: color("rail"), AccFg: d.AccentForeground(color("rail")), AccSoft: color("acc-soft"), Fg2Inv: color("fg2-inv"),
+		Member0: color("member-0"), Member1: color("member-1"), Member2: color("member-2"), Member3: color("member-3"), Member4: color("member-4"), Member5: color("member-5"), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"),
 		Warn: color("warn"), Radius: float32(radius), Gap: float32(gap), BorderWidth: float32(border)}
 	if failed != nil {
 		return Palette{}, failed
@@ -114,6 +126,15 @@ func faded(color ui.Color, share float32) ui.Color {
 	return color
 }
 
+// colorOr is drawn when the caller gave the color given, the zero color when it gave none, and fallback otherwise: the default of a
+// color parameter replaces the whole color that reads it (F1987-34.29).
+func colorOr(given, drawn, fallback ui.Color) ui.Color {
+	if given == (ui.Color{}) {
+		return fallback
+	}
+	return drawn
+}
+
 // mixed is a color with share of color and the rest of base, as color-mix in srgb.
 func mixed(color, base ui.Color, share float32) ui.Color {
 	blend := func(a, b uint8) uint8 {
@@ -136,4 +157,90 @@ func over(base, top ui.Color) ui.Color {
 func (d *Declarations) AccentForegroundText(accent string) string {
 	color := d.AccentForeground(ui.Hex(accent))
 	return fmt.Sprintf("#%02x%02x%02x", color.R, color.G, color.B)
+}
+
+// stepMix is color-mix in srgb of color at the percent of the mix step name of steps with base, as the page draws a color of a mix step.
+func stepMix(steps map[string]float64, color ui.Color, name string, base ui.Color) ui.Color {
+	share, ok := steps[name]
+	if !ok {
+		panic(fmt.Sprintf("the scale has no step %s", name))
+	}
+	return mixed(color, base, float32(share/100))
+}
+
+// stepAlpha is color at the opacity of the alpha step name of steps, as the page draws a color of an alpha step.
+func stepAlpha(steps map[string]float64, color ui.Color, name string) ui.Color {
+	share, ok := steps[name]
+	if !ok {
+		panic(fmt.Sprintf("the scale has no step %s", name))
+	}
+	return faded(color, float32(share))
+}
+
+// mix returns color mixed with base at the mix step name of the scale.
+func (s *Shell) mix(color ui.Color, name string, base ui.Color) ui.Color {
+	return stepMix(s.steps(), color, name, base)
+}
+
+// alpha returns color at the alpha step name of the scale.
+func (s *Shell) alpha(color ui.Color, name string) ui.Color {
+	return stepAlpha(s.steps(), color, name)
+}
+
+// SeamColor is seam while the cards share one line, and color with a gap, the color of a line that a generated component names for
+// the seam (F1987-32.10).
+func (p Palette) SeamColor(color, seam ui.Color) ui.Color {
+	if p.Seam() {
+		return seam
+	}
+	return color
+}
+
+// hueColor is the color of the hue of the hash of text at the shares saturation and lightness, hsl(hue saturation lightness), converted
+// from HSL to RGB, as the mark of a project draws the hue of its id (docs/spec/projects.md#mark, F1987-34.05).
+func hueColor(text string, saturation, lightness float32) ui.Color {
+	chroma := (1 - math.Abs(2*float64(lightness)-1)) * float64(saturation)
+	hp := float64(hue(text)) / 60
+	x := chroma * (1 - math.Abs(math.Mod(hp, 2)-1))
+	m := float64(lightness) - chroma/2
+	var r, g, b float64
+	switch int(hp) {
+	case 0:
+		r, g, b = chroma, x, 0
+	case 1:
+		r, g, b = x, chroma, 0
+	case 2:
+		r, g, b = 0, chroma, x
+	case 3:
+		r, g, b = 0, x, chroma
+	case 4:
+		r, g, b = x, 0, chroma
+	default:
+		r, g, b = chroma, 0, x
+	}
+	return ui.Color{R: uint8(math.Round((r + m) * 255)), G: uint8(math.Round((g + m) * 255)), B: uint8(math.Round((b + m) * 255)), A: 255}
+}
+
+// hue is the hue of a text in degrees: the hash of docs/design/settings-projects-plugins.html (pIcon), which folds the first UTF-16 code
+// unit of each code point of the text with the multiplier 31 modulo 360.
+func hue(text string) int {
+	h := 0
+	for _, r := range text {
+		// platform unit: the hue of the design (`pIcon`) folds the first UTF-16 code unit of each code point, as JavaScript reads a string.
+		unit := r
+		if r >= 0x10000 {
+			unit = 0xD800 + ((r - 0x10000) >> 10)
+		}
+		h = (h*31 + int(unit)) % 360
+	}
+	return h
+}
+
+// projectTint is the tint of the tab of a project from its color, the zero color when the project has none, which the tab reads as
+// its default (colorOr).
+func projectTint(hex string) ui.Color {
+	if hex == "" {
+		return ui.Color{}
+	}
+	return ui.Hex(hex)
 }

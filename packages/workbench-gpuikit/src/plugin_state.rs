@@ -301,6 +301,15 @@ impl StateRead {
         self.index.as_ref().and_then(|index| index.as_ref().ok())
     }
 
+    /// installs returns the install count of the registry entry of the plugin id, None when the checked index lists no entry of it.
+    pub fn installs(&self, id: &str) -> Option<u64> {
+        self.checked()?
+            .plugins
+            .iter()
+            .find(|plugin| plugin.id == id)
+            .map(|plugin| plugin.installs)
+    }
+
     /// error returns the error of the read for the status: the error of the index, or None.
     pub fn index_error(&self) -> Option<&str> {
         match &self.index {
@@ -330,6 +339,7 @@ fn list_of(value: &Value, member: &str) -> Result<Vec<Value>, String> {
 /// and the form ([browse](../../../docs/spec/settings.md#browse)).
 fn check_days(index: &Index) -> Result<(), String> {
     // A day has the form YYYY-MM-DD, which jiff also reads in other forms of ISO 8601, so the pattern checks the form and jiff the day.
+    // invariant: a constant pattern, which the tests of this module compile.
     let form = Regex::new(r"^\d{4}-\d{2}-\d{2}$").expect("the day pattern");
     for plugin in &index.plugins {
         if !form.is_match(&plugin.updated) || plugin.updated.parse::<jiff::civil::Date>().is_err() {
@@ -348,6 +358,92 @@ pub struct Loaded<'a> {
     pub plugins: &'a [LoadedPlugin],
     pub releases: &'a BTreeMap<String, Release>,
     pub left: &'a BTreeMap<String, Left>,
+}
+
+/// Placeholder is what the card of a tab whose plugin the window did not load shows: the reason, its line and the action of its
+/// button, the command and the label, when the reason has one
+/// ([plugins that are not loaded](../../../docs/spec/plugins.md#plugins-that-are-not-loaded)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Placeholder {
+    pub reason: &'static str,
+    pub line: String,
+    pub action: Option<(&'static str, &'static str)>,
+}
+
+/// placeholder returns the placeholder of a tab of plugin, which the window did not load, for the read of the plugin state and the
+/// plugins that the window left out: `unread` when the read failed, `missing` when installed.json does not list the plugin, with
+/// the install action when the registry index offers a version that the core accepts, `disabled` with the enable action when it lists the plugin disabled,
+/// `refused` or `requires` when the window left out the version that it lists enabled, and `reload` when it lists the plugin enabled
+/// otherwise. Before the first read no installed plugin is known, so the plugin is `missing` without an action.
+pub fn placeholder(
+    read: Option<&Result<StateRead, String>>,
+    left: &BTreeMap<String, Left>,
+    plugin: &str,
+) -> Placeholder {
+    let read = match read {
+        Some(Err(_)) => {
+            return Placeholder {
+                reason: "unread",
+                line: format!("{plugin} 플러그인의 설치 상태를 읽지 못했습니다."),
+                action: None,
+            };
+        }
+        Some(Ok(read)) => Some(read),
+        None => None,
+    };
+    let installed = read.and_then(|read| read.installed.plugins.get(plugin));
+    match installed {
+        None => Placeholder {
+            reason: "missing",
+            line: format!("{plugin} 플러그인이 설치되어 있지 않습니다."),
+            action: read
+                .and_then(|read| {
+                    read.checked()
+                        .and_then(|index| newest_accepted(index, plugin, &read.core))
+                })
+                .map(|_| ("core.plugins.install", "설치")),
+        },
+        Some(installed) if !installed.enabled => Placeholder {
+            reason: "disabled",
+            line: format!("{plugin} 플러그인을 사용하지 않습니다."),
+            action: Some(("core.plugins.enable", "사용")),
+        },
+        // A plugin that the window left out keeps its reason while installed.json lists the version that the window read, because a
+        // reload leaves it out again.
+        Some(installed) => match left.get(plugin) {
+            Some(Left {
+                version,
+                reason: Reason::Refused,
+            }) if version
+                .as_ref()
+                .is_none_or(|version| *version == installed.version) =>
+            {
+                Placeholder {
+                    reason: "refused",
+                    line: format!("{plugin} 플러그인의 설치된 버전을 불러오지 못했습니다."),
+                    action: None,
+                }
+            }
+            Some(Left {
+                version,
+                reason: Reason::Requires(category),
+            }) if version
+                .as_ref()
+                .is_none_or(|version| *version == installed.version) =>
+            {
+                Placeholder {
+                    reason: "requires",
+                    line: format!("{plugin} 플러그인에 필요한 {category} 플러그인이 없습니다."),
+                    action: None,
+                }
+            }
+            _ => Placeholder {
+                reason: "reload",
+                line: format!("창을 다시 불러오면 {plugin} 플러그인이 열립니다."),
+                action: None,
+            },
+        },
+    }
 }
 
 /// rows returns the plugin list of read, one entry `{id, name, description, state, composition, installed, latest, incompatible,
@@ -685,6 +781,6 @@ pub fn status(
 }
 
 /// newer returns whether the version a is newer than the version b, and refuses a version that is not x.y.z.
-fn newer(a: &str, b: &str) -> Result<bool, String> {
+pub(crate) fn newer(a: &str, b: &str) -> Result<bool, String> {
     Ok(parse_version(a)? > parse_version(b)?)
 }

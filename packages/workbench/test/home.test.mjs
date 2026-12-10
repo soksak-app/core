@@ -7,9 +7,11 @@ import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import exposureFile from "../exposure.json" with { type: "json" };
 import { platformKey } from "./support/platform-keys.mjs";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const wire = selectPageWire("project-home");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 // The host answers a folder check with the root of the asked folder and the identity of that folder: one identity for each folder.
 const identities = new Map();
 wire.declareReply("projectFolder", (sent) => {
@@ -268,7 +270,7 @@ test("the search field shows the shortcut of its focus command after the field i
   const { root } = mount([project("a", "alpha")]);
   await settled();
   const key = platformKey("⌘O", "Ctrl+O");
-  assert.equal(root.querySelector(".home__search .home__search-key")?.textContent, key, `the search field shows no caption ${key}`);
+  assert.equal(root.querySelector(".home__search .set-kbd__text")?.textContent, key, `the search field shows no caption ${key}`);
 });
 
 test("the project home has the import button, which focuses the search field where the address is typed", async () => {
@@ -397,7 +399,7 @@ test("the row mark is the Mark component: the first letter on the hue of the pro
   const mark = root.querySelector(".home-row > .mark");
   assert.equal(mark?.textContent, "A", "the mark shows the first letter of the title");
   // The hue of id "a" is 97 (hue = (hue * 31 + code) % 360); the stylesheet draws it as hsl(hue mark-saturation mark-lightness).
-  assert.equal(mark.style.getPropertyValue("--mark-hue"), "97", "the mark carries the hue of the id");
+  assert.equal(mark.style.getPropertyValue("--hue"), "97", "the mark carries the hue of the id");
 });
 
 test("a query is a git address for the forms the spec names and for no other form", async () => {

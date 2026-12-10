@@ -12,7 +12,7 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import { pageMemorySaver } from "./support/memory-saver.mjs";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const behaviorName = "a save refused with a cause longer than the tab error limit shows the operation and the cause, and nothing is unhandled";
 const pluginId = "fixture-close-modified";
@@ -20,6 +20,8 @@ const saveName = `${pluginId}.save`;
 
 // The case is selected before the modules are imported, because the page reads the host when it imports them.
 const wire = selectPageWire("plane-save-refusal-session");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 // The save refusal carries a cause of 1100 characters, which is longer than a tab error text may be.
 const LONG_CAUSE = `write refused ${"x".repeat(1100)}`;
 wire.declareReply("exposureForward", { result: { error: { code: -32000, message: LONG_CAUSE } } });

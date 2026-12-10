@@ -17,19 +17,6 @@ func TestTheToastCloseMarkIsFg2AtRestAndFgWhenHovered(t *testing.T) {
 	}
 }
 
-// The label of the edge button of a hidden side is the design .edge (docs/design/settings-projects-plugins.html line 72): fg3 at rest, and fg when the
-// button is hovered (.edge:hover, the second rule).
-func TestTheSidebarEdgeLabelIsFg3AtRestAndFgWhenHovered(t *testing.T) {
-	palette := mustDefaultPalette(t)
-	shell := &Shell{palette: palette}
-	if got := shell.sidebarEdgeLabelColor(false); got != palette.Fg3 {
-		t.Errorf("at rest: the edge label color = %v, want the fg3 token %v", got, palette.Fg3)
-	}
-	if got := shell.sidebarEdgeLabelColor(true); got != palette.Fg {
-		t.Errorf("hovered: the edge label color = %v, want the fg token %v", got, palette.Fg)
-	}
-}
-
 // mustDefaultPalette reads the palette of the default theme from the declarations.
 func mustDefaultPalette(t *testing.T) Palette {
 	t.Helper()

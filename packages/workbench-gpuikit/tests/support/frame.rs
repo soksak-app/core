@@ -7,8 +7,8 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, Bounds, Context, IntoElement, ParentElement, Pixels, Render, TestAppContext,
-    VisualTestContext, Window,
+    AnyElement, Bounds, Context, IntoElement, Modifiers, ParentElement, Pixels, Point, Render,
+    TestAppContext, VisualTestContext, Window,
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element},
@@ -43,6 +43,18 @@ impl Frame {
             .clone()
             .unwrap_or_else(|| panic!("element {} takes no press", element.name));
         self.cx.update(|window, cx| press(window, cx));
+    }
+
+    /// draw_next_frame waits for pending input updates, then paints and records the next frame.
+    pub fn draw_next_frame(&mut self) {
+        self.cx.run_until_parked();
+        self.cx.update(|window, cx| window.draw(cx).clear(cx));
+    }
+
+    /// hover moves the pointer to at and lets the window draw the frame that follows, as a pointer that stands there does.
+    pub fn hover(&mut self, at: Point<Pixels>) {
+        self.cx.simulate_mouse_move(at, None, Modifiers::none());
+        self.cx.run_until_parked();
     }
 
     /// assert_size asserts that a size of the layout is points within one device pixel of the window: GPUI rounds each edge of an

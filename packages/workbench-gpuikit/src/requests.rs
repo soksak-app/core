@@ -6,7 +6,7 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::registry::Refusal;
+use crate::{program_state::page_text, registry::Refusal};
 
 /// ORDER is the order of the host calls that answer the host: a watch sends its current value before its reply, and the values of a
 /// status arrive in the order of their changes.
@@ -38,11 +38,15 @@ pub fn reply(id: u64, answer: &Result<Value, Refusal>) -> Value {
             json!({"id": id, "error": {"code": refusal.code, "message": refusal.message}})
         }
     };
-    Value::String(reply.to_string())
+    Value::String(page_text(&reply))
 }
 
 /// change returns the argument of the host call `exposureChanged` for value, the value of the watched status name: `{name, value}`
-/// with the text of the value.
-pub fn change(name: &str, value: &Value) -> Value {
-    json!({"name": name, "value": value.to_string()})
+/// with the text of the value, and `{name, surface, value}` for a watch that names the surface surface
+/// ([relay](../../../docs/spec/exposure.md#relay)).
+pub fn change(name: &str, surface: Option<&str>, value: &Value) -> Value {
+    match surface {
+        Some(surface) => json!({"name": name, "surface": surface, "value": page_text(value)}),
+        None => json!({"name": name, "value": page_text(value)}),
+    }
 }

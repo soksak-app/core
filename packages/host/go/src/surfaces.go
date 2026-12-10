@@ -36,8 +36,15 @@ type Rect struct {
 }
 
 type Surface struct {
-	ID      string `json:"id"`
-	Visible bool   `json:"visible"`
+	ID string `json:"id"`
+	// Layer is the layer of the seat of the surface, 10, 20 or 30, which orders its surface host among the hosts of its window
+	// (docs/spec/native-surfaces.md#surface-host-container).
+	Layer int `json:"layer"`
+	// Raise is the number that the workbench gave a layer at its last raise, 0 for a surface that was never raised; a change of it puts
+	// the surface host at the top of its layer (docs/spec/native-surfaces.md#surface-host-container). It is read as a number, so a
+	// raise that is no whole number is refused by its check and not by the decoding.
+	Raise   float64 `json:"raise"`
+	Visible bool    `json:"visible"`
 	// Tells whether the page requested that a surface that lost focus be dimmed.
 	Dim bool `json:"dim"`
 	// Plugin is the id of the plugin that owns the surface. A document region opens the plugin document of that plugin.
@@ -88,6 +95,16 @@ type ViewStart struct {
 	// Process is "plugin" when the view shares the WebContent process of the other views of its plugin and "view" when it starts
 	// its own (docs/spec/plugin-processes.md#view-processes).
 	Process string `json:"process,omitempty"`
+	// Icon is the icon of the plugin of a tab view, a text, or JSON null or absent for every other view, kept raw so that a value of
+	// another type is refused (checkViewIcon, docs/spec/native-surfaces.md#view-surfaces).
+	Icon json.RawMessage `json:"icon,omitempty"`
+}
+
+// IsDialog tells whether the start values are those of a dialog surface: a dialog other than JSON null, which a dialog and a modal carry
+// as {name, opener} (docs/spec/plugins.md#dialogs).
+func (start ViewStart) IsDialog() bool {
+	dialog := strings.TrimSpace(string(start.Dialog))
+	return dialog != "" && dialog != "null"
 }
 
 // viewStartOf returns the start values that the view of surface uses: those of the request or, when the request carries none, those that the host holds (docs/spec/native-surfaces.md#view-surfaces). It runs on the UI thread, as the record does.
@@ -131,7 +148,24 @@ func validateViewStart(surface string, start *ViewStart) error {
 	if err := checkViewDialog(surface, start.Section, start.Dialog); err != nil {
 		return err
 	}
+	if err := checkViewIcon(surface, start.Icon); err != nil {
+		return err
+	}
 	return checkViewProcess(surface, start.Process)
+}
+
+// checkViewIcon checks the icon of the start values of the view of surface: it is optional, and it is a text or null
+// (docs/spec/native-surfaces.md#view-surfaces).
+func checkViewIcon(surface string, icon json.RawMessage) error {
+	// default: the icon is an optional start value; a view without it starts with the icon null.
+	if icon == nil || strings.TrimSpace(string(icon)) == "null" {
+		return nil
+	}
+	var text string
+	if err := json.Unmarshal(icon, &text); err != nil {
+		return fmt.Errorf("surface %q: view start icon is not a text", surface)
+	}
+	return nil
 }
 
 // checkViewProcess checks the process of the start values of the view of surface: it is required and is "plugin" or "view"
@@ -284,7 +318,9 @@ type SurfaceRegion struct {
 }
 
 type SurfaceComposition struct {
-	Kind     string          `json:"kind"`
+	Kind string `json:"kind"`
+	// UI names the surface of the ui of the plugin that a spec composition draws (docs/spec/plugin-ui.md#declaration).
+	UI       string          `json:"ui,omitempty"`
 	Page     string          `json:"page,omitempty"`
 	Regions  []SurfaceRegion `json:"regions,omitempty"`
 	Overlays []string        `json:"overlays,omitempty"`
@@ -327,12 +363,35 @@ func validViewPage(page string) bool {
 	return true
 }
 
+// validSpecUIName reports whether name is a name of ui.surfaces: ^[a-z][a-z0-9-]{0,63}$ (docs/spec/plugin-ui.md#declaration).
+func validSpecUIName(name string) bool {
+	if len(name) < 1 || len(name) > 64 || name[0] < 'a' || name[0] > 'z' {
+		return false
+	}
+	for _, ch := range name {
+		if (ch < 'a' || ch > 'z') && (ch < '0' || ch > '9') && ch != '-' {
+			return false
+		}
+	}
+	return true
+}
+
 func validateComposition(plugin string, composition SurfaceComposition) error {
 	if composition.Kind == "dom" || composition.Kind == "hybrid" {
 		return fmt.Errorf("plugin %s surface composition: kind %s is removed; the composition takes kind view", plugin, composition.Kind)
 	}
+	if composition.Kind == "spec" {
+		// A spec surface is drawn by the renderer of the host and has no page (docs/spec/native-surfaces.md#view-surfaces).
+		if composition.Page != "" || len(composition.Regions) > 0 || composition.Overlays != nil {
+			return fmt.Errorf("spec composition must be {kind, ui}")
+		}
+		if !validSpecUIName(composition.UI) {
+			return fmt.Errorf("spec composition ui %q must match ^[a-z][a-z0-9-]{0,63}$", composition.UI)
+		}
+		return nil
+	}
 	if composition.Kind != "view" {
-		return fmt.Errorf("surface composition must be view")
+		return fmt.Errorf("surface composition must be view or spec")
 	}
 	if !validViewPage(composition.Page) {
 		return fmt.Errorf("view composition page %q must be a path inside the plugin release that ends in .html", composition.Page)
@@ -404,6 +463,8 @@ type SyncRequest struct {
 	Overlays []WindowOverlayRequest `json:"overlays,omitempty"`
 	// Every shape of the window, which the preparation applies with the placements (docs/spec/hosts.md#platform-interface).
 	Shapes []ShapeRequest `json:"shapes,omitempty"`
+	// The drawn items of the top layer of the window, back to front (docs/spec/native-surfaces.md#top-layer).
+	TopLayer []TopLayerItem `json:"topLayer,omitempty"`
 	// The height (pt) of the first row that the next draw will show. Inside a layout transaction, the window title bar is set to this height
 	// (docs/spec/native-surfaces.md#title-bar-height).
 	Titlebar float64 `json:"titlebar"`
@@ -442,13 +503,18 @@ type syncRequestWire struct {
 	Surfaces     []syncSurfaceWire      `json:"surfaces"`
 	Overlays     []WindowOverlayRequest `json:"overlays,omitempty"`
 	Shapes       []ShapeRequest         `json:"shapes,omitempty"`
+	TopLayer     []TopLayerItem         `json:"topLayer,omitempty"`
 	Titlebar     float64                `json:"titlebar"`
 	Viewport     LayoutViewport         `json:"viewport"`
 	Declarations []json.RawMessage      `json:"declarations"`
 }
 
+// syncSurfaceWire is a surface of a sync request as the page sends it; a surface without raise carries 0
+// (docs/spec/native-surfaces.md).
 type syncSurfaceWire struct {
 	ID          string             `json:"id"`
+	Layer       int                `json:"layer"`
+	Raise       float64            `json:"raise,omitempty"`
 	Visible     bool               `json:"visible"`
 	Dim         bool               `json:"dim"`
 	Plugin      string             `json:"plugin"`
@@ -466,6 +532,7 @@ type syncViewStartWire struct {
 	Diagnostics  json.RawMessage `json:"diagnostics,omitempty"`
 	Section      json.RawMessage `json:"section,omitempty"`
 	Dialog       json.RawMessage `json:"dialog,omitempty"`
+	Icon         json.RawMessage `json:"icon,omitempty"`
 	Process      string          `json:"process,omitempty"`
 }
 
@@ -490,7 +557,7 @@ func decodeSyncRequest(raw json.RawMessage) (SyncRequest, error) {
 	surfaces := make([]Surface, len(wire.Surfaces))
 	for i, item := range wire.Surfaces {
 		surface := Surface{
-			ID: item.ID, Visible: item.Visible, Dim: item.Dim, Plugin: item.Plugin,
+			ID: item.ID, Layer: item.Layer, Raise: item.Raise, Visible: item.Visible, Dim: item.Dim, Plugin: item.Plugin,
 			Composition: item.Composition, Rect: item.Rect, Programs: map[string]programDeclaration{},
 		}
 		if item.Programs != nil {
@@ -517,6 +584,7 @@ func decodeSyncRequest(raw json.RawMessage) (SyncRequest, error) {
 				Params: item.Start.Params, Origin: item.Start.Origin, Project: item.Start.Project,
 				Declarations: declarations[index], Diagnostics: item.Start.Diagnostics, Section: item.Start.Section,
 				Dialog:  item.Start.Dialog,
+				Icon:    item.Start.Icon,
 				Process: item.Start.Process,
 			}
 		} else if item.Start != nil {
@@ -530,8 +598,8 @@ func decodeSyncRequest(raw json.RawMessage) (SyncRequest, error) {
 		}
 	}
 	return SyncRequest{
-		Settled: wire.Settled, Surfaces: surfaces, Overlays: wire.Overlays, Shapes: wire.Shapes, Titlebar: wire.Titlebar,
-		Viewport: wire.Viewport,
+		Settled: wire.Settled, Surfaces: surfaces, Overlays: wire.Overlays, Shapes: wire.Shapes, TopLayer: wire.TopLayer,
+		Titlebar: wire.Titlebar, Viewport: wire.Viewport,
 	}, nil
 }
 
@@ -561,6 +629,10 @@ type nativeWebview struct {
 	// atomically on any thread.
 	handle  unsafe.Pointer
 	logical bool
+	// layer is the layer that the surface host of a surface took, 0 before its first (takeLayer), and raise the raise of its surface
+	// that it took with that layer or with a raise (takeSeat). They belong to the main thread.
+	layer int
+	raise float64
 }
 
 var nativeViews = map[uint64]*nativeWebview{}
@@ -690,11 +762,19 @@ type Surfaces struct {
 	lastPageCallEnd string
 	// workbenchDialog is true while a dialog that the workbench draws itself is open (SetDialogBackground).
 	workbenchDialog bool
+	// workbenchDialogRadius is the radius in px of the blur that the workbench reported with its dialog (SetDialogBackground).
+	workbenchDialogRadius float64
 	// dialogSurface is the id of the dialog surface that the last placement shows, or empty (placedDialog).
 	dialogSurface string
 	// dialogKeys is true while the keys of the window wait for the dialog surface to take the keyboard. Only the UI thread uses it.
 	dialogKeys bool
 	shapes     map[string]*nativeShape
+	// topLayer is the top layer of the window and topLayerHandle its native layer once it exists. Only the UI thread uses them.
+	topLayer       topLayerState
+	topLayerHandle unsafe.Pointer
+	// pageLayer is the layer document of the top layer of a page host: its web view and its last content, under mu
+	// (top_layer_page.go).
+	pageLayer pageTopLayer
 	// documents are the document regions that the surface pages attached.
 	documents *Documents
 	// sourceOrigins assigns generations to view incarnations and exposes their current window snapshot.
@@ -1212,6 +1292,12 @@ func CheckSyncRequest(req SyncRequest, held map[string]SurfaceComposition, plugi
 			return nil, fmt.Errorf("invalid or duplicate surface %q", surface.ID)
 		}
 		seen[surface.ID] = true
+		if surface.Layer != 10 && surface.Layer != 20 && surface.Layer != 30 {
+			return nil, fmt.Errorf("surface %s needs the layer 10, 20 or 30", surface.ID)
+		}
+		if surface.Raise < 0 || surface.Raise != math.Trunc(surface.Raise) {
+			return nil, fmt.Errorf("surface %s needs a raise of 0 or more", surface.ID)
+		}
 		if err := ValidateRect(fmt.Sprintf("surface %q", surface.ID), surface.X, surface.Y, surface.W, surface.H); err != nil {
 			return nil, err
 		}
@@ -1331,6 +1417,9 @@ func (s *Surfaces) syncSurfaces(req SyncRequest) (PreparedSurfaces, error) {
 		if err := checkShapes(framework.MainPage(), req.Shapes); err != nil {
 			return err
 		}
+		if err := checkTopLayer(req.TopLayer); err != nil {
+			return err
+		}
 		began = func() error {
 			s.lastPreparation++
 			prepared.Ticket = s.lastPreparation
@@ -1351,7 +1440,10 @@ func (s *Surfaces) syncSurfaces(req SyncRequest) (PreparedSurfaces, error) {
 						if err := setWindowOverlays(framework.MainPage(), win.NativeWindow(), windowOverlays); err != nil {
 							return err
 						}
-						return s.applyShapes(win.NativeWindow(), req.Shapes)
+						if err := s.applyShapes(win.NativeWindow(), req.Shapes); err != nil {
+							return err
+						}
+						return s.applyTopLayer(win.NativeWindow(), req.TopLayer)
 					}, func() (func() error, error) {
 						var err error
 						chrome, restore, err = titlebarChrome(win, req.Titlebar)
@@ -2119,6 +2211,45 @@ func createLogicalSurface(create func() (unsafe.Pointer, error), owner *Surfaces
 	return &nativeWebview{owner: owner, handle: handle, logical: true}, nil
 }
 
+// takeLayer gives the surface host of view the layer of its surface through run, the step of the main thread, when the host holds
+// another layer or none, and keeps the layer only when the platform took it, so a refused layer is given again by the next request
+// (docs/spec/native-surfaces.md#surface-host-container).
+func (s *Surfaces) takeLayer(run func(func()), view *nativeWebview, layer int) error {
+	if view.layer == layer {
+		return nil
+	}
+	var err error
+	run(func() { err = system.SetSurfaceLayer(view.handle, layer) })
+	if err != nil {
+		return err
+	}
+	view.layer = layer
+	return nil
+}
+
+// takeSeat gives the surface host of view the layer and the raise of its surface through run: a new layer puts the host at the top of
+// that layer and takes the raise with it, and a raise that changed in the same layer puts it there through a raise. The host keeps
+// what the platform took, so a refused raise is given again by the next request (docs/spec/native-surfaces.md#surface-host-container).
+func (s *Surfaces) takeSeat(run func(func()), view *nativeWebview, layer int, raise float64) error {
+	if view.layer != layer {
+		if err := s.takeLayer(run, view, layer); err != nil {
+			return err
+		}
+		view.raise = raise
+		return nil
+	}
+	if view.raise == raise {
+		return nil
+	}
+	var err error
+	run(func() { err = system.RaiseSurface(view.handle) })
+	if err != nil {
+		return err
+	}
+	view.raise = raise
+	return nil
+}
+
 // apply creates, moves and removes the surface views, and returns the ids whose views were removed. The caller ends the shells after that
 // outside this thread. SyncSurfaces checked the request with
 // CheckSyncRequest before it started the layout. apply runs in the callback of the beginning of the layout, which the main thread waits
@@ -2159,16 +2290,7 @@ func (s *Surfaces) apply(win Frontend, req SyncRequest) ([]string, []Placement, 
 		if made {
 			var err error
 			view, err = s.createRegisteredSurface(runOnUI, surface.ID, func() (unsafe.Pointer, error) {
-				handle, err := system.CreateSurface(win.NativeWindow())
-				// The surface host of a dialog surface stays above every surface host made after it (docs/spec/plugins.md#dialogs).
-				if err != nil || !IsDialogSurface(surface.ID) {
-					return handle, err
-				}
-				if err := system.MarkDialogSurface(handle); err != nil {
-					system.CloseSurface(handle)
-					return nil, err
-				}
-				return handle, nil
+				return system.CreateSurface(win.NativeWindow())
 			})
 			if err != nil {
 				rollback()
@@ -2178,6 +2300,12 @@ func (s *Surfaces) apply(win Frontend, req SyncRequest) ([]string, []Placement, 
 			created = append(created, surface.ID)
 			opened = append(opened, surface)
 			PerformanceSurface("created", surface.ID, nil)
+		}
+		// A new host takes the layer of its seat, a host whose seat changed its layer takes the new one, and a host whose layer was
+		// raised stands at the top of its layer (docs/spec/native-surfaces.md#surface-host-container).
+		if err := s.takeSeat(runOnUI, view, surface.Layer, surface.Raise); err != nil {
+			rollback()
+			return nil, nil, err
 		}
 		alignedWant, scale := Rect{}, 0.0
 		if visible {

@@ -156,6 +156,40 @@ fn open(
     (binder, shell, cx)
 }
 
+/// open_sent opens the window as open does and keeps the argument of each syncSurfaces call that the shell sends to the host.
+fn open_sent(
+    app: &mut TestAppContext,
+    model: Model,
+) -> (
+    Entity<Shell>,
+    &mut VisualTestContext,
+    Arc<Mutex<Vec<Value>>>,
+) {
+    app.update(gpui_kit::init);
+    let binder = Rc::new(Binder::default());
+    let sent = Arc::new(Mutex::new(Vec::new()));
+    let calls: Calls = Arc::new({
+        let sent = sent.clone();
+        move |name, argument| match name {
+            _ if roles::is_read(name, &argument) => Ok(roles::status()),
+            "appearance" => Ok(json!({"mode": "dark"})),
+            "appUpdateState" => Ok(json!({"version": "1.0.0", "available": null})),
+            "syncSurfaces" => {
+                sent.lock()
+                    .expect("the sent requests")
+                    .push(argument.clone());
+                Ok(json!({"ticket": 1, "placements": []}))
+            }
+            _ => Ok(plugin_state::answer(name).unwrap_or(Value::Null)),
+        }
+    });
+    let (shell, cx) =
+        app.add_window_view(move |window, cx| Shell::new(binder, model, calls, window, cx));
+    cx.simulate_resize(size(px(900.), px(800.)));
+    redraw(cx);
+    (shell, cx, sent)
+}
+
 /// redraw runs the pending work of the window and draws the next frame.
 fn redraw(cx: &mut VisualTestContext) {
     cx.run_until_parked();
@@ -702,7 +736,8 @@ fn the_space_apps_list_the_tabs_of_the_space_by_card_and_their_pick_moves_fullsc
         3,
         "a map for each card"
     );
-    let indent = f64::from(f32::from(declarations().length("picker-indent")));
+    // The indent of a level is the step u-6 of the scale at the frame factor 1; a space step is the same at every text size.
+    let indent = f64::from(declarations().scale_steps(13., 10.)["u-6"]);
     let columns = &picker["columns"]["groups"];
     assert_eq!(
         columns[0]["icon"].as_f64().map(|icon| icon - indent),
@@ -1228,6 +1263,44 @@ fn the_tab_key_stops_at_the_button_of_an_empty_card() {
     }
 }
 
+/// The button of an empty card takes the keyboard focus as a button of the page does: `core.focus.set` focuses it and `core.focus`
+/// reports it, and the Tab key that stops at it makes `core.focus` report it too
+/// ([keyboard focus](../../../docs/spec/exposure.md#keyboard-focus)).
+#[test]
+fn the_focus_command_focuses_the_button_of_an_empty_card() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model(beside_empty(0.5, 0.5)), 1200.);
+    let reported = json!({"name": "core.card.empty-add", "index": 0, "surface": null});
+    assert_eq!(
+        answer(
+            &shell,
+            cx,
+            "core.focus.set",
+            json!({"name": "core.card.empty-add"})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(status(&shell, cx, "core.focus"), reported);
+    assert_eq!(
+        focused_button(cx).map(|(label, _)| label),
+        Some("탭 추가".to_string()),
+        "the focused element is the button of the empty card"
+    );
+    // The Tab order leaves the button and comes back to it, and core.focus reports it again.
+    let button = bounds_of(&binder, "core.card.empty-add")[0];
+    cx.update(|window, cx| window.focus_next(cx));
+    redraw(cx);
+    assert_ne!(status(&shell, cx, "core.focus"), reported);
+    (0..60)
+        .find_map(|_| {
+            cx.update(|window, cx| window.focus_next(cx));
+            redraw(cx);
+            focused_button(cx).filter(|(label, bounds)| label == "탭 추가" && *bounds == button)
+        })
+        .expect("the Tab order stops at the button of the empty card");
+    assert_eq!(status(&shell, cx, "core.focus"), reported);
+}
+
 /// The button of a fullscreen empty card is disabled and shows the reason of the layout tools as its tooltip, as the add tool of
 /// its head does; the command refuses the fullscreen layout ([empty card](../../../docs/spec/example-model.md#empty-card)).
 #[test]
@@ -1528,7 +1601,7 @@ fn group_create_refuses_the_drawn_minimum_before_the_request_and_the_plugin() {
     .expect_err("the drawn minimum refuses the group of b toward bottom");
     assert!(
         minimum.starts_with("card b cannot hold a group toward bottom: card ")
-            && minimum.ends_with(", below its minimum 127x96"),
+            && minimum.ends_with(", below its minimum 126x96"),
         "the group of b is not refused by the drawn minimum: {minimum}"
     );
     for params in [
@@ -2284,7 +2357,11 @@ fn a_group_card_is_drawn_at_its_rectangle_with_its_header_its_name_and_its_butto
         names.len() == 1 && within(names[0], headers[0]),
         "the header of card-3 shows its name at {names:?}"
     );
+    // The name is groupName of docs/spec/components/card.json, a button that fills the header outside its controls and whose press
+    // clears the focus
+    // (docs/spec/groups.md#moving-and-dropping), before the head buttons.
     let expected: Vec<(String, String)> = [
+        ("core.group.name", "core.card.focus"),
         ("core.group.split-x", "core.card.menu"),
         ("core.group.split-y", "core.card.menu"),
         ("core.group.group-x", "core.card.menu"),
@@ -2653,7 +2730,7 @@ fn the_grid_keeps_each_card_at_least_the_minimum_card_width() {
     let (_, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1200.);
     assert_eq!(
         status(&shell, cx, "core.grid")["minimum"],
-        json!({"width": 127.0, "height": 96.0}),
+        json!({"width": 126.0, "height": 96.0}),
         "the minimum card width of the declaration and the height minimum"
     );
     let split = |shell: &Entity<Shell>, cx: &mut VisualTestContext| {
@@ -2669,7 +2746,7 @@ fn the_grid_keeps_each_card_at_least_the_minimum_card_width() {
         .find_map(|_| split(&shell, cx).err())
         .expect("a split of a is refused before the row holds 20 more cards");
     assert!(
-        refusal.ends_with("below its minimum 127x96"),
+        refusal.ends_with("below its minimum 126x96"),
         "the refusal names the minimum card width: {refusal}"
     );
     let before = layout(&shell, cx);
@@ -3008,6 +3085,245 @@ fn a_status_watch_holds_its_values_while_a_group_header_is_dragged() {
         assert_eq!(
             fields,
             json!({"plugin": "notes", "surface": "a1", "event": "status"})
+        );
+    }
+}
+
+// Once the host opened the top layer of the window, the selection layer lies in the window of the layer, whose input shape is the
+// items of the layer: a press outside the panel reaches the base window, where the panel and its press-outside handler are not, so
+// the base window closes the open selection layer itself ([top layer](../../../docs/spec/native-surfaces.md#top-layer)).
+// contract: surfaces.top-layer.platform-layer-follows-the-items
+#[test]
+fn a_press_in_the_base_window_closes_the_selection_layer_of_the_top_layer() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1200.);
+    shell.update(cx, |shell, cx| shell.attach_layer(cx));
+    perform(
+        &shell,
+        cx,
+        "core.card.menu",
+        json!({"card": "a", "menu": "add"}),
+    );
+    redraw(cx);
+    assert_eq!(status(&shell, cx, "core.picker")["open"], true);
+    assert_eq!(
+        drawn(&binder, "core.picker.item"),
+        0,
+        "the base window leaves the layer to the window of the top layer"
+    );
+    let grid = status(&shell, cx, "core.grid");
+    let (x, y, w, h) = rect(&grid, "b");
+    cx.simulate_mouse_down(
+        plane_point(&grid, x + w / 2., y + h / 2.),
+        MouseButton::Left,
+        Modifiers::none(),
+    );
+    redraw(cx);
+    assert_eq!(
+        status(&shell, cx, "core.picker")["open"],
+        false,
+        "a press in the base window closes the layer"
+    );
+}
+
+// The window of the top layer takes no keyboard of the platform: the keys go to the base window, which holds the keyboard focus, so
+// while the selection layer lies in the top layer the base window takes its keys and runs them on the layer, Escape closes it, the
+// arrow keys move the focus between its items and Enter and Space pick the focused item, as the layer does in one window
+// ([top layer](../../../docs/spec/native-surfaces.md#top-layer)).
+// contract: surfaces.top-layer.platform-layer-follows-the-items
+#[test]
+fn the_base_window_takes_the_keys_of_the_selection_layer_of_the_top_layer() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1200.);
+    shell.update(cx, |shell, cx| shell.attach_layer(cx));
+    perform(&shell, cx, "core.card.tab-list", json!({"card": "a"}));
+    redraw(cx);
+    assert_eq!(status(&shell, cx, "core.picker")["open"], true);
+    assert_eq!(
+        drawn(&binder, "core.picker.item"),
+        0,
+        "the base window leaves the layer to the window of the top layer"
+    );
+    cx.simulate_keystrokes("escape");
+    redraw(cx);
+    assert_eq!(
+        status(&shell, cx, "core.picker")["open"],
+        false,
+        "Escape in the base window closes the layer"
+    );
+
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model(pair(0.5, 0.5)), 1200.);
+    shell.update(cx, |shell, cx| shell.attach_layer(cx));
+    perform(&shell, cx, "core.card.tab-list", json!({"card": "a"}));
+    redraw(cx);
+    assert_eq!(status(&shell, cx, "core.picker")["open"], true);
+    assert_eq!(
+        drawn(&binder, "core.picker.item"),
+        0,
+        "the base window leaves the layer to the window of the top layer"
+    );
+    let menu = status(&shell, cx, "core.picker");
+    let count = menu["items"]
+        .as_array()
+        .expect("the menu lists its items")
+        .len();
+    let first = menu["focused"].as_u64().expect("an item holds the focus") as usize;
+    cx.simulate_keystrokes("down");
+    redraw(cx);
+    let menu = status(&shell, cx, "core.picker");
+    assert_eq!(
+        menu["focused"],
+        json!((first + 1) % count),
+        "ArrowDown in the base window focuses the next item"
+    );
+    let tab = menu["items"][(first + 1) % count]["key"].clone();
+    let keystroke = cx.update(|_, cx| {
+        Keystroke::parse_with_os("enter", cx.platform_info().os).expect("a keystroke of GPUI")
+    });
+    cx.simulate_event(KeyDownEvent {
+        keystroke: keystroke.clone(),
+        is_held: false,
+        prefer_character_input: false,
+    });
+    cx.simulate_event(KeyUpEvent { keystroke });
+    redraw(cx);
+    assert_eq!(
+        status(&shell, cx, "core.picker")["open"],
+        false,
+        "Enter in the base window picks"
+    );
+    assert_eq!(
+        layout(&shell, cx)["state"]["root"]["kids"][0]["node"]["data"]["activeId"],
+        tab,
+        "Enter in the base window picks the focused item"
+    );
+}
+
+// The menu of a tool is a cover that the gpuikit workbench draws itself, so the shell gives its box to the host as an item of the
+// member topLayer of syncSurfaces, which the status of the window states as topLayer (surfaces.top-layer.status-states-the-layer);
+// the shell states no top layer of its own as the mygo workbench does, and closing the menu sends the layer empty.
+#[gpui_kit::test]
+fn an_open_menu_is_an_item_of_the_top_layer_that_the_shell_sends_the_host(
+    app: &mut TestAppContext,
+) {
+    let (shell, cx, sent) = open_sent(app, model(pair(0.5, 0.5)));
+    let last = |sent: &Arc<Mutex<Vec<Value>>>| {
+        sent.lock()
+            .expect("the sent requests")
+            .last()
+            .map(|request| request["topLayer"].clone())
+    };
+    let before = last(&sent);
+    assert!(
+        before
+            .as_ref()
+            .is_none_or(|layer| layer.as_array().is_none_or(Vec::is_empty)),
+        "no cover is open: {before:?}"
+    );
+    perform(
+        &shell,
+        cx,
+        "core.card.menu",
+        json!({"card": "a", "menu": "add"}),
+    );
+    let open = last(&sent).expect("a frame with the menu sends syncSurfaces");
+    let items = open.as_array().expect("the items of the top layer");
+    assert!(
+        !items.is_empty(),
+        "the open menu is an item of the top layer: {open}"
+    );
+    for item in items {
+        assert!(
+            item["rect"]["w"].as_f64().is_some_and(|w| w > 0.),
+            "an item has a box: {item}"
+        );
+    }
+    perform(
+        &shell,
+        cx,
+        "core.card.menu",
+        json!({"card": "a", "menu": "add"}),
+    );
+    // A request without an item leaves the member out, which the host reads as an empty layer that it keeps.
+    let closed = last(&sent).expect("a frame without the menu sends syncSurfaces");
+    assert!(
+        closed.is_null() || closed == json!([]),
+        "the closed menu leaves the layer empty: {closed}"
+    );
+}
+
+/// The header of a group card reports the state of its tools in the frame that draws it, as the head of a content card does: a header
+/// in the stage bar shows every tool and no ⋯, so it refuses the press of ⋯, and ⋯ of a narrow group header opens the tool menu with
+/// the enabled tools that the header folds, in their order ([headers](../../../docs/spec/groups.md#headers)).
+#[test]
+fn the_tool_menu_of_a_narrow_group_header_opens_from_its_reported_tools() {
+    let mut app = TestAppContext::single();
+    let (binder, shell, cx) = open(&mut app, model(grouped()), 560.);
+    let report = || {
+        binder
+            .reported("core.group.header", "card-3")
+            .expect("the header of card-3 reports its tools")
+    };
+    // A wide group header shows every tool and no ⋯, so it refuses the press of ⋯.
+    assert_eq!(report()["tools"], "bar");
+    assert_eq!(
+        refused(&shell, cx, "core.card.tools", json!({"card": "card-3"})).as_deref(),
+        Some("card card-3 has no tool menu button")
+    );
+    assert_eq!(status(&shell, cx, "core.picker")["open"], false);
+    cx.simulate_resize(size(px(320.), px(800.)));
+    redraw(cx);
+    let head = report();
+    assert!(
+        head["tools"] != "bar",
+        "the header of card-3 folds its tools: {head}"
+    );
+    assert_eq!(drawn(&binder, "core.card.tools"), 4, "⋯ is in the layout");
+    let folded: Vec<(&str, &str)> = [
+        ("split-x", "x"),
+        ("split-y", "y"),
+        ("group-x", "gx"),
+        ("group-y", "gy"),
+        ("leader", "leader"),
+        ("fullscreen", "fullscreen"),
+        ("close", "group-menu"),
+    ]
+    .into_iter()
+    .filter(|(status, _)| head[status]["enabled"] == true && head[status]["hidden"] == true)
+    .collect();
+    assert!(
+        !folded.is_empty(),
+        "the header folds tools into its menu: {head}"
+    );
+    // The failures of the refusal above stay in the window, so only the failures that this press adds count.
+    let before = failures(&shell, cx).len();
+    perform(&shell, cx, "core.card.tools", json!({"card": "card-3"}));
+    let after = failures(&shell, cx);
+    assert_eq!(
+        after.len(),
+        before,
+        "the tool menu of card-3 opens: {:?}",
+        &after[before..]
+    );
+    let picker = status(&shell, cx, "core.picker");
+    assert_eq!(
+        (&picker["open"], &picker["title"]),
+        (&json!(true), &json!("카드 도구")),
+        "{picker}"
+    );
+    assert_eq!(
+        keys(&picker),
+        folded.iter().map(|(_, key)| *key).collect::<Vec<_>>(),
+        "the enabled tools that the header does not show, in its order"
+    );
+    for ((status, _), item) in folded
+        .iter()
+        .zip(picker["items"].as_array().into_iter().flatten())
+    {
+        assert_eq!(
+            item["name"], head[status]["title"],
+            "the name of the tool {status}"
         );
     }
 }

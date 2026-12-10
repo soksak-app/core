@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"image/color"
 	"slices"
 	"strings"
 	"testing"
@@ -289,6 +288,17 @@ func TestSettingsCloseTheDebugView(t *testing.T) {
 	f.do("core.debug.open", nil)
 	if screen := f.status("core.screen"); !strings.Contains(screen, `"modal":"debug"`) {
 		t.Fatalf("the screen is %s", screen)
+	}
+}
+
+// TestTheLengthOfAViewedTextCountsItsCharacters checks that the length of a shown text is its number of characters, Unicode scalar
+// values (docs/spec/debug.md#status): a character outside the basic plane, a space and a word of four letters are 6 characters.
+func TestTheLengthOfAViewedTextCountsItsCharacters(t *testing.T) {
+	f, stored := debugShell(t)
+	stored.debug.files["logs/wide.log"] = "\U0001F600 line"
+	f.do("core.debug.view", map[string]string{"path": "logs/wide.log"})
+	if status := f.status("core.debug"); !strings.Contains(status, `"kind":"text","length":6,"loaded":true`) {
+		t.Fatalf("the status is %s", status)
 	}
 }
 
@@ -643,8 +653,10 @@ func TestTheDebugViewIsDrawnAsThePage(t *testing.T) {
 		}
 		return float32(value)
 	}
+	// The width of the card is the step w-debug-card of the scale, which the generated card draws.
+	width := float32(declared.Scale.Steps(float64(metric("text-base")), 10)["w-debug-card"])
 	card := f.box("core.debug.card", "")
-	if card.Y != metric("set-card-top") || card.W != metric("dbg-card-w") {
+	if card.Y != metric("set-card-top") || card.W != width {
 		t.Fatalf("the card is at %v wide %v", card.Y, card.W)
 	}
 	closing := f.box("core.debug.close", "")
@@ -657,7 +669,7 @@ func TestTheDebugViewIsDrawnAsThePage(t *testing.T) {
 	}
 	view := f.box("core.debug.view", "logs/app.log")
 	save := f.box("core.debug.save", "logs/app.log")
-	if view.W != metric("dbg-act-w") || save.X-view.X != metric("dbg-act-w")+metric("space-2") {
+	if view.W != metric("dbg-act-w") || save.X-view.X != metric("dbg-act-w")+metric("u-4") {
 		t.Fatalf("the actions of a file are %+v and %+v", view, save)
 	}
 }
@@ -675,26 +687,36 @@ func TestAFilterOfTheTimelineHasTheBackgroundOfThePage(t *testing.T) {
 	}
 }
 
-// The browser rings a focused input and select of the timeline outside their box, in the focus color of the system.
-func TestAFocusedFilterOfTheTimelineTakesTheRingOfTheSystem(t *testing.T) {
-	for _, name := range []string{"core.debug.timeline.class", "core.debug.timeline.level"} {
+// A focused input of the timeline filter is controlsTextInput of docs/spec/components/controls.json, which draws the focus of a part
+// field as the page does (.set-input:focus of settings.css): a ring set-focus-ring wide outside its edge in acc-soft, whatever focus
+// color the system prefers. A select of the filter is the select of the component set, which draws the focus of a part.
+func TestAFocusedFilterOfTheTimelineTakesTheRingOfItsField(t *testing.T) {
+	for _, name := range []string{"core.debug.timeline.class"} {
 		t.Run(name, func(t *testing.T) {
 			f, _ := timelineShell(t, logPage("null", 2, 1))
 			node, ok := exposedNode(f.tester.ElementTree(), name, "")
 			if !ok {
 				t.Fatalf("no filter in %q", f.tester.Texts())
 			}
-			width := plainLength(t, "ring-w")
+			declared, err := workbench.Declared()
+			if err != nil {
+				t.Fatal(err)
+			}
+			width := float32(declared.ChromeNumber("set-focus-ring", "px"))
 			x, y := node.Bounds.X+node.Bounds.W/2, node.Bounds.Y
-			around := f.pixelOf(x, y-width-.5)
-			ring := ui.Color{R: 200, G: 30, B: 90, A: 255}
-			f.tester.SetPreferences(ui.Preferences{DarkFocusRing: ring})
+			under, around := f.pixelOf(x, y-width/2), f.pixelOf(x, y-width-.5)
+			// A focus color of the system draws nowhere on the field.
+			f.tester.SetPreferences(ui.Preferences{DarkFocusRing: ui.Color{R: 200, G: 30, B: 90, A: 255}})
 			f.tester.Key(0, ui.KeyTab)
 			f.settle()
 			f.run("core.focus.set", map[string]any{"name": name, "index": 0})
 			f.settle()
-			if got, want := f.pixelOf(x, y-width/2), (color.RGBA{ring.R, ring.G, ring.B, 255}); got != want {
-				t.Fatalf("the ring is %v, not %v", got, want)
+			if !f.tester.Focused("class") {
+				t.Fatalf("the filter %s holds no focus", name)
+			}
+			want := tinted(ui.Color{R: under.R, G: under.G, B: under.B, A: 255}, f.palette().AccSoft)
+			if got := f.pixelOf(x, y-width/2); !sameAs(got, want) {
+				t.Fatalf("the ring is %v, not acc-soft over the window %v", got, want)
 			}
 			if got := f.pixelOf(x, y-width-.5); got != around {
 				t.Fatalf("outside the ring lies %v, not %v", got, around)
@@ -777,5 +799,26 @@ func TestDebugTextOpensAtItsRenderedTailAndDoesNotPinLaterScroll(t *testing.T) {
 	f.settle()
 	if got := readScroll(); got != moved {
 		t.Fatalf("a later frame pinned text back to its tail: user=%v next=%v", moved, got)
+	}
+}
+
+// A command that moves the focus off the open select of the compared state file closes its list
+// (docs/spec/components/controls.json controlsSelect).
+func TestAFocusCommandClosesTheOpenStateSelect(t *testing.T) {
+	f, _ := debugShell(t)
+	f.do("core.debug.state", map[string]string{"path": "logs/state-a.json"})
+	f.settle()
+	offered := func() int { return strings.Count(strings.Join(f.tester.Texts(), "\n"), "비교 안 함") }
+	pressPositional(t, f.tester, "core.debug.state.with", 0)
+	f.settle()
+	// The box shows the empty choice 비교 안 함, and the open list offers it once more.
+	if offered() != 2 {
+		t.Fatalf("the press did not open the list: %q", f.tester.Texts())
+	}
+	f.run("core.focus.set", map[string]any{"name": "core.debug.state.list"})
+	f.tester.Frame()
+	f.settle()
+	if offered() != 1 {
+		t.Fatalf("the focus command left the list open: %q", f.tester.Texts())
 	}
 }

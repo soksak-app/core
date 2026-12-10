@@ -26,13 +26,15 @@ function fixture(t, style) {
   return { document, store };
 }
 
-const shownToasts = (document) => [...document.querySelectorAll("#toasts > .toast")];
-const counter = (document) => document.querySelector("#toasts > .toast__more");
+// The line form draws its toast as toastLine of docs/spec/components/toast.json, the class toast-line.
+const shownToasts = (document) => [...document.querySelectorAll("#toasts > .toast, #toasts > .toast-line")];
+// The count of the card form is the item of the stack above its toasts, and the count of the line form is a part of the line.
+const counter = (document) => document.querySelector("#toasts .toast__more");
 
 test("the card form shows three toasts and counts the rest, and an info toast has its remaining time as its bar", (t) => {
   const { document, store } = fixture(t, "card");
-  for (const n of [1, 2, 3, 4]) store.show({ kind: "info", title: `note ${n}` });
-  assert.equal(document.querySelector("#toasts").dataset.style, "card");
+  for (const n of ["a", "b", "c", "d"]) store.show({ kind: "info", title: `note ${n}` });
+  assert.equal(document.querySelector("#toasts").dataset.form, "card");
   assert.equal(shownToasts(document).length, 3);
   assert.equal(counter(document).textContent, "+1개 더");
   assert.equal(counter(document).hidden, false);
@@ -41,17 +43,18 @@ test("the card form shows three toasts and counts the rest, and an info toast ha
 
 test("the line form shows one toast, and its counter holds the number of the others in the error tone", (t) => {
   const { document, store } = fixture(t, "line");
-  for (const n of [1, 2, 3]) store.show({ kind: "info", title: `note ${n}` });
-  assert.equal(document.querySelector("#toasts").dataset.style, "line");
+  for (const n of ["a", "b", "c"]) store.show({ kind: "info", title: `note ${n}` });
+  assert.equal(document.querySelector("#toasts").dataset.form, "line");
   assert.equal(shownToasts(document).length, 1);
   assert.equal(counter(document).textContent, "2");
   assert.equal(counter(document).dataset.tone, "error", "the count of the others is red");
+  assert.equal(counter(document).parentElement.className, "toast-line", "the count of the others is a part of the line");
 });
 
 test("the deck form shows the whole stack and no count", (t) => {
   const { document, store } = fixture(t, "deck");
-  for (const n of [1, 2, 3]) store.show({ kind: "info", title: `note ${n}` });
-  assert.equal(document.querySelector("#toasts").dataset.style, "deck");
+  for (const n of ["a", "b", "c"]) store.show({ kind: "info", title: `note ${n}` });
+  assert.equal(document.querySelector("#toasts").dataset.form, "deck");
   assert.equal(shownToasts(document).length, 3);
   assert.equal(counter(document).hidden, true);
 });
@@ -74,11 +77,11 @@ test("the pointer or the focus on a toast holds its notice while it is over, and
 // reduced motion stops it (docs/spec/notifications.md#toasts).
 test("the deck stack spreads on hover, and reduced motion stops the bar and leaves no toast animation", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
-  assert.match(css, /#toasts\[data-style="deck"\]:hover \.toast:not\(:first-child\) \{ transform: none;/);
-  // The system reduced motion stops the bar unless the motion override of the window (data-reduce-motion) says otherwise, and the
-  // override true stops it too (docs/spec/notifications.md#toasts).
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ :root:not\(\[data-reduce-motion\]\) \.toast__bar \{ animation: none; \} \}/);
-  assert.match(css, /:root\[data-reduce-motion="true"\] \.toast__bar \{ animation: none; \}/);
+  assert.ok(css.includes('.toasts[data-form="deck"]:is(:hover,:focus-within,[data-spread]) > :not(:first-child){margin-bottom:var(--toast-gap);transform:none}'));
+  // The system reduced motion hides the bar unless the motion override of the window (data-reduce-motion) says otherwise, and the
+  // override true hides it too: toastBar of the spec (docs/spec/notifications.md#toasts).
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)\{:root:not\(\[data-reduce-motion\]\) \.toast__bar\{display:none\}\}/);
+  assert.match(css, /:root\[data-reduce-motion="true"\] \.toast__bar\{display:none\}/);
   assert.doesNotMatch(css, /\.toast(?:\[[^\]]*\])?\s*\{[^}]*animation:/, "a toast has no animation of its own");
 });
 

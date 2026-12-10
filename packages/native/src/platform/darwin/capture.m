@@ -16,6 +16,7 @@
 #import "capture.h"
 #import "window_reveal.h"
 #import "application_log.h"
+#import "json_write.h"
 #import "event_ring.h"
 #import "observe_objc.h"
 #import "stall_watch.h"
@@ -633,8 +634,8 @@ static void emitLifecycle(SPCaptureRecording *recording, NSString *phase, uint8_
         @"written": @(written), @"settled": @(outcomes), @"skippedWindowReads": @(skipped),
         @"reason": reason ?: null,
     };
-    NSError *encodingError = nil;
-    NSData *data = [NSJSONSerialization dataWithJSONObject:fields options:0 error:&encodingError];
+    NSString *encodingError = nil;
+    NSData *data = sp_json_data(fields, 0, &encodingError);
     if (data == nil || !sp_event(SP_CLASS_LIFECYCLE, level, "native.capture.lifecycle",
         [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease].UTF8String)) {
         NSString *message = data == nil ? [NSString stringWithFormat:@"capture lifecycle event encoding failed: %@", encodingError]
@@ -1656,16 +1657,9 @@ static bool writeCaptureStills(SPCaptureRecording *recording) {
         rows = copies;
     }
     for (NSDictionary *row in rows) {
-        NSError *error = nil;
-        NSData *line = nil;
-        NSString *encodingFailure = nil;
-        @try {
-            line = [NSJSONSerialization dataWithJSONObject:row options:0 error:&error];
-        } @catch (NSException *exception) { // silent: preserve the exception reason for the explicit capture error below.
-            encodingFailure = exception.reason ?: exception.name;
-        }
+        NSString *reason = nil;
+        NSData *line = sp_json_data(row, 0, &reason);
         if (line == nil) {
-            NSString *reason = encodingFailure ?: error.localizedDescription ?: @"no encoding error was provided";
             setCaptureError([NSString stringWithFormat:@"stills.jsonl could not encode the row of still %@: %@", row[@"index"], reason]);
             return false;
         }
@@ -1683,20 +1677,14 @@ static bool writeCaptureStills(SPCaptureRecording *recording) {
 }
 
 static bool writeCaptureDisplayLinkTrace(SPCaptureRecording *recording) {
-    NSError *error = nil;
-    NSData *data = nil;
-    NSString *encodingFailure = nil;
-    @try {
-        data = [NSJSONSerialization dataWithJSONObject:[recording displayLinkRecord] options:NSJSONWritingPrettyPrinted error:&error];
-    } @catch (NSException *exception) { // silent: preserve the exception reason for the explicit capture error below.
-        encodingFailure = exception.reason ?: exception.name;
-    }
+    NSString *reason = nil;
+    NSData *data = sp_json_data([recording displayLinkRecord], NSJSONWritingPrettyPrinted, &reason);
     if (data == nil) {
-        NSString *reason = encodingFailure ?: error.localizedDescription ?: @"no encoding error was provided";
         setCaptureError([NSString stringWithFormat:@"capture display-link trace could not be encoded: %@", reason]);
         return false;
     }
     NSString *path = [recording.directory stringByAppendingPathComponent:kCaptureDisplayLinkFile];
+    NSError *error = nil;
     if (![data writeToFile:path options:NSDataWritingAtomic error:&error]) {
         NSString *reason = error.localizedDescription ?: @"no write error was provided";
         setCaptureError([NSString stringWithFormat:@"capture display-link trace could not write %@: %@", path, reason]);

@@ -201,6 +201,7 @@ func newTabShellWithState(t *testing.T, stored *storedHost, refused error) *tabS
 		t.Fatal(err)
 	}
 	f.shell = shell
+	stored.barHeight = shell.ChromeBarHeight
 	f.tester = ui.NewTester(func(c *ui.Context) {
 		f.inView = true
 		shell.View(c)

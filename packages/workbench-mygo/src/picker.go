@@ -34,9 +34,20 @@ var toolSides = map[string]string{"x": "right", "y": "bottom", "gx": "right", "g
 // 16-unit view box.
 type pickerItem struct {
 	Key, Name, Mark, Icon, Expose string
-	Active                        bool
+	// ViewBox is the view box of the elements of Icon, the box of its declared icon; "" is the 16-unit box of a plugin mark.
+	ViewBox string
+	Active  bool
 	// Group is the id of the group heading of the item in a grouped layer.
 	Group string
+}
+
+// iconBox is the view box in which the item draws its icon: the box of its icon, or the 16-unit box of a plugin mark, the default bounds
+// of pickerItemElement of the page.
+func (item pickerItem) iconBox() string {
+	if item.ViewBox == "" {
+		return "0 0 16 16"
+	}
+	return item.ViewBox
 }
 
 // picker is the open layer. An anchored layer stands below the element of anchor, on its start with start and on its end
@@ -62,22 +73,56 @@ type picker struct {
 	keyedItem *int
 }
 
-// pickerMetrics are the chrome metrics of the layer.
+// pickerMetrics are the lengths of the layer, the texts of its question, its headings and its items, and the opacity of its shadow and
+// the stroke of its maps.
 type pickerMetrics struct {
 	anchorGap, minW, maxW, maxH, outerPad, pad, icon, iconH, gap, itemPadY, headTop, headX, headBottom, noteGap, shadowY, shadowBlur, shadowAlpha float32
-	indent, groupedMaxW, groupedMaxH, groupedMargin, groupedIcon, groupTop, groupBottom, groupStroke                                              float32
+	indent, groupedMaxW, groupedMaxH, groupedMargin, groupedIcon, groupTop, groupBottom                                                           float32
+	caption, control                                                                                                                              float32
+}
+
+// pickerSteps names the step of the scale of each length of the layer by its name in the case docs/spec/cases/picker-lengths.json, and
+// pickerHeights the chrome metric of each height limit, which stays a metric until the scale has height roles.
+var (
+	pickerSteps = map[string]string{"minW": "w-picker-min", "maxW": "w-picker", "groupedMaxW": "w-picker-grouped", "groupedMargin": "u-12",
+		"anchorGap": "u-3", "outerPad": "u-2", "shadowY": "u-6", "shadowBlur": "u-16", "headTop": "u-2", "headX": "u-4", "headBottom": "u-3",
+		"gap": "u-4", "groupTop": "u-3", "groupBottom": "u-2", "pad": "u-4", "indent": "u-6", "icon": "size-lead", "iconH": "size-lead",
+		"groupedIcon": "u-12", "itemPadY": "u-3", "noteGap": "u-4"}
+	pickerHeights = map[string]string{"maxH": "picker-max-h", "groupedMaxH": "picker-grouped-max-h"}
+)
+
+// pickerLengths returns the lengths and the texts of the layer by their names in the case docs/spec/cases/picker-lengths.json at the
+// text size size, the radius radius and the frame factor frame: the picker is chrome in no card, so each is its step of the scale, its
+// chrome metric or the size setting times the chrome ratio of its text, times the frame factor (docs/spec/text-size.md#rendering).
+func pickerLengths(declared *Declarations, size, radius, frame float64) map[string]float32 {
+	steps := declared.Scale.Steps(size, radius)
+	out := map[string]float32{}
+	for name, step := range pickerSteps {
+		value, ok := steps[step]
+		if !ok {
+			panic(fmt.Sprintf("the scale has no step %s of the picker length %s", step, name))
+		}
+		out[name] = float32(value * frame)
+	}
+	for name, metric := range pickerHeights {
+		out[name] = float32(declared.ChromeNumber(metric, "px") * frame)
+	}
+	base := declared.ChromeNumber("text-base", "")
+	out["caption"] = float32(size * declared.ChromeNumber("text-caption-at-base", "") / base * frame)
+	out["control"] = float32(size * declared.ChromeNumber("text-control-at-base", "") / base * frame)
+	return out
 }
 
 func (s *Shell) readPickerMetrics() pickerMetrics {
-	metric := func(name string) float32 {
-		return float32(s.options.Declared.ChromeNumber("picker-"+name, "px"))
-	}
-	return pickerMetrics{anchorGap: metric("anchor-gap"), minW: metric("min-w"), maxW: metric("max-w"), maxH: metric("max-h"), outerPad: metric("outer-pad"), pad: metric("pad"),
-		icon: metric("icon"), iconH: metric("icon-h"), gap: metric("gap"), itemPadY: metric("item-pad-y"), headTop: metric("head-pad-top"),
-		headX: metric("head-pad-x"), headBottom: metric("head-pad-bottom"), noteGap: metric("item-note-gap"), shadowY: metric("shadow-y"),
-		shadowBlur: metric("shadow-blur"), shadowAlpha: metric("shadow-alpha"), indent: metric("indent"), groupedMaxW: metric("grouped-max-w"),
-		groupedMaxH: metric("grouped-max-h"), groupedMargin: metric("grouped-margin"), groupedIcon: metric("grouped-icon"),
-		groupTop: metric("group-pad-top"), groupBottom: metric("group-pad-bottom"), groupStroke: metric("group-stroke")}
+	declared := s.options.Declared
+	l := pickerLengths(declared, s.settings.Value("size").(float64), s.settings.Value("radius").(float64), s.text.Frame())
+	return pickerMetrics{anchorGap: l["anchorGap"], minW: l["minW"], maxW: l["maxW"], maxH: l["maxH"], outerPad: l["outerPad"], pad: l["pad"],
+		icon: l["icon"], iconH: l["iconH"], gap: l["gap"], itemPadY: l["itemPadY"], headTop: l["headTop"], headX: l["headX"],
+		headBottom: l["headBottom"], noteGap: l["noteGap"], shadowY: l["shadowY"], shadowBlur: l["shadowBlur"],
+		shadowAlpha: float32(declared.ChromeNumber("picker-shadow-alpha", "")), indent: l["indent"], groupedMaxW: l["groupedMaxW"],
+		groupedMaxH: l["groupedMaxH"], groupedMargin: l["groupedMargin"], groupedIcon: l["groupedIcon"], groupTop: l["groupTop"],
+		groupBottom: l["groupBottom"], caption: l["caption"],
+		control: l["control"]}
 }
 
 // anchored records element as the anchor key of this frame.
@@ -235,7 +280,8 @@ func (s *Shell) openEmptyCardMenu(card string) error {
 	if err != nil {
 		return err
 	}
-	if len(data.TabList()) > 0 {
+	// A card whose every tab is a layer tab draws the empty state, whose button works (docs/spec/example-model.md#empty-card).
+	if len(data.DrawnTabs()) > 0 {
 		return fmt.Errorf("card %s is not empty", card)
 	}
 	if err := s.layoutChangeable(card); err != nil {
@@ -290,17 +336,34 @@ func (s *Shell) openCardTools(card string) error {
 	}
 	overlayItems := make([]pickerItem, 0, len(toggles))
 	for i, overlay := range toggles {
-		overlayItems = append(overlayItems, pickerItem{Key: fmt.Sprintf("overlay-%d", i), Name: overlayToggleTitle(overlay), Active: overlay.Shown})
+		overlayItems = append(overlayItems, pickerItem{Key: fmt.Sprintf("overlay-%d", i), Name: controlsOverlayToggleTitle(overlay.Label, overlay.Shown), Active: overlay.Shown})
 	}
 	items = append(overlayItems, items...)
+	// A group header that folded the choices of its owner lists them first, the stored choice pressed (docs/spec/groups.md#owned-groups).
+	var choices []string
+	if s.heads[card].Choices == "menu" {
+		offered, stored := storedChoices(s.planes.Owned()[card])
+		choices = offered
+		choiceItems := make([]pickerItem, 0, len(offered))
+		for _, choice := range offered {
+			choiceItems = append(choiceItems, pickerItem{Key: "choice-" + choice, Name: choice, Active: choice == stored})
+		}
+		items = append(choiceItems, items...)
+	}
 	for _, tool := range tools {
 		if tool.Enabled && !keeps(kept, tool.Do) {
-			items = append(items, pickerItem{Key: tool.Do, Name: tool.Title, Icon: s.headIconElements(tool.Icon), Active: tool.Pressed})
+			items = append(items, pickerItem{Key: tool.Do, Name: tool.Title, Icon: s.headIconElements(tool.Icon),
+				ViewBox: s.options.Declared.Icons[tool.Icon].Box, Active: tool.Pressed})
 		}
 	}
 	s.focusCard(s.planes.Focusable(card))
 	s.settle()
 	layer, err := s.openPicker("카드 도구", items, func(key string) error {
+		// The item of a folded choice runs core.group.choice, as its segment does.
+		if choice, ok := strings.CutPrefix(key, "choice-"); ok && slices.Contains(choices, choice) {
+			s.binder.run("core.group.choice", map[string]any{"group": card, "choice": choice})
+			return nil
+		}
 		// The item of a folded toggle runs the command of the toggle with its parameters.
 		if index, ok := strings.CutPrefix(key, "overlay-"); ok {
 			i, err := strconv.Atoi(index)
@@ -355,7 +418,8 @@ func (s *Shell) openTabList(card string) error {
 	if err != nil {
 		return err
 	}
-	tabs := data.TabList()
+	// The tab list shows the tabs that the card draws (docs/spec/plugins.md#layers).
+	tabs := data.DrawnTabs()
 	active := data.ActiveTab()
 	items := make([]pickerItem, 0, len(tabs))
 	for _, tab := range tabs {
@@ -393,7 +457,6 @@ func (s *Shell) openSpaceApps(id string) error {
 	}
 	holdsTabs := func(card layout.Card) bool { return len(card.Data) > 0 && string(card.Data) != "null" }
 	order := s.plane.Sliced(holdsTabs)
-	metrics := s.readPickerMetrics()
 	groups := make([]pickerGroup, 0, len(order))
 	items := []pickerItem{}
 	for index, card := range order {
@@ -401,9 +464,9 @@ func (s *Shell) openSpaceApps(id string) error {
 		if err != nil {
 			return err
 		}
-		groups = append(groups, pickerGroup{ID: card.ID, Name: fmt.Sprintf("카드 %d", index+1), Depth: max(0, card.Cuts-1), Map: s.planeMap(order, card.ID, metrics)})
+		groups = append(groups, pickerGroup{ID: card.ID, Name: fmt.Sprintf("카드 %d", index+1), Depth: max(0, card.Cuts-1), Map: s.planeMap(order, card.ID)})
 		active := data.ActiveTab()
-		for _, tab := range data.TabList() {
+		for _, tab := range data.DrawnTabs() {
 			item := pickerItem{Key: card.ID + "/" + tab.ID, Name: s.tabName(tab), Group: card.ID,
 				Active: card.ID == id && active != nil && tab.ID == active.ID}
 			if plugin := s.loadedPlugin(tab.Plugin); plugin != nil {
@@ -429,7 +492,7 @@ func (s *Shell) showFullscreen(card, tab string) error {
 	if err != nil {
 		return err
 	}
-	if !slices.ContainsFunc(data.TabList(), func(held layout.Tab) bool { return held.ID == tab }) {
+	if !slices.ContainsFunc(data.DrawnTabs(), func(held layout.Tab) bool { return held.ID == tab }) {
 		return fmt.Errorf("no tab %s in card %s", tab, card)
 	}
 	data.SelectTab(tab)
@@ -482,7 +545,13 @@ func (s *Shell) tabContextMenu(button ui.Element, tab string) {
 		s.fail(err)
 		return
 	}
-	if len(tabMenuItems(reasons)) == 0 {
+	layer := false
+	if held, err := s.tabOf(tab); err == nil {
+		if plugin := s.units[held.Plugin]; plugin != nil {
+			layer = plugin.Layer
+		}
+	}
+	if len(tabMenuItems(reasons, layer)) == 0 {
 		return
 	}
 	x, y := pointerOf(button)
@@ -498,6 +567,10 @@ func pointerOf(element ui.Element) (float32, float32) {
 
 // tabOf returns the tab id of the shown plane.
 func (s *Shell) tabOf(id string) (layout.Tab, error) {
+	// The tab of a layer without a home is a tab of the space that no card holds (docs/spec/plugins.md#layers).
+	if index := s.looseIndex(id); index >= 0 {
+		return s.looseLayers[index], nil
+	}
 	card := s.cardOfTab(id)
 	if card == "" {
 		return layout.Tab{}, fmt.Errorf("no tab %s", id)
@@ -514,43 +587,58 @@ func (s *Shell) tabOf(id string) (layout.Tab, error) {
 	return layout.Tab{}, fmt.Errorf("no tab %s", id)
 }
 
-// tabMenuItems are the items of the context menu of a tab from the reasons of the memory saver, as tab-menu.js builds them: a tab
-// that can never be unloaded has no keep item.
-func tabMenuItems(reasons []string) []pickerItem {
-	if slices.Contains(reasons, "undeclared") || slices.Contains(reasons, "background") {
-		return nil
+// tabMenuItems returns the component-spec actions available for a tab: keep when unloadable and layer when declared by its plugin.
+func tabMenuItems(reasons []string, layer bool) []pickerItem {
+	items := make([]pickerItem, 0, 2)
+	if !slices.Contains(reasons, "undeclared") && !slices.Contains(reasons, "background") {
+		items = append(items, pickerItem{Key: "keep", Name: "메모리에 유지", Expose: "core.tab.menu-keep", Active: slices.Contains(reasons, "kept")})
 	}
-	return []pickerItem{{Key: "keep", Name: "메모리에 유지", Expose: "core.tab.menu-keep", Active: slices.Contains(reasons, "kept")}}
+	if layer {
+		items = append(items, pickerItem{Key: "layer", Name: "레이어로", Expose: "core.tab.menu-layer"})
+	}
+	return items
 }
 
 // openTabMenu opens at x and y the context menu of a tab.
 func (s *Shell) openTabMenu(id string, x, y float64) error {
+	// A tab that the window does not hold is invalid params, as the other commands of the tab memory refuse it
+	// (docs/spec/exposure.md#tab-memory).
 	if s.tabs == nil {
-		return fmt.Errorf("unknown tab %s", id)
+		return Refuse(InvalidParams, "unknown tab %s", strconv.Quote(id))
 	}
 	if err := s.tabs.saver.Tab(id); err != nil {
-		return err
+		return Refuse(InvalidParams, "%s", err)
 	}
 	reasons, err := s.tabs.saver.Reasons(id)
 	if err != nil {
 		return err
 	}
-	items := tabMenuItems(reasons)
-	if len(items) == 0 {
-		return fmt.Errorf("tab %s has no menu items", id)
-	}
 	tab, err := s.tabOf(id)
 	if err != nil {
 		return err
 	}
-	kept := items[0].Active
-	layer, err := s.openPicker(layout.TabName(tab, nil, false), items, func(string) error {
-		return s.tabs.saver.Keep(id, !kept)
+	unit := s.units[tab.Plugin]
+	layer := unit != nil && unit.Layer
+	items := tabMenuItems(reasons, layer)
+	if len(items) == 0 {
+		return fmt.Errorf("tab %s has no menu items", id)
+	}
+	kept := slices.Contains(reasons, "kept")
+	layerPicker, err := s.openPicker(layout.TabName(tab, nil, false), items, func(key string) error {
+		switch key {
+		case "keep":
+			return s.tabs.saver.Keep(id, !kept)
+		case "layer":
+			_, err := s.placeLayer(layerPlaceParam{Tab: id})
+			return err
+		default:
+			return fmt.Errorf("the tab menu has no action %s", key)
+		}
 	})
 	if err != nil {
 		return err
 	}
-	layer.x, layer.y = float32(x), float32(y)
+	layerPicker.x, layerPicker.y = float32(x), float32(y)
 	return nil
 }
 
@@ -625,11 +713,6 @@ type screenStatus struct {
 	Modal  *string `json:"modal"`
 }
 
-// The background of a dialog (docs/spec/native-modals.md): black at 50% opacity over the workbench, which is blurred by 3 points.
-func (s *Shell) dialogBlur() float32 {
-	return float32(s.options.Declared.ChromeNumber("scrim-blur", "px"))
-}
-
 // dialogOpen tells whether a dialog stands over the workbench, which blurs its drawing: the debug view or a dialog surface. A
 // menu has no background, and the settings tab is a tab of the window, not a dialog (docs/spec/settings.md).
 func (s *Shell) dialogOpen() bool {
@@ -651,7 +734,7 @@ func (s *Shell) tellBackground() {
 		return
 	}
 	s.backgroundTold = open
-	s.calls.CallInOrder("appearance", "setDialogBackground", host.DialogBackground{Enabled: open}, func(_ any, err error) {
+	s.calls.CallInOrder("appearance", "setDialogBackground", host.DialogBackground{Enabled: open, Radius: float64(s.dialogBackdropBlur())}, func(_ any, err error) {
 		if err != nil {
 			s.fail(err)
 		}

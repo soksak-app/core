@@ -140,6 +140,8 @@ fn host(record: Arc<Mutex<Value>>) -> Calls {
         "compositionDeclare" | "presentSurfaces" | "surfaceFocus" => Ok(Value::Null),
         "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         // The event writer of the workbench delivers its batches through log, which the host answers with null.
+        // The host holds the theme that the workbench sends before a placement and answers null.
+        "setTheme" => Ok(Value::Null),
         "log" => Ok(Value::Null),
         _ => Err(format!(
             "the layout writes call no host call {name} {argument}"

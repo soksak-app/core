@@ -15,7 +15,7 @@ use std::{
 use gpui_kit::{Entity, Role, TestAppContext, VisualTestContext, base::test_support, size};
 use serde_json::{Map, Value, json};
 use soksak_host::{
-    arguments::decode, debug, documents, exposure, file_place, projects, sidecars, surfaces,
+    arguments::decode, debug, documents, exposure, file_place, projects, sidecars, surfaces, theme,
     windows, workspace,
 };
 use soksak_workbench_gpuikit::{
@@ -23,6 +23,7 @@ use soksak_workbench_gpuikit::{
     declarations::declarations,
     host_calls::{Calls, HOST_CALLS},
     plugin_state::Release,
+    program_state::page_text,
     registry::{
         Changed, FAILED, INVALID_PARAMS, Refusal, UNKNOWN_METHOD, UNKNOWN_NAME, UNREGISTERED,
         answer,
@@ -30,6 +31,12 @@ use soksak_workbench_gpuikit::{
     shell::{Applied, Model, Project, Screen, Shell},
     surfaces::{FrameLayout, Slot},
 };
+
+/// written returns value as a client reads it from the text that the workbench writes, each number as JSON.stringify writes it
+/// ([relay](../../../docs/spec/exposure.md#relay)).
+fn written(value: Value) -> Value {
+    serde_json::from_str(&page_text(&value)).expect("the page text reads as JSON")
+}
 
 /// project returns a project of two spaces whose first space holds the cards a, with the tabs a1 and a2, and b beside it.
 fn project(id: &str, pinned: bool) -> Project {
@@ -120,7 +127,12 @@ fn decoded(name: &str, argument: &Value) -> Result<(), String> {
         "compositionDeclare" => {
             decode::<surfaces::CompositionDeclareRequest>("request", argument).map(drop)
         }
+        "setTheme" => decode::<theme::Theme>("theme", argument).map(drop),
+        "setDialogBackground" => {
+            decode::<soksak_host::modals::DialogBackground>("request", argument).map(drop)
+        }
         "syncSurfaces" => decode::<surfaces::SyncRequest>("request", argument).map(drop),
+        "setTheme" => decode::<soksak_host::theme::Theme>("theme", argument).map(drop),
         "presentSurfaces" => decode::<surfaces::PresentRequest>("request", argument).map(drop),
         "cancelSurfaces" => decode::<surfaces::CancelRequest>("request", argument).map(drop),
         "log" | "performance" => {
@@ -290,17 +302,22 @@ impl Host {
     }
 
     /// made returns the host calls that the shell made for its commands, in their order: every call but the reads of the appearance
-    /// of the system, of the application update, of the plugin state, of the role status and of the tab state store that the shell
-    /// makes when the window opens, the tellings of the diagnostic settings, and the checks of the folders of the projects of the
-    /// workspace, which the project home makes each time it is shown.
+    /// of the system, of the application update, of the plugin state, of the notification state, of the role status and of the tab
+    /// state store and the theme placement that the shell makes when the window opens, the tellings of the diagnostic settings, and
+    /// the checks of the folders of the projects of the workspace, which the project home makes each time it is shown.
     fn made(&self) -> Vec<(String, Value)> {
         self.all()
             .into_iter()
             .filter(|(name, argument)| {
                 name != "appearance"
                     && name != "appUpdateState"
+                    // The window theme and the notification state are synced when the window opens, not by the remove path.
+                    && name != "setTheme"
+                    && name != "notificationState"
                     && name != "pluginsState"
                     && name != "sidecarsOutdated"
+                    && name != "notificationState"
+                    && name != "setTheme"
                     && name != "log"
                     && name != "performance"
                     && !roles::is_read(name, argument)
@@ -424,6 +441,7 @@ fn a_frame_of_the_shell_commits_the_tree_of_that_frame() {
     binder.begin();
     binder.record(
         "core.card.tab".into(),
+        "".into(),
         None,
         None,
         None,
@@ -677,7 +695,7 @@ fn a_view_call_is_answered_through_view_reply() {
             answer(
                 3,
                 "error",
-                json!({"code": FAILED, "message": "command core.absent is not registered"})
+                json!({"code": UNREGISTERED, "message": "command core.absent is not registered"})
             ),
             answer(
                 4,
@@ -1701,7 +1719,7 @@ fn the_window_answers_its_snapshot_with_the_layout_and_a_group_per_owner() {
     let root = &layout["root"];
     assert_eq!(
         (&root["direction"], &root["size"]),
-        (&json!("row"), &json!(1.0))
+        (&json!("row"), &written(json!(1.0)))
     );
     let frame = |node: &Value| -> (f64, f64, f64, f64) {
         let number = |member: &str| node["frame"][member].as_f64().expect("a frame member");
@@ -1755,7 +1773,7 @@ fn the_window_answers_its_snapshot_with_the_layout_and_a_group_per_owner() {
             .unwrap_or(Value::Null)
     };
     assert!(entry(&groups[0], "status", "core.grid")["value"]["cards"].is_array());
-    assert_eq!(entry(&groups[0], "status", "core.verify"), Value::Null);
+    assert!(entry(&groups[0], "status", "core.tab.memory").is_object());
     assert!(entry(&groups[0], "commands", "core.card.focus").is_object());
     assert_eq!(
         entry(&groups[0], "commands", "core.window.new"),
@@ -1786,7 +1804,7 @@ fn the_window_answers_its_snapshot_with_the_layout_and_a_group_per_owner() {
             "status": [{"name": "notes.state", "value": "draft"}],
             "commands": [],
             "element": [{"name": "core.surface.document", "items": [
-                {"index": 0, "role": null, "rect": {"x": 3. + origin.0, "y": 4. + origin.1, "width": 10, "height": 5}, "inert": false},
+                {"index": 0, "role": null, "rect": {"x": (3. + origin.0) as i64, "y": (4. + origin.1) as i64, "width": 10, "height": 5}, "inert": false},
             ]}],
         })
     );
@@ -1801,17 +1819,15 @@ fn the_window_answers_its_snapshot_with_the_layout_and_a_group_per_owner() {
     let unregistered = result["unregistered"]
         .as_array()
         .expect("the unregistered entries");
-    for (kind, name) in [
-        ("command", "core.window.new"),
-        ("command", "notes.save"),
-        ("status", "core.verify"),
-    ] {
+    for (kind, name) in [("command", "core.window.new"), ("command", "notes.save")] {
         assert!(
             unregistered.contains(&json!({"kind": kind, "name": name})),
             "{kind} {name} in {unregistered:?}"
         );
     }
     assert!(!unregistered.contains(&json!({"kind": "status", "name": "notes.state"})));
+    // The window registers the status core.tab.memory itself, so no owner leaves it unregistered.
+    assert!(!unregistered.contains(&json!({"kind": "status", "name": "core.tab.memory"})));
     // With surface the groups hold only that group.
     let only = snapshot(&shell, cx, 3, json!({"surface": "b1"}));
     let only_groups = only["result"]["groups"].as_array().expect("the groups");
@@ -2010,8 +2026,10 @@ fn the_surfaces_status_lists_the_views_and_an_element_rectangle_of_a_view_is_in_
     let (_, reply) = sent(&host).pop().expect("the reply of element.rect");
     assert_eq!(
         reply,
-        json!({"id": 3, "result": {"x": 3. + origin.0, "y": 4. + origin.1, "width": 10, "height": 5, "zoom": 1,
+        written(
+            json!({"id": 3, "result": {"x": 3. + origin.0, "y": 4. + origin.1, "width": 10, "height": 5, "zoom": 1,
             "role": null, "document": {"x": 0, "y": 0}}})
+        )
     );
 }
 
@@ -2436,6 +2454,53 @@ fn the_bell_opens_the_notice_center_and_the_debug_view_opens_over_the_window() {
     assert_eq!(count(&binder, "core.debug.card"), 1);
     press(&binder, cx, "core.debug.close", 0);
     assert_eq!(count(&binder, "core.debug.card"), 0);
+}
+
+/// The open notice center follows the window and the frame text factor (F1987-42.11, docs/spec/notifications.md#notice-center):
+/// after a resize of the window and a change of the text size while the center is open, the popover and the drawer still start
+/// below the bell of the grown title bar row, the drawer ends at the bottom of the window and the popover inside it.
+#[test]
+fn the_open_notice_center_follows_the_window_and_the_text_size() {
+    for style in ["popover", "drawer"] {
+        let mut app = TestAppContext::single();
+        let (binder, shell, cx) = open(&mut app, workspace());
+        perform(
+            &shell,
+            cx,
+            "core.settings.set",
+            json!({"patch": {"noticeCenterStyle": style}, "scope": "common"}),
+        );
+        redraw(cx);
+        press(&binder, cx, "core.chrome.notices", 0);
+        let height = 520.;
+        cx.simulate_resize(size(gpui_kit::px(900.), gpui_kit::px(height as f32)));
+        perform(
+            &shell,
+            cx,
+            "core.settings.set",
+            json!({"patch": {"textSize": 2}, "scope": "common"}),
+        );
+        redraw(cx);
+        let (_, bell_y, _, bell_h) = bounds(&binder, "core.chrome.notices", 0);
+        let (_, y, _, h) = bounds(&binder, "core.notices.panel", 0);
+        assert!(
+            y >= bell_y + bell_h,
+            "the {style} starts at {y}, above the bottom {} of the bell of the grown row",
+            bell_y + bell_h
+        );
+        if style == "drawer" {
+            assert!(
+                (y + h - height).abs() <= 0.5,
+                "the drawer ends at {}, the window at {height}",
+                y + h
+            );
+        }
+        assert!(
+            y + h <= height + 0.5,
+            "the {style} ends at {}, below the window at {height}",
+            y + h
+        );
+    }
 }
 
 /// type_into enters text into the element name, as typing the text does, and draws the next frame.
@@ -3155,6 +3220,188 @@ fn a_refused_path_shows_its_error_and_adds_nothing() {
     assert_eq!(screen(&shell, cx), (Screen::Home, None));
 }
 
+/// ids returns the ids of the projects of the model of the window, in their saved order, each with its pin.
+fn ids(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<(String, bool)> {
+    cx.update(|_, cx| {
+        let model = shell.read(cx).model();
+        model
+            .projects
+            .iter()
+            .map(|project| (project.id.clone(), project.pinned))
+            .collect()
+    })
+}
+
+/// `core.project.open {root, color?}` adds the folder of root as a project of the color, `#ffb36b` when it names none, opens it and
+/// answers the stored project; an empty root fails with `Project directory is empty` and calls no host, as the page and mygo run it.
+#[test]
+fn core_project_open_adds_the_folder_of_its_root_and_answers_the_project() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    host.answer(
+        "projectFolder",
+        json!({"root": "/work/zeta", "identity": "7:7"}),
+    );
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            1,
+            "core.project.open",
+            json!({"root": "  "})
+        ),
+        Err("Project directory is empty".to_string())
+    );
+    assert_eq!(names(&host), ["viewReply"]);
+    let answer = view_call(
+        &shell,
+        cx,
+        &host,
+        2,
+        "core.project.open",
+        json!({"root": "/work/zeta", "color": "#7aa2f7"}),
+    )
+    .expect("the opened project");
+    let stored = host.stored.lock().expect("the stored projects").clone();
+    assert_eq!(stored.len(), 1);
+    assert_eq!(answer, stored[0]);
+    assert_eq!(
+        (&answer["root"], &answer["title"], &answer["color"]),
+        (&json!("/work/zeta"), &json!("zeta"), &json!("#7aa2f7"))
+    );
+    let made = host.made();
+    assert_eq!(made[1], ("projectFolder".to_string(), json!("/work/zeta")));
+    let id = answer["id"].as_str().expect("the project id").to_string();
+    assert_eq!(screen(&shell, cx), (Screen::Work, Some(id)));
+    assert_eq!(failures(&shell, cx), []);
+
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    host.answer(
+        "projectFolder",
+        json!({"root": "/work/eta", "identity": "8:8"}),
+    );
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    let answer = view_call(
+        &shell,
+        cx,
+        &host,
+        1,
+        "core.project.open",
+        json!({"root": "/work/eta"}),
+    )
+    .expect("the opened project");
+    assert_eq!(answer["color"], "#ffb36b");
+}
+
+/// `core.project.move {id, delta}` moves the project in the saved order through `workspace move` and the window takes the order when
+/// the host answers; a move past either end moves nothing, and a move that the host refuses answers its error
+/// ([project home](../../../docs/spec/projects.md#project-home)).
+#[test]
+fn core_project_move_moves_the_project_in_the_saved_order() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            1,
+            "core.project.move",
+            json!({"id": "p", "delta": 1})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        host.made()[0],
+        (
+            "workspace".to_string(),
+            json!({"kind": "move", "id": "p", "delta": 1})
+        )
+    );
+    assert_eq!(
+        ids(&shell, cx),
+        [("q".to_string(), false), ("p".to_string(), true)]
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            2,
+            "core.project.move",
+            json!({"id": "q", "delta": -1})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        ids(&shell, cx),
+        [("q".to_string(), false), ("p".to_string(), true)]
+    );
+    host.refuse("workspace", "Unknown project: z");
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            3,
+            "core.project.move",
+            json!({"id": "z", "delta": 1})
+        ),
+        Err("Unknown project: z".to_string())
+    );
+}
+
+/// `core.project.pin {id, pinned}` stores the pin through `workspace patch` and the window takes it when the host answers.
+#[test]
+fn core_project_pin_stores_the_pin_of_the_project() {
+    let mut app = TestAppContext::single();
+    let host = Host::default();
+    let (_, shell, cx) = open_on(&mut app, workspace(), &host);
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            1,
+            "core.project.pin",
+            json!({"id": "q", "pinned": true})
+        ),
+        Ok(Value::Null)
+    );
+    assert_eq!(
+        view_call(
+            &shell,
+            cx,
+            &host,
+            2,
+            "core.project.pin",
+            json!({"id": "p", "pinned": false})
+        ),
+        Ok(Value::Null)
+    );
+    let patches: Vec<Value> = host
+        .made()
+        .into_iter()
+        .filter(|(name, _)| name == "workspace")
+        .map(|(_, argument)| argument)
+        .collect();
+    assert_eq!(
+        patches,
+        [
+            json!({"kind": "patch", "id": "q", "patch": {"pinned": true}}),
+            json!({"kind": "patch", "id": "p", "patch": {"pinned": false}}),
+        ]
+    );
+    assert_eq!(
+        ids(&shell, cx),
+        [("p".to_string(), false), ("q".to_string(), true)]
+    );
+}
+
 /// names returns the names of the host calls that host took, in their order.
 fn names(host: &Host) -> Vec<String> {
     host.made().into_iter().map(|(name, _)| name).collect()
@@ -3613,7 +3860,8 @@ fn the_shell_reads_the_appearance_of_the_system_when_the_window_opens() {
     let mut calls = host
         .all()
         .into_iter()
-        .filter(|(name, argument)| !checks_folder(name, argument))
+        // The theme that the window places at its start is checked by the theme tests.
+        .filter(|(name, argument)| name != "setTheme" && !checks_folder(name, argument))
         .collect::<Vec<_>>();
     calls.sort_by(|left, right| left.0.cmp(&right.0));
     assert_eq!(
@@ -3621,6 +3869,7 @@ fn the_shell_reads_the_appearance_of_the_system_when_the_window_opens() {
         [
             ("appUpdateState".to_string(), Value::Null),
             ("appearance".to_string(), Value::Null),
+            ("notificationState".to_string(), Value::Null),
             ("pluginsState".to_string(), Value::Null),
             ("sidecarsOutdated".to_string(), Value::Null),
             ("workspace".to_string(), json!({"kind": "rolesStatus"})),
@@ -3948,6 +4197,7 @@ fn tab(id: &str, active: bool) -> Value {
     json!({
         "tab": id, "plugin": "notes", "title": format!("tab {id}"), "active": active, "params": null,
         "label": null, "footer": null, "modified": false, "error": null, "program": null, "overlays": [],
+        "layer": false, "visible": active,
     })
 }
 
@@ -3997,8 +4247,8 @@ fn core_grid_reports_the_cards_of_the_shown_space_with_their_tabs_and_acts() {
         assert_eq!(entry["tabs"], tabs, "the tabs of {card}");
         assert_eq!(
             (&entry["active"], &entry["status"], &entry["notice"]),
-            (&json!(active), &json!("notes"), &Value::Null),
-            "the active tab of {card} and the plugin that its status line shows"
+            (&json!(active), &json!(""), &Value::Null),
+            "the active tab of {card} and the empty status line of a tab without a footer"
         );
         let acts = binder
             .reported("core.card.header", card)
@@ -4080,11 +4330,8 @@ fn a_status_request_is_refused_as_the_page_refuses_it() {
         Err((UNKNOWN_NAME, "unknown status core.nothing".into()))
     );
     assert_eq!(
-        refused("status.watch", json!({"name": "core.workbench.audit"})),
-        Err((
-            UNREGISTERED,
-            "status core.workbench.audit is not registered".into()
-        ))
+        refused("status.watch", json!({"name": "core.tab.memory"})),
+        Ok(Value::Null)
     );
     assert_eq!(
         refused("status.get", json!({"name": "core.grid", "surface": "t1"})),
@@ -4097,7 +4344,17 @@ fn a_status_request_is_refused_as_the_page_refuses_it() {
         refused("status.get", json!({"name": "core.grid", "surface": 1})),
         Err((INVALID_PARAMS, "surface must be a string".into()))
     );
-    assert!(received.borrow().is_empty(), "a refused watch");
+    // The watch of core.tab.memory is served, so the window sends its current value once through changed, as status.watch
+    // does in docs/spec/exposure.md.
+    assert_eq!(
+        received
+            .borrow()
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .collect::<Vec<_>>(),
+        ["core.tab.memory"],
+        "the served watch sends its current value once"
+    );
 }
 
 /// deliver gives the shell request, the value of the event `exposure-request` of the host, and runs the work that it starts.
@@ -4147,7 +4404,10 @@ fn the_shell_answers_the_status_requests_of_the_host_through_the_host_calls() {
     let value = grid(&shell, cx);
     assert_eq!(
         sent(&host),
-        vec![("exposureReply".into(), json!({"id": 1, "result": value}))]
+        vec![(
+            "exposureReply".into(),
+            written(json!({"id": 1, "result": value}))
+        )]
     );
     deliver(&shell, cx, request(2, "status.get", "core.nothing"));
     assert_eq!(
@@ -4163,7 +4423,7 @@ fn the_shell_answers_the_status_requests_of_the_host_through_the_host_calls() {
         [
             (
                 "exposureChanged".into(),
-                json!({"name": "core.grid", "value": value})
+                written(json!({"name": "core.grid", "value": value}))
             ),
             ("exposureReply".into(), json!({"id": 3, "result": null})),
         ],
@@ -4175,7 +4435,7 @@ fn the_shell_answers_the_status_requests_of_the_host_through_the_host_calls() {
     let changes = sent(&host);
     assert_eq!(changes.len(), 5, "the selected tab a2");
     assert_eq!(changes[4].0, "exposureChanged");
-    assert_eq!(changes[4].1["value"], grid(&shell, cx));
+    assert_eq!(changes[4].1["value"], written(grid(&shell, cx)));
     assert_eq!(changes[4].1["value"]["cards"][0]["active"], "a2");
     deliver(&shell, cx, request(4, "status.unwatch", "core.grid"));
     press(&binder, cx, "core.card.tab", 0);
@@ -4211,13 +4471,13 @@ fn the_shell_answers_the_element_requests_of_the_host_through_the_host_calls() {
     let result = &replies[0].1["result"];
     assert_eq!(replies[0].1["id"], 5);
     assert_eq!(
-        (
+        json!([
             &result["x"],
             &result["y"],
             &result["width"],
             &result["height"]
-        ),
-        (&json!(x), &json!(y), &json!(width), &json!(height))
+        ]),
+        written(json!([x, y, width, height]))
     );
     deliver(
         &shell,
@@ -4269,8 +4529,8 @@ fn the_shell_refuses_another_method_and_shows_a_value_that_is_no_request() {
     assert!(shown[0].1.contains("missing field `id`"), "{shown:?}");
 }
 
-/// ids returns the ids of the projects of the shell, in their order.
-fn ids(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<String> {
+/// project_ids returns the ids of the projects of the shell, in their order.
+fn project_ids(shell: &Entity<Shell>, cx: &mut VisualTestContext) -> Vec<String> {
     cx.update(|_, cx| {
         let model = shell.read(cx).model();
         model
@@ -4307,7 +4567,7 @@ fn the_remove_button_of_a_row_asks_and_its_cancel_restores_the_row() {
     assert_eq!(failures(&shell, cx), []);
     assert_eq!(confirming(&shell, cx), None);
     assert_eq!(count(&binder, "core.home.confirm"), 0);
-    assert_eq!(ids(&shell, cx), ["p", "q"]);
+    assert_eq!(project_ids(&shell, cx), ["p", "q"]);
     assert_eq!(host.made(), [], "the answers ask and no call no host call");
 }
 
@@ -4324,13 +4584,17 @@ fn the_remove_of_the_confirm_state_removes_the_project_through_the_host() {
     press(&binder, cx, "core.home.remove-ask", 1);
     press(&binder, cx, "core.home.confirm", 1);
     assert_eq!(failures(&shell, cx), []);
-    assert_eq!(ids(&shell, cx), ["p", "q"], "a kept tab keeps the project");
+    assert_eq!(
+        project_ids(&shell, cx),
+        ["p", "q"],
+        "a kept tab keeps the project"
+    );
     assert_eq!(host.made(), [("projectRemoveAsk".to_string(), json!("q"))]);
     host.answer("projectRemoveAsk", json!(true));
     press(&binder, cx, "core.home.remove-ask", 1);
     press(&binder, cx, "core.home.confirm", 1);
     assert_eq!(failures(&shell, cx), []);
-    assert_eq!(ids(&shell, cx), ["p"]);
+    assert_eq!(project_ids(&shell, cx), ["p"]);
     assert_eq!(confirming(&shell, cx), None);
     let retained = ["a1", "a2", "b1", "c1"]
         .map(|tab| json!({"surface": tab, "root": "/projects/p", "plugin": "notes"}));
@@ -4401,7 +4665,7 @@ fn removing_the_shown_project_shows_the_next_held_project_or_the_project_home() 
     remove("q", cx);
     assert_eq!(failures(&shell, cx), []);
     assert_eq!(screen(&shell, cx), (Screen::Home, None));
-    assert_eq!(ids(&shell, cx), Vec::<String>::new());
+    assert_eq!(project_ids(&shell, cx), Vec::<String>::new());
     remove("q", cx);
     assert_eq!(
         failures(&shell, cx),

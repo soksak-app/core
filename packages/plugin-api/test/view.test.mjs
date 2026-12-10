@@ -692,6 +692,47 @@ test("a registration that the page refuses leaves no handler, so a request for i
   assert.deepEqual(posted.at(-1), { sok: 1, reply: 12, error: { code: 1002, message: "view command other.run is not registered" } });
 });
 
+// A message that the page posts reaches the native view as a Foundation value, which keeps NaN and Infinity as numbers that JSON cannot
+// write, so the channel refuses such a message before it posts it (docs/spec/native-surfaces.md#view-surfaces, view channel item 8).
+test("the channel refuses a message with a number that JSON cannot carry before it posts it", (t) => {
+  const { posted } = setup(t);
+  posted.length = 0;
+  const channel = createViewChannel({ handler: { postMessage: (message) => posted.push(message) } });
+  assert.throws(() => channel.send({ sok: 1, id: 3, command: "runtime.native.call",
+    params: { name: "changed", payload: { name: "probe.count", value: Infinity, version: 1 } } }),
+  { name: "TypeError", message: "view channel probe: params.payload.value is Infinity, which JSON cannot carry" });
+  assert.throws(() => channel.send({ sok: 1, id: 4, command: "image.caret", params: { list: [1, Number.NaN] } }),
+    { name: "TypeError", message: "view channel probe: params.list[1] is NaN, which JSON cannot carry" });
+  assert.throws(() => channel.send(-Infinity),
+    { name: "TypeError", message: "view channel probe: the message is -Infinity, which JSON cannot carry" });
+  channel.send({ sok: 1, id: 5, command: "image.caret", params: { x: 1.5, y: -2, hidden: null } });
+  assert.deepEqual(posted.map((message) => message.id), [5], "a message with a number that JSON cannot carry was posted");
+});
+
+test("a call whose params hold a number that JSON cannot carry fails without being posted", async (t) => {
+  const { posted } = setup(t);
+  const { exposure } = createViewBridge({ handler: viewHandler((message) => posted.push(message)), report: () => {} });
+  const before = posted.length;
+  // The refusal happens in the turn of the call, so the call has settled before the next turn; a posted call waits for a reply.
+  const settled = exposure.changed("probe.count", Infinity, 1).then(() => "resolved", (error) => error);
+  const outcome = await Promise.race([settled, new Promise((resolve) => setImmediate(() => resolve("pending")))]);
+  assert.ok(outcome instanceof TypeError, `the call was not refused: ${outcome}`);
+  assert.equal(outcome.message, "view channel probe: params.payload.value is Infinity, which JSON cannot carry");
+  assert.equal(posted.length, before, `the refused call was posted: ${JSON.stringify(posted.slice(before))}`);
+});
+
+test("a command whose result holds a number that JSON cannot carry replies with the refusal as its error", async (t) => {
+  const { posted, host } = setup(t);
+  const { commands } = createViewBridge({ handler: viewHandler((message) => posted.push(message)), report: () => {} });
+  commands.register("probe.measure", () => ({ ratio: -Infinity }));
+  host({ sok: 1, id: 1, result: null });
+  await new Promise((resolve) => setImmediate(resolve));
+  host({ sok: 1, id: 13, command: "probe.measure", params: null, caller: { kind: "core" } });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(posted.at(-1), { sok: 1, reply: 13, error: { code: -32000,
+    message: "view channel probe: result.ratio is -Infinity, which JSON cannot carry" } });
+});
+
 test("a view record that the host refuses is reported, and so is its refused error line", async (t) => {
   const { posted, host } = setup(t);
   const reports = [];
@@ -1077,6 +1118,37 @@ test("runtime.data.get and runtime.data.on name a dependency's plugin, and its c
   host({ sok: 1, event: "data:other", data: { key: "note" } });
   host({ sok: 1, event: "data", data: { key: "marks" } });
   assert.deepEqual(seen, ["note"], "a change of the own data does not reach a listener of a dependency");
+});
+
+// contract: service.serves-its-spec-surfaces
+test("a service names a spec surface in its project data calls, and the changes of that surface arrive with it", async (t) => {
+  const { posted, host } = setup(t);
+  const { runtime } = createViewBridge({ handler: viewHandler((message) => posted.push(message)), report: () => {} });
+  const read = runtime.data.get("rooms", { surface: "tab-spec1" });
+  assert.deepEqual(posted.at(-1), { sok: 1, id: lastId(posted), command: "runtime.data.get", params: { key: "rooms", surface: "tab-spec1" } });
+  host({ sok: 1, id: lastId(posted), result: 1 });
+  assert.equal(await read, 1);
+  const write = runtime.data.set("rooms", 2, { surface: "tab-spec1" });
+  assert.deepEqual(posted.at(-1), { sok: 1, id: lastId(posted), command: "runtime.data.set", params: { key: "rooms", value: 2, surface: "tab-spec1" } });
+  host({ sok: 1, id: lastId(posted), result: null });
+  await write;
+  const changing = runtime.data.change("rooms", (value) => value + 1, { surface: "tab-spec1" });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(posted.at(-1), { sok: 1, id: lastId(posted), command: "runtime.data.get", params: { key: "rooms", surface: "tab-spec1" } });
+  host({ sok: 1, id: lastId(posted), result: 2 });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(posted.at(-1), { sok: 1, id: lastId(posted), command: "runtime.data.replace", params: { key: "rooms", base: 2, value: 3, surface: "tab-spec1" } });
+  host({ sok: 1, id: lastId(posted), result: true });
+  assert.equal(await changing, 3);
+  const seen = [];
+  const subscribed = runtime.data.on((change) => seen.push(change), { surface: "tab-spec1" });
+  assert.deepEqual(posted.at(-1), { sok: 1, id: lastId(posted), command: "runtime.data.on", params: { surface: "tab-spec1" } });
+  host({ sok: 1, id: lastId(posted), result: null });
+  await subscribed;
+  host({ sok: 1, event: "data", data: { key: "rooms", surface: "tab-spec1" } });
+  host({ sok: 1, event: "data", data: { key: "rooms", surface: "tab-spec2" } });
+  host({ sok: 1, event: "data", data: { key: "marks" } });
+  assert.deepEqual(seen, [{ key: "rooms", surface: "tab-spec1" }], "a listener of a spec surface hears that surface only");
 });
 
 test("runtime.data.on subscribes once and passes the key of each change of the project data to every listener", async (t) => {

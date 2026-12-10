@@ -48,6 +48,11 @@ func newTabApp(t *testing.T, stored *surfaceHost, document string) *tabApp {
 // newTabAppAt is newTabApp with the time of the application.
 func newTabAppAt(t *testing.T, stored *surfaceHost, document string, time workbench.TabClock) *tabApp {
 	t.Helper()
+	// A window has a backing scale, as surfaceShellOn gives it: the host seats each surface on the device pixels of that scale
+	// (seatPlacements), and a scale of 0 would answer NaN places, which no placement can carry.
+	if stored.window.Scale == 0 {
+		stored.window = workbench.WindowView{Visible: true, Scale: 2, Width: 1200, Height: 800}
+	}
 	f := &tabApp{t: t, window: &appWindow{}, queue: make(steps, 1024), stored: stored, replies: make(chan map[string]any, 64)}
 	table := func(host.Frontend) map[string]workbench.HostCall {
 		calls := stored.surfaceTable()
@@ -563,6 +568,32 @@ func TestOnlyAnUndeclaredHiddenTabMountsWhileTheMemorySaverIsOn(t *testing.T) {
 	}
 	if surface := surfaces["tab-cccccc"]; surface == nil || surface["visible"] != false {
 		t.Fatalf("the hidden tab without the declaration is %v", surface)
+	}
+}
+
+// A hidden tab whose stored params do not match the declaration of its plugin mounts no view while the memory saver is off, as its card
+// would show the placeholder params and hold no view, and a hidden tab of the same plugin whose params match mounts hidden
+// (docs/spec/plugins.md#plugins-that-are-not-loaded, docs/spec/plugins.md#memory-saver).
+// contract: placeholder.params-hidden-tab-mounts-no-view
+func TestAHiddenTabWhoseParamsDoNotMatchItsPluginMountsNoView(t *testing.T) {
+	stored := &surfaceHost{}
+	stored.installed = hiddenTabsDocument
+	stored.common = map[string]any{"memorySaver": false}
+	// The plugin plain declares no tab params, so stored params do not match it.
+	mismatched := tab("tab-dddddd", "plain")
+	mismatched["params"] = map[string]any{"path": 5}
+	stored.projects = []map[string]any{storedProject(tab("tab-aaaaaa", "notes"), tab("tab-cccccc", "plain"), mismatched)}
+	f := newTabApp(t, stored, hiddenTabsDocument)
+	f.command("core.project.activate", map[string]string{"id": "prj-a"})
+	if surface := stored.lastSurfaces(t)["tab-cccccc"]; surface == nil || surface["visible"] != false {
+		t.Fatalf("the hidden tab whose params match is %v", surface)
+	}
+	for at, request := range stored.requests {
+		for _, item := range request["surfaces"].([]any) {
+			if surface := item.(map[string]any); surface["id"] == "tab-dddddd" {
+				t.Fatalf("placement %d holds the hidden tab whose params do not match: %v", at, surface)
+			}
+		}
 	}
 }
 

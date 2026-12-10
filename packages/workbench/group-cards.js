@@ -1,8 +1,12 @@
 // The drawing of the group cards of a space (docs/spec/groups.md#drawing): each group card is one container, its frame of the card
 // border and radius on its drawn rectangle filled with the color of its level, and its header, the band of head-h at the top of the frame, with
 // the name of the group and the head buttons of the group in the style of the head of a content card.
-import { framePair } from "./card-tools.js";
-import { drawGroupFocus, drawGroupHead, groupCardElement, groupToolButton, placeGroupCard, setToolIcon } from "./components-cards.js";
+import { framePair, iconOf } from "./card-tools.js";
+import { bind } from "./commands.js";
+import { cardHeadButtonElement, groupHeadApply, groupHeadHeight, groupNameDraw } from "./components-card.js";
+import {
+  drawGroupFocus, groupCardElement, groupChoices, markOwnedGroup, placeGroupCard,
+} from "./components-cards.js";
 import { CHROME } from "./chrome-metrics.js";
 import { currentGroupLook } from "./settings.js";
 import declaration from "./workbench.json" with { type: "json" };
@@ -14,12 +18,15 @@ const names = declaration.cardTools;
 export const layoutHeld = (id, shown) => `card ${id}: the layout does not change while card ${shown} is fullscreen; restore the arrangement first`;
 
 /**
- * What core.group.menu opens for the group card id while the card fullscreen is fullscreen, null while none is
- * (docs/spec/groups.md#headers, docs/spec/cases/group-close-menu.json): {items} with the key, the name and whether it draws an icon of
- * each item of the close menu, or {refused} with the refusal of the layout tools while a card is fullscreen, which opens no menu.
+ * What core.group.menu opens for the group card id while the card fullscreen is fullscreen, null while none is, and whose owner tab is
+ * owner, null for a group of the person (docs/spec/groups.md#headers, docs/spec/groups.md#owned-groups,
+ * docs/spec/cases/group-close-menu.json): {items} with the key, the name and whether it draws an icon of each item of the close menu, or
+ * {refused} with the refusal of the layout tools while a card is fullscreen, which opens no menu. An owned group lists only the close-group item,
+ * which closes its owner tab, because the owner arranges its group.
  */
-export function groupCloseMenu(id, fullscreen) {
+export function groupCloseMenu(id, fullscreen, owner = null) {
   if (fullscreen !== null) return { refused: layoutHeld(id, fullscreen) };
+  if (owner !== null) return { items: [{ key: "close", name: names["group-close"], icon: false }] };
   return { items: [{ key: "close", name: names["group-close"], icon: false }, { key: "dissolve", name: names["group-dissolve"], icon: false }] };
 }
 
@@ -60,7 +67,13 @@ function drawTools(acts, tools) {
   const key = tools.map((tool) => tool.do).join(",");
   if (acts.dataset.tools !== key) {
     acts.dataset.tools = key;
-    acts.replaceChildren(...tools.map((tool) => groupToolButton(tool)));
+    acts.replaceChildren(...tools.map((tool) => {
+      const button = cardHeadButtonElement(document, { name: tool.expose, label: tool.title, icon: tool.icon });
+      button.dataset.do = tool.do;
+      button.dataset.icon = tool.icon;
+      bind(button, tool.command, tool.params);
+      return button;
+    }));
     framePair(acts);
   }
   const buttons = acts.querySelectorAll(".chrome__act");
@@ -73,19 +86,35 @@ function drawTools(acts, tools) {
     }
     const pressed = tool.do === "fullscreen" || tool.do === "leader" ? String(tool.pressed) : null;
     if (pressed !== null && button.getAttribute("aria-pressed") !== pressed) button.setAttribute("aria-pressed", pressed);
+    // A tool whose icon changed takes the icon of a head button of that icon, as the fullscreen toggle turns into the restore tool.
     if (button.dataset.icon !== tool.icon) {
       button.dataset.icon = tool.icon;
-      setToolIcon(button, tool.icon);
+      button.querySelector(":scope > svg").replaceWith(iconOf(tool.icon));
     }
   });
+}
+
+/**
+ * Draws the choices of the header of the group card id from the members of its owner owned before the head buttons, replacing them only
+ * when the choices or the choice changed, or removes them from a header whose group offers none (docs/spec/groups.md#owned-groups).
+ */
+function drawChoices(header, id, owned) {
+  const box = header.querySelector(":scope > .group__choices");
+  // default: a group of the person and an owned group without choices offer none.
+  const offered = owned?.choices === undefined ? null : JSON.stringify([owned.choices, owned.choice]);
+  if (box?.dataset.offered === offered) return;
+  box?.remove();
+  if (offered === null) return;
+  const drawn = groupChoices(id, owned.choices, owned.choice);
+  drawn.dataset.offered = offered;
+  header.querySelector(":scope > .chrome__acts").before(drawn);
 }
 
 /** Shows the rename field in the place of the name of a group header while editing, and the name again after it. */
 function drawRename(header, name, editing, renameField) {
   const field = header.querySelector(":scope > [data-expose=\"core.rename.input\"]");
   if (editing && !field) {
-    const input = renameField();
-    input.classList.add("group__rename");
+    const input = renameField({ grow: true });
     name.hidden = true;
     name.after(input);
   } else if (!editing && field) {
@@ -124,7 +153,7 @@ function markHeldFocus(el, d) {
 export function drawGroupCards(planeEl, tree, rects, { head, fullscreen, focused, renaming, renameField }) {
   const live = new Set();
   const order = tree.order();
-  const elementOf = (id, node) => planeEl.querySelector(node ? `:scope > .group[data-group-card="${CSS.escape(id)}"]` : `:scope > .card[data-card-id="${CSS.escape(id)}"]`);
+  const elementOf = (id, node) => planeEl.querySelector(node ? `:scope > .group[data-group-card="${CSS.escape(id)}"]` : `:scope > [data-card-id="${CSS.escape(id)}"]`);
   // From the last entry to the first, so the box after each group card already stands at its place.
   for (let index = order.length - 1; index >= 0; index--) {
     const { id, node } = order[index];
@@ -141,18 +170,22 @@ export function drawGroupCards(planeEl, tree, rects, { head, fullscreen, focused
     const rect = rects.get(id);
     el.hidden = rect === undefined;
     if (!rect) continue;
-    const look = currentGroupLook(tree.level(id) + 1);
+    // An owned group draws its frame in rail (docs/spec/groups.md#drawing). No group of this tree records an owner yet: the owner record
+    // of the owned groups (F1973) gives owned from the box of the group.
+    const owned = false;
+    const look = currentGroupLook(tree.level(id) + 1, owned);
     placeGroupCard(el, rect, look.body);
+    markOwnedGroup(el, owned);
     markHeldFocus(el, tree.focusDistance(id, focused));
     const header = el.querySelector(".group__head");
-    drawGroupHead(header, { height: head, background: look.head, line: look.line });
+    // The height and the colors of groupHead are its parameters, which its group gives (docs/spec/groups.md#headers).
+    groupHeadHeight(header, head);
+    groupHeadApply(header, { head: look.head, line: look.line });
     const name = header.querySelector(".group__name");
-    if (name.textContent !== node.name) {
-      name.textContent = node.name;
-      name.title = node.name;
-    }
+    groupNameDraw(name, { text: node.name });
     drawRename(header, name, renaming?.kind === "group" && renaming.id === id, renameField);
     drawTools(header.querySelector(".chrome__acts"), groupHeadTools(tree, id, { fullscreen }));
+    drawChoices(header, id, node.owned);
   }
   for (const el of planeEl.querySelectorAll(":scope > .group")) if (!live.has(el.dataset.groupCard)) el.remove();
 }

@@ -30,6 +30,9 @@ export async function openVerifyPlane() {
   // A page always has a device pixel ratio; the plane aligns itself to its grid on every draw (device-grid.js).
   globalThis.devicePixelRatio = dom.window.devicePixelRatio;
   globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
+  // The host module reads the viewport as the bare globals of a page (host.js, topLayerOfPlacement), and the recorded syncSurfaces viewport is this size.
+  globalThis.innerWidth = dom.window.innerWidth;
+  globalThis.innerHeight = dom.window.innerHeight;
   globalThis.CSS = dom.window.CSS;
   globalThis.PointerEvent = dom.window.PointerEvent;
   globalThis.MouseEvent = dom.window.MouseEvent;
@@ -97,7 +100,7 @@ export async function openVerifyPlane() {
     mark({ id = "probe", plugin = "probe", dim = false, composition = { kind: "dom" } } = {}) {
       slot.dataset.nativeSurface = "view";
       slot.dataset.nativeSurfaceId = id;
-      slot.dataset.nativeLayer = "0";
+      slot.dataset.nativeLayer = "10";
       slot.dataset.nativePlugin = plugin;
       slot.dataset.nativeTitle = id;
       slot.dataset.nativeDim = String(dim);

@@ -7,7 +7,7 @@ use std::rc::Rc;
 use gpui_kit::{
     AnyElement, App, Bounds, Display, Element, ElementId, FocusHandle, GlobalElementId,
     InspectorElementId, IntoElement, LayoutId, ParentElement, Pixels, Refineable, SharedString,
-    Style, StyleRefinement, Styled, Window, div,
+    Style, StyleRefinement, Styled, Visibility, Window, div,
 };
 
 use crate::{
@@ -16,6 +16,10 @@ use crate::{
     surfaces::SurfaceSlots,
 };
 
+/// Prepainting is the proof that a report comes from the prepaint of an element of this module, which alone can make it: the frame
+/// starts its reports when the root prepaints, so no render reports ([Binder::report]).
+pub struct Prepainting(());
+
 /// Root is the root element of a window: it fills the window with its children, starts the element tree and the surface slots of
 /// the frame when its prepaint begins and commits them when its paint begins, where the frame decides its surface lines before GPUI
 /// presents it (K3). GPUI prepaints the root, the deferred draws, the prompt and the tooltip before it paints the root
@@ -23,6 +27,9 @@ use crate::{
 pub struct Root {
     binder: Rc<Binder>,
     surfaces: Option<Rc<SurfaceSlots>>,
+    /// layer is, for the root of the window of a top layer, the slots of the window whose top layer items the frame records and the
+    /// call that draws the window again when they changed.
+    layer: Option<(Rc<SurfaceSlots>, Rc<dyn Fn(&mut App)>)>,
     children: Vec<AnyElement>,
 }
 
@@ -32,8 +39,16 @@ impl Root {
         Self {
             binder,
             surfaces: None,
+            layer: None,
             children: Vec::new(),
         }
+    }
+
+    /// layer makes the root that of the window of the top layer of a window whose slots are surfaces: the frame begins the items of
+    /// the top layer when its prepaint begins, and calls changed when its paint begins with other items than the last placement.
+    pub fn layer(mut self, surfaces: Rc<SurfaceSlots>, changed: Rc<dyn Fn(&mut App)>) -> Self {
+        self.layer = Some((surfaces, changed));
+        self
     }
 
     /// surfaces makes surfaces the slots that the native view elements of the window record into, which the root begins and
@@ -96,6 +111,9 @@ impl Element for Root {
         if let Some(surfaces) = &self.surfaces {
             surfaces.begin();
         }
+        if let Some((surfaces, _)) = &self.layer {
+            surfaces.begin_top();
+        }
         content.prepaint(window, cx);
     }
 
@@ -112,6 +130,11 @@ impl Element for Root {
         self.binder.commit();
         if let Some(surfaces) = &self.surfaces {
             surfaces.commit();
+        }
+        if let Some((surfaces, changed)) = &self.layer
+            && surfaces.top_changed()
+        {
+            changed(cx);
         }
         content.paint(window, cx);
     }
@@ -130,6 +153,7 @@ impl Element for Root {
 pub struct Bound {
     binder: Rc<Binder>,
     name: SharedString,
+    item: SharedString,
     role: Option<&'static str>,
     command: Option<SharedString>,
     press: Option<Press>,
@@ -138,6 +162,7 @@ pub struct Bound {
     child: Option<AnyElement>,
     parts: Vec<Bound>,
     report: Option<(SharedString, serde_json::Value)>,
+    measure: Option<SharedString>,
     facts: Facts,
     style: StyleRefinement,
 }
@@ -154,6 +179,7 @@ impl Bound {
         Self {
             binder,
             name: declared(name.into()),
+            item: SharedString::default(),
             role: None,
             command: None,
             press: None,
@@ -162,6 +188,7 @@ impl Bound {
             child: Some(child.into_any_element()),
             parts: Vec::new(),
             report: None,
+            measure: None,
             facts: Facts::default(),
             style,
         }
@@ -172,6 +199,7 @@ impl Bound {
         Self {
             binder,
             name: declared(name.into()),
+            item: SharedString::default(),
             role: None,
             command: None,
             press: None,
@@ -180,9 +208,17 @@ impl Bound {
             child: None,
             parts: Vec::new(),
             report: None,
+            measure: None,
             facts: Facts::default(),
             style: StyleRefinement::default(),
         }
+    }
+
+    /// item sets the item of the element, the key of the row of a keyed list that it draws, which the element records: the same row has
+    /// the same item on every host whatever its index, as mygo keys the element Exposed{Name, Item} and the page sets data-key (F2117).
+    pub fn item(mut self, item: impl Into<SharedString>) -> Self {
+        self.item = item.into();
+        self
     }
 
     /// role sets the ARIA role that the component of the element reports.
@@ -191,12 +227,34 @@ impl Bound {
         self
     }
 
+    /// level sets the rank of a heading, one to six, which the element records with its role heading ([Facts]).
+    pub fn level(mut self, level: u8) -> Self {
+        self.facts.level = Some(level);
+        self
+    }
+
+    /// checked sets the checked state of a radio, which the element records ([Facts]).
+    pub fn checked(mut self, checked: bool) -> Self {
+        self.facts.checked = Some(checked);
+        self
+    }
+
+    /// expanded sets whether a button that opens a list holds it open, which the element records ([Facts]).
+    pub fn expanded(mut self, expanded: bool) -> Self {
+        self.facts.expanded = Some(expanded);
+        self
+    }
+
     /// command sets the declared command that the element runs, which the element tree holds. A command that the declaration does
     /// not hold stops the build with the command.
     pub fn command(mut self, command: impl Into<SharedString>) -> Self {
         let command = command.into();
         if !declarations().is_command(&command) {
-            panic!("command {command} is not declared");
+            // An undeclared command, as a spec of a plugin may name, leaves the element without a command.
+            return crate::components::fell_back(
+                format!("command {command} is not declared"),
+                self,
+            );
         }
         self.command = Some(command);
         self
@@ -229,10 +287,11 @@ impl Bound {
     /// in the layout holds its parts as children, so a part of an element in the layout, or a part in the layout, stops the build.
     pub fn part(mut self, part: Bound) -> Self {
         if self.child.is_some() || part.child.is_some() {
-            panic!(
+            let text = format!(
                 "{}: the part {} is recorded only out of the layout",
                 self.name, part.name
             );
+            return crate::components::fell_back(text, self);
         }
         self.parts.push(part);
         self
@@ -260,6 +319,13 @@ impl Bound {
     /// the tree of the frame ([Binder::reported]).
     pub fn report(mut self, key: impl Into<SharedString>, value: serde_json::Value) -> Self {
         self.report = Some((key.into(), value));
+        self
+    }
+
+    /// measure reports for the object key the rectangle that the element draws in, `{x, y, w, h}` in points of the window, which the
+    /// binder keeps with the tree of the frame ([Binder::reported]); an element out of the layout reports none.
+    pub fn measure(mut self, key: impl Into<SharedString>) -> Self {
+        self.measure = Some(key.into());
         self
     }
 
@@ -292,6 +358,7 @@ impl Bound {
     fn record(&mut self, bounds: Option<Bounds<Pixels>>, window: &Window) {
         self.binder.record(
             self.name.clone(),
+            self.item.clone(),
             bounds,
             self.role,
             self.command.clone(),
@@ -302,8 +369,22 @@ impl Bound {
                 .is_some_and(|focus| focus.is_focused(window)),
             self.facts.clone(),
         );
+        if let Some(focus) = &self.focus {
+            self.binder.record_focus(focus);
+        }
         if let Some((key, value)) = self.report.take() {
-            self.binder.report(self.name.clone(), key, value);
+            self.binder
+                .report_at(&Prepainting(()), self.name.clone(), key, value, bounds);
+        }
+        if let (Some(key), Some(bounds)) = (self.measure.take(), bounds) {
+            let value = serde_json::json!({
+                "x": f32::from(bounds.origin.x),
+                "y": f32::from(bounds.origin.y),
+                "w": f32::from(bounds.size.width),
+                "h": f32::from(bounds.size.height),
+            });
+            self.binder
+                .report(&Prepainting(()), self.name.clone(), key, value);
         }
         for part in &mut self.parts {
             part.record(None, window);
@@ -354,7 +435,19 @@ impl Element for Bound {
         if child.is_some() {
             self.drawn(window);
         }
-        self.record(child.as_ref().map(|_| bounds), window);
+        let bounds = child.as_ref().and_then(|_| {
+            let mut style = Style::default();
+            style.refine(&self.style);
+            (style.visibility != Visibility::Hidden
+                && bounds.size.width > Pixels::ZERO
+                && bounds.size.height > Pixels::ZERO
+                // An ancestor that clips to no area, such as a hidden reveal row, draws nothing of the element; an element only
+                // scrolled out of a clip that has an area keeps its box, as the page lists it
+                // ([window snapshot](../../../docs/spec/exposure.md#window-snapshot)).
+                && !window.content_mask().bounds.is_empty())
+                .then_some(bounds)
+        });
+        self.record(bounds, window);
         if let Some(child) = child {
             let dialog = self.role == Some("dialog");
             if dialog {
@@ -386,7 +479,258 @@ impl Element for Bound {
 /// declared returns name when the declaration holds it as an element name and stops the build with the name otherwise.
 fn declared(name: SharedString) -> SharedString {
     if !declarations().is_element(&name) {
-        panic!("element name {name} is not declared");
+        // An undeclared name, as a spec of a plugin may give, keeps its name and queues its error.
+        return crate::components::fell_back(format!("element name {name} is not declared"), name);
     }
     name
+}
+
+/// Measured is an element without an element name that reports the rectangle that its child draws in, `{x, y, w, h}` in points of
+/// the window, under the report name name for the object key, which the binder keeps with the tree of the frame
+/// ([Binder::reported]). It measures a place that the workbench reports and that no declared element draws, such as the set area of a
+/// sidebar that shows no set.
+pub struct Measured {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    child: Option<AnyElement>,
+}
+
+impl Measured {
+    /// new returns the element that reports the rectangle of child under name for key.
+    pub fn new(
+        binder: Rc<Binder>,
+        name: impl Into<SharedString>,
+        key: impl Into<SharedString>,
+        child: impl IntoElement,
+    ) -> Self {
+        Self {
+            binder,
+            name: name.into(),
+            key: key.into(),
+            child: Some(child.into_any_element()),
+        }
+    }
+}
+
+impl Element for Measured {
+    type RequestLayoutState = Option<AnyElement>;
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, Option<AnyElement>) {
+        let mut child = self
+            .child
+            .take()
+            // default: new always holds a child until the layout takes it, so an empty box stands only for a second layout.
+            .unwrap_or_else(|| div().into_any_element());
+        (child.request_layout(window, cx), Some(child))
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        child: &mut Option<AnyElement>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.binder.report(
+            &Prepainting(()),
+            self.name.clone(),
+            self.key.clone(),
+            serde_json::json!({
+                "x": f32::from(bounds.origin.x),
+                "y": f32::from(bounds.origin.y),
+                "w": f32::from(bounds.size.width),
+                "h": f32::from(bounds.size.height),
+            }),
+        );
+        if let Some(child) = child {
+            child.prepaint(window, cx);
+        }
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        child: &mut Option<AnyElement>,
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        if let Some(child) = child {
+            child.paint(window, cx);
+        }
+    }
+}
+
+/// Reported is an element of no size that reports value under name for key in the frame that draws it. The binder starts the reports
+/// of a frame when its root prepaints, after the render of the views, so a component reports in prepaint, as [Measured] does, and a
+/// value that the render computes reaches the frame through this element.
+pub struct Reported {
+    binder: Rc<Binder>,
+    name: SharedString,
+    key: SharedString,
+    value: Option<serde_json::Value>,
+}
+
+impl Reported {
+    /// new returns the element that reports value under name for key.
+    pub fn new(
+        binder: Rc<Binder>,
+        name: impl Into<SharedString>,
+        key: impl Into<SharedString>,
+        value: serde_json::Value,
+    ) -> Self {
+        Self {
+            binder,
+            name: name.into(),
+            key: key.into(),
+            value: Some(value),
+        }
+    }
+}
+
+impl Element for Reported {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, ()) {
+        (window.request_layout(Style::default(), [], cx), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        _: &mut Window,
+        _: &mut App,
+    ) {
+        // default: a second prepaint of the same element reports the value it reported first.
+        let value = self.value.clone().unwrap_or(serde_json::Value::Null);
+        self.binder
+            .report(&Prepainting(()), self.name.clone(), self.key.clone(), value);
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        _: &mut (),
+        _: &mut Window,
+        _: &mut App,
+    ) {
+    }
+}
+
+/// Above is the element of a layer that lies above a dialog surface, as the error toasts do, because the toast is the topmost layer
+/// of the window ([toast overlay](../../../docs/spec/native-modals.md#toast-overlay)): each element that its child records is not
+/// inert while a dialog surface covers the workbench. It takes the layout of its child.
+pub struct Above {
+    binder: Rc<Binder>,
+    child: Option<AnyElement>,
+}
+
+impl Above {
+    /// new returns the element that records the elements of child above a dialog surface.
+    pub fn new(binder: Rc<Binder>, child: impl IntoElement) -> Self {
+        Self {
+            binder,
+            child: Some(child.into_any_element()),
+        }
+    }
+}
+
+impl Element for Above {
+    type RequestLayoutState = Option<AnyElement>;
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, Option<AnyElement>) {
+        let mut child = self
+            .child
+            .take()
+            // default: new always holds a child until the layout takes it, so an empty box stands only for a second layout.
+            .unwrap_or_else(|| div().into_any_element());
+        (child.request_layout(window, cx), Some(child))
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        child: &mut Option<AnyElement>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        if let Some(child) = child {
+            self.binder.open_above();
+            child.prepaint(window, cx);
+            self.binder.close_above();
+        }
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        child: &mut Option<AnyElement>,
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        if let Some(child) = child {
+            child.paint(window, cx);
+        }
+    }
 }

@@ -7,11 +7,13 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const OWNER = "tab-aaaaa1";
 // The page-wire case answers every call of the page in order; it is selected before the modules that read the host are imported.
 const wire = selectPageWire("layout-open-role");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 
 const markup = pageMarkup();
 const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
@@ -59,7 +61,7 @@ const PROJECT = { id: "prj-aaaaaa", root: "/work/project", spaces: [
     root: { card: "main", data: { tabs: [{ id: OWNER, plugin: PLUGIN, title: PLUGIN, origin: { directory: null }, role: null }], activeId: OWNER } } } } },
 ], activeSpaceId: "spc-aaaaaa", named: 2 };
 projects.begin({ common: {}, open: [], projects: [structuredClone(PROJECT)] });
-if ((process.env.PAGE_WIRE_RECORD ?? "") !== "") wire.seedWorkspace({ projects: { format: 4, projects: [structuredClone(PROJECT)] } });
+if ((process.env.PAGE_WIRE_RECORD ?? "") !== "") wire.seedWorkspace({ projects: { format: 5, projects: [structuredClone(PROJECT)] } });
 
 // The plane of the window takes the layout that a project switch loads and gives the layout that a store writes.
 projects.onSwitch({

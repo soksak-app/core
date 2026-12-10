@@ -34,3 +34,56 @@ fn secret_get_is_served_only_to_the_main_webview() {
     assert!(authorize_main_caller("main", "main", "secretGet").is_ok());
     assert!(authorize_main_caller("surface-main-probe", "main", "secretGet").is_err());
 }
+
+// The service of a configuration directory is the plain service for the default directory and the plain service with the
+// first 12 hexadecimal digits of the SHA-256 of the canonical path for any other one (docs/spec/settings.md#secret-settings).
+// contract: settings.secret.host-calls
+#[test]
+fn the_secret_service_is_hashed_for_a_directory_other_than_the_default() {
+    use std::path::Path;
+    let cases: [(&str, &str, Option<&str>, &str); 4] = [
+        (
+            "the example of the spec",
+            "/srv/soksak/test-a",
+            Some("/srv/soksak/default"),
+            "app.soksak.plugin-secret.d95be5b1a12b",
+        ),
+        (
+            "a trailing slash",
+            "/srv/soksak/test-a/",
+            Some("/srv/soksak/default"),
+            "app.soksak.plugin-secret.d95be5b1a12b",
+        ),
+        (
+            "no default directory",
+            "/srv/soksak/test-a",
+            None,
+            "app.soksak.plugin-secret.d95be5b1a12b",
+        ),
+        (
+            "the default directory",
+            "/srv/soksak/default",
+            Some("/srv/soksak/default/"),
+            "app.soksak.plugin-secret",
+        ),
+    ];
+    for (name, config, default, want) in cases {
+        assert_eq!(
+            super::service_of(Path::new(config), default.map(Path::new)),
+            want,
+            "{name}"
+        );
+    }
+}
+
+// The default directory is the user configuration directory joined with the identifier of the build, the directory that
+// the host opens without --config-dir (docs/spec/projects.md#persistence).
+// contract: settings.secret.host-calls
+#[test]
+fn the_default_configuration_directory_is_the_identifier_under_the_user_configuration_directory() {
+    let base = std::path::Path::new("/srv/soksak/user-config");
+    assert_eq!(
+        crate::workspace::default_config_directory_in(base),
+        base.join(soksak_sok::identity::identity())
+    );
+}

@@ -17,8 +17,9 @@ function declarationsOf(selector) {
 }
 
 test("a disabled Button and a disabled Toggle dim at the disabled settings opacity", () => {
-  assert.match(declarationsOf(".set-btn:disabled"), /opacity:\s*var\(--set-disabled-opacity\)\s*;/);
-  assert.match(declarationsOf(".set-toggle:disabled"), /opacity:\s*var\(--set-disabled-opacity\)\s*;/);
+  // The rules of the generated parts controlsButton and controlsToggle, written on one line without a last semicolon.
+  assert.match(declarationsOf("button.set-btn:disabled"), /opacity:\s*var\(--set-disabled-opacity\)\s*(;|$)/);
+  assert.match(declarationsOf("button.set-toggle:disabled"), /opacity:\s*var\(--set-disabled-opacity\)\s*(;|$)/);
 });
 
 test("a disabled Select dims at the disabled input opacity", () => {
@@ -26,7 +27,7 @@ test("a disabled Select dims at the disabled input opacity", () => {
 });
 
 test("a row and its control wrapper set no opacity, so a disabled control is not dimmed twice", () => {
-  for (const selector of [".set-row", ".set-box > .set-row--indent", ".set-row--wide", ".set-row__control", ".set-row__label", ".set-row__name", ".set-row__lead"]) {
+  for (const selector of [".set-row", ".set-row-branch", ".set-row--wide", ".set-row__control", ".set-row__label", ".set-row__name", ".set-row__lead"]) {
     assert.doesNotMatch(declarationsOf(selector), /opacity\s*:/, `the rule ${selector} must not set an opacity`);
   }
 });

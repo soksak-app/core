@@ -157,6 +157,12 @@ pub trait Frontend: Send + Sync {
     fn call_workbench(&self, script: &str) -> Result<()>;
     /// The frame count: the frames of the workbench of the window, or None on a host that does not draw them.
     fn frames(&self) -> Option<Arc<crate::window_frames::WindowFrames>>;
+    /// The own top layer: a frontend whose workbench draws its top layer in its own surface states it here, `Some(None)`
+    /// before it exists, and the status of the window states it in place of the host's. `None`, the default, leaves the
+    /// top layer of the host (docs/spec/native-surfaces.md#top-layer). The status reads it on any thread.
+    fn top_layer(&self) -> Option<Option<crate::top_layer::Status>> {
+        None
+    }
     /// Adds a child web view at position with size and returns its label.
     fn add_child(
         &self,
@@ -346,7 +352,9 @@ impl<T: Serialize> Channel<T> {
 
     /// Sends data to the page as JSON.
     pub fn send(&self, data: T) -> Result<()> {
-        (self.send)(InvokeResponseBody::Json(serde_json::to_string(&data)?))
+        (self.send)(InvokeResponseBody::Json(
+            crate::json_write::write_json_string(&data)?,
+        ))
     }
 }
 
@@ -690,13 +698,14 @@ impl Window {
 
     /// Delivers an event to the workbench of the window.
     pub fn emit<S: Serialize>(&self, name: &str, payload: S) -> Result<()> {
-        self.frontend.emit(name, serde_json::to_value(payload)?)
+        self.frontend
+            .emit(name, crate::json_write::json_value(payload)?)
     }
 
     /// Delivers an event to each web view of the window.
     pub fn emit_webviews<S: Serialize>(&self, name: &str, payload: S) -> Result<()> {
         self.frontend
-            .emit_webviews(name, serde_json::to_value(payload)?)
+            .emit_webviews(name, crate::json_write::json_value(payload)?)
     }
 
     pub fn on_window_event(&self, listener: impl Fn(&WindowEvent) + Send + Sync + 'static) {

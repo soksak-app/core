@@ -1,7 +1,9 @@
 // The project and space tab strips of the first rows: the tabs, their rename field, and the draw that keeps a pressed tab.
 import { keepChildren } from "./keep-children.js";
 import { drawActivity } from "./activity.js";
-import * as parts from "./components-bar.js";
+import { chromeBarAddElement } from "./components-shell.js";
+import { projectColumnElement, projectColumnTabCloseElement, projectColumnTabElement, projectTabCloseElement, projectTabElement } from "./components-home.js";
+import { spaceTabCloseElement, spaceTabElement, tabRenameFieldElement } from "./components-card.js";
 
 /** The places of the project tabs (settings projectTabs). */
 const PLACES = ["top", "bottom", "left", "right"];
@@ -14,6 +16,9 @@ const PLACES = ["top", "bottom", "left", "right"];
  * the plane that shows the rename field in the header of the group card.
  */
 export function createBarTabs({ projects, projectBar, projectRow, spaceBar, workarea, bind, run, redraw, keyboardOwed, changed, activities, groups }) {
+  // The bottom row stands in its holder only in the bottom mode, so it leaves the holder until a draw in that mode puts it back.
+  const rowHolder = projectRow?.parentElement;
+  projectRow?.remove();
   /**
    * Creates one tab. A click switches, a double click renames, and ✕ closes. All three are commands.
    *
@@ -22,16 +27,13 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
    *   rename  {kind, id} or none
    *   activity  {activity, expose}, the activity of the tab or null and the element name of its icon
    */
-  function tab(text, on, { dot, pick, close, rename, expose, closeExpose, activity }) {
+  function tab(text, on, { dot, pick, close, rename, expose, closeExpose, activity, chip }) {
     if (rename && renaming?.kind === rename.kind && renaming.id === rename.id) return renameField();
-    const el = parts.barTab();
-    el.dataset.expose = expose;
-    el.dataset.on = String(on);
-    el.title = text;
-    // The project color is shown as the background of the selected tab. No separate mark is used.
-    if (dot && on) parts.tintBarTab(el, dot);
-    const name = parts.barTabName(text);
-    el.appendChild(name);
+    // A tab is a chip of the spec: spaceTab in the row of the spaces, projectColumnTab in the column of the project tabs and projectTab
+    // in the title bar and in the row under the work area. The project color is the background of the tab in front.
+    const shown = { name: expose, text, on, tint: dot ?? "" };
+    const el = chip === "space" ? spaceTabElement(document, shown) : chip === "column" ? projectColumnTabElement(document, shown) : projectTabElement(document, shown);
+    const name = el.firstElementChild;
     drawActivity(el, name, activity.activity, activity.expose);
     bind(el, pick.command, pick.params);
     if (rename) {
@@ -39,8 +41,8 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
       el.addEventListener("dblclick", () => run("core.rename.begin", rename));
     }
     if (close) {
-      const x = parts.barTabClose();
-      x.dataset.expose = closeExpose;
+      const named = { name: closeExpose };
+      const x = chip === "space" ? spaceTabCloseElement(document, named) : chip === "column" ? projectColumnTabCloseElement(document, named) : projectTabCloseElement(document, named);
       bind(x, close.command, close.params, { stop: true });
       el.appendChild(x);
     }
@@ -51,18 +53,16 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
   let renaming = null;
 
   /** Input field in the place of the tab being renamed. Enter confirms, Escape cancels, and losing focus confirms. */
-  function renameField() {
-    const input = parts.barRenameField();
-    input.dataset.expose = "core.rename.input";
-    input.value = renaming.value;
+  // The field of the spec, which grows into the room of the name of a group (grow); Enter and the loss of the focus commit the rename
+  // while it lasts and Escape cancels it.
+  function renameField({ grow = false } = {}) {
+    const input = tabRenameFieldElement(document, {
+      name: "core.rename.input", value: renaming.value, grow,
+      commit: () => { if (renaming) run("core.rename.commit"); },
+      cancel: () => run("core.rename.cancel"),
+    });
     // The entered value is recorded with core.rename.set. The confirmation uses that value.
     bind(input, "core.rename.set", () => ({ value: input.value }), { event: "input" });
-    input.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") return run("core.rename.commit");
-      if (e.key === "Escape") return run("core.rename.cancel");
-    });
-    input.addEventListener("focusout", () => { if (renaming) return run("core.rename.commit"); });
-    queueMicrotask(() => { if (input.isConnected) { input.focus(); input.select(); } });
     return input;
   }
 
@@ -116,13 +116,12 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
     },
     state: () => renaming && { ...renaming },
     /** The rename field of the group card that is renamed, which the header of that group card shows in the place of its name. */
-    field: () => renameField(),
+    field: (options) => renameField(options),
   };
 
-  /** Creates the "+" button. */
-  function addTabButton(text, command, expose) {
-    const b = parts.barAddButton(text);
-    b.dataset.expose = expose;
+  /** Creates the "+" button of a place: project beside the project tabs of a row, space beside the space tabs, column in the column. */
+  function addTabButton(text, command, expose, place) {
+    const b = chromeBarAddElement(document, { name: expose, text, place });
     bind(b, command);
     return b;
   }
@@ -149,13 +148,12 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
        to the right. */
     const sided = place === "left" || place === "right";
     let column = workarea.querySelector(".project-column");
-    if (column && (!sided || !column.classList.contains(`project-column--${place}`))) {
+    if (column && (!sided || column.dataset.place !== place)) {
       column.remove();
       column = null;
     }
     if (sided && !column) {
-      column = parts.projectColumn(place);
-      column.dataset.expose = "core.projects.column";
+      column = projectColumnElement(document, { name: "core.projects.column", label: "프로젝트 탭", place });
       // The left column stands before the work area and the right column after it, so the column is the outer edge of the window.
       if (place === "left") workarea.prepend(column);
       else workarea.append(column);
@@ -171,6 +169,7 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
         rename: { kind: "project", id: p.id },
         close: { command: "core.project.close", params: { id: p.id } },
         activity: { activity: projectActivity(p.id), expose: "core.activity.project" },
+        chip: sided ? "column" : "project",
       });
       // The reorder by drag and drop is made by core.project.move.
       if (el.tagName === "BUTTON") {
@@ -188,15 +187,17 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
     };
     const renamed = (kind, id) => renaming?.kind === kind && renaming.id === id;
     const projectTabs = (browsing ? [] : projects.all()).map((p) => ({
-      key: JSON.stringify([p.id, p.title, p.id === here?.id, p.color, renamed("project", p.id), projectActivity(p.id)]),
+      key: JSON.stringify([p.id, p.title, p.id === here?.id, p.color, renamed("project", p.id), projectActivity(p.id), sided]),
       create: () => projectTab(p),
     }));
-    if (!browsing) projectTabs.push({ key: "add", create: () => addTabButton("+", "core.projects.browse", "core.project-tab.add") });
+    if (!browsing) projectTabs.push({ key: "add", create: () => addTabButton("+", "core.projects.browse", "core.project-tab.add", sided ? "column" : "project") });
     keepChildren(into, projectTabs);
     // The strips that the position does not use hold no project tab.
     if (into !== projectBar) keepChildren(projectBar, []);
     if (into !== projectRow) keepChildren(projectRow, []);
-    projectRow.hidden = place !== "bottom";
+    // The bottom row stands in the work screen only in the bottom mode; it is removed, not hidden, as the column is.
+    if (place === "bottom" && !projectRow.isConnected) rowHolder?.append(projectRow);
+    else if (place !== "bottom") projectRow.remove();
 
     const spaces = here?.spaces ?? []; // default: a window with no project has no space tabs.
     const spaceTabs = spaces.map((sp) => ({
@@ -208,9 +209,10 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
         rename: { kind: "space", id: sp.id },
         close: spaces.length > 1 ? { command: "core.space.close", params: { id: sp.id } } : null,
         activity: { activity: spaceActivity(sp.id), expose: "core.activity.space" },
+        chip: "space",
       }),
     }));
-    if (here) spaceTabs.push({ key: "add", create: () => addTabButton("+", "core.space.add", "core.space-tab.add") });
+    if (here) spaceTabs.push({ key: "add", create: () => addTabButton("+", "core.space.add", "core.space-tab.add", "space") });
     keepChildren(spaceBar, spaceTabs);
   }
 

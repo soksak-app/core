@@ -94,6 +94,9 @@ fn a_window_reports_the_contributions_and_shows_an_invalid_item() {
                                     "starter": null, "held": [], "installed": {"format": 3, "plugins": {}, "sidecars": {}}}),
         ),
         "sidecarsOutdated" => Ok(json!([])),
+        // The host answers a layout preparation with its ticket and placements
+        // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
+        "syncSurfaces" => Ok(json!({"ticket": 1, "placements": []})),
         _ => Ok(Value::Null),
     });
     let binder = Rc::new(Binder::default());
@@ -161,9 +164,13 @@ fn a_window_reports_the_contributions_and_shows_an_invalid_item() {
             .into_iter()
             .filter(|element| element.name == "core.settings-tab.plugins.contribution")
             .count();
+        // The error display of an invalid item shows its title `<point> <the Korean word for contribution> <n>` (as in
+        // src/contributions.rs) apart from its text, so a contribution line is the text that has the state after `: `.
         let shown: Vec<String> = texts
             .iter()
-            .filter(|text| text.visible() && text.text().contains(" 기여 "))
+            .filter(|text| {
+                text.visible() && text.text().contains(" 기여 ") && text.text().contains(": ")
+            })
             .map(|text| text.text().to_string())
             .collect();
         (named, shown)

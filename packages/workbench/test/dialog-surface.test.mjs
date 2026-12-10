@@ -7,7 +7,7 @@ import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 
-const dom = new JSDOM(`<div id="plane"></div><div id="settings" data-native-modal="dialog" aria-label="Settings"><button id="close"></button></div><button id="out"></button>`);
+const dom = new JSDOM(`<header class="chrome-bar" id="bar"><button id="bell"></button></header><div id="plane"></div><div id="settings" data-native-modal="dialog" aria-label="Settings"><button id="close"></button></div><button id="out"></button>`);
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
@@ -107,14 +107,25 @@ test("the plane draws the seat of the open dialog below the title bar and remove
   const { drawDialogSeat } = await import("../dialog-seat.js");
   const plane = at("plane");
   const open = opening("edit");
-  drawDialogSeat(plane, 38);
+  drawDialogSeat(plane);
   const seat = plane.querySelector(":scope > .dialog-seat");
-  assert.deepEqual([seat?.dataset.nativeSurfaceId, seat?.dataset.nativeSeat, seat?.dataset.nativePlugin, seat?.style.top],
-    ["dialog/main/probe/edit", "dialog", "probe", "38px"]);
-  drawDialogSeat(plane, 40);
-  assert.deepEqual([plane.querySelectorAll(":scope > .dialog-seat").length, seat.style.top], [1, "40px"], "a later draw keeps one seat");
+  assert.deepEqual([seat?.dataset.nativeSurfaceId, seat?.dataset.nativeSeat, seat?.dataset.nativePlugin, seat?.dataset.nativeLayer],
+    ["dialog/main/probe/edit", "dialog", "probe", "30"]);
+  drawDialogSeat(plane);
+  assert.equal(plane.querySelectorAll(":scope > .dialog-seat").length, 1, "a later draw keeps one seat");
   closeDialog("dialog/main/probe/edit", null);
   await open;
-  drawDialogSeat(plane, 40);
+  drawDialogSeat(plane);
   assert.equal(plane.querySelector(":scope > .dialog-seat"), null);
+});
+
+// The seat of a dialog leaves the title bar out, so the title bar itself takes no pointer and no focus while the window shows a
+// dialog surface (docs/spec/plugins.md#dialogs); a press on its controls would otherwise run them behind the dialog.
+test("the title bar is inert while the window shows a dialog and operable again when it ends", async () => {
+  assert.equal(at("bar").hasAttribute("inert"), false);
+  const open = opening("edit");
+  assert.equal(at("bar").hasAttribute("inert"), true, "the title bar takes no pointer behind the dialog");
+  closeDialog("dialog/main/probe/edit", null);
+  await open;
+  assert.equal(at("bar").hasAttribute("inert"), false);
 });

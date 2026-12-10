@@ -17,7 +17,7 @@ func TestTheSettingsMenuFollowsTheDesign(t *testing.T) {
 	if !ok {
 		t.Fatal("the settings tab is not drawn")
 	}
-	find, ok := exposedNode(tree, "core.settings-tab.find", "")
+	find, ok := exposedNode(tree, "core.settings-tab.search-box", "core.settings-tab.find")
 	if !ok {
 		t.Fatal("the menu has no search field")
 	}
@@ -35,7 +35,8 @@ func TestTheSettingsMenuFollowsTheDesign(t *testing.T) {
 			if node.Bounds.X < tab.Bounds.X+204 && node.Bounds.Y >= tab.Bounds.Y {
 				if key, ok := node.Key.(workbench.Exposed); ok && (key.Name == "core.settings-tab.nav" || key.Name == "core.settings-tab.find") {
 					column = append(column, node)
-				} else if node.Role == ui.RoleText && (node.Text == "설정" || node.Text == "플러그인") {
+				} else if node.Role == ui.RoleParagraph && (node.Text == "설정" || node.Text == "플러그인") {
+					// A group label is a paragraph, settingsMenuLabel (docs/spec/settings.md#menu).
 					labels[node.Text] = true
 					column = append(column, node)
 				}

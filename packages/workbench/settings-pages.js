@@ -4,7 +4,7 @@ import { debugOn, overridden, THEMES } from "./settings.js";
 import { ALL_ROWS, STORED_KEYS, choicesOf, pageOf, rangeOf, rowOfItem, sectionsOf } from "./settings-rows.js";
 import { choice, row, scopeMarks, editable } from "./settings-controls.js";
 import { badge, button as componentButton, number, section, segmented, select as designSelect, slider, toggle } from "./settings-components.js";
-import { folderBox, folderPath, setupActions, setupControl, themeGridOf } from "./components-pages.js";
+import { folderBox, folderPath, setupActions, themeGridOf } from "./components-pages.js";
 import { workspaceSideRow, workspaceSideSection } from "./settings-sides.js";
 import { state, shownValue, writeScope, projectSelected, projectTitle, global } from "./settings-state.js";
 import { setupParts } from "./setup-exposure.js";
@@ -59,7 +59,7 @@ export function settingRow(def) {
 /** The element of one core row, drawn by the component that its item declares, as the pages and the search draw it (docs/spec/settings.md#pages). */
 export function coreRowFor(def) {
   if (def.component === "Theme") return themeRow();
-  if (def.component === "Order") return workspaceSideRow();
+  if (def.component === "Order") return workspaceSideRow(def.label);
   if (def.component === "Toggle" && def.command !== undefined) return debugRow(def);
   return settingRow(def);
 }

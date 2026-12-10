@@ -5,17 +5,19 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
+// The calls of the policy, of the trace switch and of the event writer are answered by the page-wire case of this test
+// (docs/spec/cases/page-wire/README.md). The case is selected before the modules that read the host are imported.
+const wire = selectPageWire("page-layout-trace");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 const dom = new JSDOM(pageMarkup(), { url: "http://localhost/" });
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
 globalThis.CSS = dom.window.CSS ?? { escape: (text) => text };
 globalThis.addEventListener = dom.window.addEventListener.bind(dom.window);
-// The calls of the policy, of the trace switch and of the event writer are answered by the page-wire case of this test
-// (docs/spec/cases/page-wire/README.md). The case is selected before the modules that read the host are imported.
-const wire = selectPageWire("page-layout-trace");
 const { setTraceEnabled } = await import("../performance.js");
 const { setLogPolicy } = await import("../log-policy.js");
 const { flushEvents } = await import("../page-log.js");

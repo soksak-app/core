@@ -21,6 +21,7 @@ import { runTests } from './test-runner.mjs';
 import { GO_TEST_RECORDS, goPackageCheck, runGoPackageChecks } from './test-discovery.mjs';
 import { temporaryFolder } from './temporary-folder.mjs';
 import { readNativePackages, resolveGoNativeInputs } from './go-repeat-inputs.mjs';
+import { isProgram } from "./program.mjs";
 
 /** The limit of one test when `--timeout` is not given. */
 export const TEST_TIMEOUT_MS = 120_000;
@@ -44,11 +45,14 @@ export function passedTest(output, name) {
 export async function runGoPackageRuns({ pattern, tags = '', test, count, timeoutMs, cwd = process.cwd(), write, writeError = write }) {
   const tagArgs = tags ? ['-tags', tags] : [];
   const testArgs = test === undefined ? [] : ['-run', test];
+  // The native artifacts that the test executables load are resolved from the same import graph as runGoTests does, so the environment
+  // of each go test names them (SOKSAK_NATIVE_TEST_LIBRARY among them) as the test binary of the package needs.
+  const { env } = resolveGoNativeInputs({ patterns: [pattern], tags, cwd });
   let failed = 0;
   for (let run = 1; run <= count; run += 1) {
     const name = `${pattern} run ${run}`;
     const command = ['go', 'test', '-count=1', '-timeout', `${timeoutMs / 1000}s`, ...tagArgs, ...testArgs, pattern];
-    const { results } = await runTests({ tests: [{ name, command: command[0], args: command.slice(1), cwd, timeoutMs: timeoutMs + 30_000 }], concurrency: 1, write });
+    const { results } = await runTests({ tests: [{ name, command: command[0], args: command.slice(1), cwd, env, timeoutMs: timeoutMs + 30_000 }], concurrency: 1, write });
     const result = results.get(name);
     if (result.status === 'pass') {
       write(`PASS run ${run} of ${count}`);
@@ -151,7 +155,7 @@ export async function runGoTests({ pattern, tags = '', test, count, timeoutMs, l
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isProgram(import.meta.url)) {
   const { values } = parseArgs({
     args: process.argv.slice(2), strict: true,
     options: {

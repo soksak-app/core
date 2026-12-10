@@ -16,7 +16,8 @@ import (
 func (s *Shell) shellPlugins() []ShellPlugin {
 	plugins := make([]ShellPlugin, 0, len(s.units))
 	for _, unit := range s.units {
-		plugins = append(plugins, ShellPlugin{ID: unit.ID, Opens: unit.Opens, Unload: unit.Unload != nil, Background: unit.Background})
+		plugins = append(plugins, ShellPlugin{ID: unit.ID, Opens: unit.Opens, Unload: unit.Unload != nil, Background: unit.Background,
+			Layer: unit.Layer})
 	}
 	slices.SortFunc(plugins, func(a, b ShellPlugin) int { return strings.Compare(a.ID, b.ID) })
 	return plugins

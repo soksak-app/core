@@ -92,6 +92,9 @@ impl Host {
         );
         host.answer("pluginsState", plugins());
         host.answer("sidecarsOutdated", json!([]));
+        // The host answers a layout preparation with its ticket and placements
+        // ([placement sequence](../../../docs/spec/native-surfaces.md#placement-sequence)).
+        host.answer("syncSurfaces", json!({"ticket": 1, "placements": []}));
         host.answer(
             "appUpdateStage",
             json!({"bundle": "/config/updates/2.0.0/Soksak.app"}),
@@ -363,7 +366,8 @@ fn core_app_update_stages_and_applies_the_candidate() {
     );
 }
 
-/// A failed stage is the operation `failed` of `core.app` with its error, shows as an error of the window, and applies nothing.
+/// A failed stage is the operation `failed` of `core.app` with its error, shows as the error `settings core app` of the core update
+/// row, the message that the update of `<version>` failed with `<error>`, and applies nothing.
 #[test]
 fn a_failed_stage_is_the_failed_operation_of_core_app() {
     let mut app = TestAppContext::single();
@@ -377,7 +381,10 @@ fn a_failed_stage_is_the_failed_operation_of_core_app() {
     );
     assert_eq!(
         failures(&shell, cx),
-        [("core.app.update".to_string(), "no space".to_string())]
+        [(
+            "settings core app".to_string(),
+            "2.0.0 업데이트하지 못했습니다: no space".to_string()
+        )]
     );
     assert_eq!(host.made("appUpdateApply"), []);
 }

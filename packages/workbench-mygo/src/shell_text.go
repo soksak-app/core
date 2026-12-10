@@ -98,12 +98,12 @@ func (s *Shell) chromeHeight() float32 {
 	return float32(math.Round(math.Max(float64(s.metrics.chromeH), s.text.Frame()*float64(s.metrics.chromeRowH))))
 }
 
+// ChromeBarHeight is the height of the first row of the window in points, the bar that the verification measures the window
+// buttons in. A host answer of the window buttons (syncSurfaces chrome) centers them in this height.
+func (s *Shell) ChromeBarHeight() float32 { return s.chromeHeight() }
+
 // spaceRowHeight is the height of the row of the spaces: the space tab, the vertical padding above and below it and the line under the
 // row (docs/design/settings-projects-plugins.html, .ptabs). It grows with the frame factor and stays on whole pixels.
-func (s *Shell) spaceRowHeight() float32 {
-	m := s.metrics
-	return float32(math.Round(float64(s.frameLength(m.spaceTabH) + 2*s.frameLength(m.spaceStripPadY) + s.palette.BorderWidth)))
-}
 
 // frameFont is the size of a text of the frame chrome.
 func (s *Shell) frameFont(size float32) float32 { return size * float32(s.text.Frame()) }
@@ -124,24 +124,13 @@ func (s *Shell) barTabText() float32 {
 // textBody is the size of the text that inherits it from the body of the page, the size setting.
 func (s *Shell) textBody() float32 { return float32(s.settings.Value("size").(float64)) }
 
-// textOrder is the size of the text of an order badge at the size setting.
-func (s *Shell) textOrder() float32 {
-	return float32(s.settings.Value("size").(float64)) * s.metrics.orderBadgeAtBase / s.metrics.textBase
+// textAt is the size of a text whose chrome number at the base size is atBase, at the size setting (F1987-6.24).
+func (s *Shell) textAt(atBase float32) float32 {
+	return float32(s.settings.Value("size").(float64)) * atBase / s.metrics.textBase
 }
 
-// textSidebarHead is the size of the name in the head of a window sidebar, and textSidebarHeadDesc the size of its layout word, at the size setting.
-func (s *Shell) textSidebarHead() float32 {
-	return float32(s.settings.Value("size").(float64)) * s.metrics.sidebarHeadAtBase / s.metrics.textBase
-}
-
-// textSidebarSection is the size of the caption of a section in a list sidebar at the size setting.
-func (s *Shell) textSidebarSection() float32 {
-	return float32(s.settings.Value("size").(float64)) * s.metrics.sidebarSectionAtBase / s.metrics.textBase
-}
-
-func (s *Shell) textSidebarHeadDesc() float32 {
-	return float32(s.settings.Value("size").(float64)) * s.metrics.sidebarHeadDescAtBase / s.metrics.textBase
-}
+// lineUp is the line of a text of size size with the chrome number line, rounded up to whole points, as the caption line of the design is.
+func (s *Shell) lineUp(size, line float32) float32 { return float32(math.Ceil(float64(size * line))) }
 
 // textCaption is the size of a caption at the size setting.
 func (s *Shell) textCaption() float32 {

@@ -28,7 +28,7 @@ func installedModel(t *testing.T, change func(page map[string]any)) []settingsGr
 		}
 		store.Catalog.SettingsPages[i] = edited
 	}
-	s := &Shell{settings: store, settingsTab: newSettingsTab()}
+	s := &Shell{settings: store, settingsState: newSettingsTab()}
 	s.pluginOperations = NewPluginOperations(nil, nil, func() []LoadedPlugin { return nil }, func() map[string]bool { return nil },
 		func() map[string]string { return nil }, func() {})
 	s.appUpdates = NewAppUpdates(nil, nil, s.pluginOperations.State, func() {})

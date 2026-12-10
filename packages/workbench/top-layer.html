@@ -1,0 +1,62 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>top layer</title>
+<!--
+  The layer document of the top layer of the page hosts (docs/spec/native-surfaces.md#top-layer).
+
+  One transparent web view per window lies above the surface hosts and takes the pointer only inside the items of the layer. This
+  document draws copies of the parts of the main page (the error toasts and the open notice center) that the main page sends, reports
+  each drawn revision, and relays a click in a copy to the main page, which clicks the same element of the real part.
+-->
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: transparent !important; overflow: hidden }
+</style>
+<script type="importmap">
+{"imports": {
+  "soksak": "/modules/soksak/dist/index.js",
+  "@soksak/plugin-api": "/modules/@soksak/plugin-api/index.js",
+  "@soksak/plugin-api/bounded-json.js": "/modules/@soksak/plugin-api/bounded-json.js",
+  "@soksak/plugin-api/command-route": "/modules/@soksak/plugin-api/command-route.js",
+  "@soksak/plugin-api/view-answer": "/modules/@soksak/plugin-api/view-answer.js",
+  "@soksak/plugin-api/view-commands": "/modules/@soksak/plugin-api/view-commands.js",
+  "@soksak/plugin-api/view-events": "/modules/@soksak/plugin-api/view-events.js",
+  "@soksak/plugin-api/log-batch.js": "/modules/@soksak/plugin-api/log-batch.js",
+  "@soksak/plugin-api/page": "/modules/@soksak/plugin-api/page.js",
+  "@soksak/plugin-api/screen-hash": "/modules/@soksak/plugin-api/screen-hash.js",
+  "@soksak/runtime": "/runtime/index.js",
+  "@soksak/shared/": "/shared/",
+  "@soksak/workbench/": "/"
+}}
+</script>
+<script type="module">
+  import { followTheme, page } from "@soksak/plugin-api/page";
+  import { installChromeMetrics } from "./chrome-metrics.js";
+  import { pickOf, renderTopLayer } from "./top-layer-document.js";
+
+  // The copied style sheets read the chrome metrics and the theme from the root, as the main document does.
+  installChromeMetrics(document.documentElement);
+  followTheme();
+
+  // The revision drawn last. The answer of the content call and the events can arrive in either order, so an older one is dropped.
+  let drawn = 0;
+  // The style sheets text: a content event carries it only when it changed.
+  let css = "";
+  function draw(content) {
+    if (!content || !Array.isArray(content.parts)) return;
+    // Revision 0 is the clear of the host when the main page ended: the next page counts its drawings from 1 again.
+    if (content.revision === 0) drawn = 0;
+    else if (content.revision < drawn) return;
+    if (typeof content.css === "string") css = content.css;
+    renderTopLayer(document, { ...content, css });
+    drawn = content.revision;
+    if (drawn > 0) page.topLayer.drawn(drawn);
+  }
+  page.topLayer.content(draw);
+
+  document.addEventListener("click", (event) => {
+    const picked = pickOf(document, event.target);
+    if (!picked) return;
+    event.preventDefault();
+    page.topLayer.pick(drawn, picked.part, picked.path);
+  }, true);
+</script>

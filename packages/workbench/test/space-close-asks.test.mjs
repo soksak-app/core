@@ -10,10 +10,12 @@ import { JSDOM } from "jsdom";
 import { host, selectPageWire, startPage } from "@soksak/runtime";
 import { drained } from "./support/drained.mjs";
 import { pageMemorySaver } from "./support/memory-saver.mjs";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const pluginId = "fixture-space-close";
 const wire = selectPageWire("space-close-asks-session");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 // The overlay that shows the close question answers with the anchor rect of its tab; a recording answers with this declared reply.
 wire.declareReply("overlayShow", { result: { x: 2, y: 2, w: 1, h: 1 } });
 // The native open of the project answers that the project is local and its data is staged, the reply that the case holds.
@@ -95,7 +97,7 @@ projects.begin(structuredClone({ common: COMMON, projects: [PROJECT], open: [] }
 await orderedCallsAnswered();
 const store = new HostWorkspaceStore(host);
 // A recording answers the host state from the workspace that the test seeds: the project of the three spaces that the test starts with.
-wire.seedWorkspace({ settings: { format: 1 }, "plugin-data": { format: 1, plugins: {} }, projects: { format: 4, projects: structuredClone([PROJECT]) },
+wire.seedWorkspace({ settings: { format: 1 }, "plugin-data": { format: 1, plugins: {} }, projects: { format: 5, projects: structuredClone([PROJECT]) },
   open: [], geometry: { x: 1, y: 2, width: 300, height: 200 } });
 await startPage(wire, store, projects, {});
 

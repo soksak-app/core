@@ -32,8 +32,8 @@ test("each set row has one body with its head and chips and no warning line, and
     assert.deepEqual([...row.children].map((child) => child.className), ["set-set__body", "set-set__actions"], "the row has a body and its actions");
     const body = row.children[0];
     assert.ok(body.querySelector(".set-set__head .set-set__title"), "the body holds the head with the name");
-    assert.ok(body.querySelector(".set-chips"), "the body holds the section chips");
-    assert.deepEqual([...body.children].map((child) => child.className), ["set-set__head", "set-chips"], "the body holds an element other than the head and the chips");
+    assert.ok(body.querySelector(".set-plugin-sections"), "the body holds the section chips");
+    assert.deepEqual([...body.children].map((child) => child.className), ["set-set__head", "set-plugin-sections"], "the body holds an element other than the head and the chips");
     assert.deepEqual([...row.children[1].querySelectorAll("button")].map((button) => button.textContent), ["편집", "삭제"], "the actions are 편집 and 삭제");
   }
   assert.equal(root.textContent.includes(PAGE_DESCRIPTION), false, "the page description is drawn by the page head, not by the list");

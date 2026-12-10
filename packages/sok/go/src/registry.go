@@ -67,7 +67,8 @@ const packageRoot = "package/"
 const binarySegment = ".binary"
 
 // manifestModules are the modules that plugin.json loads and their names: the surface module, the page of a view
-// composition, the page of each dialog, in the sorted order of the dialog names, and the page of the service.
+// composition, the page of each dialog, in the sorted order of the dialog names, the page of the service, the page of each
+// tab overlay, and the spec files of ui.
 func manifestModules(manifest map[string]any) [][2]string {
 	var modules [][2]string
 	add := func(what string, value any) {
@@ -99,6 +100,17 @@ func manifestModules(manifest map[string]any) [][2]string {
 				}
 			}
 		}
+	}
+	// The spec files of ui, in the sorted order of the surface names, then the components (docs/spec/plugin-ui.md#declaration).
+	if ui, ok := manifest["ui"].(map[string]any); ok {
+		if surfaces, ok := ui["surfaces"].(map[string]any); ok {
+			for _, name := range sortedKeys(surfaces) {
+				if surface, ok := surfaces[name].(map[string]any); ok {
+					add("ui spec", surface["spec"])
+				}
+			}
+		}
+		add("ui components", ui["components"])
 	}
 	return modules
 }

@@ -3,10 +3,8 @@ package workbench
 import (
 	"encoding/json"
 	"fmt"
-	"regexp"
 	"slices"
 	"strconv"
-	"unicode/utf16"
 
 	sok "github.com/soksak-app/core/packages/sok/go/src"
 )
@@ -161,6 +159,7 @@ func (s *Shell) declaredPage(b *settingsBuilder, page DeclaredPage, plugin strin
 		var caption []*SettingsControl
 		sideList := false
 		bare := slices.ContainsFunc(section.Items, func(item DeclaredItem) bool { return item.Component == "SetList" })
+		browse := plugin == "" && slices.ContainsFunc(section.Items, func(item DeclaredItem) bool { return item.Component == "BrowseHead" })
 		for i, item := range section.Items {
 			item.draft = fmt.Sprintf("%s/%s/%d", plugin, page.ID, position)
 			item.inPlugin = plugin != ""
@@ -187,6 +186,7 @@ func (s *Shell) declaredPage(b *settingsBuilder, page DeclaredPage, plugin strin
 		rows = append(rows, ruleRows...)
 		b.group(section.Label, section.Description, rows...)
 		b.model.groups[len(b.model.groups)-1].bare = bare
+		b.model.groups[len(b.model.groups)-1].browse = browse
 		if sideList {
 			keys, err := s.sideShortcuts()
 			if err != nil {
@@ -245,7 +245,7 @@ func (s *Shell) sectionRules(b *settingsBuilder, section DeclaredSection) ([]set
 			return nil, nil
 		}
 		fix := b.small("fix", "core.settings-tab.fix", "범위 안으로 맞추기", "core.settings.change",
-			map[string]any{"key": failure.key, "value": failure.value, "scope": inScope(s.settingsTab.scope)})
+			map[string]any{"key": failure.key, "value": failure.value, "scope": inScope(s.settingsState.scope)})
 		return []settingsRow{{controls: []*SettingsControl{fix}, list: true}}, nil
 	}
 	s.errors.Hide(where)
@@ -410,7 +410,7 @@ func (s *Shell) declaredRows(b *settingsBuilder, item DeclaredItem, plugin strin
 	}
 	// A global setting takes no press in the project scope and shows the badge Global only (docs/spec/settings.md#scope-of-a-control).
 	// The row takes no press in its control area while it is disabled, as a dependent row does.
-	if plugin == "" && s.settingsTab.scope == "project" && isGlobal(s.settings.Catalog.GlobalKeys, key) {
+	if plugin == "" && s.settingsState.scope == "project" && isGlobal(s.settings.Catalog.GlobalKeys, key) {
 		row.disabled, control.Disabled = true, true
 		row.controls = append(row.controls, b.add(SettingsControl{Name: "core.settings-tab.badge", Label: "전역 전용", tone: "neutral", kind: controlBadge}))
 	}
@@ -657,7 +657,7 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 		if item.inPlugin {
 			name, key = "core.settings-tab.item-search", text(item.Command)
 		}
-		return b.add(SettingsControl{Name: name, Key: key, Value: text(s.settingsTab.drafts[draft]), Label: placeholder,
+		return b.add(SettingsControl{Name: name, Key: key, Value: text(s.settingsState.drafts[draft]), Label: placeholder,
 			Command: settingCommand(item.Command, nil), kind: controlText, param: "query", searchable: true, draft: draft, kbd: hint}), nil
 	case "Button":
 		// A disabled Button without a command has no command in its status (docs/spec/settings.md#controls).
@@ -796,14 +796,10 @@ func checkDrawn(plugin string, page DeclaredPage) error {
 	return nil
 }
 
-// addressRule is the address of a setting as the web checks it (packages/plugin-api/index.js isSettingAddress): an empty value, or an
-// http or https address with a host and at most 2048 characters.
-var addressRule = regexp.MustCompile(`(?i)^https?://[^/]`)
-
-// addressLine is the line under an address field for a value: an address that does not match the rule shows the line of the web
-// Text (ADDRESS_ERROR in packages/workbench/settings-components.js).
+// addressLine is the line under an address field for a value: a value that is not an address setting (sok.IsSettingAddress) shows the
+// line of the web Text (ADDRESS_ERROR in packages/workbench/settings-components.js).
 func addressLine(value string) string {
-	if value == "" || len(utf16.Encode([]rune(value))) <= 2048 && addressRule.MatchString(value) {
+	if sok.IsSettingAddress(value) {
 		return ""
 	}
 	return "http:// 또는 https:// 로 시작"

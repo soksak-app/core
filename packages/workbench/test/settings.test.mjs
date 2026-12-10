@@ -163,7 +163,7 @@ test('stored settings of a plugin that is not loaded are kept and not applied', 
   const wire = selectPageWire('settings-absent-plugin');
   // The stored common and project settings hold the values of the plugin that is not loaded, next to the core value gap.
   wire.seedWorkspace({ settings: { format: 1, gap: 8, 'absent.option': 3 },
-    projects: { format: 4, projects: [{ id: 'prj-a', root: '/work/a', settings: { 'absent.option': 4 } }] } });
+    projects: { format: 5, projects: [{ id: 'prj-a', root: '/work/a', settings: { 'absent.option': 4 } }] } });
   const { connectSettings, set: change, value } = await import('../settings.js?test=absent-plugin');
   const { orderedCallsAnswered } = await import('../host.js');
   await connectSettings(new HostWorkspaceStore(host));
@@ -186,7 +186,7 @@ test('stored settings of a plugin that is not loaded are kept and not applied', 
 test('a settings file of the shown project that the host refuses is reported and the applied settings stay', async () => {
   const wire = selectPageWire('settings-refused-project-file');
   // The stored project holds the root $root, which the case declares with its example, and the common gap is 8 (the start reads it).
-  wire.seedWorkspace({ settings: { format: 1, gap: 8 }, projects: { format: 4, projects: [{ id: 'prj-a', root: '$root', settings: { gap: 12 } }] } });
+  wire.seedWorkspace({ settings: { format: 1, gap: 8 }, projects: { format: 5, projects: [{ id: 'prj-a', root: '$root', settings: { gap: 12 } }] } });
   // The page reports the refusal as the error event of the document, which the window of this document receives.
   const reported = [];
   const listener = (event) => reported.push(event.message);

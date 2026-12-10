@@ -21,12 +21,13 @@ import (
 // surfaceOrder is the order of the host calls of a placement.
 const surfaceOrder = "surfaces"
 
-// surfaceNames are the core names that a view holds in its document (packages/plugin-api/surface-document.js).
+// surfaceNames are the core names that a view holds in its document (packages/plugin-api/surface-document.js): the base statuses and commands.
 var surfaceNames = map[string]bool{"core.surface.document": true, "core.surface.input": true, "core.surface.hit": true, "core.surface.clock": true}
 
-// frameElements are the elements of the frame that the view bridge draws in the view of a modal (docs/spec/plugins.md#presentations):
-// only their elements belong to the document, because core.modal.place and core.modal.close are commands of the workbench too.
-var frameElements = map[string]bool{"core.modal.place": true, "core.modal.places": true, "core.modal.close": true}
+// frameElements are the elements of the frames that the view bridge draws in view documents: modal controls and the layer head.
+var frameElements = map[string]bool{"core.modal.place": true, "core.modal.places": true, "core.modal.close": true,
+	"core.layer.chip": true, "core.layer.move": true, "core.layer.resize": true, "core.layer.home": true, "core.layer.hide": true, "core.layer.off": true,
+	"core.tab.overlay": true}
 
 // surfaceDeclaration is the composition of a view that the page of the view reads.
 type surfaceDeclaration struct {
@@ -83,6 +84,15 @@ type installedUnit struct {
 	Service *serviceDeclaration
 	// Modal tells that surface.presentations holds modal (docs/spec/plugins.md#presentations).
 	Modal bool
+	// Layer tells that surface.presentations holds layer (docs/spec/plugins.md#layers).
+	Layer bool
+	// Icon is the icon of plugin.json, which the view of a tab of the plugin receives as its start value icon, and empty for a plugin
+	// without one (docs/spec/native-surfaces.md#view-surfaces).
+	Icon string
+	// Folder is the folder of the installed plugin release, and UI the entries of ui.surfaces, whose spec files a spec surface reads
+	// (docs/spec/plugin-ui.md#declaration).
+	Folder string
+	UI     map[string]specUIDeclaration
 }
 
 // serviceDeclaration is the declaration service of plugin.json: the page of the view without presentation.
@@ -110,7 +120,11 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 			ID          string          `json:"id"`
 			Package     string          `json:"package"`
 			Diagnostics json.RawMessage `json:"diagnostics"`
+			Folder      string          `json:"folder"`
 			Manifest    struct {
+				UI *struct {
+					Surfaces map[string]specUIDeclaration `json:"surfaces"`
+				} `json:"ui"`
 				Surface *struct {
 					Composition json.RawMessage `json:"composition"`
 					Menu        json.RawMessage `json:"menu"`
@@ -133,6 +147,7 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 				Data         map[string]dataDeclaration   `json:"data"`
 				Dialogs      map[string]dialogDeclaration `json:"dialogs"`
 				Service      *serviceDeclaration          `json:"service"`
+				Icon         string                       `json:"icon"`
 			} `json:"manifest"`
 		} `json:"plugins"`
 	}
@@ -158,6 +173,11 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 		unit.Programs = plugin.Manifest.Programs
 		unit.Accounts = plugin.Manifest.Accounts
 		unit.Service = plugin.Manifest.Service
+		unit.Icon = plugin.Manifest.Icon
+		unit.Folder = plugin.Folder
+		if plugin.Manifest.UI != nil {
+			unit.UI = plugin.Manifest.UI.Surfaces
+		}
 		for name, dialog := range plugin.Manifest.Dialogs {
 			if unit.Dialogs == nil {
 				unit.Dialogs = map[string]dialogDeclaration{}
@@ -213,7 +233,8 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 		if err := json.Unmarshal(plugin.Manifest.Surface.Composition, &unit.Declaration); err != nil {
 			return nil, fmt.Errorf("plugin %s composition: %w", plugin.ID, err)
 		}
-		if unit.Declaration.Kind == "view" {
+		// A spec composition is held as the composition of its tabs too: the host draws no view for it, and the window draws its tree.
+		if unit.Declaration.Kind == "view" || unit.Declaration.Kind == "spec" {
 			unit.Composition = plugin.Manifest.Surface.Composition
 		}
 		unit.Menu = len(plugin.Manifest.Surface.Menu) > 0
@@ -221,6 +242,7 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 		unit.Drop = plugin.Manifest.Surface.Drop
 		unit.Program = plugin.Manifest.Surface.Program
 		unit.Modal = slices.Contains(plugin.Manifest.Surface.Presentations, "modal")
+		unit.Layer = slices.Contains(plugin.Manifest.Surface.Presentations, "layer")
 	}
 	return units, nil
 }
@@ -249,6 +271,16 @@ type heldSurface struct {
 	// view.
 	declared bool
 	hosted   bool
+}
+
+// startIcon returns the start value icon of the view of the surface: the icon of the plugin unit for the view of a tab, and nil for a
+// section, a dialog, a modal included, a service, a tab overlay and a tab of a plugin without an icon, because only a tab becomes a layer,
+// whose head draws the icon (docs/spec/native-surfaces.md#view-surfaces).
+func (held *heldSurface) startIcon(unit *installedUnit) any {
+	if held.section != nil || held.dialog != nil || held.service || held.overlay != nil || unit.Icon == "" {
+		return nil
+	}
+	return unit.Icon
 }
 
 // sectionStart is the start value section of a section surface. A section of a window sidebar has no card.
@@ -283,11 +315,17 @@ type surfaceState struct {
 	drawn map[string]layout.Rect
 	// seated holds the seats of the section surfaces of the sidebars of the current frame, drawnPlane is the plane that the frame drew,
 	// and drawnHome tells that the frame drew the project home instead.
-	seated map[string]SidebarSeat
+	seated    map[string]SidebarSeat
+	seatBoxes map[string]ui.Rect
 	// behindDialog are the native views of the frame that wait to draw over the blurred workbench.
 	behindDialog []viewBehindDialog
 	drawnPlane   *layout.Grid
 	drawnHome    bool
+	// placeholderErrors holds the places of the error placeholders that the current frame draws, and shownPlaceholderErrors those that
+	// the error display shows, so a frame that draws the plane withdraws the error of a placeholder that it no longer draws
+	// (docs/spec/plugins.md#plugins-that-are-not-loaded).
+	placeholderErrors      map[string]bool
+	shownPlaceholderErrors map[string]bool
 	// dataWrites counts the writes of project data of each project that the store has not answered.
 	dataWrites map[string]int
 	// pluginData holds the plugin keys of the last snapshot by plugin and key, pluginDataError the error of a refused
@@ -410,9 +448,10 @@ type storedSession struct {
 }
 
 func newSurfaceState() surfaceState {
-	return surfaceState{held: map[string]*heldSurface{}, drawn: map[string]layout.Rect{}, applied: map[string]layout.Rect{}, seated: map[string]SidebarSeat{},
+	return surfaceState{held: map[string]*heldSurface{}, drawn: map[string]layout.Rect{}, applied: map[string]layout.Rect{}, seated: map[string]SidebarSeat{}, seatBoxes: map[string]ui.Rect{},
 		views: map[string]*viewState{}, sources: map[string]viewSource{}, mounts: map[string][]func(MountedView, bool, error){}, reports: map[string]*tabReport{}, failed: map[string]string{}, documents: map[string]map[string]bool{},
-		detaching: map[string]bool{}, detachFailed: map[string]string{}, sessions: map[string]*storedSession{}, dataWrites: map[string]int{}}
+		detaching: map[string]bool{}, detachFailed: map[string]string{}, sessions: map[string]*storedSession{}, dataWrites: map[string]int{},
+		placeholderErrors: map[string]bool{}, shownPlaceholderErrors: map[string]bool{}}
 }
 
 // drawSeat draws the slot of a card: the native view of its active tab. box is the slot in window coordinates.
@@ -424,6 +463,11 @@ func (s *Shell) drawSeat(c *ui.Context, tab layout.Tab, box layout.Rect) {
 		return
 	case unit.Composition == nil:
 		s.surfaceStateText(c, tab.Plugin+" 플러그인에는 화면이 없습니다.")
+		return
+	}
+	// A stored tab whose params do not match the declaration of its plugin is the placeholder params and holds no view.
+	if problem := s.storedParamsProblem(tab); problem != "" {
+		s.drawErrorPlaceholder(c, tab, problem)
 		return
 	}
 	// A surface whose image detach is pending is not placed, so the host creates no view for it.
@@ -441,6 +485,17 @@ func (s *Shell) drawSeat(c *ui.Context, tab layout.Tab, box layout.Rect) {
 		return
 	}
 	s.standSurface(c, &heldSurface{tab: tab, composition: unit.Composition, box: box}, box)
+}
+
+// DrawSectionSeat draws the seat of a section, as the sidebars of the window draw it (drawSectionSeat).
+func (s *Shell) DrawSectionSeat(c *ui.Context, seat SidebarSeat) {
+	s.drawSectionSeat(c, seat)
+}
+
+// SeatBox returns the box of the seat of the section surface id that the current frame drew, in window coordinates.
+func (s *Shell) SeatBox(id string) (layout.Rect, bool) {
+	box, ok := s.surfaces.drawn[id]
+	return box, ok
 }
 
 // drawSectionSeat draws the body of a section: the native view of its section surface. A seat that is not visible keeps its surface
@@ -486,6 +541,7 @@ func (s *Shell) holdSurface(surface *heldSurface) {
 	}
 	s.surfaces.held[id] = surface
 	s.surfaces.order = append(s.surfaces.order, id)
+	s.mountSpec(surface)
 }
 
 // standSurface seats a surface in the frame at box, in window coordinates, and draws its native view. The host holds a new surface
@@ -507,6 +563,10 @@ func (s *Shell) standSurface(c *ui.Context, surface *heldSurface, box layout.Rec
 	s.surfaces.drawn[id] = box
 	s.holdSurface(surface)
 	surfaceSlot(c, id, func() {
+		// A spec surface is drawn by the window from its tree with the generated components, and has no view.
+		if s.drawSpec(c, id) {
+			return
+		}
 		if view, key, ok := s.options.Element(id); ok {
 			// The framework rounds each edge of a native view to the nearest device pixel, as it does for an edge that it paints, so a
 			// view and the lines beside it share their device pixels at any place of the plane.
@@ -548,6 +608,9 @@ func (s *Shell) pressSurface(surface string) {
 	if s.plane == nil {
 		return
 	}
+	// A press on a shown layer below another shown layer raises it first, also a press on the overlay that holds the seat of the layer
+	// (docs/spec/native-surfaces.md#surface-host-container).
+	s.raiseLayer(s.tabOfSurface(surface))
 	var sectionCard string
 	if held := s.surfaces.held[surface]; held != nil && held.section != nil {
 		sectionCard = held.section.Sidebar
@@ -609,6 +672,7 @@ func (s *Shell) forgetSurfaces(tabs []string) {
 			view.end()
 		}
 		s.processes.forgetView(id)
+		s.unmountSpec(id)
 		delete(s.surfaces.held, id)
 		s.answerMounts(id, fmt.Errorf("surface %s closed before its view mounted", id))
 		delete(s.surfaces.failed, id)
@@ -653,6 +717,9 @@ type surfaceLine struct {
 	visible bool
 	dim     bool
 	box     layout.Rect
+	// layer and raise order the host of the surface among the hosts of the window, so a raise of a layer is a change of its line.
+	layer int
+	raise int
 }
 
 // surfaceLines moves each surface that the frame seats to its box, and returns the lines of the surfaces.
@@ -660,13 +727,38 @@ func (s *Shell) surfaceLines() []surfaceLine {
 	lines := make([]surfaceLine, 0, len(s.surfaces.order))
 	for _, id := range s.surfaces.order {
 		held := s.surfaces.held[id]
+		if !viewed(held) {
+			continue
+		}
 		box, visible := s.surfaces.drawn[id]
 		if visible {
 			held.box = box
 		}
-		lines = append(lines, surfaceLine{held: held, unit: s.units[held.tab.Plugin], visible: visible, dim: visible && s.surfaceDimmed(id), box: held.box})
+		lines = append(lines, surfaceLine{held: held, unit: s.units[held.tab.Plugin], visible: visible, dim: visible && s.surfaceDimmed(id), box: held.box,
+			layer: s.seatLayer(held), raise: s.layerRaise(s.tabOfSurface(id))})
 	}
 	return lines
+}
+
+// seatLayer is the layer of the seat of a held surface, which orders its surface host among the hosts of the window
+// (docs/spec/native-surfaces.md#surface-host-container): dialogSeatLayer (30) for a dialog, layerSeatLayer (20) for the tab of a
+// layer, whose record carries the mark of the layer, and for the overlay of such a tab, which takes the seat of the layer, and 10 for the surface of a card, a sidebar, another overlay
+// or a service.
+func (s *Shell) seatLayer(held *heldSurface) int {
+	if held.dialog != nil {
+		return dialogSeatLayer
+	}
+	if held.tab.IsLayer() || s.layerOf(s.tabOfSurface(held.tab.ID)) != nil {
+		return layerSeatLayer
+	}
+	return 10
+}
+
+// viewed tells whether a view draws held: a spec surface has none, the window draws its tree, so no syncSurfaces holds it, shown or
+// hidden (docs/spec/spec-renderer.md#seats-without-a-view).
+func viewed(held *heldSurface) bool {
+	_, spec := specUIOf(held)
+	return !spec
 }
 
 // surfaceRequest returns the request of syncSurfaces for the surfaces that the host holds: a seated surface stands in its box
@@ -677,6 +769,9 @@ func (s *Shell) surfaceRequest() (map[string]any, error) {
 	tables := map[string]int{}
 	for _, id := range s.surfaces.order {
 		held := s.surfaces.held[id]
+		if !viewed(held) {
+			continue
+		}
 		unit := s.units[held.tab.Plugin]
 		_, visible := s.surfaces.drawn[id]
 		index, ok := tables[unit.ID]
@@ -689,11 +784,12 @@ func (s *Shell) surfaceRequest() (map[string]any, error) {
 			tables[unit.ID] = index
 			table = append(table, marks)
 		}
-		entry := map[string]any{"id": id, "visible": visible, "dim": visible && s.surfaceDimmed(id), "plugin": unit.ID,
+		entry := map[string]any{"id": id, "layer": s.seatLayer(held), "raise": s.layerRaise(s.tabOfSurface(id)), "visible": visible, "dim": visible && s.surfaceDimmed(id), "plugin": unit.ID,
 			"composition": held.composition, "x": held.box.X, "y": held.box.Y, "w": held.box.W, "h": held.box.H,
 			"start": map[string]any{"params": tabMember(held.tab, "params", "null"), "origin": tabMember(held.tab, "origin", `{"directory":null}`),
 				"project": held.project, "declarations": index, "diagnostics": rawOrNull(unit.Diagnostics), "section": held.section,
 				"dialog": held.dialog,
+				"icon":   held.startIcon(unit),
 				// The setting viewProcess at the creation of the view decides whether it shares the process of its plugin
 				// (docs/spec/plugin-processes.md#view-processes).
 				"process": s.settings.Value("viewProcess")}}
@@ -717,6 +813,10 @@ func (s *Shell) surfaceRequest() (map[string]any, error) {
 
 // surfaceDimmed tells whether the setting dims the surface: a card has one surface shown, and the card without focus dims it.
 func (s *Shell) surfaceDimmed(id string) bool {
+	// A layer stands in no card, so no card focus dims it (docs/spec/plugins.md#layers).
+	if s.layerOf(id) != nil {
+		return false
+	}
 	return s.settings.Value("dim") == true && s.cardOfTab(s.tabOfSurface(id)) != s.focused
 }
 
@@ -816,6 +916,7 @@ func (s *Shell) placeSurfaces() {
 		return
 	}
 	// The preparation of these lines takes the opened layout over, and the host cancels it when the preparation fails.
+	handed := s.surfaces.opened
 	s.surfaces.opened = 0
 	s.surfaces.placed, s.surfaces.titlebar = lines, s.surfaces.row
 	s.surfaces.running = true
@@ -841,6 +942,54 @@ func (s *Shell) placeSurfaces() {
 	}
 	settled := request["settled"]
 	requested := slices.Clone(s.surfaces.order)
+	prepare := func() { s.prepareSurfaces(request, settled, requested, record) }
+	// A placement with a view waits for the answer of the latest setTheme. After a refused theme it sends that theme again, and a
+	// refusal of the theme that it waits for refuses it with the name of the call; a placement without a view goes on
+	// (docs/spec/native-surfaces.md#view-surfaces).
+	if !s.placesView() || (s.theme.pending == 0 && s.theme.refused == nil) {
+		prepare()
+		return
+	}
+	if s.theme.pending == 0 {
+		s.sendTheme(s.theme.values)
+	}
+	s.calls.AfterOrder(surfaceOrder, func() {
+		if s.theme.refused == nil {
+			prepare()
+			return
+		}
+		if handed != 0 {
+			s.calls.CallInOrder(surfaceOrder, "cancelSurfaces", map[string]any{"ticket": handed}, func(_ any, err error) {
+				if err != nil {
+					s.fail(fmt.Errorf("cancelling the layout of the frame: %w", err))
+				}
+			})
+		}
+		s.placed(fmt.Errorf("setTheme: %w", s.theme.refused))
+		s.placeOpened()
+	})
+}
+
+// placesView tells whether the surfaces of the placement hold a view.
+func (s *Shell) placesView() bool {
+	for _, id := range s.surfaces.order {
+		held := s.surfaces.held[id]
+		if held == nil {
+			continue
+		}
+		var composition struct {
+			Kind string `json:"kind"`
+		}
+		if json.Unmarshal(held.composition, &composition) == nil && composition.Kind == "view" {
+			return true
+		}
+	}
+	return false
+}
+
+// prepareSurfaces sends the preparation of a placement, request, and then its presentation with settled; requested are the surfaces of
+// the request and record the record of the placement.
+func (s *Shell) prepareSurfaces(request map[string]any, settled any, requested []string, record *VerifyRecord) {
 	s.calls.CallInOrder(surfaceOrder, "syncSurfaces", request, func(value any, err error) {
 		if err != nil {
 			s.placed(err)

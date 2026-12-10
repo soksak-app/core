@@ -20,8 +20,8 @@ test("a save shows the progress that the host reports, shows the button disabled
     await calls();
     wire.deliverNotice({ event: "debug-save-progress", payload: { saved: "/d/soksak.tar.gz", written: 1500, total: 3000 } });
     assert.equal(ui.debugState().operation.written, 1500);
-    assert.equal(progressBar().value, 1500);
-    assert.equal(progressBar().max, 3000);
+    // The bar is the generated debugProgressBar: the share written of the total, 0 to 1.
+    assert.equal(progressBar().getAttribute("aria-valuenow"), "0.5");
     await calls();
     wire.deliverNotice({ event: "debug-save-done", payload: { saved: "/d/soksak.tar.gz", error: null } });
     assert.deepEqual(ui.debugState().operation, { action: "save-all", path: "/d/soksak.tar.gz", state: "done", written: 3000, total: 3000 });

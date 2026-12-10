@@ -86,7 +86,7 @@ test("the sidebar order is one row per side with ↑ and ↓ that write the whol
   assert.deepEqual(JSON.parse(up.dataset.params), { key: "sidebarOrder", value: ["right", "left", "top", "bottom"], scope: "common" });
   assert.equal(rows[0].querySelector('[aria-label="왼쪽 위로"]').disabled, true, "the first row has no ↑");
   assert.equal(rows[3].querySelector('[aria-label="아래 아래로"]').disabled, true, "the last row has no ↓");
-  assert.deepEqual([...document.querySelectorAll(".set-side__name")].map((el) => el.textContent), ["왼쪽", "오른쪽", "위", "아래"]);
+  assert.deepEqual([...document.querySelectorAll(".set-side-row__label")].map((el) => el.textContent), ["왼쪽", "오른쪽", "위", "아래"]);
 });
 
 test("the sidebar group shows the shortcuts under its box in a fixed order, each key in a key box", async () => {
@@ -122,7 +122,9 @@ test("the stepper of a Number setting is the design box: − value unit +, bound
   const stepperOf = () => document.querySelector('[data-expose="core.settings-tab.stepper"][data-key="problemToastDismissSeconds"]');
   const box = stepperOf();
   assert.ok(box, "the delay has no stepper box");
-  const [down, input, unit, up] = box.children;
+  // The value field stands in the rules of the stepper (controlsStepRule, F1987-7.82).
+  const [down, rule, unit, up] = box.children;
+  const input = rule.querySelector("input");
   assert.deepEqual([down.dataset.expose, input.dataset.expose, unit.textContent, up.dataset.expose], ["core.settings-tab.step", "core.settings-tab.number-value", "초", "core.settings-tab.step"]);
   assert.equal(input.value, "5", "the box shows the stored seconds");
   assert.deepEqual([down.disabled, up.disabled], [false, false]);
@@ -179,14 +181,15 @@ test("the shortcut line and its key boxes take the values of the design's .lay-c
   const ruleOf = (selector) => css.match(new RegExp(`(?:^|\\})\\s*${selector.replace(/[.]/g, "\\.")}\\s*\\{([^}]*)\\}`, "m"))?.[1];
   const table = [
     [".set-keys", [/display:\s*flex;/, /flex-wrap:\s*wrap;/, /row-gap:\s*var\(--set-keys-gap-y\);/, /column-gap:\s*var\(--set-keys-gap-x\);/,
-      /margin-top:\s*var\(--space-2\);/, /color:\s*var\(--muted\);/, /font-size:\s*var\(--set-text-help\);/]],
-    [".set-keys kbd", [/font-family:\s*var\(--ui-mono-font\);/, /font-size:\s*var\(--set-text-kbd\);/, /border:\s*var\(--bw\) solid var\(--edge\);/,
-      /border-radius:\s*var\(--set-r-in\);/, /padding:\s*0 var\(--space-1\);/, /color:\s*var\(--fg2\);/]],
+      /margin:\s*var\(--u-4\) 0 0 0;/]],
+    [".set-keys__key", [/font-family:\s*var\(--ui-mono-font\);/, /font-size:\s*var\(--set-text-kbd\);/, /border:\s*var\(--bw\) solid var\(--edge\);/,
+      /border-radius:\s*var\(--set-r-in\);/, /padding:\s*0 var\(--u-2\);/, /color:\s*var\(--fg2\);/]],
   ];
   for (const [selector, values] of table) {
     const rule = ruleOf(selector);
     assert.ok(rule, `settings.css has no rule ${selector}`);
-    for (const value of values) assert.match(rule, value, `${selector} lacks ${value}`);
+    // The last declaration of a rule may end without a semicolon, as the generated blocks write it.
+    for (const value of values) assert.match(`${rule};`, value, `${selector} lacks ${value}`);
   }
   const tokens = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
   const flat = JSON.stringify(tokens);

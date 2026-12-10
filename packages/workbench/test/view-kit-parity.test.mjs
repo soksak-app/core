@@ -62,6 +62,17 @@ test("Button and IconButton of the kit draw the Button of core for each variant,
   same(controls.iconButton("settings-close", "닫기", { ...RUN, params: {} }), ui.IconButton({ icon: "settings-close", label: "닫기", ...RUN }), "the IconButton");
 });
 
+// The toggle of a tab overlay is one component for the card head of the page and the head of a layer (docs/spec/plugins.md#tab-overlays).
+test("OverlayToggle of the kit draws the overlay toggle of a card head, hidden and shown", async () => {
+  const { overlayToggle } = await import("../components-card.js");
+  assert.equal(typeof ui.OverlayToggle, "function", "the kit has no OverlayToggle");
+  for (const shown of [false, true]) {
+    const core = overlayToggle("LOG", shown);
+    assert.equal(core.className, "set-overlay-toggle", "the card head toggle is not the toggle of the kit");
+    same(core, ui.OverlayToggle({ label: "LOG", shown, ...RUN }), `the OverlayToggle ${shown}`);
+  }
+});
+
 test("Toggle, Segmented and Select of the kit draw the controls of core", () => {
   for (const now of [true, false]) {
     same(sc.toggle({ key: "auto", now, label: "자동", disabled: !now, command: "core.fixture.run" }), ui.Toggle({ now, label: "자동", disabled: !now, ...RUN }), `the Toggle ${now}`);
@@ -131,16 +142,16 @@ test("Section, Row, Caption, Toast and KeyLine of the kit draw the components of
       fold: { folded, command: "core.fixture.run", expose: "core.fixture.part", end: [sc.badge({ text: "12" })], summary: sc.caption("12개") } });
     const kit = ui.Section({ label: "도구", rows: [ui.Row({ label: "a" })],
       fold: { folded, ...RUN, end: [ui.Badge({ text: "12" })], summary: ui.Caption({ text: "12개" }) } });
-    // Each document names the box of a fold for itself, and the head of each fold controls its own box.
+    // Each document names the box of a fold for itself, and the head of each fold controls its own box, settingsFoldBox.
     for (const section of [core, kit]) {
-      const box = section.querySelector(".set-box");
+      const box = section.querySelector(".set-fold-box");
       assert.equal(section.querySelector(".set-fold").getAttribute("aria-controls"), box.id);
       section.querySelector(".set-fold").setAttribute("aria-controls", "box");
       box.id = "box";
     }
     same(core, kit, `the ${folded ? "folded" : "open"} Section`);
   }
-  same(sc.caption("도움말", "set-caption--help"), ui.Caption({ text: "도움말", help: true }), "the help Caption");
+  same(sc.caption("도움말", { help: true }), ui.Caption({ text: "도움말", help: true }), "the help Caption");
   same(sc.toast({ text: "저장했다" }), ui.Toast({ text: "저장했다", actions: [ui.Button({ label: "되돌리기", variant: "ghost", size: "sm", ...RUN })] }), "the Toast");
   same(sc.keyLine([["⌘K", "찾기"]], [sc.badge({ text: "b" })]), ui.KeyLine({ pairs: [["⌘K", "찾기"]], controls: [ui.Badge({ text: "b" })] }), "the KeyLine");
 });
@@ -160,7 +171,9 @@ test("the surface of the kit takes the text of the settings tab: its color, font
     return Object.fromEntries(body.split(";").map((line) => line.trim()).filter(Boolean).map((line) => line.split(/:\s*/)));
   };
   const surface = declarations(UI_STYLE, ".set-surface");
-  const tab = declarations(settings, ".settings-tab");
+  // The tab is settingsTab, whose generated rule stands on one line.
+  const tabRule = settings.match(/\n\.settings-tab\{([^}]*)\}/)[1];
+  const tab = Object.fromEntries(tabRule.split(";").filter(Boolean).map((line) => line.split(/:\s*/)));
   for (const property of ["color", "font-family", "font-size"]) assert.equal(surface[property], tab[property], `the surface ${property}`);
   const body = app.match(/\nbody\{margin:0;([^}]*)\}/)[1];
   assert.match(body, /word-break:keep-all/);

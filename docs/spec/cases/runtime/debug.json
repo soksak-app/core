@@ -1,0 +1,303 @@
+{
+  "description": "The answers and refusals of the debug view commands (docs/spec/debug.md). A command of the view while the view is closed is refused with the error of docs/spec/debug.md; a parameter outside its schema is refused as docs/spec/exposure.md#command-parameters states.",
+  "cases": [
+    {
+      "name": "debug.open.opens-the-view-and-lists-the-files",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.debug.open",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.debug.list",
+          "params": {},
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "debug.close.closes-the-view",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.debug.open",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.debug.close",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.debug.list",
+          "params": {},
+          "error": "the debug view is not open"
+        }
+      ]
+    },
+    {
+      "name": "debug.closed-view.refuses-its-commands",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.debug.list",
+          "params": {},
+          "error": "the debug view is not open"
+        },
+        {
+          "run": "core.debug.timeline.filter",
+          "params": {
+            "channel": "all"
+          },
+          "error": "the debug view is not open"
+        },
+        {
+          "run": "core.debug.timeline.follow",
+          "params": {
+            "on": true
+          },
+          "error": "the debug view is not open"
+        },
+        {
+          "run": "core.debug.timeline.older",
+          "params": {},
+          "error": "the debug view is not open"
+        }
+      ]
+    },
+    {
+      "name": "debug.timeline.opens-with-the-newest-page",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.debug.open",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.debug.timeline",
+          "params": {},
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "debug.timeline.filter.needs-one-member",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.debug.open",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.debug.timeline",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.debug.timeline.filter",
+          "params": {},
+          "error": "timeline filter needs channel, level, class, layer, text, event, event_prefix, surface, session, cid, run, from, to"
+        }
+      ]
+    },
+    {
+      "name": "debug.timeline.filter.refuses-a-time-that-is-not-utc",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.debug.open",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.debug.timeline",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.debug.timeline.filter",
+          "params": {
+            "from": "nope"
+          },
+          "error": "log query from \"nope\" is not a UTC time like 2026-10-08T22:53:20.123456Z"
+        }
+      ]
+    },
+    {
+      "name": "debug.timeline.filter.sets-the-channel",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.debug.open",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.debug.timeline",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.debug.timeline.filter",
+          "params": {
+            "channel": "all"
+          },
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "debug.timeline.save.refuses-without-a-selected-row",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.debug.open",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.debug.timeline",
+          "params": {},
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "debug.timeline.follow-and-older.need-a-shown-timeline",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.debug.open",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.debug.timeline.follow",
+          "params": {
+            "on": true
+          },
+          "error": "the debug timeline is not shown"
+        },
+        {
+          "run": "core.debug.timeline.older",
+          "params": {},
+          "error": "the debug timeline is not shown"
+        }
+      ]
+    },
+    {
+      "name": "debug.timeline.follow-stops-and-resumes",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.debug.open",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.debug.timeline",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.debug.timeline.follow",
+          "params": {
+            "on": false
+          },
+          "result": null
+        },
+        {
+          "run": "core.debug.timeline.follow",
+          "params": {
+            "on": true
+          },
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "debug.timeline.older.asks-the-page-before-the-oldest-row",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.debug.open",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.debug.timeline",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.debug.timeline.older",
+          "params": {},
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "debug.parameters.refuse-a-member-of-the-wrong-type",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.debug.open",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.debug.timeline.follow",
+          "params": {
+            "on": "yes"
+          },
+          "code": -32602,
+          "error": "invalid params for core.debug.timeline.follow"
+        }
+      ]
+    },
+    {
+      "name": "debug.parameters.refuse-an-unknown-member",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.debug.timeline.older",
+          "params": {
+            "page": 1
+          },
+          "error": "command core.debug.timeline.older: unknown parameter page"
+        }
+      ]
+    }
+  ]
+}

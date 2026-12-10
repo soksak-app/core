@@ -1,5 +1,5 @@
 // The bell of the title bar (docs/spec/notifications.md#bell): the count of unread notices, the error token while an unread notice is a
-// warning or an error and the accent otherwise, and the tooltip.
+// warning or an error and the accent otherwise, and the tooltip. The bell is chromeBell of docs/spec/components/menu.json (F1987-7.12).
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
@@ -23,15 +23,17 @@ function fixture(t) {
 test("the bell shows the unread count in the accent, and in the error token while an unread notice is a warning or an error", (t) => {
   const { store, bell, count } = fixture(t);
   bell.refresh();
-  assert.equal(count().hidden, true, "no number while every notice is read");
+  assert.equal(count(), null, "no number while every notice is read");
   assert.equal(bell.title, "알림 센터");
+  assert.equal(bell.getAttribute("aria-pressed"), "false", "the bell is pressed only while the notice center is open");
   store.show({ kind: "info", title: "built" });
   bell.refresh();
   assert.equal(count().textContent, "1");
-  assert.equal(bell.dataset.tone, "accent");
+  assert.equal(count().dataset.tone, undefined, "the badge keeps its default tone, the accent");
+  assert.equal(bell.getAttribute("aria-label"), "알림 센터, 읽지 않음 1개");
   assert.equal(bell.title, "알림 센터, 읽지 않음 1개");
   store.show({ kind: "warning", title: "waits" });
   bell.refresh();
   assert.equal(count().textContent, "2");
-  assert.equal(bell.dataset.tone, "problem");
+  assert.equal(count().dataset.tone, "problem", "the badge chromeBellCount fills itself in the tone problem");
 });

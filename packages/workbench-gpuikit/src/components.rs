@@ -3,15 +3,25 @@
 //! font stacks read as the families that GPUI resolves and the declared icon. A component takes each measure from the declaration
 //! that the page workbench reads as a CSS token, so no component keeps a constant that repeats a declaration.
 
-use std::{borrow::Cow, cell::RefCell, collections::HashSet};
+use std::{
+    borrow::Cow,
+    cell::RefCell,
+    collections::{HashMap, HashSet},
+};
 
 use gpui_kit::{
-    App, AppContext, AssetSource, BoxShadow, Context, ElementId, FontFallbacks, Hsla, IntoElement,
-    ParentElement, Pixels, Render, RenderOnce, Rgba, SharedString, StatefulInteractiveElement,
-    Styled, Window,
-    base::{TestTextExt, Tooltip as TooltipBase, TypographyTokens},
-    img, point, px, svg,
+    App, AppContext, AssetSource, BoxShadow, Context, Div, ElementId, FocusHandle, FontFallbacks,
+    FontWeight, Global, Hsla, InteractiveElement, IntoElement, ParentElement, Pixels, Render,
+    RenderOnce, Rgba, Role, SharedString, Stateful, StatefulInteractiveElement, Styled, Toggled,
+    Transformation, Window, WindowId,
+    base::{
+        ObservedElement, TestSupportExt, TestTextExt, Tooltip as TooltipBase, TypographyTokens,
+    },
+    div, img, point,
+    prelude::FluentBuilder,
+    px, radians, svg,
 };
+use serde_json::Value;
 use svgtypes::FontFamily;
 
 use crate::declarations::{declarations, rgba};
@@ -34,7 +44,8 @@ pub fn plugin_icon(elements: &str) -> String {
 
 /// plugin_icon_svg returns the SVG document of the icon of a plugin whose elements the part of a [plugin_icon] path after its prefix
 /// and before `.svg` encodes, as an item of the picker draws an icon (`.picker__item svg` of the page workbench): on the box 16,
-/// without a fill, stroked in the current color at `icon-stroke` with round caps and joins.
+/// without a fill, stroked in the current color at the named stroke `icon` of `iconStrokes` with round caps and joins. The box 16 is the
+/// box of the icon of a plugin manifest, not of a declared icon.
 fn plugin_icon_svg(encoded: &str) -> Result<String, String> {
     let elements = hex::decode(encoded)
         // silent: a path that is no hexadecimal text is refused below with the path.
@@ -44,7 +55,7 @@ fn plugin_icon_svg(encoded: &str) -> Result<String, String> {
         .ok_or_else(|| format!("{PLUGIN_PATH}{encoded}.svg is no plugin icon path plugin/<hexadecimal UTF-8 elements>.svg"))?;
     Ok(format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="{}" stroke-linecap="round" stroke-linejoin="round">{elements}</svg>"#,
-        declarations().token("icon-stroke")
+        declarations().icon_stroke("icon")
     ))
 }
 
@@ -69,7 +80,7 @@ pub fn plane_map(
 }
 
 /// map_svg returns the SVG document of the map path, the part of a [plane_map] path after its prefix and before `.svg`: the outline
-/// of each card in the current color at the stroke `picker-group-stroke`, the card at the index of the path filled.
+/// of each card in the current color at the named stroke `picker-group`, the card at the index of the path filled.
 fn map_svg(path: &str) -> Result<String, String> {
     let refused = || format!("{MAP_PATH}{path}.svg is no map path map/<own>/<x,y,w,h;…>.svg");
     let (own, rects) = path.split_once('/').ok_or_else(refused)?;
@@ -93,8 +104,43 @@ fn map_svg(path: &str) -> Result<String, String> {
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="{0}" height="{1}" viewBox="0 0 {0} {1}" fill="none" stroke="currentColor" stroke-width="{2}">{elements}</svg>"#,
         MAP_BOX.0,
         MAP_BOX.1,
-        declarations().token("picker-group-stroke")
+        declarations().icon_stroke("picker-group")
     ))
+}
+
+/// chrome_color is the declared chrome color name of workbench.json, the same in every theme, as mark-fg (F1987-34.05).
+pub fn chrome_color(name: &str) -> Rgba {
+    gpui_kit::rgba(declarations().rgba(name))
+}
+
+/// hue_color is the color of the hue of the hash of text at the shares saturation and lightness, `hsl(hue saturation lightness)`, as
+/// the mark of a project draws the hue of its id (docs/spec/projects.md#mark).
+pub fn hue_color(text: &str, saturation: f32, lightness: f32) -> Rgba {
+    let (saturation, lightness) = (f64::from(saturation), f64::from(lightness));
+    let chroma = (1. - (2. * lightness - 1.).abs()) * saturation;
+    let hp = f64::from(hue(text)) / 60.;
+    let x = chroma * (1. - (hp % 2. - 1.).abs());
+    let m = lightness - chroma / 2.;
+    let (r, g, b) = match hp as u32 {
+        0 => (chroma, x, 0.),
+        1 => (x, chroma, 0.),
+        2 => (0., chroma, x),
+        3 => (0., x, chroma),
+        4 => (x, 0., chroma),
+        _ => (chroma, 0., x),
+    };
+    let channel = |value: f64| ((value + m) * 255.).round() as u32;
+    gpui_kit::rgb((channel(r) << 16) | (channel(g) << 8) | channel(b))
+}
+
+/// hue is the hue of a text in degrees, the hash of the design (`pIcon`): it folds the first UTF-16 code unit of each code point of
+/// the text with the multiplier 31 modulo 360.
+pub fn hue(text: &str) -> u32 {
+    text.chars().fold(0, |hue, c| {
+        // platform unit: the hue of the design (`pIcon`) folds the first UTF-16 code unit of each code point, as JavaScript reads a string.
+        let unit = c.encode_utf16(&mut [0; 2])[0];
+        (hue * 31 + u32::from(unit)) % 360
+    })
 }
 
 /// hex reads a color in the notation `#rrggbb` or `#rrggbbaa`.
@@ -127,11 +173,25 @@ pub struct Palette {
     pub fg2: Rgba,
     pub fg3: Rgba,
     pub acc_soft: Rgba,
+    /// fg2_inv is the inverted secondary foreground, the secondary text on an inverted surface that fg fills
+    /// ([theme](../../../docs/spec/settings.md#theme)).
+    pub fg2_inv: Rgba,
+    /// member_0 to member_5 are the member palette, the fill of a Card of a member color
+    /// ([generic kinds](../../../docs/spec/spec-renderer.md#generic-kinds)).
+    pub member_0: Rgba,
+    pub member_1: Rgba,
+    pub member_2: Rgba,
+    pub member_3: Rgba,
+    pub member_4: Rgba,
+    pub member_5: Rgba,
     /// acc_fg is the text color on the accent rail ([controls](../../../docs/spec/settings.md#controls)).
     pub acc_fg: Rgba,
     pub bw: Pixels,
     /// r is the radius of a card of the theme (`--r`).
     pub r: Pixels,
+    /// mode is the mode of the colors, `dark` or `light`, which names the chrome value of a mode color `<name>-<mode>`
+    /// (F1987-6.24).
+    pub mode: &'static str,
 }
 
 impl Palette {
@@ -145,6 +205,11 @@ impl Palette {
                 .map(gpui_kit::rgba)
         };
         let rail = color("rail")?;
+        let mode = match mode {
+            "dark" => "dark",
+            "light" => "light",
+            other => return Err(format!("the palette has no mode {other}")),
+        };
         Ok(Palette {
             bg: color("bg")?,
             card: color("card")?,
@@ -167,19 +232,23 @@ impl Palette {
             fg2: color("fg2")?,
             fg3: color("fg3")?,
             acc_soft: color("acc-soft")?,
+            fg2_inv: color("fg2-inv")?,
+            member_0: color("member-0")?,
+            member_1: color("member-1")?,
+            member_2: color("member-2")?,
+            member_3: color("member-3")?,
+            member_4: color("member-4")?,
+            member_5: color("member-5")?,
             acc_fg: accent_foreground(rail),
             bw: px(declarations.theme_shape(theme, "bw")?),
             r: px(declarations.theme_shape(theme, "r")?),
+            mode,
         })
     }
 
-    /// chip_on is the fill of a chosen choice: rail mixed with transparent at the chrome share chip-on-mix (`--chip-on`).
+    /// chip_on is the fill of a chosen choice: rail mixed with transparent at the alpha step alpha-3 (`--chip-on`).
     pub fn chip_on(&self) -> Rgba {
-        mix(
-            self.rail,
-            declarations().share("chip-on-mix"),
-            transparent(),
-        )
+        mix(self.rail, declarations().number("alpha-3"), transparent())
     }
 }
 
@@ -201,12 +270,181 @@ impl Look {
         }
     }
 
+    /// unframed returns the frame look of look at the frame factor 1, the look of a generated part that the settings draw at the
+    /// lengths of their chrome metrics.
+    pub fn unframed(&self) -> FrameLook {
+        FrameLook {
+            palette: self.palette,
+            size: self.size,
+            frame: 1.,
+        }
+    }
+
     /// text returns the frame text size whose chrome number at the base size is at_base, such as `text-caption-at-base`: the text
     /// size setting times that number over the chrome number `text-base`.
     pub fn text(&self, at_base: &str) -> Pixels {
         let declared = declarations();
         px(self.size * declared.number(at_base) / declared.number("text-base"))
     }
+
+    /// radius_small returns the radius of a tab and of a control of a card: the radius step r-2 of the scale at the radius of the theme,
+    /// as `--r-2` of the page.
+    pub fn radius_small(&self) -> Pixels {
+        px(scale_step(self.size, f32::from(self.palette.r), "r-2"))
+    }
+}
+
+/// accessible gives element, the div of a generated part of an element name, the role of the accessibility tree that `Bound` records
+/// as role and label as its accessible name, and observes it for the accessibility queries of the tests, as a `Button` of gpui-base
+/// sets its role and its label on its div: GPUI reads the accessibility tree from the div and not from `Bound`
+/// ([accessibility](../../../docs/spec/host-parity.md#components-from-one-spec)). The reader of the spec takes no other role, so another
+/// is the unknown role of the tree.
+pub fn accessible(
+    element: Stateful<Div>,
+    role: &str,
+    label: impl Into<SharedString>,
+) -> ObservedElement<Stateful<Div>> {
+    let role = match role {
+        "button" => Role::Button,
+        "link" => Role::Link,
+        "radio" => Role::RadioButton,
+        "radiogroup" => Role::RadioGroup,
+        "listbox" => Role::ListBox,
+        "list" => Role::List,
+        "group" => Role::Group,
+        "img" => Role::Image,
+        "heading" => Role::Heading,
+        "paragraph" => Role::Paragraph,
+        "combobox" => Role::ComboBox,
+        "list" => Role::List,
+        "listitem" => Role::ListItem,
+        "status" => Role::Status,
+        "separator" => Role::Splitter,
+        "row" => Role::Row,
+        "tablist" => Role::TabList,
+        "tab" => Role::Tab,
+        "dialog" => Role::Dialog,
+        "textbox" => Role::TextInput,
+        _ => Role::Unknown,
+    };
+    element.test_support().role(role).aria_label(label)
+}
+
+/// progressbar gives element, the div of a generated progress bar, the role `ProgressIndicator` with the range 0 to 1 and share as its
+/// numeric value, none while the share is not known, and observes it for the accessibility queries of the tests, as `Progress` of
+/// gpui-base does on its div ([components from one spec](../../../docs/spec/host-parity.md#components-from-one-spec)).
+pub fn progressbar(element: Stateful<Div>, share: Option<f32>) -> ObservedElement<Stateful<Div>> {
+    let bar = element
+        .test_support()
+        .role(Role::ProgressIndicator)
+        .aria_min_numeric_value(0.)
+        .aria_max_numeric_value(1.);
+    match share {
+        Some(share) => bar.aria_numeric_value(f64::from(share)),
+        None => bar,
+    }
+}
+
+/// toggled returns the toggled state of the accessibility tree of a pressed or a checked flag of a generated part.
+pub fn toggled(on: bool) -> Toggled {
+    if on { Toggled::True } else { Toggled::False }
+}
+
+/// kept_lines returns the text of a generated text that keeps its breaks, one paragraph, which holds no blank line: each line without the
+/// space at its ends and with one space between words, and no empty line, so a run of newlines is one break
+/// ([components from one spec](../../../docs/spec/host-parity.md#components-from-one-spec)).
+pub fn kept_lines(text: SharedString) -> SharedString {
+    text.split('\n')
+        .map(|line| line.split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|line| !line.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n")
+        .into()
+}
+
+/// path_breaks returns the drawn text of a generated text of a path with a zero-width space after each space, hyphen, slash and
+/// backslash, so the line breaks after them ([settings page head](../../../docs/spec/settings.md#page-head)).
+pub fn path_breaks(text: SharedString) -> SharedString {
+    text.chars()
+        .flat_map(|c| {
+            if matches!(c, ' ' | '-' | '/' | '\\') {
+                vec![c, '\u{200b}']
+            } else {
+                vec![c]
+            }
+        })
+        .collect::<String>()
+        .into()
+}
+
+/// SelectState is the state of a generated select between frames ([host parity](../../../docs/spec/host-parity.md)): whether its list is
+/// open, the highlighted option, the bounds of its box, under which the list opens, and the focus of its box.
+pub struct SelectState {
+    pub open: bool,
+    pub at: usize,
+    pub trigger: Option<gpui_kit::Bounds<Pixels>>,
+    pub focus: FocusHandle,
+}
+
+/// part_focus returns the one focus of a generated part in look (`docs/spec/cases/part-focus.json`), the values of the focus of a
+/// settings field: the ring acc-soft set-focus-ring wide outside the edge, and the edge rail as wide as the line of the theme around the
+/// box, drawn over the ring as the page draws its outline over its shadow.
+pub fn part_focus(look: &FrameLook) -> Vec<BoxShadow> {
+    let p = &look.palette;
+    let ring = declarations().length("set-focus-ring");
+    [(p.acc_soft, p.bw + ring), (p.rail, p.bw)]
+        .into_iter()
+        .map(|(color, spread)| BoxShadow {
+            color: color.into(),
+            offset: point(px(0.), px(0.)),
+            blur_radius: px(0.),
+            spread_radius: spread,
+            inset: false,
+        })
+        .collect()
+}
+
+/// edge_ring returns a line of the color color as wide as width around a box, drawn as a shadow, as the page draws
+/// `box-shadow: 0 0 0 width color`: the line around the thumb of a generated range.
+pub fn edge_ring(color: Rgba, width: Pixels) -> Vec<BoxShadow> {
+    vec![BoxShadow {
+        color: color.into(),
+        offset: point(px(0.), px(0.)),
+        blur_radius: px(0.),
+        spread_radius: width,
+        inset: false,
+    }]
+}
+
+/// part_focus_handle returns the focus handle of the generated part of the id id, which the window keeps while it draws the part in
+/// consecutive frames, so the part holds the keyboard focus from frame to frame; the keys stop at the part while stop holds.
+pub fn part_focus_handle(
+    id: ElementId,
+    stop: bool,
+    window: &mut Window,
+    cx: &mut App,
+) -> FocusHandle {
+    window
+        .use_keyed_state(id, cx, |_, cx| cx.focus_handle())
+        .read(cx)
+        .clone()
+        .tab_stop(stop)
+}
+
+/// reveal_nearest scrolls the scroller of scroll by the least distance that shows the box bounds of an element inside it, its top when
+/// the box is higher than the view, as `scrollIntoView({ block: "nearest" })` of the page and ScrollIntoView of mygo do; a box that
+/// the view already shows scrolls nothing.
+pub fn reveal_nearest(scroll: &gpui_kit::ScrollHandle, bounds: gpui_kit::Bounds<Pixels>) {
+    let view = scroll.bounds();
+    let mut offset = scroll.offset();
+    if bounds.top() < view.top() || bounds.size.height > view.size.height {
+        offset.y += view.top() - bounds.top();
+    } else if bounds.bottom() > view.bottom() {
+        offset.y -= bounds.bottom() - view.bottom();
+    } else {
+        return;
+    }
+    scroll.set_offset(offset);
 }
 
 /// FrameLook is what the components of the frame chrome draw with: the colors of the applied theme, the text size setting and the
@@ -219,7 +457,162 @@ pub struct FrameLook {
     pub frame: f32,
 }
 
+thread_local! {
+    /// SCALE_STEPS keeps the steps of the scale for the last text size and radius, so a frame reads a step without computing the scale
+    /// again until a token changes.
+    static SCALE_STEPS: RefCell<Option<((u32, u32), HashMap<String, f32>)>> = const { RefCell::new(None) };
+}
+
+thread_local! {
+    /// DRAW_ERRORS holds the errors of the drawing that the shell has not recorded yet, and REPORTED the errors already queued once,
+    /// so a miss that every frame repeats is recorded once.
+    static DRAW_ERRORS: RefCell<(Vec<String>, HashSet<String>)> = RefCell::new((Vec::new(), HashSet::new()));
+}
+
+/// draw_error queues the error text of a drawing that falls back instead of stopping the frame, once per text.
+pub fn draw_error(text: String) {
+    DRAW_ERRORS.with(|errors| {
+        let (queued, reported) = &mut *errors.borrow_mut();
+        if reported.insert(text.clone()) {
+            queued.push(text);
+        }
+    });
+}
+
+/// fell_back queues the error text of a read of runtime data (state, a reply of the host, a spec, plugin input, the window) that the
+/// drawing cannot use, once, and returns the neutral fallback, so the frame goes on.
+pub fn fell_back<T>(text: String, fallback: T) -> T {
+    draw_error(text);
+    fallback
+}
+
+/// choice_or is value when it is one of values, the values of the choice param of the component component; any other value queues the
+/// error of the drawing once and is fallback, the default of the choice, so a wrong value of a plugin tree costs no frame (F1987-38.45).
+pub(crate) fn choice_or(
+    component: &str,
+    param: &str,
+    value: SharedString,
+    fallback: &'static str,
+    values: &[&str],
+) -> SharedString {
+    if values.contains(&value.as_ref()) {
+        return value;
+    }
+    draw_error(format!("{component} {param} {value} is not one of {}", values.join(", ")));
+    SharedString::new_static(fallback)
+}
+
+/// take_draw_errors returns the queued errors of the drawing and empties the queue.
+pub fn take_draw_errors() -> Vec<String> {
+    DRAW_ERRORS.with(|errors| std::mem::take(&mut errors.borrow_mut().0))
+}
+
+/// scale_step returns the step name of the scale at the text size size and the radius radius. A name that the scale does not hold
+/// is a defect of the build, which draws 0 and queues its error once instead of stopping the frame.
+pub(crate) fn scale_step(size: f32, radius: f32, name: &str) -> f32 {
+    SCALE_STEPS.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        let key = (size.to_bits(), radius.to_bits());
+        if cache.as_ref().map(|(at, _)| *at) != Some(key) {
+            *cache = Some((key, declarations().scale_steps(size, radius)));
+        }
+        match cache.as_ref().and_then(|(_, steps)| steps.get(name)) {
+            Some(step) => *step,
+            // A step that the scale does not hold draws 0 and queues its error once.
+            None => {
+                draw_error(format!("the scale has no step {name}"));
+                0.
+            }
+        }
+    })
+}
+
 impl FrameLook {
+    /// unframed returns this look at the frame factor 1: a part without the frame draws each step at no frame factor, whatever look
+    /// its caller passes ([structure fields](../../../docs/spec/host-parity.md#structure-fields)).
+    pub fn unframed(&self) -> FrameLook {
+        FrameLook { frame: 1., ..*self }
+    }
+
+    /// step returns the length name of the scale ([the scale](../../../docs/spec/host-parity.md#the-scale)) at the text size and the
+    /// radius of the theme, times the frame factor, by which every length of the frame chrome grows (length).
+    pub fn step(&self, name: &str) -> Pixels {
+        px(scale_step(self.size, f32::from(self.palette.r), name) * self.frame)
+    }
+
+    /// look returns the look of the palette at the text size times the frame factor, the look of the tooltip of a component of the frame
+    /// look.
+    pub fn look(&self) -> Look {
+        Look {
+            palette: self.palette,
+            size: self.size * self.frame,
+        }
+    }
+
+    /// mix returns `color-mix(in srgb, color, base)` at the percent of the mix step name of the scale, as the page draws a color of a mix
+    /// step.
+    pub fn mix(&self, color: Rgba, name: &str, base: Rgba) -> Rgba {
+        mix(
+            color,
+            scale_step(self.size, f32::from(self.palette.r), name) / 100.,
+            base,
+        )
+    }
+
+    /// alpha returns color at the opacity of the alpha step name of the scale, as the page draws a color of an alpha step.
+    pub fn alpha(&self, color: Rgba, name: &str) -> Rgba {
+        mix(
+            color,
+            scale_step(self.size, f32::from(self.palette.r), name),
+            transparent(),
+        )
+    }
+
+    /// opacity returns the opacity name: an alpha step of the scale, such as `alpha-5`, or a chrome opacity token, such as
+    /// `set-disabled-opacity` of a disabled control ([controls](../../../docs/spec/settings.md#controls)). A name that is
+    /// neither draws opaque and queues its error once, which the shell records, so a missing token never stops the frame.
+    pub fn opacity(&self, name: &str) -> f32 {
+        // An alpha step reads the cached steps of the scale without the panic of scale_step on a miss.
+        let step = name
+            .starts_with("alpha-")
+            .then(|| {
+                let key = (self.size.to_bits(), f32::from(self.palette.r).to_bits());
+                SCALE_STEPS.with(|cache| {
+                    let mut cache = cache.borrow_mut();
+                    if cache.as_ref().map(|(at, _)| *at) != Some(key) {
+                        *cache = Some((
+                            key,
+                            declarations().scale_steps(self.size, f32::from(self.palette.r)),
+                        ));
+                    }
+                    cache
+                        .as_ref()
+                        .and_then(|(_, steps)| steps.get(name).copied())
+                })
+            })
+            .flatten();
+        match step.or_else(|| declarations().chrome_number(name)) {
+            Some(opacity) => opacity,
+            None => {
+                draw_error(format!(
+                    "the opacity {name} is no alpha step of the scale and no chrome number"
+                ));
+                1.
+            }
+        }
+    }
+
+    /// ratio returns the named ratio name of the scale, such as `ratio-activity-icon`, without the frame factor: the length that it
+    /// scales has the factor already.
+    pub fn ratio(&self, name: &str) -> f32 {
+        scale_step(self.size, f32::from(self.palette.r), name)
+    }
+
+    /// weight returns the weight name of the scale, such as `weight-strong`.
+    pub fn weight(&self, name: &str) -> FontWeight {
+        FontWeight(scale_step(self.size, f32::from(self.palette.r), name))
+    }
+
     /// length returns the chrome length name at the frame factor.
     pub fn length(&self, name: &str) -> Pixels {
         declarations().length(name) * self.frame
@@ -237,14 +630,72 @@ impl FrameLook {
         px((f32::from(text) * declarations().number("line-height") + 1e-3).floor())
     }
 
-    /// radius_small returns the radius of a tab and of a control of the chrome (`--r-xs`): the radius of the theme times the chrome
-    /// number r-xs-ratio, in whole points.
+    /// line_of returns the line of a text of the size text whose chrome number is name, as the size times that number, rounded down.
+    pub fn line_of(&self, text: Pixels, name: &str) -> Pixels {
+        px((f32::from(text) * declarations().number(name) + 1e-3).floor())
+    }
+
+    /// line_up returns the line of a text of the size text whose chrome number is name, rounded up to whole points.
+    pub fn line_up(&self, text: Pixels, name: &str) -> Pixels {
+        px((f32::from(text) * declarations().number(name)).ceil())
+    }
+
+    /// radius_small returns the radius of a tab and of a control of the chrome: the radius step r-2 of the scale at the radius of the
+    /// theme, as `--r-2` of the page.
     pub fn radius_small(&self) -> Pixels {
-        px((f32::from(self.palette.r) * declarations().number("r-xs-ratio")).round())
+        px(scale_step(self.size, f32::from(self.palette.r), "r-2"))
+    }
+    /// radius_ratio returns the radius of the theme at the chrome ratio name, rounded to whole points, as the page rounds
+    /// `calc(var(--r) * ratio)` to the pixel: the radius of a row of the look radius `{ratio}`, as `r-sm-ratio` gives the card of a
+    /// dialog its radius.
+    pub fn radius_ratio(&self, name: &str) -> Pixels {
+        px((f32::from(self.palette.r) * declarations().number(name)).round())
     }
 }
 
-/// hovered returns whether the pointer stood on the element id in the last frame and the listener that keeps it: a component whose
+/// MotionOverrides holds the reduced motion override of each window that the `motion` event of `diagnostics.motion` set
+/// ([diagnostic builds](../../../docs/spec/endpoint.md#diagnostic-builds)); a window without one reads the platform value.
+#[derive(Default)]
+struct MotionOverrides(HashMap<WindowId, bool>);
+
+impl Global for MotionOverrides {}
+
+/// reduce_motion returns whether the window draws no motion: the override of the window when the host set one, else the platform value
+/// that `gpui_base` reads into [App::reduce_motion] at the start of the application. The turning mark and the remaining-time bar of a
+/// toast read it ([components from one spec](../../../docs/spec/host-parity.md#components-from-one-spec)).
+pub fn reduce_motion(window: &Window, cx: &App) -> bool {
+    let id = window.window_handle().window_id();
+    cx.try_global::<MotionOverrides>()
+        .and_then(|overrides| overrides.0.get(&id).copied())
+        // default: a window without its own motion override follows the application.
+        .unwrap_or_else(|| cx.reduce_motion())
+}
+
+/// set_reduce_motion records the override of the `motion` event `{reduce}` for the window, a boolean, or null for the platform value, and
+/// draws the window again.
+pub fn set_reduce_motion(window: &mut Window, payload: &Value, cx: &mut App) {
+    let id = window.window_handle().window_id();
+    let overrides = &mut cx.default_global::<MotionOverrides>().0;
+    match payload["reduce"].as_bool() {
+        Some(reduce) => {
+            overrides.insert(id, reduce);
+        }
+        None => {
+            overrides.remove(&id);
+        }
+    }
+    window.refresh();
+}
+
+/// natural_size restores the natural size and visible overflow of a leaving row under group hover, so its contents are laid out and not clipped.
+pub fn natural_size(mut style: gpui_kit::StyleRefinement) -> gpui_kit::StyleRefinement {
+    style.size.width = Some(gpui_kit::Length::Auto);
+    style.size.height = Some(gpui_kit::Length::Auto);
+    style.overflow.x = Some(gpui_kit::Overflow::Visible);
+    style.overflow.y = Some(gpui_kit::Overflow::Visible);
+    style
+}
+
 /// children change with the hover, such as the color of an icon, reads it while it draws.
 pub fn hovered(
     id: impl Into<ElementId>,
@@ -284,7 +735,7 @@ pub fn pop_shadow() -> BoxShadow {
 /// ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)): the popup `gpui_base::Tooltip`, which gives the role
 /// `tooltip`, in the frame of the popover of the design, the border of the theme width in edge, the radius `set-pop-r`, the fill card
 /// and the shadow of [pop_shadow], around its text in fg at the small text size with the line height `line-height-tight`, inside
-/// the padding `space-1` above and below and `space-2` at the sides, one line for each line of the text. An element takes it through
+/// the padding `u-2` above and below and `u-4` at the sides, one line for each line of the text. An element takes it through
 /// [Tipped], so GPUI shows it at the pointer after its delay and hides it on a leave, a press, a scroll and a key press.
 pub struct Tooltip {
     text: SharedString,
@@ -297,8 +748,8 @@ impl Render for Tooltip {
         let p = self.look.palette;
         let size = self.look.text("text-small-at-base");
         TooltipBase::new("tooltip")
-            .py(d.length("space-1"))
-            .px(d.length("space-2"))
+            .py(d.length("u-2"))
+            .px(d.length("u-4"))
             .border(p.bw)
             .border_color(p.edge)
             .rounded(d.length("set-pop-r"))
@@ -397,9 +848,15 @@ impl FontStack {
         Ok(Self { families })
     }
 
-    /// declared reads the font stack stack of `workbench.json`; a stack that [FontStack::read] refuses is an error of the declaration.
+    /// declared reads the font stack stack of `workbench.json`; a stack that [FontStack::read] refuses is an error of the declaration,
+    /// which falls back to system-ui.
     pub fn declared(stack: &str) -> Self {
-        Self::read(stack).expect("workbench.json")
+        // A stack that names no family draws the generic system-ui and queues its error once.
+        Self::read(stack).unwrap_or_else(|error| {
+            draw_error(format!("workbench.json: {error}"));
+            // invariant: system-ui is a generic family that read takes.
+            Self::read("system-ui").expect("system-ui is a generic family")
+        })
     }
 
     /// families returns the families of the stack in their order.
@@ -410,6 +867,17 @@ impl FontStack {
     /// choose returns the family and the fallbacks of the stack over the families held: the first family that the text system
     /// holds, with the sans family of gpui-base held always, and the held families after it. A stack without a held family takes its
     /// first family, which GPUI replaces with its own fallback stack and logs.
+    /// choose_unchecked returns the first family of the stack and the others as its fallbacks, without the held families.
+    pub fn choose_unchecked(&self) -> (SharedString, FontFallbacks) {
+        // invariant: read refuses a stack that names no family, so the first family exists.
+        let first = self.families[0].clone();
+        let rest = self.families[1..]
+            .iter()
+            .map(SharedString::to_string)
+            .collect();
+        (first, FontFallbacks::from_fonts(rest))
+    }
+
     pub fn choose(&self, held: &HashSet<String>) -> (SharedString, FontFallbacks) {
         let sans = TypographyTokens::default().sans;
         let is_held = |family: &SharedString| *family == sans || held.contains(family.as_ref());
@@ -447,6 +915,48 @@ fn unresolved(stack: &str, generic: &str) -> String {
     )
 }
 
+/// Drawn is an element that a page drew through the components of the set and holds until it places it, such as the drawn tree of a
+/// spec surface that a seat takes: the page holds it as an item, without the methods that lay out or paint an element (F1987-37.41).
+pub struct Drawn(gpui_kit::AnyElement);
+
+impl Drawn {
+    /// of returns part as a drawn item.
+    pub fn of(part: impl IntoElement) -> Self {
+        Self(part.into_any_element())
+    }
+}
+
+impl IntoElement for Drawn {
+    type Element = gpui_kit::AnyElement;
+
+    fn into_element(self) -> gpui_kit::AnyElement {
+        self.0
+    }
+}
+
+/// fill returns the box that fills its parent with items, one over the other in their order, as the parts of the top layer and the
+/// nodes of a spec surface stand in the room of their holder.
+pub fn fill<E: IntoElement>(items: impl IntoIterator<Item = E>) -> impl IntoElement {
+    div().size_full().children(items)
+}
+
+/// nothing returns an element that draws nothing, as the top layer draws before the host opened it.
+pub fn nothing() -> impl IntoElement {
+    div()
+}
+
+/// Parts adds the items of a list to a component of the set as its next children, as part adds one item: a page composes a component
+/// of many items through it, because a page names no trait of GPUI that adds a child to an element (F1987-37.12).
+pub trait Parts: ParentElement + Sized {
+    /// parts adds each of parts, in its order, as the next child.
+    fn parts<E: IntoElement>(mut self, parts: impl IntoIterator<Item = E>) -> Self {
+        self.extend(parts.into_iter().map(IntoElement::into_any_element));
+        self
+    }
+}
+
+impl<T: ParentElement> Parts for T {}
+
 /// StackFont gives an element the family and the fallbacks of a font stack.
 pub trait StackFont: Styled + Sized {
     /// stack_font sets the family and the fallbacks that stack takes over the font families of the text system of this thread
@@ -454,8 +964,11 @@ pub trait StackFont: Styled + Sized {
     fn stack_font(mut self, stack: &FontStack) -> Self {
         let (family, fallbacks) = FONT_FAMILIES.with(|held| match &*held.borrow() {
             Some(held) => stack.choose(held),
-            None => panic!(
+            // The families were not read on this thread yet: the stack draws as written, without the check of the held families.
+            None => fell_back(
                 "the font families of the text system were not read on this thread: read_font_families runs before a component draws"
+                    .to_string(),
+                stack.choose_unchecked(),
             ),
         });
         let style = self.text_style();
@@ -466,6 +979,25 @@ pub trait StackFont: Styled + Sized {
 }
 
 impl<E: Styled> StackFont for E {}
+
+/// Step is the hook of a spin button that the keys Up and Down run with the direction of the step: a generated field of the role
+/// spinbutton runs it through the NumberInput of gpui-base, whose key context binds the two keys
+/// ([host parity](../../../docs/spec/host-parity.md#components-from-one-spec)).
+/// It is a type of the component set, so the component file exports no alias of a GPUI type.
+#[derive(Clone)]
+pub struct Step(std::rc::Rc<dyn Fn(gpui_kit::base::StepAction, &mut Window, &mut App)>);
+
+impl Step {
+    /// new returns the hook that runs step with the direction of the step.
+    pub fn new(step: impl Fn(gpui_kit::base::StepAction, &mut Window, &mut App) + 'static) -> Self {
+        Self(std::rc::Rc::new(step))
+    }
+
+    /// run runs the hook with the direction action of the step.
+    pub fn run(&self, action: gpui_kit::base::StepAction, window: &mut Window, cx: &mut App) {
+        (self.0)(action, window, cx)
+    }
+}
 
 /// transparent returns the color `transparent` of CSS.
 pub fn transparent() -> Rgba {
@@ -496,6 +1028,28 @@ pub fn mix(a: Rgba, share: f32, b: Rgba) -> Rgba {
 /// accent_foreground returns the text color on the accent accent: the chrome color acc-fg-on-light when the WCAG relative luminance
 /// of the accent is above the chrome number acc-fg-threshold, else acc-fg-on-dark ([controls](../../../docs/spec/settings.md#controls)).
 pub fn accent_foreground(accent: Rgba) -> Rgba {
+    gpui_kit::rgba(declarations().rgba(accent_foreground_name(accent)))
+}
+
+/// accent_foreground_hex returns the chrome color of the text on the accent of the hexadecimal RGBA accent, as accent_foreground_text.
+pub fn accent_foreground_hex(accent: u32) -> &'static str {
+    accent_foreground_text(gpui_kit::rgba(accent))
+}
+
+/// apply_system_reduce_motion reads the platform value of the reduced motion into the app, which gpui-base follows.
+pub fn apply_system_reduce_motion(cx: &mut App) {
+    gpui_kit::base::apply_system_reduce_motion(cx);
+}
+
+/// accent_foreground_text returns the text of the chrome color of the text on the accent accent, as `workbench.json` writes it: the
+/// value of the theme token `--acc-fg` that the page workbench sends ([theme tokens](../../../docs/spec/settings.md#theme-tokens)).
+pub fn accent_foreground_text(accent: Rgba) -> &'static str {
+    declarations().token(accent_foreground_name(accent))
+}
+
+/// accent_foreground_name returns the name of the chrome color of the text on the accent accent: acc-fg-on-light when the WCAG
+/// relative luminance of the accent is above the chrome number acc-fg-threshold, else acc-fg-on-dark.
+fn accent_foreground_name(accent: Rgba) -> &'static str {
     let linear = |channel: f32| {
         // The channel in eight bits, as the page workbench reads it from the hexadecimal notation.
         let channel = (channel * 255.).round() / 255.;
@@ -507,89 +1061,136 @@ pub fn accent_foreground(accent: Rgba) -> Rgba {
     };
     let luminance =
         0.2126 * linear(accent.r) + 0.7152 * linear(accent.g) + 0.0722 * linear(accent.b);
-    let declarations = declarations();
-    if luminance > declarations.number("acc-fg-threshold") {
-        gpui_kit::rgba(declarations.rgba("acc-fg-on-light"))
+    if luminance > declarations().number("acc-fg-threshold") {
+        "acc-fg-on-light"
     } else {
-        gpui_kit::rgba(declarations.rgba("acc-fg-on-dark"))
+        "acc-fg-on-dark"
     }
 }
 
-/// icon_svg returns the SVG document of the declared icon name with the stroke width stroke, as designIcon of the page workbench
-/// draws it: a 16 by 16 box whose elements stroke in the current color.
-pub fn icon_svg(name: &str, stroke: &str) -> String {
-    icon_on_box(name, "16", stroke)
+/// icon_document returns the SVG document of the declared icon name in the box and the shape of its declaration, its lines at the
+/// stroke width stroke of `iconStrokes` that the place that draws it names (F1987-6.9).
+pub fn icon_document(name: &str, stroke: &str) -> String {
+    document(name, stroke, declarations().icon(name))
 }
 
-/// icon_on_box returns the SVG document of the declared icon name on a square box of the side side with the stroke width stroke: the
-/// icons of Lucide that the chrome draws have the box 24.
-pub fn icon_on_box(name: &str, side: &str, stroke: &str) -> String {
-    format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{side}" height="{side}" viewBox="0 0 {side} {side}" fill="none" stroke="currentColor" stroke-width="{stroke}" stroke-linecap="round" stroke-linejoin="round">{}</svg>"#,
-        declarations().icon(name)
-    )
-}
-
-/// head_icon_svg returns the SVG document of the declared icon name as a button of a card head draws it, the `.chrome__act` and
-/// `.chrome__more` of the page workbench: on the box 16, with its lines stroked at the stroke width stroke, or filled without a stroke
-/// when stroke is None, and the `.half` part of a split icon filled in the current color without a stroke at the opacity
-/// `card-act-half-opacity`.
-pub fn head_icon_svg(name: &str, stroke: Option<&str>) -> String {
+/// head_icon_document returns the SVG document of the declared icon name as a button of a card head draws it, the `.chrome__act` and
+/// `.chrome__more` of the page workbench: [icon_document] with the `.half` part of a split icon filled in the current color without a
+/// stroke at the opacity `card-act-half-opacity`.
+pub fn head_icon_document(name: &str, stroke: &str) -> String {
     let declared = declarations();
     let half = format!(
         r#"fill="currentColor" stroke="none" opacity="{}""#,
         declared.number("card-act-half-opacity")
     );
-    let paint = match stroke {
-        Some(stroke) => format!(
-            r#"fill="none" stroke="currentColor" stroke-width="{stroke}" stroke-linecap="round" stroke-linejoin="round""#
-        ),
-        None => r#"fill="currentColor" stroke="none""#.to_string(),
-    };
-    format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" {paint}>{}</svg>"#,
-        declared.icon(name).replace(r#"class="half""#, &half)
+    document(
+        name,
+        stroke,
+        &declared.icon(name).replace(r#"class="half""#, &half),
     )
 }
 
-/// logo_svg returns the SVG document of the brand logo in the mode mode: the declared icon brand-logo in its box brand-logo-box, with
-/// the brand text color of the mode (brand-text-dark or brand-text-light) for the current color.
+/// document returns the SVG document of the elements elements of the declared icon name: as large as the box of the declaration, and
+/// painted by its shape, lines in the current color at the stroke width stroke of `iconStrokes`, a figure filled in the current color,
+/// or an image of its own colors, for which stroke names nothing.
+fn document(name: &str, stroke: &str, elements: &str) -> String {
+    let declared = declarations();
+    let icon = declared.declared_icon(name);
+    let paint = match icon.shape {
+        "stroke" => format!(
+            r#" fill="none" stroke="currentColor" stroke-width="{}" stroke-linecap="round" stroke-linejoin="round""#,
+            declared.icon_stroke(stroke)
+        ),
+        "fill" => r#" fill="currentColor" stroke="none""#.to_string(),
+        _ => String::new(),
+    };
+    let (width, height) = box_size(icon.view_box);
+    format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="{}"{paint}>{elements}</svg>"#,
+        icon.view_box
+    )
+}
+
+/// box_size returns the width and the height of a view box of four numbers, which the reader of the declaration has checked.
+fn box_size(view_box: &str) -> (&str, &str) {
+    match view_box.split(' ').collect::<Vec<_>>()[..] {
+        [_, _, width, height] => (width, height),
+        _ => fell_back(
+            format!("the view box {view_box:?} is not four numbers"),
+            ("16", "16"),
+        ),
+    }
+}
+
+/// logo_svg returns the SVG document of the brand logo in the mode mode: the declared icon brand-logo in its box, an image, with the
+/// brand text color of the mode (brand-text-dark or brand-text-light) for the current color.
 pub fn logo_svg(mode: &str) -> String {
     let declared = declarations();
-    format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="{}">{}</svg>"#,
-        declared.token("brand-logo-box"),
-        declared.icon("brand-logo").replace(
+    document(
+        "brand-logo",
+        "",
+        &declared.icon("brand-logo").replace(
             "currentColor",
-            declared.token(&format!("brand-text-{mode}"))
-        )
+            declared.token(&format!("brand-text-{mode}")),
+        ),
     )
 }
 
-/// logo_shape returns the width over the height of the box brand-logo-box.
+/// image_svg returns the SVG document of the declared icon name of the shape `image`, an image of its own colors in its box, with the
+/// chrome color color for the current color. An icon of another shape, or a name that the declaration does not hold, is refused.
+pub fn image_svg(name: &str, color: &str) -> Result<String, String> {
+    let declared = declarations();
+    image_shape(name)?;
+    if !declared.has_token(color) {
+        return Err(format!("workbench.json declares no chrome color {color}"));
+    }
+    Ok(document(
+        name,
+        "",
+        &declared
+            .icon(name)
+            .replace("currentColor", declared.token(color)),
+    ))
+}
+
+/// image_shape returns the width over the height of the box of the declared icon name of the shape `image`; an icon that the
+/// declaration does not hold, of another shape or of a box of no positive height is refused.
+pub fn image_shape(name: &str) -> Result<f32, String> {
+    let declared = declarations();
+    if !declared.has_icon(name) {
+        return Err(format!("workbench.json declares no icon {name}"));
+    }
+    let icon = declared.declared_icon(name);
+    if icon.shape != "image" {
+        return Err(format!("the icon {name} is no image but {}", icon.shape));
+    }
+    let (wide, high) = box_size(icon.view_box);
+    match (wide.parse::<f32>(), high.parse::<f32>()) {
+        (Ok(wide), Ok(high)) if high > 0. => Ok(wide / high),
+        _ => Err(format!(
+            "the box of the icon {name} is {wide} by {high}, not a width over a height"
+        )),
+    }
+}
+
+/// logo_shape returns the width over the height of the box of the declared icon brand-logo.
 pub fn logo_shape() -> f32 {
-    let box_text = declarations().token("brand-logo-box");
-    let numbers: Vec<f32> = match box_text
-        .split_whitespace()
-        .map(|number| number.parse::<f32>())
-        .collect::<Result<_, _>>()
-    {
-        Ok(numbers) => numbers,
-        Err(_) => {
-            panic!("workbench.json: chrome token brand-logo-box is {box_text:?}, not four numbers")
-        }
-    };
-    match numbers[..] {
-        [_, _, wide, high] if high > 0. => wide / high,
-        _ => panic!(
-            "workbench.json: chrome token brand-logo-box is {box_text:?}, not four numbers with a height"
+    let (wide, high) = box_size(declarations().declared_icon("brand-logo").view_box);
+    match (wide.parse::<f32>(), high.parse::<f32>()) {
+        (Ok(wide), Ok(high)) if high > 0. => wide / high,
+        _ => fell_back(
+            format!(
+                "the box of the icon brand-logo is {wide} by {high}, not a width over a height"
+            ),
+            1.,
         ),
     }
 }
 
 /// DeclaredIcons is the asset source of the declared icons: the path `icons/<name>.svg` gives the SVG document of the icon name at
-/// the stroke width of the design icons, `icons/<side>/<stroke>/<name>.svg` the icon on the box side with the stroke width stroke,
-/// `icons/head/<stroke>/<name>.svg` and `icons/head/fill/<name>.svg` the icon of a card head button ([head_icon_svg]),
+/// the named stroke `design` of the design icons, `icons/<stroke>/<name>.svg` the icon at the named stroke stroke of `iconStrokes`,
+/// `icons/head/<stroke>/<name>.svg` the icon of a card head button ([head_icon_document]), each in the box and the shape of its
+/// declaration,
 /// `logo/<mode>.svg` the brand logo of the mode, a [plane_map] path the map of the cards of a plane, and a [plugin_icon] path the
 /// icon of a plugin. The application installs it,
 /// so an [Icon], a [Logo] and the heading of a group of the picker find their documents.
@@ -598,14 +1199,14 @@ pub struct DeclaredIcons;
 /// The prefix of the asset path of the brand logo, which [DeclaredIcons] serves.
 const LOGO_PATH: &str = "logo/";
 
+/// The asset path of an image icon in a chrome color, `image/<color>/<name>.svg`, which [image_svg] gives (F1987-6.24).
+const IMAGE_PATH: &str = "image/";
+
 /// The segment of the asset path of a card head icon after `icons/`.
 const HEAD_PATH: &str = "head";
 
-/// The segment of the asset path of a filled card head icon in place of its stroke width.
-const HEAD_FILL: &str = "fill";
-
-/// The stroke width of a design icon (designIcon of the page workbench).
-const DESIGN_STROKE: &str = "1.6";
+/// The named stroke of a design icon (designIcon of the page workbench).
+const DESIGN_STROKE: &str = "design";
 
 impl AssetSource for DeclaredIcons {
     fn load(&self, path: &str) -> gpui_kit::Result<Option<Cow<'static, [u8]>>> {
@@ -619,6 +1220,19 @@ impl AssetSource for DeclaredIcons {
                 );
             }
             return Ok(Some(Cow::Owned(logo_svg(mode).into_bytes())));
+        }
+        if let Some(file) = path
+            .strip_prefix(IMAGE_PATH)
+            .and_then(|file| file.strip_suffix(".svg"))
+        {
+            let Some((color, name)) = file.split_once('/') else {
+                return Err(std::io::Error::other(format!(
+                    "{path} is no image path image/<color>/<name>.svg"
+                ))
+                .into());
+            };
+            let svg = image_svg(name, color).map_err(std::io::Error::other)?;
+            return Ok(Some(Cow::Owned(svg.into_bytes())));
         }
         if let Some(map) = path
             .strip_prefix(MAP_PATH)
@@ -640,49 +1254,35 @@ impl AssetSource for DeclaredIcons {
         else {
             return Ok(None);
         };
-        let (side, stroke, name) = match file.split('/').collect::<Vec<_>>()[..] {
-            [name] => ("16", DESIGN_STROKE, name),
-            [HEAD_PATH, paint, name] => {
-                let stroke = match paint {
-                    HEAD_FILL => None,
-                    stroke if stroke.parse::<f32>().is_ok() => Some(stroke),
-                    _ => {
-                        return Err(std::io::Error::other(format!(
-                            "{path}: the stroke {paint} is no number and no {HEAD_FILL}"
-                        ))
-                        .into());
-                    }
-                };
-                if !declarations().has_icon(name) {
-                    return Err(std::io::Error::other(format!(
-                        "workbench.json declares no icon {name}"
-                    ))
-                    .into());
-                }
-                return Ok(Some(Cow::Owned(head_icon_svg(name, stroke).into_bytes())));
-            }
-            [side, stroke, name] => (side, stroke, name),
+        let (head, stroke, name) = match file.split('/').collect::<Vec<_>>()[..] {
+            [name] => (false, DESIGN_STROKE, name),
+            [HEAD_PATH, stroke, name] => (true, stroke, name),
+            [stroke, name] => (false, stroke, name),
             _ => {
                 return Err(std::io::Error::other(format!(
-                    "{path} is no icon path icons/<name>.svg or icons/<side>/<stroke>/<name>.svg"
+                    "{path} is no icon path icons/<name>.svg, icons/<stroke>/<name>.svg or icons/head/<stroke>/<name>.svg"
                 ))
                 .into());
             }
         };
-        if side.parse::<u32>().is_err() || stroke.parse::<f32>().is_err() {
+        let declared = declarations();
+        if !declared.has_icon_stroke(stroke) {
             return Err(std::io::Error::other(format!(
-                "{path}: the box side {side} or the stroke {stroke} is no number"
+                "{path}: workbench.json declares no icon stroke {stroke}"
             ))
             .into());
         }
-        if !declarations().has_icon(name) {
+        if !declared.has_icon(name) {
             return Err(
                 std::io::Error::other(format!("workbench.json declares no icon {name}")).into(),
             );
         }
-        Ok(Some(Cow::Owned(
-            icon_on_box(name, side, stroke).into_bytes(),
-        )))
+        let document = if head {
+            head_icon_document(name, stroke)
+        } else {
+            icon_document(name, stroke)
+        };
+        Ok(Some(Cow::Owned(document.into_bytes())))
     }
 
     fn list(&self, path: &str) -> gpui_kit::Result<Vec<SharedString>> {
@@ -696,11 +1296,11 @@ impl AssetSource for DeclaredIcons {
     }
 }
 
-/// drawn_icon returns the asset path of the declared icon name on the square box of the side side with the stroke width of the chrome
-/// number stroke, which [DeclaredIcons] serves.
-pub fn drawn_icon(name: &str, side: &str, stroke: &str) -> String {
-    let stroke = declarations().token(stroke);
-    format!("{ICON_PATH}{side}/{stroke}/{name}.svg")
+/// drawn_icon returns the asset path of the declared icon name at the named stroke stroke of `iconStrokes`, which [DeclaredIcons]
+/// serves.
+pub fn drawn_icon(name: &str, stroke: &str) -> String {
+    declarations().icon_stroke(stroke);
+    format!("{ICON_PATH}{stroke}/{name}.svg")
 }
 
 /// Icon is a declared icon in a square of the side size, drawn in the color color.
@@ -710,6 +1310,8 @@ pub struct Icon {
     size: Pixels,
     color: Rgba,
     path: SharedString,
+    hover: Option<(SharedString, Rgba)>,
+    turn: f32,
 }
 
 impl Icon {
@@ -722,27 +1324,36 @@ impl Icon {
             name,
             size,
             color,
+            hover: None,
+            turn: 0.,
         }
     }
 
-    /// drawn draws the icon on the square box of the side side with the stroke width of the chrome number stroke, in place of the box
-    /// and the stroke of the design icons.
-    pub fn drawn(mut self, side: &'static str, stroke: &str) -> Self {
-        self.path = drawn_icon(&self.name, side, stroke).into();
+    /// turned turns the icon by degrees around its center while on is set, as the chevron of a fold head turns while its box shows
+    /// ([components from one spec](../../../docs/spec/host-parity.md#components-from-one-spec)).
+    pub fn turned(mut self, on: bool, degrees: f32) -> Self {
+        self.turn = if on { degrees } else { 0. };
         self
     }
 
-    /// head draws the icon as a card head button draws a tool, with the stroke width of the chrome number stroke and the half of a
-    /// split icon filled ([head_icon_svg]).
+    /// group_hover colors the icon color while the pointer is over the element of the group group, as the hover of a part colors its
+    /// label; no color keeps the color of the icon.
+    pub fn group_hover(mut self, group: impl Into<SharedString>, color: Option<Rgba>) -> Self {
+        self.hover = color.map(|color| (group.into(), color));
+        self
+    }
+
+    /// drawn draws the icon at the named stroke stroke of `iconStrokes` in place of the stroke of the design icons.
+    pub fn drawn(mut self, stroke: &str) -> Self {
+        self.path = drawn_icon(&self.name, stroke).into();
+        self
+    }
+
+    /// head draws the icon as a card head button draws a tool, at the named stroke stroke of `iconStrokes` and with the half of a split
+    /// icon filled ([head_icon_document]); a filled icon, as the tool menu `card-more`, is filled by its shape.
     pub fn head(mut self, stroke: &str) -> Self {
-        let stroke = declarations().token(stroke);
+        declarations().icon_stroke(stroke);
         self.path = format!("{ICON_PATH}{HEAD_PATH}/{stroke}/{}.svg", self.name).into();
-        self
-    }
-
-    /// head_filled draws the icon as the tool menu button of a card head draws it, filled without a stroke ([head_icon_svg]).
-    pub fn head_filled(mut self) -> Self {
-        self.path = format!("{ICON_PATH}{HEAD_PATH}/{HEAD_FILL}/{}.svg", self.name).into();
         self
     }
 
@@ -759,6 +1370,57 @@ impl RenderOnce for Icon {
             .flex_none()
             .size(self.size)
             .text_color(self.color)
+            .when_some(self.hover, |icon, (group, color)| {
+                icon.group_hover(group, move |style| style.text_color(color))
+            })
+            .when(self.turn != 0., |icon| {
+                icon.with_transformation(Transformation::rotate(radians(self.turn.to_radians())))
+            })
+    }
+}
+
+/// ImageIcon is a declared icon of the shape `image`, an image of its own colors, height high with the proportions of its declared
+/// box, with the chrome color color for its current color (F1987-6.24).
+#[derive(IntoElement)]
+pub struct ImageIcon {
+    name: SharedString,
+    color: SharedString,
+    height: Pixels,
+    shape: f32,
+}
+
+impl ImageIcon {
+    /// new returns the image icon name in the chrome color color, height high; an icon that [image_shape] refuses or a color that the
+    /// declaration does not hold is refused, so the caller reports it.
+    pub fn new(
+        name: impl Into<SharedString>,
+        color: impl Into<SharedString>,
+        height: Pixels,
+    ) -> Result<Self, String> {
+        let (name, color) = (name.into(), color.into());
+        let shape = image_shape(&name)?;
+        if !declarations().has_token(&color) {
+            return Err(format!("workbench.json declares no chrome color {color}"));
+        }
+        Ok(Self {
+            name,
+            color,
+            height,
+            shape,
+        })
+    }
+}
+
+impl RenderOnce for ImageIcon {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        // The icon has colors of its own, so it is an image: an svg element draws one color, its text color.
+        img(SharedString::from(format!(
+            "{IMAGE_PATH}{}/{}.svg",
+            self.color, self.name
+        )))
+        .flex_none()
+        .h(self.height)
+        .w(self.height * self.shape)
     }
 }
 
@@ -773,9 +1435,11 @@ impl Logo {
     /// new returns the logo of the mode mode, dark or light.
     pub fn new(mode: impl Into<SharedString>, height: Pixels) -> Self {
         let mode = mode.into();
-        if mode != "dark" && mode != "light" {
-            panic!("the logo has no mode {mode}");
-        }
+        let mode = if mode != "dark" && mode != "light" {
+            fell_back(format!("the logo has no mode {mode}"), "dark".into())
+        } else {
+            mode
+        };
         Self { mode, height }
     }
 }
@@ -787,5 +1451,267 @@ impl RenderOnce for Logo {
             .flex_none()
             .h(self.height)
             .w(self.height * logo_shape())
+    }
+}
+
+/// AutoFillGrid lays out its items as a grid of one auto-fill track of the spec, repeat(auto-fill, minmax(min, 1fr)) with the gap gap:
+/// as many columns of at least min as its width holds, which share the width that the gaps leave, also when fewer items fill them, each
+/// row as high as the first item, as the theme swatches of the settings tab are. GPUI lays out a grid only with a count of columns that the element gives before the layout
+/// (GridTemplate of gpui-pre 0.3.15 holds a count and no auto-fill), so this element takes the count of columns from its own width.
+/// It requests the layout of each item while its parent lays out, so each radio of a radio group registers with the group, takes the
+/// height of a row from the first item, and places each item at its cell in its prepaint, as the uniform list of GPUI places its items.
+pub struct AutoFillGrid {
+    items: Vec<gpui_kit::AnyElement>,
+    min: Pixels,
+    gap: Pixels,
+}
+
+/// columns returns the count of the columns of at least min, gap apart, that the width width holds, at least one.
+fn columns(width: Pixels, min: Pixels, gap: Pixels) -> usize {
+    ((f32::from(width) + f32::from(gap)) / (f32::from(min) + f32::from(gap)))
+        .floor()
+        .max(1.) as usize
+}
+
+impl AutoFillGrid {
+    /// new returns the grid of items in columns of at least min, gap apart.
+    pub fn new(items: Vec<gpui_kit::AnyElement>, min: Pixels, gap: Pixels) -> Self {
+        Self { items, min, gap }
+    }
+}
+
+impl gpui_kit::Element for AutoFillGrid {
+    type RequestLayoutState = Pixels;
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&gpui_kit::GlobalElementId>,
+        _: Option<&gpui_kit::InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (gpui_kit::LayoutId, Pixels) {
+        for item in &mut self.items {
+            item.request_layout(window, cx);
+        }
+        // A row is as high as the first item at the least width of a column.
+        let high = self.items.first_mut().map_or(px(0.), |item| {
+            item.layout_as_root(
+                gpui_kit::size(
+                    gpui_kit::AvailableSpace::Definite(self.min),
+                    gpui_kit::AvailableSpace::MinContent,
+                ),
+                window,
+                cx,
+            )
+            .height
+        });
+        let (count, min, gap) = (self.items.len(), self.min, self.gap);
+        let mut style = gpui_kit::Style::default();
+        style.size.width = gpui_kit::relative(1.).into();
+        let layout = window.request_measured_layout(style, move |known, available, _, _| {
+            // default: a width that the layout does not fix takes the available width.
+            let width = known.width.unwrap_or(match available.width {
+                gpui_kit::AvailableSpace::Definite(width) => width,
+                gpui_kit::AvailableSpace::MinContent => min,
+                gpui_kit::AvailableSpace::MaxContent => {
+                    min * count as f32 + gap * count.saturating_sub(1) as f32
+                }
+            });
+            let rows = count.div_ceil(columns(width, min, gap));
+            gpui_kit::size(
+                width,
+                high * rows as f32 + gap * rows.saturating_sub(1) as f32,
+            )
+        });
+        (layout, high)
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&gpui_kit::GlobalElementId>,
+        _: Option<&gpui_kit::InspectorElementId>,
+        bounds: gpui_kit::Bounds<Pixels>,
+        high: &mut Pixels,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let count = columns(bounds.size.width, self.min, self.gap);
+        let wide = (bounds.size.width - self.gap * (count - 1) as f32) / count as f32;
+        for (index, item) in self.items.iter_mut().enumerate() {
+            let (row, column) = (index / count, index % count);
+            item.layout_as_root(
+                gpui_kit::size(
+                    gpui_kit::AvailableSpace::Definite(wide),
+                    gpui_kit::AvailableSpace::Definite(*high),
+                ),
+                window,
+                cx,
+            );
+            let origin = bounds.origin
+                + gpui_kit::Point::new(
+                    (wide + self.gap) * column as f32,
+                    (*high + self.gap) * row as f32,
+                );
+            item.prepaint_at(origin, window, cx);
+        }
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&gpui_kit::GlobalElementId>,
+        _: Option<&gpui_kit::InspectorElementId>,
+        _: gpui_kit::Bounds<Pixels>,
+        _: &mut Pixels,
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        for item in &mut self.items {
+            item.paint(window, cx);
+        }
+    }
+}
+
+/// The handler of a hold: whether the pointer is on the held object.
+type HoldHover = std::rc::Rc<dyn Fn(&bool, &mut Window, &mut App)>;
+
+/// Hold is the holding of a held object of the top layer (the look hold of docs/spec/components, F1987-25.28): the element id of the
+/// object, the handler that the pointer on it and off it reports to, and the focus handle that it keeps, which holds the focus of its
+/// items, as a toast that the pointer or the focus holds (docs/spec/notifications.md#toasts).
+pub struct Hold {
+    id: ElementId,
+    hover: HoldHover,
+    focus: Option<FocusHandle>,
+}
+
+impl Hold {
+    /// new returns the hold of the object of the id id that reports the pointer to hover and keeps focus.
+    pub fn new(
+        id: impl Into<ElementId>,
+        hover: impl Fn(&bool, &mut Window, &mut App) + 'static,
+        focus: Option<&FocusHandle>,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            hover: std::rc::Rc::new(hover),
+            focus: focus.cloned(),
+        }
+    }
+
+    /// on gives the div of a held object its id, its pointer handler and its focus handle; an object of no hold is its div.
+    pub fn on(hold: Option<Hold>, object: Div) -> gpui_kit::AnyElement {
+        let Some(hold) = hold else {
+            return object.into_any_element();
+        };
+        let hover = hold.hover;
+        // A press on the object outside its controls moves no keyboard focus into it, as on the page, where a toast takes no focus;
+        // its close control and its action keep their own focus.
+        let held = object
+            .id(hold.id)
+            .on_mouse_down(gpui_kit::MouseButton::Left, |_, window, _| {
+                window.prevent_default()
+            })
+            .on_hover(move |hovered: &bool, window: &mut Window, cx: &mut App| {
+                hover(hovered, window, cx)
+            });
+        match hold.focus {
+            Some(focus) => held.track_focus(&focus).into_any_element(),
+            None => held.into_any_element(),
+        }
+    }
+}
+
+/// RangeChange is the handler type of binder.rs that a generated range runs; a component file exports no GPUI type of its own.
+use crate::binder::RangeChange;
+
+/// RangeEvents is the subscription of a generated range to the events of its state, kept in the element state of the range: change
+/// holds the handler of the last frame that drew the range.
+struct RangeEvents {
+    change: std::rc::Rc<RefCell<Option<RangeChange>>>,
+    _subscription: gpui_kit::Subscription,
+}
+
+/// range_change runs change at each event of the range state state: a move gives its value, and the release its value with done. The
+/// subscription is kept once per state, and each frame gives it the handler of that frame.
+pub fn range_change(
+    state: &gpui_kit::Entity<gpui_kit::base::slider::SliderState>,
+    change: RangeChange,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    use gpui_kit::base::slider::SliderEvent;
+    let id = ElementId::Name(format!("range-change/{}", state.entity_id()).into());
+    let events = window.use_keyed_state(id, cx, {
+        let state = state.clone();
+        move |window, cx| {
+            let slot: std::rc::Rc<RefCell<Option<RangeChange>>> = std::rc::Rc::default();
+            let subscription = cx.subscribe_in(&state, window, {
+                let slot = slot.clone();
+                move |_, _, event: &SliderEvent, window, cx| {
+                    let (value, done) = match event {
+                        SliderEvent::Change(moved) => (moved.end(), false),
+                        SliderEvent::Release(released) => (released.end(), true),
+                    };
+                    let handler = slot.borrow().clone();
+                    if let Some(handler) = handler {
+                        handler(value, done, window, cx);
+                    }
+                }
+            });
+            RangeEvents {
+                change: slot,
+                _subscription: subscription,
+            }
+        }
+    });
+    *events.read(cx).change.borrow_mut() = Some(change);
+}
+
+#[cfg(test)]
+mod choice_tests {
+    use super::{SharedString, choice_or, take_draw_errors};
+
+    /// A choice param of a generated component takes one of its values in every host: a value that is none of them queues one error of
+    /// the drawing and draws the default, and the same wrong value again queues nothing (F1987-38.47).
+    #[test]
+    fn an_out_of_choice_value_queues_one_error_and_draws_the_fallback() {
+        take_draw_errors();
+        let choices = ["secondary", "primary", "ghost", "danger"];
+        let drawn = choice_or(
+            "controlsButton",
+            "variant",
+            SharedString::from("loud-f1987-38-47"),
+            "secondary",
+            &choices,
+        );
+        assert_eq!(drawn.as_ref(), "secondary");
+        let kept = choice_or(
+            "controlsButton",
+            "variant",
+            SharedString::from("ghost"),
+            "secondary",
+            &choices,
+        );
+        assert_eq!(kept.as_ref(), "ghost");
+        choice_or(
+            "controlsButton",
+            "variant",
+            SharedString::from("loud-f1987-38-47"),
+            "secondary",
+            &choices,
+        );
+        assert_eq!(
+            take_draw_errors(),
+            ["controlsButton variant loud-f1987-38-47 is not one of secondary, primary, ghost, danger"]
+        );
     }
 }

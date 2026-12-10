@@ -94,6 +94,11 @@ pub static HOST_CALLS: &[(&str, HostCall)] = &[
     ("appearance", |window, _| {
         exposure::on_main(window, appearance::current).map(|reply| json!(reply))
     }),
+    // The workbench tells the host of the debug view, the dialog that it draws itself (docs/spec/hosts.md#gpuikit-decisions).
+    ("setDialogBackground", |window, argument| {
+        let request: soksak_host::modals::DialogBackground = take("request", &argument)?;
+        soksak_host::modals::set_dialog_background(window, request).map(|()| Value::Null)
+    }),
     ("exposureReply", |window, argument| {
         exposure::workbench_reply(window, take("request", &argument)?).map(|()| Value::Null)
     }),
@@ -399,19 +404,23 @@ pub static HOST_CALLS: &[(&str, HostCall)] = &[
         // The handler runs on a thread of the background executor, which the wait for the presentation mark holds.
         block_on(surfaces::present(window.clone(), request)).map(|placed| json!(placed))
     }),
-    // The workbench is the main caller of its window, so the secret calls, which the host serves to the main page only, run for it.
-    ("secretSet", |_, argument| {
+    // The workbench is the main caller of its window, so the secret calls, which the host serves to the main page only, run for it,
+    // under the keychain service of the configuration directory of the application (`settings.secret.host-calls`).
+    ("secretSet", |window, argument| {
         let request: SecretRequest = take("request", &argument)?;
         let value = request.value.ok_or("argument request.value is missing")?;
-        secret::set(&request.plugin, &request.key, &value).map(|()| Value::Null)
+        let service = soksak_host::secret_service(window.app_handle())?;
+        secret::set(&service, &request.plugin, &request.key, &value).map(|()| Value::Null)
     }),
-    ("secretGet", |_, argument| {
+    ("secretGet", |window, argument| {
         let request: SecretRequest = take("request", &argument)?;
-        secret::get(&request.plugin, &request.key).map(|value| json!(value))
+        let service = soksak_host::secret_service(window.app_handle())?;
+        secret::get(&service, &request.plugin, &request.key).map(|value| json!(value))
     }),
-    ("secretDelete", |_, argument| {
+    ("secretDelete", |window, argument| {
         let request: SecretRequest = take("request", &argument)?;
-        secret::delete(&request.plugin, &request.key).map(|()| Value::Null)
+        let service = soksak_host::secret_service(window.app_handle())?;
+        secret::delete(&service, &request.plugin, &request.key).map(|()| Value::Null)
     }),
     ("sidecarSend", |window, argument| {
         let request: SendRequest = take("request", &argument)?;

@@ -14,16 +14,16 @@ const ctx = await startSettingsTab(null, { connect: false });
 const { pluginOperations } = await import("../installed-plugins.js");
 await pluginOperations.refresh();
 
-const section = () => document.querySelector('#settingsTab [data-expose="core.settings-tab.pane"] > section');
+const section = () => document.querySelector('#settingsTab [data-expose="core.settings-tab.pane"] > .set-group');
 
 test("the card row shows the letter icon, the name, the meta line and the install button with the required plugin", async () => {
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.plugin", { plugin: "pad" });
-  const card = section().querySelector(':scope > .set-box > .set-row[data-row="install"]');
+  const card = section().querySelector(':scope > .set-box > .set-plugin-preview[data-row="install"]');
   assert.ok(card, "the page has no card row");
   assert.equal(card.querySelector(".mark")?.textContent, "패");
   assert.equal(card.querySelector(".set-row__name")?.textContent, "패드");
-  assert.equal(card.querySelector(".set-row__label .set-plugin-meta")?.textContent, "@x/pad · v1.2.0");
+  assert.equal(card.querySelector(".set-plugin-row__head .set-plugin-meta")?.textContent, "@x/pad · v1.2.0");
   const install = card.querySelector('[data-expose="core.settings-tab.plugins.action"]');
   assert.deepEqual([install?.textContent, install?.dataset.variant, install?.dataset.command, JSON.parse(install?.dataset.params ?? "null")],
     ["고스트와 함께 설치", "primary", "core.plugins.install", { plugin: "pad" }]);
@@ -44,15 +44,15 @@ test("a plugin without dependencies shows 없음 in the row 필요, and the line
   await ctx.run("core.settings-tab.plugin", { plugin: "ghost" });
   const needs = section().querySelector(':scope > .set-box > .set-row[data-row="requires"]');
   assert.equal(needs?.querySelector(".set-row__control")?.textContent, "없음");
-  const install = section().querySelector('.set-row[data-row="install"] [data-expose="core.settings-tab.plugins.action"]');
+  const install = section().querySelector('.set-plugin-preview[data-row="install"] [data-expose="core.settings-tab.plugins.action"]');
   assert.equal(install?.textContent, "설치");
-  const after = section().querySelector(":scope > .set-box + p.set-group__desc");
+  const after = section().querySelector(":scope > .set-box + p.set-group__note");
   assert.equal(after?.textContent, "설치하면 왼쪽 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다.");
 });
 
 test("the card row shows the badge 공식 after the name of a plugin whose maker is soksak", async () => {
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.plugin", { plugin: "ghost" });
-  const badge = section().querySelector('.set-row[data-row="install"] .set-row__label .set-badge');
+  const badge = section().querySelector('.set-plugin-preview[data-row="install"] .set-plugin-row__head .set-badge');
   assert.equal(badge?.textContent, "공식", "the card row has no 공식 badge after its name");
 });

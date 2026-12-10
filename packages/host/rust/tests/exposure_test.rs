@@ -1099,6 +1099,28 @@ fn a_registration_kind_is_status_command_or_element() {
     }
 }
 
+// contract: view.exposure.register-served
+// A registration with served is accepted only from a service and only for a status; without served every surface keeps its own
+// registrations (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+#[test]
+fn only_a_service_registers_a_status_on_a_served_surface() {
+    assert_eq!(
+        exposure::check_served_registration("service/main/probe", "status", Some("tab-spec1")),
+        Ok(())
+    );
+    assert_eq!(
+        exposure::check_served_registration("tab-view1", "status", None),
+        Ok(())
+    );
+    for (surface, kind) in [("tab-view1", "status"), ("service/main/probe", "command")] {
+        assert_eq!(
+            exposure::check_served_registration(surface, kind, Some("tab-spec1")),
+            Err("only a service registers a status on a served surface".to_string()),
+            "{surface} {kind}"
+        );
+    }
+}
+
 // contract: endpoint.input.virtual-end-requires-reason
 #[test]
 fn a_virtual_end_without_a_reason_is_refused() {

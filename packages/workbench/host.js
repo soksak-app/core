@@ -18,6 +18,7 @@ import { errorToasts } from "./shown-errors.js";
 import { pageIdentity } from "./page-identity.js";
 import { surfaceSyncRequestDifference, surfaceSyncRequestWithDeclarationTable } from "./surface-sync-request.js";
 import { programsOfSurface } from "./program-runs.js";
+import { createTopLayer, elementAt, partDrawings, topLayerParts, topLayerRequest } from "./top-layer.js";
 // The readers of the dialog of the window, which the dialog module gives at its load (useDialogs). The dialog module reads the modules
 // of the surfaces, which read this module, so this module imports none of it; without the dialog module no dialog is open.
 let dialogs = { surface: () => null, state: () => null, refusal: () => null };
@@ -151,6 +152,39 @@ export function toastCuts() {
     .map((node) => node.getBoundingClientRect())
     .filter((rect) => rect.width > 0 && rect.height > 0)
     .map((rect) => ({ x: rect.left, y: rect.top, w: rect.width, h: rect.height, cut: true }));
+}
+
+/**
+ * The top layer of the page hosts (docs/spec/native-surfaces.md#top-layer): the host states with top-layer-ready that it draws the
+ * layer, the layer document reports each drawn revision with top-layer-drawn, which lays the window out again so the drawn parts
+ * become items, and relays a click in a copy with top-layer-pick, which clicks the same element of the real part.
+ */
+let topLayerReady = false;
+const pageTopLayer = createTopLayer((argument) => tellInTurn("topLayerDraw", argument));
+let topLayerDrawn = () => {};
+
+/** Registers the function that lays the window out again when the layer document drew a revision. */
+export function onTopLayerDrawn(fn) {
+  topLayerDrawn = fn;
+}
+
+// The style sheets text of the copies, read as a modal reads it (drawing()).
+const topLayerCss = () => [...document.styleSheets]
+  .filter((sheet) => !document.adoptedStyleSheets.includes(sheet))
+  .map((sheet) => [...sheet.cssRules].map((rule) => rule.cssText).join("\n"))
+  .join("\n");
+
+/** The {items, cuts} of the toasts and the notice center for the placement being built. */
+function topLayerOfPlacement() {
+  return topLayerRequest({
+    ready: topLayerReady,
+    held: Boolean(shown),
+    drawings: partDrawings(topLayerParts(document)),
+    layer: pageTopLayer,
+    css: topLayerCss,
+    // The viewport is the window of the document whose parts the request draws.
+    viewport: { w: document.defaultView.innerWidth, h: document.defaultView.innerHeight },
+  });
 }
 
 /**
@@ -627,6 +661,23 @@ let lastRequest = null;
 // The serialized start values that the host holds for each view surface of this page, by surface id. A refused request empties it.
 let heldStarts = new Map();
 let themeReply = null;
+// The values of the latest theme and whether the host refused them: a refused theme is not held, so the next placement with a view sends
+// it again before its layout (docs/spec/native-surfaces.md#view-surfaces).
+let themeValues = null;
+let themeRefused = false;
+
+/** Sends the theme values with setTheme and keeps its reply as the latest one, which records whether the host refused it. */
+function sendTheme(values) {
+  const reply = tellInTurn("setTheme", values);
+  themeValues = values;
+  themeRefused = false;
+  themeReply = reply;
+  // The caller of the theme and the placement that waits for it read the refusal; this records it only.
+  reply.catch(() => {
+    if (themeReply === reply) themeRefused = true;
+  });
+  return reply;
+}
 // The view surfaces that the last placement deferred because they had not declared their composition.
 const waitingDeclaration = new Set();
 // Layout preparation and display form one transaction. The native compositor has only one active ticket per window, so the next
@@ -847,14 +898,16 @@ export const surfaces = native ? {
     },
 
     theme(values) {
-      themeReply = tellInTurn("setTheme", values);
-      return themeReply;
+      return sendTheme(values);
     },
 
     /** The language of the application menu. The host ignores a repeated send of the same language. */
     menuLanguage: (language) => tellInTurn("setMenuLanguage", language),
 
     place(record) {
+      // The theme reply that the host had refused when the page asked for this placement; a theme that is refused while the placement
+      // waits for it refuses that placement, and the next one sends it again.
+      const refused = themeRefused ? themeReply : null;
       return orderedSurfacePlacement(async (release) => {
         const viewRecords = record.surfaces.filter(({ surface }) => surface?.composition?.kind === "view");
         const surfaceModules = viewRecords.length ? await import("./surface-modules.js") : null;
@@ -863,6 +916,12 @@ export const surfaces = native ? {
         const origin = planeOrigin();
         const surfaces = record.surfaces.map((s) => ({
           id: s.id,
+          // The layer of the seat, which orders the surface host among the hosts of the window
+          // (docs/spec/native-surfaces.md#surface-host-container).
+          layer: s.layer,
+          // The raise of a raised layer, which puts its host at the top of its layer; a surface that was never raised carries none
+          // (docs/spec/native-surfaces.md#surface-host-container).
+          ...(s.raise > 0 ? { raise: s.raise } : {}),
           dim: s.dim,
           plugin: s.surface.pluginId,
           composition: s.surface.composition,
@@ -918,6 +977,8 @@ export const surfaces = native ? {
           fill: rgba(shape.fill),
           line: rgba(shape.line),
         }));
+        // The toasts and the notice center go to the top layer of a host that draws it, else they are cut out of the container.
+        const topLayer = topLayerOfPlacement();
         const fullRequest = {
           // Every placement waits for the matching app DOM and required rasters;
           // settled distinguishes the final update from a continuing gesture.
@@ -929,9 +990,12 @@ export const surfaces = native ? {
           overlays: [
             ...windowOverlays(),
             ...(dialogSurface() === null ? record.grabs.map((grab) => ({ ...toPage(grab, origin), cut: false })) : []),
-            ...toastCuts(),
+            ...topLayer.cuts,
           ],
           ...(shapes.length ? { shapes } : {}),
+          // The drawn copies of the top layer (docs/spec/native-surfaces.md#top-layer); a host that keeps the layer of a window
+          // gives it the items of every request, so the member is absent only while the window has no item.
+          ...(topLayer.items.length ? { topLayer: topLayer.items } : {}),
           surfaces: requestedSurfaces,
           // The height (pt) of the first row that the next drawing will show. The host sets the window title bar to this height in the transaction of this preparation.
           titlebar: record.titlebar,
@@ -961,6 +1025,8 @@ export const surfaces = native ? {
           // It does not also wait for the global command turn: doing so would let an unrelated
           // host call add one frame per divider step.
           const hasView = record.surfaces.some(({ surface }) => surface?.composition?.kind === "view");
+          // A placement with a view after a refused theme sends that theme again, and waits for its reply before the layout.
+          if (hasView && refused !== null && themeReply === refused) sendTheme(themeValues);
           // This preparation takes over a handed-over transaction: a successful one commits it, and a failed one cancels it.
           const handed = handedTicket;
           handedTicket = null;
@@ -972,7 +1038,11 @@ export const surfaces = native ? {
               do {
                 reply = themeReply;
                 if (!reply) throw new Error("view placement has no host theme reply");
-                await reply;
+                try {
+                  await reply;
+                } catch (error) {
+                  throw new Error(`setTheme: ${errorText(error)}`, { cause: error });
+                }
               } while (reply !== themeReply);
             }
             return syncSurfaces(request, surfaceModules, normalized.declarationBytes);
@@ -1229,6 +1299,28 @@ if (native) {
   bridge.on("memory-pressure", (report) => onPressure(report));
   bridge.on("document-state", (event) => onDocumentStateChange(event));
   bridge.on("surface-input", (step) => onInput(step));
+  bridge.on("top-layer-ready", () => {
+    if (topLayerReady) return;
+    topLayerReady = true;
+    topLayerDrawn();
+  });
+  bridge.on("top-layer-drawn", ({ revision }) => {
+    pageTopLayer.drawn(revision);
+    topLayerDrawn();
+  });
+  // A click in a copy clicks the same element of the real part, so its command runs once, here; a pick of a copy that a later
+  // drawing replaced is dropped.
+  bridge.on("top-layer-pick", (event) => {
+    const picked = pageTopLayer.pick(event);
+    const part = picked && topLayerParts(document).find(({ id }) => id === picked.part);
+    const target = part && elementAt(part.element, picked.path);
+    if (!target) {
+      // default: a drop notice without revision or part records revision 0 and no part.
+      emitEvent("info", "workbench.top-layer.dropped", { revision: event?.revision ?? 0, part: String(event?.part ?? "") });
+      return;
+    }
+    target.click();
+  });
   // A modal replies several times, so the subscription is not released here but in hide.
   // The reply carries the modal it belongs to. It is used to filter out the last reply of a closed modal so that it
   // does not reach the receiver of the next modal.

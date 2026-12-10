@@ -1,0 +1,264 @@
+{
+  "summary": "The generic kinds of a spec surface (docs/spec/spec-renderer.md#generic-kinds): one case per kind and per node member. Each case mounts spec with the surface state state (and the windows lists), resolves it, and wants the drawn tree drawn: each node its kind, its resolved props, the events it carries and its children. A host replays every case with its own renderer and its generated drawers: the page writer, mygo and gpuikit.",
+  "kinds": ["Card", "Avatar", "Text", "Divider", "ElapsedText", "ChoiceGroup", "Button", "Select", "TextArea", "Each", "Column", "Row", "List", "RichText", "Dot", "Chip", "Progress", "Badge"],
+  "cases": [
+    {
+      "name": "a card draws its tone and its palette color and holds its children",
+      "member": "Card",
+      "spec": { "kind": "Card", "expose": "room.card", "props": { "tone": "end", "color": 2 }, "children": [{ "kind": "Text", "props": { "text": "hi" } }] },
+      "state": {},
+      "drawn": [{ "kind": "Card", "expose": "room.card", "props": { "tone": "end", "color": 2 }, "children": [{ "kind": "Text", "props": { "text": "hi" } }] }]
+    },
+    {
+      "name": "a card of an unknown tone and no color draws the default",
+      "member": "Card.tone",
+      "spec": { "kind": "Card", "props": { "tone": "/member/state", "color": null } },
+      "state": { "member": { "state": "sleeping" } },
+      "drawn": [{ "kind": "Card", "props": { "tone": "sleeping", "color": null } }]
+    },
+    {
+      "name": "an avatar draws its initials",
+      "member": "Avatar",
+      "spec": { "kind": "Avatar", "props": { "text": "item:/initials" } },
+      "state": {},
+      "row": { "initials": "MK" },
+      "drawn": [{ "kind": "Avatar", "props": { "text": "MK" } }]
+    },
+    {
+      "name": "a text reads its size, tone, weight, mono and wrap",
+      "member": "Text",
+      "spec": { "kind": "Text", "props": { "text": { "format": "{n} members", "values": { "n": "/count" } }, "size": "caption", "tone": "muted", "weight": "strong", "mono": true, "wrap": "pre" } },
+      "state": { "count": 3 },
+      "drawn": [{ "kind": "Text", "props": { "text": "3 members", "size": "caption", "tone": "muted", "weight": "strong", "mono": true, "wrap": "pre" } }]
+    },
+    {
+      "name": "a text whose when fails is not drawn",
+      "member": "Text.when",
+      "spec": { "kind": "Column", "children": [{ "kind": "Text", "when": { "eq": ["/open", true] }, "props": { "text": "open" } }, { "kind": "Text", "props": { "text": "always" } }] },
+      "state": { "open": false },
+      "drawn": [{ "kind": "Column", "children": [{ "kind": "Text", "props": { "text": "always" } }] }]
+    },
+    {
+      "name": "a divider draws its label between two lines",
+      "member": "Divider",
+      "spec": { "kind": "Divider", "props": { "label": "today" } },
+      "state": {},
+      "drawn": [{ "kind": "Divider", "props": { "label": "today" } }]
+    },
+    {
+      "name": "an elapsed text holds its start and prefix; the host draws the label from its frame clock",
+      "member": "ElapsedText",
+      "spec": { "kind": "ElapsedText", "props": { "start": "/since", "prefix": { "format": "{who} · ", "values": { "who": "/who" } }, "tone": "muted" } },
+      "state": { "since": 1765000000000, "who": "codex" },
+      "drawn": [{ "kind": "ElapsedText", "props": { "start": 1765000000000, "prefix": "codex · ", "tone": "muted" } }],
+      "clock": [{ "now": 1765000005000, "label": "codex · 5s" }, { "now": 1765000065000, "label": "codex · 1m 5s" }]
+    },
+    {
+      "name": "an elapsed text of the form time draws the time since its start for an hour, then the clock time HH:mm of its day, then its date",
+      "member": "ElapsedText.form",
+      "spec": { "kind": "ElapsedText", "props": { "start": "/at", "form": "time", "lang": "en" } },
+      "state": { "at": 1765000000000 },
+      "drawn": [{ "kind": "ElapsedText", "props": { "start": 1765000000000, "form": "time", "lang": "en" } }],
+      "offset": 540,
+      "clock": [
+        { "now": 1765000005000, "label": "5s", "next": 1765000006000 },
+        { "now": 1765003599000, "label": "59m 59s", "next": 1765003600000 },
+        { "now": 1765003600000, "label": "14:46", "next": 1765033200000 },
+        { "now": 1765033200000, "label": "Dec 6 14:46", "next": 1767193200000 },
+        { "now": 1767193200000, "label": "Dec 6, 2025 14:46", "next": null }
+      ]
+    },
+    {
+      "name": "an elapsed text of the form time writes its date in the language of its lang",
+      "member": "ElapsedText.lang",
+      "spec": { "kind": "ElapsedText", "props": { "start": "/at", "form": "time", "lang": "ko", "prefix": "codex · " } },
+      "state": { "at": 1765000000000 },
+      "drawn": [{ "kind": "ElapsedText", "props": { "start": 1765000000000, "form": "time", "lang": "ko", "prefix": "codex · " } }],
+      "offset": 540,
+      "clock": [
+        { "now": 1765003600000, "label": "codex · 14:46", "next": 1765033200000 },
+        { "now": 1765033200000, "label": "codex · 12월 6일 14:46", "next": 1767193200000 },
+        { "now": 1767193200000, "label": "codex · 2025년 12월 6일 14:46", "next": null }
+      ]
+    },
+    {
+      "name": "an elapsed text of no start draws only its prefix",
+      "member": "ElapsedText.start",
+      "spec": { "kind": "ElapsedText", "props": { "start": null, "prefix": "idle" } },
+      "state": {},
+      "drawn": [{ "kind": "ElapsedText", "props": { "start": null, "prefix": "idle" } }],
+      "clock": [{ "now": 1765000005000, "label": "idle" }]
+    },
+    {
+      "name": "a choice group runs its select with the pressed option under valueName",
+      "member": "ChoiceGroup.select",
+      "spec": { "kind": "ChoiceGroup", "expose": "room.answer", "props": { "options": "/choices" }, "select": { "command": "room.answer", "params": { "id": "/question" }, "valueName": "choice" } },
+      "state": { "choices": ["yes", "no"], "question": "q1" },
+      "drawn": [{ "kind": "ChoiceGroup", "expose": "room.answer", "props": { "options": ["yes", "no"] }, "events": { "select": { "command": "room.answer", "params": { "id": "q1" }  } } }],
+      "press": { "value": "no", "call": { "command": "room.answer", "params": { "id": "q1", "choice": "no" } } }
+    },
+    {
+      "name": "a button runs its press with its params read at the press",
+      "member": "Button.press",
+      "spec": { "kind": "Button", "expose": "room.send", "props": { "label": "Send", "tone": "accent", "disabled": "/busy" }, "press": { "command": "room.send", "params": { "to": "/to" } } },
+      "state": { "busy": false, "to": "all" },
+      "drawn": [{ "kind": "Button", "expose": "room.send", "props": { "label": "Send", "tone": "accent", "disabled": false }, "events": { "press": { "command": "room.send", "params": { "to": "all" } } } }],
+      "press": { "call": { "command": "room.send", "params": { "to": "all" } } }
+    },
+    {
+      "name": "a select runs its select with the chosen value under valueName",
+      "member": "Select.select",
+      "spec": { "kind": "Select", "expose": "room.to", "props": { "options": [{ "value": "all", "label": "All" }, { "value": "codex", "label": "codex" }], "now": "/to" }, "select": { "command": "room.to", "params": {}, "valueName": "to" } },
+      "state": { "to": "all" },
+      "drawn": [{ "kind": "Select", "expose": "room.to", "props": { "options": [{ "value": "all", "label": "All" }, { "value": "codex", "label": "codex" }], "now": "all" }, "events": { "select": { "command": "room.to", "params": {} } } }],
+      "press": { "value": "codex", "call": { "command": "room.to", "params": { "to": "codex" } } }
+    },
+    {
+      "name": "a text area commits its draft on Enter and clears it",
+      "member": "TextArea.commit",
+      "spec": { "kind": "TextArea", "expose": "room.draft", "autoFocus": true, "props": { "hint": "Message", "rows": 1, "maxRows": 6 }, "commit": { "command": "room.say", "params": {}, "valueName": "text", "on": ["enter"] } },
+      "state": {},
+      "drawn": [{ "kind": "TextArea", "expose": "room.draft", "props": { "hint": "Message", "rows": 1, "maxRows": 6 } }],
+      "input": [
+        { "draft": "hello", "key": "Enter", "composing": false, "call": { "command": "room.say", "params": { "text": "hello" } }, "after": "" },
+        { "draft": "line", "key": "Shift+Enter", "composing": false, "call": null, "after": "line" },
+        { "draft": "한", "key": "Enter", "composing": true, "call": null, "after": "한" }
+      ]
+    },
+    {
+      "name": "a text area suggests the rows of a list for a word that starts with @",
+      "member": "TextArea.suggest",
+      "spec": { "kind": "TextArea", "expose": "room.draft", "props": { "hint": "Message" }, "commit": { "command": "room.say", "valueName": "text", "on": ["enter"] }, "suggest": { "list": "members", "item": { "kind": "Text", "props": { "text": "item:/name" } }, "command": "room.mention" } },
+      "state": {},
+      "lists": { "members": { "length": 3, "from": 0, "rows": [{ "key": "a", "value": { "name": "Alice" } }, { "key": "b", "value": { "name": "albert" } }, { "key": "c", "value": { "name": "Bob" } }] } },
+      "input": [
+        { "draft": "hi @al", "caret": 6, "open": ["a", "b"], "mark": "a", "drawn": [[{ "kind": "Text", "props": { "text": "Alice" } }], [{ "kind": "Text", "props": { "text": "albert" } }]] },
+        { "draft": "hi @al", "caret": 6, "key": "ArrowDown", "open": ["a", "b"], "mark": "b" },
+        { "draft": "hi @al", "caret": 6, "key": "Enter", "call": { "command": "room.mention", "params": { "name": "albert", "text": "hi @al", "caret": 6 } }, "answer": { "text": "hi @albert ", "caret": 11 }, "open": [] },
+        { "draft": "hi @al", "caret": 6, "key": "Escape", "open": [] },
+        { "draft": "hi al", "caret": 5, "open": [] },
+        { "draft": "\ud83d\ude00 @Bo", "caret": 4, "open": ["c"] },
+        { "draft": "hi @b", "caret": 5, "pick": "c", "call": { "command": "room.mention", "params": { "name": "Bob", "text": "hi @b", "caret": 5 } }, "answer": { "text": "hi @Bob ", "caret": 8 }, "open": [] }
+      ],
+      "place": [
+        { "caret": { "top": 300, "bottom": 316 }, "list": 120, "window": 600, "side": "above" },
+        { "caret": { "top": 40, "bottom": 56 }, "list": 120, "window": 600, "side": "below" },
+        { "caret": { "top": 120, "bottom": 136 }, "list": 120, "window": 600, "side": "above" }
+      ]
+    },
+    {
+      "name": "each draws its item once per element of its array with the element as item:",
+      "member": "Each",
+      "spec": { "kind": "Row", "children": [{ "kind": "Each", "props": { "items": "item:/tags" }, "item": { "kind": "Text", "props": { "text": "item:" } } }] },
+      "state": {},
+      "row": { "tags": ["a", "b"] },
+      "drawn": [{ "kind": "Row", "children": [{ "kind": "Text", "props": { "text": "a" } }, { "kind": "Text", "props": { "text": "b" } }] }]
+    },
+    {
+      "name": "a column reads its align from a slot value, scrolls on y and fills the height",
+      "member": "Column",
+      "spec": { "kind": "Column", "props": { "align": "item:/side", "scroll": "y", "fill": true }, "children": [{ "kind": "Text", "props": { "text": "x" } }] },
+      "state": {},
+      "row": { "side": "end" },
+      "drawn": [{ "kind": "Column", "props": { "align": "end", "scroll": "y", "fill": true }, "children": [{ "kind": "Text", "props": { "text": "x" } }] }]
+    },
+    {
+      "name": "a row holds its children",
+      "member": "Row",
+      "spec": { "kind": "Row", "children": [{ "kind": "Avatar", "props": { "text": "A" } }, { "kind": "Text", "props": { "text": "Alice" } }] },
+      "state": {},
+      "drawn": [{ "kind": "Row", "children": [{ "kind": "Avatar", "props": { "text": "A" } }, { "kind": "Text", "props": { "text": "Alice" } }] }]
+    },
+    {
+      "name": "a list draws the rows of its window with its item, in a grid",
+      "member": "List",
+      "spec": { "kind": "List", "id": "members", "props": { "layout": "grid" }, "item": { "kind": "Card", "children": [{ "kind": "Text", "props": { "text": "item:/name" } }] } },
+      "state": {},
+      "lists": { "members": { "length": 2, "from": 0, "rows": [{ "key": "a", "value": { "name": "Alice" } }, { "key": "b", "value": { "name": "Bob" } }] } },
+      "drawn": [{ "kind": "List", "props": { "layout": "grid", "length": 2, "from": 0 }, "children": [
+        { "kind": "Card", "item": "a", "children": [{ "kind": "Text", "item": "a", "props": { "text": "Alice" } }] },
+        { "kind": "Card", "item": "b", "children": [{ "kind": "Text", "item": "b", "props": { "text": "Bob" } }] }] }]
+    },
+    {
+      "name": "a list of stick end stays at the end while it is there and the list grows",
+      "member": "List.stick",
+      "spec": { "kind": "List", "id": "lines", "stick": "end", "virtual": {}, "item": { "kind": "Text", "props": { "text": "item:/text" } } },
+      "state": {},
+      "lists": { "lines": { "length": 100, "from": 90, "rows": [] } },
+      "view": [
+        { "atEnd": true, "grow": 5, "atEndAfter": true },
+        { "atEnd": false, "grow": 5, "atEndAfter": false }
+      ]
+    },
+    {
+      "name": "a windowed list asks for the rows of the visible window and an overscan of one screen",
+      "member": "List.virtual",
+      "spec": { "kind": "List", "id": "lines", "virtual": {}, "item": { "kind": "Text", "props": { "text": "item:/text" } } },
+      "state": {},
+      "lists": { "lines": { "length": 1000, "from": 0, "rows": [] } },
+      "view": [{ "first": 400, "visible": 20, "ask": { "list": "lines", "from": 380, "count": 60 } }]
+    },
+    {
+      "name": "a list measures its first visible row and the rows it shows from its scroll, and sizes the space of the rows it does not draw",
+      "member": "List.view",
+      "spec": { "kind": "List", "id": "lines", "item": { "kind": "Text", "props": { "text": "item:/text" } } },
+      "state": {},
+      "measure": [
+        { "from": 0, "count": 0, "length": 0, "top": 0, "viewport": 300, "content": 0, "before": 0, "after": 0,
+          "want": { "row": 0, "first": 0, "visible": 0, "atEnd": true, "before": 0, "after": 0 } },
+        { "from": 0, "count": 10, "length": 100, "top": 0, "viewport": 300, "content": 500, "before": 0, "after": 0,
+          "want": { "row": 50, "first": 0, "visible": 6, "atEnd": false, "before": 0, "after": 4500 } },
+        { "from": 20, "count": 30, "length": 100, "top": 1520, "viewport": 300, "content": 5000, "before": 1000, "after": 2500,
+          "want": { "row": 50, "first": 30, "visible": 6, "atEnd": false, "before": 1000, "after": 2500 } },
+        { "from": 90, "count": 10, "length": 100, "top": 4700, "viewport": 300, "content": 5000, "before": 4500, "after": 0,
+          "want": { "row": 50, "first": 94, "visible": 6, "atEnd": true, "before": 4500, "after": 0 } },
+        { "from": 0, "count": 3, "length": 3, "top": 0, "viewport": 300, "content": 120, "before": 0, "after": 0,
+          "want": { "row": 40, "first": 0, "visible": 3, "atEnd": true, "before": 0, "after": 0 } }
+      ]
+    },
+    {
+      "name": "a list of rows of their own heights places each row at the sum of the heights before it, guesses an unmeasured row at the mean of the measured rows, and keeps the end row whole at the end",
+      "member": "List.heights",
+      "spec": { "kind": "List", "id": "lines", "stick": "end", "item": { "kind": "Text", "props": { "text": "item:/text" } } },
+      "state": {},
+      "rows": [
+        { "heights": [], "from": 0, "count": 0, "top": 0, "viewport": 70,
+          "want": { "estimate": 0, "content": 0, "before": 0, "after": 0, "first": 0, "visible": 0, "atEnd": true, "endTop": 0 } },
+        { "heights": [0, 0, 0, 0], "from": 0, "count": 4, "top": 0, "viewport": 70,
+          "want": { "estimate": 0, "content": 0, "before": 0, "after": 0, "first": 0, "visible": 4, "atEnd": true, "endTop": 0 } },
+        { "heights": [20, 60, 20, 60], "from": 0, "count": 4, "top": 90, "viewport": 70,
+          "want": { "estimate": 40, "content": 160, "before": 0, "after": 0, "first": 2, "visible": 2, "atEnd": true, "endTop": 90 } },
+        { "heights": [20, 60, 0, 0], "from": 0, "count": 2, "top": 0, "viewport": 70,
+          "want": { "estimate": 40, "content": 160, "before": 0, "after": 80, "first": 0, "visible": 2, "atEnd": false, "endTop": 90 } },
+        { "heights": [0, 0, 20, 60], "from": 2, "count": 2, "top": 90, "viewport": 70,
+          "want": { "estimate": 40, "content": 160, "before": 80, "after": 0, "first": 2, "visible": 2, "atEnd": true, "endTop": 90 } }
+      ]
+    },
+    {
+      "name": "a list whose when fails is not drawn",
+      "member": "List.when",
+      "spec": { "kind": "List", "id": "members", "when": { "eq": ["/show", true] }, "item": { "kind": "Text", "props": { "text": "item:/name" } } },
+      "state": { "show": false },
+      "drawn": []
+    },
+    {
+      "name": "a text of runs draws the blocks of its state: a paragraph, an item and a block of code",
+      "member": "RichText",
+      "spec": { "kind": "RichText", "props": { "blocks": "/message/blocks" } },
+      "state": { "message": { "blocks": [{ "runs": [{ "text": "hi " }, { "text": "@ann", "mention": true }, { "text": " see " }, { "text": "docs", "href": "https://example.com/docs" }] }, { "block": "item", "runs": [{ "text": "one " }, { "text": "two", "bold": true }] }, { "block": "code", "runs": [{ "text": "let a = 1\nlet b = 2" }] }] } },
+      "drawn": [{ "kind": "RichText", "props": { "blocks": [{ "runs": [{ "text": "hi " }, { "text": "@ann", "mention": true }, { "text": " see " }, { "text": "docs", "href": "https://example.com/docs" }] }, { "block": "item", "runs": [{ "text": "one " }, { "text": "two", "bold": true }] }, { "block": "code", "runs": [{ "text": "let a = 1\nlet b = 2" }] }] } }]
+    },
+    {
+      "name": "a text of runs on the accent fill takes the colors of the accent by its prop onAccent",
+      "member": "RichText.onAccent",
+      "spec": { "kind": "RichText", "props": { "blocks": "item:/blocks", "onAccent": true } },
+      "state": {},
+      "row": { "blocks": [{ "runs": [{ "text": "hi " }, { "text": "@ann", "mention": true }, { "text": " see " }, { "text": "docs", "href": "https://example.com/docs" }] }] },
+      "drawn": [{ "kind": "RichText", "props": { "blocks": [{ "runs": [{ "text": "hi " }, { "text": "@ann", "mention": true }, { "text": " see " }, { "text": "docs", "href": "https://example.com/docs" }] }], "onAccent": true } }]
+    },
+    { "name": "a dot draws its state", "member": "Dot", "spec": { "kind": "Dot", "props": { "state": "work" } }, "state": {}, "drawn": [{ "kind": "Dot", "props": { "state": "work" } }] },
+    { "name": "a chip draws its text", "member": "Chip", "spec": { "kind": "Chip", "props": { "text": "main" } }, "state": {}, "drawn": [{ "kind": "Chip", "props": { "text": "main" } }] },
+    { "name": "a progress bar draws its fraction", "member": "Progress", "spec": { "kind": "Progress", "props": { "fraction": 0.5 } }, "state": {}, "drawn": [{ "kind": "Progress", "props": { "fraction": 0.5 } }] },
+    { "name": "a badge draws its tone", "member": "Badge", "spec": { "kind": "Badge", "props": { "text": "ok", "tone": "ok" } }, "state": {}, "drawn": [{ "kind": "Badge", "props": { "text": "ok", "tone": "ok" } }] }
+  ]
+}

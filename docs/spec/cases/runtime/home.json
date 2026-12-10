@@ -1,0 +1,194 @@
+{
+  "description": "The answers and refusals of the project home commands (docs/spec/projects.md). A parameter outside its schema is refused as docs/spec/exposure.md#command-parameters states, with the text of that refusal.",
+  "cases": [
+    {
+      "name": "home.show.shows-the-project-home-and-back-restores-the-work",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.home.show",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.home.back",
+          "params": {},
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "home.search.sets-the-query",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.home.show",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.home.search",
+          "params": {
+            "query": "zz"
+          },
+          "result": null
+        },
+        {
+          "run": "core.home.search",
+          "params": {
+            "query": ""
+          },
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "home.search.refuses-a-query-of-another-type",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.home.show",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.home.search",
+          "params": {
+            "query": 7
+          },
+          "code": -32602,
+          "error": "invalid params for core.home.search"
+        }
+      ]
+    },
+    {
+      "name": "home.search.focus.focuses-the-field",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.home.show",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.home.search.focus",
+          "params": {},
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "home.select.moves-the-selected-row-by-one-step",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.home.show",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.home.select",
+          "params": {
+            "step": 1
+          },
+          "result": null
+        },
+        {
+          "run": "core.home.select",
+          "params": {
+            "step": -1
+          },
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "home.select.refuses-a-step-outside-its-enum",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.home.show",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.home.select",
+          "params": {
+            "step": 2
+          },
+          "code": -32602,
+          "error": "invalid params for core.home.select"
+        }
+      ]
+    },
+    {
+      "name": "home.import.focuses-the-address-field",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.home.show",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.home.import",
+          "params": {},
+          "result": null
+        }
+      ]
+    },
+    {
+      "name": "home.open.refuses-a-project-of-another-type",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.home.show",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.home.open",
+          "params": {
+            "project": 7
+          },
+          "code": -32602,
+          "error": "invalid params for core.home.open"
+        }
+      ]
+    },
+    {
+      "name": "home.open.opens-the-selected-row",
+      "steps": [
+        {
+          "fixture": {}
+        },
+        {
+          "run": "core.home.show",
+          "params": {},
+          "result": null
+        },
+        {
+          "run": "core.home.open",
+          "params": {},
+          "result": null
+        }
+      ]
+    }
+  ]
+}

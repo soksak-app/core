@@ -410,7 +410,7 @@ function snapshotOf(workspace) {
     }
   }
   if (settings !== undefined && settings.format !== 1) throw new Error("seedWorkspace: settings format must be 1");
-  if (projects !== undefined && (projects.format !== 4 || !Array.isArray(projects.projects))) throw new Error("seedWorkspace: projects format must be 4");
+  if (projects !== undefined && (projects.format !== 5 || !Array.isArray(projects.projects))) throw new Error("seedWorkspace: projects format must be 5");
   if (pluginData !== undefined && pluginData.format !== 1) throw new Error("seedWorkspace: plugin-data format must be 1");
   const { format: _settingsFormat, ...common } = settings ?? {};
   return structuredClone({ common, projects: projects?.projects ?? [], pluginData: pluginData?.plugins ?? {}, open: [] });
@@ -540,6 +540,11 @@ function listCase(kind, caseFile) {
   if (list) appendFileSync(list, `${kind} ${fileURLToPath(caseFile)}\n`);
 }
 
+// Whether this test process runs only the tests that a pattern or the only flag selects: node passes those options to each test file.
+function selectedRun() {
+  return process.execArgv.some((option) => /^--test-(name-pattern|skip-pattern|only)\b/.test(option));
+}
+
 export function openPageWire(name, directory = CASE_DIRECTORY) {
   // A recording (PAGE_WIRE_RECORD=<case name>, or PAGE_WIRE_RECORD=* for every case that the test opens) writes the case. Every other
   // case of the run replays, so a test file that opens several cases records one of them without a refusal from the others.
@@ -583,7 +588,7 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
   // A filtered call is answered with its reply and is neither matched with a step nor counted in calls.
   const filtered = new Set(kase.filter ?? []);
   // Only the recorded case answers the calls that it holds no reply for. Every other case replays against its own steps.
-  const wire = createWire(name, kase, recording ? SHAPE : { ...SHAPE, recordReplies: {} });
+  const wire = createWire(name, kase, recording ? SHAPE : { ...SHAPE, recordReplies: {}, selectedRun: selectedRun() });
   const calls = [];
   // Computes the case file of a recording: the steps that the recording wrote since the start case, with the variables of the recording.
   const computeRecording = () => {

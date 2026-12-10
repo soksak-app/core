@@ -58,6 +58,20 @@ pub fn answer(
     window: &mut Window,
     cx: &mut App,
 ) -> Result<Value, Refusal> {
+    answer_of(binder, method, params, false, window, cx)
+}
+
+/// answer_of answers as [answer] does, and with spec true for an element that a mounted spec surface registered from its drawn
+/// tree, which no declaration names and which a list may draw many times
+/// ([elements of a spec surface](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+pub fn answer_of(
+    binder: &Binder,
+    method: &str,
+    params: &Value,
+    spec: bool,
+    window: &mut Window,
+    cx: &mut App,
+) -> Result<Value, Refusal> {
     if method != "element.rect" && method != "element.act" {
         return Err(refuse(UNKNOWN_METHOD, format!("unknown method {method}")));
     }
@@ -67,7 +81,7 @@ pub fn answer(
     else {
         return Err(refuse(INVALID_PARAMS, format!("{method} requires name")));
     };
-    if !declarations().is_element(name) {
+    if !spec && !declarations().is_element(name) {
         return Err(refuse(UNKNOWN_NAME, format!("unknown element {name}")));
     }
     if fields.contains_key("address") {
@@ -82,7 +96,7 @@ pub fn answer(
             format!("element {name} takes no address"),
         ));
     }
-    let element = element(binder, name, fields.get("index"))?;
+    let element = element(binder, name, fields.get("index"), spec)?;
     if method == "element.rect" {
         // default: an element that was not laid out has an empty rectangle.
         let bounds = element.bounds.unwrap_or_default();
@@ -102,7 +116,12 @@ pub fn answer(
 
 /// element returns the element of name that a request names by its index, from the tree of the last frame: the only element of a
 /// name that the declaration does not mark many, or the element at the index, the first without one.
-fn element(binder: &Binder, name: &str, index: Option<&Value>) -> Result<Element, Refusal> {
+fn element(
+    binder: &Binder,
+    name: &str,
+    index: Option<&Value>,
+    spec: bool,
+) -> Result<Element, Refusal> {
     let mut list: Vec<Element> = binder
         .tree()
         .into_iter()
@@ -114,7 +133,7 @@ fn element(binder: &Binder, name: &str, index: Option<&Value>) -> Result<Element
             format!("element {name} has no element"),
         ));
     }
-    if !declarations().is_many(name) && list.len() > 1 {
+    if !spec && !declarations().is_many(name) && list.len() > 1 {
         return Err(refuse(
             UNREGISTERED,
             format!("element {name} has {} elements", list.len()),
@@ -285,6 +304,15 @@ pub type Changed = Rc<dyn Fn(&str, &Value)>;
 /// workbench does not register.
 pub type Read<'a> = &'a dyn Fn(&str) -> Option<Result<Value, String>>;
 
+/// ReadOn reads the status name of the surface surface that the workbench serves for that surface: its value, or the error of its
+/// read, and None for a name that the workbench does not serve on a surface.
+pub type ReadOn<'a> = &'a dyn Fn(&str, &str) -> Option<Result<Value, String>>;
+
+/// ON_SURFACE are the core statuses that the workbench serves for a surface that the request names, such as the role of the tab of
+/// the surface ([tab role state](../../../docs/spec/agent-roles.md#tab-role-state)); a read or a watch of one without a surface is
+/// refused before any read.
+pub const ON_SURFACE: [&str; 1] = [crate::roles::TAB_ROLE];
+
 /// Watch is one watched status: its receiver and the last read, whose value the receiver received or whose error the window
 /// showed.
 struct Watch {
@@ -298,20 +326,24 @@ struct Watch {
 #[derive(Default)]
 pub struct Statuses {
     watches: BTreeMap<String, Watch>,
+    /// surface_watches are the watches of the statuses of [ON_SURFACE], by name and surface.
+    surface_watches: BTreeMap<(String, String), Watch>,
 }
 
 impl Statuses {
     /// answer answers the status request method with params through read: `status.get` answers the value, `status.watch` gives
     /// changed the current value, keeps changed as the receiver of the status and answers null, and `status.unwatch` ends the
     /// watch of the status and answers null. The checks run in the order of the page; a status that the workbench does not
-    /// register, a request that names a surface, which no status of the workbench registers, and a read that fails are refused,
-    /// and a refused watch keeps no receiver.
+    /// register, a request that names a surface for a status that the workbench does not serve on a surface, a request without a
+    /// surface for a status of [ON_SURFACE], and a read that fails are refused, and a refused watch keeps no receiver. A status of
+    /// [ON_SURFACE] is read through read_on for the surface that the request names, and watched by its name and that surface.
     pub fn answer(
         &mut self,
         method: &str,
         params: &Value,
         changed: &Changed,
         read: Read,
+        read_on: ReadOn,
     ) -> Result<Value, Refusal> {
         if !matches!(method, "status.get" | "status.watch" | "status.unwatch") {
             return Err(refuse(UNKNOWN_METHOD, format!("unknown method {method}")));
@@ -324,6 +356,9 @@ impl Statuses {
         };
         if !declarations().is_status(name) {
             return Err(refuse(UNKNOWN_NAME, format!("unknown status {name}")));
+        }
+        if ON_SURFACE.contains(&name) {
+            return self.answer_on(method, name, fields.get("surface"), changed, read_on);
         }
         match fields.get("surface") {
             None => {}
@@ -358,23 +393,94 @@ impl Statuses {
         Ok(Value::Null)
     }
 
-    /// publish reads each watched status through read and gives its receiver each value that differs from the last read. It returns
-    /// each failed read that differs from the last read with the name of its status, which the window shows, so a failure that
-    /// stays shows once.
-    pub fn publish(&mut self, read: Read) -> Vec<(String, String)> {
+    /// answer_on answers the status request method of the status name of [ON_SURFACE] for surface, the member surface of its params.
+    fn answer_on(
+        &mut self,
+        method: &str,
+        name: &str,
+        surface: Option<&Value>,
+        changed: &Changed,
+        read_on: ReadOn,
+    ) -> Result<Value, Refusal> {
+        let surface = match surface {
+            Some(Value::String(surface)) => surface,
+            Some(_) => return Err(refuse(INVALID_PARAMS, "surface must be a string".into())),
+            None if method == "status.unwatch" => return Ok(Value::Null),
+            None => {
+                return Err(refuse(
+                    INVALID_PARAMS,
+                    format!("{method} for {name} requires a surface"),
+                ));
+            }
+        };
+        let key = (name.to_string(), surface.clone());
+        if method == "status.unwatch" {
+            self.surface_watches.remove(&key);
+            return Ok(Value::Null);
+        }
+        let value = read_on(name, surface)
+            .ok_or_else(|| refuse(UNREGISTERED, format!("status {name} is not registered")))?
+            .map_err(|error| refuse(FAILED, format!("status {name}: {error}")))?;
+        if method == "status.get" {
+            return Ok(value);
+        }
+        changed(name, &value);
+        self.surface_watches.insert(
+            key,
+            Watch {
+                changed: changed.clone(),
+                last: Ok(value),
+            },
+        );
+        Ok(Value::Null)
+    }
+
+    /// publish reads each watched status through read, and each watched status of a surface through read_on, and gives its
+    /// receiver each value that differs from the last read. It returns each failed read that differs from the last read with the
+    /// name of its status, which the window shows, so a failure that stays shows once.
+    pub fn publish(&mut self, read: Read, read_on: ReadOn) -> Vec<(String, String)> {
         let mut failures = Vec::new();
         for (name, watch) in &mut self.watches {
             // default: a watch of a status that is not registered fails with that error.
             let now = read(name).unwrap_or_else(|| Err(format!("status {name} is not registered")));
-            if now == watch.last {
-                continue;
-            }
-            match &now {
-                Ok(value) => (watch.changed)(name, value),
-                Err(error) => failures.push((name.clone(), error.clone())),
-            }
-            watch.last = now;
+            watch.take(name, now, &mut failures);
+        }
+        for ((name, surface), watch) in &mut self.surface_watches {
+            // default: a watch of a status that is not registered fails with that error.
+            let now = read_on(name, surface)
+                // silent: an unregistered status is not substituted; it reports its error.
+                .unwrap_or_else(|| Err(format!("status {name} is not registered")));
+            watch.take(name, now, &mut failures);
         }
         failures
+    }
+
+    /// watched_surfaces returns the surfaces whose status name a client watches.
+    pub fn watched_surfaces(&self, name: &str) -> Vec<String> {
+        self.surface_watches
+            .keys()
+            .filter(|(watched, _)| watched == name)
+            .map(|(_, surface)| surface.clone())
+            .collect()
+    }
+}
+
+impl Watch {
+    /// take takes now, the read of the watched status name: a value that differs from the last read goes to the receiver, and a
+    /// failed read that differs from it goes to failures with the name.
+    fn take(
+        &mut self,
+        name: &str,
+        now: Result<Value, String>,
+        failures: &mut Vec<(String, String)>,
+    ) {
+        if now == self.last {
+            return;
+        }
+        match &now {
+            Ok(value) => (self.changed)(name, value),
+            Err(error) => failures.push((name.to_string(), error.clone())),
+        }
+        self.last = now;
     }
 }

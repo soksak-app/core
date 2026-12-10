@@ -4,10 +4,12 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { selectPageWire } from "@soksak/runtime";
-import { openVerifyPlane, rect } from "./support/verify-plane.mjs";
+let openVerifyPlane, rect;
 
 // The host module reads the wire when it is imported, so the case of the first test is selected before the page opens.
 const firstWire = selectPageWire("verify-ahead-v7c-named");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ openVerifyPlane, rect } = await import("./support/verify-plane.mjs"));
 // The host places the probe surface at the rectangle of the card, and the host answers the preparation with the placement.
 firstWire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [{ id: "probe", visible: true, scale: 1, x: 6, y: 40, w: 400, h: 240 }], chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 40 } } });
 const page = await openVerifyPlane();
@@ -97,6 +99,7 @@ test("a failed V7b names the surface and its declared and applied rectangles", {
   await wire.finish();
 });
 
+// contract: verify.applied-is-the-request-fitted-inward
 test("V7b compares the applied rectangle with the declared rectangle fitted inward to the device pixels", { timeout: 5000 }, async () => {
   const wire = selectPageWire("verify-ahead-v7b-fitted");
   wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [{ id: "probe", visible: true, scale: 1, x: 209, y: 39, w: 2323, h: 580 }], chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 40 } } });

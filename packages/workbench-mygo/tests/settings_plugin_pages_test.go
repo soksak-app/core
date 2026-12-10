@@ -741,7 +741,7 @@ func TestTheHeadOfInstalledIsTheToolbarWithTheSegmentedFilter(t *testing.T) {
 	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
 	f.settle()
 	tree := f.tester.ElementTree()
-	search, ok := exposedNode(tree, "core.settings-tab.search", "")
+	search, ok := exposedNode(tree, "core.settings-tab.search-box", "core.settings-tab.search")
 	if !ok {
 		t.Fatalf("no search in %q", f.tester.Texts())
 	}
@@ -870,7 +870,7 @@ func TestTheSortSelectOrdersTheCatalog(t *testing.T) {
 	}
 }
 
-// The row of Browse shows the official badge for the maker soksak, and the meta line of category label, maker and update date of the
+// The row of Browse shows the official badge for the maker soksak, and the meta line of category label, maker, installs and update date of the
 // registry entry, with a part without a value left out (docs/spec/settings.md#browse).
 func TestTheBrowseRowShowsTheOfficialBadgeAndTheCategoryMakerAndUpdate(t *testing.T) {
 	f := browseFixtureWithUpdates(t, map[string]string{"aaa": "soksak", "bbb": "community"}, map[string]string{"aaa": "2026-05-01"})
@@ -883,10 +883,10 @@ func TestTheBrowseRowShowsTheOfficialBadgeAndTheCategoryMakerAndUpdate(t *testin
 	if !badged {
 		t.Fatalf("the browse row of the soksak plugin has no badge 공식")
 	}
-	if !f.tester.HasText("터미널 · soksak · 업데이트 5월 1일") {
+	if !f.tester.HasText("터미널 · soksak · 설치 0 · 업데이트 5월 1일") {
 		t.Fatalf("the meta line of the soksak plugin is missing, texts %q", f.tester.Texts())
 	}
-	if !f.tester.HasText("터미널 · community") {
+	if !f.tester.HasText("터미널 · community · 설치 0") {
 		t.Fatalf("the meta line of the community plugin without an update date is missing, texts %q", f.tester.Texts())
 	}
 }
@@ -918,7 +918,7 @@ func TestTheBrowseRowShowsTheUpdateDayRelativeToToday(t *testing.T) {
 	now := time.Now()
 	f := browseFixtureWithUpdates(t, map[string]string{"aaa": "acme"}, map[string]string{"aaa": now.AddDate(0, 0, -3).Format("2006-01-02")})
 	f.run("core.settings-tab.nav", map[string]any{"page": "browse"})
-	if !f.tester.HasText("acme · 업데이트 3일 전") {
+	if !f.tester.HasText("acme · 설치 0 · 업데이트 3일 전") {
 		t.Fatalf("the browse row has no relative update day 3일 전, texts %q", f.tester.Texts())
 	}
 }
@@ -926,7 +926,7 @@ func TestTheBrowseRowShowsTheUpdateDayRelativeToToday(t *testing.T) {
 func TestTheBrowseRowShowsAnOlderUpdateDateAsMonthAndDay(t *testing.T) {
 	f := browseFixtureWithUpdates(t, map[string]string{"aaa": "acme"}, map[string]string{"aaa": "2026-03-01"})
 	f.run("core.settings-tab.nav", map[string]any{"page": "browse"})
-	if !f.tester.HasText("acme · 업데이트 3월 1일") {
+	if !f.tester.HasText("acme · 설치 0 · 업데이트 3월 1일") {
 		t.Fatalf("the browse row has no update date 3월 1일, texts %q", f.tester.Texts())
 	}
 }

@@ -3,7 +3,7 @@
 //! HWND of a GPUI window, which is the window of this implementation, and the wry web views, WebView2 controllers in container
 //! windows that wry creates as children of that HWND; the window that the host library reads is the container of the main web
 //! view. The main page of the web views is page.rs, whose calls the bindings of the main page route to the library (the
-//! bindings of the macOS main page, `../darwin/bindings.rs`, which hold no macOS code). The application menu is the menu bar of
+//! bindings of the main page, `../darwin/bindings.rs`, which hold no macOS code). The application menu is the menu bar of
 //! each GPUI window (menu.rs), the folder and the save panels are the file dialogs of the system owned by the window
 //! (panels.rs), and the deep links of this start and of each later start arrive through deep_links.rs.
 
@@ -40,6 +40,8 @@ mod menu_bar;
 mod page;
 #[path = "panels.rs"]
 pub mod panels;
+#[path = "top_layer.rs"]
+mod top_layer;
 #[path = "window.rs"]
 pub mod window;
 
@@ -56,6 +58,8 @@ pub(crate) fn current() -> &'static dyn Platform {
 /// through `gpui_kit::platform::application`, which panics when the backend does not start, so the error of the start is
 /// returned to the host.
 pub fn application() -> Result<gpui::Application, String> {
+    // default: a second application of the same process, as in a test, keeps the provider that the first gave.
+    let _ = soksak_host::top_layer::provide(&top_layer::WindowsTopLayer);
     let platform = gpui_windows::WindowsPlatform::new(false)
         .map_err(|error| format!("the Windows backend of GPUI did not start: {error:#}"))?;
     Ok(gpui::Application::with_platform(Rc::new(platform)))

@@ -91,10 +91,10 @@ func (s *Shell) debugRow(b *settingsBuilder, item DeclaredItem) settingsRow {
 	return settingsRow{name: item.Label, key: item.Command, controls: []*SettingsControl{debug}}
 }
 
-// settingsPageTitle is the title of the page in front: the title of a plugin list page, its label in the declared menu, or the name of
+// pageHeadTitle is the title of the page in front: the title of a plugin list page, its label in the declared menu, or the name of
 // the plugin of a plugin page.
-func (s *Shell) settingsPageTitle() string {
-	w := s.settingsTab
+func (s *Shell) pageHeadTitle() string {
+	w := s.settingsState
 	switch w.page {
 	case "plugin":
 		return w.chosen
@@ -116,10 +116,10 @@ func (s *Shell) settingsPageTitle() string {
 	return page.Name
 }
 
-// settingsPageDescription is the description of the page head: on Browse the description of the design with the catalog count, and on
+// pageHeadDescription is the description of the page head: on Browse the description of the design with the catalog count, and on
 // another page its declared description, or empty for a page that the declaration does not name (docs/spec/settings.md#page-head).
-func (s *Shell) settingsPageDescription() string {
-	head, ok, err := s.settings.Catalog.pageHead(s.settingsTab.page)
+func (s *Shell) pageHeadDescription() string {
+	head, ok, err := s.settings.Catalog.pageHead(s.settingsState.page)
 	if err != nil {
 		s.errors.Show("settings description", err.Error(), "")
 		return ""

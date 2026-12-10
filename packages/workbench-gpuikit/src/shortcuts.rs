@@ -80,6 +80,7 @@ pub fn shortcut_text(table: &[Shortcut], name: &str) -> Result<String, String> {
 /// shortcut_hint returns the key text of the platform of the shortcut name of the declarations of the workbench. The declarations are
 /// part of the build, and a test reads the key text of each name that a page shows, so an error is a defect of the build.
 pub fn shortcut_hint(name: &str) -> String {
+    // invariant: the built-in shortcuts.json, whose names a test reads.
     shortcut_text(declarations().shortcuts(), name).expect("shortcuts.json")
 }
 
@@ -109,6 +110,7 @@ pub fn shortcut_row<'a>(
 /// and the Control key on Linux and Windows, as the key text names it.
 pub fn keystroke(name: &str, shortcut: &str, mac: bool) -> Result<String, String> {
     let parts: Vec<&str> = shortcut.split('+').collect();
+    // invariant: split gives at least one part.
     let (key, modifiers) = parts.split_last().expect("split gives at least one part");
     if !mac && modifiers.contains(&"cmd") && modifiers.contains(&"ctrl") {
         return Err(format!(
@@ -158,6 +160,7 @@ pub fn key_text(name: &str, shortcut: &str, mac: bool) -> Result<String, String>
     }
     let table = if mac { &MAC_KEY_TEXT } else { &NAMED_KEY_TEXT };
     let parts: Vec<&str> = shortcut.split('+').collect();
+    // invariant: split gives at least one part.
     let (key, modifiers) = parts.split_last().expect("split gives at least one part");
     if let Some(unknown) = modifiers.iter().find(|part| {
         !table
@@ -287,6 +290,7 @@ pub fn key_rows(table: &[Shortcut], mac: bool, parse: Parse) -> Result<Vec<KeyRo
 pub fn window_rows(parse: Parse) -> &'static [KeyRow] {
     static ROWS: OnceLock<Vec<KeyRow>> = OnceLock::new();
     ROWS.get_or_init(|| {
+        // invariant: the built-in shortcuts.json, whose keys a test presses.
         key_rows(declarations().shortcuts(), MAC_KEYS, parse).expect("shortcuts.json")
     })
 }

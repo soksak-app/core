@@ -25,19 +25,16 @@ func (s *Shell) drawPickerLayer(c *ui.Context, width, height float32, metrics pi
 		default:
 			panel.Absolute().Left(min(layer.x, max(0, width-metrics.maxW))).Top(min(layer.y, max(0, height-metrics.maxH)))
 		}
-		maxW, maxH := metrics.maxW, metrics.maxH
-		if len(layer.groups) > 0 {
-			maxW, maxH = metrics.groupedMaxW, min(metrics.groupedMaxH, height-metrics.groupedMargin)
-		}
-		lineHeight := s.options.Declared.ChromeNumber("line-height", "px")
-		panel.Margin(metrics.anchorGap, 0, 0, 0).KeepAll().MinWidth(metrics.minW).MaxWidth(maxW).MaxHeight(maxH).Column().Padding(metrics.outerPad).LineHeight(float32(lineHeight)).
-			Background(s.palette.Card).Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.radiusMiddle()).Label(layer.title).
-			Shadow(0, metrics.shadowY, metrics.shadowBlur, 0, ui.RGBA(0, 0, 0, metrics.shadowAlpha)).Children(func() {
-			// A layer without a question, such as the menu of a tab without a title, draws no head, so it opens with no empty first row.
-			if layer.title != "" {
-				s.drawPickerHead(c, layer.title, metrics)
-			}
-			s.drawPickerList(c, metrics)
+		// The panel places the card, the generated pickerLayer of docs/spec/components/menu.json, one anchor gap below its anchor; a layer
+		// whose items stand in groups is the grouped card.
+		panel.Margin(metrics.anchorGap, 0, 0, 0).KeepAll().Children(func() {
+			s.pickerLayer(c, "core.picker.layer", layer.title, func() {
+				// A layer without a question, such as the menu of a tab without a title, draws no head, so it opens with no empty first row.
+				if layer.title != "" {
+					s.pickerHead(c, layer.title)
+				}
+				s.drawPickerList(c)
+			}, len(layer.groups) > 0, false)
 		})
 		// The focus stands in the layer, so the panel takes each key of a row of core.picker.close ahead of the move of the focus by Tab.
 		for _, row := range s.keys.rowsOf("core.picker.close") {
@@ -49,15 +46,8 @@ func (s *Shell) drawPickerLayer(c *ui.Context, width, height float32, metrics pi
 	return open
 }
 
-// drawPickerHead draws the question of the layer over its items, in the caption style with the section tracking.
-func (s *Shell) drawPickerHead(c *ui.Context, title string, metrics pickerMetrics) {
-	ui.Box(c).Padding(metrics.headTop, metrics.headX, metrics.headBottom, metrics.headX).Children(func() {
-		ui.Text(c, title).FontSize(s.textCaption()).LetterSpacing(s.textCaption() * s.sectionTracking()).TextColor(s.palette.Muted)
-	})
-}
-
 // drawPickerList draws the items of the layer in a scroll area, with the heading of each group before its first item.
-func (s *Shell) drawPickerList(c *ui.Context, metrics pickerMetrics) {
+func (s *Shell) drawPickerList(c *ui.Context) {
 	layer := &s.picker
 	layer.focusedItem = nil
 	ui.Scroll(c).Grow(1).Column().ThinScrollbars(true).Children(func() {
@@ -65,85 +55,59 @@ func (s *Shell) drawPickerList(c *ui.Context, metrics pickerMetrics) {
 		for index, item := range layer.items {
 			if item.Group != heading {
 				heading = item.Group
-				s.drawPickerGroup(c, heading, metrics)
+				s.drawPickerGroup(c, heading)
 			}
-			s.drawPickerItem(c, index, item, metrics)
+			s.drawPickerItem(c, index, item)
 		}
 	})
 }
 
-// drawPickerGroup draws the heading of a group: the map of the plane and the name. It does not receive presses.
-func (s *Shell) drawPickerGroup(c *ui.Context, id string, metrics pickerMetrics) {
+// drawPickerGroup draws the heading of a group, pickerGroup of the spec: the map of the plane and the name, keyed by the group
+// (docs/spec/host-parity.md#structure-fields). It does not receive presses.
+func (s *Shell) drawPickerGroup(c *ui.Context, id string) {
 	group := s.pickerGroupOf(id)
-	ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(metrics.gap).
-		Padding(metrics.groupTop, metrics.pad, metrics.groupBottom, metrics.pad+float32(group.Depth)*metrics.indent).Children(func() {
-		slot := ui.Box(s.binder.Name(c, "core.picker.group-icon", id)).Size(metrics.groupedIcon, metrics.iconH).Role(ui.RoleGroup).Label(group.Name).Center().AlignItems(ui.Center)
-		slot.Children(func() {
-			ui.Icon(c, group.Map).Size(metrics.groupedIcon, metrics.groupedIcon*pickerMapHeight/pickerMapWidth).TextColor(s.palette.Muted)
-		})
-		ui.Text(s.binder.Name(c, "core.picker.group-name", id), group.Name).FontSize(s.textCaption()).SingleLine().Ellipsis("…").TextColor(s.palette.Muted)
-	})
+	s.pickerGroup(c, id, group.Map, pickerMapBox, group.Name, func() {}, group.Depth)
 }
 
-// drawPickerItem draws an item of the layer.
-func (s *Shell) drawPickerItem(c *ui.Context, index int, item pickerItem, metrics pickerMetrics) {
+// drawPickerItem draws an item of the layer, the item pickerItem of the spec at the depth of its heading, its icon slot as wide as the
+// map of a heading in a grouped layer (docs/spec/host-parity.md#structure-fields). The item that the layer opens on takes the keys, the
+// item of core.picker.focus takes the focus in the next frame, and the item that a key focused draws the highlighted look while it holds
+// the focus, as Element.Focus of mygo leaves the focus-visible state as the last input left it.
+func (s *Shell) drawPickerItem(c *ui.Context, index int, item pickerItem) {
 	name := item.Expose
 	if name == "" {
 		name = "core.picker.item"
 	}
-	ui.Box(c).FillWidth().Children(func() {
-		row := ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(metrics.gap).
-			Padding(metrics.itemPadY, metrics.pad, metrics.itemPadY, metrics.pad+float32(s.pickerDepth(item))*metrics.indent).Radius(s.radiusSmall())
-		// The press lies over the row, since the element tree holds no element inside a button and the icon and the name are elements.
-		button := s.binder.Press(c, name, "core.picker.pick", item.Key, map[string]int{"index": index})
-		// .picker__item:focus-visible: the look of a hovered item, without an outline.
-		button.Absolute().Left(0).Top(0).Right(0).Bottom(0).Label(item.Name).FocusRing(false)
-		if index == s.pickerTakesFocus() {
-			button.AutoFocus()
-		}
-		if s.picker.focusItem != nil && *s.picker.focusItem == index {
-			button.Focus()
-			s.picker.focusItem = nil
-			s.picker.keyedItem = &index
-		}
-		if button.Focused() {
-			s.picker.focusedItem = &index
-		}
-		keyed := s.picker.keyedItem != nil && *s.picker.keyedItem == index && button.Focused()
-		switch {
-		case button.Hovered() || button.FocusVisible() || keyed:
-			row.Background(faded(s.palette.Fg, s.metrics.chipHoverMix))
-		case item.Active:
-			row.Background(faded(s.palette.Fg, s.metrics.chipSelMix))
-		}
-		row.Children(func() {
-			slot := ui.Box(s.binder.Name(c, "core.picker.item-icon", item.Key)).Size(s.pickerCell(metrics), metrics.iconH).Role(ui.RoleGroup).Label(item.Name).Center().AlignItems(ui.Center)
-			slot.Children(func() {
-				if icon := s.pickerIcon(item.Icon); icon != nil {
-					ui.Icon(c, icon).Size(metrics.icon, metrics.iconH)
-				}
-			})
-			ui.Text(s.binder.Name(c, "core.picker.item-name", item.Key), item.Name).FontSize(s.textControl()).SingleLine().Ellipsis("…")
-			// The exposed name is intrinsic. The note stands as .picker__item small of app.css: one gap after the name, its own
-			// note gap, and the spare row space before the mark (margin-left:auto), also when the item has no mark.
-			ui.Row(c).Grow(1).Justify(ui.End).AlignItems(ui.Center).PaddingStart(metrics.noteGap).Children(func() {
-				if item.Mark != "" {
-					ui.Text(c, item.Mark).FontSize(s.textCaption()).TextColor(s.palette.Muted)
-				}
-			})
+	s.pickerItem(c, name, "core.picker.pick", item.Key, item.Name, item.Icon, item.iconBox(), item.Mark, map[string]int{"index": index}, item.Active,
+		len(s.picker.groups) > 0, s.pickerDepth(item), func(button ui.Element) bool {
+			if index == s.pickerTakesFocus() {
+				button.AutoFocus()
+			}
+			if s.picker.focusItem != nil && *s.picker.focusItem == index {
+				button.Focus()
+				s.picker.focusItem = nil
+				s.picker.keyedItem = &index
+			}
+			if button.Focused() {
+				s.picker.focusedItem = &index
+			}
+			return s.picker.keyedItem != nil && *s.picker.keyedItem == index && button.Focused()
 		})
-	})
 }
 
 // pickerGroup is a heading of a grouped layer: its name, its tree depth, and its map of the plane.
 type pickerGroup struct {
 	ID, Name string
 	Depth    int
-	Map      *ui.SVG
+	// Map is the SVG elements of the map of the plane in the box pickerMapBox.
+	Map string
 }
 
-// planeMap is the icon of a group heading: the cards of the plane, with the card own filled.
-func (s *Shell) planeMap(cards []layout.SlicedCard, own string, metrics pickerMetrics) *ui.SVG {
+// pickerMapBox is the view box of the map of a plane, the box of the map of the page (fillPicker of packages/workbench/picker-layer.js).
+var pickerMapBox = fmt.Sprintf("0 0 %d %d", pickerMapWidth, pickerMapHeight)
+
+// planeMap is the map of a group heading, the SVG elements of the cards of the plane in pickerMapBox, with the card own filled.
+func (s *Shell) planeMap(cards []layout.SlicedCard, own string) string {
 	var elements strings.Builder
 	sx, sy := pickerMapWidth/s.plane.Width(), pickerMapHeight/s.plane.Height()
 	for _, card := range cards {
@@ -154,29 +118,7 @@ func (s *Shell) planeMap(cards []layout.SlicedCard, own string, metrics pickerMe
 		}
 		fmt.Fprintf(&elements, `<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx=".6" fill="%s"/>`, rect.X*sx, rect.Y*sy, rect.W*sx, rect.H*sy, fill)
 	}
-	paint := fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, metrics.groupStroke)
-	return s.declaredIcon(fmt.Sprintf("0 0 %d %d", pickerMapWidth, pickerMapHeight), paint, elements.String())
-}
-
-func (s *Shell) dialogScrim() ui.Color {
-	return ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("scrim-alpha", "px")))
-}
-
-// pickerIcon returns the icon of the SVG elements of an item, or nil for an item without one. An icon that does not parse shows
-// its error, since the manifest reader of the plugin holds the form of these elements.
-func (s *Shell) pickerIcon(elements string) *ui.SVG {
-	if elements == "" {
-		return nil
-	}
-	if icon, ok := s.icons[elements]; ok {
-		return icon
-	}
-	icon, err := ui.ParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">` + elements + `</svg>`))
-	if err != nil {
-		s.fail(fmt.Errorf("icon %s: %w", elements, err))
-	}
-	s.icons[elements] = icon
-	return icon
+	return elements.String()
 }
 
 // iconCache holds each parsed icon by the text that it was parsed from, so a frame parses an icon once.

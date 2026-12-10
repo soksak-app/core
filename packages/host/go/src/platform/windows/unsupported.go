@@ -332,6 +332,23 @@ func (implementation) DestroyShape(unsafe.Pointer) {
 	unreachable("native shape destroy")
 }
 
+func (implementation) CreateTopLayer(platform.Window) (unsafe.Pointer, error) {
+	return nil, platform.ErrNoTopLayer
+}
+
+func (implementation) SetTopLayerItems(unsafe.Pointer, []platform.TopLayerItem) {
+	unreachable("native top layer items")
+}
+
+func (implementation) TopLayerBlended(unsafe.Pointer) bool {
+	unreachable("native top layer blended")
+	return false
+}
+
+func (implementation) DestroyTopLayer(unsafe.Pointer) {
+	unreachable("native top layer destroy")
+}
+
 func (implementation) PresentImage(unsafe.Pointer, uint32, [16]byte, float64, float64, float64, uint64, uint64, int) error {
 	return unsupported("image presentation")
 }
@@ -364,4 +381,11 @@ func (implementation) FileMode(os.FileInfo) (uint32, error) {
 
 func (implementation) SetFileMode(string, uint32) error {
 	return unsupported("file mode change")
+}
+
+// DrawsPageTopLayer answers false: this platform has no layer web view yet, so the host states no top-layer-ready.
+func (implementation) DrawsPageTopLayer() bool { return false }
+
+func (implementation) AdoptTopLayer(platform.Window, unsafe.Pointer) (unsafe.Pointer, error) {
+	return nil, platform.ErrNoTopLayer
 }

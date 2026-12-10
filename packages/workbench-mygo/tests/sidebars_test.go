@@ -45,7 +45,7 @@ func newSidebars(t *testing.T, environment, installed string) *sidebarsFixture {
 	}
 	fixture := &sidebarsFixture{registry: workbench.NewRegistry(declared), notices: workbench.NewShownErrors(func(string) {})}
 	binder := workbench.NewBinder(fixture.registry, func(command string, err error) { t.Errorf("%s: %v", command, err) })
-	fixture.sidebars, err = workbench.NewSidebars(workbench.SidebarsOptions{Look: func() (float32, float32) { return 1, 10 }, HeadText: func() (float32, float32) { return 11, 11.5 }, SectionCapText: func() float32 { return 10.5 }, OrderText: func() float32 { return 10 }, Palette: func() workbench.Palette { return workbench.Palette{} }, Declared: declared, Registry: fixture.registry, Binder: binder,
+	fixture.sidebars, err = workbench.NewSidebars(workbench.SidebarsOptions{Look: func() (float32, float32) { return 1, 10 }, Palette: func() workbench.Palette { return workbench.Palette{} }, Declared: declared, Registry: fixture.registry, Binder: binder, Shell: drawShell(t),
 		Environment: []byte(environment), Installed: []byte(installed), Notices: fixture.notices, Changed: func() { fixture.changes++ },
 		Seat: func(_ *ui.Context, seat workbench.SidebarSeat) { fixture.seats = append(fixture.seats, seat) }})
 	if err != nil {
@@ -130,7 +130,7 @@ func TestAnInstalledDocumentWithAnErrorIsRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	registry := workbench.NewRegistry(declared)
-	_, err = workbench.NewSidebars(workbench.SidebarsOptions{Look: func() (float32, float32) { return 1, 10 }, HeadText: func() (float32, float32) { return 11, 11.5 }, SectionCapText: func() float32 { return 10.5 }, OrderText: func() float32 { return 10 }, Palette: func() workbench.Palette { return workbench.Palette{} }, Declared: declared, Registry: registry, Binder: workbench.NewBinder(registry, nil),
+	_, err = workbench.NewSidebars(workbench.SidebarsOptions{Look: func() (float32, float32) { return 1, 10 }, Palette: func() workbench.Palette { return workbench.Palette{} }, Declared: declared, Registry: registry, Binder: workbench.NewBinder(registry, nil),
 		Environment: []byte(sidebarsEnvironment), Installed: []byte(`{"error":"plugins cannot be read"}`)})
 	if err == nil || !strings.Contains(err.Error(), "plugins cannot be read") {
 		t.Fatalf("the error is %v", err)
@@ -145,7 +145,7 @@ func TestALinkToASetThatIsGoneIsRefused(t *testing.T) {
 	registry := workbench.NewRegistry(declared)
 	environment := `{"sidebars":{"sets":[],"links":[{"place":"left","plugin":null,"set":"set-gone"}]}}`
 	// The sidebars need the notice store of the missing-plugin warnings (docs/spec/notifications.md#sidebar-notice).
-	_, err = workbench.NewSidebars(workbench.SidebarsOptions{Look: func() (float32, float32) { return 1, 10 }, HeadText: func() (float32, float32) { return 11, 11.5 }, SectionCapText: func() float32 { return 10.5 }, OrderText: func() float32 { return 10 }, Palette: func() workbench.Palette { return workbench.Palette{} }, Declared: declared, Registry: registry, Binder: workbench.NewBinder(registry, nil),
+	_, err = workbench.NewSidebars(workbench.SidebarsOptions{Look: func() (float32, float32) { return 1, 10 }, Palette: func() workbench.Palette { return workbench.Palette{} }, Declared: declared, Registry: registry, Binder: workbench.NewBinder(registry, nil),
 		Environment: []byte(environment), Installed: []byte(`{"plugins":[]}`), Notices: workbench.NewShownErrors(func(string) {})})
 	if err == nil || !strings.Contains(err.Error(), "environment.json: a left link requires a known set") {
 		t.Fatalf("the error is %v", err)
@@ -196,7 +196,9 @@ func TestDrawingASidebarGivesEverySeatItsPlaceInTheWindow(t *testing.T) {
 		f.sidebars.Begin()
 		frame, failed = f.sidebars.Frame("left", "spc-1", workbench.FocusedSurface{})
 		if failed == nil {
-			f.sidebars.Draw(c, frame, layout.Rect{X: 10, Y: 20, W: 190, H: 480})
+			frameSidebar(c, 190, 480, func(c *ui.Context, shown bool) {
+				f.sidebars.Draw(c, frame, layout.Rect{X: 10, Y: 20, W: 190, H: 480}, shown)
+			})
 		}
 	}, 320, 520)
 	if failed != nil {
@@ -225,7 +227,9 @@ func TestStatusReportsTheDrawnSidebars(t *testing.T) {
 		var frame workbench.SidebarFrame
 		frame, failed = f.sidebars.Frame("left", "spc-1", workbench.FocusedSurface{})
 		if failed == nil {
-			f.sidebars.Draw(c, frame, layout.Rect{X: 10, Y: 20, W: 190, H: 480})
+			frameSidebar(c, 190, 480, func(c *ui.Context, shown bool) {
+				f.sidebars.Draw(c, frame, layout.Rect{X: 10, Y: 20, W: 190, H: 480}, shown)
+			})
 		}
 	}, 320, 520)
 	if failed != nil {
@@ -386,7 +390,9 @@ func TestAMissingSectionOfATabLayoutHasADimmedTab(t *testing.T) {
 			failed = err
 			return
 		}
-		f.sidebars.Draw(c, frame, layout.Rect{X: 10, Y: 20, W: 190, H: 480})
+		frameSidebar(c, 190, 480, func(c *ui.Context, shown bool) {
+			f.sidebars.Draw(c, frame, layout.Rect{X: 10, Y: 20, W: 190, H: 480}, shown)
+		})
 	}, 320, 520)
 	if failed != nil {
 		t.Fatal(failed)

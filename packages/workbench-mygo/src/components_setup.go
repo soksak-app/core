@@ -29,7 +29,7 @@ func (s *Shell) setupStatusRows(b *settingsBuilder) []settingsRow {
 			s.errors.ClearRecord(key)
 		}
 		// The label is the text of the row in document order, as the page reports the textContent of its row.
-		control := b.add(SettingsControl{Name: "core.settings-tab.setup", Key: text(key), Label: setupNames[part.Part] + state + part.File,
+		control := b.add(SettingsControl{Name: "core.settings-tab.status-row", Key: text(key), Label: setupNames[part.Part] + state + part.File,
 			kind: controlSetup, setup: &setupRow{name: setupNames[part.Part], state: state, tone: setupStateTone(part.State, absent, part.Enabled), file: part.File, failed: part.State == "error", absent: absent}})
 		if part.Part == "path" && part.Enabled != nil {
 			label := "켜기"
@@ -68,7 +68,9 @@ func (s *Shell) setupStatusRows(b *settingsBuilder) []settingsRow {
 	install.Primary = true
 	actions := []*SettingsControl{summary, install}
 	actions = append(actions, b.small("setup-check", "core.settings-tab.setup-check", "다시 확인", "core.setup.check", nil))
-	rows = append(rows, settingsRow{controls: actions, list: true})
+	rows = append(rows, settingsRow{controls: actions, list: true, drawn: s.setupSummary})
+	// The rows of the parts and the summary stand in the generated setup group, the column .set-setups of the page.
+	rows[0].holder, rows[0].holds = s.setupStatus, len(rows)
 	return rows
 }
 

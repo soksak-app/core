@@ -5,17 +5,14 @@
 use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{
-    App, Bounds, Context, IntoElement, ParentElement, Render, Styled, TestAppContext, Window, div,
-    point, px, size,
+    App, Context, IntoElement, ParentElement, Render, ScrollHandle, Styled, TestAppContext, Window,
+    div, px,
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Press},
     components::{Look, Palette},
     components_binder::{Bound, Root},
-    components_errors::{
-        Align, toast_body, toast_box, toast_close, toast_more, toast_popup, toast_stack,
-        toast_title,
-    },
+    components_errors::{ToastBody, ToastBox, ToastClose, ToastMore, ToastStack, ToastTitle},
     declarations::declarations,
 };
 
@@ -45,36 +42,63 @@ impl Render for Toasts {
         let binder = &self.binder;
         let look = look();
         let width = declarations().length("toast-width");
-        Root::new(binder.clone()).child(toast_popup(
-            Bounds::new(point(px(20.), px(100.)), size(width, px(300.))),
-            toast_stack(
-                Align::End,
+        // The stack lies toast-right from the right edge of a window 800 high, so its toasts start at 20, and toast-bottom above the
+        // status bar at 400 + toast-bottom, so they end at 400.
+        let window = px(20.) + declarations().length("toast-right") + width;
+        let bar = px(400.) + declarations().length("toast-bottom");
+        let stack = ToastStack::new(
+            "card",
+            false,
+            window,
+            bar,
+            px(800.),
+            ScrollHandle::new(),
+            look.unframed(),
+        );
+        Root::new(binder.clone()).child(
+            div().relative().w(window).h(px(800.)).child(
                 [
-                    toast_more(binder, &look, "+2", look.palette.muted, self.press("more"))
+                    ToastMore::new(binder, "core.toasts.more", "+2", "", look.unframed())
+                        .on_press(self.press("more"))
                         .into_any_element(),
-                    toast_box(
-                        &look,
-                        px(10.),
-                        width,
-                        vec![
-                            toast_body(
-                                div()
-                                    .child(toast_title(look.palette.no, "The save failed."))
-                                    .child(Bound::new(
-                                        binder.clone(),
-                                        "core.notices.action",
-                                        div().w_full().h(px(BODY)),
-                                    )),
-                            )
-                            .into_any_element(),
-                            toast_close(binder, &look, "e1", "Close", self.press("close"))
-                                .into_any_element(),
-                        ],
-                    )
-                    .into_any_element(),
-                ],
+                    // The stack holds the box toast-width wide, as the toasts of the window hold it.
+                    div()
+                        .w(width)
+                        .flex()
+                        .flex_col()
+                        .child(
+                            ToastBox::new(look.unframed())
+                                .part(
+                                    ToastBody::new(look.unframed())
+                                        .part(ToastTitle::new(
+                                            "The save failed.",
+                                            look.palette.fg,
+                                            look.unframed(),
+                                        ))
+                                        .part(Bound::new(
+                                            binder.clone(),
+                                            "core.notices.action",
+                                            div().w_full().h(px(BODY)),
+                                        )),
+                                )
+                                .part(
+                                    ToastClose::new(
+                                        binder,
+                                        "core.notices.close",
+                                        "Close",
+                                        "settings-close",
+                                        "e1",
+                                        look.unframed(),
+                                    )
+                                    .on_press(self.press("close")),
+                                ),
+                        )
+                        .into_any_element(),
+                ]
+                .into_iter()
+                .fold(stack, |stack, item| stack.part(item)),
             ),
-        ))
+        )
     }
 }
 
@@ -107,7 +131,9 @@ fn a_toast_keeps_the_declared_padding_and_its_controls_record_their_press() {
         declared.length("toast-gap").into(),
     );
     let width: f32 = declared.length("toast-width").into();
-    assert_eq!(body.origin.x, px(20. + pad_x));
+    // The box draws a line of the width bw of the palette on each side inside its width (toastBox of docs/spec/components/toast.json).
+    let bw: f32 = look().palette.bw.into();
+    assert_eq!(body.origin.x, px(20. + bw + pad_x));
     assert!(
         body.origin.y > px(100. + pad_top),
         "the title stands below the body"
@@ -116,7 +142,7 @@ fn a_toast_keeps_the_declared_padding_and_its_controls_record_their_press() {
     // The close control ends at the right padding of the box, and the body takes the width that it leaves.
     assert_eq!(
         close_bounds.origin.x + close_bounds.size.width,
-        px(20. + width - pad_right)
+        px(20. + width - bw - pad_right)
     );
     assert_eq!(
         body.origin.x + body.size.width,
@@ -140,7 +166,7 @@ fn a_toast_keeps_the_declared_padding_and_its_controls_record_their_press() {
     let facts = |name: &str| (find(name).facts.text.clone(), find(name).facts.disabled);
     assert_eq!(
         facts("core.notices.close"),
-        (Some(String::new()), Some(false))
+        (Some("Close".into()), Some(false))
     );
     assert_eq!(facts("core.toasts.more"), (Some("+2".into()), Some(false)));
 }
@@ -162,9 +188,12 @@ fn the_toast_stack_stands_at_the_bottom_of_its_popup() {
         .find(|element| element.name == "core.notices.action")
         .and_then(|element| element.bounds)
         .expect("the body of the toast in the layout");
+    // The box ends one border line below its bottom padding: toastBox frames its four sides in edge.
     let pad_bottom: f32 = declarations().length("toast-pad-bottom").into();
+    // The box draws its bottom line of the width bw inside its height, below the padding of the body (toastBox of the spec).
+    let bw = look().palette.bw;
     assert_eq!(
-        body.origin.y + body.size.height + px(pad_bottom),
+        body.origin.y + body.size.height + px(pad_bottom) + bw,
         px(100. + 300.)
     );
 }

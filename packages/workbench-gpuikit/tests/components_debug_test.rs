@@ -10,11 +10,12 @@ use gpui_kit::{
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element as Recorded, Facts, Press},
-    components::{Look, Palette},
+    components::read_font_families,
     components_binder::Root,
+    components_cards::CardButton,
     components_debug::{
-        DebugButton, DebugNote, DebugRow, DebugStyle, debug_actions, debug_bar, debug_caption,
-        debug_file_row, debug_file_text, debug_head, debug_pane, debug_progress, debug_save_row,
+        DebugActions, DebugBar, DebugCaption, DebugFileText, DebugNote, DebugPath, DebugRow,
+        DebugSaveRow, DebugStyle, debug_file_row, debug_head, debug_pane, debug_progress,
         debug_timeline_row, debug_view,
     },
     declarations::declarations,
@@ -86,6 +87,7 @@ impl Element for Control {
     ) {
         self.binder.record(
             self.name.into(),
+            "".into(),
             Some(bounds),
             None,
             None,
@@ -171,7 +173,10 @@ fn window(
 ) {
     let binder = Rc::new(Binder::default());
     let mut app = TestAppContext::single();
-    app.update(gpui_kit::base::init);
+    app.update(|cx| {
+        gpui_kit::base::init(cx);
+        read_font_families(cx);
+    });
     let (_, cx) = app.add_window_view(|_, _| Page {
         binder: binder.clone(),
         draw: Box::new(draw),
@@ -229,7 +234,7 @@ fn the_view_draws_its_card_over_the_scrim_and_escape_closes_it_and_enter_does_no
                 width: 100.,
                 height: 2000.,
             };
-            let pane = debug_pane(&style, &scroll, false, None::<gpui_kit::Div>, body);
+            let pane = debug_pane(&style, &scroll, None::<gpui_kit::Div>, body);
             debug_view(
                 window,
                 cx,
@@ -239,6 +244,7 @@ fn the_view_draws_its_card_over_the_scrim_and_escape_closes_it_and_enter_does_no
                 close.clone(),
                 head,
                 pane,
+                None,
             )
             .into_any_element()
         },
@@ -254,7 +260,9 @@ fn the_view_draws_its_card_over_the_scrim_and_escape_closes_it_and_enter_does_no
             assert_eq!(card.role, Some("dialog"));
             let place = card.bounds.expect("the card in the layout");
             assert_eq!(place.origin.y, metric("set-card-top"));
-            assert_eq!(place.size.width, metric("dbg-card-w"));
+            // The width of the card is the step w-debug-card of the scale, which the generated card draws.
+            let steps = declarations().scale_steps(declarations().number("text-base"), 10.);
+            assert_eq!(place.size.width, px(steps["w-debug-card"]));
             assert_eq!(place.origin.x, (px(WINDOW.0) - place.size.width) / 2.);
             assert_eq!(
                 place.size.height,
@@ -283,7 +291,7 @@ fn the_view_draws_its_card_over_the_scrim_and_escape_closes_it_and_enter_does_no
     assert_eq!(*closed.borrow(), 1);
 }
 
-/// A file row, the element core.debug.file with the role row, draws its path, its facts and its actions dbg-act-w wide and space-2
+/// A file row, the element core.debug.file with the role row, draws its path, its facts and its actions dbg-act-w wide and u-4
 /// apart; a file without a state keeps the column of the state action, so the actions of all rows stand in the same columns, and a press
 /// of an action runs its handler (docs/spec/debug.md#files).
 #[test]
@@ -300,9 +308,47 @@ fn the_file_rows_keep_their_action_columns_and_a_press_runs_its_handler() {
                     &style,
                     "logs/app.log",
                     "512 B",
-                    state.then(|| DebugButton::new("core.debug.state", "state", none.clone())),
-                    DebugButton::new("core.debug.view", "view", view.clone()),
-                    DebugButton::new("core.debug.save", "save", none.clone()),
+                    state.then(|| {
+                        CardButton::new(
+                            binder,
+                            "core.debug.state",
+                            "state",
+                            "logs/app.log",
+                            "",
+                            "",
+                            false,
+                            true,
+                            false,
+                            style.look.unframed(),
+                        )
+                        .on_press(none.clone())
+                    }),
+                    CardButton::new(
+                        binder,
+                        "core.debug.view",
+                        "view",
+                        "logs/app.log",
+                        "",
+                        "",
+                        false,
+                        true,
+                        false,
+                        style.look.unframed(),
+                    )
+                    .on_press(view.clone()),
+                    CardButton::new(
+                        binder,
+                        "core.debug.save",
+                        "save",
+                        "logs/app.log",
+                        "",
+                        "",
+                        false,
+                        true,
+                        false,
+                        style.look.unframed(),
+                    )
+                    .on_press(none.clone()),
                 )
             });
             div().w(px(640.)).children(rows).into_any_element()
@@ -321,7 +367,7 @@ fn the_file_rows_keep_their_action_columns_and_a_press_runs_its_handler() {
             assert_eq!(state.size.width, metric("dbg-act-w"));
             assert_eq!(
                 view.origin.x,
-                state.origin.x + state.size.width + metric("space-2")
+                state.origin.x + state.size.width + metric("u-4")
             );
             assert_eq!(
                 save.origin.x + save.size.width,
@@ -348,7 +394,8 @@ fn the_file_rows_keep_their_action_columns_and_a_press_runs_its_handler() {
     assert_eq!(*viewed.borrow(), 1);
 }
 
-/// A disabled button has no press, and the actions stand set-actions-gap apart under the caption (docs/spec/debug.md#files).
+/// A disabled button has no press, and the actions stand set-actions-gap apart under the caption, whose gap u-6 is its own
+/// (docs/spec/debug.md#files).
 #[test]
 fn a_disabled_action_runs_no_press_and_the_actions_follow_the_caption() {
     window(
@@ -357,16 +404,40 @@ fn a_disabled_action_runs_no_press_and_the_actions_follow_the_caption() {
             let none: Press = Rc::new(|_, _| {});
             div()
                 .w(px(600.))
-                .child(debug_caption(&style, "the files"))
-                .child(debug_actions(
-                    binder,
-                    &style,
-                    vec![
-                        DebugButton::new("core.debug.save-all", "save all", none.clone())
-                            .disabled(true),
-                        DebugButton::new("core.debug.timeline", "timeline", none),
-                    ],
-                ))
+                .child(DebugCaption::new("the files", style.look.unframed()))
+                .child(
+                    DebugActions::new(style.look.unframed())
+                        .child(
+                            CardButton::new(
+                                binder,
+                                "core.debug.save-all",
+                                "save all",
+                                "",
+                                "",
+                                "",
+                                true,
+                                false,
+                                false,
+                                style.look.unframed(),
+                            )
+                            .on_press(none.clone()),
+                        )
+                        .child(
+                            CardButton::new(
+                                binder,
+                                "core.debug.timeline",
+                                "timeline",
+                                "",
+                                "",
+                                "",
+                                false,
+                                false,
+                                false,
+                                style.look.unframed(),
+                            )
+                            .on_press(none),
+                        ),
+                )
                 .into_any_element()
         },
         |_, drawn| {
@@ -381,11 +452,11 @@ fn a_disabled_action_runs_no_press_and_the_actions_follow_the_caption() {
                 second.origin.x,
                 first.origin.x + first.size.width + metric("set-actions-gap")
             );
+            // The caption holds its gap u-6 as the padding below its text, inside the bounds that its text records.
             let caption = drawn.text("the files");
-            assert!(
-                first.origin.y
-                    >= caption.origin.y + caption.size.height + metric("set-caption-gap")
-            );
+            assert!(first.origin.y >= caption.origin.y + caption.size.height);
+            let style = style();
+            assert!(caption.size.height >= style.look.unframed().step("u-6") + style.text_small);
         },
     );
 }
@@ -400,18 +471,38 @@ fn the_bar_stays_above_the_body_and_a_tail_view_shows_the_end() {
         move |binder, _, _| {
             let style = style();
             let none: Press = Rc::new(|_, _| {});
-            let bar = debug_bar(
-                binder,
-                &style,
-                vec![DebugButton::new("core.debug.list", "list", none)],
-                Some("logs/app.log · 512 B".into()),
-                Some(DebugNote {
-                    name: None,
-                    text: "start cut".into(),
-                }),
-            );
+            let bar = DebugBar::new(style.look.unframed())
+                .part(
+                    CardButton::new(
+                        binder,
+                        "core.debug.list",
+                        "list",
+                        "",
+                        "",
+                        "",
+                        false,
+                        false,
+                        false,
+                        style.look.unframed(),
+                    )
+                    .on_press(none),
+                )
+                .part(DebugPath::new(
+                    "logs/app.log · 512 B",
+                    style.look.unframed(),
+                ))
+                .part(DebugNote::new("start cut", style.look.unframed()));
             let body = div()
-                .child(debug_file_text(binder, &style, "first line"))
+                .child(
+                    DebugFileText::new(
+                        binder,
+                        "core.debug.text",
+                        "first line",
+                        true,
+                        style.look.unframed(),
+                    )
+                    .scrolled_by(&drawn_scroll),
+                )
                 .child(Control {
                     binder: binder.clone(),
                     name: "long",
@@ -423,7 +514,7 @@ fn the_bar_stays_above_the_body_and_a_tail_view_shows_the_end() {
                 .flex_col()
                 .w(px(640.))
                 .h(px(400.))
-                .child(debug_pane(&style, &drawn_scroll, true, Some(bar), body))
+                .child(debug_pane(&style, &drawn_scroll, Some(bar), body))
                 .into_any_element()
         },
         |_, drawn| {
@@ -466,10 +557,34 @@ fn a_timeline_row_draws_its_buttons_and_its_text_and_the_save_row_its_warning() 
                 debug_timeline_row(
                     binder,
                     &style,
-                    DebugButton::new("core.debug.timeline.select", "o", none.clone())
-                        .accessible("select the row"),
-                    DebugButton::new("core.debug.timeline.context", "around", none.clone()),
+                    CardButton::new(
+                        binder,
+                        "core.debug.timeline.select",
+                        "o",
+                        "",
+                        "",
+                        "select the row",
+                        false,
+                        false,
+                        true,
+                        style.look.unframed(),
+                    )
+                    .on_press(none.clone()),
+                    CardButton::new(
+                        binder,
+                        "core.debug.timeline.context",
+                        "around",
+                        "",
+                        "",
+                        "",
+                        false,
+                        false,
+                        true,
+                        style.look.unframed(),
+                    )
+                    .on_press(none.clone()),
                     DebugRow {
+                        item: format!("{selected}").into(),
                         line: format!("line {selected}").into(),
                         context: !selected,
                         selected,
@@ -478,18 +593,34 @@ fn a_timeline_row_draws_its_buttons_and_its_text_and_the_save_row_its_warning() 
             });
             div()
                 .w(px(600.))
-                .child(debug_save_row(
-                    binder,
-                    &style,
-                    DebugButton::new("core.debug.timeline.save", "save", none.clone()),
-                    "the file can hold typed text",
-                ))
+                .child(
+                    DebugSaveRow::new(style.look.unframed())
+                        .child(
+                            CardButton::new(
+                                binder,
+                                "core.debug.timeline.save",
+                                "save",
+                                "",
+                                "",
+                                "",
+                                false,
+                                false,
+                                false,
+                                style.look.unframed(),
+                            )
+                            .on_press(none.clone()),
+                        )
+                        .child(
+                            DebugNote::new("the file can hold typed text", style.look.unframed())
+                                .named(binder, "core.debug.timeline.warning"),
+                        ),
+                )
                 .children(rows)
                 .into_any_element()
         },
         |_, drawn| {
             let warning = drawn.element("core.debug.timeline.warning");
-            assert_eq!(warning.role, Some("note"));
+            assert_eq!(warning.role, None);
             assert_eq!(
                 warning.facts.text.as_deref(),
                 Some("the file can hold typed text")
@@ -497,7 +628,7 @@ fn a_timeline_row_draws_its_buttons_and_its_text_and_the_save_row_its_warning() 
             let save = drawn.bounds("core.debug.timeline.save");
             assert_eq!(
                 warning.bounds.unwrap().origin.x,
-                save.origin.x + save.size.width + metric("space-2")
+                save.origin.x + save.size.width + metric("u-4")
             );
             let rows = drawn.elements("core.debug.timeline.row");
             assert_eq!(rows.len(), 2);
@@ -512,40 +643,36 @@ fn a_timeline_row_draws_its_buttons_and_its_text_and_the_save_row_its_warning() 
                 .unwrap();
             assert_eq!(
                 rows[0].bounds.unwrap().origin.x,
-                context.origin.x + context.size.width + metric("space-2")
+                context.origin.x + context.size.width + metric("u-4")
             );
             assert!(drawn.text("line false").origin.y < drawn.text("line true").origin.y);
         },
     );
 }
 
-/// The progress of a save of the logs folder is the bar core.debug.progress with the role progressbar, notice-prog-h high, which takes
-/// the room of its row up to the text of the written and listed megabytes, space-2 after it; the accessibility tree reports the bar as
+/// The progress of a save of the logs folder is the bar core.debug.progress with the role progressbar, u-2 high, which takes
+/// the room of its row up to the text of the written and listed megabytes, u-4 after it; the accessibility tree reports the bar as
 /// a progress indicator (docs/spec/debug.md, docs/spec/hosts.md#gpuikit-component-set).
 #[test]
 fn the_progress_of_a_save_is_a_progress_bar_beside_its_megabytes() {
     let style = style();
-    let look = Look {
-        palette: Palette::declared("midnight", "dark").expect("the declaration holds the theme"),
-        size: number("text-base", ""),
-    };
     window(
         move |binder, _, _| {
             div()
                 .w(px(600.))
-                .child(debug_progress(binder, &style, &look, 0.25, "1.0 / 4.0 MB"))
+                .child(debug_progress(binder, &style, 0.25, "1.0 / 4.0 MB"))
                 .into_any_element()
         },
         |cx, drawn| {
             let bar = drawn.element("core.debug.progress");
             assert_eq!(bar.role, Some("progressbar"));
             let place = bar.bounds.expect("the bar in the layout");
-            assert_eq!(place.size.height, metric("notice-prog-h"));
+            assert_eq!(place.size.height, metric("u-2"));
             assert_eq!(place.origin.x, px(0.));
             let text = drawn.text("1.0 / 4.0 MB");
             assert_eq!(
                 text.origin.x,
-                place.origin.x + place.size.width + metric("space-2")
+                place.origin.x + place.size.width + metric("u-4")
             );
             assert_eq!(text.origin.x + text.size.width, px(600.));
             let indicators = cx.update(|window, _| {

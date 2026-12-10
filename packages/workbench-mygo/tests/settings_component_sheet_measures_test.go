@@ -148,14 +148,14 @@ var sheetReaders = map[string]sheetReader{
 		if err != nil {
 			return 0, err
 		}
-		box, err := d.node("core.settings-tab.number-value", "componentsheet.gutter")
+		box, err := d.node("core.settings-tab.number-box", "componentsheet.gutter")
 		return box.Bounds.X - track.Bounds.X - track.Bounds.W, err
 	},
 	"Slider track-height":        sheetRead("core.settings-tab.set", "componentsheet.gutter", drawnHeight),
-	"Slider value-box-width":     sheetRead("core.settings-tab.number-value", "componentsheet.gutter", drawnWidth),
-	"Slider value-box-height":    sheetRead("core.settings-tab.number-value", "componentsheet.gutter", drawnHeight),
+	"Slider value-box-width":     sheetRead("core.settings-tab.number-box", "componentsheet.gutter", drawnWidth),
+	"Slider value-box-height":    sheetRead("core.settings-tab.number-box", "componentsheet.gutter", drawnHeight),
 	"Slider value-box-font-size": sheetRead("core.settings-tab.number-value", "componentsheet.gutter", drawnFontSize),
-	"Search height":              sheetRead("core.settings-tab.item-search", "componentsheet.search", drawnHeight),
+	"Search height":              sheetRead("core.settings-tab.search-box", "componentsheet.search", drawnHeight),
 	"Chip height":                sheetRead("core.settings-tab.value-chip", "dom", drawnHeight),
 	"Chip radius":                sheetRead("core.settings-tab.value-chip", "dom", drawnRadius),
 	"Chip padding-x": func(d sheetDrawn) (float32, error) {
@@ -206,7 +206,7 @@ var sheetReaders = map[string]sheetReader{
 		if !ok {
 			return 0, fmt.Errorf("no unit px of the slider")
 		}
-		box, err := d.node("core.settings-tab.number-value", "componentsheet.gutter")
+		box, err := d.node("core.settings-tab.number-box", "componentsheet.gutter")
 		return box.Bounds.X + box.Bounds.W - unit.Bounds.X - unit.Bounds.W, err
 	},
 }
@@ -316,6 +316,7 @@ var sheetUnread = map[string]string{
 	"Status path-font-size":          unreadSource,
 }
 
+// contract: form-components-sheet.every-case
 func TestEveryMeasureOfTheDesignSheetThatTheElementTreeHoldsIsTheValueThatMygoDraws(t *testing.T) {
 	manifest, err := os.ReadFile("../../../docs/spec/cases/component-sheet/plugin.json")
 	if err != nil {

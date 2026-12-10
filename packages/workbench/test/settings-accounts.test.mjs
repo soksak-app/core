@@ -3,10 +3,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";
-import { startSettingsTab, openSettingsTab, declareAccountReplies } from "./support/settings-tab-window.mjs";
+let startSettingsTab, openSettingsTab, declareAccountReplies;
 
 const PATTERNS = [{ pattern: "[a-z]+" }, { pattern: "/.+" }];
 const wire = selectPageWire("settings-accounts-draw");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ startSettingsTab, openSettingsTab, declareAccountReplies } = await import("./support/settings-tab-window.mjs"));
 // The replies of the host calls of the test: the plugin state, the account homes and the two status runs (the first account is signed in).
 declareAccountReplies(wire, [
   { result: { code: 0, stdout: "{\"login\":true,\"source\":\"환경 인증\",\"until\":\"2026-12-01T09:00:00+09:00\",\"usage\":[{\"label\":\"5시간\",\"used\":42,\"resets\":\"2026-11-26T15:00:00+09:00\"}]}\n", stderr: "", truncated: { stdout: false, stderr: false } } },
@@ -87,7 +89,8 @@ test("the row shows its login as a badge, its kind value as a caption and its re
   const badgeSecond = second.querySelector(".set-badge");
   assert.deepEqual([badgeSecond?.textContent, badgeSecond?.dataset.tone], ["로그인 안 됨", "neutral"], "the login of personal is not a badge with tone neutral");
   const loginSecond = second.querySelector('[data-expose="core.settings-tab.account-login"]');
-  assert.ok(loginSecond?.classList.contains("set-btn--sm"), "the login button of personal is not the small button");
+  // The button of the component set marks its size with data-size (controlsButtonElement, settings.css `button.set-btn[data-size="sm"]`).
+  assert.equal(loginSecond?.dataset.size, "sm", "the login button of personal is not the small button");
 });
 
 test("an account row has no rename", async () => {
@@ -109,7 +112,7 @@ test("the new account form draws its identifier field in mono, its kind select a
   const field = document.querySelector('[data-expose="core.settings-tab.account-id"]');
   assert.ok(field.classList.contains("set-input--mono"), "the identifier field is not in the mono font");
   const select = document.querySelector('[data-expose="core.settings-tab.account-kind"]');
-  assert.ok(select.closest(".set-account__kind"), "the kind select has no set-account__kind wrapper");
+  assert.ok(select.closest(".set-account-new__kind"), "the kind select has no settingsAccountKindBox wrapper");
   const add = document.querySelector('[data-expose="core.settings-tab.account-add"]');
   assert.ok(add.classList.contains("set-btn") && add.dataset.variant === "primary", "the button 추가 is not the primary Button of the component set");
   assert.ok(add.querySelector("svg"), "the button 추가 draws no plus icon");

@@ -2,6 +2,7 @@
 // page sets them as custom properties of the document root, so a stylesheet holds no literal of its own (docs/spec/settings.md#values).
 
 import declaration from "./workbench.json" with { type: "json" };
+import { scaleProperties } from "./scale.js";
 
 /** The chrome metrics of workbench.json: a custom property name without the leading dashes and its CSS value. */
 export const CHROME = declaration.chrome;
@@ -12,100 +13,36 @@ export const THEME_BORDER_WIDTHS = declaration.themes.map((theme) => parseFloat(
 /** The rule of background.js, which runs in every web document and reads no module, so a test holds that script to this value. */
 export const backgroundBlurRule = `:root { filter: blur(${CHROME["scrim-blur"]}) !important }`;
 
+/** The script background.js as it is staged: the chrome metric scrim-blur as the constant SCRIM_BLUR, which the script reads. */
+export const backgroundScript = (source) => `const SCRIM_BLUR = ${JSON.stringify(CHROME["scrim-blur"])};\n${source}`;
+
 /**
- * The rules of a row in a narrow box (docs/spec/settings.md#rows): a box below set-row-narrow-w keeps the label at its own width up to
- * set-row-label-max of the row and lets the value follow it and fill the rest, and a box below set-row-stack-w sets the label above its
- * value and the Button of a Choice under its text. A container query reads no custom property, so the widths of the conditions come from the chrome metrics here; the page installs
- * the rules beside settings.css (installRowWidthRules), and the view component kit carries them in its stylesheet.
+ * The rules of a Choice in a narrow box (docs/spec/settings.md#rows): a box below set-row-narrow-w makes the padding of a Choice smaller,
+ * and a box below set-row-stack-w sets its Button under its text; settingsRow draws the narrow rows from its breakpoints. A container query
+ * reads no custom property, so the widths of the conditions come from the chrome metrics here; the page installs the rules beside
+ * settings.css (installRowWidthRules), and the view component kit carries them in its stylesheet.
  */
 export const ROW_WIDTH_RULES = `@container (width < ${CHROME["set-row-narrow-w"]}) {
-  .set-row {
-    display: flex;
-    align-items: center;
-    column-gap: var(--space-3);
-    min-height: 0;
-  }
-
-  .set-box > .set-row {
-    padding-top: var(--space-1);
-    padding-right: var(--space-3);
-    padding-bottom: var(--space-1);
-    padding-left: var(--space-3);
-    column-gap: var(--space-3);
-  }
-
-  .set-box > .set-row--indent {
-    padding-left: var(--set-row-sub-pad);
-  }
-
-  .set-row__label {
-    flex: none;
-    max-width: ${CHROME["set-row-label-max"]};
-  }
-
-  .set-row__control {
-    flex: 1 1 0;
-    justify-content: flex-start;
-    max-width: none;
-    min-height: var(--field-h);
-  }
-
-  .set-row__control > .set-path--elide,
-  .set-row__control > .set-caption {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
-
-  .set-row--wide {
-    flex-direction: column;
-    align-items: stretch;
-    row-gap: var(--space-1);
-  }
-
-  .set-row--wide > .set-row__label {
-    max-width: none;
-  }
-
   .set-box > .set-choice {
-    padding-top: var(--space-1);
-    padding-right: var(--space-3);
-    padding-bottom: var(--space-1);
-    padding-left: var(--space-3);
-    column-gap: var(--space-3);
+    padding-top: var(--u-2);
+    padding-right: var(--u-6);
+    padding-bottom: var(--u-2);
+    padding-left: var(--u-6);
+    column-gap: var(--u-6);
     min-height: 0;
   }
 }
 
 @container (width < ${CHROME["set-row-stack-w"]}) {
-  .set-row {
-    flex-direction: column;
-    align-items: stretch;
-    row-gap: var(--space-1);
-  }
-
-  .set-box > .set-row {
-    padding-top: var(--space-2);
-    padding-bottom: var(--space-2);
-  }
-
-  .set-row__label {
-    max-width: none;
-  }
-
-  .set-row__control {
-    flex: none;
-    min-height: 0;
-  }
-
   .set-choice {
     flex-direction: column;
     align-items: flex-start;
-    row-gap: var(--space-2);
+    row-gap: var(--u-4);
   }
 
   .set-box > .set-choice {
-    padding-top: var(--space-2);
-    padding-bottom: var(--space-2);
+    padding-top: var(--u-4);
+    padding-bottom: var(--u-4);
   }
 
   .set-choice__body {
@@ -128,9 +65,13 @@ export function installRowWidthRules(doc) {
 /** The sizes of the grip of a divider, for the stylesheet of the plane. */
 export const gripMetrics = () => ({ gripThickness: parseFloat(CHROME["sp-grip-thickness"]), gripLength: parseFloat(CHROME["sp-grip-length"]) });
 
-/** Sets every chrome metric on root as the custom property --<name>. */
+/** Sets every chrome metric and every step of the scale on root as the custom property --<name>, and every named stroke of iconStrokes as
+ * --icon-stroke-<name>, which the rule of a place that draws an icon reads (F1987-6.9). */
 export function installChromeMetrics(root) {
   for (const [name, value] of Object.entries(CHROME)) root.style.setProperty(`--${name}`, value);
+  for (const [name, value] of Object.entries(declaration.iconStrokes)) root.style.setProperty(`--icon-stroke-${name}`, value);
+  // The steps of the scale, which the generated rules of the components read (docs/spec/host-parity.md#the-scale).
+  for (const [name, value] of Object.entries(scaleProperties())) root.style.setProperty(`--${name}`, value);
 }
 
 /**

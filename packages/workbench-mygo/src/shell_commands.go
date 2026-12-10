@@ -177,7 +177,7 @@ func (s *Shell) register() {
 	// activation that is refused shows its error, as core.home.open does.
 	later(s, "core.project.activate", func(value idParam, answer func(any, error)) {
 		// The work screen comes to the front; an open settings tab stays open behind it (docs/spec/settings.md#opening-and-closing).
-		s.settingsTab.front = false
+		s.settingsState.front = false
 		s.activateThen(value.ID, func(err error) {
 			s.failed(err)
 			answer(nil, nil)
@@ -185,6 +185,7 @@ func (s *Shell) register() {
 	})
 	s.registerProjectClose()
 	s.registerNotices()
+	s.registerSpecCommands()
 	s.registerSidebarToggle()
 	s.registry.Command("core.notices.close", func(raw json.RawMessage) (any, error) {
 		var params struct {

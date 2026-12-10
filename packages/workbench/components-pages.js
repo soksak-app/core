@@ -1,6 +1,9 @@
 // The page components of the settings tab: the theme swatch grid, the folder control, the look preview, the setup rows and the scope
 // segment (docs/spec/settings.md#pages). Each draws the markup of the settings design with the classes of settings.css; the pages
 // compose these components and create no element of their own.
+import { cardHeadDotElement } from "./components-card.js";
+import { setupSummaryElement } from "./components-home.js";
+import { controlsFolderElement, formPath } from "./components-form.js";
 import { theme } from "./settings-components.js";
 
 /** Creates an element with a class and a text. */
@@ -19,18 +22,17 @@ export function themeGridOf(themes, { mode, now, scope }) {
   return theme({ themes, now, mode, scope });
 }
 
-/** The folder control: the path and the button that chooses another folder (docs/spec/settings.md#controls). */
+/** The folder control: the path and the button that chooses another folder (docs/spec/settings.md#controls). Its class is not set-folder,
+ * the class of the folder caption of the page head (settingsHeadFolder), whose rule is the look of the caption. */
 export function folderBox(children) {
-  const wrap = element("div", "set-folder");
+  const wrap = controlsFolderElement(document);
   wrap.append(...children);
   return wrap;
 }
 
 /** The path of a folder control, the path of the design (.set-path), with the whole path as its title (docs/spec/settings.md#controls). */
 export function folderPath(text) {
-  const path = element("span", "set-path", text);
-  path.title = text;
-  return path;
+  return formPath(document, { text });
 }
 
 /**
@@ -63,8 +65,8 @@ function previewBody(parts) {
  */
 export function lookPreviewBox(label) {
   return previewBox(label, [
-    previewCard([previewLine("set-preview__head", "터미널"), previewBody([["b", "~/project1"], " $ sok status\n", ["em", "●"], " 3 cards · 2 agents"])]),
-    previewCard([previewLine("set-preview__head", "브라우저"), previewBody(["localhost:5173\n", ["b", "200"], " GET /settings"])]),
+    previewCard([previewHead("터미널"), previewBody([["b", "~/project1"], " $ sok status\n", ["em", "●"], " 3 cards · 2 agents"])]),
+    previewCard([previewHead("브라우저"), previewBody(["localhost:5173\n", ["b", "200"], " GET /settings"])]),
   ]);
 }
 
@@ -75,21 +77,16 @@ export function previewCard(children) {
   return card;
 }
 
-/** One line of a card of the look preview, with its class and its text (docs/spec/settings.md#pages). */
-export function previewLine(className, text) {
-  return element("div", className, text);
-}
-
-/** The control of one setup part: its state and its file (docs/spec/settings.md#agents). */
-export function setupControl(children) {
-  const control = element("span", "set-setup");
-  control.append(...children);
-  return control;
+/** The head of a card of the look preview: the accent dot of a card head and the name of the card (docs/spec/settings.md#look). */
+export function previewHead(name) {
+  const head = element("div", "set-preview__head");
+  head.append(cardHeadDotElement(document), name);
+  return head;
 }
 
 /** The buttons of the agent page below its rows (docs/spec/settings.md#agents). */
 export function setupActions(children) {
-  const actions = element("div", "set-actions");
+  const actions = setupSummaryElement(document);
   actions.append(...children);
   return actions;
 }

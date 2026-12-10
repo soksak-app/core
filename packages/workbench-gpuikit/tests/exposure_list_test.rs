@@ -47,6 +47,16 @@ fn an_entry_of_a_surface_document_belongs_to_the_views_and_another_core_entry_to
     assert_eq!(owner_of("status", "core.surface.document"), Owner::Views);
     assert_eq!(owner_of("command", "core.surface.hit"), Owner::Views);
     assert_eq!(owner_of("element", "core.modal.close"), Owner::Views);
+    for name in [
+        "core.layer.chip", "core.layer.move", "core.layer.resize", "core.layer.home", "core.layer.hide", "core.layer.off",
+        "core.tab.overlay",
+    ] {
+        assert_eq!(owner_of("element", name), Owner::Views, "element {name}");
+    }
+    for name in ["core.layer.place", "core.layer.show", "core.layer.hide", "core.layer.off", "core.layer.drag"] {
+        assert_eq!(owner_of("command", name), Owner::Core, "command {name}");
+    }
+    assert_eq!(owner_of("status", "core.layers"), Owner::Core);
     assert_eq!(owner_of("status", "core.grid"), Owner::Core);
     assert_eq!(owner_of("command", "core.home.open"), Owner::Core);
 }

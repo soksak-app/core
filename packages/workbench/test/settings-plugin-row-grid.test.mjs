@@ -8,11 +8,13 @@ import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window
 const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
 const declared = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
 
-test("a plugin row takes its grid, gap and padding from the declared plugin row metrics", () => {
+test("a plugin row takes its columns, gap and padding from the declared plugin row metrics", () => {
+  // The row is settingsPluginRow of the spec: the lead takes the rest of the row and the actions, settingsPluginActions, the 260-point
+  // action column.
   const rule = css.match(/(?:^|\})\s*\.set-plugin-row\s*\{([^}]*)\}/m)?.[1];
   assert.ok(rule, "settings.css has no rule .set-plugin-row");
-  assert.match(rule, /display:\s*grid\s*;/, "the plugin row is not a grid");
-  assert.match(rule, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s+var\(--set-control-w\)\s*;/, "the columns are not the lead and the 260-point action column");
+  assert.match(css, /^\.set-plugin-row__lead\{[^}]*flex:1 1 0/m, "the lead does not take the rest of the row");
+  assert.match(css, /^\.set-plugin-row__actions\{[^}]*flex:0 0 auto;width:var\(--set-control-w\)/m, "the actions are not the 260-point action column");
   assert.match(rule, /gap:\s*var\(--set-plugin-row-gap\)\s*;/, "the gap is not set-plugin-row-gap");
   assert.match(rule, /padding:\s*var\(--set-plugin-row-pad-y\)\s+var\(--set-plugin-row-pad-x\)\s*;/, "the padding is not set-plugin-row-pad-y and set-plugin-row-pad-x");
 });
@@ -56,19 +58,22 @@ test("a plugin row holds its lead and then its actions, the two columns of the g
 const ownRule = (selector) => css.match(new RegExp(`(?:\\}|\\*/)\\s*${selector.replace(/[.]/g, "\\.")}\\s*\\{([^}]*)\\}`))?.[1];
 
 // The lead holds the letter icon and the head set-plugin-lead-gap apart; the name line holds the name at set-text in weight 550 and the
-// badges set-plugin-lab-gap apart, at least set-plugin-lab-min-h high; the actions stand at the start of their column, space-2 apart
+// badges set-plugin-lab-gap apart, at least set-plugin-lab-min-h high; the actions stand at the start of their column, u-4 apart
 // (docs/spec/settings.md#installed).
 test("the lead, the name line and the actions of a plugin row take the gaps and the weight of the design", () => {
   assert.match(ownRule(".set-plugin-row__lead") ?? "", /gap:\s*var\(--set-plugin-lead-gap\)\s*;/, "the lead is not set-plugin-lead-gap apart");
   const lab = ownRule(".set-plugin-row__lab") ?? "";
   assert.match(lab, /gap:\s*var\(--set-plugin-lab-gap\)\s*;/, "the name line is not set-plugin-lab-gap apart");
-  assert.match(lab, /min-height:\s*var\(--set-plugin-lab-min-h\)\s*;/, "the name line is not at least set-plugin-lab-min-h high");
-  const name = ownRule(".set-plugin-row__name") ?? "";
-  assert.match(name, /font-weight:\s*550\s*;/, "the name is not in weight 550");
+  assert.match(lab, /min-height:\s*var\(--set-plugin-lab-min-h\)\s*(;|$)/, "the name line is not at least set-plugin-lab-min-h high");
+  // The name is controlsRowName, the name of every settings row (F1987-8.82).
+  const name = ownRule(".set-row__name") ?? "";
+  assert.match(name, /font-weight:\s*var\(--set-row-name-weight\)\s*;/, "the name is not in the weight set-row-name-weight");
   assert.match(name, /font-size:\s*var\(--set-text\)\s*;/, "the name is not at set-text");
+  assert.equal(declared.chrome["set-row-name-weight"], "550");
   const actions = ownRule(".set-plugin-row__actions") ?? "";
-  assert.match(actions, /gap:\s*var\(--space-2\)\s*;/, "the actions are not space-2 apart");
-  assert.match(actions, /justify-content:\s*flex-start\s*;/, "the actions do not stand at the start of their column");
+  assert.match(actions, /gap:\s*var\(--u-4\)\s*;/, "the actions are not u-4 apart");
+  // The line settingsPluginActions sets no justify-content, so its actions stand at the start of the column (flex-start).
+  assert.doesNotMatch(actions, /justify-content:\s*(?!flex-start)/, "the actions do not stand at the start of their column");
   assert.equal(declared.chrome["set-plugin-lead-gap"], "10px");
   assert.equal(declared.chrome["set-plugin-lab-gap"], "6px");
   assert.equal(declared.chrome["set-plugin-lab-min-h"], "22px");

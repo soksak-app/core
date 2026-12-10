@@ -6,7 +6,6 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { seatScale } from "../verify-checks.js";
 import { selectPageWire } from "@soksak/runtime";
-import { openVerifyPlane, rect } from "./support/verify-plane.mjs";
 
 // The host module reads the wire when it is imported, so the case of the first test is selected before the page opens.
 // Selects the case of the name and declares the placement that the host answers the preparation of its one surface with.
@@ -16,6 +15,8 @@ function placedWire(name, placement) {
   return wire;
 }
 const firstWire = placedWire("verify-device-grid-v7c-thirds", { scale: 3, x: 210, y: 470.3333333333333, w: 760, h: 259.6666666666667 });
+// The support module below reads host, so it is imported after the case is selected (scripts/check-page-wire-imports.mjs).
+const { openVerifyPlane, rect } = await import("./support/verify-plane.mjs");
 const page = await openVerifyPlane();
 after(() => page.close());
 const { compositor, verify } = page;

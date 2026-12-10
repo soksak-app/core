@@ -30,11 +30,11 @@ func TestTheSetupRowKeepsItsStateInTheControlColumn(t *testing.T) {
 	f.tester.SetSize(1200, 3200)
 	f.settle()
 	nodes := f.tester.ElementTree()
-	keys := f.modal().keys("core.settings-tab.setup")
+	keys := f.modal().keys("core.settings-tab.status-row")
 	if len(keys) == 0 {
 		t.Fatal("the agent group has no setup row")
 	}
-	row, ok := exposedNode(nodes, "core.settings-tab.setup", keys[0])
+	row, ok := exposedNode(nodes, "core.settings-tab.status-row", keys[0])
 	if !ok {
 		t.Fatalf("no setup row %q", keys[0])
 	}
@@ -43,7 +43,8 @@ func TestTheSetupRowKeepsItsStateInTheControlColumn(t *testing.T) {
 	if !ok {
 		t.Fatalf("the file %q of the row is not in the tree", file)
 	}
-	want := row.Bounds.X + row.Bounds.W - 260
+	// The row is settingsRow of the spec, which carries the padding of a row, so its control column ends set-row-pad-x inside it.
+	want := row.Bounds.X + row.Bounds.W - 14 - 260
 	if math.Abs(float64(caption.Bounds.X-want)) > 0.5 {
 		t.Fatalf("the file caption starts at x %v, the control column of the row at %v (row %+v)", caption.Bounds.X, want, row.Bounds)
 	}

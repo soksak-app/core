@@ -20,6 +20,15 @@ impl Workbench for RefusingWorkbench {
         Err("the workbench of the test builds no window".to_string())
     }
 
+    fn top_layer(
+        &self,
+        _window: &port::Window,
+        _gpui_window: &mut gpui::Window,
+        _cx: &mut gpui::App,
+    ) -> Result<gpui::AnyView, String> {
+        Err("the workbench of the test draws no top layer".to_string())
+    }
+
     fn shown(&self, _window: &port::Window, _gpui_window: &mut gpui::Window, _cx: &mut gpui::App) {}
 
     fn start_failed(

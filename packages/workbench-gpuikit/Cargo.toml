@@ -73,6 +73,11 @@ path = "tests/layout_cases_test.rs"
 harness = false
 
 [[test]]
+name = "layer_grid_cases_test"
+path = "tests/layer_grid_cases_test.rs"
+harness = false
+
+[[test]]
 name = "home_search_cases_test"
 path = "tests/home_search_cases_test.rs"
 harness = false
@@ -80,6 +85,11 @@ harness = false
 [[test]]
 name = "home_confirm_cases_test"
 path = "tests/home_confirm_cases_test.rs"
+harness = false
+
+[[test]]
+name = "session_secrets_cases_test"
+path = "tests/session_secrets_cases_test.rs"
 harness = false
 
 [[test]]
@@ -128,6 +138,11 @@ path = "tests/group_close_menu_cases_test.rs"
 harness = false
 
 [[test]]
+name = "card_tools_cases_test"
+path = "tests/card_tools_cases_test.rs"
+harness = false
+
+[[test]]
 name = "look_settings_cases_test"
 path = "tests/look_settings_cases_test.rs"
 harness = false
@@ -170,6 +185,16 @@ harness = false
 [[test]]
 name = "settings_plugin_values_cases_test"
 path = "tests/settings_plugin_values_cases_test.rs"
+harness = false
+
+[[test]]
+name = "settings_category_select_cases_test"
+path = "tests/settings_category_select_cases_test.rs"
+harness = false
+
+[[test]]
+name = "settings_plugin_preview_cases_test"
+path = "tests/settings_plugin_preview_cases_test.rs"
 harness = false
 
 [[test]]

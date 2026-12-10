@@ -10,10 +10,10 @@
 
 import {
   BUTTON_SIZES, BUTTON_VARIANTS, TONES, contextIconMarkup, designIconMarkup, formBadge, formButton, formCaption, formChip, formField, formHelp,
-  formHelpText, formIcon, formKeyLine, formLink, formPath, formRow, formSection, formSegmented, formSelect, formSurface, formText, formToast, formToggle, formValue, formChoice, setFormFolded,
+  formHelpText, formIcon, formKeyLine, formLink, formOverlayToggle, formPath, formRow, formSection, formSegmented, controlsToggleElement, formSelect, settingsSurfaceElement, formText, formToast, formValue, formChoice, setFormFolded,
 } from "./ui-shapes.js";
 import { createBinder } from "./binder.js";
-import { CONTEXT_ICONS, DESIGN_ICONS } from "./ui-icons.js";
+import { CONTEXT_ICONS, DESIGN_ICONS, ICON_STROKES } from "./ui-icons.js";
 import { SELECT_METRICS, UI_STYLE } from "./ui-style.js";
 
 export { BUTTON_SIZES, BUTTON_VARIANTS, TONES, UI_STYLE };
@@ -22,16 +22,22 @@ export { BUTTON_SIZES, BUTTON_VARIANTS, TONES, UI_STYLE };
 export const ICON_NAMES = Object.freeze(Object.keys(CONTEXT_ICONS));
 export const DESIGN_ICON_NAMES = Object.freeze(Object.keys(DESIGN_ICONS));
 
-/** The core icon name as SVG markup on the 24 viewBox, stroke paths only, with no style: the icon(name) of a surface context. Throws for an unknown name. */
+/** The core icon name as SVG markup in the box of its declaration, stroke paths only, with no style: the icon(name) of a surface context.
+ * Throws for an unknown name. */
 export function icon(name) {
   if (!Object.hasOwn(CONTEXT_ICONS, name)) throw new Error(`unknown icon: ${name}`);
-  return contextIconMarkup(CONTEXT_ICONS[name]);
+  const { svg, box } = CONTEXT_ICONS[name];
+  return contextIconMarkup(svg, box);
 }
 
-/** The design icon name as SVG markup on the 16 viewBox, drawn with the stroke of the settings design. Throws for an unknown name. */
-export function designIcon(name, stroke = "1.6") {
+/** The design icon name as SVG markup in the box and the shape of its declaration, drawn at the named stroke stroke of the declaration,
+ * design for the icons of the settings design. Throws for an unknown name, and a TypeError for a stroke that is no name of iconStrokes. */
+export function designIcon(name, stroke = "design") {
   if (!Object.hasOwn(DESIGN_ICONS, name)) throw new Error(`unknown design icon: ${name}`);
-  return designIconMarkup(DESIGN_ICONS[name], stroke);
+  // A width, such as 1.6 or "1.6", is a stroke of another kind since the strokes are named (F1987-6.9): refused, never drawn at no stroke.
+  if (typeof stroke !== "string" || !Object.hasOwn(ICON_STROKES, stroke)) throw new TypeError("designIcon requires stroke as a name of iconStrokes");
+  const { svg, box, shape } = DESIGN_ICONS[name];
+  return designIconMarkup(svg, box, shape, ICON_STROKES[stroke]);
 }
 
 /**
@@ -154,7 +160,9 @@ export function createUi({ root, binder, report }) {
   /** Surface: the text color, font, size and line height of the settings tab, the container of the components of a page. */
   function Surface({ children = [] } = {}) {
     requireNodes("Surface", "children", children);
-    return formSurface(doc, children);
+    const surface = settingsSurfaceElement(doc);
+    surface.append(...children);
+    return surface;
   }
 
   /** Button: a variant (primary, secondary, ghost or danger), a size (md 28 or sm 24), an optional design icon before the label, and the icon-only form. */
@@ -187,13 +195,21 @@ export function createUi({ root, binder, report }) {
     return Button({ label, variant, size, icon: name, iconOnly: true, disabled, command, params, expose });
   }
 
+  /** OverlayToggle: the toggle of a tab overlay of a card head, whose press runs command with params and the other state as valueName. */
+  function OverlayToggle({ label, shown, command, params = {}, valueName = "shown", expose }) {
+    requireText("OverlayToggle", "label", label);
+    requireBoolean("OverlayToggle", "shown", shown);
+    requireParams("OverlayToggle", params);
+    return bind("OverlayToggle", formOverlayToggle(doc, { label, pressed: shown }), command, { ...params, [valueName]: !shown }, expose);
+  }
+
   /** Toggle: the switch, whose press runs command with params and the other state as valueName. */
   function Toggle({ now, label, disabled = false, command, params = {}, valueName = "value", expose }) {
     if (typeof now !== "boolean") throw new TypeError(`Toggle ${label} shows ${String(now)}, which is not a boolean`);
     requireText("Toggle", "label", label);
     requireBoolean("Toggle", "disabled", disabled);
     requireParams("Toggle", params);
-    return bind("Toggle", formToggle(doc, { now, label, disabled }), command, { ...params, [valueName]: !now }, expose);
+    return bind("Toggle", controlsToggleElement(doc, { name: expose, label, now, disabled }), command, { ...params, [valueName]: !now }, expose);
   }
 
   /** Segmented: two or more segments [value, text] in one box; a segment runs command with params and its value as valueName. */
@@ -205,8 +221,9 @@ export function createUi({ root, binder, report }) {
     if (icons === null || typeof icons !== "object" || Array.isArray(icons)) throw new TypeError("Segmented requires icons as an object");
     requireBoolean("Segmented", "disabled", disabled);
     requireParams("Segmented", params);
-    const shapeIcons = Object.fromEntries(Object.entries(icons).map(([value, name]) => [value, designIcon(name)]));
-    const { box, segments } = formSegmented(doc, { options, now, icons: shapeIcons, disabled, label });
+    // A choice of the radios is {value, text, icon?}, the icon as the markup of its design icon (docs/spec/host-parity.md).
+    const choices = options.map(([value, text]) => ({ value, text, ...(Object.hasOwn(icons, value) ? { icon: designIcon(icons[value]) } : {}) }));
+    const { box, segments } = formSegmented(doc, { label, options: choices, now, disabled, report: (text) => report(new Error(text)) });
     for (const { value, el } of segments) bind("Segmented", el, command, { ...params, [valueName]: value }, expose);
     return box;
   }
@@ -224,8 +241,10 @@ export function createUi({ root, binder, report }) {
     requireParams("Select", params);
     const choose = (value, box) => box.dispatchEvent(new (box.ownerDocument.defaultView.CustomEvent)("ui-choose", { detail: value }));
     const option = (item) => { item.dataset.expose = expose; };
-    const { wrap, box } = formSelect(doc, { options, now, label, disabled, chevron: designIcon("settings-down"), check: designIcon("settings-check"),
-      gap: SELECT_METRICS["set-pop-gap"], edge: SELECT_METRICS["set-pop-edge"], choose, option });
+    // A choice of the select is {value, text, hint?} (docs/spec/host-parity.md).
+    const choices = options.map(([value, text, hint]) => ({ value, text, ...(hint === undefined ? {} : { hint }) }));
+    const { wrap, box } = formSelect(doc, { options: choices, now, label, disabled, report: (text) => report(new Error(text)), chevron: designIcon("settings-down"),
+      check: designIcon("settings-check"), gap: SELECT_METRICS["set-pop-gap"], edge: SELECT_METRICS["set-pop-edge"], choose, option });
     bind("Select", box, command, (e) => ({ ...params, [valueName]: e.detail }), expose, { event: "ui-choose" });
     return wrap;
   }
@@ -246,7 +265,7 @@ export function createUi({ root, binder, report }) {
     if (maxLength !== null && (!Number.isInteger(maxLength) || maxLength < 1)) throw new TypeError("Text requires maxLength as a positive integer or null");
     requireParams("Text", params);
     if (validate !== null && typeof validate !== "function") throw new TypeError("Text validate is a function of the text");
-    const input = formField(doc, { now, multiline, rows: multiline ? rows : null, placeholder, maxLength, mono, label, disabled });
+    const input = formField(doc, { now, rows: multiline ? rows : null, placeholder, maxLength, mono, label, disabled });
     const line = formHelp(doc);
     const show = (message) => {
       input.classList.toggle("set-input--invalid", message !== null);
@@ -318,7 +337,7 @@ export function createUi({ root, binder, report }) {
       requireNodeOrNull("Section", "fold.summary", summary);
       const count = folds.has(doc) ? folds.get(doc) + 1 : 1;
       folds.set(doc, count);
-      shapeFold = { folded: fold.folded, chevron: icon("chevron-right"), end, summary, id: `sok-ui-fold-${count}` };
+      shapeFold = { folded: fold.folded, chevron: designIcon("chevron-right", "icon"), end, summary, id: `sok-ui-fold-${count}` };
     }
     const { el, head } = formSection(doc, { label, description, before, box, after: content !== null ? [content, ...after] : after, fold: shapeFold });
     // The press runs the command with the other state of the section as it stands at the press, so a section folded by setFolded stays right.
@@ -354,7 +373,7 @@ export function createUi({ root, binder, report }) {
   function Caption({ text, help = false }) {
     requireText("Caption", "text", text);
     requireBoolean("Caption", "help", help);
-    return formCaption(doc, text, help ? "set-caption--help" : null);
+    return formCaption(doc, { text, help });
   }
 
   /** Toast: the status line with its text and its actions, such as a ghost sm Button. */
@@ -398,7 +417,7 @@ export function createUi({ root, binder, report }) {
   /** Path: a path in one line in the mono font, which elides its front so its end stays; the whole path is its title. */
   function Path({ text }) {
     requireText("Path", "text", text);
-    return formPath(doc, text);
+    return formPath(doc, { text, elide: true });
   }
 
   /** Icon: the element of the core icon name (icon(name)), drawn with the stroke of the core icons at the icon size. */
@@ -412,6 +431,6 @@ export function createUi({ root, binder, report }) {
   }
 
   return Object.freeze({
-    Surface, Section, setFolded, Row, Choice, Caption, Value, Button, IconButton, Link, Toggle, Segmented, Select, Text, Badge, Chip, Toast, KeyLine, Path, Icon, DesignIcon,
+    Surface, Section, setFolded, Row, Choice, Caption, Value, Button, IconButton, Link, OverlayToggle, Toggle, Segmented, Select, Text, Badge, Chip, Toast, KeyLine, Path, Icon, DesignIcon,
   });
 }

@@ -1,0 +1,4333 @@
+{
+  "family": "settings",
+  "components": [
+    {
+      "name": "settingsPageTitle",
+      "family": "settings",
+      "summary": "the title of the head of a settings page, the name of a plugin on its page",
+      "element": "name",
+      "role": "heading",
+      "level": 2,
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-head-title",
+        "weight": "set-head-title-weight",
+        "wrap": "wrap",
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-head__title"
+        }
+      }
+    },
+    {
+      "name": "settingsPageDescription",
+      "family": "settings",
+      "summary": "the description of the head of a settings page, one paragraph whose line breaks stay inside it",
+      "element": "name",
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element",
+          "optional": true
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-sm",
+        "wrap": "anywhere",
+        "breaks": "keep",
+        "color": "fg2",
+        "padding": [
+          "set-head-desc-gap",
+          "u-0",
+          "u-0",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-head__desc"
+        }
+      }
+    },
+    {
+      "name": "settingsMenuLabel",
+      "family": "settings",
+      "summary": "the label of a group of the settings menu (the settings, plugins, and plugins-with-settings group names)",
+      "element": null,
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-small-at-base",
+        "weight": "weight-strong",
+        "wrap": "wrap",
+        "color": "muted",
+        "padding": [
+          "u-6",
+          "set-menu-item-pad-start",
+          "u-2",
+          "set-menu-item-pad-start"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-menu__label"
+        }
+      }
+    },
+    {
+      "name": "settingsMenuDot",
+      "family": "settings",
+      "summary": "the ok dot at the end of a menu item of an enabled plugin",
+      "element": "name",
+      "role": "image",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "dot",
+        "label": "label",
+        "item": "item"
+      },
+      "look": {
+        "diameter": "u-3",
+        "fill": "ok"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-dot"
+        }
+      }
+    },
+    {
+      "name": "settingsMenuCount",
+      "family": "settings",
+      "summary": "the plain count at the end of a menu item when no badge tone applies, the description text of the design (.c-desc)",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-help",
+        "wrap": "none",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-count"
+        }
+      }
+    },
+    {
+      "name": "settingsSectionNote",
+      "family": "settings",
+      "summary": "the note line under the box of a section, one paragraph that stands set-desc-after-gap below the box and wraps within the reading width",
+      "element": null,
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-help",
+        "wrap": "anywhere",
+        "color": "muted",
+        "maxWidth": "w-reading",
+        "padding": [
+          "set-desc-after-gap",
+          "u-0",
+          "set-grp-d-gap",
+          "set-grp-indent"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-group__note"
+        }
+      }
+    },
+    {
+      "name": "settingsBackLink",
+      "family": "settings",
+      "summary": "the back link above the title of a plugin page, the arrow and the name of the page it returns to in the accent, underlined under the pointer (.vs-link, .bl-back)",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "icon",
+          "kind": "icon",
+          "default": "settings-left"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "icon",
+            "icon": "icon",
+            "look": {
+              "size": "set-menu-icon",
+              "stroke": "design"
+            }
+          },
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "size": "set-text-sm",
+              "wrap": "none"
+            }
+          }
+        ]
+      },
+      "look": {
+        "padding": [
+          "set-back-pad-y",
+          "u-0"
+        ],
+        "gap": "u-4",
+        "color": "rail",
+        "after": "set-back-space"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "underline": true
+          },
+          "design": "docs/design/settings-projects-plugins.html:386 .vs-link:hover"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-back"
+        }
+      }
+    },
+    {
+      "name": "settingsMenu",
+      "family": "settings",
+      "summary": "the side menu of the settings tab (.c-nav): the search field on top, then the label and the items of each group, in one column that scrolls",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "set-menu-gap",
+        "padding": [
+          "set-menu-pad-y",
+          "set-menu-pad-x"
+        ],
+        "width": "set-menu-w",
+        "fixed": true,
+        "fillHeight": true,
+        "scroll": true,
+        "border": {
+          "sides": [
+            "right"
+          ],
+          "color": "rule"
+        },
+        "background": "card"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-menu",
+          "tag": "nav"
+        }
+      }
+    },
+    {
+      "name": "settingsMenuItem",
+      "family": "settings",
+      "summary": "one item of the settings menu (.c-nav-i): its icon, its page name and its end, a badge, a count or a dot; on bg4 in fg under the pointer and bold in fg on acc-soft while it is the shown page",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "selected",
+          "kind": "flag"
+        },
+        {
+          "name": "end",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "icon",
+            "icon": "icon",
+            "look": {
+              "size": "set-menu-icon",
+              "stroke": "design"
+            }
+          },
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "size": "set-text",
+              "wrap": "none"
+            }
+          },
+          {
+            "kind": "slot",
+            "children": "end"
+          }
+        ]
+      },
+      "look": {
+        "height": "set-menu-item-h",
+        "padding": [
+          "u-0",
+          "u-4",
+          "u-0",
+          "set-menu-item-pad-start"
+        ],
+        "gap": "u-4",
+        "radius": "set-r",
+        "color": "fg2",
+        "width": "fill",
+        "fixed": true
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg",
+            "background": "bg4"
+          },
+          "design": "docs/design/settings-projects-plugins.html:300 .c-nav-i:hover"
+        },
+        {
+          "state": "selected",
+          "look": {
+            "color": "fg",
+            "background": "acc-soft",
+            "weight": "weight-strong"
+          },
+          "design": "docs/design/settings-projects-plugins.html:301 .c-nav-i.on"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-menu-item"
+        }
+      }
+    },
+    {
+      "name": "settingsTab",
+      "family": "settings",
+      "summary": "the settings tab surface: the menu column and the main column side by side on bg1, in the UI font at set-text and the line height of the chrome",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "width": "fill",
+        "fillHeight": true,
+        "clip": true,
+        "background": "bg1",
+        "text": {
+          "font": "ui-font",
+          "size": "set-text",
+          "line": "line-height",
+          "color": "fg"
+        },
+        "flex": "auto",
+        "shrink": "both",
+        "hidden": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "settings-tab"
+        }
+      },
+      "files": {
+        "page": "components-shell.js"
+      }
+    },
+    {
+      "name": "settingsSurface",
+      "family": "settings",
+      "summary": "the surface of the form components in a document of its own, such as a view: a column of the text color, font, size and line height of the settings tab, the container of its rows, in border boxes and whole words",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "container": true,
+        "document": true,
+        "text": {
+          "font": "ui-font",
+          "size": "set-text",
+          "line": "line-height",
+          "color": "fg"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-surface"
+        }
+      }
+    },
+    {
+      "name": "settingsMain",
+      "family": "settings",
+      "summary": "the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the other in the room beside the menu and the height of the tab",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "grow": true,
+        "fillHeight": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-main"
+        }
+      }
+    },
+    {
+      "name": "settingsBody",
+      "family": "settings",
+      "summary": "the pane of the settings tab (.c-scroll): the sections of the page or the search result in one column that takes the room between the head and the foot and scrolls them",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "position",
+          "kind": "scroll"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "grow": true,
+        "scroll": true,
+        "padding": [
+          "u-8",
+          "set-pad-x",
+          "set-pane-pad-b"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-pane"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginHead",
+      "family": "settings",
+      "summary": "the head of a plugin row (.c-lab-row): the name line, the meta line and the line of its operation, one under the other in the room beside the Mark",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "grow": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-row__head"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginLab",
+      "family": "settings",
+      "summary": "the name line of a plugin row (.c-lab): the name and the badges on lines that wrap",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-plugin-lab-gap",
+        "wrap": true,
+        "minHeight": "set-plugin-lab-min-h"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-row__lab"
+        }
+      }
+    },
+    {
+      "name": "settingsStatusList",
+      "family": "settings",
+      "summary": "the box of the rows of a Status (.integ-list): its rows one under the other, the rule line between two, in the rule border and the set-status-r corner that clips them",
+      "element": null,
+      "role": "list",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "rule"
+        },
+        "radius": "set-status-r",
+        "clip": true,
+        "between": "rule"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-status"
+        }
+      }
+    },
+    {
+      "name": "settingsSection",
+      "family": "settings",
+      "summary": "a section of a settings page (.c-grp): the title or the fold head, the description, the parts before the box, the box of its rows and the parts after it, set-grp-gap above the next section; a group named after its title",
+      "element": null,
+      "role": "group",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "margin": [
+          "u-0",
+          "u-0",
+          "set-grp-gap",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-group"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      }
+    },
+    {
+      "name": "settingsFoldTitle",
+      "family": "settings",
+      "summary": "the title heading of a folding section, which holds its fold head across the section from its start (.set-group__name--fold)",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "head",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "head"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "margin": [
+          "u-0"
+        ],
+        "padding": [
+          "u-0",
+          "u-0",
+          "set-grp-t-gap",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-fold-title",
+          "tag": "h3"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      }
+    },
+    {
+      "name": "settingsFoldBox",
+      "family": "settings",
+      "summary": "the holder of the box of a folding section, which shows while the section is open and takes no place while it is folded (.set-group[data-folded=\"true\"] > .set-box)",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "open",
+          "kind": "flag"
+        },
+        {
+          "name": "box",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "box"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "reveal": {
+          "flags": [
+            "open"
+          ],
+          "leave": true
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-fold-box"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      }
+    },
+    {
+      "name": "settingsFold",
+      "family": "settings",
+      "summary": "the head of a folding section (.set-fold): the chevron that turns down while the box shows, the title on one line, and at its end the summary while the box is folded and the end parts",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "chevron",
+          "kind": "icon",
+          "default": "chevron-right",
+          "markup": true
+        },
+        {
+          "name": "expanded",
+          "kind": "flag"
+        },
+        {
+          "name": "summary",
+          "kind": "text"
+        },
+        {
+          "name": "end",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "icon",
+            "icon": "chevron",
+            "look": {
+              "size": "set-menu-icon",
+              "stroke": "icon",
+              "color": "muted",
+              "turn": {
+                "state": "expanded",
+                "angle": 90,
+                "duration": "set-toggle-transition"
+              }
+            }
+          },
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "font": "ui-font",
+              "size": "set-text-sm",
+              "weight": "set-grp-t-weight",
+              "wrap": "ellipsis"
+            }
+          },
+          {
+            "kind": "slot",
+            "children": "end",
+            "look": {
+              "gap": "u-4",
+              "fixed": true
+            },
+            "lead": {
+              "text": "summary",
+              "unless": "expanded",
+              "look": {
+                "font": "ui-font",
+                "size": "set-text-help",
+                "weight": "weight-regular",
+                "color": "muted",
+                "wrap": "none"
+              }
+            }
+          }
+        ]
+      },
+      "look": {
+        "height": "field-h",
+        "padding": [
+          "u-0",
+          "u-4",
+          "u-0",
+          "set-grp-indent"
+        ],
+        "gap": "u-2",
+        "radius": "set-r",
+        "color": "fg",
+        "width": "fill"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "background": "bg4"
+          },
+          "design": "canvas/Components.dc.html:173 .set-fold:hover"
+        },
+        {
+          "state": "expanded",
+          "look": {},
+          "design": "canvas/Components.dc.html:190 .set-fold[aria-expanded=\"true\"] > svg"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-fold"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      }
+    },
+    {
+      "name": "settingsPluginMeta",
+      "family": "settings",
+      "summary": "the meta line of a plugin row, its category, its package or key and its version in the mono font on one line that the row cuts with an ellipsis",
+      "element": null,
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-mono-font",
+        "size": "set-text-xs",
+        "wrap": "ellipsis",
+        "color": "muted",
+        "padding": [
+          "set-plugin-meta-gap",
+          "u-0",
+          "u-0",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-meta"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginList",
+      "family": "settings",
+      "summary": "the list of the plugin rows of Installed and of a search result, one column of rows that fills the width of its box",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "rows",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "rows"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "between": "rule"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-list",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginRow",
+      "family": "settings",
+      "summary": "one row of the plugin pages (.c-row of a plugin): a plugin row of Installed, the core update row, the row of an outdated sidecar, a row of Browse or the first row of a plugin page before install, a group named label of its lead and its actions, set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x; the caller gives it its element name",
+      "element": null,
+      "role": "group",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "lead",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "label": "label",
+        "children": [
+          {
+            "kind": "row",
+            "key": "lead",
+            "look": {
+              "grow": true,
+              "shrink": "width",
+              "align": "center",
+              "gap": "set-plugin-lead-gap"
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "lead"
+              }
+            ]
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-plugin-row-gap",
+        "padding": [
+          "set-plugin-row-pad-y",
+          "set-plugin-row-pad-x"
+        ],
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-row",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginName",
+      "family": "settings",
+      "summary": "the name of a catalog plugin in its row of Browse (.bl-n), a button of no frame at set-text in weight-strong in fg that opens the page of the plugin",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "size": "set-text",
+              "weight": "weight-strong",
+              "wrap": "none"
+            }
+          }
+        ]
+      },
+      "look": {
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-button--name"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginPreviewRow",
+      "family": "settings",
+      "summary": "the first row of a plugin page before install (.c-row of pluginPreviewC): a group named label of its lead, the Mark and the head set-lead-gap apart, and its install button, set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x",
+      "element": null,
+      "role": "group",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "lead",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "label": "label",
+        "children": [
+          {
+            "kind": "row",
+            "key": "lead",
+            "look": {
+              "grow": true,
+              "shrink": "width",
+              "align": "center",
+              "gap": "set-lead-gap"
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "lead"
+              }
+            ]
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-plugin-row-gap",
+        "padding": [
+          "set-plugin-row-pad-y",
+          "set-plugin-row-pad-x"
+        ],
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-preview",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsAccountList",
+      "family": "settings",
+      "summary": "the list of the account rows of a plugin, or of one row for each plugin of the agent page, one column that fills the width of its section",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "rows",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "rows"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-accounts-list",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginActions",
+      "family": "settings",
+      "summary": "the actions of a plugin row, its buttons and its switch in one line at the start of the action column of the row, set-control-w wide",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "actions",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "actions"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4",
+        "fixed": true,
+        "width": "set-control-w"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-row__actions",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsSetList",
+      "family": "settings",
+      "summary": "the list of the sidebar sets of a page, the set cards, the editor of the edited set and the line of the button New set, u-4 apart in one column that fills the width of the page",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "u-4",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sets"
+        }
+      }
+    },
+    {
+      "name": "settingsSetCard",
+      "family": "settings",
+      "summary": "the card of one sidebar set (.set-row): its body and its actions set-card-gap apart, padded by set-card-pad-y and set-card-pad-x, in the rule edge of the set-card-r corner on the background color, the rail edge while the set is edited, a group named by the set",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "on",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-card-gap",
+        "padding": [
+          "set-card-pad-y",
+          "set-card-pad-x"
+        ],
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "rule"
+        },
+        "radius": "set-card-r",
+        "background": "bg",
+        "width": "fill"
+      },
+      "modifiers": [
+        {
+          "modifier": "on",
+          "look": {
+            "border": "rail"
+          },
+          "design": "docs/design/settings-projects-plugins.html .set-row.on"
+        }
+      ],
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-set"
+        }
+      }
+    },
+    {
+      "name": "settingsSetBody",
+      "family": "settings",
+      "summary": "the body of a set card, its head over the line of its section chips, set-card-line-gap apart, which takes the rest of the card",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "set-card-line-gap",
+        "grow": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-set__body"
+        }
+      }
+    },
+    {
+      "name": "settingsSetHead",
+      "family": "settings",
+      "summary": "the head of a set card, its name, its layout badge and its usage line set-card-name-gap apart on a line that wraps",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-card-name-gap",
+        "wrap": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-set__head"
+        }
+      }
+    },
+    {
+      "name": "settingsSetTitle",
+      "family": "settings",
+      "summary": "the name of a set on its card in fg at weight 600, broken anywhere",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text",
+        "weight": "weight-strong",
+        "color": "fg",
+        "wrap": "anywhere"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-set__title"
+        }
+      }
+    },
+    {
+      "name": "settingsSetActions",
+      "family": "settings",
+      "summary": "the actions of a set card, its buttons or the confirmation of its removal, u-2 apart at its end",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-2",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-set__actions"
+        }
+      }
+    },
+    {
+      "name": "settingsSetConfirm",
+      "family": "settings",
+      "summary": "the confirmation of the removal of a set, its line and the buttons Cancel and Delete u-4 apart",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-confirm"
+        }
+      }
+    },
+    {
+      "name": "settingsSetEditor",
+      "family": "settings",
+      "summary": "the editor of the edited set (.set-edit): its lines u-4 apart in a box padded by u-6 in the rail edge of the small corner of the theme on the card color",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "u-4",
+        "padding": [
+          "u-6"
+        ],
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "rail"
+        },
+        "radius": {
+          "ratio": "r-sm-ratio"
+        },
+        "background": "card",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-edit"
+        }
+      }
+    },
+    {
+      "name": "settingsSetEditorLine",
+      "family": "settings",
+      "summary": "one line of the set editor, its label column and its value column u-6 apart",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-6",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-edit__line"
+        }
+      }
+    },
+    {
+      "name": "settingsSetEditorLabel",
+      "family": "settings",
+      "summary": "the label column of a line of the set editor, set-label-w wide",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "width": "set-label-w",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-edit__label"
+        }
+      }
+    },
+    {
+      "name": "settingsSetEditorValue",
+      "family": "settings",
+      "summary": "the value column of a line of the set editor, which takes the rest of the line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "grow": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-edit__value"
+        }
+      }
+    },
+    {
+      "name": "settingsSetEditorSections",
+      "family": "settings",
+      "summary": "the sections of the set editor, its chips or the line No sections yet over the select Add section…, u-2 apart",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "u-2"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-secs"
+        }
+      }
+    },
+    {
+      "name": "settingsSetEditorName",
+      "family": "settings",
+      "summary": "the name of a line of the set editor (.lab) in fg at the caption size and the row name weight",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-caption-at-base",
+        "weight": "set-row-name-weight",
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "lab"
+        }
+      }
+    },
+    {
+      "name": "settingsAccount",
+      "family": "settings",
+      "summary": "one account of a plugin (.set-account), a group of its lines u-4 apart: its head, its captions, its error, its usage and its buttons",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "u-4",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-account"
+        }
+      }
+    },
+    {
+      "name": "settingsAccountHead",
+      "family": "settings",
+      "summary": "the head of an account, its identifier, its kind value and its login badge u-2 apart on a line that wraps",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-2",
+        "wrap": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-account__head"
+        }
+      }
+    },
+    {
+      "name": "settingsAccountName",
+      "family": "settings",
+      "summary": "the identifier of an account in the UI mono font at set-text in fg",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-mono-font",
+        "size": "set-text",
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-account__name"
+        }
+      }
+    },
+    {
+      "name": "settingsAccountKind",
+      "family": "settings",
+      "summary": "the kind value of an account in the UI mono font at set-text-help in fg3, set-account-kind-w wide, whose holder shows the label of the kind as its tooltip",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-mono-font",
+        "size": "set-text-help",
+        "color": "muted",
+        "width": "set-account-kind-w"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-account__kind"
+        }
+      }
+    },
+    {
+      "name": "settingsAccountButtons",
+      "family": "settings",
+      "summary": "the buttons of an account u-2 apart on a line that wraps",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-2",
+        "wrap": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-account__buttons"
+        }
+      }
+    },
+    {
+      "name": "settingsAccountNew",
+      "family": "settings",
+      "summary": "the form of a new account (.acct-add): the identifier field, the kind select and the button Add u-4 apart, at the start of the column",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "align": "start",
+        "gap": "u-4",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-account-new"
+        }
+      }
+    },
+    {
+      "name": "settingsAccountKindBox",
+      "family": "settings",
+      "summary": "the box of the kind select of a new account, set-account-kind-w wide",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "width": "set-account-kind-w"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-account-new__kind"
+        }
+      }
+    },
+    {
+      "name": "settingsSetNew",
+      "family": "settings",
+      "summary": "the line of the button New set under the set cards, which keeps the button at its own width at the start of the line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "align": "center"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "sets__new"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginNeeds",
+      "family": "settings",
+      "summary": "the value of the row Requires of a plugin page before installation, each required plugin with its badge u-4 apart on one line that wraps, or the name None of a plugin without dependencies",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "needs",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "needs"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4",
+        "wrap": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-needs",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginNeed",
+      "family": "settings",
+      "summary": "one required plugin of the row Requires, its name and after it its badge u-2 apart on one line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-2"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-need",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginNeedName",
+      "family": "settings",
+      "summary": "the name of a required plugin in the row Requires, or the text None, at set-text-sm",
+      "element": null,
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-sm",
+        "color": "fg2"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-need__name"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginRemoval",
+      "family": "settings",
+      "summary": "the removal control of an installed plugin page, the button Remove… or, while the removal is asked, the buttons Cancel and Remove, u-4 apart on one line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "buttons",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "buttons"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-removal",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsThemeGrid",
+      "family": "settings",
+      "summary": "the grid of the theme swatches, as many columns of at least theme-swatch-min-w as the pane holds, which share the rest of its width, theme-grid-gap apart, with theme-grid-margin under it",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "swatches",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "swatches"
+      },
+      "look": {
+        "columns": [
+          {
+            "fill": "theme-swatch-min-w"
+          }
+        ],
+        "gap": "theme-grid-gap",
+        "width": "fill",
+        "padding": [
+          "u-0",
+          "u-0",
+          "theme-grid-margin",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-themes"
+        }
+      }
+    },
+    {
+      "name": "settingsThemeSwatch",
+      "family": "settings",
+      "summary": "one theme swatch, the radio of a theme: its preview over its name in the UI mono font at set-text-xs, fg2, and fg at weight 600 with the rail edge on acc-soft while its theme is the chosen one",
+      "element": "name",
+      "role": "radio",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "checked",
+          "kind": "flag"
+        },
+        {
+          "name": "disabled",
+          "kind": "flag"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "slot",
+            "children": "children"
+          },
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "font": "ui-mono-font",
+              "size": "set-text-xs"
+            }
+          }
+        ]
+      },
+      "look": {
+        "direction": "column",
+        "gap": "theme-swatch-gap",
+        "padding": [
+          "theme-swatch-pad"
+        ],
+        "radius": "theme-swatch-r",
+        "color": "fg2",
+        "edge": true,
+        "width": "fill"
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "background": "bg4"
+          },
+          "design": "packages/workbench/settings.css .set-theme:hover"
+        },
+        {
+          "state": "checked",
+          "look": {
+            "border": "rail",
+            "background": "acc-soft",
+            "color": "fg",
+            "weight": "weight-strong"
+          },
+          "design": "docs/design/settings-projects-plugins.html .c-theme.on"
+        },
+        {
+          "state": "disabled",
+          "look": {
+            "opacity": "alpha-4",
+            "cursor": "not-allowed"
+          }
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-theme"
+        }
+      }
+    },
+    {
+      "name": "settingsThemePreview",
+      "family": "settings",
+      "summary": "the preview box of a theme swatch in the bg1 of its theme with its line edge, which holds the rail bar and the two cards",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "fill",
+          "kind": "color"
+        },
+        {
+          "name": "edge",
+          "kind": "color"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "height": "theme-box-h",
+        "gap": "theme-pair-gap",
+        "padding": [
+          "theme-pair-inset",
+          "theme-pair-inset",
+          "theme-pair-inset",
+          "theme-pair-left"
+        ],
+        "radius": "theme-box-r",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge",
+          "width": "theme-box-border"
+        },
+        "background": "fill",
+        "clip": true,
+        "stage": true,
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-theme__pv"
+        }
+      }
+    },
+    {
+      "name": "settingsThemeRail",
+      "family": "settings",
+      "summary": "the rail bar of a theme preview over its start across its height, in the rail of the theme",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "fill",
+          "kind": "color"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "width": "theme-rail-w",
+        "fillHeight": true,
+        "background": "fill",
+        "place": {
+          "anchor": "left"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-theme__rail"
+        }
+      }
+    },
+    {
+      "name": "settingsThemeCard",
+      "family": "settings",
+      "summary": "a card of a theme preview in the bg2 of its theme with its line2 edge, which holds the dot of the first card",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "fill",
+          "kind": "color"
+        },
+        {
+          "name": "edge",
+          "kind": "color"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "grow": true,
+        "radius": "theme-card-r",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge",
+          "width": "theme-box-border"
+        },
+        "background": "fill",
+        "stage": true,
+        "fillHeight": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-theme__card"
+        }
+      }
+    },
+    {
+      "name": "settingsThemeDot",
+      "family": "settings",
+      "summary": "the dot of the first card of a theme preview at its bottom end corner, in the rail of the theme",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "fill",
+          "kind": "color"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "width": "theme-dot",
+        "height": "theme-dot",
+        "radius": "circle",
+        "background": "fill",
+        "place": {
+          "anchor": "bottom-right",
+          "x": "theme-dot-inset",
+          "y": "theme-dot-inset"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-theme__dot"
+        }
+      }
+    },
+    {
+      "name": "settingsFoot",
+      "family": "settings",
+      "summary": "the foot of the settings tab, set-foot-h high on bg1 under a rule line, padded by u-8 at each side, with the line of saving at its start and the undo toast at its end",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "height": "set-foot-h",
+        "padX": "u-8",
+        "align": "center",
+        "justify": "between",
+        "gap": "u-4",
+        "fixed": true,
+        "width": "fill",
+        "background": "bg1",
+        "border": {
+          "sides": [
+            "top"
+          ],
+          "color": "rule"
+        },
+        "text": {
+          "size": "set-text-help",
+          "color": "muted"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-foot",
+          "tag": "footer"
+        }
+      }
+    },
+    {
+      "name": "settingsFootLine",
+      "family": "settings",
+      "summary": "the line of saving in the foot, the ok mark and the text u-4 apart on one line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-foot__line",
+          "tag": "span"
+        }
+      }
+    },
+    {
+      "name": "settingsFootOk",
+      "family": "settings",
+      "summary": "the ok mark of the line of saving, a declared icon set-menu-icon wide in the ok token",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "icon",
+          "kind": "icon"
+        }
+      ],
+      "parts": {
+        "kind": "mark",
+        "icon": "icon"
+      },
+      "look": {
+        "size": "set-menu-icon",
+        "stroke": "design",
+        "color": "ok"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-foot__ok"
+        }
+      }
+    },
+    {
+      "name": "settingsFootSaved",
+      "family": "settings",
+      "summary": "the text of the line of saving, at set-text-help in the muted color on one line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-help",
+        "wrap": "none",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-foot__saved"
+        }
+      }
+    },
+    {
+      "name": "settingsSearchCrumb",
+      "family": "settings",
+      "summary": "the group name above a row of a search result, the page and the group of its setting at set-text-help in fg3 on one line that ends with an ellipsis",
+      "element": null,
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-help",
+        "wrap": "ellipsis",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-search__crumb"
+        }
+      }
+    },
+    {
+      "name": "settingsHeadScope",
+      "family": "settings",
+      "summary": "the side of the page head, the scope control or the badge Global only with the folder caption under it, stacked at its start with no space between them",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "parts",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "parts"
+      },
+      "look": {
+        "direction": "column",
+        "align": "start",
+        "shrink": "width"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-head__scope"
+        }
+      }
+    },
+    {
+      "name": "settingsBrowseHead",
+      "family": "settings",
+      "summary": "the head of Browse, its line of the search and the sort, the category chips and its line of the maker, the switch and the count, u-4 apart",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "lines",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "lines"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "u-4"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-browse-head",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsBrowseTop",
+      "family": "settings",
+      "summary": "the line of the search and the sort of Browse, set-browse-top-gap apart on one line that wraps",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "cells",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "cells"
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-browse-top-gap",
+        "wrap": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-browse-top",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsBrowseSearch",
+      "family": "settings",
+      "summary": "the cell of the search of Browse, which grows from set-browse-search-min",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "field",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "field"
+      },
+      "look": {
+        "direction": "column",
+        "grow": true,
+        "basis": "set-browse-search-min"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-browse-search",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsBrowseSort",
+      "family": "settings",
+      "summary": "the cell of the select Sort of Browse, set-browse-sort-w wide",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "sort",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "sort"
+      },
+      "look": {
+        "direction": "column",
+        "width": "set-browse-sort-w",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-browse-sort",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsSideList",
+      "family": "settings",
+      "summary": "the side list of a sidebar group, a list of its rows that stand directly in the card of the section with no border, the rule line between two rows",
+      "element": null,
+      "role": "list",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items",
+        "label": "label"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "between": "rule"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-side-list",
+          "tag": "ol"
+        }
+      }
+    },
+    {
+      "name": "settingsSideRow",
+      "family": "settings",
+      "summary": "one row of a side list (.sl-r): its number in set-side-n in the mono font, its side name in set-side-name-w at weight-strong, its marks in the width that is left, its controls and then its children, the buttons up and down, u-4 apart, at least set-side-row-min-h high",
+      "element": "name",
+      "role": "listitem",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "number",
+          "kind": "text"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "marks",
+          "kind": "children"
+        },
+        {
+          "name": "controls",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "label": "label",
+        "children": [
+          {
+            "kind": "row",
+            "key": "n",
+            "look": {
+              "width": "set-side-n",
+              "fixed": true
+            },
+            "children": [
+              {
+                "kind": "text",
+                "text": "number",
+                "look": {
+                  "font": "ui-mono-font",
+                  "size": "set-text-xs",
+                  "weight": "weight-strong",
+                  "color": "muted",
+                  "wrap": "none"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "row",
+            "key": "name",
+            "look": {
+              "width": "set-side-name-w",
+              "fixed": true
+            },
+            "children": [
+              {
+                "kind": "text",
+                "text": "label",
+                "look": {
+                  "font": "ui-font",
+                  "size": "set-text",
+                  "weight": "weight-strong",
+                  "color": "fg",
+                  "wrap": "ellipsis"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "row",
+            "key": "spare",
+            "look": {
+              "grow": true,
+              "shrink": "width",
+              "align": "center",
+              "gap": "u-4"
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "marks"
+              }
+            ]
+          },
+          {
+            "kind": "row",
+            "key": "controls",
+            "look": {
+              "fixed": true,
+              "align": "center",
+              "gap": "u-4"
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "controls"
+              }
+            ]
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4",
+        "minHeight": "set-side-row-min-h",
+        "padding": [
+          "set-side-pad-y",
+          "set-side-pad-end",
+          "set-side-pad-y",
+          "set-side-pad-start"
+        ],
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-side-row",
+          "tag": "li"
+        }
+      }
+    },
+    {
+      "name": "settingsSideSelect",
+      "family": "settings",
+      "summary": "the column of the set select of a side row, set-order-select-w wide",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "field",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "field"
+      },
+      "look": {
+        "direction": "column",
+        "width": "set-order-select-w",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-side__select",
+          "tag": "span"
+        }
+      }
+    },
+    {
+      "name": "settingsSideNote",
+      "family": "settings",
+      "summary": "the note of a side row, such as the note that a side shows only while its plugin has the focus, in the caption size in muted",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "size-caption",
+        "color": "muted",
+        "wrap": "none"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-side__note",
+          "tag": "span"
+        }
+      }
+    },
+    {
+      "name": "settingsSideMoves",
+      "family": "settings",
+      "summary": "the buttons up and down of a side row, next to each other with no gap (.sl-mv)",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "moves",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "moves"
+      },
+      "look": {
+        "align": "center",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-side__buttons",
+          "tag": "span"
+        }
+      }
+    },
+    {
+      "name": "settingsBrowseCategory",
+      "family": "settings",
+      "summary": "the category chips of Browse, each a pill with its label and count",
+      "element": "name",
+      "role": "radiogroup",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "choice",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text",
+          "optional": true
+        },
+        {
+          "name": "options",
+          "kind": "options"
+        },
+        {
+          "name": "now",
+          "kind": "value",
+          "optional": true
+        }
+      ],
+      "parts": {
+        "kind": "radios",
+        "options": "options",
+        "now": "now",
+        "item": {
+          "element": "choice",
+          "look": {
+            "font": "ui-font",
+            "size": "set-text-sm",
+            "wrap": "none",
+            "color": "fg2",
+            "padding": [
+              "u-0",
+              "set-cat-pad-x"
+            ],
+            "gap": "set-cat-gap",
+            "radius": "set-cat-r",
+            "height": "set-cat-h",
+            "border": "edge",
+            "background": "bg"
+          },
+          "count": {
+            "look": {
+              "font": "ui-mono-font",
+              "size": "set-cat-count-size",
+              "color": "muted"
+            },
+            "states": [
+              {
+                "state": "checked",
+                "look": {
+                  "color": "fg2"
+                },
+                "design": "docs/design/settings-projects-plugins.html:97 .bl-cat.on span"
+              }
+            ],
+            "design": "docs/design/settings-projects-plugins.html:94 .bl-cat span"
+          },
+          "states": [
+            {
+              "state": "hover",
+              "look": {
+                "color": "fg",
+                "border": {
+                  "mix": "set-hover-edge-mix",
+                  "of": "fg",
+                  "with": "edge"
+                }
+              },
+              "design": "docs/design/settings-projects-plugins.html:95 .bl-cat:hover:not(:disabled)"
+            },
+            {
+              "state": "checked",
+              "look": {
+                "color": "fg",
+                "weight": "weight-strong",
+                "background": "acc-soft",
+                "border": {
+                  "alpha": "set-cat-on-border-mix",
+                  "of": "rail"
+                }
+              },
+              "design": "docs/design/settings-projects-plugins.html:96 .bl-cat.on"
+            },
+            {
+              "state": "disabled",
+              "look": {
+                "opacity": "set-cat-disabled-opacity"
+              },
+              "design": "packages/workbench/settings.css .set-cat:disabled"
+            }
+          ],
+          "design": "docs/design/settings-projects-plugins.html:93 .bl-cat"
+        }
+      },
+      "look": {
+        "gap": "set-browse-cats-gap",
+        "wrap": true
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "set-cats"
+        }
+      }
+    },
+    {
+      "name": "settingsBrowseSub",
+      "family": "settings",
+      "summary": "the line of the maker, the switch and the count of Browse, set-browse-sub-gap apart on one line that wraps",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "cells",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "cells"
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-browse-sub-gap",
+        "wrap": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-browse-sub",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsBrowseCount",
+      "family": "settings",
+      "summary": "the cell of the count line of Browse at the end of its line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "count",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "count"
+      },
+      "look": {
+        "push": "end"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-browse-count",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsHeadFolder",
+      "family": "settings",
+      "summary": "the folder caption of the project scope under the scope control, the whole path in the UI mono font at set-text-xs in the muted color, breaking after a space, a hyphen and a path separator",
+      "element": "name",
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "font": "ui-mono-font",
+        "size": "set-text-xs",
+        "wrap": "anywhere",
+        "breaks": "path",
+        "color": "muted"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-head__folder"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginTool",
+      "family": "settings",
+      "summary": "the toolbar of Installed, the search, the filter, the free room and Update all u-4 apart on one line that wraps, with u-6 under it",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4",
+        "wrap": true,
+        "width": "fill",
+        "padding": [
+          "u-0",
+          "u-0",
+          "u-6",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-tool",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsToolSearch",
+      "family": "settings",
+      "summary": "the place of the search in the toolbar of Installed, set-tool-search-w wide",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "fixed": true,
+        "width": "set-tool-search-w"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-tool__search",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsToolFill",
+      "family": "settings",
+      "summary": "the free room of the toolbar of Installed, which moves the items after it to the end of the line",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "space"
+      },
+      "look": {
+        "grow": 1
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-tool__fill"
+        }
+      }
+    },
+    {
+      "name": "settingsBrowseCard",
+      "family": "settings",
+      "summary": "the card that opens Browse, set-browse-card-mt under what stands above it, holding its dashed box",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "box",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "box"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "padding": [
+          "set-browse-card-mt",
+          "u-0",
+          "u-0",
+          "u-0"
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-browse-card",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsBrowseBox",
+      "family": "settings",
+      "summary": "the dashed box of the card that opens Browse, its text and its button set-browse-card-gap apart at both ends of one line, padded by set-browse-card-pad-y and set-browse-card-pad-x with the corner set-browse-card-r",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "align": "center",
+        "justify": "between",
+        "gap": "set-browse-card-gap",
+        "padding": [
+          "set-browse-card-pad-y",
+          "set-browse-card-pad-x"
+        ],
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge",
+          "style": "dashed"
+        },
+        "radius": "set-browse-card-r"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-browse-card__box",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsBrowseText",
+      "family": "settings",
+      "summary": "the text of the card that opens Browse, its title over its caption, which takes the width that the button leaves",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "direction": "column",
+        "grow": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-browse-card__text",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsBrowseTitle",
+      "family": "settings",
+      "summary": "the title of the card that opens Browse, at set-text in the weight set-browse-title-weight",
+      "element": null,
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text",
+        "weight": "set-browse-title-weight",
+        "color": "fg"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-browse-card__title"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginSections",
+      "family": "settings",
+      "summary": "the read-only chips of the sections that a plugin provides, u-2 apart on one line that wraps",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "chips",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "chips"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-2",
+        "wrap": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-sections",
+          "tag": "span"
+        }
+      }
+    },
+    {
+      "name": "settingsChips",
+      "family": "settings",
+      "summary": "a row of chips and badges in one line, which the page places as one control: u-2 apart, centered across, wrapping at its width",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-2",
+        "wrap": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-chips",
+          "tag": "span"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginWarn",
+      "family": "settings",
+      "summary": "the warning of the row Requires of an installed plugin, the warn mark and its text u-2 apart on one line",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items"
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-2"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-warn",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginWarnMark",
+      "family": "settings",
+      "summary": "the warn mark of the warning of the row Requires, a declared icon set-menu-icon wide in the warn token",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "icon",
+          "kind": "icon"
+        }
+      ],
+      "parts": {
+        "kind": "mark",
+        "icon": "icon"
+      },
+      "look": {
+        "size": "set-menu-icon",
+        "stroke": "design",
+        "color": "warn"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-warn__mark"
+        }
+      }
+    },
+    {
+      "name": "settingsPluginWarnText",
+      "family": "settings",
+      "summary": "the text of the warning of the row Requires, at set-text-help in the warn color, which wraps",
+      "element": null,
+      "role": "paragraph",
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "size": "set-text-help",
+        "wrap": "anywhere",
+        "color": "warn"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-plugin-warn__text"
+        }
+      }
+    },
+    {
+      "name": "settingsPageHead",
+      "family": "settings",
+      "summary": "the page head: title block (back link, title, description) and the side block (scope control or badge, folder caption), ruled below",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "fixed": true,
+        "wrap": true,
+        "align": "start",
+        "justify": "between",
+        "gap": "u-8",
+        "padding": [
+          "u-8",
+          "set-pad-x",
+          "set-head-pad-b",
+          "set-pad-x"
+        ],
+        "border": {
+          "sides": [
+            "bottom"
+          ],
+          "color": "rule"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-head",
+          "tag": "header"
+        }
+      }
+    },
+    {
+      "name": "settingsBrowseColumn",
+      "family": "settings",
+      "summary": "the column of the page Browse of the plugin settings: its head, the list of the shown plugins and the row that shows more, u-6 apart across the width of the pane",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "u-6",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-browse-column",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "settingsStatusRow",
+      "family": "settings",
+      "summary": "one row of a Status (.integ-row): the badge column set-status-badge-w wide, the label over the path in the mono font, which take the rest of the line, and the action, the parts of the caller, at its end, on the background color; the path is the tooltip of the row",
+      "element": "name",
+      "role": "listitem",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "title",
+          "kind": "text"
+        },
+        {
+          "name": "path",
+          "kind": "text",
+          "into": [
+            "title"
+          ]
+        },
+        {
+          "name": "badge",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "label": "title",
+        "children": [
+          {
+            "kind": "row",
+            "key": "badge",
+            "look": {
+              "width": "set-status-badge-w",
+              "fixed": true
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "badge"
+              }
+            ]
+          },
+          {
+            "kind": "row",
+            "key": "body",
+            "look": {
+              "direction": "column",
+              "grow": true,
+              "shrink": "width"
+            },
+            "children": [
+              {
+                "kind": "text",
+                "text": "title",
+                "look": {
+                  "font": "ui-font",
+                  "size": "set-text",
+                  "weight": "set-row-name-weight",
+                  "color": "fg",
+                  "wrap": "ellipsis"
+                }
+              },
+              {
+                "kind": "text",
+                "text": "path",
+                "look": {
+                  "font": "ui-mono-font",
+                  "size": "set-text-xs",
+                  "color": "muted",
+                  "wrap": "ellipsis"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-slider-gap",
+        "padding": [
+          "set-status-pad-y",
+          "set-input-pad",
+          "set-status-pad-y",
+          "set-input-pad"
+        ],
+        "background": "bg",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-status__row"
+        }
+      }
+    },
+    {
+      "name": "settingsOrderBlock",
+      "family": "settings",
+      "summary": "the block of an Order (.set-order-block): the box of the rows over the line under it, such as the shortcut line, u-4 apart",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "gap": "u-4",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-order-block"
+        }
+      }
+    },
+    {
+      "name": "settingsOrderList",
+      "family": "settings",
+      "summary": "the box of the rows of an Order (.c-order): its rows one under the other in the edge border and the set-r corner on the background color, the rule line between two",
+      "element": null,
+      "role": "list",
+      "params": [
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "label": "label"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "radius": "set-r",
+        "background": "bg",
+        "clip": true,
+        "between": "rule"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-order"
+        }
+      }
+    },
+    {
+      "name": "settingsOrderRow",
+      "family": "settings",
+      "summary": "one row of an Order (.c-order-row): its number in the mono font, its label that fills the row with its marks, its buttons up and down side by side, and the further controls of the caller, u-4 apart",
+      "element": "name",
+      "role": "listitem",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "item",
+          "kind": "item"
+        },
+        {
+          "name": "number",
+          "kind": "text"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "marks",
+          "kind": "children"
+        },
+        {
+          "name": "moves",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "label": "label",
+        "children": [
+          {
+            "kind": "row",
+            "key": "n",
+            "look": {
+              "width": "set-order-n",
+              "fixed": true
+            },
+            "children": [
+              {
+                "kind": "text",
+                "text": "number",
+                "look": {
+                  "font": "ui-mono-font",
+                  "size": "set-text-xs",
+                  "color": "muted",
+                  "wrap": "none"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "row",
+            "key": "name",
+            "look": {
+              "grow": true,
+              "shrink": "width",
+              "align": "center",
+              "gap": "u-2"
+            },
+            "children": [
+              {
+                "kind": "text",
+                "text": "label",
+                "look": {
+                  "font": "ui-font",
+                  "size": "set-text",
+                  "color": "fg",
+                  "wrap": "ellipsis"
+                }
+              },
+              {
+                "kind": "slot",
+                "children": "marks"
+              }
+            ]
+          },
+          {
+            "kind": "row",
+            "key": "moves",
+            "look": {
+              "fixed": true
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "moves"
+              }
+            ]
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4",
+        "height": "set-order-row-h",
+        "padding": [
+          "u-0",
+          "set-order-pad-end",
+          "u-0",
+          "set-order-pad-start"
+        ],
+        "width": "fill",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-order-row"
+        }
+      }
+    },
+    {
+      "name": "settingsRowPad",
+      "family": "settings",
+      "summary": "the line of a row of its own kind in the box of its section (.c-row in .c-card), such as a caption row, a list row or a plugin card: the row inside the padding of a row, which a narrow box makes smaller; settingsRow and settingsRowWide carry this padding themselves; a sub row of its own kind starts set-row-sub-pad inside the box",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "sub",
+          "kind": "flag"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "padding": [
+          "set-row-pad-y",
+          "set-row-pad-x"
+        ],
+        "breakpoints": [
+          {
+            "below": "bp-row-narrow",
+            "look": {
+              "padding": [
+                "u-2",
+                "u-6"
+              ]
+            }
+          },
+          {
+            "below": "bp-row-stack",
+            "look": {
+              "padding": [
+                "u-4",
+                "u-6"
+              ]
+            }
+          }
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-row-pad"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      },
+      "modifiers": [
+        {
+          "modifier": "sub",
+          "look": {
+            "padStart": "set-row-sub-pad"
+          }
+        }
+      ]
+    },
+    {
+      "name": "settingsRow",
+      "family": "settings",
+      "summary": "a settings row (.c-row): the label area, the name with its description or settingsRowLead, and the control column set-control-w wide at its end (.c-ctl), with the control and the scope marks that wrap at its end; a narrow row gives its label a share of the row and its control the rest, and a narrower one stacks them; a sub row (.c-row.sub) starts set-row-sub-pad inside the box at every width; the row carries the padding of .c-row, so the width of its box decides both its layout and its padding",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "sub",
+          "kind": "flag"
+        },
+        {
+          "name": "label",
+          "kind": "children"
+        },
+        {
+          "name": "control",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": [
+          {
+            "kind": "row",
+            "key": "label",
+            "look": {
+              "direction": "column",
+              "gap": "u-2",
+              "grow": true
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "label"
+              }
+            ]
+          },
+          {
+            "kind": "row",
+            "key": "control",
+            "look": {
+              "fixed": true,
+              "width": "set-control-w",
+              "align": "center",
+              "justify": "end",
+              "gap": "u-4",
+              "wrap": true
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "control"
+              }
+            ]
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-row-gap",
+        "width": "fill",
+        "padding": [
+          "set-row-pad-y",
+          "set-row-pad-x"
+        ],
+        "minHeight": "set-row-h",
+        "breakpoints": [
+          {
+            "below": "bp-row-narrow",
+            "look": {
+              "gap": "u-6",
+              "minHeight": "u-0",
+              "items": {
+                "label": {
+                  "fixed": true,
+                  "maxWidth": "set-row-label-max"
+                },
+                "control": {
+                  "grow": true,
+                  "justify": "start",
+                  "minHeight": "field-h"
+                }
+              },
+              "padding": [
+                "u-2",
+                "u-6"
+              ]
+            }
+          },
+          {
+            "below": "bp-row-stack",
+            "look": {
+              "direction": "column",
+              "align": "stretch",
+              "gap": "u-2",
+              "items": {
+                "label": {
+                  "maxWidth": "none"
+                },
+                "control": {
+                  "fixed": true,
+                  "width": "fill",
+                  "minHeight": "u-0"
+                }
+              },
+              "padding": [
+                "u-4",
+                "u-6"
+              ]
+            }
+          }
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-row"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      },
+      "modifiers": [
+        {
+          "modifier": "sub",
+          "look": {
+            "padStart": "set-row-sub-pad"
+          }
+        }
+      ]
+    },
+    {
+      "name": "settingsRowLead",
+      "family": "settings",
+      "summary": "the label area of a row that leads with a mark (.c-l): the mark, then the name with its description, set-lead-gap apart",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "lead",
+          "kind": "children"
+        },
+        {
+          "name": "label",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": [
+          {
+            "kind": "row",
+            "key": "mark",
+            "look": {
+              "align": "center",
+              "fixed": true
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "lead"
+              }
+            ]
+          },
+          {
+            "kind": "row",
+            "key": "head",
+            "look": {
+              "direction": "column",
+              "gap": "u-2",
+              "grow": true
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "label"
+              }
+            ]
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "align": "center",
+        "gap": "set-lead-gap",
+        "width": "fill"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-row-lead"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      }
+    },
+    {
+      "name": "settingsRowWide",
+      "family": "settings",
+      "summary": "a wide settings row (.c-row.wide): the name with its description over the control, which takes the whole row, and the scope marks that wrap after it; a sub row (.c-row.sub) starts set-row-sub-pad inside the box at every width; the row carries the padding of .c-row, so the width of its box decides both its layout and its padding",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "sub",
+          "kind": "flag"
+        },
+        {
+          "name": "label",
+          "kind": "children"
+        },
+        {
+          "name": "control",
+          "kind": "children"
+        },
+        {
+          "name": "marks",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": [
+          {
+            "kind": "row",
+            "key": "label",
+            "look": {
+              "direction": "column",
+              "gap": "u-2"
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "label"
+              }
+            ]
+          },
+          {
+            "kind": "row",
+            "key": "control",
+            "look": {
+              "align": "center",
+              "gap": "u-4",
+              "wrap": true
+            },
+            "children": [
+              {
+                "kind": "row",
+                "key": "main",
+                "look": {
+                  "direction": "column",
+                  "width": "fill"
+                },
+                "children": [
+                  {
+                    "kind": "slot",
+                    "children": "control"
+                  }
+                ]
+              },
+              {
+                "kind": "slot",
+                "children": "marks"
+              }
+            ]
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "direction": "column",
+        "gap": "u-4",
+        "width": "fill",
+        "padding": [
+          "set-row-pad-y",
+          "set-row-pad-x"
+        ],
+        "minHeight": "set-row-h",
+        "breakpoints": [
+          {
+            "below": "bp-row-narrow",
+            "look": {
+              "gap": "u-2",
+              "minHeight": "u-0",
+              "padding": [
+                "u-2",
+                "u-6"
+              ]
+            }
+          },
+          {
+            "below": "bp-row-stack",
+            "look": {
+              "padding": [
+                "u-4",
+                "u-6"
+              ]
+            }
+          }
+        ]
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-row-wide"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      },
+      "modifiers": [
+        {
+          "modifier": "sub",
+          "look": {
+            "padStart": "set-row-sub-pad"
+          }
+        }
+      ]
+    },
+    {
+      "name": "settingsRowBranch",
+      "family": "settings",
+      "summary": "the line of a sub row in the box of its section (.c-row.sub): the row, which carries its padding and starts set-row-sub-pad inside the box, and a branch line in edge from the line above the row down to its middle, which turns toward the row",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "width": "fill",
+        "branch": {
+          "x": "set-row-sub-branch-x",
+          "width": "set-row-sub-branch-w",
+          "radius": "set-row-sub-branch-r",
+          "color": "edge"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "set-row-branch"
+        }
+      },
+      "files": {
+        "page": "components-form.js"
+      }
+    }
+  ]
+}

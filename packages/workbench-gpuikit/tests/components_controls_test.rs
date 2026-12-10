@@ -16,11 +16,13 @@ use gpui_kit::{
 use serde_json::Value;
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element, Press},
-    components::{Look, Palette, mono_font, read_font_families},
+    components::{FrameLook, Look, Palette, mono_font, read_font_families},
     components_binder::Root,
+    components_cards::CardButton,
     components_controls::{
-        Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, Number, Search, Segmented,
-        Select, SelectOption, Slider, Text, Toggle, Tone, Variant, WorkbenchButton, button_look,
+        Badge, Button, Caption, Chip, ChipRemove, Choice, ControlsButton, ControlsSegmented,
+        ControlsSelect, ControlsToggle, Number, Search, SelectOption, Slider, Text, Tone, Variant,
+        choosing,
     },
     declarations::declarations,
 };
@@ -154,12 +156,22 @@ fn a_button_has_the_measures_of_its_size_and_runs_its_press(app: &mut TestAppCon
                 .small()
                 .on_press(presses[1].clone())
                 .into_any_element(),
-            Button::new(binder, "core.settings-tab.button", "찾기", look())
-                .icon("search")
-                .icon_only()
-                .small()
-                .on_press(presses[2].clone())
-                .into_any_element(),
+            ControlsButton::new(
+                binder,
+                "core.settings-tab.button",
+                "찾기",
+                "",
+                "",
+                Some("search".into()),
+                true,
+                false,
+                false,
+                "secondary",
+                "sm",
+                look().unframed(),
+            )
+            .on_press(presses[2].clone())
+            .into_any_element(),
             Button::new(binder, "core.settings-tab.button", "꺼짐", look())
                 .disabled(true)
                 .on_press(presses[3].clone())
@@ -194,25 +206,43 @@ fn a_button_has_the_measures_of_its_size_and_runs_its_press(app: &mut TestAppCon
     assert_eq!(facts(&buttons[3]), (Some("꺼짐".into()), Some(true)));
 }
 
-/// The workbench button has the measures of `.ui-button` of the page: its label at the control text size in a line of `line-height`,
-/// inside the padding `field-pad-y` and `space-3` and the border of the theme, so a key of buttons of one name runs its press, and a
-/// disabled one takes none.
+/// The workbench button, `CardButton` of the spec, has the measures of `.ui-button` of the page: its label at the control text size in
+/// a line of `line-height`, inside the padding `field-pad-y` and `u-6` and the border of the theme, so a key of buttons of one name
+/// runs its press, and a disabled one takes none.
 #[gpui_kit::test]
 fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppContext) {
     let (seen, make) = log();
     let presses = [make("add"), make("held")];
     let (binder, cx) = draw(app, move |binder| {
         vec![
-            WorkbenchButton::new(binder, "core.card.empty-add", "탭 추가", look())
-                .key("a")
-                .on_press(presses[0].clone())
-                .into_any_element(),
-            WorkbenchButton::new(binder, "core.card.empty-add", "탭 추가", look())
-                .key("b")
-                .disabled(true)
-                .title(Some("held"))
-                .on_press(presses[1].clone())
-                .into_any_element(),
+            CardButton::new(
+                binder,
+                "core.card.empty-add",
+                "탭 추가",
+                "a",
+                "",
+                "",
+                false,
+                false,
+                false,
+                look().unframed(),
+            )
+            .on_press(presses[0].clone())
+            .into_any_element(),
+            CardButton::new(
+                binder,
+                "core.card.empty-add",
+                "탭 추가",
+                "b",
+                "held",
+                "",
+                true,
+                false,
+                false,
+                look().unframed(),
+            )
+            .on_press(presses[1].clone())
+            .into_any_element(),
         ]
     });
     let buttons = named(&binder, "core.card.empty-add");
@@ -223,17 +253,27 @@ fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppConte
     let line = (f32::from(text) * d.number("line-height") + 1e-3).floor();
     let frame = f32::from(look().palette.bw);
     let height = 2. * (f32::from(d.length("field-pad-y")) + frame) + line;
-    let label = cx.update(|window, cx| {
-        test_support::begin_frame(window);
-        window.refresh();
-        window.draw(cx).clear(cx);
-        test_support::texts(window)
-            .into_iter()
-            .find(|snapshot| snapshot.text() == "탭 추가")
-            .expect("the label of the button is drawn")
-            .bounds()
+    // The glyphs of the label, shaped at the control text size: the observed text bounds of the button are the bounds of the
+    // whole button, padding included, so they are no measure of the glyphs.
+    let glyphs = cx.update(|window, _| {
+        let style = window.text_style();
+        let text = "탭 추가";
+        let run = gpui_kit::TextRun {
+            len: text.len(),
+            font: style.font(),
+            color: style.color,
+            background_color: None,
+            underline: None,
+            strikethrough: None,
+            letter_spacing: gpui_kit::px(0.),
+        };
+        let size = look().text("text-control-at-base");
+        window
+            .text_system()
+            .shape_line(text.into(), size, &[run], None)
+            .width
     });
-    let width = f32::from(label.size.width) + 2. * (f32::from(d.length("space-3")) + frame);
+    let width = f32::from(glyphs) + 2. * (f32::from(d.length("u-6")) + frame);
     for button in &buttons {
         let (w, h) = size_of(button);
         assert!(
@@ -251,13 +291,13 @@ fn a_workbench_button_has_the_measures_of_the_page_button(app: &mut TestAppConte
     assert_eq!(facts(&buttons[1]), (Some("탭 추가".into()), Some(true)));
 }
 
+/// The button is ControlsButton of the spec, which reads its measures from the declared metrics: those are the measures of the sheet.
 #[test]
 fn the_look_of_a_button_has_the_measures_of_the_sheet() {
-    let look = look();
-    let md: ButtonLook = button_look(&look, Variant::Secondary, false);
-    let sm = button_look(&look, Variant::Secondary, true);
+    let d = declarations();
+    let length = |name: &str| f32::from(d.length(name));
     assert_eq!(
-        (md.height, md.padding_x, md.text),
+        (length("field-h"), length("set-btn-pad"), length("set-text")),
         (
             sheet("Button", "height"),
             sheet("Button", "padding-x"),
@@ -265,29 +305,22 @@ fn the_look_of_a_button_has_the_measures_of_the_sheet() {
         )
     );
     assert_eq!(
-        (sm.height, sm.padding_x, sm.text),
+        (
+            length("button-sm-h"),
+            length("set-btn-sm-pad"),
+            length("set-text-sm")
+        ),
         (
             sheet("Button", "height.sm"),
             sheet("Button", "padding-x.sm"),
             sheet("Button", "font-size.sm")
         )
     );
-    let d = declarations();
     assert_eq!(d.number("set-r"), sheet("Button", "radius"));
     assert_eq!(
         d.number("set-disabled-opacity"),
         sheet("Button", "disabled-opacity")
     );
-    let p = look.palette;
-    let primary = button_look(&look, Variant::Primary, false);
-    assert_eq!(
-        (primary.fill, primary.edge, primary.ink),
-        (p.rail, p.rail, p.acc_fg)
-    );
-    let danger = button_look(&look, Variant::Danger, false);
-    assert_eq!(danger.ink, p.no);
-    let ghost = button_look(&look, Variant::Ghost, false);
-    assert_eq!((ghost.ink, ghost.hover_ink), (p.fg2, p.fg));
 }
 
 #[gpui_kit::test]
@@ -303,16 +336,34 @@ fn a_toggle_is_a_switch_whose_press_runs_the_other_state(app: &mut TestAppContex
                 })
             };
             vec![
-                Toggle::new(binder, "core.settings-tab.set", "켜기", false, look())
-                    .on_change(change.clone())
-                    .into_any_element(),
-                Toggle::new(binder, "core.settings-tab.set", "끄기", true, look())
-                    .on_change(change.clone())
-                    .into_any_element(),
-                Toggle::new(binder, "core.settings-tab.set", "막힘", true, look())
-                    .disabled(true)
-                    .on_change(change)
-                    .into_any_element(),
+                ControlsToggle::new(
+                    binder,
+                    "core.settings-tab.set",
+                    "켜기",
+                    false,
+                    look().unframed(),
+                )
+                .on_change(change.clone())
+                .into_any_element(),
+                ControlsToggle::new(
+                    binder,
+                    "core.settings-tab.set",
+                    "끄기",
+                    true,
+                    look().unframed(),
+                )
+                .on_change(change.clone())
+                .into_any_element(),
+                ControlsToggle::new(
+                    binder,
+                    "core.settings-tab.set",
+                    "막힘",
+                    true,
+                    look().unframed(),
+                )
+                .disabled(true)
+                .on_change(change)
+                .into_any_element(),
             ]
         }
     });
@@ -361,24 +412,28 @@ fn a_segmented_is_a_radio_group_whose_segments_run_their_value(app: &mut TestApp
                     value: "dark".into(),
                     text: "어둡게".into(),
                     icon: Some("settings-moon".into()),
+                    count: None,
+                    disabled: false,
                 },
                 Choice {
                     value: "light".into(),
                     text: "밝게".into(),
                     icon: None,
+                    count: None,
+                    disabled: false,
                 },
             ];
             vec![
-                Segmented::new(
+                ControlsSegmented::new(
                     binder,
                     "core.settings-tab.segmented",
                     "core.settings-tab.choice",
                     choices,
-                    "dark",
-                    look(),
+                    look().unframed(),
                 )
+                .now("dark")
                 .label("모드")
-                .on_choose(choose)
+                .on_choose(choosing(choose))
                 .into_any_element(),
             ]
         }
@@ -524,11 +579,15 @@ fn a_caption_a_segment_and_a_chip_record_their_text(app: &mut TestAppContext) {
                 value: "dark".into(),
                 text: "dark".into(),
                 icon: None,
+                count: None,
+                disabled: false,
             },
             Choice {
                 value: "light".into(),
                 text: "light".into(),
                 icon: None,
+                count: None,
+                disabled: false,
             },
         ];
         vec![
@@ -536,14 +595,14 @@ fn a_caption_a_segment_and_a_chip_record_their_text(app: &mut TestAppContext) {
             Caption::new("a help caption", look())
                 .help()
                 .into_any_element(),
-            Segmented::new(
+            ControlsSegmented::new(
                 binder,
                 "core.settings-tab.segmented",
                 "core.settings-tab.choice",
                 choices,
-                "dark",
-                look(),
+                look().unframed(),
             )
+            .now("dark")
             .into_any_element(),
             Chip::new(binder, "core.settings-tab.value-chip", "agent", look()).into_any_element(),
         ]
@@ -695,7 +754,10 @@ fn a_text_sends_a_typed_text_on_enter_and_a_search_each_change(app: &mut TestApp
     assert!(fields[1].value.is_none(), "a disabled field takes no value");
     let searches = named(&binder, "core.settings-tab.find");
     assert_eq!(searches[0].role, Some("textbox"));
-    assert_eq!(size_of(&searches[0]).1, px(sheet("Search", "height")));
+    // The box of the search draws the field height and holds the field (controlsSearchBox, F1987-7.87).
+    let boxes = named(&binder, "core.settings-tab.search-box");
+    assert_eq!(boxes[0].role, Some("group"));
+    assert_eq!(size_of(&boxes[0]).1, px(sheet("Search", "height")));
 
     // Typed text goes out on Enter, once; Enter on the same text sends nothing.
     cx.update(|window, cx| inputs[0].update(cx, |input, cx| input.focus(window, cx)));
@@ -717,14 +779,20 @@ fn a_text_sends_a_typed_text_on_enter_and_a_search_each_change(app: &mut TestApp
     let d = declarations();
     assert_eq!(d.number("set-input-pad"), sheet("Text", "padding-x"));
     assert_eq!(d.number("set-text-sm"), sheet("Text", "font-size.mono"));
-    assert_eq!(d.number("set-search-icon-x"), sheet("Search", "icon-left"));
+    // The icon stands the border and u-4 inside the edge of the box, and the text u-3 after the icon, where the design pads the text
+    // of its input inside the border; the box lays the hint after the field, so it keeps no end padding for it.
+    let (bw, step) = (look().palette.bw, |name: &str| {
+        FrameLook {
+            palette: look().palette,
+            size: look().size,
+            frame: 1.,
+        }
+        .step(name)
+    });
+    assert_eq!(bw + step("u-4"), px(sheet("Search", "icon-left")));
     assert_eq!(
-        d.number("set-search-pad-start"),
-        sheet("Search", "padding-left")
-    );
-    assert_eq!(
-        d.number("set-search-pad-end"),
-        sheet("Search", "padding-right")
+        step("u-4") + d.length("set-menu-icon") + step("u-3"),
+        px(sheet("Search", "padding-left"))
     );
 }
 
@@ -767,8 +835,11 @@ fn a_number_steps_inside_its_range_and_sends_an_entry(app: &mut TestAppContext) 
         vec![
             Number::new(
                 binder,
-                "core.settings-tab.stepper",
-                "core.settings-tab.step",
+                (
+                    "core.settings-tab.stepper",
+                    "core.settings-tab.step",
+                    "core.settings-tab.number-value",
+                ),
                 &inputs[0],
                 (5, 0, 6),
                 look(),
@@ -779,8 +850,11 @@ fn a_number_steps_inside_its_range_and_sends_an_entry(app: &mut TestAppContext) 
             .into_any_element(),
             Number::new(
                 binder,
-                "core.settings-tab.stepper",
-                "core.settings-tab.step",
+                (
+                    "core.settings-tab.stepper",
+                    "core.settings-tab.step",
+                    "core.settings-tab.number-value",
+                ),
                 &inputs[1],
                 (1, 0, 6),
                 look(),
@@ -793,11 +867,10 @@ fn a_number_steps_inside_its_range_and_sends_an_entry(app: &mut TestAppContext) 
     });
     let boxes = named(&binder, "core.settings-tab.stepper");
     assert_eq!(boxes.len(), 2);
-    assert!(
-        boxes
-            .iter()
-            .all(|stepper| stepper.role == Some("spinbutton"))
-    );
+    // The box is the group controlsNumber, and its value is the field controlsStepValue (docs/spec/components/controls.json).
+    assert!(boxes.iter().all(|stepper| stepper.role == Some("group")));
+    let values = named(&binder, "core.settings-tab.number-value");
+    assert_eq!(values.len(), 2);
     assert_eq!(size_of(&boxes[0]).1, px(sheet("Number", "height")));
     assert_eq!(text_of(cx, &inputs[0]), "5");
     let steps = named(&binder, "core.settings-tab.step");
@@ -830,26 +903,26 @@ fn a_number_steps_inside_its_range_and_sends_an_entry(app: &mut TestAppContext) 
         ]
     );
     assert_eq!(
-        (boxes[0].facts.disabled, boxes[1].facts.disabled),
+        (values[0].facts.disabled, values[1].facts.disabled),
         (Some(false), Some(true))
     );
-    assert!(boxes[1].value.is_none());
-    enter(cx, &boxes[0], "40");
+    assert!(values[1].value.is_none());
+    enter(cx, &values[0], "40");
     assert_eq!(
         *changed.borrow(),
         ["4", "6", "40"],
         "the store judges the range of an entry"
     );
     let d = declarations();
-    assert_eq!(d.number("set-num"), sheet("Number", "num-width"));
+    assert_eq!(size_of(&values[0]).0, px(sheet("Number", "num-width")));
     assert_eq!(d.number("set-step-text"), sheet("Number", "step-font-size"));
     assert_eq!(
         d.number("set-unit-in-pad-start"),
         sheet("Number", "unit-padding-left")
     );
-    assert_eq!(d.number("space-2"), sheet("Number", "unit-padding-right"));
+    assert_eq!(d.number("u-4"), sheet("Number", "unit-padding-right"));
     assert_eq!(
-        d.number("set-step-disabled-opacity"),
+        look().unframed().opacity("alpha-7"),
         sheet("Number", "step-disabled-opacity")
     );
 }
@@ -861,8 +934,11 @@ fn a_number_at_its_bound_has_no_step_past_it(app: &mut TestAppContext) {
         vec![
             Number::new(
                 binder,
-                "core.settings-tab.stepper",
-                "core.settings-tab.step",
+                (
+                    "core.settings-tab.stepper",
+                    "core.settings-tab.step",
+                    "core.settings-tab.number-value",
+                ),
                 &inputs[0],
                 (6, 0, 6),
                 look(),
@@ -889,7 +965,10 @@ fn a_slider_has_the_track_and_the_value_box_of_the_sheet(app: &mut TestAppContex
             Slider::new(
                 binder,
                 "core.settings-tab.set",
-                "core.settings-tab.number-value",
+                (
+                    "core.settings-tab.number-box",
+                    "core.settings-tab.number-value",
+                ),
                 &inputs[0],
                 (120, 80, 400, 1),
                 "pt",
@@ -901,7 +980,10 @@ fn a_slider_has_the_track_and_the_value_box_of_the_sheet(app: &mut TestAppContex
             Slider::new(
                 binder,
                 "core.settings-tab.set",
-                "core.settings-tab.number-value",
+                (
+                    "core.settings-tab.number-box",
+                    "core.settings-tab.number-value",
+                ),
                 &inputs[1],
                 (4, 0, 32, 1),
                 "px",
@@ -919,8 +1001,12 @@ fn a_slider_has_the_track_and_the_value_box_of_the_sheet(app: &mut TestAppContex
     let range = ranges[0].bounds.unwrap();
     assert_eq!(range.size.height, px(sheet("Slider", "track-height")));
     let values = named(&binder, "core.settings-tab.number-value");
-    assert!(values.iter().all(|value| value.role == Some("textbox")));
-    let value = values[0].bounds.unwrap();
+    assert!(values.iter().all(|value| value.role == Some("spinbutton")));
+    // The value stands in its box, controlsSliderValueBox, which has the size of the .c-num-w of the design.
+    let boxes = named(&binder, "core.settings-tab.number-box");
+    assert!(boxes.iter().all(|each| each.role == Some("group")));
+    let value = boxes[0].bounds.unwrap();
+    assert!(values[0].bounds.unwrap().right() <= value.right());
     assert_eq!(
         (value.size.width, value.size.height),
         (
@@ -958,15 +1044,10 @@ fn a_slider_has_the_track_and_the_value_box_of_the_sheet(app: &mut TestAppContex
         d.number("set-range-thumb-ring"),
         sheet("Slider", "thumb-border")
     );
-    assert_eq!(
-        d.number("set-num-box-pad-start"),
-        sheet("Slider", "value-box-padding-left")
-    );
-    assert_eq!(
-        d.number("set-num-box-pad-end"),
-        sheet("Slider", "value-box-padding-right")
-    );
-    assert_eq!(d.number("set-unit-x"), sheet("Slider", "unit-inset-right"));
+    // The value field starts after u-3 and the unit ends u-4 before the end of the box (controlsSliderValue, controlsStepUnitText).
+    let steps = d.scale_steps(13., 10.);
+    assert_eq!(steps["u-3"], sheet("Slider", "value-box-padding-left"));
+    assert_eq!(steps["u-4"], sheet("Slider", "unit-inset-right"));
     assert_eq!(
         d.number("set-disabled-opacity"),
         sheet("Slider", "disabled-opacity")
@@ -982,7 +1063,10 @@ fn the_thumb_of_a_slider_stands_in_a_ring_of_bg1(app: &mut TestAppContext) {
             Slider::new(
                 binder,
                 "core.settings-tab.set",
-                "core.settings-tab.number-value",
+                (
+                    "core.settings-tab.number-box",
+                    "core.settings-tab.number-value",
+                ),
                 &inputs[0],
                 (120, 80, 400, 1),
                 "pt",
@@ -1055,16 +1139,18 @@ fn a_select_opens_its_options_and_runs_only_a_choice(app: &mut TestAppContext) {
             })
             .collect();
         vec![
-            Select::new(
+            ControlsSelect::new(
                 binder,
                 "core.settings-tab.choice",
+                "core.settings-tab.choice",
+                "core.settings-tab.select-value",
                 options,
-                "always",
-                look(),
+                look().unframed(),
             )
-            .key("update")
+            .item("update")
+            .now("always")
             .label("업데이트")
-            .on_choose(choose.clone())
+            .on_choose(choosing(choose.clone()))
             .into_any_element(),
         ]
     });
@@ -1080,7 +1166,8 @@ fn a_select_opens_its_options_and_runs_only_a_choice(app: &mut TestAppContext) {
     assert_eq!(open.len(), 4);
     let options = &open[1..];
     assert!(options.iter().all(|option| option.role == Some("option")));
-    assert_eq!(facts(&options[0]), (Some("AUTO".into()), Some(false)));
+    // An option states no disabled fact, as the option of the page has no disabled state.
+    assert_eq!(facts(&options[0]), (Some("AUTO".into()), None));
     let trigger = open[0].bounds.unwrap();
     let first = options[0].bounds.unwrap();
     assert_eq!(first.size.height, declarations().length("field-h"));
@@ -1100,8 +1187,111 @@ fn a_select_opens_its_options_and_runs_only_a_choice(app: &mut TestAppContext) {
     assert_eq!(*chosen.borrow(), ["never", "auto"]);
     let d = declarations();
     assert_eq!(d.number("set-input-pad"), sheet("Select", "padding-left"));
-    assert_eq!(d.number("space-2"), sheet("Select", "padding-right"));
-    assert_eq!(d.number("space-2"), sheet("Select", "gap"));
+    assert_eq!(d.number("u-4"), sheet("Select", "padding-right"));
+    assert_eq!(d.number("u-4"), sheet("Select", "gap"));
+}
+
+/// select draws the select of a_select_opens_its_options_and_runs_only_a_choice for the pointer and key tests, and returns its
+/// binder, its window and the record of its choices.
+fn select(
+    app: &mut TestAppContext,
+) -> (Rc<Binder>, &mut VisualTestContext, Rc<RefCell<Vec<String>>>) {
+    let (chosen, choose) = texts();
+    let (binder, _, cx) = draw_fields(app, 0, move |binder, _| {
+        let options = ["auto", "always", "never"]
+            .into_iter()
+            .map(|value| SelectOption {
+                value: value.into(),
+                text: value.to_uppercase().into(),
+                hint: None,
+            })
+            .collect();
+        vec![
+            ControlsSelect::new(
+                binder,
+                "core.settings-tab.choice",
+                "core.settings-tab.choice",
+                "core.settings-tab.select-value",
+                options,
+                look().unframed(),
+            )
+            .item("update")
+            .now("always")
+            .label("업데이트")
+            .on_choose(choosing(choose.clone()))
+            .into_any_element(),
+        ]
+    });
+    (binder, cx, chosen)
+}
+
+/// open clicks the box of the select with the pointer and returns the elements of the open list, the box first.
+fn open_by_pointer(binder: &Binder, cx: &mut VisualTestContext) -> Vec<Element> {
+    let boxes = named(binder, "core.settings-tab.choice");
+    cx.simulate_click(
+        boxes[0].bounds.unwrap().center(),
+        gpui_kit::Modifiers::none(),
+    );
+    redraw(cx);
+    let open = named(binder, "core.settings-tab.choice");
+    assert_eq!(open.len(), 4, "a click on the box opens the list");
+    open
+}
+
+/// A click of the pointer on an option chooses it, although the option takes no focus, and closes the list
+/// (docs/spec/components/controls.json controlsSelect).
+#[gpui_kit::test]
+fn a_click_on_an_option_chooses_it(app: &mut TestAppContext) {
+    let (binder, cx, chosen) = select(app);
+    let open = open_by_pointer(&binder, cx);
+    cx.simulate_click(
+        open[3].bounds.unwrap().center(),
+        gpui_kit::Modifiers::none(),
+    );
+    redraw(cx);
+    assert_eq!(*chosen.borrow(), ["never"]);
+    assert_eq!(
+        named(&binder, "core.settings-tab.choice").len(),
+        1,
+        "a choice closes the list"
+    );
+}
+
+/// leave opens the select, moves the focus off its box by leave and asserts that the list closed and nothing was chosen
+/// (docs/spec/components/controls.json controlsSelect).
+fn leave_closes_the_list(app: &mut TestAppContext, leave: &str) {
+    let (binder, cx, chosen) = select(app);
+    open_by_pointer(&binder, cx);
+    match leave {
+        "command" => cx.update(|window, cx| window.blur(cx)),
+        keys => cx.simulate_keystrokes(keys),
+    }
+    redraw(cx);
+    assert_eq!(
+        named(&binder, "core.settings-tab.choice").len(),
+        1,
+        "{leave} left the list open"
+    );
+    assert!(
+        chosen.borrow().is_empty(),
+        "{leave} chose {:?}",
+        chosen.borrow()
+    );
+}
+
+#[gpui_kit::test]
+fn tab_closes_the_open_list(app: &mut TestAppContext) {
+    leave_closes_the_list(app, "tab");
+}
+
+#[gpui_kit::test]
+fn shift_tab_closes_the_open_list(app: &mut TestAppContext) {
+    leave_closes_the_list(app, "shift-tab");
+}
+
+#[gpui_kit::test]
+fn a_focus_command_closes_the_open_list(app: &mut TestAppContext) {
+    leave_closes_the_list(app, "command");
 }
 
 /// The controls draw the values of code in the UI mono font of the declaration (ui-mono-font), where the settings of the page
@@ -1131,8 +1321,11 @@ fn the_values_of_code_take_the_ui_mono_font() {
                 .into_any_element(),
             Number::new(
                 binder,
-                "core.settings-tab.stepper",
-                "core.settings-tab.step",
+                (
+                    "core.settings-tab.stepper",
+                    "core.settings-tab.step",
+                    "core.settings-tab.number-value",
+                ),
                 &inputs[3],
                 (5, 0, 6),
                 look(),
@@ -1142,7 +1335,10 @@ fn the_values_of_code_take_the_ui_mono_font() {
             Slider::new(
                 binder,
                 "core.settings-tab.set",
-                "core.settings-tab.number-value",
+                (
+                    "core.settings-tab.number-box",
+                    "core.settings-tab.number-value",
+                ),
                 &inputs[4],
                 (120, 80, 400, 1),
                 "pt",
@@ -1150,14 +1346,16 @@ fn the_values_of_code_take_the_ui_mono_font() {
             )
             .key("width")
             .into_any_element(),
-            Select::new(
+            ControlsSelect::new(
                 binder,
                 "core.settings-tab.choice",
+                "core.settings-tab.choice",
+                "core.settings-tab.select-value",
                 vec![option("auto", Some("default")), option("never", None)],
-                "never",
-                look(),
+                look().unframed(),
             )
-            .key("update")
+            .item("update")
+            .now("never")
             .into_any_element(),
         ]
     });

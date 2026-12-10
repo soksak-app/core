@@ -70,7 +70,7 @@ test("the filter shows only the entries of its filter and its segment counts the
   store.toggle();
   store.setFilter("problems");
   assert.deepEqual(entries().map((e) => e.querySelector(".notice-center__title").textContent), ["waits", "broken"]);
-  const problems = [...document.querySelectorAll(".notice-center__filter")].map((b) => b.textContent).find((text) => text.startsWith("오류·경고"));
+  const problems = [...document.querySelectorAll(".notice-center__filter-group__b")].map((b) => b.textContent).find((text) => text.startsWith("오류·경고"));
   assert.equal(problems, "오류·경고 2", "the segment counts the warning and the error");
 });
 
@@ -86,7 +86,7 @@ test("the read-all control runs core.notices.read-all and the clear-all control 
   const { store, document, runs } = fixture(t);
   store.show({ kind: "info", title: "one" });
   store.toggle();
-  document.querySelector(".notice-center__read").click();
+  document.querySelector('[data-expose="core.notices.read-all"]').click();
   assert.equal(runs.at(-1).name, "core.notices.read-all");
   document.querySelector('.notice-center__foot [data-expose="core.notices.clear-all"]').click();
   assert.equal(runs.at(-1).name, "core.notices.clear-all");

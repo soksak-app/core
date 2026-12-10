@@ -19,6 +19,7 @@ import (
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 	"github.com/soksak-app/core/packages/host/go/src/routine"
+	adapterplatform "github.com/soksak-app/core/packages/host/mygo/src/platform"
 )
 
 // Frontend is a mygo window as the Frontend port of the language host library, with the workbench that it draws.
@@ -32,6 +33,9 @@ type Frontend struct {
 	view atomic.Pointer[func(c *ui.Context)]
 	// scale holds the backing scale of the window (Scale).
 	scale scaleCache
+	// occluded is whether other windows cover the whole window, as mygo last reported it (Visible). mygo reports the occlusion only on
+	// macOS.
+	occluded atomic.Bool
 
 	// frames counts the frames of the workbench of the window (U7).
 	frames *host.WindowFrames
@@ -65,7 +69,41 @@ type Frontend struct {
 	placed map[uintptr]placedSurface
 	// address belongs to the main thread: the address of the window, which names the project that it shows.
 	address string
+	// topLayer belongs to the main thread: the top layer of the window, the covers of the native view elements of the last frame
+	// that gave one, nil before a frame gave a cover (docs/spec/native-surfaces.md#top-layer).
+	topLayer *host.WindowTopLayer
 }
+
+// noteTopLayer keeps the covers of the placements of a frame as the items of the top layer of the window, in the order of the
+// elements and of their covers. The top layer exists from the first frame that gives a cover. Call it on the main thread.
+func (f *Frontend) noteTopLayer(views []mygo.NativePlacement, blended bool) {
+	items := []host.TopLayerItem{}
+	for i, view := range views {
+		for j, cover := range view.Covers {
+			items = append(items, host.TopLayerItem{
+				ID:   fmt.Sprintf("cover %d.%d", i, j),
+				Rect: host.Rect{X: cover.X, Y: cover.Y, W: cover.W, H: cover.H},
+			})
+		}
+	}
+	if f.topLayer == nil && len(items) == 0 {
+		return
+	}
+	f.topLayer = &host.WindowTopLayer{Items: items, Blended: blended}
+}
+
+// drawnInMemory tells whether the framework draws the frames of the window in memory; a frontend without content draws none.
+func (f *Frontend) drawnInMemory() bool { return f.content != nil && f.content.DrawnInMemory() }
+
+// topLayerBlended tells whether the surface blends what it paints after a hole over the native view. A surface that shapes the
+// window drawn in memory, which the layer of the system registers (Linux), shows its covers opaque when the frames are drawn in
+// memory; the frames of the GPU renderer, also in software, go through its surface and blend (docs/spec/native-surfaces.md#top-layer).
+func topLayerBlended(shapesInMemory, inMemory bool) bool {
+	return !(shapesInMemory && inMemory)
+}
+
+// TopLayer is the top layer of the window that the status states. Call it on the main thread.
+func (f *Frontend) TopLayer() *host.WindowTopLayer { return f.topLayer }
 
 // Frames counts the frames of the workbench of the window.
 func (f *Frontend) Frames() *host.WindowFrames { return f.frames }
@@ -101,6 +139,7 @@ func (f *Frontend) placeNativeView() {
 // and gives it back when the surface shows. surface gives the surface host of the element that a view names.
 func (f *Frontend) placeSurfaces(system platform.Platform, surface func(view uintptr) (unsafe.Pointer, bool), views []mygo.NativePlacement) {
 	f.frames.SetNativeViews(int64(len(views)))
+	f.noteTopLayer(views, topLayerBlended(adapterplatform.ShapesWindowInMemory(), f.drawnInMemory()))
 	placed := make(map[uintptr]placedSurface, len(views))
 	for _, view := range views {
 		last, shown := f.placed[view.View]
@@ -188,6 +227,9 @@ func (f *Frontend) started() {
 			routine.Go("workbench-start", f.startHeld)
 		}
 	})
+	// mygo reports the occlusion of the window on macOS, where WebKit hides the document of a covered window, so a covered window does
+	// not show (docs/spec/exposure.md#workbench-statuses).
+	f.window.OnOcclusionChange(f.occlusionChanged)
 	// A listener makes the window take the files that no element of the workbench takes (docs/spec/native-surfaces.md).
 	f.window.OnFileDrop(func(event *mygo.FileDropEvent) {
 		text, err := FileDropText(event)
@@ -264,8 +306,17 @@ func (f *Frontend) ContentSize() (width, height float64) {
 	return float64(w), float64(h)
 }
 
-// Visible tells whether the window shows, which it does not while it is minimized or not shown.
-func (f *Frontend) Visible() bool { return f.window.IsVisible() && !f.window.IsMinimized() }
+// Visible tells whether the window shows, which it does not while it is minimized or not shown, or on macOS while other windows
+// cover it (docs/spec/exposure.md#workbench-statuses).
+func (f *Frontend) Visible() bool { return f.visibleWith(f.window.IsVisible(), f.window.IsMinimized()) }
+
+// visibleWith tells whether a window that is shown and minimized as stated shows: it does not while other windows cover it.
+func (f *Frontend) visibleWith(shown, minimized bool) bool {
+	return shown && !minimized && !f.occluded.Load()
+}
+
+// occlusionChanged takes the occlusion of the window that mygo reports.
+func (f *Frontend) occlusionChanged(occluded bool) { f.occluded.Store(occluded) }
 
 // Scale is the backing scale of the window. A window that closed gives the error of a closed window. The view of the workbench reads
 // it in each frame on the main-thread worker, whose wait for the window server holds every callback of the main thread, so the

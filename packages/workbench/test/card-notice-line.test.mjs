@@ -25,10 +25,12 @@ test("the card status line carries the kind, the title, the text and a close con
   assert.equal(line.getAttribute("role"), "status");
 });
 
-test("an error status line is an alert, and an empty text adds no text element", () => {
+test("an error status line is a status tinted in the error tone, and an empty text adds no text element", () => {
   const notice = { id: "notice-4", kind: "error", base: "Build failed", text: "", actions: [] };
   const line = cardNoticeLine(document, null, notice);
-  assert.equal(line.getAttribute("role"), "alert");
+  // The error toast is the alert; the status line of the card states the same notice and is a status on every host.
+  assert.equal(line.getAttribute("role"), "status");
+  assert.equal(line.dataset.tone, "error");
   assert.equal(line.querySelector(".notice-line__text"), null);
 });
 

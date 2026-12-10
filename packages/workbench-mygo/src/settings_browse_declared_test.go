@@ -46,8 +46,8 @@ func browseShell(t *testing.T, count int, change func(page map[string]any)) (*se
 	state := `{"core":"1.0.0","registry":"file:///registry/index.json","index":{"format":3,"plugins":[` + strings.Join(plugins, ",") +
 		`],"sidecars":[],"packs":[],"revoked":{"plugins":[],"sidecars":[]},"error":null},"installed":{"format":1,"plugins":{},"sidecars":{}},` +
 		`"folders":0,"firstRun":false,"starter":null,"held":[]}`
-	s := &Shell{settings: store, settingsTab: newSettingsTab()}
-	s.settingsTab.page = "browse"
+	s := &Shell{settings: store, settingsState: newSettingsTab()}
+	s.settingsState.page = "browse"
 	s.pluginOperations = NewPluginOperations(nil, nil, func() []LoadedPlugin { return nil }, func() map[string]bool { return nil },
 		func() map[string]string { return nil }, func() {})
 	s.pluginOperations.state = &PluginsState{}
@@ -73,7 +73,12 @@ func browseSection(page map[string]any) map[string]any {
 func commandOfControl(model *settingsModel, name string) string {
 	for _, group := range model.groups {
 		for _, row := range group.rows {
-			for _, control := range row.controls {
+			// A row of Browse holds its name button apart from its controls (settingsPluginName).
+			controls := row.controls
+			if row.catalogName != nil {
+				controls = append([]*SettingsControl{row.catalogName}, controls...)
+			}
+			for _, control := range controls {
 				if control.Name == name && control.Command != nil {
 					return control.Command.Name
 				}
@@ -133,7 +138,7 @@ func TestTheHeadAndTheRowsOfBrowseRunTheirDeclaredCommands(t *testing.T) {
 // (docs/spec/settings.md#browse).
 func TestTheHeadOfBrowseShowsTheDescriptionWithTheCatalogCount(t *testing.T) {
 	_, s := browseShell(t, 3, func(map[string]any) {})
-	if got, want := s.settingsPageDescription(), "카탈로그 3개. 분류를 고르고, 하나를 누르면 설치 전에 자세히 본다."; got != want {
+	if got, want := s.pageHeadDescription(), "카탈로그 3개. 분류를 고르고, 하나를 누르면 설치 전에 자세히 본다."; got != want {
 		t.Fatalf("the head of Browse shows the description %q; want %q", got, want)
 	}
 }
@@ -158,7 +163,7 @@ func TestAPluginPageWithBrowseItemsIsRefusedByName(t *testing.T) {
 // The head of a core page takes its title from the declared title of its settingsPages entry (docs/spec/settings.md#page-head).
 func TestTheHeadOfBrowseTakesItsTitleFromTheDeclaration(t *testing.T) {
 	_, s := browseShell(t, 3, func(page map[string]any) { page["title"] = "시험 제목" })
-	if got, want := s.settingsPageTitle(), "시험 제목"; got != want {
+	if got, want := s.pageHeadTitle(), "시험 제목"; got != want {
 		t.Fatalf("the head of Browse shows the title %q; want the declared title %q", got, want)
 	}
 }
@@ -166,7 +171,7 @@ func TestTheHeadOfBrowseTakesItsTitleFromTheDeclaration(t *testing.T) {
 // The head of a core page takes its description from the declared description, with <N> replaced by the catalog count.
 func TestTheHeadOfBrowseTakesItsDescriptionFromTheDeclaration(t *testing.T) {
 	_, s := browseShell(t, 3, func(page map[string]any) { page["description"] = "시험 <N>개." })
-	if got, want := s.settingsPageDescription(), "시험 3개."; got != want {
+	if got, want := s.pageHeadDescription(), "시험 3개."; got != want {
 		t.Fatalf("the head of Browse shows the description %q; want the declared description %q", got, want)
 	}
 }

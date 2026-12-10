@@ -3,13 +3,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";
-import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
+let startSettingsTab, openSettingsTab;
 
 /** Settles the reads and the draws that a command or the showing started. */
 const settled = () => new Promise((resolve) => setImmediate(resolve));
 
 // One window for the file: the exposure registry is shared, so a second window in the same file would declare its entries twice.
 const wire = selectPageWire("setup-parts-missing-error");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ startSettingsTab, openSettingsTab } = await import("./support/settings-tab-window.mjs"));
 // The four setup parts: the command path and the MCP and hook registrations are missing, and the skill differs.
 wire.declareReply("setupState", { result: { parts: [
   { part: "path", file: "/Users/person/.local/bin/sok", enabled: true, state: "missing", step: "", reason: "absent" },
@@ -26,7 +28,7 @@ await settled();
 await settled();
 
 test("a missing setup part is drawn with the error badge 없음, and a differing part keeps its warning badge", async () => {
-  const badges = [...ctx.document.querySelectorAll('[data-expose="core.settings-tab.setup"] .set-badge')].map((badge) => [badge.textContent, badge.dataset.tone]);
+  const badges = [...ctx.document.querySelectorAll('[data-expose="core.settings-tab.status-row"] .set-badge')].map((badge) => [badge.textContent, badge.dataset.tone]);
   assert.deepEqual(badges, [["없음", "err"], ["다름", "warn"], ["없음", "err"], ["없음", "err"]], "the missing parts have the error tone and the differing skill keeps the warning tone");
 });
 

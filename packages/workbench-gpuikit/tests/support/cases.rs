@@ -2,6 +2,9 @@
 //! list of the file, and refuses a member that the reader of the file does not know
 //! ([workbench conformance](../../../../docs/spec/host-parity.md#workbench-conformance), rule 3).
 
+// Each test binary that includes the loader uses a part of it.
+#![allow(dead_code)]
+
 use std::path::PathBuf;
 
 use serde_json::{Map, Value};

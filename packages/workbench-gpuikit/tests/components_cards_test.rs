@@ -25,15 +25,15 @@ use soksak_workbench_gpuikit::{
     components_activity::activity_mark,
     components_binder::Root,
     components_cards::{
-        CardHead, CardTab, Frame, GroupColors, GroupHead, GroupPresses, HeadPresses, HeadTool,
-        NativeView, OverlayToggle, card_body, card_frame, card_place, card_status_row,
-        group_focus_color, group_frame, stage, status_note,
+        CardBody, CardHead, CardStatus, CardStatusText, CardTab, Frame, GroupColors, GroupHeader,
+        GroupPresses, HeadPresses, HeadTool, NativeView, OverlayToggle, PlaneGutter, PlaneStage,
+        TabRenameField, card_frame, card_place, group_focus_color, group_frame,
     },
     declarations::declarations,
     layout::head::{HeadWidths, fold},
     surfaces::{FrameLayout, Slot, SurfaceSlots},
 };
-use window::{draw as draw_page, named, redraw};
+use window::{draw as draw_page, frame_look, named, redraw};
 
 fn look() -> Look {
     Look {
@@ -66,6 +66,8 @@ impl Render for Card {
             head: palette.card,
             line: palette.edge,
             body: palette.bg,
+            // The group of the sheet is a group of the person, framed in edge.
+            frame: palette.edge,
         };
         Root::new(binder.clone()).child(
             div()
@@ -89,25 +91,29 @@ impl Render for Card {
                             presses(&Rc::new(Cell::new(0))),
                         ))
                         .child(div().flex_grow_1())
-                        .child(card_status_row(
-                            binder,
-                            &look,
-                            palette.edge,
-                            px(STATUS),
-                            status_note(&look, "ready", palette.muted),
-                        ))],
+                        .child(
+                            CardStatus::new(
+                                binder,
+                                "core.card.status",
+                                "a",
+                                px(STATUS),
+                                false,
+                                look.unframed(),
+                            )
+                            .child(CardStatusText::new(
+                                "ready",
+                                palette.muted,
+                                look.unframed(),
+                            )),
+                        )],
                 ))
-                .child(GroupHead::new(
+                .child(GroupHeader::new(
                     binder,
                     "g",
                     (look, colors),
-                    (
-                        (px(WIDTH), px(HEAD)),
-                        declarations().length("card-head-pad"),
-                    ),
+                    ((px(WIDTH), px(HEAD)), true),
                     "그룹 1",
                     GroupPresses {
-                        name: Rc::new(|_, _| {}),
                         tools: Rc::new(|_, _| {}),
                     },
                 ))
@@ -180,16 +186,15 @@ fn the_status_line_of_a_content_card_records_the_role_status_at_the_bottom_of_th
 fn a_group_header_draws_the_icon_of_its_activity_before_its_name(app: &mut TestAppContext) {
     let (binder, _, _) = draw_page(app, (0, 400.), |binder, _| {
         let look = look();
-        let colors = GroupColors::level(&look, 1, false);
+        let colors = GroupColors::level(&look, 1, false, false);
         vec![
-            GroupHead::new(
+            GroupHeader::new(
                 binder,
                 "g",
                 (look, colors),
-                ((px(400.), px(HEAD)), declarations().length("card-head-pad")),
+                ((px(400.), px(HEAD)), true),
                 "그룹 1",
                 GroupPresses {
-                    name: Rc::new(|_, _| {}),
                     tools: Rc::new(|_, _| {}),
                 },
             )
@@ -312,12 +317,8 @@ fn a_placed_card_records_its_rectangle_in_the_stage_and_its_tabs_run_their_press
                     .on_close(count(10))
             });
             vec![
-                stage(
-                    Frame {
-                        border: palette.bw,
-                        radius: px(0.),
-                        color: palette.rule,
-                    },
+                PlaneGutter::stage(
+                    PlaneStage::new(px(0.), look.unframed()),
                     px(0.),
                     px(300.),
                     px(200.),
@@ -351,7 +352,7 @@ fn a_placed_card_records_its_rectangle_in_the_stage_and_its_tabs_run_their_press
                                     )
                                     .tabs(tabs)
                                     .into_any_element(),
-                                    card_body(None).into_any_element(),
+                                    CardBody::new().into_any_element(),
                                 ],
                             ),
                         ),
@@ -547,9 +548,9 @@ fn a_card_head_draws_the_tab_list_its_tabs_and_its_tools_while_they_fit(app: &mu
     assert_eq!(
         span(tab_list),
         (
-            length("card-head-pad") + length("card-head-dot") + length("card-head-gap"),
+            length("card-head-pad") + length("u-3") + length("card-head-gap"),
             length("card-head-pad")
-                + length("card-head-dot")
+                + length("u-3")
                 + length("card-head-gap")
                 + length("card-button")
         ),
@@ -616,8 +617,9 @@ fn a_card_head_folds_by_the_widths_that_it_draws(app: &mut TestAppContext) {
         width,
         padding_left: length("card-head-pad"),
         padding_right: length("card-head-pad"),
-        lead: length("card-head-dot") + length("card-head-gap") + length("card-button"),
+        lead: length("u-3") + length("card-head-gap") + length("card-button"),
         overlays_width: 0.,
+        choices_width: 0.,
         gap: length("card-head-gap"),
         tools_width,
         more_width: length("card-button"),
@@ -691,7 +693,7 @@ fn the_head_of_a_card_at_its_minimum_width_keeps_the_grab_width_of_its_active_ta
     app: &mut TestAppContext,
 ) {
     // The minimum width of a card less its two borders ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
-    let minimum = 127. - 2. * f32::from(look().palette.bw);
+    let minimum = 126. - 2. * f32::from(look().palette.bw);
     let (binder, _) = head(app, Rc::new(Cell::new(minimum)), Rc::new(Cell::new(0)));
     let reported = acts(&binder);
     assert_eq!(
@@ -916,8 +918,9 @@ fn a_card_head_folds_its_toggles_into_the_menu_before_its_active_tab(app: &mut T
         width,
         padding_left: length("card-head-pad"),
         padding_right: length("card-head-pad"),
-        lead: length("card-head-dot") + length("card-head-gap") + length("card-button"),
+        lead: length("u-3") + length("card-head-gap") + length("card-button"),
         overlays_width,
+        choices_width: 0.,
         gap: length("card-head-gap"),
         tools_width,
         more_width: length("card-button"),
@@ -958,7 +961,7 @@ fn a_card_head_folds_its_toggles_into_the_menu_before_its_active_tab(app: &mut T
         }
         // Down to the minimum width of a card less its two borders the active tab keeps its grab width beside the toggles
         // ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
-        if f64::from(head_width) >= 127. - 2. * f64::from(f32::from(look().palette.bw)) {
+        if f64::from(head_width) >= 126. - 2. * f64::from(f32::from(look().palette.bw)) {
             let tab = span(&named(&binder, "core.card.tab")[0]);
             assert!(
                 tab.1 - tab.0 >= length("tab-grab-w") - 0.5,
@@ -1203,24 +1206,26 @@ fn an_overlay_toggle_shows_what_a_press_shows_as_its_tooltip(app: &mut TestAppCo
     );
 }
 
-/// The stage draws its line around the plane: the border width of the theme in the token rule with the radius of its edge, as
-/// `.stage` of the page draws `--bw solid var(--rule)` with the radius `--r-rail`, along the outer edge of the stage, so the inset of
-/// the plane holds it. At the seam the stage starts its share above its place, on the bottom line of the bar above it
-/// ([values](../../../docs/spec/settings.md#values)).
+/// The stage draws its line around the plane, the generated PlaneStage: the border width of the theme in the token rule with the
+/// radius of the rail, r and half the gap, as `.stage` of the page draws `--bw solid var(--rule)` with the radius `--r-rail`, along
+/// the outer edge of the stage, so the inset of the plane holds it. At the seam, a gap of 0, the line is square and the stage starts
+/// its share above its place, on the bottom line of the bar above it ([values](../../../docs/spec/settings.md#values)).
 #[gpui_kit::test]
 fn the_stage_draws_its_border_in_the_rule_color(app: &mut TestAppContext) {
     const BAR: f32 = 10.;
     let p = look().palette;
-    for (radius, share) in [(px(14.), px(0.)), (px(0.), p.bw)] {
-        let edge = Frame {
-            border: p.bw,
-            radius,
-            color: p.rule,
-        };
+    for (gap, radius, share) in [(px(8.), p.r + px(4.), px(0.)), (px(0.), px(0.), p.bw)] {
         let (_, _, cx) = draw_page(app, (0, 400.), move |_, _| {
             vec![
                 div().h(px(BAR)).into_any_element(),
-                stage(edge, share, px(300.), px(200.), [div()]).into_any_element(),
+                PlaneGutter::stage(
+                    PlaneStage::new(gap, look().unframed()),
+                    share,
+                    px(300.),
+                    px(200.),
+                    [div()],
+                )
+                .into_any_element(),
             ]
         });
         let (scale, quads) = cx.update(|window, _| (window.scale_factor(), window.painted_quads()));
@@ -1349,4 +1354,38 @@ fn the_native_view_element_of_a_surface_places_its_host_in_the_frame(app: &mut T
         Some(vec![seat]),
         "the lines that the frame left to the placement"
     );
+}
+
+/// The rename field of a tab is a text box of the accessibility tree over its whole box: the spec tabRenameField is the element of its
+/// name with the role textbox, as the input of the page and the text input of mygo are text boxes
+/// ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
+#[gpui_kit::test]
+fn the_rename_field_of_a_tab_is_a_text_box_of_the_accessibility_tree(app: &mut TestAppContext) {
+    let (binder, inputs, cx) = draw_page(app, (1, WIDTH), |binder, inputs| {
+        vec![TabRenameField::new(
+            binder,
+            "core.rename.input",
+            &inputs[0],
+            (px(120.), px(13.)),
+            false,
+            frame_look(1.),
+        )
+        .into_any_element()]
+    });
+    let fields = named(&binder, "core.rename.input");
+    assert_eq!(fields.len(), 1);
+    assert_eq!(fields[0].role, Some("textbox"));
+    let tree = cx.update(|window, _| {
+        test_support::snapshots(window)
+            .into_iter()
+            .map(|snapshot| (snapshot.role(), snapshot.bounds()))
+            .collect::<Vec<_>>()
+    });
+    let boxes = tree
+        .iter()
+        .filter(|(role, _)| *role == Some(Role::TextInput))
+        .map(|(_, bounds)| *bounds)
+        .collect::<Vec<_>>();
+    assert_eq!(boxes.len(), 1, "the roles of the tree: {tree:?}");
+    assert_eq!(Some(boxes[0]), fields[0].bounds);
 }

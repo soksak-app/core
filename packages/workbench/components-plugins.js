@@ -2,7 +2,11 @@
 // (docs/spec/settings.md#plugins). Each draws the markup of the settings design with the classes of settings.css; the plugin pages
 // compose these components and create no element of their own.
 import { mark } from "./commands.js";
+import { controlsChipElement, controlsChipTextElement, controlsHelpLineElement, controlsHelpTextElement, controlsRowNameElement, formHelp, formHelpText } from "./components-form.js";
 import { designIcon } from "./icons.js";
+import { settingsAccountButtonsElement, settingsAccountElement, settingsAccountHeadElement, settingsAccountKindBoxElement, settingsAccountKindElement,
+  settingsAccountNameElement, settingsAccountNewElement, settingsPluginHeadElement, settingsPluginLabElement,
+  settingsPluginRowElement } from "./settings-components.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className, text = null) {
@@ -12,67 +16,51 @@ function element(tag, className, text = null) {
   return el;
 }
 
-/** PluginRow: one row of a plugin list. It names its plugin, and its expose name when the row has one (docs/spec/settings.md#plugins). */
-export function plugRow({ plugin, expose = null, children }) {
-  const el = element("div", "set-plugin-row");
+/**
+ * PluginRow: one row of a plugin list, settingsPluginRow of the spec named by label: its lead, the Mark and the head, and its children, the
+ * actions. It names its plugin, and its expose name when the row has one (docs/spec/settings.md#plugins).
+ */
+export function plugRow({ plugin, expose = null, label, lead, children }) {
+  const el = settingsPluginRowElement(document, { label, lead, children });
   el.dataset.plugin = plugin;
   if (expose !== null) el.dataset.expose = expose;
-  el.append(...children);
   return el;
 }
 
 /** The name of a plugin row, in its head. */
 export function plugName(text) {
-  return element("span", "set-plugin-row__name", text);
-}
-
-/** The lead of a plugin row: the letter icon and the head, which the row sets in its first column (docs/spec/settings.md#plugins). */
-export function plugLead(children) {
-  const lead = element("div", "set-plugin-row__lead");
-  lead.append(...children);
-  return lead;
+  // The name of a plugin row is the name of every settings row, controlsRowName of the spec.
+  return controlsRowNameElement(document, { text });
 }
 
 /** The name line of a plugin row: the name and its badges, on one line (docs/spec/settings.md#plugins). */
 export function plugLab(children) {
-  const lab = element("div", "set-plugin-row__lab");
+  const lab = settingsPluginLabElement(document);
   lab.append(...children);
   return lab;
 }
 
-/** The meta line of a plugin row: its category, its package or key and its version, in one line (docs/spec/settings.md#plugins). */
-export function plugMeta(text) {
-  return element("p", "set-plugin-meta", text);
-}
-
 /** The head of a plugin row: the name line, the meta line and the message of its operation (docs/spec/settings.md#plugins). */
 export function plugHead(children) {
-  const head = element("div", "set-plugin-row__head");
+  const head = settingsPluginHeadElement(document);
   head.append(...children);
   return head;
 }
 
-/** The actions of a plugin row (docs/spec/settings.md#plugins). */
-export function plugActions(children) {
-  const actions = element("div", "set-plugin-row__actions");
-  actions.append(...children);
-  return actions;
-}
-
-/** The core update row of Installed (docs/spec/settings.md#plugins). */
-export function appUpdateRow(children) {
-  const el = element("div", "set-plugin-row set-app-update");
+/** The core update row of Installed, a plugin row named core (docs/spec/settings.md#plugins). */
+export function appUpdateRow({ lead, children }) {
+  const el = settingsPluginRowElement(document, { label: "core", lead, children });
+  el.classList.add("set-app-update");
   el.dataset.expose = "core.settings-tab.plugins.app";
-  el.append(...children);
   return el;
 }
 
-/** The row of an outdated persistent service, which names its sidecar (docs/spec/settings.md#plugins). */
-export function outdatedRow({ sidecar, children }) {
-  const el = element("div", "set-plugin-row set-outdated");
+/** The row of an outdated persistent service, a plugin row that names its sidecar (docs/spec/settings.md#plugins). */
+export function outdatedRow({ sidecar, lead, children }) {
+  const el = settingsPluginRowElement(document, { label: sidecar, lead, children });
+  el.classList.add("set-outdated");
   el.dataset.expose = "core.settings-tab.plugins.outdated";
   el.dataset.sidecar = sidecar;
-  el.append(...children);
   return el;
 }
 
@@ -83,118 +71,67 @@ export function plugCaption(text, expose = null) {
   return el;
 }
 
-/** The toolbar of Installed: the search, the filter and, after the free room of the line, the trailing children, in one wrapping
- * line (docs/spec/settings.md#plugins). */
-export function plugTool(children, trailing) {
-  const tool = element("div", "set-tool");
-  tool.append(...children, element("span", "set-tool__fill"), ...trailing);
-  return tool;
-}
-
-/** The title and the text of the card of Installed that opens Browse: the bold title, then the text (docs/spec/settings.md#plugins). */
-export function plugBrowseText(title, text) {
-  const el = element("div", "set-browse-card__text");
-  const name = element("strong", "set-browse-card__title", title);
-  el.append(name, text);
-  return el;
-}
-
 /** The warning line of a plugin row that lacks a dependency: the warn icon before its text, in the warn color (docs/spec/settings.md#plugin-page). */
 export function plugWarn(text) {
-  const el = element("div", "set-help set-help--warn", text);
-  el.insertAdjacentHTML("afterbegin", designIcon("badge-warn"));
-  return el;
-}
-
-/** The card of Installed that opens Browse (docs/spec/settings.md#plugins). */
-export function plugBrowseCard(children) {
-  const card = element("div", "set-browse-card");
-  card.append(...children);
-  return card;
+  const line = formHelp(document);
+  formHelpText(line, designIcon("badge-warn"), text, true);
+  return line;
 }
 
 /** The head of Browse: the search, the switch that hides the installed plugins and the count (docs/spec/settings.md#plugins). */
-export function plugBrowseHead(children) {
-  const head = element("div", "set-browse-head");
-  head.append(...children);
-  return head;
-}
-
-/** The control of the removal of a plugin, with its buttons (docs/spec/settings.md#plugin-page). */
-export function plugRemoval(children) {
-  const wrap = element("div", "set-removal");
-  wrap.append(...children);
-  return wrap;
-}
-
 /** One read-only chip of a plugin, such as a section name: the Chip of a section, in the text color of .c-chip (docs/spec/settings.md#plugin-page). */
 export function plugChip(text) {
-  return element("span", "set-chip", text);
+  const chip = controlsChipElement(document, { label: text });
+  chip.append(controlsChipTextElement(document, { text }));
+  return chip;
 }
 
-/** The line of the plugins that a plugin before installation requires (docs/spec/settings.md#plugin-page). */
-export function plugNeeds(children) {
-  const needs = element("span", "set-needs");
-  needs.append(...children);
-  return needs;
-}
-
-/** One required plugin, named with its badge (docs/spec/settings.md#plugin-page). */
-export function plugNeed(name, badge) {
-  const el = element("span", "set-need", name);
-  el.append(badge);
-  return el;
-}
-
-/** The line under the box of a plugin before installation (docs/spec/settings.md#plugin-page). */
-export function plugAfter(text) {
-  return element("p", "set-group__desc set-group__desc--after", text);
-}
-
-/** One account of a plugin, with its expose name and its account id (docs/spec/settings.md#plugin-page). */
+/** One account of a plugin, the generated settingsAccount of its expose name and its account id (docs/spec/settings.md#plugin-page). */
 export function plugAccount({ id, children }) {
-  const el = element("div", "set-account");
-  el.dataset.expose = "core.settings-tab.account";
+  const el = settingsAccountElement(document, { name: "core.settings-tab.account", label: id });
   el.dataset.account = id;
   el.append(...children);
   return el;
 }
 
-/** The line of an account: its identifier, its kind and its login state (docs/spec/settings.md#plugin-page). */
-/** The head of an account row: its name, its kind value and its login badge (docs/spec/settings.md#plugin-page). */
+/** The head of an account row, settingsAccountHead: its name, its kind value and its login badge (docs/spec/settings.md#plugin-page). */
 export function plugAccountHead(children) {
-  const head = element("div", "set-account__head");
+  const head = settingsAccountHeadElement(document);
   head.append(...children);
   return head;
 }
 
-/** The name of an account in the mono font (docs/spec/settings.md#plugin-page). */
+/** The name of an account, settingsAccountName (docs/spec/settings.md#plugin-page). */
 export function plugAccountName(text) {
-  return element("span", "set-account__name", text);
+  return settingsAccountNameElement(document, { text });
 }
 
-/** The kind value of an account in the mono font, whose tooltip is the label of the kind (docs/spec/settings.md#plugin-page). */
+/** The kind value of an account, settingsAccountKind, whose tooltip is the label of the kind (docs/spec/settings.md#plugin-page). */
 export function plugAccountKind(value, label) {
-  const el = element("span", "set-account__kind", value);
+  const el = settingsAccountKindElement(document, { text: value });
   el.title = label;
   return el;
 }
 
 /** The error of a failed status run of an account, under its line (docs/spec/plugins.md#accounts). */
 export function plugAccountError(text) {
-  return element("p", "set-help set-help--err", text);
+  const line = controlsHelpLineElement(document, { shown: true });
+  line.append(controlsHelpTextElement(document, { text }));
+  return line;
 }
 
-/** The buttons of an account (docs/spec/settings.md#plugin-page). */
+/** The buttons of an account, settingsAccountButtons (docs/spec/settings.md#plugin-page). */
 export function plugAccountButtons(children) {
-  const buttons = element("div", "set-account__buttons");
+  const buttons = settingsAccountButtonsElement(document);
   buttons.append(...children);
   return buttons;
 }
 
-/** The new-account form of the group Accounts (docs/spec/settings.md#plugin-page). */
-export function plugAccountNew(children) {
-  const fresh = element("div", "set-account set-account--new");
-  fresh.append(...children);
+/** The new-account form of the group Accounts, settingsAccountNew, whose kind select stands in settingsAccountKindBox (docs/spec/settings.md#plugin-page). */
+export function plugAccountNew([idField, kindSelect, add]) {
+  const kind = settingsAccountKindBoxElement(document);
+  kind.append(kindSelect);
+  const fresh = settingsAccountNewElement(document);
+  fresh.append(idField, kind, add);
   return fresh;
 }

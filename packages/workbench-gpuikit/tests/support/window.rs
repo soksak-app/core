@@ -1,5 +1,8 @@
 //! A window of the GPUI test platform that draws components under the root of the binder, for the tests of the component set.
 
+// Each test binary that includes the window uses a part of it.
+#![allow(dead_code)]
+
 use std::rc::Rc;
 
 use gpui_kit::{
@@ -8,7 +11,7 @@ use gpui_kit::{
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element},
-    components::{FrameLook, Palette},
+    components::{FrameLook, Palette, read_font_families},
     components_binder::Root,
 };
 
@@ -44,6 +47,8 @@ pub fn draw(
     draw: impl Fn(&Rc<Binder>, &[Entity<InputState>]) -> Vec<AnyElement> + 'static,
 ) -> (Rc<Binder>, Vec<Entity<InputState>>, &mut VisualTestContext) {
     app.update(gpui_kit::init);
+    // A component of a font stack reads the font families of the text system, which a window reads before it draws, as the shell does.
+    app.update(|cx| read_font_families(cx));
     let binder = Rc::new(Binder::default());
     let (page, cx) = app.add_window_view({
         let binder = binder.clone();

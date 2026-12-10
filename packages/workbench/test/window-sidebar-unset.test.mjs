@@ -7,13 +7,15 @@ import test from "node:test";
 import { drained } from "./support/drained.mjs";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const pluginId = "fixture-unset";
 const otherId = "fixture-other";
 const setId = "fixture-unset-set";
 
 const wire = selectPageWire("window-sidebar-unset-session");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 
 test("core.sidebars reports a window sidebar that shows no set with its rectangle and a null set", { timeout: 5000 }, async () => {
   const markup = pageMarkup();
@@ -35,7 +37,7 @@ test("core.sidebars reports a window sidebar that shows no set with its rectangl
   document.head.appendChild(style);
   // JSDOM lays out nothing, so the set of a sidebar takes the rectangle of the card that holds it.
   dom.window.HTMLElement.prototype.getBoundingClientRect = function rect() {
-    const card = this.closest(".card");
+    const card = this.closest("[data-card-id]");
     const box = card ? { x: 10, y: 20, width: 120, height: 300 } : { x: 0, y: 0, width: 0, height: 0 };
     return { ...box, left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height };
   };
@@ -71,11 +73,15 @@ test("core.sidebars reports a window sidebar that shows no set with its rectangl
     plane.onLayout((made, draw) => { held = draw; });
     plane.adopt(plane.fresh(), "spc-aaaaaa");
     held?.();
-    const top = planeEl.querySelector('.card[data-card-id="top"]');
+    const top = planeEl.querySelector('[data-card-id="top"]');
     assert.ok(top, "the top sidebar stands");
-    // Without a set the head shows the side name and no layout badge (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+    // Without a set the head shows the side name and no layout word (docs/spec/external-sidebars.md#sidebar-head-and-edge).
     assert.equal(top.querySelector(".sidebar-head__name").textContent, "위", "the head of the top sidebar does not show the side name");
     assert.equal(top.querySelector(".sidebar-head__layout").textContent, "", "the head of a sidebar without a set shows a layout badge");
+    // The order badge stays, as the side keeps its place in sidebarOrder, and the set area shows where a set is chosen.
+    assert.notEqual(top.querySelector(".sidebar-head__order").textContent, "", "the head of a sidebar without a set shows no order badge");
+    assert.equal(top.querySelector(".set > .sidebar-none")?.textContent, "세트 없음 — 설정 › 작업 공간에서 고른다",
+      "the set area of a sidebar without a set does not show where a set is chosen");
     const reported = sidebarsState().find((entry) => entry.sidebar === "top");
     assert.ok(reported, `core.sidebars omits the drawn top sidebar: ${JSON.stringify(sidebarsState())}`);
     // A window sidebar holds no status and notice field: its status line is gone (docs/spec/external-sidebars.md#sidebar-head-and-edge).

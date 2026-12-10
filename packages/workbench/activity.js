@@ -5,7 +5,8 @@
 // and the Rust host meet the cases of records.
 import { ACTIVITIES } from "@soksak/plugin-api";
 import declaration from "./workbench.json" with { type: "json" };
-import { declaredIcons } from "./icons.js";
+import { declaredIcons, designIcon } from "./icons.js";
+import { layoutTabs } from "./layout-tree.js";
 import * as parts from "./components-shell.js";
 
 /** The highest of the activities, or null when none is given. null stands for no activity. */
@@ -81,7 +82,14 @@ export function windowActivity(projects, tabs) {
         return activity;
       };
       held(space.layout.state.root);
-      const activity = highestActivity(Object.values(cards));
+      // A layer without a home is a tab of the space and no tab of a card, so it counts in the space only (docs/spec/plugins.md#layers).
+      // default: a layout without layers without a home stores no member layers.
+      const loose = (space.layout.layers ?? []).map(({ id }) => {
+        const value = Object.hasOwn(tabs, id) ? tabs[id] : null;
+        if (value !== null) out.tabs[id] = value;
+        return value;
+      });
+      const activity = highestActivity([...Object.values(cards), ...loose]);
       if (activity !== null) spaces[space.id] = { activity, cards, groups };
     }
     if (Object.keys(spaces).length) out.spaces[project.id] = spaces;
@@ -275,13 +283,11 @@ export function createActivity({ observe, statuses, programStatus = () => null, 
     const wanted = new Map();
     for (const project of projects()) {
       for (const space of project.spaces) {
-        for (const card of cardNodes(space.layout.state.root)) {
-          // default: a seat card has null data, so it holds no tabs.
-          for (const tab of card.data?.tabs ?? []) {
-            const names = statuses(tab.plugin);
-            const program = programStatus(tab.plugin);
-            if (names.length || program !== null) wanted.set(tab.id, { plugin: tab.plugin, names, program });
-          }
+        // The tabs of the cards and of the layers without a home (docs/spec/plugins.md#layers).
+        for (const tab of layoutTabs(space.layout)) {
+          const names = statuses(tab.plugin);
+          const program = programStatus(tab.plugin);
+          if (names.length || program !== null) wanted.set(tab.id, { plugin: tab.plugin, names, program });
         }
       }
     }
@@ -334,6 +340,8 @@ export function createActivity({ observe, statuses, programStatus = () => null, 
 
 /** The program states of a tab, from the first to the last (docs/spec/program-state.md#value). */
 export const PROGRAM_STATES = Object.freeze(["idle", "working", "blocked"]);
+// The longest app of a program state value in characters, Unicode scalar values (docs/spec/program-state.md#value).
+export const PROGRAM_APP_LIMIT = 64;
 
 /**
  * The program state of the tab tab from the value that its surface reports for the program status of plugin: an object whose only
@@ -356,14 +364,14 @@ export function programValue(value) {
   if (value === null) return { program: null, problem: null };
   const keys = typeof value === "object" && !Array.isArray(value) ? Object.keys(value).sort() : [];
   const pidValid = value?.pid === null || (Number.isInteger(value?.pid) && value.pid > 0);
-  const appValid = value?.app === null || (typeof value?.app === "string" && [...value.app].length >= 1 && [...value.app].length <= 64);
+  const appValid = value?.app === null || (typeof value?.app === "string" && [...value.app].length >= 1 && [...value.app].length <= PROGRAM_APP_LIMIT);
   if (keys.length === 3 && keys[0] === "app" && keys[1] === "pid" && keys[2] === "state" && PROGRAM_STATES.includes(value.state) && pidValid &&
     appValid) {
     return { program: { state: value.state, pid: value.pid, app: value.app }, problem: null };
   }
   return {
     program: null,
-    problem: `program value ${jsonText(value)} is not null or an object with only the members state, pid and app, where state is one of ${PROGRAM_STATES.join(", ")}, pid is a positive integer or null and app is a text of 1 to 64 characters or null`,
+    problem: `program value ${jsonText(value)} is not null or an object with only the members state, pid and app, where state is one of ${PROGRAM_STATES.join(", ")}, pid is a positive integer or null and app is a text of 1 to ${PROGRAM_APP_LIMIT} characters or null`,
   };
 }
 
@@ -373,19 +381,23 @@ export function programValue(value) {
  * activity keeps the drawn icon.
  */
 export function drawActivity(holder, before, activity, expose) {
-  let icon = holder.querySelector(":scope > .activity");
+  const icon = holder.querySelector(":scope > .activity");
   if (activity === null) {
     icon?.remove();
     return;
   }
-  if (!icon) {
-    icon = parts.activityIcon(expose);
+  // The icon is activityIcon of the spec; a holder keeps its icon while its activity stays.
+  if (icon?.dataset.activity === activity && icon.dataset.expose === expose) {
+    if (icon.nextElementSibling !== before) holder.insertBefore(icon, before);
+    return;
   }
+  const drawn = parts.activityIconElement(document, { name: expose, activity, label: declaration.activities[activity], iconOf: designIcon });
+  if (!icon) {
+    holder.insertBefore(drawn, before);
+    return;
+  }
+  // A held icon takes the attributes and the glyph of the drawn one, so its holder keeps the one element.
+  for (const { name, value } of drawn.attributes) icon.setAttribute(name, value);
+  icon.innerHTML = drawn.innerHTML;
   if (icon.nextElementSibling !== before) holder.insertBefore(icon, before);
-  if (icon.dataset.activity === activity) return;
-  const name = declaration.activities[activity];
-  icon.dataset.activity = activity;
-  icon.setAttribute("aria-label", name);
-  icon.title = name;
-  parts.activityGlyph(icon, declaredIcons[`activity-${activity}`]);
 }

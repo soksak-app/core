@@ -89,8 +89,8 @@ func TestAPreparationPlacesTheSurfaceThatItCreatesInAWindowWithoutAMainPage(t *t
 	var placed []Placement
 	runOnMainThread(func() {
 		_, placed, err = s.apply(window, SyncRequest{Settled: true, Surfaces: []Surface{
-			{ID: "new", Visible: true, Plugin: "p", Rect: Rect{X: 10, Y: 20, W: 300, H: 200}, Start: start},
-			{ID: "found", Visible: true, Plugin: "p", Rect: Rect{X: 40, Y: 50, W: 100, H: 80}, Start: start},
+			{ID: "new", Layer: 10, Visible: true, Plugin: "p", Rect: Rect{X: 10, Y: 20, W: 300, H: 200}, Start: start},
+			{ID: "found", Layer: 10, Visible: true, Plugin: "p", Rect: Rect{X: 40, Y: 50, W: 100, H: 80}, Start: start},
 		}})
 	})
 	if err != nil {

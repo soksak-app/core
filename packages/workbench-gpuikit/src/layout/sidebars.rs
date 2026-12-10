@@ -136,12 +136,14 @@ pub fn effective_sidebar(
 }
 
 fn entry<'a>(data: &'a mut Value, side: &str) -> &'a mut Map<String, Value> {
+    // invariant: every writer runs stored_choice on data first, which refuses data, sidebars or a side that is no object.
     let members = data
         .as_object_mut()
         .expect("the data of a content card is an object");
     let sidebars = members
         .entry("sidebars")
         .or_insert_with(|| Value::Object(Map::new()));
+    // invariant: as above, stored_choice checked the stored sidebars.
     let sidebars = sidebars
         .as_object_mut()
         .expect("the stored sidebars are an object");
@@ -149,6 +151,7 @@ fn entry<'a>(data: &'a mut Value, side: &str) -> &'a mut Map<String, Value> {
         .entry(side)
         .or_insert_with(|| Value::Object(Map::new()))
         .as_object_mut()
+        // invariant: as above, stored_choice checked each stored side.
         .expect("a stored side is an object")
 }
 

@@ -334,12 +334,12 @@ fn replay_reports_the_first_divergence_with_its_layer() {
             code == 1 && stdout.is_empty() && stderr == format!("sok: {message}\n"),
             "{name}: code {code} stdout {stdout:?} stderr {stderr:?}, want {message:?}"
         );
-        let fields = format!(
-            r#""fields":{{"expected":"{expected}","found":"{found}","layer":"{layer}","segment":"b1","sequence":{sequence},"session":"s1"}}"#
-        );
+        // The fields are compared as JSON: the order of their members is not part of the event.
+        let fields = serde_json::json!({"expected": expected, "found": found, "layer": layer, "segment": "b1", "sequence": sequence, "session": "s1"});
         let line = divergence(&config);
+        let event: serde_json::Value = serde_json::from_str(&line).expect("the event is JSON");
         assert!(
-            line.contains(r#""level":"error""#) && line.contains(&fields),
+            event["level"] == "error" && event["fields"] == fields,
             "{name}: event {line}, want the level error and {fields}"
         );
     }
@@ -564,13 +564,10 @@ fn replay_compares_each_segment_of_a_session_whose_sequence_restarts() {
         code == 1 && stdout.is_empty() && stderr == want,
         "code {code} stdout {stdout:?} stderr {stderr:?}, want {want:?}"
     );
-    let fields = format!(
-        r#""fields":{{"expected":"{}","found":"{}","layer":"sidecar","segment":"b2","sequence":3,"session":"s1"}}"#,
-        digits(4),
-        digits(9)
-    );
+    let fields = serde_json::json!({"expected": digits(4), "found": digits(9), "layer": "sidecar", "segment": "b2", "sequence": 3, "session": "s1"});
     let line = divergence(&altered);
-    assert!(line.contains(&fields), "event {line}, want {fields}");
+    let event: serde_json::Value = serde_json::from_str(&line).expect("the event is JSON");
+    assert!(event["fields"] == fields, "event {line}, want {fields}");
     // --until applies to the sequence of each segment.
     let (stdout, stderr, code) = run_replay(&config, &["s1", "--until", "2"]);
     assert!(

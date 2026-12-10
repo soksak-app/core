@@ -14,6 +14,7 @@ import { hideSectionSurface, showSectionSurface, sectionSurfaceId } from "./sect
 import { mountSurface } from "./surface-modules.js";
 import { notificationStore, onTabReports } from "./tab-reports.js";
 import * as parts from "./components-sidebar.js";
+import * as cardParts from "./components-card.js";
 
 /* Selected tab, collapsed sections and dragged section heights for each sidebar id. */
 const choices = new Map();
@@ -165,6 +166,19 @@ function sweep() {
 }
 
 /**
+ * Sizes a section by the spec (sidebarSection, whose look sectionHeight writes the rules): an integer height is the height of the body,
+ * and a fill section takes the room that the other sections leave, down to the least height with its caption
+ * (docs/spec/plugins.md#sections, docs/spec/cases/layout/section-heights.json). The section of the selected tab of a tabs set is a fill
+ * section below the tab strip (sidebarSet).
+ */
+function sizeSection(entry, tabs) {
+  const height = tabs ? "fill" : entry.section.height;
+  entry.element.dataset.height = String(height);
+  if (height === "fill") entry.element.style.removeProperty("--section-height");
+  else entry.element.style.setProperty("--section-height", `${height}px`);
+}
+
+/**
  * Applies the selected tab to the elements. Every section of the set keeps its surface mounted; the section of an unselected tab is
  * hidden, as an inactive tab is hidden (docs/spec/plugins.md#sections).
  */
@@ -177,12 +191,7 @@ function apply(record) {
       entry.tab.setAttribute("aria-selected", String(selected));
       entry.element.hidden = !selected;
     }
-    // An integer height is the height of the section; fill sections share the height left after the other sections
-    // (docs/spec/plugins.md#sections).
-    const height = entry.section.height;
-    entry.element.dataset.height = String(height);
-    if (height === "fill") entry.element.style.removeProperty("--section-height");
-    else entry.element.style.setProperty("--section-height", `${height}px`);
+    sizeSection(entry, record.layout === "tabs");
     seat(entry);
     // The kept set of a hidden window sidebar shows no section: a placement that holds them mounts them (mountPlacedSections).
     const shown = !record.context.hidden && (record.layout === "tabs" ? choice.tab === id : true);
@@ -192,6 +201,9 @@ function apply(record) {
     mount(entry);
   }
 }
+
+/** The text of a window sidebar of no set, which names where a set is chosen. */
+const NO_SET = "세트 없음 — 설정 › 작업 공간에서 고른다";
 
 /**
  * Draws the set set of sidebar sidebar in container. context is {card, surface, orientation, window, plugin, side} of the sidebar.
@@ -212,7 +224,9 @@ export function drawSet(container, sidebar, set, context, footer = null) {
       return;
     }
     if (record) clearSet(container);
-    container.replaceChildren();
+    // A window sidebar of no set shows where a set is chosen in place of its sections (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+    if (context.window) container.replaceChildren(parts.sidebarNoSetElement(container.ownerDocument, { text: NO_SET }));
+    else container.replaceChildren();
     drawn.set(container, { container, sidebar, key: null, set: null, layout: null, context, entries: [] });
     container.dataset.sidebar = sidebar;
     notify();
@@ -241,26 +255,31 @@ export function drawSet(container, sidebar, set, context, footer = null) {
     container.dataset.orientation = context.orientation;
     container.dataset.layout = set.layout;
     container.dataset.expose = "core.sidebar";
+    container.dataset.key = sidebar;
     delete container.dataset.html;
     // There is no set title line, and the warning of a missing plugin is a notice of the notification path (reconcileMissing), so the
     // sections start at the top (docs/spec/plugins.md#missing-plugins).
     container.replaceChildren();
+    // The set is the column of its strip and its sections, drawn by sidebarSet: a tabs strip at its content height, then the section.
+    parts.sidebarSetApply(container, { size: [null, null] });
     let strip = null;
     if (set.layout === "tabs") {
-      strip = parts.setTabStrip();
+      strip = parts.setTabStrip(sidebar);
       container.append(strip);
     }
     for (const item of order) {
       if (typeof item === "string") {
         // A missing section keeps its tab in the set order, dimmed and struck through, and has no surface and no element to operate.
         if (strip) {
-          const tab = parts.setTabMissing(item);
+          const tab = parts.sidebarTabElement(document, { name: "core.sidebar.section.tab", label: item, item, missing: true });
+          tab.disabled = true;
           strip.append(tab);
         }
         continue;
       }
       const section = item;
-      const element = parts.setSection(section.id);
+      const element = parts.sidebarSectionElement(document, { name: "core.sidebar.section", size: null });
+      element.dataset.section = section.id;
       const surfaceId = sectionSurfaceId(space, sidebar, section.id);
       // default: a window sidebar has no card (docs/spec/native-surfaces.md#view-surfaces).
       const start = { id: section.id, sidebar, card: context.card ?? null };
@@ -271,13 +290,13 @@ export function drawSet(container, sidebar, set, context, footer = null) {
       if (unloaded.has(surfaceId)) delete entry.body.dataset.nativeSurface;
       const params = { sidebar, section: section.id };
       if (strip) {
-        entry.tab = parts.setTab(section.name);
+        entry.tab = parts.sidebarTabElement(document, { name: "core.sidebar.section.tab", label: section.name, item: `${sidebar}/${section.id}` });
         bind(entry.tab, "core.sidebar.section.select", params);
         strip.append(entry.tab);
         element.append(entry.body);
       } else if (section.caption) {
         // A list section has a caption row only when its manifest declares caption (docs/spec/plugins.md#sections).
-        entry.header = parts.setHeader(section.name);
+        entry.header = parts.setHeader(section.name, `${sidebar}/${section.id}`);
         element.dataset.caption = "";
         element.append(entry.header, entry.body);
       } else {
@@ -395,14 +414,26 @@ function paintStatus(container, footer, sidebar, text) {
 
 function paintFooter(footer, sidebar, text) {
   const notice = notificationStore().sidebarLineOf(sidebar);
+  // The line stands in sidebarLineHold of the spec, as in mygo and gpuikit (docs/spec/components/sidebar.json).
+  const line = footer.querySelector(":scope > .sidebar__line-hold > .notice-line");
+  // The line of the same notice stays, so the pointer over it and the focus in it keep holding its timers.
+  if (notice !== null && line?.dataset.notice === notice.id) return;
+  line?.release();
   footer.replaceChildren();
+  // The status line is labelled by what it shows: the status text, or the title of the notice in place of it.
   if (notice === null) {
     footer.title = text;
-    footer.textContent = text;
+    footer.setAttribute("aria-label", text);
+    footer.append(cardParts.cardStatusTextElement(document, { text }));
     return;
   }
   footer.removeAttribute("title");
-  footer.append(cardNoticeLine(document, notificationStore(), notice));
+  footer.setAttribute("aria-label", notice.base);
+  const shown = cardNoticeLine(document, notificationStore(), notice);
+  // The notice line of a sidebar is keyed by its sidebar (F2117).
+  shown.dataset.key = sidebar;
+  footer.append(parts.sidebarLineHoldElement(document));
+  footer.lastElementChild.append(shown);
 }
 
 // Each store change repaints the footers, so a notice that is shown, merged or withdrawn shows at once.

@@ -41,6 +41,7 @@ const COMMAND = {
   theme: "theme",
 
   overlayShow: "overlay_show",
+  topLayerDraw: "top_layer_draw",
   overlayPlace: "overlay_place",
   overlayUpdate: "overlay_update",
   overlayHide: "overlay_hide",
@@ -147,6 +148,7 @@ const ARG = {
   secretGet: (request) => ({ plugin: request.plugin, key: request.key }),
   secretDelete: (request) => ({ plugin: request.plugin, key: request.key }),
   overlayShow: (v) => ({ request: v }),
+  topLayerDraw: (v) => ({ request: v }),
   overlayPlace: (v) => ({ request: v }),
   overlayUpdate: (v) => ({ request: v }),
   overlayHide: (v) => ({ id: v }),

@@ -2,9 +2,12 @@
 // these components. A component carries its element name and runs its declared command through the shared binder (commands.js).
 
 import { mark } from "./commands.js";
-import { designIcon, icon } from "./icons.js";
+import { designIcon } from "./icons.js";
 import { CHROME } from "./chrome-metrics.js";
-import { keyText } from "./settings-components.js";
+import { formOverlayToggle } from "./components-form.js";
+import { keyText } from "./key-text.js";
+import { statusSpacerElement } from "./components-bars.js";
+import { sidebarHeadApply, sidebarHeadLayoutElement, sidebarHeadOrderElement, sidebarCardElement, sidebarHeadTitleElement, sidebarStatusElement, sidebarWindowApply } from "./components-sidebar.js";
 
 /** Creates an element with a class and a text. */
 function element(tag, className = "", text = null) {
@@ -12,11 +15,6 @@ function element(tag, className = "", text = null) {
   if (className) el.className = className;
   if (text !== null) el.textContent = text;
   return el;
-}
-
-/** An icon of a card head button: an svg of the 16 point grid with the body of a declared icon. */
-function headIcon(body) {
-  return `<svg viewBox="0 0 16 16" aria-hidden="true">${body}</svg>`;
 }
 
 /** The article of a card: a window sidebar card (place) or a content card, with the parts of its kind. */
@@ -36,18 +34,19 @@ export function drawCardTextZoom(el, textZoom) {
 }
 
 export function cardArticle(place) {
-  const el = element("article", "card");
+  // A window sidebar is the frame sidebarWindow of the spec, and a content card the frame cardFrame; plane.js sets its focus flag.
+  const el = place ? sidebarWindowApply(document.createElement("article")) : cardFrameApply(document.createElement("article"));
   el.dataset.expose = "core.card";
-  if (place) el.append(sidebarHead(), cardSet());
-  else el.append(cardHead(), cardSlot(), cardStatus());
+  if (place) {
+    // The head row is sidebarHead of the spec, which draws no line below it (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+    el.append(sidebarHeadApply(element("header"), { name: "core.sidebar.head" }), cardSet());
+    return el;
+  }
+  // The status line is cardStatus of the spec, named by its card.
+  const status = cardStatusApply(element("footer"));
+  status.dataset.expose = "core.card.status";
+  el.append(cardHead(), cardBodyElement(document), status);
   return el;
-}
-
-/** The head of a window sidebar card. */
-export function sidebarHead() {
-  const head = element("header", "chrome sidebar-head");
-  head.dataset.expose = "core.sidebar.head";
-  return head;
 }
 
 /** The section of a card or sidebar: the holder of the set. */
@@ -57,106 +56,47 @@ export function cardSet() {
 
 /** The head of a content card. */
 export function cardHead() {
-  const head = element("header", "chrome");
+  // The row is cardHead of the spec, with its dot first.
+  const head = cardHeadApply(document.createElement("header"));
   head.dataset.expose = "core.card.header";
-  head.append(element("i", "chrome__dot"));
   return head;
 }
 
-/** The slot of a content card: the place of the surface of its active tab. */
-export function cardSlot() {
-  return element("div", "slot");
-}
 
-/** The status line of a content card. */
-export function cardStatus() {
-  const status = element("footer", "status");
-  status.dataset.expose = "core.card.status";
-  return status;
-}
 
-/** The tab-list button of a card head. */
-export function chromeHam(body) {
-  const ham = element("button", "chrome__ham");
-  ham.dataset.expose = "core.card.tab-list";
-  ham.type = "button";
-  ham.title = "탭 목록";
-  ham.innerHTML = headIcon(body);
-  return ham;
-}
 
-/** The space app button of a card head. */
-export function chromeApps(body) {
-  const apps = element("button", "chrome__apps");
-  apps.dataset.expose = "core.card.space-apps";
-  apps.type = "button";
-  apps.title = "스페이스 앱";
-  apps.setAttribute("aria-label", apps.title);
-  apps.innerHTML = headIcon(body);
-  return apps;
-}
 
-/** The menu button that replaces the tools of a narrow card head. */
-export function chromeMore(body) {
-  const more = element("button", "chrome__more");
-  more.dataset.expose = "core.card.tools";
-  more.type = "button";
-  more.title = "카드 도구";
-  more.setAttribute("aria-label", more.title);
-  more.innerHTML = headIcon(body);
-  return more;
-}
-
-/** The strip of the tabs of a card head. */
-export function chromeTabs() {
-  return element("div", "chrome__tabs");
-}
 
 /** One tab of the strip: its name and its close button. The press selects the tab by its command. */
 export function chromeTab({ id, name }) {
-  const tab = element("span", "tab");
+  // The tab is cardTab of the spec; the plane binds it.
+  const tab = cardTabElement(document, { name, title: name });
   tab.dataset.expose = "core.card.tab";
   tab.dataset.tabId = id;
   tab.draggable = false;
   mark(tab, "core.tab.select", { tab: id });
-  tab.append(element("span", "tab__name", name), closeTab());
-  tab.title = name;
   return tab;
 }
 
 /** The row of the overlay toggles of a card head, between the tab strip and the card tools (docs/spec/plugins.md#tab-overlays). */
 export function chromeOverlays() {
-  const row = element("div", "chrome__overlays");
+  // The row is cardOverlayRow of the spec; the head places it after the tab strip.
+  const row = cardOverlayRowElement(document);
   row.hidden = true;
   return row;
 }
 
 /**
- * The toggle of the tab overlay label over the shown tab of a card (docs/spec/plugins.md#tab-overlays): a workbench button whose text and
- * accessible name are the label, pressed while the overlay is shown, with the tooltip that names what a press shows.
+ * The toggle of the tab overlay label over the shown tab of a card (docs/spec/plugins.md#tab-overlays): the OverlayToggle of the view kit,
+ * which the head of a layer draws too.
  */
 export function overlayToggle(label, shown) {
-  const button = element("button", "ui-button chrome__overlay", label);
-  button.type = "button";
-  button.title = shown ? `${label} 닫고 탭 보기` : `${label} 보기`;
-  button.setAttribute("aria-label", label);
-  button.setAttribute("aria-pressed", String(shown));
+  const button = formOverlayToggle(document, { label, pressed: shown });
   button.dataset.expose = "core.tab.overlay";
   return button;
 }
 
 /** The close button of a tab. */
-function closeTab() {
-  const close = element("button", "tab__x", "✕");
-  close.title = "닫기";
-  close.dataset.expose = "core.card.tab-close";
-  return close;
-}
-
-/** The text of the status line of a content card, which the card paints by its state. */
-export function statusText() {
-  return element("span", "status__text");
-}
 
 
 /* The window sidebar that is kept while its side is not shown, and the cards of the plane. */
@@ -173,56 +113,26 @@ export function keptSidebar(side) {
 /** The four parts of the head of a window sidebar: the order, the name, the layout badge and the spacer. */
 export function sidebarHeadParts() {
   return [
-    element("span", "sidebar-head__order"),
-    element("span", "sidebar-head__name"),
-    element("span", "sidebar-head__layout"),
-    element("span", "sidebar-head__spacer"),
+    sidebarHeadOrderElement(document),
+    sidebarHeadTitleElement(document),
+    sidebarHeadLayoutElement(document),
+    statusSpacerElement(document),
   ];
-}
-
-/** The fold button of a window sidebar: it turns the sidebar off, and names its side. */
-export function sidebarFold({ side, title, iconName }) {
-  const fold = element("button", "sidebar-head__fold");
-  fold.type = "button";
-  fold.dataset.side = side;
-  fold.dataset.expose = "core.sidebar.fold";
-  fold.title = title;
-  fold.setAttribute("aria-label", title);
-  fold.innerHTML = designIcon(iconName);
-  return fold;
-}
-
-/** The side button of a card head: it folds or unfolds its side. */
-export function sideToggle(side, iconName) {
-  const button = element("button", "chrome__act chrome__side");
-  button.type = "button";
-  button.dataset.side = side;
-  button.dataset.expose = "core.card.sidebar.fold";
-  button.innerHTML = icon(iconName);
-  return button;
 }
 
 /** The body of a sidebar of a card: its section and its status line. */
 export function cardSidebarBody(side) {
-  const body = element("aside", "card-sidebar");
-  body.dataset.sideOf = side;
+  // The body is the generated sidebarCard of the side (F1987-42.16).
+  const body = sidebarCardElement(document, { side });
   body.append(cardSet(), cardSidebarStatus());
   return body;
 }
 
-/** The status line of a card sidebar. */
+/** The status line of a card sidebar, the generated sidebarStatus. */
 function cardSidebarStatus() {
-  const status = element("footer", "card-sidebar__status");
+  const status = sidebarStatusElement(document);
   status.dataset.expose = "core.card.sidebar.status";
   return status;
-}
-
-/** The grip that sizes a card sidebar. */
-export function cardSidebarGrip(side) {
-  const handle = element("div", "card-sidebar__grip");
-  handle.dataset.sideOf = side;
-  handle.dataset.expose = "core.card.sidebar.grip";
-  return handle;
 }
 
 /* The fatal page of a version mismatch between the document and the soksak library: the title and the list of the missing members. */
@@ -247,10 +157,10 @@ export function versionMismatch(missing) {
 
 /** The frame of the placeholder of a tab: its reason and its plugin, placed over the slot. */
 export function placeholderFrame(reason, plugin) {
-  const el = element("div");
+  const el = workPlaceholderApply(element("div"));
   el.dataset.pluginPlaceholder = reason;
   el.dataset.plugin = plugin;
-  el.style.cssText = `position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:${CHROME["placeholder-gap"]};color:var(--muted)`;
+  el.style.cssText = "position:absolute;inset:0";
   return el;
 }
 
@@ -266,29 +176,571 @@ export function placeholderLine() {
  * button. The line wraps inside the width of the body; the label of the button stays on one line.
  */
 
+// generated:begin workEmptyState by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+/** Creates the div of the empty state over the body of an empty card: a muted line above the add-tab button, the line wrapping out of view when the body is too low in the document doc and returns it. */
+export function workEmptyStateElement(doc) {
+  return workEmptyStateApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of workEmptyState on root, an element that the caller holds, and returns root. */
+export function workEmptyStateApply(root) {
+  root.className = "work-empty";
+  return root;
+}
+// generated:end workEmptyState
+
 /** The frame of the empty state, placed over the slot, with its line and its button. */
 export function emptyCardFrame(line, label) {
-  const el = element("div");
+  const el = workEmptyStateApply(element("div"));
   el.dataset.emptyCard = "";
-  el.style.cssText = "position:absolute;inset:0;display:flex;flex-flow:column-reverse wrap;justify-content:center;align-content:flex-start;"
-    + `overflow:hidden;row-gap:calc(1em + ${CHROME["placeholder-gap"]});color:var(--muted)`;
+  el.style.cssText = "position:absolute;inset:0";
   const action = element("div");
   action.style.cssText = "flex:none;width:100%;display:flex;justify-content:center";
-  const button = element("button", "ui-button", label);
-  button.type = "button";
-  button.dataset.expose = "core.card.empty-add";
+  const button = cardButtonElement(document, { name: "core.card.empty-add", label });
   button.style.cssText = "flex:none;white-space:nowrap";
   action.append(button);
   const text = element("p", "", line);
-  text.style.cssText = "flex:none;width:100%;box-sizing:border-box;margin:0;padding:0 var(--space-3);text-align:center";
+  text.style.cssText = "flex:none;width:100%;box-sizing:border-box;margin:0 0 1em;padding:0 var(--u-6);text-align:center";
   el.append(action, text);
   return el;
 }
 
+// generated:begin workPlaceholder by scripts/generate-components.mjs from docs/spec/components/status.json; edit the spec, not this block
+/** Creates the div of the placeholder of a tab whose plugin is not loaded: its reason line and, under it, the install or enable button when there is one, stacked and centered in the slot the caller places in the document doc and returns it. */
+export function workPlaceholderElement(doc) {
+  return workPlaceholderApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of workPlaceholder on root, an element that the caller holds, and returns root. */
+export function workPlaceholderApply(root) {
+  root.className = "work-placeholder";
+  return root;
+}
+// generated:end workPlaceholder
+
 /** The action button of a placeholder: install or enable, by its declared command in the plane. */
 export function placeholderAction(label) {
-  const button = element("button", "ui-button", label);
-  button.type = "button";
-  button.dataset.expose = "core.card.placeholder-action";
-  return button;
+  return cardButtonElement(document, { name: "core.card.placeholder-action", label });
 }
+
+// generated:begin cardHeadDot by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the accent dot at the start of a card head in the document doc. */
+export function cardHeadDotElement(doc) {
+  const el = doc.createElement("span");
+  el.className = "chrome__dot";
+  return el;
+}
+// generated:end cardHeadDot
+
+// generated:begin cardBody by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Creates the body of a content card, which holds the surface of its active tab in the document doc, the box of the surface of the active
+ * tab.
+ */
+export function cardBodyElement(doc) {
+  const el = doc.createElement("div");
+  el.className = "slot";
+  return el;
+}
+
+/**
+ * Creates the simulated native surface of the surface id in the document doc, which the compositor places at its frame.
+ */
+export function cardBodySurfaceElement(doc, { id }) {
+  const el = doc.createElement("div");
+  el.className = "surface";
+  el.dataset.nativeSurfaceId = id;
+  return el;
+}
+
+/**
+ * Creates the stand-in of a surface in the document doc, which shows the markup html of the surface while it is hidden, in its look.
+ */
+export function cardBodyStandInElement(doc, { html }) {
+  const el = doc.createElement("div");
+  el.className = "standin";
+  el.innerHTML = html;
+  return el;
+}
+// generated:end cardBody
+// generated:begin cardStatus by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the div of the status line of a content card under its top line in edge, rule at the seam in the document doc and returns it. */
+export function cardStatusElement(doc) {
+  return cardStatusApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of cardStatus on root, an element that the caller holds, and returns root. */
+export function cardStatusApply(root) {
+  root.className = "status";
+  root.setAttribute("role", "status");
+  return root;
+}
+// generated:end cardStatus
+// generated:begin cardStatusText by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the text of the status line of a card, in one line at the caption size that ends in an ellipsis where the line cuts it in the document doc, showing text. */
+export function cardStatusTextElement(doc, { text = "" } = {}) {
+  const el = doc.createElement("span");
+  el.className = "status__text";
+  el.textContent = text;
+  return el;
+}
+// generated:end cardStatusText
+// generated:begin cardSurfaceStatus by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the div of the state of the shown surface at the start of the status line of a card: its mark, its label and, once it failed, its reload button in the document doc and returns it. */
+export function cardSurfaceStatusElement(doc) {
+  return cardSurfaceStatusApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of cardSurfaceStatus on root, an element that the caller holds, and returns root. */
+export function cardSurfaceStatusApply(root) {
+  root.className = "surface-status";
+  return root;
+}
+// generated:end cardSurfaceStatus
+// generated:begin cardSurfaceMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the mark of the state of the shown surface: a ring with its top quarter clear that turns while the surface loads, a dot once it failed in the document doc, drawing the declared icon icon in muted, which turns while turning is set. */
+export function cardSurfaceMarkElement(doc, { icon, turning = false } = {}) {
+  const el = doc.createElement("span");
+  el.className = "surface-status__mark";
+  if (turning) el.dataset.turning = "";
+  el.innerHTML = designIcon(icon, "spinner");
+  return el;
+}
+// generated:end cardSurfaceMark
+// generated:begin tabRenameField by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Creates the rename field that replaces a space or project tab or a group name while it is renamed in the document doc: an input of the
+ * element name name that shows value, which takes the focus with its whole text selected once it is in the document; Enter and the loss of
+ * the focus run commit and Escape runs cancel. A field of grow takes the room of the name it replaces.
+ */
+export function tabRenameFieldElement(doc, { name, value, grow = false, commit, cancel }) {
+  const el = doc.createElement("input");
+  el.className = "bar-tab__root";
+  if (grow) el.classList.add("group__rename");
+  el.dataset.expose = name;
+  el.value = value;
+  el.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") commit();
+    else if (event.key === "Escape") cancel();
+  });
+  el.addEventListener("focusout", () => commit());
+  queueMicrotask(() => {
+    if (el.isConnected) {
+      el.focus();
+      el.select();
+    }
+  });
+  return el;
+}
+// generated:end tabRenameField
+// generated:begin spaceTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Creates a space tab chip in the row of the spaces: its activity icon, its title and its close control in the document doc: a button
+ * exposed as the element name, titled and showing text, on while on. Its caller adds the icon of its activity and its close control
+ * (spaceTabClose).
+ */
+export function spaceTabElement(doc, { name, text, on = false }) {
+  const el = doc.createElement("button");
+  el.className = "bar-tab";
+  el.type = "button";
+  el.dataset.expose = name;
+  el.dataset.on = String(on);
+  el.title = text;
+  const title = doc.createElement("span");
+  title.className = "bar-tab__name";
+  title.textContent = text;
+  el.append(title);
+  return el;
+}
+// generated:end spaceTab
+// generated:begin spaceTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the close control of a space tab, shown while the project has more than one space in the document doc: a span of the role button with the mark ✕, exposed as the element name. */
+export function spaceTabCloseElement(doc, { name }) {
+  const el = doc.createElement("span");
+  el.className = "bar-tab__x";
+  el.setAttribute("role", "button");
+  el.textContent = "✕";
+  el.dataset.expose = name;
+  return el;
+}
+// generated:end spaceTabClose
+// generated:begin cardHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the head row of a content card, puts the dot cardHeadDot first in it, and returns root; its caller names it. */
+export function cardHeadApply(root) {
+  root.className = "chrome";
+  root.append(cardHeadDotElement(root.ownerDocument));
+  return root;
+}
+// generated:end cardHead
+
+// generated:begin groupCard by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * The colors of the frame and the body of a group card whose members stand on level, from the tokens of its theme and mode (colors), whether the cards share
+ * one line (seam) and the chrome value group-fill-fade (fade): head is card; line is edge with a gap and rule at the seam;
+ * body is bg mixed into card by fade to the power of level, each channel rounded; frame is rail for a group
+ * that a plugin owns (owned) and edge otherwise (docs/spec/cases/group-look.json).
+ */
+export function groupLook(colors, level, { seam, fade, owned }) {
+  const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  const [a, b] = [rgb(colors["bg"]), rgb(colors["card"])];
+  const share = fade ** level;
+  return {
+    head: colors["card"],
+    line: seam ? colors["rule"] : colors["edge"],
+    body: `#${a.map((c, i) => Math.round(c * share + b[i] * (1 - share)).toString(16).padStart(2, "0")).join("")}`,
+    frame: owned ? colors["rail"] : colors["edge"],
+  };
+}
+
+/** Sets the class of root to the frame and the body of a group card, and returns root; its caller binds it and adds its header. */
+export function groupCardApply(root) {
+  root.className = "group";
+  return root;
+}
+
+/** Places the group card el at its rectangle rect in the plane with the fill background, the body color of groupLook, as --group-body. */
+export function placeGroupCard(el, rect, background) {
+  Object.assign(el.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px` });
+  if (el.style.getPropertyValue("--group-body") !== background) el.style.setProperty("--group-body", background);
+}
+
+/** Sets the share of the focus fade of a group card, group-focus-fade to the power of the levels up to the focused card, or removes it for null. */
+export function drawGroupFocus(el, share) {
+  if (share === null) {
+    if (el.style.getPropertyValue("--group-focus") !== "") el.style.removeProperty("--group-focus");
+    return;
+  }
+  if (el.style.getPropertyValue("--group-focus") !== share) el.style.setProperty("--group-focus", share);
+}
+// generated:end groupCard
+
+// generated:begin cardTab by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates a tab of a card head in the document doc: a span with its name name and the close mark cardTabClose; title is its tooltip. */
+export function cardTabElement(doc, { name, title }) {
+  const tab = doc.createElement("span");
+  tab.className = "tab";
+  const text = doc.createElement("span");
+  text.className = "tab__name";
+  text.textContent = name;
+  tab.append(text, cardTabCloseElement(doc, { name: "core.card.tab-close" }));
+  tab.title = title;
+  return tab;
+}
+// generated:end cardTab
+
+// generated:begin cardFrame by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the frame of a content card, and returns root; its caller sets data-focused while the card has the focus. */
+export function cardFrameApply(root) {
+  root.className = "card";
+  return root;
+}
+// generated:end cardFrame
+
+// generated:begin planeGutter by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the plane of the gutter of the stage around the plane, and returns root. */
+export function planeGutterElement(root) {
+  root.className = "plane";
+  return root;
+}
+// generated:end planeGutter
+
+// generated:begin cardButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the workbench button of a card body, of the status of a surface and of the debug view, its label in an edged box in the document doc, showing label, exposed as the element name. */
+export function cardButtonElement(doc, { name, label, item = "", title = null, accessible = null, disabled = false, fill = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "ui-button";
+  el.type = "button";
+  el.disabled = disabled;
+  el.classList.toggle("ui-button--fill", fill);
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  if (title !== null) el.title = title;
+  if (accessible !== null) el.setAttribute("aria-label", accessible);
+  const labelEl = doc.createElement("span");
+  labelEl.className = "ui-button__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
+}
+// generated:end cardButton
+
+// generated:begin cardToolPair by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the span of the rounded frame around the two group split buttons inside the tool row of a card or group head, a group named label, in the document doc and returns it. */
+export function cardToolPairElement(doc, { label = "" } = {}) {
+  return cardToolPairApply(doc.createElement("span"), { label });
+}
+
+/** Sets the class and the attributes of cardToolPair on root, an element that the caller holds, and returns root. */
+export function cardToolPairApply(root, { label = "" } = {}) {
+  root.className = "chrome__pair";
+  if (label !== "") {
+    root.setAttribute("role", "group");
+    root.setAttribute("aria-label", label);
+  }
+  return root;
+}
+// generated:end cardToolPair
+
+// generated:begin cardOverlayRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the div of the row of the toggles of the tab overlays in a card head, between the tab strip and the tools, which keeps its width and takes the free room of the head before it in the document doc and returns it. */
+export function cardOverlayRowElement(doc) {
+  return cardOverlayRowApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of cardOverlayRow on root, an element that the caller holds, and returns root. */
+export function cardOverlayRowApply(root) {
+  root.className = "chrome__overlays";
+  return root;
+}
+// generated:end cardOverlayRow
+
+// generated:begin planeRail by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Creates the rail outline that joins the focused card with its window sidebars in the document doc: an svg over the plane with one path,
+ * whose d its caller sets.
+ */
+export function planeRailElement(doc) {
+  const el = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+  el.setAttribute("class", "rail");
+  el.append(doc.createElementNS("http://www.w3.org/2000/svg", "path"));
+  return el;
+}
+// generated:end planeRail
+// generated:begin planeRailBox by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Sets the class of root to the box that places the rail of the plane at its inset, in its size and returns root; its caller appends the children to it. */
+export function planeRailBoxApply(root) {
+  root.className = "plane-rail-box";
+  return root;
+}
+// generated:end planeRailBox
+// generated:begin planeFocusMark by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Sets the class of root to the focus mark at the four corners of the focused card body, and returns root; its caller places root over the
+ * rectangle that it marks.
+ */
+export function planeFocusMarkElement(root) {
+  root.className = "focus-mark";
+  return root;
+}
+// generated:end planeFocusMark
+
+// generated:begin planeRule by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Sets the class of root to a stretch of a boundary line of the plane, solid where cards meet and faded where a card crosses the line, and
+ * returns root; its caller places root over its rectangle.
+ */
+export function planeRuleElement(root, { virtual = false } = {}) {
+  root.className = "sp-rule";
+  root.dataset.virtual = String(virtual);
+  return root;
+}
+// generated:end planeRule
+
+// generated:begin planeDropPreview by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Sets the class of root to the drop preview where a dragged tab or group card lands, which takes no pointer so the drag goes on over it,
+ * and returns root; its caller places root over its rectangle. root is the element name of the role group and the label label. The host
+ * repeats root over the surfaces as the shape drop.
+ */
+export function planeDropPreviewElement(root, { name, label } = {}) {
+  root.className = "drop";
+  root.setAttribute("role", "group");
+  root.setAttribute("aria-label", label);
+  root.dataset.expose = name;
+  root.dataset.shape = "drop";
+  return root;
+}
+// generated:end planeDropPreview
+
+// generated:begin planeDivider by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Sets the element name name and the flag grip of root, the grab area of a boundary of the plane over the edges of the cards beside it,
+ * with its grip at its center, and returns root. The layout library makes root with the class sp-divider, the role separator, its axis and
+ * its gestures: a double press centers the boundary and a drag moves it.
+ */
+export function planeDividerElement(root, { name, grip = false } = {}) {
+  if (root.dataset.expose !== name) root.dataset.expose = name;
+  if (root.dataset.grip !== String(grip)) root.dataset.grip = String(grip);
+  return root;
+}
+// generated:end planeDivider
+
+// generated:begin planeStage by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Sets the class of root to the edge of the stage around the plane, and returns root; its caller places root and fills it.
+ */
+export function planeStageElement(root) {
+  root.className = "stage";
+  return root;
+}
+// generated:end planeStage
+
+// generated:begin groupHead by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the div of the header band of a group card in the head color of its group with the line under it in the document doc and returns it. */
+export function groupHeadElement(doc, { head = "", line = "" } = {}) {
+  return groupHeadApply(doc.createElement("div"), { head, line });
+}
+
+/** Sets the class and the attributes of groupHead on root, an element that the caller holds, and returns root. */
+export function groupHeadApply(root, { head = "", line = "" } = {}) {
+  root.className = "group__head";
+  if (head !== "") {
+    root.style.setProperty("--group__head-head", head);
+  } else {
+    root.style.removeProperty("--group__head-head");
+  }
+  if (line !== "") {
+    root.style.setProperty("--group__head-line", line);
+  } else {
+    root.style.removeProperty("--group__head-line");
+  }
+  return root;
+}
+// generated:end groupHead
+// generated:begin groupName by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/**
+ * Creates the name of a group card in its header, which fills the room of the header outside its controls: a press clears the focus, a
+ * double press renames the group card and a drag moves it in the document doc, showing text, exposed as the element name, a button that
+ * drops its start padding while lead is set and both its paddings while fold is set.
+ */
+export function groupNameElement(doc, { name, text = "", lead = false, fold = false } = {}) {
+  const el = doc.createElement("span");
+  el.className = "group__name";
+  el.setAttribute("role", "button");
+  el.dataset.expose = name;
+  return groupNameDraw(el, { text, lead, fold });
+}
+
+/**
+ * Shows text in el, the name of a group card in its header, which fills the room of the header outside its controls: a press clears the
+ * focus, a double press renames the group card and a drag moves it, as its text and its title, and marks its lead and its fold; an option
+ * that is absent keeps what el shows. It returns el.
+ */
+export function groupNameDraw(el, { text, lead, fold } = {}) {
+  if (text !== undefined && el.textContent !== text) {
+    el.textContent = text;
+    el.title = text;
+  }
+  if (lead !== undefined) el.classList.toggle("group__name--lead", lead);
+  if (fold !== undefined) el.classList.toggle("group__name--fold", fold);
+  return el;
+}
+// generated:end groupName
+
+/** Sets the height of the header band of a group card on root, the height parameter of groupHead (docs/spec/groups.md#headers). */
+export function groupHeadHeight(root, height) {
+  root.style.height = `${height}px`;
+  return root;
+}
+
+/**
+ * Measures the width of the name of a group card in el at the width of its text: the name takes its own width while it is measured, and
+ * its growth is removed after the read, so no render happens between the writes (docs/spec/groups.md#headers).
+ */
+export function groupNameWidth(el) {
+  el.style.flex = "0 0 auto";
+  const width = el.getBoundingClientRect().width;
+  el.style.removeProperty("flex");
+  return width;
+}
+
+// generated:begin cardToolRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the span of the framed row of the tools of a card or group head, which keeps its width at the end of the head in the document doc and returns it. */
+export function cardToolRowElement(doc) {
+  return cardToolRowApply(doc.createElement("span"));
+}
+
+/** Sets the class and the attributes of cardToolRow on root, an element that the caller holds, and returns root. */
+export function cardToolRowApply(root) {
+  root.className = "chrome__acts";
+  return root;
+}
+// generated:end cardToolRow
+
+// generated:begin cardTabStrip by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the div of the strip of the tabs of a card head, which takes the room that the head leaves and scrolls its tabs along its line with no bar in the document doc and returns it. */
+export function cardTabStripElement(doc) {
+  return cardTabStripApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of cardTabStrip on root, an element that the caller holds, and returns root. */
+export function cardTabStripApply(root) {
+  root.className = "chrome__tabs";
+  return root;
+}
+// generated:end cardTabStrip
+
+// generated:begin spaceRow by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the div of the row of the space tabs above the plane, a band of bg1 with the line under it in the document doc and returns it. */
+export function spaceRowElement(doc) {
+  return spaceRowApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of spaceRow on root, an element that the caller holds, and returns root. */
+export function spaceRowApply(root) {
+  root.className = "tabs--space";
+  return root;
+}
+// generated:end spaceRow
+
+// generated:begin cardHeadButton by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates a button of a card or group head, the declared icon in the box of card-button in the document doc, drawing the declared icon icon with label as its name and tooltip, exposed as the element name. */
+export function cardHeadButtonElement(doc, { name, label, tip, icon, item = "", pressed = false, disabled = false } = {}) {
+  const el = doc.createElement("button");
+  el.className = "chrome__act";
+  el.type = "button";
+  el.setAttribute("aria-pressed", String(pressed));
+  el.disabled = disabled;
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  // default: a button without its own tooltip shows its label.
+  el.title = tip || label;
+  el.setAttribute("aria-label", label);
+  el.innerHTML = designIcon(icon, "icon");
+  return el;
+}
+// generated:end cardHeadButton
+
+// generated:begin cardTabClose by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the ✕ close mark of a card tab: a button of the small text in the color of the tab, faint at rest and opaque under the pointer in the document doc, showing label, exposed as the element name. */
+export function cardTabCloseElement(doc, { name, label = "✕", item = "", title = "닫기", accessible = "닫기" } = {}) {
+  const el = doc.createElement("button");
+  el.className = "tab__x";
+  el.type = "button";
+  el.dataset.expose = name;
+  if (item !== "") el.dataset.key = item;
+  el.title = title;
+  el.setAttribute("aria-label", accessible);
+  const labelEl = doc.createElement("span");
+  labelEl.className = "tab__x__label";
+  labelEl.textContent = label;
+  el.append(labelEl);
+  return el;
+}
+// generated:end cardTabClose
+
+// generated:begin cardLineHold by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the div of the holder of the notice line of a card status line across its width, which the pointer or the keyboard focus holds in the document doc and returns it. */
+export function cardLineHoldElement(doc) {
+  return cardLineHoldApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of cardLineHold on root, an element that the caller holds, and returns root. */
+export function cardLineHoldApply(root) {
+  root.className = "card__line-hold";
+  return root;
+}
+// generated:end cardLineHold
+
+// generated:begin cardSpecSurface by scripts/generate-components.mjs from docs/spec/components/card.json; edit the spec, not this block
+/** Creates the div of the root of a spec surface of a plugin in its slot, which holds the tree that the renderer draws in the document doc and returns it. */
+export function cardSpecSurfaceElement(doc) {
+  return cardSpecSurfaceApply(doc.createElement("div"));
+}
+
+/** Sets the class and the attributes of cardSpecSurface on root, an element that the caller holds, and returns root. */
+export function cardSpecSurfaceApply(root) {
+  root.className = "spec-surface";
+  return root;
+}
+// generated:end cardSpecSurface

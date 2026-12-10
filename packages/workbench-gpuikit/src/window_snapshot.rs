@@ -73,6 +73,7 @@ pub fn layout(
     let shape = Shape {
         tree: &tree,
         origin,
+        labels: &model.labels,
     };
     let root = shape
         .node(&tree.root(), None)?
@@ -111,6 +112,8 @@ pub fn layout(
 struct Shape<'a> {
     tree: &'a GroupTree,
     origin: (f64, f64),
+    /// labels are the titles that the views of the tabs reported, which each tab reports in place of its name.
+    labels: &'a std::collections::HashMap<String, String>,
 }
 
 impl Shape<'_> {
@@ -145,7 +148,13 @@ impl Shape<'_> {
                 let tabs: Vec<Value> = card_data::tabs_of(&data)
                     .iter()
                     .filter_map(|tab| tab["id"].as_str())
-                    .filter_map(|tab| card_data::tab_description(&data, tab, None))
+                    .filter_map(|tab| {
+                        card_data::tab_description(
+                            &data,
+                            tab,
+                            self.labels.get(tab).map(String::as_str),
+                        )
+                    })
                     .collect();
                 let mut entry =
                     json!({"card": card.id, "frame": self.frame(&card.id)?, "tabs": tabs});
@@ -323,6 +332,17 @@ pub fn drawn_items(tree: &[Element], name: &str) -> Vec<Value> {
                 if let Some(params) = &facts.params {
                     item.insert("params".into(), params.clone());
                 }
+                // The states that the component states: the level of a heading, the checked state of a radio and the expanded
+                // state of a button that opens a list.
+                if let Some(level) = facts.level {
+                    item.insert("level".into(), json!(level));
+                }
+                if let Some(checked) = facts.checked {
+                    item.insert("checked".into(), json!(checked));
+                }
+                if let Some(expanded) = facts.expanded {
+                    item.insert("expanded".into(), json!(expanded));
+                }
                 Value::Object(item)
             })
         })
@@ -398,6 +418,26 @@ pub fn surface_group(surface: &Value) -> Value {
         "commands": [],
         "element": [],
     })
+}
+
+/// spec_group fills group, the head of the group of a spec surface, with the elements that the window registered from its drawn tree:
+/// `{name, items}` for each name of drawn, its items as [drawn_items] gives them, each item `inert` while the surface is inert, as its
+/// service is not running ([window snapshot](../../../docs/spec/exposure.md#window-snapshot),
+/// [service end](../../../docs/spec/plugin-ui.md#service-end)).
+pub fn spec_group(mut group: Value, drawn: Vec<(String, Vec<Value>)>, inert: bool) -> Value {
+    let entries = drawn
+        .into_iter()
+        .map(|(name, mut items)| {
+            if inert {
+                for item in &mut items {
+                    item["inert"] = json!(true);
+                }
+            }
+            json!({"name": name, "items": items})
+        })
+        .collect();
+    group["element"] = Value::Array(entries);
+    group
 }
 
 /// view_part fills group, the head of the group of a surface, from answer, the group that the view of the surface answered to the

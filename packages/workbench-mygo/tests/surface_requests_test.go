@@ -31,6 +31,7 @@ type surfaceRequests struct {
 	forwards  []map[string]any
 	reply     func(request map[string]any) (any, error)
 	plugins   map[string]string
+	kinds     map[string]string
 	preferred []string
 	frames    map[string][2]float64
 	unloaded  map[string]bool
@@ -45,7 +46,7 @@ func newSurfaceRequests(t *testing.T) *surfaceRequests {
 		t.Fatal(err)
 	}
 	f := &surfaceRequests{registry: workbench.NewRegistry(declared), plugins: map[string]string{"tab-a": "textprobe", "tab-b": "textprobe", "tab-c": "boxprobe",
-		"space/left/fieldprobe": "textprobe"}, frames: map[string][2]float64{}, unloaded: map[string]bool{}}
+		"space/left/fieldprobe": "textprobe"}, kinds: map[string]string{"space/left/fieldprobe": "section"}, frames: map[string][2]float64{}, unloaded: map[string]bool{}}
 	f.relay = newRelay(t, f.registry)
 	f.reply = func(map[string]any) (any, error) { return map[string]any{"result": "done"}, nil }
 	if err := f.registry.Declare("textprobe", terminalExposes()); err != nil {
@@ -53,6 +54,7 @@ func newSurfaceRequests(t *testing.T) *surfaceRequests {
 	}
 	f.links = workbench.SurfaceLinks{
 		Plugin:       func(surface string) string { return f.plugins[surface] },
+		Kind:         f.kind,
 		Preferred:    func() []string { return f.preferred },
 		Unloaded:     func(surface string) bool { return f.unloaded[surface] },
 		BehindDialog: func(string) bool { return f.behind },
@@ -87,6 +89,17 @@ func newSurfaceRequests(t *testing.T) *surfaceRequests {
 	}
 	f.registry.Link(f.links)
 	return f
+}
+
+// kind is the kind of a surface: a surface that the window holds is a tab unless kinds names another kind.
+func (f *surfaceRequests) kind(surface string) string {
+	if kind, named := f.kinds[surface]; named {
+		return kind
+	}
+	if f.plugins[surface] != "" {
+		return "tab"
+	}
+	return ""
 }
 
 func (f *surfaceRequests) register(surface, kind, name string) {
@@ -167,6 +180,37 @@ func TestARegistrationThatTheDeclarationRefusesIsAnError(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.refuses(`{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}}`, workbench.Unregistered, "command textprobe.input is not registered")
+}
+
+// A tab is a tab whatever its id holds: a request without a surface for a name that the view of the tab alone registered goes to
+// it, and a tab whose id has the form of a service id is no service that answers before the preferred tab
+// (docs/spec/exposure.md#surface-ids).
+// contract: exposure.surface-id-is-opaque
+func TestARequestWithoutASurfaceTellsATabByWhatTheWindowHolds(t *testing.T) {
+	input := `{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}}`
+	for _, id := range []string{"tab/a", "spc-aaaaaa/left/textprobe.tree", "overlay/tab-a/textprobe.lens", "dialog/main/textprobe/ask",
+		"service/main/textprobe"} {
+		f := newSurfaceRequests(t)
+		f.plugins[id] = "textprobe"
+		f.register(id, "command", "textprobe.input")
+		if reply := f.ask("command.run", input); reply["result"] != "done" {
+			t.Fatalf("the request without a surface for the command of the tab %s answered %v", id, reply)
+		}
+		if got := f.last()["surface"]; got != id {
+			t.Fatalf("the request without a surface went to %v, want the tab %s", got, id)
+		}
+	}
+	f := newSurfaceRequests(t)
+	f.plugins["service/main/textprobe"] = "textprobe"
+	f.register("service/main/textprobe", "command", "textprobe.input")
+	f.register("tab-a", "command", "textprobe.input")
+	f.preferred = []string{"tab-a"}
+	if reply := f.ask("command.run", input); reply["result"] != "done" {
+		t.Fatalf("the reply is %v", reply)
+	}
+	if got := f.last()["surface"]; got != "tab-a" {
+		t.Fatalf("the request without a surface went to %v, want the preferred tab tab-a before the tab service/main/textprobe", got)
+	}
 }
 
 func TestARequestChoosesTheSurfaceOfItsName(t *testing.T) {
@@ -533,6 +577,7 @@ func TestAViewRunsTheCommandsOfItsPlugin(t *testing.T) {
 func TestAViewOfAnotherPluginRunsACommandOnASectionOfTheOwner(t *testing.T) {
 	f := newSurfaceRequests(t)
 	f.plugins["space/right/listprobe"] = "textprobe"
+	f.kinds["space/right/listprobe"] = "section"
 	f.register("space/right/listprobe", "command", "textprobe.input")
 	f.register("space/left/fieldprobe", "command", "textprobe.input")
 	run := func(caller string) (any, error) {
@@ -782,5 +827,80 @@ func TestAForwardNamesTheRequestThatItServes(t *testing.T) {
 	want := []string{"command.run true 7", "exposure.snapshot true 7", "status.watch true 7", "status.watch false <nil>"}
 	if !reflect.DeepEqual(origins, want) {
 		t.Fatalf("the forwards are %q, want %q", origins, want)
+	}
+}
+
+// A status that a service registers with served is held on the spec surface, also when the host announces it again, a watch of the
+// spec surface is forwarded to the service with served and takes the values of the service for that surface, and the close of the
+// service ends it; served from a surface that is not a service or of another kind is refused.
+// contract: service.records-spec-statuses-with-the-service
+func TestAStatusThatAServiceRegistersOnASpecSurfaceIsHeldOnThatSurface(t *testing.T) {
+	f := newSurfaceRequests(t)
+	const service = "service/main/textprobe"
+	f.plugins[service] = "textprobe"
+	f.kinds[service] = "service"
+	registration := workbench.SurfaceRegistered{Surface: service, Kind: "status", Name: "textprobe.screen", Served: "tab-a"}
+	for range 2 {
+		if err := f.registry.Registered(registration); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if entries := f.registry.EntriesOf("tab-a"); !reflect.DeepEqual(entries, []string{"status textprobe.screen"}) {
+		t.Fatalf("the spec surface holds %v", entries)
+	}
+	if entries := f.registry.EntriesOf(service); len(entries) != 0 {
+		t.Fatalf("the service holds %v", entries)
+	}
+	f.reply = func(request map[string]any) (any, error) {
+		if request["method"] == "status.watch" {
+			f.deliver("tab-a", "textprobe.screen", `"first"`, 1)
+		}
+		return map[string]any{}, nil
+	}
+	f.ask("status.watch", `{"name": "textprobe.screen", "surface": "tab-a"}`)
+	if got := f.last(); got["surface"] != service || got["served"] != "tab-a" {
+		t.Fatalf("the watch of the spec surface was forwarded as %v", got)
+	}
+	if got := <-f.changes; got != `{"name":"textprobe.screen","surface":"tab-a","value":"first"}` {
+		t.Fatalf("the change is %s", got)
+	}
+	if err := f.registry.Registered(workbench.SurfaceRegistered{Surface: service, Closed: true}); err != nil {
+		t.Fatal(err)
+	}
+	if entries := f.registry.EntriesOf("tab-a"); len(entries) != 0 {
+		t.Fatalf("the spec surface holds %v after the close of the service", entries)
+	}
+	for _, refused := range []workbench.SurfaceRegistered{
+		{Surface: "tab-b", Kind: "status", Name: "textprobe.screen", Served: "tab-a"},
+		{Surface: service, Kind: "command", Name: "textprobe.input", Served: "tab-a"},
+	} {
+		if err := f.registry.Registered(refused); err == nil || err.Error() != "only a service registers a status on a served surface" {
+			t.Fatalf("%v gave %v", refused, err)
+		}
+	}
+}
+
+// A window snapshot asks no document of a spec surface whose registrations are only the statuses of its service, because a spec
+// surface has no view; its group has no entries (docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface).
+// contract: service.records-spec-statuses-with-the-service
+func TestASnapshotAsksNoDocumentOfASpecSurfaceWithOnlyServedStatuses(t *testing.T) {
+	f := newSurfaceRequests(t)
+	const service = "service/main/textprobe"
+	f.plugins[service] = "textprobe"
+	f.kinds[service] = "service"
+	if err := f.registry.Registered(workbench.SurfaceRegistered{Surface: service, Kind: "status", Name: "textprobe.screen", Served: "tab-a"}); err != nil {
+		t.Fatal(err)
+	}
+	f.registry.SnapshotPartsOf(func() (workbench.SnapshotParts, error) {
+		return workbench.SnapshotParts{Plugins: []workbench.PluginDescription{},
+			Surfaces: []workbench.SnapshotSurface{{Surface: "tab-a", Plugin: "textprobe", Kind: "tab", State: "loaded", Visible: true}}}, nil
+	})
+	if reply := f.ask("exposure.snapshot", `{}`); reply["error"] != nil {
+		t.Fatalf("the snapshot answered %v", reply)
+	}
+	for _, forward := range f.forwards {
+		if forward["method"] == "exposure.snapshot" {
+			t.Fatalf("the snapshot was forwarded as %v", forward)
+		}
 	}
 }

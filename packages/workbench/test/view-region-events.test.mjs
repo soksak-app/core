@@ -36,9 +36,9 @@ test("a view subscribes to the document-capture event of its regions through the
   assert.deepEqual(received, [event], "the view receives the document-capture event");
 });
 
-test("the plugin-facing native handle subscribes only to the region events, document-capture and exposure-request", { timeout: 5000 }, async () => {
+test("the plugin-facing native handle subscribes only to the region events, document-capture, exposure-request and group-choice", { timeout: 5000 }, async () => {
   assert.equal(typeof viewCalls.pluginNativeGate, "function", "view-answer.js exports pluginNativeGate");
-  assert.deepEqual([...viewCalls.PLUGIN_NATIVE_EVENTS].sort(), [...REGION_EVENTS, "document-capture", "exposure-request"].sort());
+  assert.deepEqual([...viewCalls.PLUGIN_NATIVE_EVENTS].sort(), [...REGION_EVENTS, "document-capture", "exposure-request", "group-choice"].sort());
   const subscribed = [];
   const gate = viewCalls.pluginNativeGate({ call: async () => null, on: (name) => { subscribed.push(name); return () => {}; } });
   for (const name of REGION_EVENTS) gate.on(name, () => {});

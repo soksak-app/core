@@ -7,11 +7,13 @@ import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { host, selectPageWire, startPage } from "@soksak/runtime";
 import exposureFile from "../exposure.json" with { type: "json" };
-import { pageMarkup } from "./support/page-markup.mjs";
+let pageMarkup;
 
 const wire = selectPageWire("home-folders-remove");
+// The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+({ pageMarkup } = await import("./support/page-markup.mjs"));
 // The stored workspace holds the project whose folder is missing and the project that stays.
-wire.seedWorkspace({"projects": {"format": 4, "projects": [{"id": "prj-a", "title": "test", "root": "/work/missing", "identity": "id", "color": "#fff", "named": 1, "activeSpaceId": "s", "spaces": [{"id": "s", "title": "SPACE1", "layout": {"state": {"root": {"card": "main", "data": {"tabs": [{"id": "tab-a", "plugin": "fixture-library", "role": null}], "activeId": "tab-a"}}}, "leader": "main", "lastCard": 1}}], "settings": {}}, {"id": "prj-b", "title": "here", "root": "/work/here", "identity": "id", "color": "#fff", "named": 1, "activeSpaceId": "s", "spaces": [{"id": "s", "title": "SPACE1", "layout": {"state": {"root": {"card": "main", "data": {"tabs": [{"id": "tab-b", "plugin": "fixture-library", "role": null}], "activeId": "tab-b"}}}, "leader": "main", "lastCard": 1}}], "settings": {}}]}, "open": []});
+wire.seedWorkspace({"projects": {"format": 5, "projects": [{"id": "prj-a", "title": "test", "root": "/work/missing", "identity": "id", "color": "#fff", "named": 1, "activeSpaceId": "s", "spaces": [{"id": "s", "title": "SPACE1", "layout": {"state": {"root": {"card": "main", "data": {"tabs": [{"id": "tab-a", "plugin": "fixture-library", "role": null}], "activeId": "tab-a"}}}, "leader": "main", "lastCard": 1}}], "settings": {}}, {"id": "prj-b", "title": "here", "root": "/work/here", "identity": "id", "color": "#fff", "named": 1, "activeSpaceId": "s", "spaces": [{"id": "s", "title": "SPACE1", "layout": {"state": {"root": {"card": "main", "data": {"tabs": [{"id": "tab-b", "plugin": "fixture-library", "role": null}], "activeId": "tab-b"}}}, "leader": "main", "lastCard": 1}}], "settings": {}}]}, "open": []});
 const dom = new JSDOM(pageMarkup(), { url: "http://localhost/", pretendToBeVisual: true });
 dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
 globalThis.window = dom.window;

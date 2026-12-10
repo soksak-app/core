@@ -56,6 +56,9 @@ pub(crate) const SURFACE_COMMANDS: &[&str] = &[
     "overlay_content",
     "overlay_ready",
     "overlay_pick",
+    "top_layer_content",
+    "top_layer_drawn",
+    "top_layer_pick",
 ];
 
 /// The commands of the layout transaction whose reply leaves from the main thread (docs/spec/native-surfaces.md#layout-replies).
@@ -428,6 +431,40 @@ fn overlay_pick(
     modals::pick(&window, id, instance, key, value)
 }
 
+/// Gives the layer document of the window the drawing of the top layer (docs/spec/native-surfaces.md#top-layer).
+#[tauri::command]
+fn top_layer_draw(window: Window, request: Argument<soksak_host::top_layer_page::DrawRequest>) -> Result<(), String> {
+    let Argument(request) = request;
+    soksak_host::top_layer_page::draw(&window, request)
+}
+
+/// Returns the whole content of the layer document to the layer document.
+#[tauri::command]
+fn top_layer_content(webview: Webview) -> Result<soksak_host::top_layer_page::Content, String> {
+    soksak_host::top_layer_page::content(&webview)
+}
+
+/// Relays a revision that the layer document drew to the main page.
+#[tauri::command]
+fn top_layer_drawn(webview: Webview, revision: Argument<u64>) -> Result<(), String> {
+    let Argument(revision) = revision;
+    soksak_host::top_layer_page::drawn(&webview, revision)
+}
+
+/// Relays a click in a copy of the layer document to the main page.
+#[tauri::command]
+fn top_layer_pick(
+    webview: Webview,
+    revision: Argument<u64>,
+    part: Argument<String>,
+    path: Argument<Vec<u64>>,
+) -> Result<(), String> {
+    let Argument(revision) = revision;
+    let Argument(part) = part;
+    let Argument(path) = path;
+    soksak_host::top_layer_page::pick(&webview, revision, part, path)
+}
+
 /// Returns the area that the window buttons occupy.
 #[tauri::command]
 fn window_controls(window: Window) -> Result<windows::Chrome, String> {
@@ -713,27 +750,27 @@ fn set_menu_language(app: AppHandle, language: Argument<String>) -> Result<(), S
 /// Writes the value of a secret setting of a plugin into the keychain (docs/spec/settings.md#secret-settings). The value is not
 /// written to the application log.
 #[tauri::command]
-fn secret_set(webview: Webview, window: Window, plugin: Argument<String>, key: Argument<String>, value: Argument<String>) -> Result<(), String> {
+fn secret_set(app: AppHandle, webview: Webview, window: Window, plugin: Argument<String>, key: Argument<String>, value: Argument<String>) -> Result<(), String> {
     soksak_host::exposure::authorize_main_caller(webview.label(), window.label(), "secretSet")?;
     let (Argument(plugin), Argument(key), Argument(value)) = (plugin, key, value);
-    soksak_host::secret::set(&plugin, &key, &value)
+    soksak_host::secret::set(&soksak_host::secret_service(&app)?, &plugin, &key, &value)
 }
 
 /// Returns the value of a secret setting of a plugin. It is served to the main webview only, the workbench page
 /// (docs/spec/host-contract.md#contract-cases, settings.secret.host-calls).
 #[tauri::command]
-fn secret_get(webview: Webview, window: Window, plugin: Argument<String>, key: Argument<String>) -> Result<soksak_host::secret::SecretValue, String> {
+fn secret_get(app: AppHandle, webview: Webview, window: Window, plugin: Argument<String>, key: Argument<String>) -> Result<soksak_host::secret::SecretValue, String> {
     soksak_host::exposure::authorize_main_caller(webview.label(), window.label(), "secretGet")?;
     let (Argument(plugin), Argument(key)) = (plugin, key);
-    soksak_host::secret::get(&plugin, &key)
+    soksak_host::secret::get(&soksak_host::secret_service(&app)?, &plugin, &key)
 }
 
 /// Removes a secret setting of a plugin from the keychain. Removing a missing item succeeds.
 #[tauri::command]
-fn secret_delete(webview: Webview, window: Window, plugin: Argument<String>, key: Argument<String>) -> Result<(), String> {
+fn secret_delete(app: AppHandle, webview: Webview, window: Window, plugin: Argument<String>, key: Argument<String>) -> Result<(), String> {
     soksak_host::exposure::authorize_main_caller(webview.label(), window.label(), "secretDelete")?;
     let (Argument(plugin), Argument(key)) = (plugin, key);
-    soksak_host::secret::delete(&plugin, &key)
+    soksak_host::secret::delete(&soksak_host::secret_service(&app)?, &plugin, &key)
 }
 
 /// Receives the reply of a document to a request that the host sent.

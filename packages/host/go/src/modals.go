@@ -9,8 +9,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/url"
-	"strings"
 )
 
 // OverlayRequest holds the values needed to render a [data-native-modal] element in another view.
@@ -73,10 +73,13 @@ type modal struct {
 	view *nativeWebview
 }
 
-// IsDialogSurface tells whether surface is the id of a dialog surface, dialog/<window>/<plugin>/<name> (docs/spec/plugins.md#dialogs): the
-// host marks its surface host, so the native container keeps it above every other surface host, and derives the dialog of the
-// window from its placement.
-func IsDialogSurface(surface string) bool { return strings.HasPrefix(surface, "dialog/") }
+// heldDialog tells whether surface is a dialog surface (docs/spec/plugins.md#dialogs): a view whose start value dialog, which the sync of
+// the surfaces carries and the host holds, is not null. The id is opaque, so its form decides nothing (docs/spec/exposure.md#surface-ids).
+// The host derives the dialog of the window from the placement of that surface. Call it on the UI thread, as the record is.
+func (s *Surfaces) heldDialog(surface string) bool {
+	spec := s.viewRecords().specs[surface]
+	return spec != nil && spec.start.IsDialog()
+}
 
 // OverlayPick publishes the key and value that the modal page changed. The main page decides the meaning.
 func (s *Surfaces) OverlayPick(id string, instance uint64, key string, value string) error {
@@ -336,6 +339,8 @@ func (s *Surfaces) discardOverlay() {
 	}
 	s.modalPaintChanged()
 	s.setBackground()
+	// The copies of the top layer belonged to the previous page; the new page draws its own.
+	s.clearPageLayer()
 }
 
 // OverlayUpdate changes the content of an open modal without recreating the view. A modal whose controls change the page state
@@ -555,13 +560,14 @@ func (s *Surfaces) rendered(id string) {
 	s.windowChanged()
 }
 
-// placedDialog records the dialog surface that the placement shows, whose id starts with dialog/, and applies the blur when it changes.
+// placedDialog records the dialog surface that the placement shows, a view whose held start value dialog is not null (heldDialog), and
+// applies the blur when it changes.
 // The dialog state of the host derives it from the placed surfaces, because the workbench reports no other state of a dialog surface
 // (docs/spec/plugins.md#dialogs). Call it on the UI thread.
 func (s *Surfaces) placedDialog(placed []Placement) {
 	dialog := ""
 	for _, placement := range placed {
-		if placement.Visible && IsDialogSurface(placement.ID) {
+		if placement.Visible && s.heldDialog(placement.ID) {
 			dialog = placement.ID
 		}
 	}
@@ -625,9 +631,19 @@ func (s *Surfaces) dialogLocked() bool {
 	return s.workbenchDialog || s.modal != nil && s.modal.content.Mode == "dialog" || s.dialogSurface != ""
 }
 
-// DialogBackground is the argument of SetDialogBackground.
+// DialogBackground is the argument of SetDialogBackground: whether the dialog is open and the radius of the blur in px, the chrome
+// metric scrim-blur of the design, which an open dialog needs (docs/spec/hosts.md#native-views).
 type DialogBackground struct {
-	Enabled bool `json:"enabled"`
+	Enabled bool    `json:"enabled"`
+	Radius  float64 `json:"radius"`
+}
+
+// validate refuses an open dialog without a positive finite radius.
+func (r DialogBackground) validate() error {
+	if r.Enabled && !(r.Radius > 0 && !math.IsInf(r.Radius, 0)) {
+		return fmt.Errorf("setDialogBackground: an open dialog needs a positive radius in px, not %v", r.Radius)
+	}
+	return nil
 }
 
 // SetDialogBackground tells whether a dialog that the workbench draws itself is open, which blurs the documents as a modal web view
@@ -637,12 +653,32 @@ func (h *Host) SetDialogBackground(ctx context.Context, requestJSON json.RawMess
 	if err != nil {
 		return err
 	}
+	if err := request.validate(); err != nil {
+		return err
+	}
 	s, err := h.surface(ctx)
 	if err != nil {
 		return err
 	}
+	if request.Enabled {
+		s.setWorkbenchDialogRadius(request.Radius)
+	}
 	s.setWorkbenchDialog(request.Enabled)
 	return nil
+}
+
+// setWorkbenchDialogRadius records the radius of the blur that the workbench reported with its dialog.
+func (s *Surfaces) setWorkbenchDialogRadius(radius float64) {
+	s.mu.Lock()
+	s.workbenchDialogRadius = radius
+	s.mu.Unlock()
+}
+
+// dialogRadius is the radius of the blur that the workbench reported last, or 0 before any report.
+func (s *Surfaces) dialogRadius() float64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.workbenchDialogRadius
 }
 
 // setWorkbenchDialog records whether a dialog that the workbench draws itself is open and blurs the documents to match.

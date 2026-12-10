@@ -74,9 +74,11 @@ func TestEverySectionOfTheSettingsTabDrawsTheBoxAndTheLabel(t *testing.T) {
 				t.Errorf("the page %s has no section %s", page, name)
 				continue
 			}
-			// The edge of the box at the start of the section, three quarters down the section, where the box stands below the label.
+			// The edge of the box at the start of the section, three quarters down the section, where the box stands below the label. The
+			// section of Browse is the column settingsBrowseColumn, its head, its rows and its row of more without the box of a section on
+			// every host (F1987-37.56, docs/spec/components/settings.json), so it has its label and no box.
 			x, y := group.Bounds.X+0.5, group.Bounds.Y+group.Bounds.H*3/4
-			if got := pixel(x, y); !near(got, edge, 4) {
+			if got := pixel(x, y); page != "browse" && !near(got, edge, 4) {
 				t.Errorf("the section %s of the page %s has %v at the start of its box; want the rule line %v", name, page, got, edge)
 			}
 			label, found := f.tester.Find(name)

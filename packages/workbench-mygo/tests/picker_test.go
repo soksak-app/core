@@ -2,6 +2,7 @@ package workbench_test
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"reflect"
 	"slices"
@@ -388,12 +389,60 @@ func TestARightClickOfATabOpensItsKeepItem(t *testing.T) {
 	}
 }
 
+func TestARightClickOfATabOffersLayerForItsDeclaredPresentation(t *testing.T) {
+	stored := &storedHost{projects: []map[string]any{storedProject(tab("tab-aaaaaa", "notes"))}}
+	stored.installed = `{"plugins": [{"id": "notes", "package": "@scope/plugin-notes", "version": "1.0.0", "folder": "/installed/plugin", "manifest": {"maker": "acme", "id": "notes", "name": "노트", "description": "notes", "mark": "n", "icon": "<path d=\"M1 1h14\"/>", "surface": {"presentations": ["tab", "layer"], "unload": {"format": 1, "maxBytes": 1024}, "composition": {"kind": "view", "page": "ui/index.html"}}}}]}`
+	f := newTabShell(t, stored)
+	f.open(t)
+	tab, ok := exposedNode(f.tester.ElementTree(), "core.card.tab", "tab-aaaaaa")
+	if !ok {
+		t.Fatal("no tab")
+	}
+	f.tester.RightClickAt(tab.Bounds.X+4, tab.Bounds.Y+4)
+	f.settle()
+	status := f.menu()
+	if !slices.Equal(status.keys(), []string{"keep", "layer"}) || status.Items[1].Name != "레이어로" {
+		t.Fatalf("the menu is %+v", status)
+	}
+	if _, ok := exposedNode(f.tester.ElementTree(), "core.tab.menu-layer", "layer"); !ok {
+		t.Fatal("no layer element")
+	}
+	f.shellFixture.run("core.picker.pick", map[string]any{"index": 1})
+	var card map[string]any
+	for _, storedCard := range f.cardsOf() {
+		if storedCard["id"] == "main" {
+			card = storedCard
+			break
+		}
+	}
+	if card == nil {
+		t.Fatal("no home card")
+	}
+	data := card["data"].(map[string]any)
+	tabs := data["tabs"].([]any)
+	if len(tabs) != 1 || tabs[0].(map[string]any)["layer"] == nil || data["activeId"] != nil {
+		t.Fatalf("the layer tab is not held in its home card: %v", data)
+	}
+}
+
 func TestATabThatCanNeverUnloadHasNoMenu(t *testing.T) {
 	f := newTabShell(t, &storedHost{projects: []map[string]any{storedProject(tab("tab-aaaaaa", "other"))}})
 	f.open(t)
 	_, err := f.shell.Registry().Run("core.tab.menu", json.RawMessage(`{"tab":"tab-aaaaaa","x":1,"y":1}`))
 	if err == nil || !strings.Contains(err.Error(), "no menu items") {
 		t.Fatalf("the menu answered %v", err)
+	}
+}
+
+// core.tab.menu refuses a tab that the window does not hold as invalid params, as the other commands of the tab memory refuse it
+// (docs/spec/exposure.md#tab-memory).
+func TestTheTabMenuRefusesAnUnknownTabAsInvalidParams(t *testing.T) {
+	f := newTabShell(t, &storedHost{projects: []map[string]any{storedProject(tab("tab-aaaaaa", "other"))}})
+	f.open(t)
+	_, err := f.shell.Registry().Run("core.tab.menu", json.RawMessage(`{"tab":"x9","x":1,"y":1}`))
+	var refusal *workbench.Refusal
+	if !errors.As(err, &refusal) || refusal.Code != workbench.InvalidParams || refusal.Message != `unknown tab "x9"` {
+		t.Fatalf("the menu of an unknown tab answered %v, want the refusal -32602 unknown tab \"x9\"", err)
 	}
 }
 
@@ -717,7 +766,8 @@ func TestTheSpaceAppsListTheTabsOfTheSpaceByCard(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	indent, _ := declared.Metric("picker-indent")
+	// The indent of a depth is the step u-6 of the scale at the frame factor 1; a space step is the same at every text size.
+	indent := declared.Scale.Steps(13, 10)["u-6"]
 	for index, group := range menu.Groups {
 		if group.Name != want[index].name || group.Depth != want[index].depth {
 			t.Fatalf("group %d is %+v, want %+v", index, group, want[index])
@@ -788,10 +838,8 @@ func TestTheLayerOfAPickerTakesTheMiddleRadius(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pad, ok := declared.Metric("picker-outer-pad")
-	if !ok {
-		t.Fatal("no metric picker-outer-pad")
-	}
+	// The padding of the layer is the step u-2 of the scale at the frame factor 1.
+	pad := declared.Scale.Steps(13, 10)["u-2"]
 	f := projectWithPlugins(t)
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
 	f.settle()
@@ -812,9 +860,8 @@ func TestTheMarkOfAMenuItemStandsAGapAndTheNoteGapAfterItsName(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	gap, _ := declared.Metric("picker-gap")
-	noteGap, _ := declared.Metric("picker-item-note-gap")
-	pad, _ := declared.Metric("picker-pad")
+	// The gap, the note gap and the padding of an item are the step u-4 of the scale at the frame factor 1.
+	gap, noteGap, pad := declared.Scale.Steps(13, 10)["u-4"], declared.Scale.Steps(13, 10)["u-4"], declared.Scale.Steps(13, 10)["u-4"]
 	// A long name makes the item wider than the least width of the menu, so the menu takes the width of its content.
 	host := acme()
 	host.installed = strings.Replace(acmeDocument, `"name":"Acme"`, `"name":"Acme with a name longer than the least menu width"`, 1)
@@ -1043,7 +1090,8 @@ func TestARowOfALayerHasTheLineHeightOfThePage(t *testing.T) {
 	if !ok {
 		t.Fatal("no item")
 	}
-	want := 2*metric("picker-item-pad-y") + metric("text-control-at-base")*metric("line-height")
+	// The padding of an item is the step u-3 of the scale at the frame factor 1.
+	want := 2*float32(declared.Scale.Steps(13, 10)["u-3"]) + metric("text-control-at-base")*metric("line-height")
 	if item.Bounds.H < want-1 || item.Bounds.H > want+1 {
 		t.Fatalf("the row is %v high, want %v", item.Bounds.H, want)
 	}
@@ -1260,10 +1308,10 @@ func TestALayerWithoutAQuestionDrawsNoHead(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pad, _ := declared.Metric("picker-outer-pad")
-	headTop, _ := declared.Metric("picker-head-pad-top")
-	// The layer at y stands the anchor gap below it.
-	gap, _ := declared.Metric("picker-anchor-gap")
+	// The padding of the layer and the top of the head are the step u-2, and the layer stands the anchor gap u-3 below its anchor, at
+	// the frame factor 1.
+	steps := declared.Scale.Steps(13, 10)
+	pad, headTop, gap := steps["u-2"], steps["u-2"], steps["u-3"]
 	untitled := tab("tab-aaaaaa", "notes")
 	untitled["title"] = ""
 	f := newTabShell(t, &storedHost{projects: []map[string]any{storedProject(untitled)}})

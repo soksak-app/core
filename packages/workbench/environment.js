@@ -35,14 +35,29 @@ export function defaultRegistry() {
   return registry;
 }
 
+/**
+ * The source of the spec of a spec composition of the plugin of the package name with the declaration ui: for the key of ui.surfaces,
+ * the address of its spec in the release of the plugin and its declared maxBytes; null for a plugin without ui
+ * (docs/spec/plugin-ui.md#declaration).
+ */
+function specSourceOf(name, ui) {
+  // default: a plugin without ui has no spec surface.
+  if (!ui) return null;
+  // default: a surface without state.maxBytes keeps the cap stateBytes.
+  return (key) => ({ address: `/${modulePath(name, ui.surfaces[key].spec)}`, maxBytes: ui.surfaces[key].state?.maxBytes });
+}
+
 /** Converts a surface declaration into a function that returns the surface target for a tab id. */
 function surfaceOf(name, pluginId, surface) {
   return (tabId) => ({ composition: surface.composition, surfaceId: tabId,
     pluginId, declarations: surface.declarations, sidecars: surface.sidecars, diagnostics: surface.diagnostics,
     // default: programs is an optional field of plugin.json; a surface without it runs no program (null).
     programs: surface.programs,
+    spec: surface.spec,
     // default: a surface without surface.unload (undeclared, or beside background) is never unloaded.
     unload: surface.unload ?? false,
+    // The icon of the plugin, which the view of a tab receives as its start value icon (docs/spec/native-surfaces.md#view-surfaces).
+    icon: surface.icon,
     contributions: (point) => contributionsOf(pluginId, point) });
 }
 
@@ -51,8 +66,8 @@ function surfaceOf(name, pluginId, surface) {
  * value section {id, sidebar, card} (docs/spec/plugins.md#sections). A section surface has no tab parameters. It carries the programs of
  * the plugin, which every view of the plugin may run (docs/spec/native-surfaces.md#program-runs).
  */
-function sectionSurfaceOf(pluginId, section, declarations, diagnostics, sidecars, programs) {
-  return (surfaceId, start) => ({ composition: section.composition, surfaceId, pluginId, declarations, sidecars, diagnostics, programs,
+function sectionSurfaceOf(pluginId, section, declarations, diagnostics, sidecars, programs, spec) {
+  return (surfaceId, start) => ({ composition: section.composition, surfaceId, pluginId, declarations, sidecars, diagnostics, programs, spec,
     // default: a section without unload is never unloaded, as a surface without surface.unload (docs/spec/plugins.md#memory-saver).
     unload: section.unload ?? false,
     params: null, section: start,
@@ -218,6 +233,9 @@ export function installEnvironment(environmentDocument, installedDocument) {
           sidecars: manifestSidecars(manifest, pluginNames),
           // default: programs is an optional field of plugin.json; without it the plugin runs no program (null).
           programs: manifest.programs ?? null,
+          // default: icon is an optional field of plugin.json; a plugin without it gives its tab views the icon null.
+          icon: manifest.icon ?? null,
+          spec: specSourceOf(name, manifest.ui),
         }),
       });
     }
@@ -227,7 +245,8 @@ export function installEnvironment(environmentDocument, installedDocument) {
         // default: caption is an optional field of a section; without it a list set draws no caption row (docs/spec/plugins.md#sections).
         caption: section.caption === true,
         // default: exposes is an optional field of plugin.json; without it there is no declaration.
-        surface: sectionSurfaceOf(manifest.id, section, exposes ?? {}, diagnostics, manifestSidecars(manifest, pluginNames), manifest.programs ?? null) });
+        surface: sectionSurfaceOf(manifest.id, section, exposes ?? {}, diagnostics, manifestSidecars(manifest, pluginNames), manifest.programs ?? null,
+          specSourceOf(name, manifest.ui)) });
     }
     // default: dialogs is an optional field of plugin.json; without it the plugin opens no dialog.
     for (const [name, dialog] of Object.entries(manifest.dialogs ?? {})) {

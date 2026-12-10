@@ -42,7 +42,8 @@ unsafe extern "C" {
     fn nativeWindowConfigureMain(window: usize, dark: bool) -> bool;
     fn main_sp_surface_create(window: usize) -> *mut c_void;
     fn main_sp_surface_close(surface: *mut c_void);
-    fn main_sp_surface_mark_dialog(surface: *mut c_void);
+    fn main_sp_surface_set_layer(surface: *mut c_void, layer: i32);
+    fn main_sp_surface_raise(surface: *mut c_void);
     fn main_view_retain(view: *mut c_void);
     fn main_view_release(view: *mut c_void);
     fn main_sp_surface_focus(surface: *mut c_void);
@@ -284,46 +285,52 @@ pub fn release_view(view: Handle) {
     unsafe { main_view_release(view as *mut c_void) }
 }
 
-pub fn mark_dialog_surface(surface: Handle) {
+pub fn set_surface_layer(surface: Handle, layer: u8) {
     // SAFETY: surface is a handle of create_surface, which the library checks against its surface hosts.
-    unsafe { main_sp_surface_mark_dialog(surface as *mut c_void) }
+    unsafe { main_sp_surface_set_layer(surface as *mut c_void, i32::from(layer)) }
+}
+
+/// Puts the surface host at the top of its layer.
+pub fn raise_surface(surface: Handle) {
+    // SAFETY: as in set_surface_layer.
+    unsafe { main_sp_surface_raise(surface as *mut c_void) }
 }
 
 pub fn close_surface(surface: Handle) {
-    // SAFETY: as in mark_dialog_surface.
+    // SAFETY: as in set_surface_layer.
     unsafe { main_sp_surface_close(surface as *mut c_void) }
 }
 
 pub fn place_surface(surface: Handle, x: f64, y: f64, w: f64, h: f64) {
-    // SAFETY: as in mark_dialog_surface.
+    // SAFETY: as in set_surface_layer.
     unsafe { main_webviewSetFrame(surface as *mut c_void, x, y, w, h) }
 }
 
 /// The frame that the surface host took: the library rounds the declared frame to the logical pixels of GTK.
 pub fn surface_frame(surface: Handle) -> [f64; 4] {
     let mut rect = [0.0; 4];
-    // SAFETY: as in mark_dialog_surface; the library writes four values.
+    // SAFETY: as in set_surface_layer; the library writes four values.
     unsafe { main_webviewGetFrame(surface as *mut c_void, rect.as_mut_ptr()) };
     rect
 }
 
 pub fn set_surface_hidden_handle(surface: Handle, hidden: bool) {
-    // SAFETY: as in mark_dialog_surface.
+    // SAFETY: as in set_surface_layer.
     unsafe { main_webviewSetSurfaceHidden(surface as *mut c_void, hidden) }
 }
 
 pub fn focus_surface(surface: Handle) {
-    // SAFETY: as in mark_dialog_surface.
+    // SAFETY: as in set_surface_layer.
     unsafe { main_sp_surface_focus(surface as *mut c_void) }
 }
 
 pub fn focus_surface_for_region(surface: Handle) {
-    // SAFETY: as in mark_dialog_surface.
+    // SAFETY: as in set_surface_layer.
     unsafe { main_sp_surface_focus_for_region(surface as *mut c_void) }
 }
 
 pub fn set_surface_alpha_handle(surface: Handle, alpha: f64) {
-    // SAFETY: as in mark_dialog_surface.
+    // SAFETY: as in set_surface_layer.
     unsafe { main_webviewSetSurfaceAlpha(surface as *mut c_void, alpha) }
 }
 
@@ -356,7 +363,7 @@ fn overlay_values(overlays: &[DOMOverlay]) -> Vec<f64> {
 
 pub fn overlays(surface: Handle, overlays: &[DOMOverlay]) {
     let values = overlay_values(overlays);
-    // SAFETY: as in mark_dialog_surface; values holds five values per overlay.
+    // SAFETY: as in set_surface_layer; values holds five values per overlay.
     unsafe {
         main_webviewSetSurfaceOverlays(surface as *mut c_void, values.as_ptr(), overlays.len())
     }

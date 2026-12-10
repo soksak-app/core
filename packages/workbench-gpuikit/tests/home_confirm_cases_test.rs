@@ -95,6 +95,8 @@ fn host() -> Calls {
         // The home checks the folder of each project, which is readable.
         "projectFolder" => Ok(json!({"root": argument, "identity": "1:1"})),
         // The event writer of the workbench delivers its batches through log, which the host answers with null.
+        // The host holds the theme that the workbench sends before a placement and answers null.
+        "setTheme" => Ok(Value::Null),
         "log" => Ok(Value::Null),
         // The tab state store that the window reads when it opens is empty.
         "workspace" if argument["kind"] == "tabState" => Ok(Value::Null),

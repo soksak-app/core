@@ -6,10 +6,11 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
 use crate::{
-    placement::SurfaceKind,
+    placement::{Held, SurfaceKind},
     registry::{FAILED, Refusal},
     shell::Model,
     tab_overlays::{active_tabs, active_tabs_mut},
+    view_regions::REGION_EVENTS,
 };
 
 /// ORDER is the order of the host calls that answer the views: the replies of the calls of a view arrive in the order of the answers.
@@ -28,6 +29,9 @@ pub struct Call {
     /// cids is the cause list that the view passed with its call. A core command of the gpuikit workbench does not pass it on to its
     /// host calls.
     pub cids: Option<Vec<String>>,
+    /// caller is the service that made a call for its spec surface `surface`, which receives the reply; None for a call of the
+    /// surface itself ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+    pub caller: Option<String>,
 }
 
 /// Incoming is the value of the event `view-call`: a call, or the cancel of the call id of a view.
@@ -66,6 +70,7 @@ pub fn read(value: &Value) -> Result<Incoming, String> {
             // default: a call without params passes none, which the handlers read as null.
             params: event.params.unwrap_or(Value::Null),
             cids: event.cids,
+            caller: None,
         })),
         (None, Some(true)) => Ok(Incoming::Cancel {
             surface: event.surface,
@@ -81,12 +86,19 @@ pub fn read(value: &Value) -> Result<Incoming, String> {
 #[derive(Debug, PartialEq)]
 pub enum Route {
     Command,
+    /// A message of the plugin UI protocol to the spec surfaces of the plugin, which the spec host serves to a service
+    /// ([plugin UI](../../../docs/spec/plugin-ui.md#messages)).
+    Spec,
     TabParams,
     TabModified,
     TabKeep,
     TabFocus,
     TabError,
     TabDirectory,
+    TabTitle,
+    TabFooter,
+    TabNotify,
+    PageNotify,
     CommandRegister,
     Data,
     DataOn,
@@ -97,6 +109,30 @@ pub enum Route {
     DataFile,
     State,
     SurfaceMenu,
+    TextSizeRead,
+    TextSizeOn,
+    HostCall,
+    CommandRun,
+    NoticeReport,
+    SettingsRead,
+    SettingsOn,
+    LogLevelsOn,
+    ShortcutsRead,
+    Contributions,
+    ContributionsFail,
+    Error,
+    SidecarSend,
+    SidecarOn,
+    SidecarOnFailure,
+    SessionWatch,
+    SessionUnwatch,
+    Files,
+    DialogOpen,
+    DialogClose,
+    CompositionDeclaration,
+    CompositionPlace,
+    CompositionReport,
+    Region,
     Refused(String),
 }
 
@@ -104,23 +140,46 @@ pub enum Route {
 /// `tab.params` changes the params of the tab of the view, `tab.modified` reports whether the tab of the view holds changes that
 /// are not saved, `tab.keep` reports whether the view has work in progress, `tab.error` reports the error of an operation of the
 /// view, `tab.focus` reports the focused exposed element of the view, `tab.directory` reports the working directory of the surface
-/// of the view, `runtime.command.register` registers a command that the view serves, `runtime.data.get`, `set` and `replace` read
-/// and write the project data of the plugin of the view, `runtime.data.on` follows its changes, `runtime.status.watch` and
+/// of the view, `tab.title` and `tab.footer` report the title and the footer text of the tab of the view, `tab.notify` gives the
+/// card of the tab of the view a notice and `page.notify` gives its plugin one, `tab.progress` and `page.progress` set the progress
+/// of a progress notice and `tab.done` and `page.done` end it, `runtime.command.register` registers a command that the view serves,
+/// `runtime.data.get`, `set` and `replace` read and write the project data of the plugin of the view, `runtime.data.on` follows its changes, `runtime.status.watch` and
 /// `runtime.status.unwatch` start and end the watch of a status, `runtime.native.call` passes the exposure of the view to the host,
 /// `runtime.native.on` subscribes the view to a host event, `runtime.dataFile.append`, `read` and `remove` reach the data files
 /// of the plugin of the view, `tab.state.read` and `tab.state.write` read and write the tab state of
 /// the tab of the view and `overlay.state.read` and `overlay.state.write` the overlay state of a tab overlay, and `surface.menu`
-/// opens the context menu of the surface of the view. `runtime.theme` and `runtime.log.levels` are refused as not served, as every
+/// opens the context menu of the surface of the view, and `runtime.textSize.read` and `runtime.textSize.on` read and follow the text
+/// scale of the view ([rendering](../../../docs/spec/text-size.md#rendering)), `runtime.settings.read` and `runtime.settings.on`
+/// read and follow the settings of the plugin of the view, `runtime.log.levels.on` follows the log levels, `runtime.shortcuts.read`
+/// reads the shortcut rows of a view, `runtime.contributions` and `runtime.contributions.fail` read and fail the items of an extension
+/// point of the plugin, `runtime.error` records an error that the view shows, `tab.footer` reports the footer of the tab of the
+/// view, `tab.notify` and `page.notify` give the card of the tab and the plugin of the view a notice, and `tab.progress`, `tab.done`,
+/// `page.progress` and `page.done` move a progress notice ([view_runtime](crate::view_runtime)); `runtime.links.open`, the clipboard
+/// calls and `runtime.program.run` are answered by a host call ([view_host_calls](crate::view_host_calls)), and `runtime.command.run`
+/// runs a command of the plugin on a named surface of its owner. `runtime.sidecar.send`, `runtime.sidecar.on` and
+/// `runtime.sidecar.onFailure` send to the sidecar of the view and follow the messages and the failures of its session,
+/// `runtime.session.watch` and `runtime.session.unwatch` start and end the screen watch of an owned session of the view, and
+/// `runtime.files.watch` and `runtime.files.unwatch` start and end a file watch of the view ([view sidecars](crate::view_sidecars)),
+/// and `runtime.dialog.open` and `runtime.dialog.close` open and close the dialog of the window ([dialogs](crate::dialogs)).
+/// and `composition.declaration`, `composition.place` and `composition.report` read, place and report the composition of the view
+/// ([view regions](crate::view_regions)), and the `document.*` and `image.*` calls run the document and image operations of the
+/// surface of the view.
+/// `runtime.theme` and `runtime.log.levels` are refused as not served, as every
 /// host refuses them; every other call is refused as not implemented in the gpuikit workbench, which serves no other call yet.
 pub fn route(command: &str) -> Route {
     match command {
         _ if command.starts_with("core.") => Route::Command,
+        "ui.on" | "ui.state" | "ui.patch" | "ui.rows.reply" | "ui.scroll" => Route::Spec,
         "tab.params" => Route::TabParams,
         "tab.modified" => Route::TabModified,
         "tab.keep" => Route::TabKeep,
         "tab.focus" => Route::TabFocus,
         "tab.error" => Route::TabError,
         "tab.directory" => Route::TabDirectory,
+        "tab.title" => Route::TabTitle,
+        "tab.footer" => Route::TabFooter,
+        "tab.notify" => Route::TabNotify,
+        "page.notify" => Route::PageNotify,
         "runtime.command.register" => Route::CommandRegister,
         "runtime.data.get" | "runtime.data.set" | "runtime.data.replace" => Route::Data,
         "runtime.data.on" => Route::DataOn,
@@ -135,6 +194,44 @@ pub fn route(command: &str) -> Route {
             Route::State
         }
         "surface.menu" => Route::SurfaceMenu,
+        "runtime.textSize.read" => Route::TextSizeRead,
+        "runtime.textSize.on" => Route::TextSizeOn,
+        _ if crate::view_host_calls::COMMANDS.contains(&command) => Route::HostCall,
+        "runtime.command.run" => Route::CommandRun,
+        "tab.progress" | "tab.done" | "page.progress" | "page.done" => Route::NoticeReport,
+        "runtime.settings.read" => Route::SettingsRead,
+        "runtime.settings.on" => Route::SettingsOn,
+        "runtime.log.levels.on" => Route::LogLevelsOn,
+        "runtime.shortcuts.read" => Route::ShortcutsRead,
+        "runtime.contributions" => Route::Contributions,
+        "runtime.contributions.fail" => Route::ContributionsFail,
+        "runtime.error" => Route::Error,
+        "runtime.sidecar.send" => Route::SidecarSend,
+        "runtime.sidecar.on" => Route::SidecarOn,
+        "runtime.sidecar.onFailure" => Route::SidecarOnFailure,
+        "runtime.session.watch" => Route::SessionWatch,
+        "runtime.session.unwatch" => Route::SessionUnwatch,
+        "runtime.files.watch" | "runtime.files.unwatch" => Route::Files,
+        "runtime.dialog.open" => Route::DialogOpen,
+        "runtime.dialog.close" => Route::DialogClose,
+        "composition.declaration" => Route::CompositionDeclaration,
+        "composition.place" => Route::CompositionPlace,
+        "composition.report" => Route::CompositionReport,
+        "document.attach"
+        | "document.load"
+        | "document.zoom"
+        | "document.go"
+        | "document.capture"
+        | "document.boxes"
+        | "document.post"
+        | "document.subscribe"
+        | "document.unsubscribe"
+        | "document.detach"
+        | "image.attach"
+        | "image.focus"
+        | "image.caret"
+        | "image.text"
+        | "image.detach" => Route::Region,
         "runtime.theme" | "runtime.log.levels" => {
             Route::Refused(format!("view call {command} is not served"))
         }
@@ -202,6 +299,24 @@ pub fn modified(params: &Value) -> Result<bool, String> {
         .ok_or_else(|| format!("view call tab.modified requires true or false, not {params}"))
 }
 
+/// title reads the params of the view call `tab.title`: a text of 1 to 256 characters without control characters, which the tab shows
+/// in place of its name, or null, which removes it; any other value is refused with the text of the page
+/// ([tab reports](../../../docs/spec/plugins.md#tab-reports)).
+pub fn title(params: &Value) -> Result<Option<String>, String> {
+    match params {
+        Value::Null => Ok(None),
+        Value::String(text)
+            if (1..=256).contains(&text.chars().count())
+                && !text
+                    .chars()
+                    .any(|c| matches!(c, '\u{0}'..='\u{1f}' | '\u{7f}'..='\u{9f}')) =>
+        {
+            Ok(Some(text.clone()))
+        }
+        _ => Err("a tab title must be 1 to 256 characters without control characters".to_string()),
+    }
+}
+
 /// menu_point reads the params of the view call `surface.menu`, the point `{x, y}` of a right click in the coordinates of the view,
 /// and refuses a point that is not two finite numbers ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces)).
 pub fn menu_point(params: &Value) -> Result<(f64, f64), String> {
@@ -211,15 +326,15 @@ pub fn menu_point(params: &Value) -> Result<(f64, f64), String> {
     }
 }
 
-/// not_served returns the refusal of the view call command of the view of surface when the kind of the surface presents nothing:
+/// not_served returns the refusal of the view call command of a view whose surface has the kind kind when that kind presents nothing:
 /// a service refuses the calls that present, `tab.*`, `surface.menu` and `runtime.dialog.open`, with `view call <command> is not
 /// served to a service` ([services](../../../docs/spec/plugins.md#services)), a tab overlay refuses them with `view call <command> is
 /// not served to a tab overlay` ([tab overlays](../../../docs/spec/plugins.md#tab-overlays)), and None for every other call.
-pub fn not_served(surface: &str, command: &str) -> Option<String> {
+pub fn not_served(kind: SurfaceKind, command: &str) -> Option<String> {
     let presents = command.starts_with("tab.")
         || command == "surface.menu"
         || command == "runtime.dialog.open";
-    match SurfaceKind::of(surface) {
+    match kind {
         SurfaceKind::Service if presents => {
             Some(format!("view call {command} is not served to a service"))
         }
@@ -227,6 +342,102 @@ pub fn not_served(surface: &str, command: &str) -> Option<String> {
             "view call {command} is not served to a tab overlay"
         )),
         _ => None,
+    }
+}
+
+/// spec_tab_call returns the call of a service that names a spec surface of its plugin, `tab.state.read {surface}`,
+/// `tab.state.write {surface, state}` or `tab.params {surface, params}`, as the call of that surface with the params of a tab view,
+/// and None for any other call; is_spec tells whether the window holds a surface as a spec surface of the plugin of the call. A spec
+/// surface has no view of its own to call them ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+pub fn spec_tab_call(call: &Call, is_spec: impl Fn(&str) -> bool) -> Result<Option<Call>, String> {
+    let members: &[&str] = match call.command.as_str() {
+        "tab.state.read" => &[],
+        "tab.state.write" => &["state"],
+        "tab.params" => &["params"],
+        "tab.title" => &["title"],
+        "tab.keep" => &["reason", "on"],
+        "runtime.data.get" | "runtime.data.set" | "runtime.data.replace" | "runtime.data.on" => &[],
+        _ => return Ok(None),
+    };
+    let Some(fields) = call.params.as_object() else {
+        return Ok(None);
+    };
+    let Some(named) = fields.get("surface") else {
+        return Ok(None);
+    };
+    let surface = named.as_str().unwrap_or_default(); // default: a surface member that is no text is the empty name, refused below
+    // A project data call that names a spec surface keeps its other members and reads the project of that surface.
+    if call.command.starts_with("runtime.data.") {
+        if surface.is_empty() || !is_spec(surface) {
+            return Err(format!(
+                "ui {surface}: not a mounted spec surface of {}",
+                call.plugin
+            ));
+        }
+        let mut rest = fields.clone();
+        rest.remove("surface");
+        let mut target = call.clone();
+        target.surface = surface.to_string();
+        target.params = Value::Object(rest);
+        target.caller = Some(call.surface.clone());
+        return Ok(Some(target));
+    }
+    if surface.is_empty()
+        || fields.len() != members.len() + 1
+        || !members.iter().all(|member| fields.contains_key(*member))
+    {
+        let mut names = vec!["surface"];
+        names.extend_from_slice(members);
+        return Err(format!(
+            "view call {} takes only {}",
+            call.command,
+            names.join(" and ")
+        ));
+    }
+    if !is_spec(surface) {
+        return Err(format!(
+            "ui {surface}: not a mounted spec surface of {}",
+            call.plugin
+        ));
+    }
+    let mut target = call.clone();
+    target.surface = surface.to_string();
+    target.caller = Some(call.surface.clone());
+    target.params = match call.command.as_str() {
+        "tab.state.write" => fields["state"].clone(),
+        "tab.params" => json!({"params": fields["params"]}),
+        "tab.title" => fields["title"].clone(),
+        "tab.keep" => json!({"reason": fields["reason"], "on": fields["on"]}),
+        _ => Value::Null,
+    };
+    Ok(Some(target))
+}
+
+/// status_surface returns the spec surface that the registration `{kind: "status", name, surface}` of the service call names, None
+/// for a registration without `surface` or of another surface kind, and refuses a surface that is_spec does not hold as a spec
+/// surface of the plugin ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+pub fn status_surface(
+    call: &Call,
+    kind_of_surface: SurfaceKind,
+    is_spec: impl Fn(&str) -> bool,
+) -> Result<Option<String>, String> {
+    let payload = &call.params["payload"];
+    let Some(named) = payload.get("surface") else {
+        return Ok(None);
+    };
+    if payload["kind"] != "status" || kind_of_surface != SurfaceKind::Service {
+        return Ok(None);
+    }
+    match named.as_str() {
+        Some(surface) if !surface.is_empty() && is_spec(surface) => Ok(Some(surface.to_string())),
+        _ => Err(format!(
+            "view call registered status {} surface {} is not a spec surface of {}",
+            payload["name"].as_str().unwrap_or_default(), // default: a status name that is no text is shown empty in the message
+            named
+                .as_str()
+                .map_or_else(|| named.to_string(), str::to_string),
+            call.plugin
+        )),
     }
 }
 
@@ -257,19 +468,26 @@ pub const DOCUMENT_COMMANDS: [&str; 2] = ["core.surface.hit", "core.surface.cloc
 /// and not through `runtime.native.call`.
 const COMPOSITION_CALLS: [&str; 2] = ["compositionDeclare", "compositionPlace"];
 
-/// REQUEST_EVENT is the host event that carries a request of the exposure to a view: the one host event that a view of the gpuikit
-/// workbench subscribes to through `runtime.native.on`.
+/// REQUEST_EVENT is the host event that carries a request of the exposure to a view, which a view subscribes to through
+/// `runtime.native.on` beside the region events.
 pub const REQUEST_EVENT: &str = "exposure-request";
 
-/// REGION_EVENTS are the host events of the regions of a view and of their captures, which a view subscribes to through
-/// `runtime.native.on` and which the gpuikit workbench does not serve yet, because it places no region.
-const REGION_EVENTS: [&str; 5] = [
-    "document-stream",
-    "document-state",
-    "document-message",
-    "image-event",
-    "document-capture",
-];
+/// holds_view_entries returns whether a view of surface registered an entry that its document answers in a window snapshot: a
+/// registration of surface that is not a status that a service registered there, which served lists as (spec surface, service,
+/// name). A spec surface has no view, so the statuses of its service alone ask no document of it
+/// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+pub fn holds_view_entries(
+    registrations: &[Registration],
+    served: &[(String, String, String)],
+    surface: &str,
+) -> bool {
+    registrations.iter().any(|entry| {
+        entry.surface == surface
+            && !served.iter().any(|(spec, _, name)| {
+                spec == surface && entry.kind == "status" && *name == entry.name
+            })
+    })
+}
 
 /// Registration is an entry that the view of a surface registered: the generation of its document, the kind and the name.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -334,6 +552,38 @@ pub fn native(call: &Call) -> Result<Native, String> {
     }
 }
 
+/// changed_surface returns the surface whose watches take the value of the view call `changed` of call: the spec surface that a
+/// service names with `surface`, which is_spec holds as a spec surface of its plugin, and the surface of the call otherwise; a named
+/// surface of any other view or of another surface is refused
+/// ([plugin UI](../../../docs/spec/plugin-ui.md#elements-and-statuses-of-a-spec-surface)).
+pub fn changed_surface(
+    call: &Call,
+    kind_of_surface: SurfaceKind,
+    is_spec: impl Fn(&str) -> bool,
+) -> Result<String, String> {
+    let payload = &call.params["payload"];
+    let Some(named) = payload.get("surface") else {
+        return Ok(call.surface.clone());
+    };
+    match named.as_str() {
+        Some(surface)
+            if kind_of_surface == SurfaceKind::Service
+                && !surface.is_empty()
+                && is_spec(surface) =>
+        {
+            Ok(surface.to_string())
+        }
+        _ => Err(format!(
+            "view call changed status {} surface {} is not a spec surface of {}",
+            payload["name"].as_str().unwrap_or_default(), // default: a status name that is no text is shown empty in the message
+            named
+                .as_str()
+                .map_or_else(|| named.to_string(), str::to_string),
+            call.plugin
+        )),
+    }
+}
+
 /// changed returns the argument of the host call `exposureChanged` that passes value, a value of the status name that the view of
 /// surface sent, to the watches of the host: the value is sent as its text with the surface.
 pub fn changed(surface: &str, name: &str, value: &Value) -> Value {
@@ -368,28 +618,30 @@ fn exposure_reply(surface: &str, payload: &Value) -> Result<Value, String> {
     Ok(Value::String(reply.to_string()))
 }
 
-/// native_on reads the params `{name}` of `runtime.native.on`, the host event that a view subscribes to: `exposure-request` is
-/// served, the events of the regions are refused as not implemented in the gpuikit workbench, and every other name is refused as
-/// not served, as the native handle of a plugin page refuses it.
+/// native_on reads the params `{name}` of `runtime.native.on`, the host event that a view subscribes to: `exposure-request`,
+/// `group-choice` and the events of the regions ([REGION_EVENTS]) are served, and every other name is refused as not served, as the
+/// native handle of a plugin page refuses it.
 pub fn native_on(params: &Value) -> Result<(), String> {
     let name = params["name"]
         .as_str()
         .filter(|name| !name.is_empty())
         .ok_or_else(|| "view call runtime.native.on requires a non-empty name".to_string())?;
     match name {
-        REQUEST_EVENT => Ok(()),
-        _ if REGION_EVENTS.contains(&name) => Err(format!(
-            "view call runtime.native.on {name} is not implemented in the gpuikit workbench"
-        )),
+        REQUEST_EVENT | crate::group_choices::CHOICE_EVENT => Ok(()),
+        _ if REGION_EVENTS.contains(&name) => Ok(()),
         _ => Err(format!("native event {name} is not served")),
     }
 }
 
-/// registration reads the payload `{kind, name}` of `runtime.native.call {name: "registered"}` of call, a view whose start values
-/// declare declarations, and returns its registration ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), view
+/// registration reads the payload `{kind, name}` of `runtime.native.call {name: "registered"}` of call, a view whose surface has the
+/// kind kind_of_surface and whose start values declare declarations, and returns its registration ([view surfaces](../../../docs/spec/native-surfaces.md#view-surfaces), view
 /// exposure). A kind or a name that is no text, a kind other than status, command and element, an element of a service, a command
 /// other than a core document command and an entry that the declarations do not hold are refused.
-pub fn registration(call: &Call, declarations: &Value) -> Result<Registration, String> {
+pub fn registration(
+    call: &Call,
+    kind_of_surface: SurfaceKind,
+    declarations: &Value,
+) -> Result<Registration, String> {
     let payload = &call.params["payload"];
     let (Some(kind), Some(entry)) = (payload["kind"].as_str(), payload["name"].as_str()) else {
         return Err(format!(
@@ -399,7 +651,7 @@ pub fn registration(call: &Call, declarations: &Value) -> Result<Registration, S
     let Some((_, declared)) = KINDS.iter().find(|(known, _)| *known == kind) else {
         return Err(format!("unknown exposure kind {kind}"));
     };
-    if kind == "element" && SurfaceKind::of(&call.surface) == SurfaceKind::Service {
+    if kind == "element" && kind_of_surface == SurfaceKind::Service {
         return Err(format!(
             "view call registered element {entry} is not served to a service"
         ));
@@ -449,11 +701,24 @@ pub fn tab_params(params: &Value) -> Result<&Value, String> {
     }
 }
 
+/// served_to_a_tab refuses the view call command of the view of surface with `view call <command> is served to a tab only` when the
+/// window holds surface as a section or a dialog: the start values that the placement sent for it name its section or its dialog.
+/// The kind comes from the surface that the window holds and not from the form of its id, which the spec does not give a tab
+/// ([tab parameters](../../../docs/spec/plugins.md#pluginjson)).
+pub fn served_to_a_tab(held: &Held, surface: &str, command: &str) -> Result<(), String> {
+    match held.starts.get(surface) {
+        Some(start) if !start["section"].is_null() || !start["dialog"].is_null() => {
+            Err(format!("view call {command} is served to a tab only"))
+        }
+        _ => Ok(()),
+    }
+}
+
 impl Model {
     /// replace_tab_params runs the call `tab.params` of the view of the tab surface: it checks params as the open of a tab checks
     /// them and stores them with the tab in the shown layout, removes them for null, and changes nothing for params equal to the
     /// stored ones ([tab parameters](../../../docs/spec/plugins.md#pluginjson)). A tab that the shown layout of the window does not
-    /// hold is refused.
+    /// hold is refused; the caller refuses a section or a dialog first ([served_to_a_tab]).
     pub fn replace_tab_params(&mut self, surface: &str, params: &Value) -> Result<(), String> {
         let params = tab_params(params)?;
         let window = self.window.clone();
@@ -496,7 +761,10 @@ impl Model {
 pub fn reply(page: &str, call: &Call, answer: &Result<Value, Refusal>) -> Value {
     let mut reply = Map::new();
     reply.insert("page".into(), json!(page));
-    reply.insert("surface".into(), json!(call.surface));
+    reply.insert(
+        "surface".into(),
+        json!(call.caller.as_deref().unwrap_or(&call.surface)), // default: a call without a caller answers to the surface that it named
+    );
     reply.insert("generation".into(), json!(call.generation));
     reply.insert("id".into(), json!(call.id));
     match answer {

@@ -53,7 +53,7 @@ export function hostsOfPackage(root) {
 // only, because a gpuikit window on macOS holds a main page whose bindings are the entrance (docs/spec/host-contract.md#check).
 export const WORKBENCH_HOST_CALL_TESTS = Object.freeze({
   mygo: { language: 'go', folder: 'packages/workbench-mygo/src', file: /^packages\/workbench-mygo\/src\/host_calls(?:_[a-z0-9_]+)?_test\.go$/ },
-  gpuikit: { language: 'rust', folder: 'packages/workbench-gpuikit/tests', file: /^packages\/workbench-gpuikit\/tests\/host_calls_test\.rs$/, target: 'host_calls_test', platforms: ['linux'] },
+  gpuikit: { language: 'rust', folder: 'packages/workbench-gpuikit/tests', file: /^packages\/workbench-gpuikit\/tests\/(?:host_calls|view_exposure)_test\.rs$/ },
 });
 
 /** The workbench host-call tests of WORKBENCH_HOST_CALL_TESTS that hold `file`, or undefined for another file. */
@@ -63,7 +63,9 @@ function workbenchHostCallsOf(file) {
 
 /** The contract tests of the parsed declarations of `file`: in a workbench host-call test file, only the tests that declare a case. */
 function contractTestsOf(file, parsed) {
-  return workbenchHostCallsOf(file) === undefined ? parsed : { ...parsed, tests: parsed.tests.filter((test) => test.cases.length > 0) };
+  if (workbenchHostCallsOf(file) === undefined) return parsed;
+  // A workbench host-call test may also declare a case of the workbench cases, which the test inventory check reads, not this audit.
+  return { ...parsed, tests: parsed.tests.filter((test) => test.cases.length > 0).map((test) => ({ ...test, workbench: true })) };
 }
 
 /** The files of the workbench host-call tests of `host` under `root`, as paths from the root of the repository. */
@@ -233,6 +235,8 @@ export function rustFilePlatforms(sourceFiles) {
 const TEST_FUNCTION = {
   go: /^func (Test\w+)\(t \*testing\.T\)/,
   rust: /^\s*(?:pub\s+)?(?:async\s+)?fn (\w+)\s*\(/,
+  // An Objective-C test of the native library is a top-level function of its file: `static void name(void) {` or `int main(void) {`.
+  objc: /^(?:static\s+)?(?:void|int)\s+(\w+)\s*\(void\)\s*\{/,
 };
 
 /** The attribute lines that a contract test may carry: the test attribute and the feature selection of its configuration. */
@@ -266,7 +270,8 @@ export function parseDeclarations(source, language, file, owner = ownerOfFile(fi
   // Rust: the attribute lines since the last code line, with their line numbers; a comment or blank line keeps them.
   let attributes = [];
   source.split('\n').forEach((line, index) => {
-    const declaration = line.match(/^\s*\/\/\s*contract:\s*(.*)$/);
+    // An Objective-C declaration counts only at the top level of its file: one inside a function is a check of that function.
+    const declaration = line.match(language === 'objc' ? /^\/\/\s*contract:\s*(.*)$/ : /^\s*\/\/\s*contract:\s*(.*)$/);
     if (declaration) {
       const ids = declaration[1].split(',').map((id) => id.trim()).filter(Boolean);
       if (ids.length === 0) errors.push(`${file}:${index + 1} contract declaration names no case`);
@@ -281,7 +286,7 @@ export function parseDeclarations(source, language, file, owner = ownerOfFile(fi
     const match = line.match(pattern);
     // A Rust test target without the test harness lists its tests itself, so a function that carries a contract declaration is
     // one of its tests without a test attribute.
-    if (match && (language === 'go' || attributes.some((attribute) => TEST_ATTRIBUTE.test(attribute.text)) || (harnessLess && pending))) {
+    if (match && (language === 'go' || language === 'objc' || attributes.some((attribute) => TEST_ATTRIBUTE.test(attribute.text)) || (harnessLess && pending))) {
       if (pending) {
         for (const attribute of attributes) {
           if (!ALLOWED_ATTRIBUTES.some((allowed) => allowed.test(attribute.text))) {
@@ -407,9 +412,13 @@ export function auditDeclarations(cases, hosts, platform = CURRENT_PLATFORM) {
       }
       for (const id of test.cases) {
         const contract = cases.get(id);
+        // A native test counts for each host of the scope of its case, as a test of a language host library does, and for no other host.
+        if (test.native && contract && !contract.hosts.includes(host.name)) continue;
         // A file runs on the platforms of its folder, or on the systems of its Go build constraint, or else on every platform.
         const filePlatforms = platformsOfFile(test.file) ?? test.buildPlatforms ?? null;
-        if (!contract) errors.push(`${where} declares undefined contract case ${id}`);
+        if (!contract) {
+          if (!test.workbench) errors.push(`${where} declares undefined contract case ${id}`);
+        }
         else if (filePlatforms !== null && filePlatforms.some((item) => !contract.platforms.includes(item))) {
           errors.push(`${where} declares ${id}, which the specification limits to the platform ${contract.platforms.join(', ')}`);
         } else if (filePlatforms === null && PLATFORMS.some((item) => !contract.platforms.includes(item))) {
@@ -504,7 +513,8 @@ function sources(directory, extension, root) {
       else if (entry.name.endsWith(extension)) result.push(child);
     }
   };
-  walk(directory);
+  // A root without the directory, as a fixture root of the audit, holds no source of it.
+  if (existsSync(join(root, directory))) walk(directory);
   return result.sort();
 }
 
@@ -681,9 +691,9 @@ export const RUST_RUNS = [
   // test-seam exposes the window pointer of a view to the main-thread window test of the adapter (packages/host/gpuikit/Cargo.toml).
   { id: 'gpuikit-adapter-tests', packageName: 'soksak-host-gpuikit', features: 'test-seam', hosts: ['gpuikit'] },
   { id: 'gpuikit-adapter-diagnostics-tests', packageName: 'soksak-host-gpuikit', features: 'diagnostics,test-seam', hosts: ['gpuikit'] },
-  // The host-call tests of the gpuikit workbench, the entrance of the host calls of a gpuikit window on Linux (WORKBENCH_HOST_CALL_TESTS):
-  // the run builds only their target and runs only their tests that declare a case.
-  { id: 'gpuikit-workbench-tests', packageName: 'soksak-workbench-gpuikit', target: WORKBENCH_HOST_CALL_TESTS.gpuikit.target, platforms: WORKBENCH_HOST_CALL_TESTS.gpuikit.platforms, workbench: 'gpuikit', hosts: ['gpuikit'] },
+  // The host-call tests of the gpuikit workbench (WORKBENCH_HOST_CALL_TESTS) run on every platform: the workbench is platform-neutral Rust,
+  // and the darwin cargo runs build its test targets. The run keeps only the tests that declare a case.
+  { id: 'gpuikit-workbench-tests', packageName: 'soksak-workbench-gpuikit', workbench: 'gpuikit', hosts: ['gpuikit'] },
   { id: 'rust-sok-tests', packageName: 'soksak-sok', hosts: RUST_HOSTS },
   { id: 'rust-sok-diagnostics-tests', packageName: 'soksak-sok', features: 'diagnostics', hosts: RUST_HOSTS },
   { id: 'rust-sok-dev-tests', packageName: 'soksak-sok', features: 'diagnostics,dev', hosts: RUST_HOSTS },
@@ -776,6 +786,16 @@ function rustSourceDeclarations(root = ROOT) {
     source: readFileSync(join(root, file), 'utf8'),
     harnessLess: harnessLess.has(file),
   }));
+}
+
+/**
+ * The declarations of the Objective-C tests of the native library on darwin. A test of the native library runs on macOS only, so its
+ * platform is the folder platform/darwin, and each host whose scope holds its case counts it (auditDeclarations).
+ */
+function nativeTests(root = ROOT) {
+  // A function without a declaration is no contract test of the audit, as in the Rust and Go sources, so only the declaring ones count.
+  return sources('packages/native/tests/platform/darwin', '.m', root).flatMap((file) => parseDeclarations(readFileSync(join(root, file), 'utf8'), 'objc', file, ownerOfFile(file)).tests
+    .filter((test) => test.cases.length > 0).map((test) => ({ ...test, native: true })));
 }
 
 /** The Rust crates of the hosts and the CLI, whose manifests declare their test targets. */
@@ -908,9 +928,11 @@ function checkDeclarations(cases, hosts, write, { root, writeError, platform, st
  */
 export function staticCheck(cases, write, { root = ROOT, platform = CURRENT_PLATFORM, writeError = (text) => process.stderr.write(text) } = {}) {
   const rust = staticRustDeclarations(root);
+  const native = nativeTests(root);
   const hosts = HOSTS.map((name) => (RUST_HOSTS.includes(name)
-    ? { name, language: 'rust', tests: rust.tests.filter((test) => test.hosts.includes(name)), errors: rust.errors.filter((error) => error.hosts.includes(name)).map((error) => error.text), items: [] }
+    ? { name, language: 'rust', tests: [...rust.tests.filter((test) => test.hosts.includes(name)), ...native], errors: rust.errors.filter((error) => error.hosts.includes(name)).map((error) => error.text), items: [] }
     : { name, ...parseHostSources(name, [], root), items: [] }));
+  for (const host of hosts) if (!RUST_HOSTS.includes(host.name)) host.tests.push(...native);
   return checkDeclarations(cases, hosts, write, { root, writeError, platform, structureErrors: platformFolderErrors(platformFolderFiles(root)) });
 }
 
@@ -1067,7 +1089,7 @@ async function runContract(values, cases, buildDir, write, concurrency) {
     for (const item of own) {
       if (results.get(item.name).status === 'timeout') errors.push(`${item.name} exceeded its limit of ${TEST_TIMEOUT_MS / 1000}s`);
     }
-    hosts.push({ name, language, tests, errors, items: own, runs: [...groupResults(own, results).values()] });
+    hosts.push({ name, language, tests: [...tests, ...nativeTests()], errors, items: own, runs: [...groupResults(own, results).values()] });
   }
   const selectedForAudit = values.host === undefined ? HOSTS : selectedHosts;
   const { errors, covered } = auditHostContract(cases, hosts, { selectedHosts: selectedForAudit });

@@ -66,6 +66,7 @@ const METHOD = {
   motion: "Motion",
   appearance: "Appearance",
   overlayShow: "OverlayShow",
+  topLayerDraw: "TopLayerDraw",
   overlayPlace: "OverlayPlace",
   overlayUpdate: "OverlayUpdate",
   overlayHide: "OverlayHide",
@@ -202,6 +203,9 @@ const SURFACE_METHOD = {
   modalContent: "ModalContent",
   modalReady: "ModalReady",
   overlayPick: "OverlayPick",
+  topLayerContent: "TopLayerContent",
+  topLayerDrawn: "TopLayerDrawn",
+  topLayerPick: "TopLayerPick",
 };
 
 export const page = (() => {
@@ -299,6 +303,15 @@ export const page = (() => {
       },
       ready: (id, instance) => call("modalReady", id, instance),
       answer: (id, instance, key, value) => call("overlayPick", id, instance, key, value),
+    },
+    // The layer document of the top layer (docs/spec/native-surfaces.md#top-layer): its content, the report of a drawn revision
+    // and the relay of a click in a copy to the main page.
+    topLayer: {
+      content(fn) {
+        return listen("top-layer-content", fn).then(() => call("topLayerContent")).then(fn);
+      },
+      drawn: (revision) => call("topLayerDrawn", revision),
+      pick: (revision, part, path) => call("topLayerPick", revision, part, path),
     },
   };
 })();

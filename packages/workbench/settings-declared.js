@@ -5,8 +5,10 @@ import { THEMES, debugOn, missingPluginValue, pluginsOfCategory, schemeOf } from
 import declaration from "./workbench.json" with { type: "json" };
 import * as set from "./settings-components.js";
 import { badge, button as componentButton, toggle } from "./settings-components.js";
+import { formRowOf, TONES } from "./components-form.js";
 import { editable, row, scopeMarks } from "./settings-controls.js";
-import { lookPreviewBox, setupActions, setupControl, themeGridOf } from "./components-pages.js";
+import { setupControlElement, setupFileElement } from "./components-home.js";
+import { lookPreviewBox, setupActions, themeGridOf } from "./components-pages.js";
 import { plugWarn } from "./components-plugins.js";
 import { hideTabError, recordTabError, showTabError } from "./settings-errors.js";
 import { folderControl } from "./settings-pages.js";
@@ -81,10 +83,13 @@ const isText = (value) => typeof value === "string";
 const isList = (value, members, row) => Array.isArray(value) && value.every((entry) => entry !== null && typeof entry === "object"
   && Object.keys(entry).every((name) => members.includes(name)) && row(entry));
 
-/** The value form of a plugin status for each data component (docs/spec/settings.md#controls), as the text of its form. */
+/**
+ * The value form of a plugin status for each data component (docs/spec/settings.md#controls), as the text of its form. The source of a
+ * Badge takes the tones of every Badge (docs/spec/settings.md#special-components).
+ */
 const PLUGIN_FORMS = {
-  Badge: ["[{label, tone}] with a tone of ok, warn, acc or neutral",
-    (value) => isList(value, ["label", "tone"], (entry) => isText(entry.label) && ["ok", "warn", "acc", "neutral"].includes(entry.tone))],
+  Badge: ["[{label, tone}] with a tone of ok, warn, err, acc or neutral",
+    (value) => isList(value, ["label", "tone"], (entry) => isText(entry.label) && TONES.includes(entry.tone))],
   Chip: ["[{value, label}] with a text or number value and a text label",
     (value) => isList(value, ["value", "label"], (entry) => (isText(entry.value) || Number.isFinite(entry.value)) && isText(entry.label))],
   Status: ["[{id, label, path, state}] of texts with a state of ok, diff, missing or error",
@@ -180,9 +185,10 @@ function setupRow(part, { install, change }) {
       expose: "core.settings-tab.setup-install", command: install, params: { parts: [part.part] }, key: where, variant: "secondary", size: "sm",
     }));
   }
-  const control = setupControl([state, set.caption(part.file)]);
+  const control = setupControlElement(document);
+  control.append(state, setupFileElement(document, { text: part.file }));
   const el = row({ label: SETUP_NAMES[part.part], control, key: where, extras: actions });
-  el.dataset.expose = "core.settings-tab.setup";
+  el.dataset.expose = "core.settings-tab.status-row";
   return el;
 }
 
@@ -252,7 +258,7 @@ const COMPONENTS = {
   Order: (item, disabled) => {
     const args = { key: item.key, now: shownValue(item.key), labels: SIDE_NAMES, disabled, scope: writeScope() };
     if (item.rowControls === undefined) return { control: set.order(args), wide: true };
-    const list = set.sideList({ ...args, ...declaredOrderRows(item) });
+    const list = set.sideList({ ...args, label: item.label, ...declaredOrderRows(item) });
     list.dataset.row = item.key;
     return { rows: [list] };
   },
@@ -269,12 +275,12 @@ const COMPONENTS = {
       // default: a source whose status is not loaded yet has no rows.
       const rows = (sourceOf(item) ?? []).map((row) => pluginStatusRow(item.source, row, command));
       // A Status without rows draws no list: the bordered box of the design holds rows, and an empty box is a line the design does not show.
-      return { control: rows.length === 0 ? null : set.status({ rows, expose: "core.settings-tab.status-row" }), wide: true };
+      return { control: rows.length === 0 ? null : set.status({ rows, label: item.label }), wide: true };
     }
     // The parts of the value of core.setup; a source that gives null has no parts.
     // default: a source whose status is not loaded yet has no parts.
     const parts = sourceOf(item)?.parts ?? [];
-    return { control: set.status({ rows: parts.map((part) => partRow(part, command)) }), wide: true };
+    return { control: set.status({ rows: parts.map((part) => partRow(part, command)), label: item.label }), wide: true };
   },
   // The agent setup status: the parts of the machine, one row each, and the summary with the check and install-all buttons. The commands of
   // the item are check, install and change, by position (docs/spec/settings.md#agents).
@@ -310,7 +316,9 @@ const COMPONENTS = {
     const status = sourceOf(item);
     // default: a status that is not loaded yet lists no plugin.
     const rows = (status?.plugins ?? []).map((entry) => accountPluginRow(entry.plugin, entry.accounts, item.commands));
-    return { control: set.accountsList(rows), wide: true };
+    const list = set.settingsAccountListElement(document);
+    list.append(...rows);
+    return { control: list, wide: true };
   },
 };
 
@@ -382,7 +390,8 @@ function itemParts(item) {
     label: item.label, description, control, key, wide, indent: depends !== null,
     extras: [...(stored ? scopeMarks(item.key, item.label, labels, item.unit) : []), ...marks],
   });
-  el.dataset.component = item.component;
+  // The component names the row inside its line, as its key does.
+  formRowOf(el).dataset.component = item.component;
   return { before: [], rows: [el], after: [] };
 }
 
@@ -394,6 +403,14 @@ export function declaredPage(page, { plugin = null } = {}) {
     // The core sidebar order is the side list of the design with its caption line of shortcuts under the card (docs/spec/settings.md#order-rows).
     if (plugin === null && section.items.some((item) => item.component === "Order" && item.shortcuts === true)) return workspaceSideSection(section);
     if (section.items.some((item) => item.component === "LookPreview")) return set.section({ id: section.id, content: lookPreviewBox(section.label) });
+    // The Browse section is the column settingsBrowseColumn of the spec: its head, its rows and its row of more, u-6 apart without the
+    // box of a section, as mygo and gpuikit draw it (docs/spec/settings.md#browse).
+    if (plugin === null && section.items.some((item) => item.component === "BrowseHead")) {
+      const column = set.settingsBrowseColumnElement(document);
+      column.append(...section.items.flatMap((item) => itemParts(item).rows));
+      // default: a section without a description draws no description line.
+      return set.section({ id: section.id, label: section.label, description: section.description ?? null, content: column });
+    }
     // A section whose item is a LookPreview is the preview card of the design, which replaces its rows (docs/spec/settings.md#pages).
     const parts = section.items.map((item, index) => {
       try {

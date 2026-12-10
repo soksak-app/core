@@ -243,6 +243,78 @@ impl CoreRootHost for Darwin {
     }
 }
 
+/// The top layer of this platform is the layer web view of a page host, which `adopt_top_layer` takes
+/// ([top layer](../../../../../../docs/spec/native-surfaces.md#top-layer)); the creation without a view is refused.
+impl crate::platform::TopLayerPlatform for Darwin {
+    fn create_top_layer(&self, _window: Handle) -> Result<Handle, String> {
+        Err(crate::platform::NO_TOP_LAYER.to_string())
+    }
+
+    fn set_top_layer_items(
+        &self,
+        layer: Handle,
+        items: &[crate::top_layer::TopLayerItem],
+    ) -> Result<(), String> {
+        let values: Vec<f64> = items
+            .iter()
+            .flat_map(|item| {
+                [
+                    item.rect.x,
+                    item.rect.y,
+                    item.rect.w,
+                    item.rect.h,
+                    item.radius,
+                ]
+            })
+            .collect();
+        // SAFETY: layer is a web view that topLayerViewAdopt took, and values holds five numbers for each item.
+        unsafe {
+            top_layer_view::topLayerViewSetItems(
+                layer as *mut std::ffi::c_void,
+                values.as_ptr(),
+                items.len(),
+            )
+        };
+        Ok(())
+    }
+
+    /// The transparent web view is composited over the views below it.
+    fn top_layer_blended(&self, _layer: Handle) -> bool {
+        true
+    }
+
+    fn destroy_top_layer(&self, layer: Handle) -> Result<(), String> {
+        // SAFETY: layer is a web view that topLayerViewAdopt took; the host closes it after this call.
+        unsafe { top_layer_view::topLayerViewRemove(layer as *mut std::ffi::c_void) };
+        Ok(())
+    }
+
+    fn draws_page_top_layer(&self) -> bool {
+        true
+    }
+
+    fn adopt_top_layer(&self, window: Handle, view: Handle) -> Result<Handle, String> {
+        // SAFETY: window is the native window of the host and view a web view of it.
+        let adopted =
+            unsafe { top_layer_view::topLayerViewAdopt(window, view as *mut std::ffi::c_void) };
+        if adopted == 0 {
+            return Err("the window refused the view of the top layer; the application log holds the reason".into());
+        }
+        Ok(view)
+    }
+}
+
+/// The web view of the top layer of a page host (host_api_webview.h).
+mod top_layer_view {
+    use std::ffi::c_void;
+
+    unsafe extern "C" {
+        pub(super) fn topLayerViewAdopt(window: usize, view: *mut c_void) -> i32;
+        pub(super) fn topLayerViewSetItems(view: *mut c_void, items: *const f64, count: usize);
+        pub(super) fn topLayerViewRemove(view: *mut c_void);
+    }
+}
+
 impl Platform for Darwin {
     fn enqueue_ui(&self, work: Box<dyn FnOnce() + Send>) -> Result<(), String> {
         ui_queue::enqueue(work);
@@ -408,8 +480,12 @@ impl Platform for Darwin {
     fn create_surface(&self, window: Handle) -> Result<Handle, String> {
         webview::create_surface(window)
     }
-    fn mark_dialog_surface(&self, surface: Handle) -> Result<(), String> {
-        webview::mark_dialog_surface(surface);
+    fn set_surface_layer(&self, surface: Handle, layer: u8) -> Result<(), String> {
+        webview::set_surface_layer(surface, layer);
+        Ok(())
+    }
+    fn raise_surface(&self, surface: Handle) -> Result<(), String> {
+        webview::raise_surface(surface);
         Ok(())
     }
     fn retain_view(&self, view: Handle) -> Result<(), String> {
@@ -445,6 +521,15 @@ impl Platform for Darwin {
         overlays: &[WindowOverlay],
     ) -> Result<(), String> {
         webview::set_window_overlays(window, overlays);
+        Ok(())
+    }
+    fn set_window_dialog_background(
+        &self,
+        window: Handle,
+        enabled: bool,
+        radius: f64,
+    ) -> Result<(), String> {
+        webview::set_window_dialog_background(window, enabled, radius);
         Ok(())
     }
     fn file_drop(&self, main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), String> {

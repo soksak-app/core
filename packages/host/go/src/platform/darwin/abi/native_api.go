@@ -205,8 +205,9 @@ type NativeFunctions struct {
 	MainSpSurfaceCreate                    func(uintptr) unsafe.Pointer
 	MainSpSurfaceFocus                     func(unsafe.Pointer)
 	MainSpSurfaceFocusForRegion            func(unsafe.Pointer)
-	MainSpSurfaceMarkDialog                func(unsafe.Pointer)
+	MainSpSurfaceRaise                     func(unsafe.Pointer)
 	MainSpSurfaceSetClip                   func(unsafe.Pointer, bool, float64, float64, float64, float64)
+	MainSpSurfaceSetLayer                  func(unsafe.Pointer, int32)
 	MainSpSurfaceSetWindowOverlays         func(uintptr, *float64, uint64)
 	MainSpViewImportMapSet                 func(*byte)
 	MainSpWebviewCollectGarbage            func(unsafe.Pointer) bool
@@ -307,6 +308,9 @@ type NativeFunctions struct {
 	SurfaceRaise                           func(unsafe.Pointer)
 	SurfaceUnwatchMouse                    func(uintptr)
 	SurfaceWatchMouse                      func(uintptr, uintptr) uintptr
+	TopLayerViewAdopt                      func(uintptr, unsafe.Pointer) int32
+	TopLayerViewRemove                     func(unsafe.Pointer)
+	TopLayerViewSetItems                   func(unsafe.Pointer, *float64, uint64)
 	UiEnqueue                              func(uintptr)
 	WatchButtons                           func() bool
 	WindowFileDrop                         func(unsafe.Pointer, uintptr) bool
@@ -580,11 +584,14 @@ func (functions NativeFunctions) Validate() error {
 	if functions.MainSpSurfaceFocusForRegion == nil {
 		return fmt.Errorf("native API function is missing: main_sp_surface_focus_for_region")
 	}
-	if functions.MainSpSurfaceMarkDialog == nil {
-		return fmt.Errorf("native API function is missing: main_sp_surface_mark_dialog")
+	if functions.MainSpSurfaceRaise == nil {
+		return fmt.Errorf("native API function is missing: main_sp_surface_raise")
 	}
 	if functions.MainSpSurfaceSetClip == nil {
 		return fmt.Errorf("native API function is missing: main_sp_surface_set_clip")
+	}
+	if functions.MainSpSurfaceSetLayer == nil {
+		return fmt.Errorf("native API function is missing: main_sp_surface_set_layer")
 	}
 	if functions.MainSpSurfaceSetWindowOverlays == nil {
 		return fmt.Errorf("native API function is missing: main_sp_surface_set_window_overlays")
@@ -885,6 +892,15 @@ func (functions NativeFunctions) Validate() error {
 	}
 	if functions.SurfaceWatchMouse == nil {
 		return fmt.Errorf("native API function is missing: surfaceWatchMouse")
+	}
+	if functions.TopLayerViewAdopt == nil {
+		return fmt.Errorf("native API function is missing: topLayerViewAdopt")
+	}
+	if functions.TopLayerViewRemove == nil {
+		return fmt.Errorf("native API function is missing: topLayerViewRemove")
+	}
+	if functions.TopLayerViewSetItems == nil {
+		return fmt.Errorf("native API function is missing: topLayerViewSetItems")
 	}
 	if functions.UiEnqueue == nil {
 		return fmt.Errorf("native API function is missing: uiEnqueue")

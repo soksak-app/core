@@ -9,82 +9,118 @@ use gpui_kit::{IntoElement, SharedString};
 use serde_json::{Value, json};
 
 use crate::{
-    accounts::is_account_id,
+    accounts::{ID_MAX, is_account_id},
     binder::Press,
     components::Palette,
     components_controls::{
-        Badge, Button, Caption, Choice, Folder, Number, Search, Segmented, Select, SelectOption,
-        Slider, Text, Toggle, Tone, Variant,
+        Badge, Button, Caption, Choice, ControlsButton, ControlsFolder, ControlsPath,
+        ControlsSegmented, ControlsSelect, ControlsToggle, Number, Search, SelectOption, Slider,
+        Text, Tone, Variant, choosing,
     },
     components_home::{HomeLook, mark},
     components_settings::{
-        Account, BackLink, MenuGroup, MenuItem, NewAccount, PageHead, PluginRow, PreviewCard,
-        PreviewLook, PreviewTone, ScopeMark, SetCard, SetEditor, SettingsPane, ThemeSwatch,
-        account_list, account_new, contribution_line, field_error, foot, look_preview, main_column,
-        menu, page_column, page_head, pane, plugin_list, result_row, scope_mark, secret_control,
-        section, set_editor, set_list, settings_row, settings_tab as tab, theme_swatches, wide_row,
+        Account, BackLink, BrowseHead, KeyPair, Line, MenuGroup, MenuItem, NewAccount, OrderItem,
+        PageHead, PluginRow, PluginTool, PreviewCard, PreviewLook, PreviewTone, ScopeMark, SetCard,
+        SetEditor, SettingsBrowseColumn, SettingsPane, SettingsPluginActions, SettingsPluginNeed,
+        SettingsPluginNeedName, SettingsPluginNeeds, SettingsPluginRemoval, SettingsSectionNote,
+        SetupHandlers, ThemeSwatch, account_list, account_new, browse_card, browse_head,
+        browse_more, contribution_line, field_error, find_card, foot, key_line, list_section,
+        look_preview, main_column, menu, order_row, page_column, page_head, pane, plugin_list,
+        plugin_row, plugin_tool, result_row, scope_mark, secret_control, section, set_editor,
+        set_list, settings_row, settings_tab as tab, setup_status_rows, side_list, theme_swatches,
+        toast, value_chips, warn_row, wide_row,
     },
+    components_setup::setup_status,
     contributions,
     declarations::declarations,
+    platform::MAC_KEYS,
     plugin_state,
+    plugins::LoadedPlugin,
+    settings_catalog::{CatalogPage, category_labels, sidecar_text},
+    settings_controls::{Command, Control},
+    settings_pages,
     settings_plugins::is_address,
     settings_search::SearchResults,
+    settings_tab_state::BROWSE_PAGE,
     shell::{Confirm, Draw, InstalledPlugin, Model},
+    shortcuts::{key_text, shortcut_hint, shortcut_row},
 };
 
 /// settings_tab draws the settings tab with the page of the model in its pane.
 pub fn settings_tab(draw: &Draw) -> impl IntoElement {
     let model = draw.model;
     let look = SettingsPane::declared(&draw.applied.theme, &draw.applied.scheme, draw.look.size)
-        .expect("the settings pane");
-    let mut groups: Vec<MenuGroup> = declarations()
-        .settings_menu()
-        .iter()
-        .map(|group| MenuGroup {
-            label: text(&group["label"]).into(),
-            items: group["pages"]
-                .as_array()
-                .map(|pages| {
-                    pages
-                        .iter()
-                        .map(|id| menu_item(draw, &declared_page(text(id))))
-                        .collect()
-                })
-                // default: a menu group without pages lists no item.
-                .unwrap_or_default(),
-        })
-        .collect();
-    let installed = model.installed_plugins();
-    if !installed.is_empty() {
-        groups.push(MenuGroup {
-            label: "설정이 있는 플러그인".into(),
-            items: installed
-                .into_iter()
-                .map(|plugin| plugin_item(draw, plugin))
-                .collect(),
+        .unwrap_or_else(|error| {
+            crate::components::draw_error(format!("the settings pane: {error}"));
+            let fallback = crate::shell::default_look();
+            // invariant: the built-in default theme, whose pane a test draws.
+            SettingsPane::declared(&fallback.theme, &fallback.scheme, draw.look.size)
+                .expect("the default settings pane")
         });
-    }
+    let groups = menu_groups(model);
     let find = Search::new(
         draw.binder,
-        "core.settings-tab.find",
+        FIND,
         draw.fields.settings_find.state(),
         draw.look,
     )
+    // The menu search shows its placeholder and the key of core.settings-tab.find.focus as its hint, as the other hosts do
+    // ([menu](../../../docs/spec/settings.md#menu)).
+    .placeholder("설정 찾기")
+    .hint(shortcut_hint("core.settings-tab.find.focus"))
     .on_query(draw.input("core.settings-tab.find", "query"));
     // A search shows its result in place of the page, and clearing the query shows the page again
     // ([search](../../../docs/spec/settings.md#search)).
     if let Some(results) = model.search_results() {
         let column = search_column(draw, &look, results);
-        return tab(&look, menu(draw.binder, &look, find, groups), column).into_any_element();
+        return tab(
+            &look,
+            menu(
+                draw.binder,
+                &look,
+                draw.look,
+                &|command| draw.press(&command.name, command.params.clone()),
+                find,
+                groups,
+            ),
+            column,
+        )
+        .into_any_element();
+    }
+    // The page of a catalog plugin that is not installed is the page before installation
+    // ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+    // default: a plugin state that does not read shows no page before installation; its error shows in the page head.
+    if let Some(page) = model
+        .settings
+        .plugin
+        .as_deref()
+        // default: a plugin state that does not read shows no page before installation; its error shows in the head.
+        .and_then(|plugin| model.catalog_page(plugin).ok().flatten())
+    {
+        let column = catalog_column(draw, &look, page);
+        return tab(
+            &look,
+            menu(
+                draw.binder,
+                &look,
+                draw.look,
+                &|command| draw.press(&command.name, command.params.clone()),
+                find,
+                groups,
+            ),
+            column,
+        )
+        .into_any_element();
     }
     let shown = shown_page(model);
-    let count = shown.sections.len();
     // A plugin page shows the group Accounts of a plugin that declares accounts below the heading and above its settings, with the
     // commands of the account list of the agents page ([accounts](../../../docs/spec/plugins.md#accounts)).
     let accounts = match &model.settings.plugin {
         Some(plugin) if model.account_plugins().contains(plugin) => Some(
             section(
+                draw.binder,
                 &look,
+                "accounts",
                 "계정",
                 "에이전트 CLI 계정.",
                 account_lists(
@@ -95,7 +131,6 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
                     false,
                 ),
                 None::<Caption>,
-                false,
             )
             .into_any_element(),
         ),
@@ -110,36 +145,103 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         .map(|item| {
             (
                 false,
-                contribution_line(draw.binder, &draw.look, contributions::line(item)),
+                Line::own(contribution_line(
+                    draw.binder,
+                    &draw.look,
+                    contributions::line(item),
+                )),
             )
         })
-        .collect();
-    let lines = (!lines.is_empty())
-        .then(|| section(&look, "", "", lines, None::<Caption>, false).into_any_element());
-    let mut body: Vec<_> = lines
-        .into_iter()
-        .chain(accounts)
-        .chain(shown.sections.iter().enumerate().map(|(index, declared)| {
-            page_section(draw, &look, declared, &shown.prefix, index + 1 == count)
-                .into_any_element()
+        .chain(
+            shown
+                .plugin
+                .iter()
+                .flat_map(|(plugin, _)| plugin_info(draw, &look, &plugin.id)),
+        )
+        .chain(shown.plugin.as_ref().map(|(plugin, _)| {
+            (
+                false,
+                Line::row(settings_row(
+                    &look,
+                    "제거",
+                    "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다.",
+                    plugin_removal(draw, &look, &plugin.id),
+                    Vec::<Caption>::new(),
+                )),
+            )
         }))
         .collect();
+    let lines = (!lines.is_empty()).then(|| {
+        section(
+            draw.binder,
+            &look,
+            "contributions",
+            "",
+            "",
+            lines,
+            None::<Caption>,
+        )
+        .into_any_element()
+    });
+    let mut body: Vec<_> =
+        lines
+            .into_iter()
+            .chain(accounts)
+            .chain(shown.sections.iter().map(|declared| {
+                page_section(draw, &look, declared, &shown.prefix).into_any_element()
+            }))
+            .collect();
     // A plugin page shows the group Settings with its line only when the plugin declares no settings page
     // ([plugin page](../../../docs/spec/settings.md#plugin-page)).
     if shown.plugin.is_some() && shown.sections.is_empty() {
         body.push(
             section(
+                draw.binder,
                 &look,
+                "settings",
                 "설정",
                 "플러그인이 선언한 설정.",
                 [(
                     false,
-                    Caption::new("이 플러그인에는 설정이 없다.", draw.look),
+                    Line::own(Caption::new("이 플러그인에는 설정이 없다.", draw.look)),
                 )],
                 None::<Caption>,
-                true,
             )
             .into_any_element(),
+        );
+    }
+    // The group Sections of a plugin page shows the sections that the loaded plugin declares as read-only chips, and is not drawn
+    // for a plugin without sections or that is not loaded ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+    if let Some((plugin, _)) = &shown.plugin
+        && let Some(loaded) = model
+            .plugins
+            .iter()
+            .find(|loaded| loaded.id == plugin.id && !loaded.sections.is_empty())
+    {
+        let chips = loaded
+            .sections
+            .iter()
+            .map(|section| (format!("section:{}", section.id), section.name.clone()));
+        body.push(
+            section(
+                draw.binder,
+                &look,
+                "plugin-sections",
+                "섹션",
+                "이 플러그인이 사이드바에 제공하는 섹션.",
+                [(false, Line::own(value_chips(draw.binder, draw.look, chips)))],
+                None::<Caption>,
+            )
+            .into_any_element(),
+        );
+    }
+    // A plugin page ends with the group Window sidebars and, for a plugin with a surface, the group Card sidebar
+    // ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+    if let Some((plugin, _)) = &shown.plugin {
+        body.extend(
+            plugin_side_groups(draw, &look, plugin)
+                .into_iter()
+                .map(IntoElement::into_any_element),
         );
     }
     let mut head = head_scope(draw, &shown, page_head_of(draw, &shown));
@@ -147,6 +249,7 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
         head = head.folder(project.root.clone());
     }
     let column = main_column(
+        &look,
         page_head(draw.binder, &look, head),
         pane(
             draw.binder,
@@ -159,16 +262,35 @@ pub fn settings_tab(draw: &Draw) -> impl IntoElement {
                 model.settings.plugin.as_deref().unwrap_or_default(),
                 model.settings_scope()
             ),
-            page_column(body),
+            body,
         ),
-        foot(
-            &look,
-            "icons/badge-ok.svg",
-            "바꾼 값은 바로 저장된다",
-            None::<Caption>,
-        ),
+        foot(&look, "바꾼 값은 바로 저장된다", undo_toast(draw, &look)),
     );
-    tab(&look, menu(draw.binder, &look, find, groups), column).into_any_element()
+    tab(
+        &look,
+        menu(
+            draw.binder,
+            &look,
+            draw.look,
+            &|command| draw.press(&command.name, command.params.clone()),
+            find,
+            groups,
+        ),
+        column,
+    )
+    .into_any_element()
+}
+
+/// undo_toast returns the undo toast of the last change that the tab made, with the ghost sm button (label of core.settings-tab.undo), the element
+/// core.settings-tab.undo, which runs `core.settings-tab.undo`, or None while the tab shows no toast
+/// ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+fn undo_toast(draw: &Draw, look: &SettingsPane) -> Option<impl IntoElement> {
+    let undo = draw.model.settings.undo.as_ref()?;
+    let button = Button::new(draw.binder, "core.settings-tab.undo", "되돌리기", draw.look)
+        .variant(Variant::Ghost)
+        .small()
+        .on_press(draw.press("core.settings-tab.undo", json!({})));
+    Some(toast(draw.binder, look, undo.text.clone(), button))
 }
 
 /// head_scope returns head with the scope control of page ([page head](../../../docs/spec/settings.md#page-head)): the badge
@@ -233,7 +355,7 @@ fn head_scope(draw: &Draw, shown: &ShownPage, head: PageHead) -> PageHead {
         })
         .collect();
     head.scope(
-        Segmented::new(
+        ControlsSegmented::new(
             draw.binder,
             "core.settings-tab.segmented",
             "core.settings-tab.scope",
@@ -242,19 +364,23 @@ fn head_scope(draw: &Draw, shown: &ShownPage, head: PageHead) -> PageHead {
                     value: "common".into(),
                     text: "전역".into(),
                     icon: None,
+                    count: None,
+                    disabled: false,
                 },
                 Choice {
                     value: "project".into(),
                     text: format!("{} · {count}", project.title).into(),
                     icon: None,
+                    count: None,
+                    disabled: false,
                 },
             ],
-            draw.model.settings_scope(),
-            draw.look,
+            draw.look.unframed(),
         )
-        .key("scope")
+        .item("scope")
+        .now(draw.model.settings_scope())
         .label("설정 범위")
-        .on_choose(choose(presses)),
+        .on_choose(choosing(choose(presses))),
     )
 }
 
@@ -269,7 +395,8 @@ fn choose<V: AsRef<str> + 'static>(presses: Vec<(V, Press)>) -> Chosen {
             .iter()
             .find(|(choice, _)| choice.as_ref() == value.as_ref())
         else {
-            panic!("the control offers no value {value}");
+            // A value that the control does not offer runs nothing.
+            return crate::components::draw_error(format!("the control offers no value {value}"));
         };
         press(window, cx)
     })
@@ -311,6 +438,22 @@ pub fn text_keys(model: &Model, secret: bool) -> Vec<String> {
         .collect()
 }
 
+/// search_commands returns the command of each Search item of the shown plugin page, which keys its field.
+pub fn search_commands(model: &Model) -> Vec<String> {
+    let shown = shown_page(model);
+    if shown.plugin.is_none() {
+        return Vec::new();
+    }
+    shown
+        .sections
+        .iter()
+        // default: a section without items holds none.
+        .flat_map(|section| section["items"].as_array().cloned().unwrap_or_default())
+        .filter(|item| item["component"] == "Search")
+        .filter_map(|item| item["command"].as_str().map(str::to_string))
+        .collect()
+}
+
 /// ShownPage is the page that the settings tab shows: the declaration of a core page, or the plugin of a plugin page with the sections
 /// of every settings page that it declares, in their order; prefix is the text before the key of each item in the setting key, empty
 /// for a core page and `<plugin id>.` for a plugin page, and global tells a core page declared with the scope `global`.
@@ -336,12 +479,20 @@ fn shown_page(model: &Model) -> ShownPage {
             prefix: String::new(),
         };
     };
+    // A catalog plugin that is not installed has the page before installation, which holds no setting
+    // ([plugin page](../../../docs/spec/settings.md#plugin-page)).
     let Some(installed) = model
         .installed_plugins()
         .into_iter()
         .find(|plugin| plugin.id == *id)
     else {
-        panic!("the settings tab shows the page of no installed plugin {id}");
+        return ShownPage {
+            page: Value::Null,
+            plugin: None,
+            sections: Vec::new(),
+            prefix: format!("{id}."),
+            global: false,
+        };
     };
     let loaded = model.plugin_pages.iter().find(|page| page.id == *id);
     ShownPage {
@@ -369,7 +520,12 @@ fn shown_page(model: &Model) -> ShownPage {
 /// page named by back, the plugin name and its description ([page head](../../../docs/spec/settings.md#page-head)).
 fn page_head_of(draw: &Draw, shown: &ShownPage) -> PageHead {
     let Some((plugin, description)) = &shown.plugin else {
-        return PageHead::page(text(&shown.page["title"]), text(&shown.page["description"]));
+        // The description of Browse names the count of the catalog ([browse](../../../docs/spec/settings.md#browse)).
+        let catalog = draw.model.plugin_rows().len().to_string();
+        return PageHead::page(
+            text(&shown.page["title"]),
+            text(&shown.page["description"]).replace("<N>", &catalog),
+        );
     };
     let label = match draw.model.settings.back.as_str() {
         "browse" => "찾아보기",
@@ -378,38 +534,77 @@ fn page_head_of(draw: &Draw, shown: &ShownPage) -> PageHead {
     PageHead::plugin(
         BackLink {
             label: label.into(),
-            icon: "icons/settings-left.svg".into(),
             press: draw.press("core.settings-tab.back", json!({})),
         },
         plugin.name.clone(),
-        description
-            .iter()
-            .cloned()
-            .map(SharedString::from)
-            .collect(),
+        // default: a plugin without a description has an empty description.
+        description.clone().unwrap_or_default(),
     )
 }
+
+/// menu_groups returns the groups of the menu of model: the declared groups of `settingsMenu` with an item for each of their pages,
+/// then the group Plugins with settings with an item for each installed plugin ([menu](../../../docs/spec/settings.md#menu)).
+pub fn menu_groups(model: &Model) -> Vec<MenuGroup> {
+    let mut groups: Vec<MenuGroup> = declarations()
+        .settings_menu()
+        .iter()
+        .map(|group| MenuGroup {
+            label: text(&group["label"]).into(),
+            items: group["pages"]
+                .as_array()
+                .map(|pages| {
+                    pages
+                        .iter()
+                        .map(|id| menu_item(model, &declared_page(text(id))))
+                        .collect()
+                })
+                // default: a menu group without pages lists no item.
+                .unwrap_or_default(),
+        })
+        .collect();
+    let installed = model.installed_plugins();
+    if !installed.is_empty() {
+        groups.push(MenuGroup {
+            label: "설정이 있는 플러그인".into(),
+            items: installed
+                .into_iter()
+                .map(|plugin| plugin_item(model, plugin))
+                .collect(),
+        });
+    }
+    groups
+}
+
+/// menu_controls returns the controls of the menu of model in document order: its find field, then the controls of each item of
+/// each group ([status](../../../docs/spec/settings.md#status)).
+pub fn menu_controls(model: &Model) -> Vec<Control> {
+    std::iter::once(Control::new(FIND, ""))
+        .chain(
+            menu_groups(model)
+                .iter()
+                .flat_map(|group| group.items.iter().flat_map(MenuItem::controls)),
+        )
+        .collect()
+}
+
+/// FIND is the element name of the find field of the menu.
+const FIND: &str = "core.settings-tab.find";
 
 /// plugin_item returns the item of the menu group Plugins with settings of plugin: the element core.settings-tab.plugin-item with the
 /// chevron and the plugin name, which runs `core.settings-tab.plugin` with the plugin, ending in the dot of an enabled plugin or the
 /// badge Off of a disabled one ([menu](../../../docs/spec/settings.md#menu)).
-fn plugin_item(draw: &Draw, plugin: InstalledPlugin) -> MenuItem {
+fn plugin_item(model: &Model, plugin: InstalledPlugin) -> MenuItem {
     let item = MenuItem::new(
         "core.settings-tab.plugin-item",
         format!("plugin:{}", plugin.id),
         plugin.name,
-        "icons/chevron.svg",
-        draw.press("core.settings-tab.plugin", json!({"plugin": plugin.id})),
+        "chevron",
+        Command::new("core.settings-tab.plugin", json!({"plugin": plugin.id})),
     )
-    .selected(
-        draw.model.settings.plugin.as_deref() == Some(plugin.id.as_str()) && !searching(draw.model),
-    );
+    .selected(model.settings.plugin.as_deref() == Some(plugin.id.as_str()) && !searching(model));
     match plugin.enabled {
         true => item.dot(),
-        false => item.badge(
-            Badge::new("꺼짐", Tone::Neutral, draw.look)
-                .named(draw.binder, "core.settings-tab.badge"),
-        ),
+        false => item.badge("꺼짐"),
     }
 }
 
@@ -421,7 +616,10 @@ fn declared_page(id: &str) -> Value {
         .find(|page| page["id"] == id)
     {
         Some(page) => page.clone(),
-        None => panic!("workbench.json declares no settings page {id}"),
+        None => crate::components::fell_back(
+            format!("workbench.json declares no settings page {id}"),
+            Value::Null,
+        ),
     }
 }
 
@@ -432,16 +630,16 @@ fn text(value: &Value) -> &str {
 }
 
 /// menu_item returns the item of the menu that shows page.
-fn menu_item(draw: &Draw, page: &Value) -> MenuItem {
+fn menu_item(model: &Model, page: &Value) -> MenuItem {
     let id = text(&page["id"]).to_string();
     MenuItem::new(
         "core.settings-tab.nav",
         id.clone(),
         text(&page["label"]).to_string(),
-        format!("icons/{}.svg", text(&page["icon"])),
-        draw.press("core.settings-tab.nav", json!({"page": id})),
+        text(&page["icon"]).to_string(),
+        Command::new("core.settings-tab.nav", json!({"page": id})),
     )
-    .selected(draw.model.settings.page == id && !searching(draw.model))
+    .selected(model.settings.page == id && !searching(model))
 }
 
 /// searching returns whether the settings tab of model shows a search result, which marks no menu item
@@ -462,9 +660,24 @@ fn page_section(
     look: &SettingsPane,
     declared: &Value,
     prefix: &str,
-    last: bool,
 ) -> impl IntoElement {
-    let row = |item: &Value| item_row(draw, look, item, prefix);
+    // A section of an Order is the side list of a sidebar group in the box of the section, with the line under the box
+    // ([order rows](../../../docs/spec/settings.md#order-rows)).
+    if let Some(item) = declared["items"]
+        .as_array()
+        .and_then(|items| items.iter().find(|item| item["component"] == "Order"))
+    {
+        let plugin = prefix.strip_suffix('.').map(str::to_string);
+        let list = SideList::declared(item, prefix, plugin);
+        return order_section(
+            draw,
+            look,
+            text(&declared["label"]),
+            text(&declared["description"]),
+            &list,
+        )
+        .into_any_element();
+    }
     // A section of the LookPreview is the preview of the design, its own box without a title or rows ([look](../../../docs/spec/settings.md#look)).
     if declared["items"]
         .as_array()
@@ -479,18 +692,25 @@ fn page_section(
             &applied.font,
             applied.size,
         )
-        .expect("the look preview");
+        .unwrap_or_else(|error| {
+            crate::components::draw_error(format!("the look preview: {error}"));
+            let d = crate::shell::default_look();
+            // invariant: the built-in default look, whose preview a test draws.
+            PreviewLook::declared(&d.theme, &d.scheme, d.radius, d.gap, &d.font, d.size)
+                .expect("the default look preview")
+        });
         return section(
+            draw.binder,
             look,
+            text(&declared["id"]),
             "",
             "",
-            Vec::<(bool, Caption)>::new(),
+            Vec::<(bool, Line)>::new(),
             Some(look_preview(
                 &preview,
                 text(&declared["label"]).to_string(),
                 preview_cards(),
             )),
-            last,
         )
         .into_any_element();
     }
@@ -501,12 +721,46 @@ fn page_section(
         .is_some_and(|items| items.iter().any(|item| item["component"] == "SetList"))
     {
         return section(
+            draw.binder,
             look,
+            text(&declared["id"]),
             text(&declared["label"]),
             text(&declared["description"]),
-            Vec::<(bool, Caption)>::new(),
+            Vec::<(bool, Line)>::new(),
             Some(sets(draw)),
-            last,
+        )
+        .into_any_element();
+    }
+    // A section of BrowseHead and BrowseRow is the head of the catalog, its rows and the button of the next rows, which stand on the
+    // page without the box of a group ([browse](../../../docs/spec/settings.md#browse)).
+    let component = |name: &str| {
+        declared["items"]
+            .as_array()
+            .and_then(|items| items.iter().find(|item| item["component"] == name))
+    };
+    if let (Some(head), Some(list)) = (component("BrowseHead"), component("BrowseRow")) {
+        return section(
+            draw.binder,
+            look,
+            text(&declared["id"]),
+            text(&declared["label"]),
+            text(&declared["description"]),
+            Vec::<(bool, Line)>::new(),
+            Some(browse_page(draw, head, list)),
+        )
+        .into_any_element();
+    }
+    // A section of PluginHead and InstalledList is the tool row of Installed, the rows that its filter and search keep and the card
+    // that opens Browse ([installed](../../../docs/spec/settings.md#installed)).
+    if let (Some(head), Some(list)) = (component("PluginHead"), component("InstalledList")) {
+        return section(
+            draw.binder,
+            look,
+            text(&declared["id"]),
+            text(&declared["label"]),
+            text(&declared["description"]),
+            Vec::<(bool, Line)>::new(),
+            Some(installed_page(draw, head, list)),
         )
         .into_any_element();
     }
@@ -520,28 +774,512 @@ fn page_section(
                     // ([agents](../../../docs/spec/settings.md#agents)).
                     "AccountList" => {
                         account_lists(draw, look, item, draw.model.account_plugins(), true)
-                            .into_iter()
-                            .map(|(sub, row)| (sub, row.into_any_element()))
-                            .collect::<Vec<_>>()
                     }
-                    _ => row(item)
-                        .map(|row| (item.get("dependsOn").is_some(), row.into_any_element()))
+                    // The SetupStatus of the agents page draws the setup parts that the window read last
+                    // ([agents](../../../docs/spec/settings.md#agents)).
+                    "SetupStatus" => setup_rows(draw, look, item)
                         .into_iter()
+                        .map(|row| (false, Line::row(row)))
                         .collect(),
+                    // The row of an item that depends on a switch is a sub row, drawn with the sub pane.
+                    _ => item_row(
+                        draw,
+                        &look.sub(item.get("dependsOn").is_some()),
+                        item,
+                        prefix,
+                    )
+                    .map(|row| (item.get("dependsOn").is_some(), Line::row(row)))
+                    .into_iter()
+                    .collect(),
                 })
                 .collect()
         })
         // default: a section without items draws no row.
         .unwrap_or_default();
+    // A violated rule with a fix shows the range-fix button after the box, which writes the value cut to the range in the
+    // common scope; its line is an error of the tab ([layout values](../../../docs/spec/settings.md#layout-values)).
+    let fix = draw
+        .model
+        .rule_failure(declared, prefix)
+        .and_then(|failure| failure.fix)
+        .map(|(key, value)| {
+            Button::new(
+                draw.binder,
+                "core.settings-tab.fix",
+                "범위 안으로 맞추기",
+                draw.look,
+            )
+            .key(key.clone())
+            .variant(Variant::Secondary)
+            .small()
+            .on_press(draw.press(
+                "core.settings.change",
+                json!({"key": key, "value": value, "scope": "common"}),
+            ))
+        });
     section(
+        draw.binder,
         look,
+        text(&declared["id"]),
         text(&declared["label"]),
         text(&declared["description"]),
         rows,
-        None::<Caption>,
-        last,
+        fix,
     )
     .into_any_element()
+}
+
+/// declared_command returns the command at position of the `commands` of item, the declaration of a special component, which declares
+/// it by position ([special components](../../../docs/spec/settings.md#special-components)).
+fn declared_command(item: &Value, position: usize) -> &str {
+    match item["commands"][position].as_str() {
+        Some(command) => command,
+        None => crate::components::fell_back(
+            format!(
+                "the {} item has no command {}",
+                text(&item["component"]),
+                position + 1
+            ),
+            "",
+        ),
+    }
+}
+
+/// browse_page draws Browse from its items BrowseHead, whose one command is the browse, and BrowseRow, whose three commands are the
+/// install, the plugin page and the next rows: the head with the search core.settings-tab.browse-search, the sort, the chips of the
+/// categories with their counts, the segment of the maker, the switch and the count line; the rows that show, each with its name
+/// button core.settings-tab.browse-row, the official badge (choice key official) of the maker soksak, the badges of its missing required plugins, its
+/// description, its meta line and the install of a plugin that is not installed or the badge of its install state; the line of no
+/// match; and the button of the next rows while more rows match ([browse](../../../docs/spec/settings.md#browse)).
+fn browse_page(draw: &Draw, head: &Value, list: &Value) -> impl IntoElement {
+    let model = draw.model;
+    let browse = &model.settings.browse;
+    let command = declared_command(head, 0);
+    if command != "core.settings-tab.browse" {
+        crate::components::draw_error(format!(
+            "the BrowseHead item declares the command {command} in place of core.settings-tab.browse"
+        ));
+    }
+    let (install, open, more) = (
+        declared_command(list, 0),
+        declared_command(list, 1),
+        declared_command(list, 2),
+    );
+    let rows = model.browse_rows();
+    let presses = |member: &str, values: Vec<String>| -> Vec<(String, Press)> {
+        values
+            .into_iter()
+            .map(|value| {
+                let press = draw.press(command, json!({ member: value }));
+                (value, press)
+            })
+            .collect()
+    };
+    let categories: Vec<String> = rows.counts.iter().map(|(name, _)| name.clone()).collect();
+    let hide = browse.hide_installed;
+    let hide_press = draw.press(command, json!({"hideInstalled": !hide}));
+    let search = Search::new(
+        draw.binder,
+        "core.settings-tab.browse-search",
+        draw.fields.browse_query.state(),
+        draw.look,
+    )
+    .key("browse-search")
+    .on_query(draw.input("core.settings-tab.browse", "query"));
+    let head = BrowseHead {
+        sort: browse.sort.clone().into(),
+        on_sort: choose(presses(
+            "sort",
+            ["installs", "updated", "name"].map(str::to_string).to_vec(),
+        )),
+        categories: rows
+            .counts
+            .iter()
+            .map(|(name, count)| Choice {
+                value: name.clone().into(),
+                text: match name.as_str() {
+                    "all" => "전체".into(),
+                    name => declarations().category_label(name).to_string().into(),
+                },
+                icon: None,
+                count: Some(*count),
+                // A category without a plugin is disabled, except All (docs/spec/settings.md#browse).
+                disabled: name != "all" && *count == 0,
+            })
+            .collect(),
+        category: browse.category.clone().into(),
+        on_category: choose(presses("category", categories)),
+        maker: browse.maker.clone().into(),
+        on_maker: choose(presses(
+            "maker",
+            ["all", "official", "community"]
+                .map(str::to_string)
+                .to_vec(),
+        )),
+        hide,
+        on_hide: Rc::new(
+            move |_: bool, window: &mut gpui_kit::Window, cx: &mut gpui_kit::App| {
+                hide_press(window, cx)
+            },
+        ),
+        total: rows.total,
+        matched: rows.filtered.then_some(rows.matched.len()),
+    };
+    // default: a plugin state that did not read names no running core.
+    let core = model
+        .plugins_status()
+        // silent: a plugin status that did not read names no running core, as the default below states.
+        .ok()
+        .and_then(|status| status["core"].as_str().map(str::to_string))
+        // default: a plugin state that did not read names no running core.
+        .unwrap_or_default();
+    let today = model.now().date();
+    let busy = plugin_state::running(model.plugin_operation.as_ref());
+    let shown: Vec<&Value> = rows.matched.iter().take(browse.limit).collect();
+    let plugins: Vec<PluginRow> = shown
+        .iter()
+        .map(|row| {
+            let row = settings_pages::catalog_row(row, browse.category == "all", today, &core);
+            let mut plugin = PluginRow::catalog(
+                row.id.clone(),
+                row.title.clone(),
+                mark(&row.id, &row.title, &HomeLook::declared(&draw.look)),
+                draw.press(open, json!({"plugin": row.id})),
+            );
+            let badge = |label: &str, named: &str| {
+                Badge::new(label.to_string(), tone(named), draw.look)
+                    .named(draw.binder, "core.settings-tab.badge")
+            };
+            for (label, named) in &row.badges {
+                plugin = plugin.badge(badge(label, named));
+            }
+            if !row.about.is_empty() {
+                plugin = plugin.about(row.about.clone());
+            }
+            plugin = plugin.meta(row.meta.clone());
+            match row.action.1.as_str() {
+                "primary" => plugin.install_plugin(draw.press(install, json!({"plugin": row.id}))),
+                named => plugin.state(badge(&row.action.0, named)),
+            }
+            .busy(busy)
+        })
+        .collect();
+    let next = rows
+        .matched
+        .len()
+        .saturating_sub(shown.len())
+        .min(BROWSE_PAGE);
+    let column = SettingsBrowseColumn::new(draw.look.unframed())
+        .part(browse_head(draw.binder, &draw.look, search, head))
+        .part(plugin_list(draw.binder, &draw.look, Vec::new(), plugins));
+    match next > 0 {
+        true => column.part(browse_more(
+            draw.binder,
+            &draw.look,
+            next,
+            draw.press(more, json!({"more": true})),
+        )),
+        false => column,
+    }
+}
+
+/// installed_page draws Installed from its items PluginHead, whose commands are by position the search, the filter and the update of
+/// all, and InstalledList, whose sixth command opens Browse: the tool row with the search core.settings-tab.search, the filter with
+/// the count of each choice and the update-all button (its label is core.settings-tab.plugins.update-all) while rows have an update; the rows that the filter and the search keep, as
+/// installed_row draws them, or the line of no match; and the card that opens Browse with the count of the catalog and of the catalog
+/// plugins that are not installed ([installed](../../../docs/spec/settings.md#installed)).
+fn installed_page(draw: &Draw, head: &Value, list: &Value) -> impl IntoElement {
+    let model = draw.model;
+    if declared_command(head, 0) != "core.settings-tab.search" {
+        crate::components::draw_error(
+            "the PluginHead item declares no search core.settings-tab.search first".to_string(),
+        );
+    }
+    let (filter, update_all, browse) = (
+        declared_command(head, 1),
+        declared_command(head, 2),
+        declared_command(list, 5),
+    );
+    let rows = model.installed_rows();
+    let busy = plugin_state::running(model.plugin_operation.as_ref());
+    let search = Search::new(
+        draw.binder,
+        "core.settings-tab.search",
+        draw.fields.plugin_query.state(),
+        draw.look,
+    )
+    .key("query")
+    .on_query(draw.input("core.settings-tab.search", "query"));
+    let presses: Vec<(&str, Press)> = ["all", "active", "disabled", "updates", "problems"]
+        .into_iter()
+        .map(|choice| (choice, draw.press(filter, json!({"filter": choice}))))
+        .collect();
+    let mut tool = PluginTool::new(
+        search,
+        model.settings.filter.clone(),
+        rows.counts,
+        choose(presses),
+    )
+    .busy(busy);
+    if !rows.updates.is_empty() {
+        tool = tool.update_all(rows.updates.len(), draw.press(update_all, json!({})));
+    }
+    let plugins: Vec<PluginRow> = rows
+        .shown
+        .iter()
+        .map(|row| {
+            let update = rows
+                .updates
+                .iter()
+                .find(|update| update["id"] == row["id"])
+                .and_then(|update| update["latest"].as_str());
+            installed_row(draw, row, update)
+        })
+        .collect();
+    let catalog = model.plugin_rows();
+    let available = catalog
+        .iter()
+        .filter(|row| row["state"] == "available")
+        .count();
+    let head_rows = app_rows(draw, declared_command(head, 3), declared_command(head, 4))
+        .into_iter()
+        .chain(outdated_rows(draw, declared_command(head, 5)))
+        .collect();
+    page_column([
+        plugin_tool(draw.binder, &draw.look, tool).into_any_element(),
+        plugin_list(draw.binder, &draw.look, head_rows, plugins).into_any_element(),
+        browse_card(
+            draw.binder,
+            &draw.look,
+            catalog.len(),
+            available,
+            draw.press(browse, json!({"page": "browse"})),
+        )
+        .into_any_element(),
+    ])
+}
+
+/// app_rows returns the core update row of Installed while the registry index lists a newer core release: the name core, the badge
+/// the update badge (the update label followed by the available version), the meta line `core · v<running>`, the link to the release page that runs release while the release has a
+/// page, the button Update that runs update, disabled while the update stages or applies, the line of the running update, and the
+/// notice of each installed plugin that the release does not fit ([installed](../../../docs/spec/settings.md#installed)).
+fn app_rows(draw: &Draw, release: &str, update: &str) -> Option<PluginRow> {
+    let status = draw.model.app.status();
+    let available = &status["available"];
+    if available.is_null() {
+        return None;
+    }
+    let version = text(&available["version"]).to_string();
+    let running = matches!(
+        status["operation"]["state"].as_str(),
+        Some("staging" | "applying")
+    );
+    let mut row = PluginRow::app(mark("core", "core", &HomeLook::declared(&draw.look)))
+        .badge(
+            Badge::new(format!("업데이트 {version}"), Tone::Acc, draw.look)
+                .named(draw.binder, "core.settings-tab.badge"),
+        )
+        .meta(format!("core · v{}", text(&status["version"])));
+    if running {
+        row = row.operation(format!("{version} 업데이트 진행 중"));
+    }
+    if !available["release"].is_null() {
+        row = row.release(draw.press(release, json!({})));
+    }
+    row = row.app_update(draw.press(update, json!({})));
+    for item in status["incompatible"].as_array().into_iter().flatten() {
+        let fit = match item["compatible"].as_str() {
+            Some(compatible) => format!("최신 버전 {compatible}"),
+            None => "버전 없음".to_string(),
+        };
+        row = row.notice(format!(
+            "{} {} ({}): {version}에 맞는 {fit}",
+            text(&item["id"]),
+            text(&item["installed"]),
+            text(&item["range"])
+        ));
+    }
+    let busy = plugin_state::running(draw.model.plugin_operation.as_ref());
+    Some(row.busy(busy || running))
+}
+
+/// outdated_rows returns the row of each outdated sidecar of the plugin state, in its order: the sidecar id as its name, the badge
+/// the update badge with the installed version, or the not-declared update label for a sidecar that is no longer declared, the meta line of the sidecar kind (`<kind> · <id> · v<running>`)
+/// or the previous-version label (the fallback of the running version) for a running side that the service did not report, and the button that ends its sessions and applies or ends it,
+/// which runs replace with the sidecar ([installed](../../../docs/spec/settings.md#installed)).
+fn outdated_rows(draw: &Draw, replace: &str) -> Vec<PluginRow> {
+    let status = match draw.model.plugins_status() {
+        Ok(status) => status,
+        // silent: the status core.plugins carries the failed read of the plugin state, which the page head shows.
+        Err(_) => return Vec::new(),
+    };
+    let busy = plugin_state::running(draw.model.plugin_operation.as_ref());
+    status["outdated"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|item| {
+            let sidecar = text(&item["sidecar"]).to_string();
+            let installed = item["installed"].as_str();
+            let running = match item["running"].as_str() {
+                Some(running) => format!("v{running}"),
+                None => "이전 버전".to_string(),
+            };
+            let label = format!(
+                "세션 {}개를 끝내고 {}",
+                value_text(&item["sessions"]),
+                if installed.is_some() {
+                    "적용"
+                } else {
+                    "종료"
+                }
+            );
+            PluginRow::outdated(
+                sidecar.clone(),
+                mark(&sidecar, &sidecar, &HomeLook::declared(&draw.look)),
+            )
+            .badge(
+                Badge::new(
+                    // default: a sidecar with no declared version shows that none is declared.
+                    format!("업데이트 {}", installed.unwrap_or("선언 없음")),
+                    Tone::Acc,
+                    draw.look,
+                )
+                .named(draw.binder, "core.settings-tab.badge"),
+            )
+            .meta(format!("사이드카 · {sidecar} · {running}"))
+            .replace(label, draw.press(replace, json!({"sidecar": sidecar})))
+            .busy(busy)
+        })
+        .collect()
+}
+
+/// HELD_ACTIONS are the commands and the labels of the actions that a held operation runs again with `end`
+/// ([installed](../../../docs/spec/settings.md#installed)).
+const HELD_ACTIONS: [(&str, &str, &str); 3] = [
+    ("install", "core.plugins.install", "설치"),
+    ("update", "core.plugins.update", "업데이트"),
+    ("enable", "core.plugins.enable", "사용"),
+];
+
+/// held_action returns the label and the press of the action of the operation of plugin that the host holds: `<session-count label (the format built by held_action)>
+/// <action>`, where `<n>` is the sum of the sessions of its sidecars, which runs the command of the held action with `{plugin, end:
+/// true}`; None without a held operation or while a count of sessions is unknown
+/// ([installed](../../../docs/spec/settings.md#installed)).
+fn held_action(draw: &Draw, plugin: &str) -> Option<(String, Press)> {
+    // silent: no held operation or an unknown count gives None, as the function documents.
+    let status = draw.model.plugins_status().ok()?;
+    let held = status["held"]
+        .as_array()?
+        .iter()
+        .find(|entry| entry["plugin"] == plugin)?
+        .clone();
+    let sessions: Option<Vec<u64>> = held["sidecars"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|sidecar| sidecar["sessions"].as_u64())
+        .collect();
+    let sessions: u64 = sessions?.iter().sum();
+    let action = text(&held["action"]);
+    let Some((_, command, label)) = HELD_ACTIONS.iter().find(|(name, _, _)| *name == action) else {
+        // An action that the host holds and this build does not know shows no held row.
+        return crate::components::fell_back(
+            format!("plugin {plugin} holds an unknown action {action}"),
+            None,
+        );
+    };
+    Some((
+        format!("세션 {sessions}개를 끝내고 {label}"),
+        draw.press(command, json!({"plugin": plugin, "end": true})),
+    ))
+}
+
+/// setup_rows draws the SetupStatus item of the agents page: the summary row and the row of each setup part of the last read, whose
+/// buttons run the three `commands` of item by position, check, install and change; parts of a form that the component does not
+/// know show their error line in place of the rows ([agents](../../../docs/spec/settings.md#agents)).
+fn setup_rows(draw: &Draw, look: &SettingsPane, item: &Value) -> Vec<impl IntoElement> {
+    let command = |position: usize| match item["commands"][position].as_str() {
+        Some(command) => command,
+        None => crate::components::fell_back(
+            format!("the SetupStatus item has no command {}", position + 1),
+            "",
+        ),
+    };
+    let state = match draw
+        .model
+        .setup
+        .shown_parts()
+        .and_then(|parts| setup_status(&parts))
+    {
+        Ok(state) => state,
+        Err(error) => {
+            return vec![field_error(draw.binder, &draw.look, "setup", error).into_any_element()];
+        }
+    };
+    // The kinds that a button installs are the kinds of Install all and of the row of each part, so each has its press.
+    let mut lists: Vec<Vec<String>> = vec![state.install_kinds.clone()];
+    for row in &state.rows {
+        if let Some(crate::components_setup::SetupAction::Install { parts, .. }) = &row.action {
+            lists.push(parts.clone());
+        }
+    }
+    let installs: Vec<(Vec<String>, Press)> = lists
+        .into_iter()
+        .map(|parts| {
+            let press = draw.press(command(1), json!({"parts": parts}));
+            (parts, press)
+        })
+        .collect();
+    let changes: Vec<(bool, Press)> = [true, false]
+        .into_iter()
+        .map(|enabled| {
+            let press = draw.press(command(2), json!({"part": "path", "enabled": enabled}));
+            (enabled, press)
+        })
+        .collect();
+    let handlers = SetupHandlers {
+        check: draw.press(command(0), json!({})),
+        install: Rc::new(
+            move |parts: Vec<String>, window: &mut gpui_kit::Window, cx: &mut gpui_kit::App| {
+                if let Some((_, press)) = installs.iter().find(|(kinds, _)| *kinds == parts) {
+                    press(window, cx);
+                }
+            },
+        ),
+        change: Rc::new(
+            move |enabled: bool, window: &mut gpui_kit::Window, cx: &mut gpui_kit::App| {
+                if let Some((_, press)) = changes.iter().find(|(choice, _)| *choice == enabled) {
+                    press(window, cx);
+                }
+            },
+        ),
+    };
+    setup_status_rows(draw.binder, look, &draw.look, &state, handlers)
+}
+
+/// category_choices returns the choices of the select of a setting with category whose value is value, each (value, text): the choice
+/// the empty-value prompt choice (the `prompt` label) first while value is null, then the plugins of plugins that serve category by name, in the order of their
+/// ids ([plugins](../../../docs/spec/settings.md#plugins)).
+pub fn category_choices(
+    plugins: &[LoadedPlugin],
+    category: &str,
+    value: &Value,
+) -> Vec<(String, String)> {
+    let mut serving: Vec<&LoadedPlugin> = plugins
+        .iter()
+        .filter(|plugin| plugin.categories.iter().any(|served| served == category))
+        .collect();
+    serving.sort_by(|one, other| one.id.cmp(&other.id));
+    let prompt = value.is_null().then(|| (String::new(), "선택".to_string()));
+    prompt
+        .into_iter()
+        .chain(
+            serving
+                .into_iter()
+                .map(|plugin| (plugin.id.clone(), plugin.name.clone())),
+        )
+        .collect()
 }
 
 /// item_row draws the row of item, an item of a declared section whose stored key is prefix and its key: a row for an item of a
@@ -571,17 +1309,34 @@ fn item_row(
     if text(&item["component"]) == "Toggle" && item["command"] == "core.settings.debug" {
         let on = draw.model.debug_on();
         let press = draw.press("core.settings.debug", json!({"on": !on}));
-        let switch = Toggle::new(
+        let switch = ControlsToggle::new(
             draw.binder,
             "core.settings-tab.debug",
             name.to_string(),
             on,
-            draw.look,
+            draw.look.unframed(),
         )
         .key("debug")
         .on_change(Rc::new(move |_, window, cx| press(window, cx)));
         return Some(
             settings_row(look, name, description, switch, None::<Caption>).into_any_element(),
+        );
+    }
+    // A Search of a plugin page is its own field, the element core.settings-tab.item-search keyed by its command, whose typed text
+    // runs the command of the plugin with `{query}`; the menu search field is the core one ([controls](../../../docs/spec/settings.md#controls)).
+    if text(&item["component"]) == "Search" && !prefix.is_empty() {
+        let command = text(&item["command"]).to_string();
+        let field = draw.fields.settings_searches.get(&command)?.state();
+        let search = Search::new(
+            draw.binder,
+            "core.settings-tab.item-search",
+            field,
+            draw.look,
+        )
+        .key(command.clone())
+        .on_query(draw.query(command));
+        return Some(
+            settings_row(look, name, description, search, None::<Caption>).into_any_element(),
         );
     }
     if key.is_empty() {
@@ -601,48 +1356,72 @@ fn item_row(
             json!({"key": key, "value": value, "scope": scope}),
         )
     };
-    let choices: Vec<(String, String)> = item["values"]
-        .as_array()
-        .map(|values| {
-            values
-                .iter()
-                .map(|choice| {
-                    (
-                        value_text(&choice["value"]),
-                        text(&choice["label"]).to_string(),
-                    )
-                })
-                .collect()
-        })
-        // default: an item without choices offers none.
-        .unwrap_or_default();
-    let presses = || -> Vec<(String, Press)> {
-        item["values"]
+    // A Select of a category lists the loaded plugins of the category, after the empty-value prompt choice (the `prompt` label) while the setting has no
+    // value ([plugins](../../../docs/spec/settings.md#plugins)).
+    let category = item["category"].as_str();
+    let choices: Vec<(String, String)> = match category {
+        Some(category) => category_choices(&draw.model.plugins, category, &value),
+        None => item["values"]
             .as_array()
-            .into_iter()
-            .flatten()
-            .map(|choice| (value_text(&choice["value"]), change(&choice["value"])))
-            .collect()
+            .map(|values| {
+                values
+                    .iter()
+                    .map(|choice| {
+                        (
+                            value_text(&choice["value"]),
+                            text(&choice["label"]).to_string(),
+                        )
+                    })
+                    .collect()
+            })
+            // default: an item without choices offers none.
+            .unwrap_or_default(),
     };
-    let now = value_text(&value);
+    let plugins: Vec<String> = match category {
+        Some(_) => choices
+            .iter()
+            .map(|(value, _)| value.clone())
+            .filter(|value| !value.is_empty())
+            .collect(),
+        None => Vec::new(),
+    };
+    let presses = || -> Vec<(String, Press)> {
+        match category {
+            Some(_) => plugins
+                .iter()
+                .map(|id| (id.clone(), change(&json!(id))))
+                .collect(),
+            None => item["values"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|choice| (value_text(&choice["value"]), change(&choice["value"])))
+                .collect(),
+        }
+    };
+    // The empty-value prompt choice (the `prompt` label) of a category select without a value is the empty value.
+    let now = match (category, &value) {
+        (Some(_), Value::Null) => String::new(),
+        _ => value_text(&value),
+    };
     let chosen = choices.iter().any(|(choice, _)| *choice == now);
     let control = match text(&item["component"]) {
         "Toggle" => {
             let on = value.as_bool()?;
             let press = change(&json!(!on));
-            Toggle::new(
+            ControlsToggle::new(
                 draw.binder,
                 "core.settings-tab.set",
                 name.to_string(),
                 on,
-                draw.look,
+                draw.look.unframed(),
             )
             .key(key.clone())
             .disabled(disabled)
             .on_change(Rc::new(move |_, window, cx| press(window, cx)))
             .into_any_element()
         }
-        "Segmented" if chosen => Segmented::new(
+        "Segmented" if chosen => ControlsSegmented::new(
             draw.binder,
             "core.settings-tab.segmented",
             "core.settings-tab.choice",
@@ -652,19 +1431,23 @@ fn item_row(
                     value: value.into(),
                     text: label.into(),
                     icon: None,
+                    count: None,
+                    disabled: false,
                 })
                 .collect(),
-            now,
-            draw.look,
+            draw.look.unframed(),
         )
-        .key(key.clone())
+        .item(key.clone())
+        .now(now)
         .label(name.to_string())
         .disabled(disabled)
-        .on_choose(choose(presses()))
+        .on_choose(choosing(choose(presses())))
         .into_any_element(),
-        "Select" if chosen => Select::new(
+        "Select" if chosen => ControlsSelect::new(
             draw.binder,
             "core.settings-tab.choice",
+            "core.settings-tab.choice",
+            "core.settings-tab.select-value",
             choices
                 .into_iter()
                 .map(|(value, label)| SelectOption {
@@ -673,27 +1456,37 @@ fn item_row(
                     hint: None,
                 })
                 .collect(),
-            now,
-            draw.look,
+            draw.look.unframed(),
         )
-        .key(key.clone())
+        .item(key.clone())
+        .now(now)
         .label(name.to_string())
         .disabled(disabled)
-        .on_choose(choose(presses()))
+        .on_choose(choosing(choose(presses())))
         .into_any_element(),
         "Folder" => {
             let path = value.as_str()?.to_string();
             let command = item["command"].as_str()?;
-            Folder::new(
+            // The folder control is controlsFolder of the spec: the path controlsPath, then the Browse button, which runs the command.
+            let button = ControlsButton::new(
                 draw.binder,
                 "core.settings-tab.choose-folder",
-                path,
-                draw.look,
+                "찾아보기",
+                key.clone(),
+                "",
+                None,
+                false,
+                disabled,
+                false,
+                "secondary",
+                "sm",
+                draw.look.unframed(),
             )
-            .key(key.clone())
-            .disabled(disabled)
-            .on_press(draw.press(command, json!({"key": key, "scope": scope})))
-            .into_any_element()
+            .on_press(draw.press(command, json!({"key": key, "scope": scope})));
+            ControlsFolder::new("", draw.look.unframed())
+                .part(ControlsPath::new(path, false, draw.look.unframed()))
+                .part(button)
+                .into_any_element()
         }
         // A Text of kind text or address is one line that stores its text on Enter and on blur; while the text of an address
         // is not an accepted address, the field shows the line Starts with http:// or https:// and stores nothing
@@ -711,6 +1504,15 @@ fn item_row(
                 ));
             if let Some(placeholder) = item["placeholder"].as_str() {
                 text = text.placeholder(placeholder.to_string());
+            }
+            // The label of the field is its accessible name (controlsTextBox).
+            if let Some(label) = item["label"].as_str() {
+                text = text.label(label.to_string());
+            }
+            // A Text of a maxLength holds that many characters ([controls](../../../docs/spec/settings.md#controls)).
+            if let Some(most) = item["maxLength"].as_u64() {
+                // default: a maxLength too large for usize has no practical limit.
+                text = text.max_length(usize::try_from(most).unwrap_or(usize::MAX));
             }
             if item["kind"] == "address" {
                 text = text.validate(|typed: &str| {
@@ -755,26 +1557,35 @@ fn item_row(
                 }
                 .named(draw.binder, "core.settings-tab.secret-state")
             });
-            let set = Button::new(
+            let set = ControlsButton::new(
                 draw.binder,
                 "core.settings-tab.secret-set",
                 "설정",
-                draw.look,
+                key.clone(),
+                "",
+                None,
+                false,
+                off,
+                false,
+                "primary",
+                "sm",
+                draw.look.unframed(),
             )
-            .key(key.clone())
-            .variant(Variant::Primary)
-            .small()
-            .disabled(off)
             .on_press(send);
-            let clear = Button::new(
+            let clear = ControlsButton::new(
                 draw.binder,
                 "core.settings-tab.secret-clear",
                 "지우기",
-                draw.look,
+                key.clone(),
+                "",
+                None,
+                false,
+                off,
+                false,
+                "secondary",
+                "sm",
+                draw.look.unframed(),
             )
-            .key(key.clone())
-            .small()
-            .disabled(off)
             .on_press(draw.press(
                 "core.settings.secret.clear",
                 json!({"plugin": plugin, "key": item_key}),
@@ -783,7 +1594,8 @@ fn item_row(
         }
         "Number" | "Slider" => {
             let (min, max) = (item["min"].as_i64()?, item["max"].as_i64()?);
-            let shown = value.as_i64().filter(|shown| (min..=max).contains(shown))?;
+            // A stored value outside the range draws clamped, and the control records it once, as a read of runtime data.
+            let shown = value.as_i64()?;
             let field = draw.fields.settings_numbers.get(&key)?.state();
             // An entry is sent as typed; the store refuses a value that is not an integer inside the range
             // ([controls](../../../docs/spec/settings.md#controls)).
@@ -796,14 +1608,17 @@ fn item_row(
             if text(&item["component"]) == "Number" {
                 let number = Number::new(
                     draw.binder,
-                    "core.settings-tab.stepper",
-                    "core.settings-tab.step",
+                    (
+                        "core.settings-tab.stepper",
+                        "core.settings-tab.step",
+                        "core.settings-tab.number-value",
+                    ),
                     field,
                     (shown, min, max),
                     draw.look,
                 )
-                .value_name("core.settings-tab.number-value")
                 .key(key.clone())
+                .label(name.to_string())
                 // default: a Number item without a step steps by 1.
                 .step(item["step"].as_i64().unwrap_or(1))
                 .disabled(disabled)
@@ -817,13 +1632,17 @@ fn item_row(
                 Slider::new(
                     draw.binder,
                     "core.settings-tab.set",
-                    "core.settings-tab.number-value",
+                    (
+                        "core.settings-tab.number-box",
+                        "core.settings-tab.number-value",
+                    ),
                     field,
                     (shown, min, max, item["step"].as_i64()?),
                     unit,
                     draw.look,
                 )
                 .key(key.clone())
+                .label(name.to_string())
                 .disabled(disabled)
                 .on_change(entered)
                 .into_any_element()
@@ -844,8 +1663,8 @@ fn item_row(
 /// search_column draws the result of a search in the main column: the heading Search “<query>” over the line of the counts, the scope
 /// control of the matching settings, the group of each page with the rows of its matching settings, each with its section label
 /// above it, the group Installed plugins of the matching installed plugins, and No setting matches for a query that matches nothing
-/// ([search](../../../docs/spec/settings.md#search)). The card of the matching catalog plugins runs `core.settings-tab.browse`,
-/// which the window does not run yet, so the result counts those plugins without the card.
+/// ([search](../../../docs/spec/settings.md#search)), and the card of the matching catalog plugins, whose button runs
+/// `core.settings-tab.browse {query}`.
 fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> impl IntoElement {
     let settings: usize = results.groups.iter().map(|group| group.rows.len()).sum();
     let plugins = results.plugins.len() + results.catalog.len();
@@ -878,7 +1697,6 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
         &shown,
         PageHead::page(format!("“{}” 찾기", results.query), line),
     );
-    let last = results.groups.len() + usize::from(!results.plugins.is_empty());
     let mut body: Vec<_> = results
         .groups
         .iter()
@@ -894,20 +1712,39 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
                 .rows
                 .iter()
                 .filter_map(|row| {
+                    // An Order is its card as one row of the result, the side list without the line under its box
+                    // ([search](../../../docs/spec/settings.md#search)).
+                    if row.item["component"] == "Order" {
+                        let plugin = prefix.strip_suffix('.').map(str::to_string);
+                        let list = SideList::declared(&row.item, &prefix, plugin);
+                        let card = side_list(
+                            draw.binder,
+                            &draw.look,
+                            list.order.clone(),
+                            text(&row.item["label"]),
+                            side_rows(draw, &list),
+                        );
+                        return Some((
+                            false,
+                            Line::own(result_row(
+                                look,
+                                &row.group,
+                                order_row(&draw.look, card, None::<Caption>),
+                            )),
+                        ));
+                    }
                     let drawn = item_row(draw, look, &row.item, &prefix)?;
-                    Some((
-                        false,
-                        result_row(look, &row.group, drawn).into_any_element(),
-                    ))
+                    Some((false, Line::row(result_row(look, &row.group, drawn))))
                 })
                 .collect();
             section(
+                draw.binder,
                 look,
+                &group.heading,
                 &group.heading,
                 "",
                 rows,
                 None::<Caption>,
-                index + 1 == last,
             )
             .into_any_element()
         })
@@ -927,12 +1764,37 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
             .collect();
         body.push(
             section(
+                draw.binder,
                 look,
+                "plugins",
                 "설치된 플러그인",
                 "",
-                Vec::<(bool, Caption)>::new(),
+                Vec::<(bool, Line)>::new(),
                 Some(plugin_list(draw.binder, &draw.look, Vec::new(), rows)),
-                true,
+            )
+            .into_any_element(),
+        );
+    }
+    // The catalog plugins that are not installed and match form the card that names up to four of them and opens Browse on the query
+    // ([search](../../../docs/spec/settings.md#search)).
+    if !results.catalog.is_empty() {
+        let mut names = results
+            .catalog
+            .iter()
+            .take(4)
+            .cloned()
+            .collect::<Vec<String>>()
+            .join(", ");
+        if results.catalog.len() > 4 {
+            names.push_str(" …");
+        }
+        body.push(
+            find_card(
+                draw.binder,
+                &draw.look,
+                results.catalog.len(),
+                names,
+                draw.press("core.settings-tab.browse", json!({"query": results.query})),
             )
             .into_any_element(),
         );
@@ -941,20 +1803,16 @@ fn search_column(draw: &Draw, look: &SettingsPane, results: SearchResults) -> im
         body.push(Caption::new("일치하는 설정이 없다.", draw.look).into_any_element());
     }
     main_column(
+        look,
         page_head(draw.binder, look, head),
         pane(
             draw.binder,
             look,
             &draw.fields.settings_scroll,
             format!("find/{}", results.query),
-            page_column(body),
+            body,
         ),
-        foot(
-            look,
-            "icons/badge-ok.svg",
-            "바꾼 값은 바로 저장된다",
-            None::<Caption>,
-        ),
+        foot(look, "바꾼 값은 바로 저장된다", undo_toast(draw, look)),
     )
 }
 
@@ -1017,6 +1875,9 @@ fn installed_row(draw: &Draw, row: &Value, update: Option<&str>) -> PluginRow {
     }
     if update.is_some() {
         plugin = plugin.update(draw.press("core.plugins.update", json!({"plugin": id})));
+    }
+    if let Some((label, press)) = held_action(draw, &id) {
+        plugin = plugin.held(label, press);
     }
     let enable = draw.press("core.plugins.enable", json!({"plugin": id}));
     let disable = draw.press("core.plugins.disable", json!({"plugin": id}));
@@ -1109,6 +1970,7 @@ fn sets(draw: &Draw) -> impl IntoElement {
             (Some(sets), "common") => vec![ScopeMark::Applied {
                 project: title,
                 value: format!("세트 {}개", sets.as_array().map_or(0, Vec::len)).into(),
+                key: "sets".into(),
                 press: draw.press("core.settings-tab.scope", json!({"scope": "project"})),
             }],
             (Some(_), _) => vec![
@@ -1262,20 +2124,29 @@ fn theme_row(
     let scheme = match model.shown_setting("mode").as_str() {
         Some("system") => model.appearance.clone()?,
         Some(mode) => mode.to_string(),
-        None => panic!("the shown setting mode is no text"),
+        None => crate::components::fell_back(
+            "the shown setting mode is no text".to_string(),
+            "dark".to_string(),
+        ),
     };
     let Some(themes) = declarations().setting_choices("theme") else {
-        panic!("workbench.json declares no choices of the setting theme");
+        return crate::components::fell_back(
+            "workbench.json declares no choices of the setting theme".to_string(),
+            None,
+        );
     };
     let swatches = themes
         .into_iter()
-        .map(|theme| {
+        .filter_map(|theme| {
             let theme = value_text(&theme);
             let palette = match Palette::declared(&theme, &scheme) {
                 Ok(palette) => palette,
-                Err(error) => panic!("the swatch of {theme}: {error}"),
+                Err(error) => {
+                    crate::components::draw_error(format!("the swatch of {theme}: {error}"));
+                    return None;
+                }
             };
-            ThemeSwatch {
+            Some(ThemeSwatch {
                 palette,
                 on: shown == theme.as_str(),
                 press: draw.press(
@@ -1283,7 +2154,7 @@ fn theme_row(
                     json!({"name": theme, "scope": model.settings_scope()}),
                 ),
                 name: theme.into(),
-            }
+            })
         })
         .collect();
     Some(wide_row(
@@ -1306,7 +2177,10 @@ fn core_account_list() -> Value {
         .cloned()
     {
         Some(item) => item,
-        None => panic!("workbench.json declares no AccountList on the agents page"),
+        None => crate::components::fell_back(
+            "workbench.json declares no AccountList on the agents page".to_string(),
+            Value::Null,
+        ),
     }
 }
 
@@ -1321,24 +2195,29 @@ fn account_lists(
     item: &Value,
     plugins: Vec<String>,
     headed: bool,
-) -> Vec<(bool, impl IntoElement)> {
+) -> Vec<(bool, Line)> {
     let model = draw.model;
     let command = |position: usize| match item["commands"][position].as_str() {
         Some(command) => command,
-        None => panic!("the AccountList item has no command {}", position + 1),
+        None => crate::components::fell_back(
+            format!("the AccountList item has no command {}", position + 1),
+            "",
+        ),
     };
     let (add, remove, login, cancel, logout) =
         (command(0), command(1), command(2), command(3), command(4));
     plugins
         .into_iter()
-        .map(|plugin| {
+        .filter_map(|plugin| {
             // The plugins are those that declare accounts, so their declaration and their row New account are read.
             let declared = match model.account_plugin(&plugin) {
                 Ok(declared) => declared,
+                // invariant: account_plugins lists only plugins that declare accounts.
                 Err(error) => panic!("the account list of {plugin}: {error}"),
             };
             let (id, kind) = match model.new_account(&plugin) {
                 Ok(fields) => fields,
+                // invariant: account_plugins lists only plugins that declare accounts, whose row new_account reads.
                 Err(error) => panic!("the row New account of {plugin}: {error}"),
             };
             let name = match headed {
@@ -1395,6 +2274,7 @@ fn account_lists(
                             account = account.error(field_error(
                                 draw.binder,
                                 &draw.look,
+                                id.clone(),
                                 error.to_string(),
                             ));
                         }
@@ -1402,19 +2282,24 @@ fn account_lists(
                     })
                     .collect(),
                 Err(error) => {
-                    return (
+                    return Some((
                         false,
-                        wide_row(
+                        Line::row(wide_row(
                             look,
                             name,
                             "",
-                            field_error(draw.binder, &draw.look, error),
+                            field_error(
+                                draw.binder,
+                                &draw.look,
+                                format!("accounts:{plugin}"),
+                                error,
+                            ),
                             Vec::<Caption>::new(),
-                        )
-                        .into_any_element(),
-                    );
+                        )),
+                    ));
                 }
             };
+            // invariant: the shell makes the identifier field of each plugin of account_plugins before the frame draws it.
             let Some(field) = draw.fields.account_ids.get(&plugin) else {
                 panic!("the window keeps no identifier field of {plugin}");
             };
@@ -1432,15 +2317,19 @@ fn account_lists(
             )
             .key(plugin.clone())
             .mono()
+            // The field holds the most characters of an identifier, as the page holds it.
+            .max_length(ID_MAX)
             .placeholder("새 계정 식별자")
             .on_change(typed.clone())
             .on_submit(typed);
             // The records of the plugin were read for its rows above, so the check of the typed identifier reads them.
             let error = match model.new_account_error(&plugin) {
                 Ok(error) => error,
+                // invariant: the records of the plugin read above, or the row returned with their error before this line.
                 Err(error) => panic!("the row New account of {plugin}: {error}"),
             };
             let form = NewAccount {
+                plugin: plugin.clone().into(),
                 kinds: declared
                     .kinds
                     .iter()
@@ -1466,12 +2355,358 @@ fn account_lists(
                 rows,
                 account_new(draw.binder, &draw.look, id_field, form),
             );
-            (
+            Some((
                 false,
-                wide_row(look, name, "", list, Vec::<Caption>::new()).into_any_element(),
-            )
+                Line::row(wide_row(look, name, "", list, Vec::<Caption>::new())),
+            ))
         })
         .collect()
+}
+
+/// SideList is what one sidebar Order edits: the setting of its order, the place prefix of its set selects (None for an Order without
+/// them), the plugin of its links (None on a core page), whether its rows hold the switches of the sides, whether a window row shows the
+/// focus note, and whether the line under its box holds the shortcuts of the sides ([order rows](../../../docs/spec/settings.md#order-rows)).
+struct SideList {
+    order: String,
+    places: Option<String>,
+    plugin: Option<String>,
+    switches: bool,
+    note: bool,
+    shortcuts: bool,
+}
+
+impl SideList {
+    /// declared returns the list of the Order item of a page whose keys take prefix, linking the places of plugin.
+    fn declared(item: &Value, prefix: &str, plugin: Option<String>) -> Self {
+        let controls = item["rowControls"].as_array();
+        SideList {
+            order: format!("{prefix}{}", text(&item["key"])),
+            places: controls
+                .into_iter()
+                .flatten()
+                .find(|control| control["select"].is_string())
+                .map(|control| text(&control["prefix"]).to_string()),
+            plugin,
+            switches: controls
+                .is_some_and(|controls| controls.iter().any(|control| control == "toggle")),
+            note: item["note"] == "focus",
+            shortcuts: item["shortcuts"] == true,
+        }
+    }
+
+    /// plugin returns the window list (kind win) or the card list (kind card) of plugin, whose rows hold the set select of the place
+    /// `window-<side>` or `card-<side>`; the window list shows the focus note ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+    fn plugin(plugin: &str, kind: &str) -> Self {
+        SideList {
+            order: format!("{plugin}.{kind}.order"),
+            places: Some(if kind == "win" { "window-" } else { "card-" }.to_string()),
+            plugin: Some(plugin.to_string()),
+            switches: false,
+            note: kind == "win",
+            shortcuts: false,
+        }
+    }
+}
+
+/// FOCUS_NOTE is the note of a window row whose side the workspace hides while the plugin links a set to it
+/// ([order rows](../../../docs/spec/settings.md#order-rows)).
+const FOCUS_NOTE: &str = "포커스 동안만 보임";
+
+/// choice_of returns the set that the link of place and plugin among links selects, or `off` while no link stores one
+/// ([sidebar choices](../../../docs/spec/settings.md#sidebar-choices)).
+fn choice_of(links: &Value, place: &str, plugin: Option<&str>) -> String {
+    links
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|link| link["place"] == place && link["plugin"].as_str() == plugin)
+        .map_or_else(|| "off".to_string(), |link| text(&link["set"]).to_string())
+}
+
+/// plugin_side_groups returns the group Window sidebars of plugin and, for a plugin with a surface, the group Card sidebar
+/// ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+fn plugin_side_groups(
+    draw: &Draw,
+    look: &SettingsPane,
+    plugin: &InstalledPlugin,
+) -> Vec<impl IntoElement> {
+    let surface = draw
+        .model
+        .plugins
+        .iter()
+        .any(|loaded| loaded.id == plugin.id && loaded.surface);
+    let window = (
+        "창 사이드바",
+        "이 플러그인의 탭이 포커스 카드의 활성 탭인 동안 쓰는 창 사이드바. 세트를 고른 변만 바뀌고, 위에 있는 줄부터 자리를 잡는다.",
+        SideList::plugin(&plugin.id, "win"),
+    );
+    let card = (
+        "카드 사이드바",
+        "카드 안쪽 네 변. 세트를 고른 변만 보이고, 위에 있는 줄부터 자리를 잡는다. 순서는 이 플러그인의 카드에만 적용된다.",
+        SideList::plugin(&plugin.id, "card"),
+    );
+    let groups: Vec<_> = std::iter::once(window)
+        .chain(surface.then_some(card))
+        .collect();
+    groups
+        .into_iter()
+        .map(|(title, description, list)| {
+            order_section(draw, look, title, description, &list).into_any_element()
+        })
+        .collect()
+}
+
+/// order_section draws the section title and description with the side list of list in its box and the line under the box: the
+/// shortcuts of the sides with the reset of the project overrides of a workspace list, or the badge `<project>` order and its reset of a
+/// plugin list whose order the project overrides ([order rows](../../../docs/spec/settings.md#order-rows)).
+fn order_section(
+    draw: &Draw,
+    look: &SettingsPane,
+    title: &str,
+    description: &str,
+    list: &SideList,
+) -> impl IntoElement {
+    let rows = side_rows(draw, list);
+    let line = order_line(draw, look, list);
+    list_section(
+        draw.binder,
+        look,
+        title,
+        description,
+        side_list(draw.binder, &draw.look, list.order.clone(), title, rows),
+        line,
+    )
+}
+
+/// side_rows returns the rows of list in its stored order: each with the side name, the badge `<project>` value of a row whose order,
+/// switch or link the project overrides in the project scope, the chip of a side switch that the project overrides in the common scope,
+/// the focus note, the set select core.settings-tab.link of its place, disabled while the switch of its side is off, the switch
+/// core.settings-tab.side of a workspace side and the moves, each running its command with the scope of the tab
+/// ([order rows](../../../docs/spec/settings.md#order-rows)).
+fn side_rows(draw: &Draw, list: &SideList) -> Vec<OrderItem> {
+    let model = draw.model;
+    let scope = model.settings_scope();
+    let order: Vec<Value> = model
+        .shown_setting(&list.order)
+        .as_array()
+        .cloned()
+        // default: an order that is no list has no rows; the store refuses such a value.
+        .unwrap_or_default();
+    let links = model.shown_setting("links");
+    let sets = model.shown_setting("sets");
+    let project = model.settings_project();
+    let overridden = |key: &str| project.is_some_and(|project| project.settings.contains_key(key));
+    let link_overridden = |place: &str| {
+        let Some(project) = project.filter(|_| scope == "project" && overridden("links")) else {
+            return false;
+        };
+        let plugin = list.plugin.as_deref();
+        choice_of(
+            &model.scope_value(Some(project.id.as_str()), "links"),
+            place,
+            plugin,
+        ) != choice_of(&model.scope_value(None, "links"), place, plugin)
+    };
+    let mut options = vec![SelectOption {
+        value: "off".into(),
+        text: "사용 안 함".into(),
+        hint: None,
+    }];
+    options.extend(sets.as_array().into_iter().flatten().map(|set| {
+        let layout = match text(&set["layout"]) {
+            "tabs" => "탭",
+            _ => "목록",
+        };
+        let count = set["sections"].as_array().map_or(0, Vec::len);
+        SelectOption {
+            value: text(&set["id"]).to_string().into(),
+            text: text(&set["title"]).to_string().into(),
+            hint: Some(format!("{layout} · {count}").into()),
+        }
+    }));
+    let change = |key: &str, value: Value| {
+        draw.press(
+            "core.settings.change",
+            json!({"key": key, "value": value, "scope": scope}),
+        )
+    };
+    let swapped = |a: usize, b: usize| {
+        let mut next = order.clone();
+        next.swap(a, b);
+        Value::Array(next)
+    };
+    order
+        .iter()
+        .enumerate()
+        .map(|(index, side)| {
+            let side = text(side);
+            let name = crate::settings_sets::side_name(side)
+                // default: none is substituted; a side order that is no side panics with its error.
+                .unwrap_or_else(|error| panic!("the order {}: {error}", list.order));
+            let up = (index > 0).then(|| change(&list.order, swapped(index - 1, index)));
+            let down = (index + 1 < order.len()).then(|| change(&list.order, swapped(index, index + 1)));
+            let mut row = OrderItem::new(name, up, down).item(side.to_string());
+            let shown = model.shown_setting(side);
+            let on = shown != Value::Bool(false);
+            let place = list.places.as_ref().map(|prefix| format!("{prefix}{side}"));
+            let choice = place
+                .as_deref()
+                .map(|place| choice_of(&links, place, list.plugin.as_deref()));
+            if let Some(project) = project {
+                let title = SharedString::from(project.title.clone());
+                let row_overridden = overridden(&list.order)
+                    || (list.switches && overridden(side))
+                    || place.as_deref().is_some_and(&link_overridden);
+                if scope == "project" && row_overridden {
+                    row = row.mark(scope_mark(
+                        draw.binder,
+                        &draw.look,
+                        ScopeMark::Override { project: title },
+                    ));
+                } else if scope == "common" && list.switches && overridden(side) {
+                    let value = match project.settings.get(side) {
+                        Some(Value::Bool(true)) => "켬",
+                        _ => "끔",
+                    };
+                    row = row.mark(scope_mark(
+                        draw.binder,
+                        &draw.look,
+                        ScopeMark::Applied {
+                            project: title,
+                            value: value.into(),
+                            key: side.to_string().into(),
+                            press: draw.press("core.settings-tab.scope", json!({"scope": "project"})),
+                        },
+                    ));
+                }
+            }
+            let window_place = place.as_deref().is_some_and(|place| place.starts_with("window-"));
+            if list.note && window_place && !on && choice.as_deref().is_some_and(|choice| choice != "off") {
+                row = row.note(FOCUS_NOTE);
+            }
+            if let (Some(place), Some(choice)) = (&place, choice) {
+                let plugin = list.plugin.clone();
+                let presses: Vec<(SharedString, Press)> = options
+                    .iter()
+                    .map(|option| {
+                        (
+                            option.value.clone(),
+                            draw.press(
+                                "core.settings.link",
+                                json!({"place": place, "plugin": plugin, "set": option.value.to_string(), "scope": scope}),
+                            ),
+                        )
+                    })
+                    .collect();
+                row = row.select(
+                    ControlsSelect::new(
+                        draw.binder,
+                        "core.settings-tab.link",
+                        "core.settings-tab.link",
+                        "core.settings-tab.select-value",
+                        options.clone(),
+                        draw.look.unframed(),
+                    )
+                    // default: a list without a plugin keys its link with an empty plugin.
+                    .item(format!("link:{place}:{}", list.plugin.as_deref().unwrap_or_default()))
+                    .now(choice)
+                    .label(format!("{name} 세트"))
+                    .disabled(list.switches && !on)
+                    .on_choose(choosing(choose(presses))),
+                );
+            }
+            if list.switches {
+                let press = change(side, Value::Bool(!on));
+                row = row.control(
+                    ControlsToggle::new(
+                        draw.binder,
+                        "core.settings-tab.side",
+                        format!("{name} 사이드바 보이기"),
+                        on,
+                        draw.look.unframed(),
+                    )
+                    .key(side.to_string())
+                    .on_change(Rc::new(move |_, window, cx| press(window, cx))),
+                );
+            }
+            row
+        })
+        .collect()
+}
+
+/// order_line returns the line under the box of list: the shortcuts of `core.sidebar.toggle` for the sides in the fixed order left,
+/// right, top and bottom, leaving out a side without a key, and the button `<project>` value reset of the keys of the list that the
+/// project overrides in the project scope for a workspace list; the badge `<project>` order and the button Clear of the order of a
+/// plugin list that the project overrides in the project scope; and no line otherwise
+/// ([order rows](../../../docs/spec/settings.md#order-rows)).
+fn order_line(draw: &Draw, look: &SettingsPane, list: &SideList) -> Option<impl IntoElement> {
+    let model = draw.model;
+    let project = model
+        .settings_project()
+        .filter(|_| model.settings_scope() == "project");
+    let reset = |label: String, keys: Vec<String>| {
+        Button::new(draw.binder, "core.settings-tab.reset", label, draw.look)
+            .key(keys.join(","))
+            .variant(Variant::Ghost)
+            .small()
+            .icon("settings-reset")
+            .on_press(draw.press(
+                "core.settings.reset",
+                json!({"keys": keys, "scope": "project"}),
+            ))
+            .into_any_element()
+    };
+    const SIDES: [&str; 4] = ["left", "right", "top", "bottom"];
+    if list.shortcuts {
+        let keys = SIDES
+            .iter()
+            .filter_map(|side| {
+                // invariant: the built-in shortcuts.json declares the toggle of each of the constant SIDES, which a test reads.
+                let row = shortcut_row(
+                    declarations().shortcuts(),
+                    "core.sidebar.toggle",
+                    &json!({"side": side}),
+                )
+                .expect("shortcuts.json");
+                let key = key_text(&row.command, &row.key, MAC_KEYS).expect("shortcuts.json");
+                (!key.is_empty()).then(|| KeyPair {
+                    key: key.into(),
+                    // invariant: SIDES are the four sides that side_name names.
+                    label: crate::settings_sets::side_name(side)
+                        .expect("a side")
+                        .into(),
+                })
+            })
+            .collect();
+        let after = project
+            .map(|project| {
+                let overridden: Vec<String> = SIDES
+                    .iter()
+                    .map(|side| side.to_string())
+                    .chain(["links".to_string(), list.order.clone()])
+                    .filter(|key| project.settings.contains_key(key.as_str()))
+                    .collect();
+                match overridden.is_empty() {
+                    true => Vec::new(),
+                    false => vec![reset(format!("{} 값 지우기", project.title), overridden)],
+                }
+            })
+            // default: the common scope resets nothing under the box.
+            .unwrap_or_default();
+        return Some(key_line(look, keys, after).into_any_element());
+    }
+    let project = project.filter(|project| project.settings.contains_key(list.order.as_str()))?;
+    let badge = Badge::new(format!("{} 순서", project.title), Tone::Acc, draw.look)
+        .named(draw.binder, "core.settings-tab.override")
+        .into_any_element();
+    Some(
+        key_line(
+            look,
+            Vec::new(),
+            vec![badge, reset("지우기".to_string(), vec![list.order.clone()])],
+        )
+        .into_any_element(),
+    )
 }
 
 /// scope_marks returns the scope marks of the row of the setting key of item, whose label is label, while a project is selected
@@ -1503,6 +2738,7 @@ fn scope_marks(draw: &Draw, item: &Value, key: &str, label: &str) -> Vec<impl In
         ("common", false, Some(value)) => vec![ScopeMark::Applied {
             project: title,
             value: value_label(item, value).into(),
+            key: key.to_string().into(),
             press: draw.press("core.settings-tab.scope", json!({"scope": "project"})),
         }],
         // default: a setting that the project does not override in the project scope, and a global setting in the common scope,
@@ -1570,4 +2806,305 @@ fn value_text(value: &Value) -> String {
         Value::String(text) => text.clone(),
         other => other.to_string(),
     }
+}
+
+/// tone returns the tone of a badge by its name, which the catalog rows give from the declared tones.
+fn tone(name: &str) -> Tone {
+    match Tone::named(name) {
+        Some(tone) => tone,
+        None => {
+            crate::components::fell_back(format!("no badge has the tone {name}"), Tone::Neutral)
+        }
+    }
+}
+
+/// plugin_info returns the rows Uses and Requires of the info card of the installed plugin id, above its row Remove: Uses with the meta line
+/// `<categories> · <package or id> · Install <version> · Release <latest>` or `· Latest`, `Sidecar <sidecars>` and `<point> <n> · <state>` of
+/// each contribution, and in one line the badge Development build of an installed version newer than the release, the switch, the button
+/// `Update to <latest>` and the action of a held operation; then one row Requires for each missing required plugin with its install
+/// button. While a plugin operation runs, every action is disabled ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+fn plugin_info(draw: &Draw, look: &SettingsPane, id: &str) -> Vec<(bool, Line)> {
+    let rows = draw.model.plugin_rows();
+    let Some(row) = rows.iter().find(|row| row["id"] == id) else {
+        return Vec::new();
+    };
+    let installed = &row["installed"];
+    let version = text(&installed["version"]);
+    let latest = row["latest"].as_str();
+    // The read of the plugin state refuses a version that is not x.y.z, so both versions compare.
+    // default: both versions are x.y.z after the read of the plugin state, so the compare never fails.
+    let newer = |a: &str, b: &str| plugin_state::newer(a, b).unwrap_or(false);
+    let update = latest.filter(|latest| newer(latest, version));
+    let developing = latest.is_some_and(|latest| newer(version, latest));
+    let release = match update {
+        Some(latest) => format!("설치 {version} · 배포 {latest}"),
+        None => format!("설치 {version} · 최신"),
+    };
+    let sidecars = match row["sidecars"]
+        .as_array()
+        .is_some_and(|all| !all.is_empty())
+    {
+        true => format!("사이드카 {}", sidecar_text(row)),
+        false => String::new(),
+    };
+    let meta: Vec<String> = [
+        category_labels(row).join(", "),
+        // default: a plugin without a registry package shows its id.
+        row["package"].as_str().unwrap_or(id).to_string(),
+        release,
+        sidecars,
+    ]
+    .into_iter()
+    .chain(
+        draw.model
+            .contributions
+            .iter()
+            .filter(|item| item["plugin"] == id)
+            .map(contributions::summary),
+    )
+    .filter(|part| !part.is_empty())
+    .collect();
+    let busy = plugin_state::running(draw.model.plugin_operation.as_ref());
+    let button = |name: &'static str, key: String, label: String, press| {
+        Button::new(draw.binder, name, label, draw.look)
+            .key(key)
+            .disabled(busy)
+            .on_press(press)
+    };
+    let mut actions = SettingsPluginActions::new(look.parts);
+    if developing {
+        actions = actions.part(
+            Badge::new("개발 빌드", Tone::Warn, draw.look)
+                .named(draw.binder, "core.settings-tab.badge"),
+        );
+    }
+    let enable = draw.press("core.plugins.enable", json!({"plugin": id}));
+    let disable = draw.press("core.plugins.disable", json!({"plugin": id}));
+    actions = actions.part(
+        ControlsToggle::new(
+            draw.binder,
+            "core.settings-tab.plugins.switch",
+            format!("{} 사용", text(&row["name"])),
+            installed["enabled"] != false,
+            draw.look.unframed(),
+        )
+        .key(format!("plugin:{id}"))
+        .disabled(busy)
+        .on_change(Rc::new(move |on: bool, window, cx| match on {
+            true => enable(window, cx),
+            false => disable(window, cx),
+        })),
+    );
+    if let Some(latest) = update {
+        actions = actions.part(
+            button(
+                "core.settings-tab.plugins.action",
+                format!("{id}:update"),
+                format!("{latest}로 업데이트"),
+                draw.press("core.plugins.update", json!({"plugin": id})),
+            )
+            .small(),
+        );
+    }
+    if let Some((label, press)) = held_action(draw, id) {
+        actions = actions.part(
+            button(
+                "core.settings-tab.plugins.end",
+                format!("{id}:end"),
+                label,
+                press,
+            )
+            .small(),
+        );
+    }
+    let mut info = vec![(
+        false,
+        Line::row(settings_row(
+            look,
+            "사용",
+            &meta.join(" · "),
+            actions,
+            Vec::<Caption>::new(),
+        )),
+    )];
+    for need in row["needs"].as_array().into_iter().flatten() {
+        let need = text(need);
+        // default: a required plugin that the state does not list is named by its id.
+        let name = rows
+            .iter()
+            .find(|row| row["id"] == need)
+            .map_or(need, |row| text(&row["name"]));
+        let install = button(
+            "core.settings-tab.plugins.action",
+            format!("{id}:install-dependency"),
+            format!("{name} 설치"),
+            draw.press("core.plugins.install", json!({"plugin": need})),
+        )
+        .variant(Variant::Primary);
+        info.push((
+            false,
+            Line::row(warn_row(
+                look,
+                "필요",
+                &format!("필요한 {name}({need}) 플러그인이 설치되어 있지 않다."),
+                install,
+            )),
+        ));
+    }
+    info
+}
+
+/// plugin_removal draws the removal control of the installed plugin, the line SettingsPluginRemoval of the spec: the danger button
+/// Remove… that asks, and while the removal of the plugin is asked the ghost button Cancel and the danger button Remove, each small and running
+/// `core.settings-tab.confirm` with its answer ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+fn plugin_removal(draw: &Draw, look: &SettingsPane, plugin: &str) -> SettingsPluginRemoval {
+    let asked = matches!(&draw.model.settings.confirm, Some(Confirm::Plugin(id)) if id == plugin);
+    let button = |name: &'static str, key: &'static str, label: &'static str, variant, answer| {
+        Button::new(draw.binder, name, label, draw.look)
+            .key(key)
+            .variant(variant)
+            .small()
+            .on_press(draw.press(
+                "core.settings-tab.confirm",
+                json!({"kind": "plugin", "id": plugin, "answer": answer}),
+            ))
+    };
+    let line = SettingsPluginRemoval::new(look.parts);
+    match asked {
+        false => line.part(button(
+            "core.settings-tab.delete",
+            "plugin-ask",
+            "제거…",
+            Variant::Danger,
+            "ask",
+        )),
+        true => line
+            .part(button(
+                "core.settings-tab.confirm-no",
+                "plugin-no",
+                "취소",
+                Variant::Ghost,
+                "no",
+            ))
+            .part(button(
+                "core.settings-tab.confirm-yes",
+                "plugin-yes",
+                "제거",
+                Variant::Danger,
+                "yes",
+            )),
+    }
+}
+
+/// catalog_column draws the page before installation of a catalog plugin: the head with the back link, the name and the description
+/// of the registry entry; the box with the card row (the Mark, the name, the badge Official, the meta line and the install button that names
+/// the required plugins that install with it), the info rows and the row Requires with a badge for each dependency; and the note
+/// settingsSectionNote under the box ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+fn catalog_column(draw: &Draw, look: &SettingsPane, page: CatalogPage) -> impl IntoElement {
+    let label = match draw.model.settings.back.as_str() {
+        "browse" => "찾아보기",
+        _ => "설치된 플러그인",
+    };
+    let head = PageHead::plugin(
+        BackLink {
+            label: label.into(),
+            press: draw.press("core.settings-tab.back", json!({})),
+        },
+        page.title.clone(),
+        page.about.clone(),
+    );
+    let busy = plugin_state::running(draw.model.plugin_operation.as_ref());
+    let mut card = PluginRow::preview(
+        page.id.clone(),
+        page.title.clone(),
+        mark(&page.id, &page.title, &HomeLook::declared(&draw.look)),
+    );
+    for (label, named) in &page.badges {
+        card = card.badge(
+            Badge::new(label.clone(), tone(named), draw.look)
+                .named(draw.binder, "core.settings-tab.badge"),
+        );
+    }
+    let card = card
+        .meta(page.meta.clone())
+        .install_with(
+            page.install.clone(),
+            draw.press("core.plugins.install", json!({"plugin": page.id})),
+        )
+        .busy(busy);
+    let mut rows = vec![(false, Line::own(plugin_row(draw.binder, &draw.look, card)))];
+    let value = |text: String| Caption::new(text, draw.look);
+    for (label, shown) in page.info.iter().take(4) {
+        rows.push((
+            false,
+            Line::row(settings_row(
+                look,
+                label,
+                "",
+                value(shown.clone()),
+                Vec::<Caption>::new(),
+            )),
+        ));
+    }
+    // The row Requires is one wrapping line of the names with their badges, the .pl-v of the design, not a column.
+    // The row Requires is the line SettingsPluginNeeds of the spec: each required plugin is SettingsPluginNeed, its name and its badge, and a
+    // plugin without dependencies shows the name None.
+    let needs = match &page.needs {
+        Some(needs) => needs.iter().fold(
+            SettingsPluginNeeds::new(look.parts),
+            |line, (name, badge)| {
+                let named = match badge.as_str() {
+                    "있음" => Tone::Ok,
+                    _ => Tone::Warn,
+                };
+                line.part(
+                    SettingsPluginNeed::new(look.parts)
+                        .part(SettingsPluginNeedName::new(name.clone(), look.parts))
+                        .part(
+                            Badge::new(badge.clone(), named, draw.look)
+                                .named(draw.binder, "core.settings-tab.badge"),
+                        ),
+                )
+            },
+        ),
+        None => SettingsPluginNeeds::new(look.parts)
+            .part(SettingsPluginNeedName::new("없음", look.parts)),
+    };
+    rows.push((
+        false,
+        Line::row(settings_row(look, "필요", "", needs, Vec::<Caption>::new())),
+    ));
+    for (label, shown) in page.info.iter().skip(4) {
+        rows.push((
+            false,
+            Line::row(settings_row(
+                look,
+                label,
+                "",
+                value(shown.clone()),
+                Vec::<Caption>::new(),
+            )),
+        ));
+    }
+    let body = section(
+        draw.binder,
+        look,
+        "",
+        "",
+        "",
+        rows,
+        [SettingsSectionNote::new(page.note.clone(), look.parts)],
+    );
+    main_column(
+        look,
+        page_head(draw.binder, look, head),
+        pane(
+            draw.binder,
+            look,
+            &draw.fields.settings_scroll,
+            format!("plugin/{}/preview", page.id),
+            vec![page_column(vec![body.into_any_element()])],
+        ),
+        foot(look, "바꾼 값은 바로 저장된다", None::<Caption>),
+    )
 }

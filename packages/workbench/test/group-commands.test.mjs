@@ -98,7 +98,7 @@ test("a split of a group card too narrow for the new card names the card inside 
   // card-1 is drawn 1176 points high below its header, which is the chrome metric head-h (workbench.json) high.
   const head = Number.parseFloat(JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8")).chrome["head-h"]);
   await refuses(run("core.card.split", { card: "card-4", side: "right", plugin: PLAIN }),
-    `card card-4 cannot split toward right: card card-1 would be 52x${1176 - head}, below its minimum 127x96`);
+    `card card-4 cannot split toward right: card card-1 would be 52x${1176 - head}, below its minimum 126x96`);
   assert.deepEqual(await status("core.layout"), before, "the refused split changed the layout");
 });
 
@@ -238,7 +238,8 @@ test("core.tab.move joins a tab at the index of a tab strip, and a point on a ta
 
 test("a drag of the header of a group card moves the group card beside a card and exchanges it on the centre of a content card", { timeout: 5000 }, async () => {
   arrange();
-  const head = () => document.querySelector(`.group[data-group-card="card-4"] > .group__head`);
+  // The name fills the header outside its controls and carries the drag (docs/spec/groups.md#moving-and-dropping).
+  const head = () => document.querySelector(`.group[data-group-card="card-4"] > .group__head > .group__name`);
   const drag = async (to) => {
     const group = plane.currentTree().rect("card-4");
     pointer(head(), "pointerdown", group.x + 30, group.y + 10);
@@ -248,7 +249,7 @@ test("a drag of the header of a group card moves the group card beside a card an
     return during;
   };
   // A press on a button of the header starts no drag.
-  pointer(head().querySelector("button"), "pointerdown", 10, 10);
+  pointer(head().parentElement.querySelector("button"), "pointerdown", 10, 10);
   assert.equal(await status("core.drag"), null, "a press on a header button started a drag");
   const third = plane.currentTree().rect("card-3");
   const beside = await drag({ x: third.x + third.w - 40, y: third.y + third.h / 2 });
@@ -423,7 +424,7 @@ test("core.group.create refuses the drawn minimum before the request and the plu
   const refusal = await registry.handle({ id: 1, method: "command.run", params: { name: "core.group.create",
     params: { card: "card-2", side: "bottom", plugin: PLAIN }, caller: { kind: "outside" } } });
   const minimum = refusal.error?.message ?? "";
-  assert.match(minimum, /^card card-2 cannot hold a group toward bottom: card card-\d+ would be \d+x\d+, below its minimum 127x96$/,
+  assert.match(minimum, /^card card-2 cannot hold a group toward bottom: card card-\d+ would be \d+x\d+, below its minimum 126x96$/,
     `the group of card-2 toward bottom is not refused by the drawn minimum: ${minimum}`);
   await refuses(run("core.group.create", { card: "card-2", side: "bottom", plugin: PLAIN, request: "" }), minimum);
   await refuses(run("core.group.create", { card: "card-2", side: "bottom", plugin: "nope", request: "r-1" }), minimum);

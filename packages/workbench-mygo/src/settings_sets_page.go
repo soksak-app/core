@@ -25,7 +25,7 @@ func (s *Shell) buildSets(b *settingsBuilder) error {
 // setListRows are the rows of the SetList item: one row per set with the editor of the edited set under it, the button New set and the
 // override row of the scope.
 func (s *Shell) setListRows(b *settingsBuilder) ([]settingsRow, error) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	scope := s.controlScope("sets")
 	sets, err := s.settings.Sets(scope)
 	if err != nil {
@@ -53,7 +53,7 @@ func (s *Shell) setListRows(b *settingsBuilder) ([]settingsRow, error) {
 	create := b.button("sets:create", "core.settings-tab.create", "새 세트", "core.settings.sets.create", map[string]any{"scope": scope})
 	create.Icon = "settings-plus"
 	// The button stands at its own width at the start of its line, as the design's div around it (docs/spec/settings.md#sidebar-sets).
-	rows = append(rows, settingsRow{controls: []*SettingsControl{create}, list: true})
+	rows = append(rows, settingsRow{controls: []*SettingsControl{create}, setNew: true})
 	if controls := s.overrideControls(b, "sets", "전역 세트 사용"); controls != nil {
 		rows = append(rows, settingsRow{controls: controls})
 	}
@@ -62,7 +62,7 @@ func (s *Shell) setListRows(b *settingsBuilder) ([]settingsRow, error) {
 
 // setRow is the row of one set: its name, its layout, the sides and windows that use it, its section chips and its buttons.
 func (s *Shell) setRow(b *settingsBuilder, set StoredSet, links []StoredLink, scope string) (settingsRow, error) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	name := set.Title
 	if name == "" {
 		name = "(이름 없음)"
@@ -204,7 +204,7 @@ func (s *Shell) sectionLoaded(id string) bool {
 func (s *Shell) setEditorBody(b *settingsBuilder, set StoredSet, scope string) []settingsRow {
 	update := map[string]any{"id": set.ID, "scope": scope}
 	title := b.add(SettingsControl{Name: "core.settings-tab.set-title", Key: text("title:" + set.ID), Value: text(set.Title), Command: settingCommand("core.settings.sets.update", update),
-		kind: controlText, param: "title", maxLength: setTitleMax, validate: emptyNameLine})
+		kind: controlText, param: "title", validate: emptyNameLine})
 	labels := map[string]string{"list": "목록", "tabs": "탭"}
 	// The box of the Segmented of the layout holds its two segments (docs/spec/settings.md#set-editor).
 	b.element("core.settings-tab.segmented", "layout:"+set.ID, "목록탭")
@@ -217,15 +217,14 @@ func (s *Shell) setEditorBody(b *settingsBuilder, set StoredSet, scope string) [
 	}
 	layout := &SettingsControl{Name: "core.settings-tab.layout", Key: text("layout:" + set.ID), Value: text(set.Layout), Options: []string{"list", "tabs"},
 		Command: settingCommand("core.settings.sets.update", update), kind: choiceKind(2), param: "layout", labels: labels}
-	rows := []settingsRow{{name: "이름", controls: []*SettingsControl{title}}, {name: "배치", controls: []*SettingsControl{layout}}}
-	chips := settingsRow{name: "섹션", list: true}
+	rows := []settingsRow{{name: "이름", editor: true, controls: []*SettingsControl{title}}, {name: "배치", editor: true, controls: []*SettingsControl{layout}}}
+	chips := settingsRow{name: "섹션", editor: true, list: true, adder: s.sectionAdder(b, set, scope)}
 	chips.controls = append(chips.controls, s.sectionChips(b, set, scope, true)...)
 	if len(set.Sections) == 0 {
 		chips.description = "아직 섹션이 없다."
 	}
 	rows = append(rows, chips)
-	rows = append(rows, settingsRow{controls: []*SettingsControl{s.sectionAdder(b, set, scope)}})
-	rows = append(rows, settingsRow{description: "바꾼 값은 바로 저장된다. 같은 섹션은 한 세트에 한 번만 들어간다.",
+	rows = append(rows, settingsRow{editor: true, description: "바꾼 값은 바로 저장된다. 같은 섹션은 한 세트에 한 번만 들어간다.",
 		controls: []*SettingsControl{b.small("done:"+set.ID, "core.settings-tab.edit", "완료", "core.settings-tab.edit", map[string]any{"set": nil})}})
 	return rows
 }
@@ -252,9 +251,9 @@ func (s *Shell) sectionAdder(b *settingsBuilder, set StoredSet, scope string) *S
 		}
 	}
 	// The select takes no press once the set holds every registered section (docs/spec/settings.md).
-	return b.add(SettingsControl{Name: "core.settings-tab.add", Key: text("add:" + set.ID), Label: "섹션 추가…", Options: options, Groups: groups,
+	return b.add(SettingsControl{Name: "core.settings-tab.add", Key: text("add:" + set.ID), Label: "섹션 추가", Options: options, Groups: groups,
 		Disabled: len(options) == 0, Command: settingCommand("core.settings.sets.row", map[string]any{"id": set.ID, "action": "add", "scope": scope}), kind: controlSelect, param: "section", labels: labels, hints: hints,
-		prompt: true})
+		prompt: "섹션 추가…"})
 }
 
 // emptyNameLine is the line under the name field of a set while its text is blank; the web Text draws the same line

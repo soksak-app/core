@@ -40,6 +40,10 @@ pub(crate) type Readied = (u64, mpsc::Sender<Result<(), ReloadEnd>>);
 pub struct WindowData {
     pub(crate) overlay: Overlay,
     pub(crate) shapes: Shapes,
+    /// The top layer of the window above its surface hosts (docs/spec/native-surfaces.md#top-layer).
+    pub(crate) top_layer: crate::top_layer::Layer,
+    /// The layer document of the top layer of this page host (top_layer_page.rs).
+    pub(crate) page_layer: crate::top_layer_page::Page,
     pub(crate) theme: CurrentTheme,
     pub(crate) motion: CurrentMotion,
     pub(crate) views: Views,
@@ -47,6 +51,9 @@ pub struct WindowData {
     pub(crate) elements: crate::surface_elements::SurfaceElements,
     /// The handle of the logical SurfaceHost. It is a native host below the main WebView and not a DOM WebView.
     pub surface_hosts: Mutex<HashMap<String, Handle>>,
+    /// The layer and the raise that the surface host of each surface took (docs/spec/native-surfaces.md#surface-host-container). Only
+    /// the main-thread step of a sync reads and writes it.
+    pub(crate) surface_layers: Mutex<HashMap<String, (u8, u64)>>,
     pub(crate) watching: Watching,
     pub(crate) running: Running,
     pub root: Mutex<String>,
@@ -81,7 +88,7 @@ pub struct WindowData {
     pub close_asked: AtomicBool,
     /// The items (surface, kind, name) that surface pages registered. When the main page is reloaded, the new page is
     /// notified again.
-    pub registrations: Mutex<Vec<(String, String, String)>>,
+    pub registrations: Mutex<Vec<(String, String, String, Option<String>)>>,
     /// The document regions of surface pages.
     pub documents: crate::documents::Documents,
     /// The open runs of the declared programs of the surfaces of the window (docs/spec/native-surfaces.md#program-runs).
@@ -1399,6 +1406,11 @@ pub(crate) fn register(window: Window) -> Result<(), String> {
             for (_, shape) in shapes.drain() {
                 log_failure("shape", platform.destroy_shape(shape.view));
             }
+            drop(shapes);
+            crate::top_layer::close(
+                &context.top_layer,
+                crate::top_layer::platform_of(crate::top_layer::provided(), platform),
+            );
             log_failure(
                 "sidecar retain",
                 host.state::<WindowSidecars>().window_closed(&host),
@@ -2107,6 +2119,8 @@ pub(crate) fn page_started(window: &Window) -> Result<(), String> {
         data.overlay.end_dialog();
         reload_surface_documents(window).map_err(|error| format!("page reload: {error}"))?;
         crate::modals::discard(window, &data.overlay)?;
+        // The copies of the top layer belonged to the previous page; the new page draws its own.
+        crate::top_layer_page::clear(window)?;
         // The regions that remain lose the blur of the ended dialogs.
         crate::documents::set_background(window, data.overlay.dialog());
         Ok(())
@@ -2178,6 +2192,10 @@ pub fn window_ready(window: &Window) -> Result<(), String> {
     end_reloads(&data, Ok(()));
     crate::exposure::rewatch(window);
     crate::deep_link::ready(window.app_handle());
+    // The page sends its top layer only to a host that draws it (docs/spec/native-surfaces.md#top-layer).
+    if let Err(error) = crate::top_layer_page::ready(window) {
+        log_error("top-layer-ready", error);
+    }
     emit_window(window, "page-ready", ()).map_err(|e| e.to_string())
 }
 

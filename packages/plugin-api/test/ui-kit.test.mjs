@@ -8,6 +8,7 @@ import { JSDOM } from "jsdom";
 import { createBinder } from "../binder.js";
 import { openView, turn } from "../testing.js";
 import { DESIGN_ICON_NAMES, ICON_NAMES, UI_STYLE, createUi, designIcon, icon, viewBinder } from "../ui.js";
+import { DESIGN_ICONS, ICON_STROKES } from "../ui-icons.js";
 
 /** A view document with a binder whose runs the test reads, and the kit of root (the document, or a shadow root when shadow is true). */
 function kit({ shadow = false } = {}) {
@@ -65,10 +66,11 @@ test("Button and IconButton draw the variants, sizes, icons and the icon-only fo
   click(window, primary);
   assert.deepEqual(runs, [{ name: "probe.send", params: { id: 1 } }]);
   const small = ui.Button({ label: "새로", size: "sm", icon: "settings-plus", command: "probe.new", expose: "probe.new" });
-  assert.ok(small.classList.contains("set-btn--sm"));
+  assert.equal(small.dataset.size, "sm");
   assert.equal(small.querySelector("svg").outerHTML, new JSDOM(designIcon("settings-plus")).window.document.body.innerHTML);
   const iconOnly = ui.IconButton({ icon: "settings-close", label: "닫기", command: "probe.close", expose: "probe.close" });
-  assert.deepEqual([...iconOnly.classList], ["set-btn", "set-btn--sm", "set-btn--icon"]);
+  assert.deepEqual([...iconOnly.classList], ["set-btn", "set-btn--iconOnly"]);
+  assert.equal(iconOnly.dataset.size, "sm");
   assert.equal(iconOnly.dataset.variant, "ghost");
   assert.equal(iconOnly.getAttribute("aria-label"), "닫기");
   assert.equal(iconOnly.title, "닫기");
@@ -81,6 +83,25 @@ test("Button and IconButton draw the variants, sizes, icons and the icon-only fo
   assert.throws(() => ui.Button({ label: "x", expose: "probe.x" }), /Button requires command/);
 });
 
+test("OverlayToggle draws the toggle of a tab overlay and runs its command with the other state as shown", () => {
+  const { window, ui, runs } = kit();
+  assert.equal(typeof ui.OverlayToggle, "function", "the kit has no OverlayToggle");
+  const toggle = ui.OverlayToggle({ label: "LOG", shown: false, command: "probe.overlay", params: { tab: "t" }, expose: "probe.overlay" });
+  // The text of the button is its accessible name, the label in its span (controlsOverlayToggle of docs/spec/components/controls.json).
+  assert.deepEqual([toggle.tagName, toggle.className, toggle.type, toggle.textContent, toggle.firstElementChild.className,
+    toggle.getAttribute("aria-pressed"), toggle.title], ["BUTTON", "set-overlay-toggle", "button", "LOG", "set-overlay-toggle__label", "false", "LOG 보기"]);
+  click(window, toggle);
+  assert.deepEqual(runs, [{ name: "probe.overlay", params: { tab: "t", shown: true } }]);
+  assert.equal(ui.OverlayToggle({ label: "LOG", shown: true, command: "probe.overlay", expose: "probe.overlay" }).title, "LOG 닫고 탭 보기");
+  // The look is the rule of the kit on declared chrome metrics and theme tokens, with no value of its own.
+  for (const rule of ["button.set-overlay-toggle {", "height: var(--card-button);", "button.set-overlay-toggle:hover {",
+    'button.set-overlay-toggle[aria-pressed="true"] {', "background: color-mix(in srgb, var(--rail) var(--mix-3), var(--bg));",
+    ".set-overlay-toggle__label {", "font-size: var(--text-small);",
+    "--card-button: 20px;", "--mix-3: 25%;"]) {
+    assert.ok(UI_STYLE.includes(rule), `the stylesheet of the kit lacks ${rule}`);
+  }
+});
+
 test("Toggle runs its command with the other state, and Segmented runs it with the value of the pressed segment", () => {
   const { window, ui, runs } = kit();
   const toggle = ui.Toggle({ now: false, label: "자동", command: "probe.auto", params: { key: "auto" }, expose: "probe.auto" });
@@ -90,10 +111,10 @@ test("Toggle runs its command with the other state, and Segmented runs it with t
   click(window, toggle);
   const segmented = ui.Segmented({ options: [["a", "가"], ["b", "나"], ["c", "다"]], now: "b", label: "방식", command: "probe.mode", expose: "probe.mode", valueName: "mode" });
   assert.equal(segmented.className, "set-segmented");
-  assert.equal(segmented.getAttribute("role"), "group");
+  assert.equal(segmented.getAttribute("role"), "radiogroup");
   const segments = [...segmented.children];
-  assert.deepEqual(segments.map((el) => [el.className, el.dataset.on, el.getAttribute("aria-pressed"), el.textContent]),
-    [["set-segmented__b", "false", "false", "가"], ["set-segmented__b", "true", "true", "나"], ["set-segmented__b", "false", "false", "다"]]);
+  assert.deepEqual(segments.map((el) => [el.className, el.getAttribute("role"), el.getAttribute("aria-checked"), el.tabIndex, el.textContent]),
+    [["set-segmented__b", "radio", "false", -1, "가"], ["set-segmented__b", "radio", "true", 0, "나"], ["set-segmented__b", "radio", "false", -1, "다"]]);
   click(window, segments[2]);
   assert.deepEqual(runs, [{ name: "probe.auto", params: { key: "auto", value: true } }, { name: "probe.mode", params: { mode: "c" } }]);
   assert.throws(() => ui.Toggle({ now: "on", label: "x", command: "probe.x", expose: "probe.x" }), /not a boolean/);
@@ -131,6 +152,31 @@ for (const shadow of [false, true]) {
   });
 }
 
+// The maxLength of a Text counts characters, Unicode scalar values (docs/spec/text-limits.md#unit), so the field cuts a typed text
+// after its last whole character instead of the UTF-16 count of the maxlength attribute, and it cuts no text that an input method
+// still composes, which would break a Hangul syllable in the middle: the cut runs when the composition ends.
+test("Text cuts a typed text at maxLength characters, and only after the composition of an input method ends", () => {
+  const { window, ui } = kit();
+  const field = ui.Text({ now: "", label: "이름", maxLength: 3, command: "probe.name", expose: "probe.name" });
+  const input = field.querySelector("input");
+  const type = (value, init = {}) => {
+    input.value = value;
+    input.dispatchEvent(new window.InputEvent("input", { bubbles: true, ...init }));
+  };
+  assert.equal(input.getAttribute("maxlength"), null, "the field counts UTF-16 units with the maxlength attribute");
+  type("\u{1F600}\u{1F600}\u{1F600}");
+  assert.equal(input.value, "\u{1F600}\u{1F600}\u{1F600}", "three wide characters are cut");
+  type("\u{1F600}\u{1F600}\u{1F600}\u{1F600}");
+  assert.equal(input.value, "\u{1F600}\u{1F600}\u{1F600}", "a fourth wide character is kept");
+  input.dispatchEvent(new window.CompositionEvent("compositionstart", { bubbles: true }));
+  type("가나다ㄹ", { isComposing: true });
+  assert.equal(input.value, "가나다ㄹ", "the text of an open composition is cut");
+  type("가나다라", { isComposing: true });
+  assert.equal(input.value, "가나다라", "the text of an open composition is cut");
+  input.dispatchEvent(new window.CompositionEvent("compositionend", { bubbles: true, data: "라" }));
+  assert.equal(input.value, "가나다", "the end of the composition leaves the text longer than maxLength");
+});
+
 test("Text runs its command with the text on change, and a text that validate refuses shows its message and runs nothing", () => {
   const { window, ui, runs } = kit();
   const field = ui.Text({ now: "a", label: "이름", placeholder: "이름", maxLength: 40, command: "probe.name", params: { id: 7 }, expose: "probe.name",
@@ -139,8 +185,7 @@ test("Text runs its command with the text on change, and a text that validate re
   assert.equal(field.className, "set-text-w");
   assert.equal(input.className, "set-input");
   assert.equal(input.type, "text");
-  assert.equal(input.maxLength, 40);
-  assert.equal(field.querySelector(".set-help").getAttribute("role"), "alert");
+  assert.equal(field.querySelector(".set-help").getAttribute("role"), "status");
   input.value = "";
   input.dispatchEvent(new window.Event("input", { bubbles: true }));
   input.dispatchEvent(new window.Event("change", { bubbles: true }));
@@ -154,12 +199,12 @@ test("Text runs its command with the text on change, and a text that validate re
   assert.equal(field.querySelector(".set-help").textContent, "");
   const many = ui.Text({ now: "첫 줄\n둘째 줄", multiline: true, rows: 4, mono: true, label: "메모", command: "probe.note", expose: "probe.note" });
   const area = many.querySelector("textarea");
-  assert.equal(area.className, "set-input set-input--multi set-input--mono");
+  assert.equal(area.className, "set-input set-input--mono");
   assert.equal(area.rows, 4);
   assert.equal(area.value, "첫 줄\n둘째 줄");
   area.dispatchEvent(new window.Event("change", { bubbles: true }));
   assert.deepEqual(runs.at(-1), { name: "probe.note", params: { value: "첫 줄\n둘째 줄" } });
-  assert.throws(() => ui.Text({ multiline: true, rows: 1, label: "x", command: "probe.x", expose: "probe.x" }), /at least 2 rows/);
+  assert.throws(() => ui.Text({ multiline: true, rows: 0, label: "x", command: "probe.x", expose: "probe.x" }), /at least 1 row/);
 });
 
 test("Badge draws its tones, and Chip draws the missing form and the remove button, whose press runs its command", () => {
@@ -171,7 +216,7 @@ test("Badge draws its tones, and Chip draws the missing form and the remove butt
   assert.equal(badge.title, "다 끝났다");
   assert.ok(badge.querySelector("svg"));
   const chip = ui.Chip({ text: "src/app.js", remove: { command: "probe.drop", params: { path: "src/app.js" }, expose: "probe.drop", label: "src/app.js 빼기" } });
-  assert.deepEqual([...chip.classList], ["set-chip", "set-chip--rm"]);
+  assert.deepEqual([...chip.classList], ["set-chip", "set-chip--removable"]);
   const x = chip.querySelector(".set-chip__x");
   assert.equal(x.getAttribute("aria-label"), "src/app.js 빼기");
   click(window, x);
@@ -183,10 +228,12 @@ test("Badge draws its tones, and Chip draws the missing form and the remove butt
 
 test("Section draws the title and description outside the box and the rows in one box, and its fold toggles the box from the whole head", () => {
   const { window, ui, runs } = kit();
+  // A row is settingsRow, which carries the padding of a row in the box (F1987-31.16).
   const row = ui.Row({ label: "모델", description: "답하는 모델", control: ui.Badge({ text: "기본" }) });
   assert.equal(row.className, "set-row");
   assert.equal(row.querySelector(".set-row__name").textContent, "모델");
-  assert.equal(row.querySelector(".set-caption.set-caption--help").textContent, "답하는 모델");
+  // The description of a row is the paragraph controlsRowDescription of the spec (F1987-7.32).
+  assert.equal(row.querySelector(".set-row__label > p.set-row__desc").textContent, "답하는 모델");
   assert.ok(row.querySelector(".set-row__control > .set-badge"));
   const plain = ui.Section({ label: "세션", description: "지금 열린 세션", rows: [row] });
   assert.deepEqual([...plain.children].map((child) => child.className), ["set-group__name", "set-group__desc", "set-box"]);
@@ -195,16 +242,20 @@ test("Section draws the title and description outside the box and the rows in on
   const folded = ui.Section({ label: "도구 호출", rows: [ui.Row({ label: "읽기" })],
     fold: { folded: false, command: "probe.fold", params: { id: "tools" }, expose: "probe.fold", end: [count], summary: ui.Caption({ text: "12개" }) } });
   const title = folded.children[0];
-  assert.equal(title.tagName, "H3");
-  assert.equal(title.className, "set-group__name set-group__name--fold");
+  assert.equal(title.tagName, "DIV");
+  // The title is settingsFoldTitle and the box stands in settingsFoldBox of the spec, which shows it while the section is open.
+  assert.equal(title.className, "set-fold-title");
   const head = title.querySelector(".set-fold");
-  const box = folded.querySelector(".set-box");
+  const box = folded.querySelector(".set-fold-box");
+  assert.equal(box.firstElementChild.className, "set-box");
+  assert.equal(box.dataset.open, "true");
   assert.equal(head.tagName, "BUTTON");
   assert.equal(head.getAttribute("aria-expanded"), "true");
   assert.equal(head.getAttribute("aria-controls"), box.id);
   assert.notEqual(box.id, "");
-  assert.equal(head.querySelector("svg").outerHTML, new JSDOM(icon("chevron-right")).window.document.body.innerHTML);
-  assert.equal(head.querySelector(".set-fold__title").textContent, "도구 호출");
+  // The chevron is the design icon at the stroke icon, which settingsFold of the spec draws in every workbench (F1987-8.84).
+  assert.equal(head.querySelector("svg").outerHTML, new JSDOM(designIcon("chevron-right", "icon")).window.document.body.innerHTML);
+  assert.equal(head.querySelector(".set-fold__label").textContent, "도구 호출");
   const end = head.querySelector(".set-fold__end");
   assert.equal(end.querySelector(".set-fold__summary").textContent, "12개");
   assert.equal(end.lastElementChild, count);
@@ -214,13 +265,15 @@ test("Section draws the title and description outside the box and the rows in on
   ui.setFolded(folded, true);
   assert.equal(folded.dataset.folded, "true");
   assert.equal(head.getAttribute("aria-expanded"), "false");
+  assert.equal(box.dataset.open, "false");
   click(window, head);
   assert.deepEqual(runs.at(-1), { name: "probe.fold", params: { id: "tools", folded: false } });
-  // The rule of the stylesheet hides the box of a folded section only, and shows the summary only while folded.
-  assert.match(UI_STYLE, /\.set-group\[data-folded="true"\] > \.set-box \{\n {2}display: none;/);
-  assert.match(UI_STYLE, /\.set-group:not\(\[data-folded="true"\]\) \.set-fold__summary,/);
+  // The rule of the stylesheet hides the box of a folded section only, and the head shows the summary only while folded.
+  assert.match(UI_STYLE, /\.set-fold-box \{[^}]*display: none;/);
+  assert.match(UI_STYLE, /\.set-fold-box\[data-open="true"\] \{\n {2}display: flex;/);
+  assert.match(UI_STYLE, /button\.set-fold\[aria-expanded="true"\] \.set-fold__summary \{\n {2}display: none;/);
   const other = ui.Section({ label: "둘째", rows: [ui.Row({ label: "x" })], fold: { folded: true, command: "probe.fold", expose: "probe.fold" } });
-  assert.notEqual(other.querySelector(".set-box").id, box.id, "two folded sections control the same box id");
+  assert.notEqual(other.querySelector(".set-fold-box").id, box.id, "two folded sections control the same box id");
   assert.equal(other.querySelector(".set-fold").getAttribute("aria-expanded"), "false");
   assert.throws(() => ui.Section({ rows: [row], fold: { folded: false, command: "probe.fold", expose: "probe.fold" } }), /a folded Section has a title/);
   assert.throws(() => ui.Section({ label: "x", rows: [row], content: row }), /one of rows, a card or a content/);
@@ -250,9 +303,21 @@ test("Caption, Toast, KeyLine, Path, Icon and DesignIcon draw their shapes", () 
     assert.equal(svg.getAttribute("viewBox"), "0 0 24 24");
     assert.ok(svg.classList.contains("set-icon"));
   }
-  for (const name of DESIGN_ICON_NAMES) assert.equal(ui.DesignIcon(name).getAttribute("viewBox"), "0 0 16 16");
+  // A design icon is drawn in the box of its declaration (F1987-6.9).
+  for (const name of DESIGN_ICON_NAMES) assert.equal(ui.DesignIcon(name).getAttribute("viewBox"), DESIGN_ICONS[name].box, name);
   assert.throws(() => ui.Icon("no-such-icon"), /unknown icon: no-such-icon/);
   assert.throws(() => icon("settings-close"), /unknown icon: settings-close/, "a design icon is no core icon");
+});
+
+// designIcon(name, stroke) names a stroke of iconStrokes since F1987-6.9; the width that it took before (a number or its text, such as
+// 1.6 or "1.6") is a stroke of another kind, which it refuses with the TypeError of the kit instead of drawing the icon at no stroke.
+test("designIcon refuses a stroke that is no name of iconStrokes, such as the width that it took before", () => {
+  const refused = /^TypeError: designIcon requires stroke as a name of iconStrokes$/;
+  for (const stroke of [1.6, "1.6", 2, null, "bold", ""]) {
+    assert.throws(() => designIcon("settings-plus", stroke), (error) => refused.test(String(error)), String(stroke));
+  }
+  for (const stroke of Object.keys(ICON_STROKES)) assert.match(designIcon("settings-plus", stroke), new RegExp(`stroke-width="${ICON_STROKES[stroke]}"`));
+  assert.equal(designIcon("settings-plus"), designIcon("settings-plus", "design"));
 });
 
 // A prop of a component is checked at the boundary: a value of another kind is refused with a TypeError that names the component and
@@ -317,7 +382,8 @@ test("Choice draws the text, the description and the small Button of a choice, p
   const current = place(ui.Choice({ text: "claude-opus-5-5-with-a-very-long-name", current: true, description: "기본 모델", command: "probe.pick", params: { id: "opus" }, expose: "probe.pick" }));
   assert.equal(current.className, "set-choice");
   assert.equal(current.dataset.current, "true");
-  assert.deepEqual([...current.children].map((child) => child.className), ["set-choice__body", "set-btn set-btn--sm"]);
+  assert.deepEqual([...current.children].map((child) => child.className), ["set-choice__body", "set-btn"]);
+  assert.equal(current.querySelector(".set-btn").dataset.size, "sm");
   assert.equal(current.querySelector(".set-choice__text").textContent, "claude-opus-5-5-with-a-very-long-name");
   assert.equal(current.querySelector(".set-caption.set-caption--help").textContent, "기본 모델");
   const button = current.querySelector("button");
@@ -325,12 +391,14 @@ test("Choice draws the text, the description and the small Button of a choice, p
   click(window, button);
   assert.deepEqual(runs, [{ name: "probe.pick", params: { id: "opus" } }]);
   const other = ui.Choice({ text: "Haiku", current: false, label: "쓰기", command: "probe.pick", expose: "probe.pick" });
-  assert.deepEqual([other.dataset.current, other.querySelector("button").dataset.variant, other.querySelector("button").textContent], ["false", "secondary", "쓰기"]);
+  assert.deepEqual([other.querySelector("button").dataset.variant, other.querySelector("button").textContent], ["secondary", "쓰기"]);
   assert.equal(other.querySelector(".set-caption"), null);
+  // Every rule whose selector list holds selector, as a selector stands in a list such as the font of the controls and in its own rule.
   const rule = (selector) => {
-    const at = UI_STYLE.indexOf(`\n${selector} {\n`);
-    assert.ok(at >= 0, `the kit has no rule ${selector}`);
-    return UI_STYLE.slice(at, UI_STYLE.indexOf("\n}", at));
+    const bodies = [...UI_STYLE.matchAll(/\n([^\n{}]+(?:,\n[^\n{}]+)*) \{\n([^}]*)\n\}/g)]
+      .filter((match) => match[1].split(",\n").includes(selector)).map((match) => `\n${match[2]}`);
+    assert.ok(bodies.length > 0, `the kit has no rule ${selector}`);
+    return bodies.join("\n");
   };
   assert.match(rule(".set-choice__body"), /flex: 1 1 0;[\s\S]*min-width: 0;/);
   assert.match(rule(".set-choice__text"), /overflow-wrap: anywhere;/);
@@ -344,7 +412,7 @@ test("a Text of several lines never scrolls: it hides its overflow and its heigh
   const { window, ui, place } = kit();
   const text = place(ui.Text({ now: "한 줄", multiline: true, rows: 3, label: "메모", command: "probe.note", expose: "probe.note" }));
   const field = text.querySelector("textarea");
-  const at = UI_STYLE.indexOf("\n.set-input--multi {\n");
+  const at = UI_STYLE.indexOf("\ntextarea.set-input {\n");
   assert.match(UI_STYLE.slice(at, UI_STYLE.indexOf("\n}", at)), /overflow: hidden;\n {2}resize: vertical;/);
   field.value = "한 줄\n둘\n셋\n넷";
   field.dispatchEvent(new window.Event("input"));
@@ -361,10 +429,12 @@ test("Value draws a read-only value of a row in the text color at the size of th
   assert.equal(plain.title, "claude-haiku-5-5");
   const mono = ui.Value({ text: "main", mono: true });
   assert.equal(mono.className, "set-value set-value--mono");
+  // Every rule whose selector list holds selector, as a selector stands in a list such as the font of the controls and in its own rule.
   const rule = (selector) => {
-    const at = UI_STYLE.indexOf(`\n${selector} {\n`);
-    assert.ok(at >= 0, `the kit has no rule ${selector}`);
-    return UI_STYLE.slice(at, UI_STYLE.indexOf("\n}", at));
+    const bodies = [...UI_STYLE.matchAll(/\n([^\n{}]+(?:,\n[^\n{}]+)*) \{\n([^}]*)\n\}/g)]
+      .filter((match) => match[1].split(",\n").includes(selector)).map((match) => `\n${match[2]}`);
+    assert.ok(bodies.length > 0, `the kit has no rule ${selector}`);
+    return bodies.join("\n");
   };
   for (const declaration of ["color: var(--fg);", "font-size: var(--set-text);", "min-width: 0;"]) assert.ok(rule(".set-value").includes(declaration), declaration);
   assert.match(rule(".set-value"), /overflow: hidden;\n {2}text-overflow: ellipsis;\n {2}white-space: nowrap;/);
@@ -390,21 +460,27 @@ test("every operable element that the kit draws is bound to a command and carrie
 });
 
 test("the text layout rules hold in the stylesheet of the kit: labels keep one line, titles and paths elide, content wraps", () => {
+  // A selector may have a hand rule and a generated rule, so the declarations of every rule of the selector are read together.
   const rule = (selector) => {
-    const at = UI_STYLE.indexOf(`\n${selector} {\n`);
-    assert.ok(at >= 0, `the kit has no rule ${selector}`);
-    return UI_STYLE.slice(at, UI_STYLE.indexOf("\n}", at));
+    const blocks = [];
+    for (let at = UI_STYLE.indexOf(`\n${selector} {\n`); at >= 0; at = UI_STYLE.indexOf(`\n${selector} {\n`, at + 1)) {
+      blocks.push(UI_STYLE.slice(at, UI_STYLE.indexOf("\n}", at)));
+    }
+    assert.ok(blocks.length > 0, `the kit has no rule ${selector}`);
+    return blocks.join("\n");
   };
-  for (const selector of [".set-btn", ".set-badge", ".set-chip", ".set-segmented__b", ".set-opt"]) assert.match(rule(selector), /white-space: nowrap;/);
-  for (const selector of [".set-btn", ".set-badge", ".set-chip", ".set-segmented", ".set-fold__end"]) assert.match(rule(selector), /flex: none;/);
-  for (const selector of [".set-group__name", ".set-fold__title", ".set-row__name", ".set-select__v", ".set-path--elide"]) {
+  for (const selector of [".set-btn__label", ".set-badge__text", ".set-chip__text", ".set-segmented__b", ".set-opt"]) assert.match(rule(selector), /white-space: nowrap;/);
+  for (const selector of ["button.set-btn", ".set-badge", ".set-segmented", ".set-fold__end"]) assert.match(rule(selector), /flex: (none|0 0 auto);/);
+  // A chip is a fixed row of the spec, which neither grows nor shrinks (controlsChip).
+  assert.match(rule(".set-chip"), /flex: 0 0 auto;/);
+  for (const selector of [".set-group__name", ".set-fold__label", ".set-row__name", ".set-select__v", ".set-path--elide", ".set-toast__text"]) {
     assert.match(rule(selector), /overflow: hidden;\n {2}text-overflow: ellipsis;\n {2}white-space: nowrap;/);
   }
   assert.match(rule(".set-path--elide"), /direction: rtl;/);
-  for (const selector of [".set-caption", ".set-group__desc", ".set-toast__text", ".set-input--multi"]) assert.match(rule(selector), /overflow-wrap: anywhere;/);
+  for (const selector of [".set-caption", ".set-group__desc", "textarea.set-input"]) assert.match(rule(selector), /overflow-wrap: anywhere;/);
   // The mono font is the font of code only: a path, a key box, the hint of an option, and a field and a value marked mono.
   const mono = [...UI_STYLE.matchAll(/\n([^\n{}]+) \{\n(?:[^}]*\n)?\s*font-family: var\(--ui-mono-font\);/g)].map((match) => match[1]);
-  assert.deepEqual(mono.sort(), [".set-input--mono", ".set-keys kbd", ".set-opt__hint", ".set-path", ".set-value--mono"]);
+  assert.deepEqual(mono.sort(), [".set-input.set-input--mono", ".set-keys__key", ".set-opt__hint", ".set-path", ".set-value--mono"]);
 });
 
 test("a press of a kit component runs a command of the view through the view bridge", { timeout: 5000 }, async () => {

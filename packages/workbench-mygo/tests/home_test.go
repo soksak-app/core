@@ -207,13 +207,13 @@ func TestAPinIsReportedByCoreProjectsOnceTheStoreHoldsIt(t *testing.T) {
 	f, alpha, _ := twoProjects(t)
 	f.run("core.projects.browse", nil)
 	selectRow(t, f, alpha)
-	// The pin button of the row names the action that the row takes, which changes with the pin.
-	if label := exposedLabel(t, f, "core.home.pin", alpha); label != "위에 고정" {
+	// The pin button of the row names the project and the action that the row takes, which changes with the pin (homeRowPin).
+	if label := exposedLabel(t, f, "core.home.pin", alpha); !strings.HasSuffix(label, " 위에 고정") {
 		t.Fatalf("the pin button of %s is labelled %q before the pin", alpha, label)
 	}
 	f.run("core.home.pin", map[string]string{"project": alpha})
 	f.settle()
-	if label := exposedLabel(t, f, "core.home.pin", alpha); label != "고정 풀기" {
+	if label := exposedLabel(t, f, "core.home.pin", alpha); !strings.HasSuffix(label, " 고정 풀기") {
 		t.Fatalf("the pin button of %s is labelled %q after the pin", alpha, label)
 	}
 	if pinned, _ := f.host.project(alpha)["pinned"].(bool); !pinned {
@@ -783,7 +783,7 @@ func TestTheHomeListIsOneListAsWideAsTheColumnAndCentred(t *testing.T) {
 	var walk func(nodes []ui.ElementNode)
 	walk = func(nodes []ui.ElementNode) {
 		for _, node := range nodes {
-			if node.Role == ui.RoleList && node.Label == "프로젝트" && !found {
+			if node.Role == ui.RoleListBox && node.Label == "프로젝트" && !found {
 				list, found = node, true
 			}
 			walk(node.Children)
@@ -830,14 +830,14 @@ func TestTheHomeLogoIsTwentyTwoPointsHigh(t *testing.T) {
 }
 
 // The search field starts below the brand by the column gap plus the brand's bottom margin: the design's .ln-brand has a margin of
-// home-brand-below under the brand, and the launcher column has a gap of space-3 (docs/design/settings-projects-plugins.html, .ln-brand and .ln-in).
+// home-brand-below under the brand, and the launcher column has a gap of u-6 (docs/design/settings-projects-plugins.html, .ln-brand and .ln-in).
 func TestTheHomeSearchStartsBelowTheBrandByTheGapAndTheBrandMargin(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
-	gap, _ := declared.Metric("space-3")
+	gap, _ := declared.Metric("u-6")
 	below, _ := declared.Metric("home-brand-below")
 	bar := f.box("core.chrome.bar", "")
 	logo, ok := homeLogo(f, bar.Y+bar.H)

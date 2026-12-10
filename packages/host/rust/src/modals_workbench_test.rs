@@ -47,3 +47,38 @@ fn ending_a_workbench_dialog_preserves_a_current_native_dialog_background() {
         "ending the workbench dialog unblurred the region under a current native dialog"
     );
 }
+
+// setDialogBackground carries the radius of the blur, scrim-blur of the design in px: an open dialog needs a positive radius, and
+// the overlay keeps the last radius for the native blur of the window (docs/spec/hosts.md#gpuikit-decisions).
+#[test]
+fn a_dialog_background_carries_the_radius() {
+    let request: super::DialogBackground =
+        serde_json::from_value(serde_json::json!({"enabled": true, "radius": 3}))
+            .expect("the request");
+    assert_eq!(request.radius, Some(3.));
+    assert!(
+        request.validated().is_ok(),
+        "a dialog of radius 3 is refused"
+    );
+    for radius in [None, Some(-1.), Some(f64::NAN)] {
+        let refused = super::DialogBackground {
+            enabled: true,
+            radius,
+        };
+        assert!(
+            refused.validated().is_err(),
+            "an open dialog of radius {radius:?} is taken"
+        );
+    }
+    let end = super::DialogBackground {
+        enabled: false,
+        radius: None,
+    };
+    assert!(
+        end.validated().is_ok(),
+        "the end of a dialog needs no radius"
+    );
+    let overlay = Overlay::default();
+    overlay.set_dialog_radius(5.);
+    assert_eq!(overlay.dialog_radius(), Ok(5.));
+}

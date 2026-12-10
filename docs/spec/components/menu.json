@@ -1,0 +1,1507 @@
+{
+  "family": "menu",
+  "components": [
+    {
+      "name": "chromeBrand",
+      "family": "menu",
+      "summary": "the logo of the workbench at the start of the title bar",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "icon": "icon"
+      },
+      "look": {
+        "icon": {
+          "scale": "brand-logo-at-base"
+        },
+        "color": {
+          "mode": "brand-text"
+        },
+        "frame": true
+      },
+      "states": [],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "brand"
+        }
+      }
+    },
+    {
+      "name": "chromeAct",
+      "family": "menu",
+      "summary": "an icon button of the title bar, the settings button",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "icon": "icon"
+      },
+      "look": {
+        "icon": {
+          "size": "act-icon",
+          "stroke": "act",
+          "width": "act-w",
+          "height": "act-h"
+        },
+        "radius": "r-2",
+        "color": "fg2",
+        "frame": true
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg",
+            "background": "bg4"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .c-btn.ghost:hover:not(:disabled)"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "chrome-act",
+          "inherits": [
+            "frame"
+          ],
+          "reason": "the tools .chrome-bar__acts that hold the button zoom by --frame-text on the page"
+        }
+      }
+    },
+    {
+      "name": "chromeSwitch",
+      "family": "menu",
+      "summary": "a side switch of the title bar, pressed while its window sidebar shows",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "pressed",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "icon": "icon"
+      },
+      "look": {
+        "icon": {
+          "size": "act-icon",
+          "stroke": "act",
+          "width": "act-w",
+          "height": "act-h"
+        },
+        "radius": "r-2",
+        "color": "fg2",
+        "frame": true
+      },
+      "states": [
+        {
+          "state": "pressed",
+          "look": {},
+          "design": "docs/design/settings-projects-plugins.html, .tb-tg[aria-pressed=true], which .c-btn.ghost after it draws in fg2"
+        },
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg",
+            "background": "bg4"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .c-btn.ghost:hover:not(:disabled)"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "tb-tg",
+          "inherits": [
+            "frame"
+          ],
+          "reason": "the tools .chrome-bar__acts that hold the button zoom by --frame-text on the page"
+        }
+      }
+    },
+    {
+      "name": "chromeTools",
+      "family": "menu",
+      "summary": "the group of tools at the end of the title bar",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "gap": "u-1",
+        "align": "center",
+        "fixed": true,
+        "frame": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "chrome-bar__acts"
+        }
+      },
+      "holders": [
+        {
+          "context": "body",
+          "flag": "screen",
+          "value": "home",
+          "look": {
+            "push": "end"
+          }
+        }
+      ]
+    },
+    {
+      "name": "chromeToolSeparator",
+      "family": "menu",
+      "summary": "the thin line of the design .tb-sep between the side switches and the settings button of the title bar",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "rule"
+      },
+      "look": {
+        "length": "u-8",
+        "inset": "u-2",
+        "fill": "line2",
+        "frame": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "chrome-sep",
+          "inherits": [
+            "frame"
+          ],
+          "reason": "the tools .chrome-bar__acts that hold the separator zoom by --frame-text on the page"
+        }
+      }
+    },
+    {
+      "name": "chromeBell",
+      "family": "menu",
+      "summary": "the bell at the end of the title bar, pressed while the notice center is open, which toggles the notice center and holds the count of the unread notices over its corner",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "pressed",
+          "kind": "flag"
+        },
+        {
+          "name": "count",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "icon": "icon",
+        "badge": "count"
+      },
+      "look": {
+        "icon": {
+          "size": "act-icon",
+          "stroke": "act",
+          "width": "act-w",
+          "height": "act-h"
+        },
+        "radius": "r-2",
+        "color": "fg2",
+        "start": "u-1",
+        "badge": {
+          "offset": "notice-badge-offset"
+        },
+        "frame": true
+      },
+      "states": [
+        {
+          "state": "pressed",
+          "look": {},
+          "design": "docs/design/settings-projects-plugins.html, .tb-bell, a .c-btn.ghost with margin-left 2 that draws in fg2 while the notice center is open, its count .tb-n 3 past the top end corner"
+        },
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg",
+            "background": "bg4"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .c-btn.ghost:hover:not(:disabled)"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "notice-bell",
+          "inherits": [
+            "frame"
+          ],
+          "reason": "the tools .chrome-bar__acts that hold the button zoom by --frame-text on the page"
+        }
+      }
+    },
+    {
+      "name": "chromeBellCount",
+      "family": "menu",
+      "summary": "the count of the unread notices over the corner of the bell, in focus, or in the error color while a warning or an error is unread",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "tone",
+          "kind": "tone",
+          "tones": {
+            "problem": "no"
+          },
+          "default": "focus"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-caption-at-base",
+        "wrap": "none",
+        "color": "bg",
+        "fill": "tone",
+        "padding": [
+          "u-0",
+          "toast-more-pad-x"
+        ],
+        "radius": "notice-badge-radius",
+        "height": "notice-badge-min",
+        "minWidth": "notice-badge-min",
+        "align": "center",
+        "frame": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "notice-bell__count",
+          "inherits": [
+            "frame"
+          ],
+          "reason": "the tools .chrome-bar__acts that hold the bell zoom by --frame-text on the page"
+        }
+      }
+    },
+    {
+      "name": "chromeSettingsChip",
+      "family": "menu",
+      "summary": "the group of the settings tab chip beside the project tabs, framed while the settings tab is in front",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "active",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "align": "center",
+        "fixed": true,
+        "padding": [
+          "u-0",
+          "u-1",
+          "u-0",
+          "u-0"
+        ],
+        "radius": "r-2",
+        "frame": true,
+        "hidden": true
+      },
+      "states": [
+        {
+          "state": "active",
+          "look": {
+            "background": "bg4",
+            "border": "line2"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .tgroup.on"
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "settings-chip"
+        }
+      }
+    },
+    {
+      "name": "chromeSettingsChipOpen",
+      "family": "menu",
+      "summary": "the open button of the settings tab chip, the gear and its label, in fg while the tab is in front",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        },
+        {
+          "name": "active",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "icon",
+            "icon": "icon",
+            "look": {
+              "size": "act-icon",
+              "stroke": "act"
+            }
+          },
+          {
+            "kind": "text",
+            "text": "label",
+            "look": {
+              "font": "ui-mono-font",
+              "size": "size-control",
+              "wrap": "none"
+            }
+          }
+        ]
+      },
+      "look": {
+        "height": {
+          "text": "base",
+          "space": "u-1"
+        },
+        "padding": [
+          "u-0",
+          "u-6"
+        ],
+        "gap": "u-3",
+        "radius": "r-2",
+        "color": "fg2",
+        "edge": true,
+        "frame": true
+      },
+      "states": [
+        {
+          "state": "active",
+          "look": {
+            "color": "fg"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .tgroup.on .tchip"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "settings-chip__open",
+          "inherits": [
+            "frame"
+          ],
+          "reason": "the group .settings-chip that holds it zooms by --frame-text on the page"
+        }
+      }
+    },
+    {
+      "name": "chromeSettingsChipClose",
+      "family": "menu",
+      "summary": "the close button of the settings tab chip",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "icon"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "icon": "icon"
+      },
+      "look": {
+        "icon": {
+          "size": "set-menu-icon",
+          "stroke": "design",
+          "square": {
+            "text": "control",
+            "space": "u-2"
+          }
+        },
+        "radius": "set-r-in",
+        "color": "fg3",
+        "frame": true
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "color": "fg",
+            "background": "line2"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .tchip-x:hover"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "settings-chip__close",
+          "inherits": [
+            "frame"
+          ],
+          "reason": "the group .settings-chip that holds it zooms by --frame-text on the page"
+        }
+      }
+    },
+    {
+      "name": "chromeBar",
+      "family": "menu",
+      "summary": "the title bar of the window, a band of the card color with its edge under it: the brand, then the project tabs, the settings tab chip and the tools, which moves the window and keeps the room of the window controls at its start",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "height",
+          "kind": "length"
+        },
+        {
+          "name": "controls",
+          "kind": "length"
+        },
+        {
+          "name": "brand",
+          "kind": "children"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "placed": true,
+        "children": [
+          {
+            "kind": "row",
+            "key": "lead",
+            "look": {
+              "fixed": true,
+              "margin": [
+                "u-0",
+                "u-1",
+                "u-0",
+                "u-0"
+              ]
+            },
+            "children": [
+              {
+                "kind": "slot",
+                "children": "brand"
+              }
+            ]
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "titleBar": "controls",
+        "height": "height",
+        "align": "center",
+        "gap": "u-6",
+        "padding": [
+          "u-0",
+          "u-4",
+          "u-0",
+          "u-6"
+        ],
+        "background": "card",
+        "border": {
+          "sides": [
+            "bottom"
+          ],
+          "color": "edge"
+        },
+        "width": "fill",
+        "fixed": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "chrome-bar",
+          "tag": "header"
+        }
+      }
+    },
+    {
+      "name": "chromeBarAdd",
+      "family": "menu",
+      "summary": "the add button + at the end of a tab strip or of the column of the projects",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "place",
+          "kind": "choice",
+          "values": [
+            "project",
+            "space",
+            "column"
+          ],
+          "default": "project"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "text"
+      },
+      "look": {
+        "mono": true,
+        "size": "size-title",
+        "wrap": "none",
+        "color": "muted",
+        "padding": [
+          "u-0",
+          "u-4"
+        ],
+        "radius": "bar-tab-radius",
+        "frame": true
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "background": "bg4"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .c-btn.ghost:hover:not(:disabled)"
+        }
+      ],
+      "modifiers": [
+        {
+          "modifier": "place",
+          "value": "project",
+          "look": {
+            "height": "project-chip-h"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .ptab"
+        },
+        {
+          "modifier": "place",
+          "value": "space",
+          "look": {
+            "height": "space-tab-h"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .ptab"
+        },
+        {
+          "modifier": "place",
+          "value": "column",
+          "look": {
+            "height": "project-tab-add-h",
+            "width": "fill"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .pos-left .ptabs"
+        }
+      ],
+      "behaviors": [
+        "press"
+      ],
+      "targets": {
+        "page": {
+          "class": "bar-tab-add",
+          "inherits": [
+            "frame"
+          ],
+          "reason": "the strips .tabs--project and .tabs--space and the column .project-column that hold it zoom by --frame-text on the page"
+        }
+      }
+    },
+    {
+      "name": "pickerLayer",
+      "family": "menu",
+      "summary": "the popover card of a picker layer, its question over its items, at most picker-max-h high at the frame factor",
+      "element": "name",
+      "role": "group",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "items",
+          "kind": "children"
+        },
+        {
+          "name": "grouped",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items",
+        "label": "label"
+      },
+      "look": {
+        "direction": "column",
+        "frame": true,
+        "minWidth": "w-picker-min",
+        "maxWidth": "w-picker",
+        "maxHeight": "picker-max-h",
+        "padding": [
+          "u-2"
+        ],
+        "background": "card",
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "edge"
+        },
+        "radius": {
+          "ratio": "r-sm-ratio"
+        },
+        "shadow": {
+          "y": "u-6",
+          "blur": "u-16",
+          "opacity": "picker-shadow-alpha"
+        },
+        "line": "line-height",
+        "hidden": true
+      },
+      "states": [],
+      "modifiers": [
+        {
+          "modifier": "grouped",
+          "look": {
+            "maxWidth": "w-picker-grouped",
+            "maxHeight": {
+              "length": "picker-grouped-max-h",
+              "margin": "u-12"
+            }
+          }
+        }
+      ],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "picker",
+          "frame": "carried",
+          "scroll": true
+        }
+      },
+      "holders": [
+        {
+          "holder": "planeGutter",
+          "direct": true,
+          "look": {
+            "level": "popup"
+          }
+        }
+      ]
+    },
+    {
+      "name": "dialogBackdrop",
+      "family": "menu",
+      "summary": "the backdrop of an open dialog over the whole window, the title bar included, under the error toasts, which takes every pointer under the dialog and blurs the window by scrim-blur",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "items",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "items",
+        "placed": true
+      },
+      "look": {
+        "layer": "dialog-cover-z",
+        "cover": true,
+        "blur": "scrim-blur"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dialog-backdrop",
+          "tag": "div"
+        }
+      }
+    },
+    {
+      "name": "documentRoot",
+      "family": "menu",
+      "summary": "the document of a workbench window, the root that holds every other part",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "document"
+      },
+      "look": {
+        "scheme": "dark",
+        "fill": "bg",
+        "color": "fg",
+        "line": "line-height",
+        "focus": "focus",
+        "ring": "focus-outline"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "document-root"
+        }
+      }
+    },
+    {
+      "name": "dialogSeat",
+      "family": "menu",
+      "summary": "the seat of a plugin dialog or a modal surface, the content of the window below the title bar over every other surface",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "seat"
+      },
+      "look": {
+        "layer": "dialog-seat-z",
+        "top": "chrome"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "dialog-seat"
+        }
+      }
+    },
+    {
+      "name": "layerSeat",
+      "family": "menu",
+      "summary": "the seat of a layer of the plane, at the frame of the layer over the cards and under a dialog",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "seat"
+      },
+      "look": {
+        "layer": "layer-seat-z",
+        "top": "frame"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "layer-seat"
+        }
+      }
+    },
+    {
+      "name": "appBackground",
+      "family": "menu",
+      "summary": "the background of the window in bg, over the whole body behind every part, which the compositor cuts the native surfaces out of",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "plate"
+      },
+      "look": {
+        "fill": "bg",
+        "cover": true,
+        "behind": true
+      },
+      "states": [],
+      "behaviors": [],
+      "modifiers": [],
+      "targets": {
+        "page": {
+          "class": "app-background"
+        }
+      }
+    },
+    {
+      "name": "pickerHead",
+      "family": "menu",
+      "summary": "the question line at the top of a picker layer, in the caption size spaced by the tracking of a section",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        }
+      ],
+      "parts": {
+        "kind": "text",
+        "text": "text"
+      },
+      "look": {
+        "scale": "text-caption-at-base",
+        "color": "muted",
+        "tracking": "section-tracking",
+        "padding": [
+          "u-2",
+          "u-4",
+          "u-3"
+        ],
+        "frame": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "picker__head",
+          "tag": "div",
+          "frame": "carried"
+        }
+      }
+    },
+    {
+      "name": "pickerGroup",
+      "family": "menu",
+      "summary": "the heading of a group of the picker, the map of its plane and its name at the depth of the group",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "group",
+          "kind": "item"
+        },
+        {
+          "name": "plane",
+          "kind": "svg"
+        },
+        {
+          "name": "bounds",
+          "kind": "text",
+          "default": "0 0 16 10"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        },
+        {
+          "name": "depth",
+          "kind": "depth"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": [
+          {
+            "kind": "svg",
+            "svg": "plane",
+            "box": "bounds",
+            "name": "core.picker.group-icon",
+            "look": {
+              "size": "size-lead",
+              "width": "u-12",
+              "stroke": "picker-group",
+              "color": "muted"
+            }
+          },
+          {
+            "kind": "text",
+            "text": "label",
+            "name": "core.picker.group-name",
+            "look": {
+              "size": "size-small",
+              "wrap": "ellipsis",
+              "color": "muted"
+            }
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "align": "center",
+        "gap": "u-4",
+        "padding": [
+          "u-3",
+          "u-4",
+          "u-2",
+          "u-4"
+        ],
+        "indent": "u-6",
+        "frame": true,
+        "width": "fill",
+        "text": {
+          "size": "size-small",
+          "color": "muted"
+        }
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "picker__group",
+          "frame": "carried"
+        }
+      }
+    },
+    {
+      "name": "pickerItem",
+      "family": "menu",
+      "summary": "an item of the picker: its icon, its name and its mark at the end of the row, at the depth of its group",
+      "element": "name",
+      "role": "button",
+      "params": [
+        {
+          "name": "name",
+          "kind": "element"
+        },
+        {
+          "name": "key",
+          "kind": "item"
+        },
+        {
+          "name": "label",
+          "kind": "text"
+        },
+        {
+          "name": "icon",
+          "kind": "svg"
+        },
+        {
+          "name": "bounds",
+          "kind": "text",
+          "default": "0 0 16 16"
+        },
+        {
+          "name": "mark",
+          "kind": "text"
+        },
+        {
+          "name": "depth",
+          "kind": "depth"
+        },
+        {
+          "name": "active",
+          "kind": "flag"
+        },
+        {
+          "name": "highlighted",
+          "kind": "flag"
+        },
+        {
+          "name": "grouped",
+          "kind": "flag"
+        }
+      ],
+      "parts": {
+        "kind": "button",
+        "text": "label",
+        "children": [
+          {
+            "kind": "svg",
+            "svg": "icon",
+            "box": "bounds",
+            "name": "core.picker.item-icon",
+            "look": {
+              "size": "size-lead",
+              "stroke": "icon"
+            }
+          },
+          {
+            "kind": "text",
+            "text": "label",
+            "name": "core.picker.item-name",
+            "look": {
+              "scale": "text-control-at-base",
+              "wrap": "ellipsis"
+            }
+          },
+          {
+            "kind": "text",
+            "text": "mark",
+            "place": "end",
+            "look": {
+              "scale": "text-caption-at-base",
+              "color": "muted",
+              "wrap": "none",
+              "padding": [
+                "u-0",
+                "u-0",
+                "u-0",
+                "u-4"
+              ]
+            }
+          }
+        ]
+      },
+      "look": {
+        "gap": "u-4",
+        "padding": [
+          "u-3",
+          "u-4"
+        ],
+        "indent": "u-6",
+        "radius": "r-2",
+        "color": "fg",
+        "width": "fill",
+        "frame": true
+      },
+      "states": [
+        {
+          "state": "hover",
+          "look": {
+            "background": "bg4"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .br-row:hover and .vs-ext:hover"
+        },
+        {
+          "state": "highlighted",
+          "look": {
+            "background": "bg4"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .br-row:hover, the look of the hover for the focus of the keys"
+        },
+        {
+          "state": "active",
+          "look": {
+            "background": "acc-soft"
+          },
+          "design": "docs/design/settings-projects-plugins.html, .vs-qp-i.hi, and .br-row.sel after .br-row:hover"
+        }
+      ],
+      "modifiers": [
+        {
+          "modifier": "grouped",
+          "look": {
+            "slot": "u-12"
+          },
+          "design": "the map of a heading of a group, u-12 wide, so the names of the items and the headings start at one x"
+        }
+      ],
+      "behaviors": [
+        "press",
+        "focus"
+      ],
+      "targets": {
+        "page": {
+          "class": "picker__item",
+          "frame": "carried"
+        }
+      }
+    },
+    {
+      "name": "workArea",
+      "family": "menu",
+      "summary": "the work area below the title bar: the settings tab and the work screen, beside the columns of the project tabs",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "flex": "auto",
+        "shrink": "height"
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "workarea"
+        }
+      },
+      "holders": [
+        {
+          "context": "body",
+          "flag": "screen",
+          "value": "home",
+          "look": {
+            "hidden": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "workScreen",
+      "family": "menu",
+      "summary": "the work screen: the space tabs, the stage of the plane and the row of the project tabs, stacked, over which the closed settings hint is placed",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "direction": "column",
+        "flex": "auto",
+        "shrink": "both",
+        "position": "relative",
+        "hidden": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "work"
+        }
+      }
+    },
+    {
+      "name": "projectTabs",
+      "family": "menu",
+      "summary": "the row of the project tabs in the title bar, as high as the chrome row less its block padding, which clips the tabs it has no room for",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {
+        "alignItems": "stretch",
+        "gap": "tabs-gap",
+        "flex": "auto",
+        "shrink": "width",
+        "height": "chrome-row-h",
+        "paddingBlock": [
+          "tabs-pad"
+        ],
+        "clip": true,
+        "alignSelf": "center",
+        "frame": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "tabs"
+        }
+      },
+      "holders": [
+        {
+          "context": "body",
+          "flag": "screen",
+          "value": "home",
+          "look": {
+            "hidden": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "closedHint",
+      "family": "menu",
+      "summary": "the box of the closed settings hint at the bottom right of the work screen, u-8 from the right and the bottom of the work screen: its text and its reopen button",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "text",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": [
+          {
+            "kind": "text",
+            "text": "text",
+            "look": {
+              "wrap": "none",
+              "size": "set-text-sm",
+              "color": "fg2"
+            }
+          },
+          {
+            "kind": "slot",
+            "children": "children"
+          }
+        ]
+      },
+      "look": {
+        "gap": "u-4",
+        "align": "center",
+        "padding": [
+          "u-4",
+          "u-6",
+          "u-4",
+          "u-8"
+        ],
+        "background": "bg2",
+        "text": {
+          "size": "set-text-sm",
+          "color": "fg2"
+        },
+        "border": {
+          "sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ],
+          "color": "line2"
+        },
+        "radius": "r-1",
+        "shadow": "closed-hint-shadow",
+        "place": {
+          "anchor": "bottom-right",
+          "x": "u-8",
+          "y": "u-8"
+        },
+        "level": "rail",
+        "hidden": true
+      },
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "closed-hint"
+        }
+      }
+    },
+    {
+      "name": "topLayerCopy",
+      "family": "menu",
+      "summary": "a copy of a part of the main page in the layer document of the top layer, at the box of the part, in its classes and with its markup",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "left",
+          "kind": "length"
+        },
+        {
+          "name": "top",
+          "kind": "length"
+        },
+        {
+          "name": "width",
+          "kind": "length"
+        },
+        {
+          "name": "height",
+          "kind": "length"
+        },
+        {
+          "name": "markup",
+          "kind": "text"
+        },
+        {
+          "name": "classes",
+          "kind": "text"
+        },
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children",
+        "markup": "markup",
+        "classes": "classes"
+      },
+      "look": {},
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "top-layer__copy"
+        }
+      },
+      "place": {
+        "position": "absolute",
+        "left": "left",
+        "top": "top",
+        "width": "width",
+        "height": "height"
+      }
+    },
+    {
+      "name": "topLayerSheet",
+      "family": "menu",
+      "summary": "the style sheet of the layer document of the top layer, which holds the rules of the main page",
+      "element": null,
+      "role": null,
+      "params": [
+        {
+          "name": "children",
+          "kind": "children"
+        }
+      ],
+      "parts": {
+        "kind": "row",
+        "children": "children"
+      },
+      "look": {},
+      "states": [],
+      "behaviors": [],
+      "targets": {
+        "page": {
+          "class": "top-layer__sheet",
+          "tag": "style"
+        }
+      }
+    }
+  ]
+}

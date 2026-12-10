@@ -235,6 +235,81 @@ fn a_project_patch_stores_plugin_data_and_rejects_unknown_fields() {
     );
 }
 
+// contract: workspace.stored.whole-numbers
+#[test]
+fn a_stored_file_writes_a_whole_number_without_a_fraction() {
+    let config = folder::Folder::new();
+    let root = folder::Folder::new();
+    let store = Workspace::new(config.path().into());
+    apply(
+        &store,
+        json!({"kind":"add", "project":{"id":"prj-test", "root":root.path(), "identity": directory_identity(root.path())}}),
+    );
+    // A native workbench hands the host its sizes as doubles, such as the size 240 of a card sidebar.
+    apply(
+        &store,
+        json!({"kind":"patch", "id":"prj-test", "patch":{"plugins":{"probe":{"sizes":[240.0, 0.5, 3]}}}}),
+    );
+    let text = fs::read_to_string(config.path().join("projects.json")).unwrap();
+    let sizes: String = text
+        .split("\"sizes\": [")
+        .nth(1)
+        .and_then(|rest| rest.split(']').next())
+        .expect("projects.json holds the sizes")
+        .split_whitespace()
+        .collect();
+    assert_eq!(sizes, "240,0.5,3", "{text}");
+}
+
+// contract: workspace.stored.text-of-json-stringify
+#[test]
+fn a_stored_file_writes_its_texts_and_numbers_as_json_stringify() {
+    let config = folder::Folder::new();
+    let root = folder::Folder::new();
+    let store = Workspace::new(config.path().into());
+    apply(
+        &store,
+        json!({"kind":"add", "project":{"id":"prj-test", "root":root.path(), "identity": directory_identity(root.path())}}),
+    );
+    apply(
+        &store,
+        json!({"kind":"patch", "id":"prj-test", "patch":{"plugins":{"probe":{"values":["<a&b>\u{2028}\u{2029}", -0.0]}}}}),
+    );
+    let text = fs::read_to_string(config.path().join("projects.json")).unwrap();
+    let probe: String = text
+        .split("\"values\": [")
+        .nth(1)
+        .and_then(|rest| rest.split(']').next())
+        .expect("projects.json holds the values of the probe")
+        .chars()
+        .filter(|c| *c != ' ' && *c != '\n')
+        .collect();
+    assert_eq!(probe, "\"<a&b>\u{2028}\u{2029}\",0", "{text}");
+}
+
+// contract: workspace.stored.member-order
+#[test]
+fn a_stored_file_writes_the_members_in_the_order_of_their_names() {
+    let config = folder::Folder::new();
+    let root = folder::Folder::new();
+    let store = Workspace::new(config.path().into());
+    apply(
+        &store,
+        json!({"kind":"add", "project":{"id":"prj-test", "root":root.path(), "identity": directory_identity(root.path())}}),
+    );
+    // A build whose serde_json keeps the order of arrival, as the build of gpuikit does, receives zeta before alpha.
+    let mut members = serde_json::Map::new();
+    members.insert("zeta".into(), json!(1));
+    members.insert("alpha".into(), json!(2));
+    apply(
+        &store,
+        json!({"kind":"patch", "id":"prj-test", "patch":{"plugins":{"probe": Value::Object(members)}}}),
+    );
+    let text = fs::read_to_string(config.path().join("projects.json")).unwrap();
+    let (alpha, zeta) = (text.find("\"alpha\""), text.find("\"zeta\""));
+    assert!(alpha.is_some() && zeta.is_some() && alpha < zeta, "{text}");
+}
+
 // contract: workspace.folder.messages
 #[test]
 fn folder_errors_name_the_folder_once() {
@@ -690,26 +765,55 @@ fn tab_session_names_a_section_surface_file() {
             "tab-a"
         ])
     );
-    for tab in [
-        "spc-aaaaaa/left/Probe.tree",
-        "spc-aaaaaa/probe.tree",
-        "spc-aaaaaa/left/probe.tree/x",
-        "spc-aaaaaa/c3:middle/probe.tree",
-        "spc-aaaaaa/middle/probe.tree",
-        "left/probe.tree",
-        "c3:right/probe.dom",
-        "spc-aaaaa/left/probe.tree",
-        "spc-aaaaa1/left/probe.tree",
-        "prj-aaaaaa/left/probe.tree",
-    ] {
-        let error = store
-            .apply(serde_json::from_value(json!({"kind":"tabSession", "tab":tab})).unwrap())
-            .unwrap_err();
-        assert_eq!(error, format!("invalid tab session tab: {tab}"));
-    }
 }
 
-// A stored session file whose name is not a session id, such as a file of the earlier section id form, is refused by name.
+// The store takes any non-empty surface id and reads no form of it (docs/spec/exposure.md#surface-ids): an id with "/" that is no
+// section surface id, an id with a space, "+", "%" or a letter that is not ASCII, and an id whose file name is 255 bytes each name the
+// file of the RFC 3986 percent-encoding of the id inside the folder, which the listing returns as the id.
+// contract: workspace.tab-session.any-surface-id
+#[test]
+fn tab_session_takes_any_surface_id() {
+    let config = tempfile::tempdir().unwrap();
+    let store = Workspace::new(config.path().into());
+    let longest = "a".repeat(255 - ".json".len());
+    let cases = [
+        (
+            "dialog/x/y/z".to_string(),
+            "dialog%2Fx%2Fy%2Fz.json".to_string(),
+        ),
+        ("../tab-a".to_string(), "..%2Ftab-a.json".to_string()),
+        (
+            "left/probe.tree".to_string(),
+            "left%2Fprobe.tree.json".to_string(),
+        ),
+        ("a b+c%d".to_string(), "a%20b%2Bc%25d.json".to_string()),
+        ("탭".to_string(), "%ED%83%AD.json".to_string()),
+        (longest.clone(), format!("{longest}.json")),
+    ];
+    for (tab, file) in &cases {
+        apply(
+            &store,
+            json!({"kind":"tabSessionPut", "tab":tab, "regions":{"page":{"session":"AAAA"}}}),
+        );
+        assert!(
+            config.path().join("tab-sessions").join(file).is_file(),
+            "the session file of {tab} is {file}"
+        );
+        assert_eq!(
+            apply(&store, json!({"kind":"tabSession", "tab":tab}))["regions"],
+            json!({"page":{"session":"AAAA"}})
+        );
+    }
+    assert!(
+        !config.path().join("tab-a.json").exists(),
+        "the id ../tab-a writes no file outside the folder"
+    );
+    let mut listed: Vec<String> = cases.iter().map(|(tab, _)| tab.clone()).collect();
+    listed.sort();
+    assert_eq!(apply(&store, json!({"kind":"tabSessions"})), json!(listed));
+}
+
+// A stored session file whose name is not the percent-encoding of the id that it decodes to is refused by name.
 // contract: workspace.tab-session.list-refuses-other-name
 #[test]
 fn tab_session_list_refuses_a_file_of_another_name() {
@@ -719,18 +823,18 @@ fn tab_session_list_refuses_a_file_of_another_name() {
     fs::create_dir_all(&folder).unwrap();
     fs::write(folder.join(".tmp123"), "{}").unwrap();
     assert_eq!(apply(&store, json!({"kind":"tabSessions"})), json!([]));
-    fs::write(
-        folder.join("left%2Fprobe.tree.json"),
-        r#"{"format":1,"regions":{}}"#,
-    )
-    .unwrap();
-    let error = store
-        .apply(serde_json::from_value(json!({"kind":"tabSessions"})).unwrap())
-        .unwrap_err();
-    assert_eq!(
-        error,
-        "tab-sessions/left%2Fprobe.tree.json does not name a tab id or a section surface id"
-    );
+    for name in ["a+b", "%41", "%2fx", "%zz"] {
+        let path = folder.join(format!("{name}.json"));
+        fs::write(&path, r#"{"format":1,"regions":{}}"#).unwrap();
+        let error = store
+            .apply(serde_json::from_value(json!({"kind":"tabSessions"})).unwrap())
+            .unwrap_err();
+        assert_eq!(
+            error,
+            format!("tab-sessions/{name}.json does not name a surface id")
+        );
+        fs::remove_file(&path).unwrap();
+    }
 }
 
 // contract: workspace.tab-session.rejects-other-format, workspace.tab-session.rejects-invalid-request
@@ -767,26 +871,43 @@ fn tab_session_rejects_other_format_and_invalid_requests() {
         );
     }
     for (request, want) in [
-        (json!({"kind":"tabSession"}), "tab session requires a tab"),
         (
-            json!({"kind":"tabSession", "tab":"../tab-a"}),
-            "invalid tab session tab: ../tab-a",
+            json!({"kind":"tabSession"}),
+            "tab session requires a tab".to_string(),
+        ),
+        (
+            json!({"kind":"tabSession", "tab":""}),
+            "tab session requires a tab".to_string(),
+        ),
+        (
+            json!({"kind":"tabSession", "tab":"a".repeat(251)}),
+            format!(
+                "tab session file name of {} exceeds 255 bytes",
+                "a".repeat(251)
+            ),
+        ),
+        (
+            json!({"kind":"tabSessionPut", "tab":"/".repeat(84), "regions":{"page":{"session":"A"}}}),
+            format!(
+                "tab session file name of {} exceeds 255 bytes",
+                "/".repeat(84)
+            ),
         ),
         (
             json!({"kind":"tabSessionPut", "tab":"tab-a", "regions":{}}),
-            "invalid tab session of tab-a: empty",
+            "invalid tab session of tab-a: empty".to_string(),
         ),
         (
             json!({"kind":"tabSessionPut", "tab":"tab-a", "regions":{"page":{"session":""}}}),
-            "invalid tab session region of tab-a: page",
+            "invalid tab session region of tab-a: page".to_string(),
         ),
         (
             json!({"kind":"tabSessionPut", "tab":"tab-a", "regions":{"page":{"session":"A", "other":1}}}),
-            "invalid tab session region of tab-a: page",
+            "invalid tab session region of tab-a: page".to_string(),
         ),
         (
             json!({"kind":"tabSessionPut", "tab":"tab-a", "regions":{"page":"A"}}),
-            "invalid tab session region of tab-a: page",
+            "invalid tab session region of tab-a: page".to_string(),
         ),
     ] {
         assert_eq!(refused(request), want);
@@ -927,11 +1048,11 @@ fn earlier_stored_forms_are_reported_by_snapshot_and_refused_by_writes() {
         r#"[{"id":"prj-a","root":"/x","identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:1"}]"#;
     fs::write(&projects, bare).unwrap();
     let refusal_bare = format!(
-        "{}: projects: format must be 4, found null",
+        "{}: projects: format must be 5, found null",
         projects.display()
     );
     let refusal = format!(
-        "{}: projects: format must be 4, found 3",
+        "{}: projects: format must be 5, found 3",
         projects.display()
     );
     assert_eq!(
@@ -954,11 +1075,11 @@ fn earlier_stored_forms_are_reported_by_snapshot_and_refused_by_writes() {
         refusal
     );
     assert_eq!(fs::read_to_string(&projects).unwrap(), earlier);
-    // A write into a missing projects.json stores the current form, format 4.
+    // A write into a missing projects.json stores the current form, format 5.
     fs::remove_file(&projects).unwrap();
     apply(json!({"kind":"add","project":{"id":"prj-b","root":"/y","identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:2"}})).unwrap();
     let written: Value = serde_json::from_str(&fs::read_to_string(&projects).unwrap()).unwrap();
-    assert_eq!(written["format"], json!(4));
+    assert_eq!(written["format"], json!(5));
     fs::write(&projects, bare).unwrap();
     assert_eq!(
         apply(json!({"kind":"add","project":{"id":"prj-b","root":"/y","identity": "6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:2"}}))
@@ -981,9 +1102,9 @@ fn earlier_stored_forms_are_reported_by_snapshot_and_refused_by_writes() {
     assert_eq!(fs::read_to_string(&settings).unwrap(), r#"{"gap":6}"#);
 }
 
-// contract: workspace.projects.writes-format-4
+// contract: workspace.projects.writes-format-5
 #[test]
-fn projects_writer_writes_format_4() {
+fn projects_writer_writes_format_5() {
     let config = folder::Folder::new();
     let root = folder::Folder::new();
     let store = Workspace::new(config.path().into());
@@ -993,7 +1114,104 @@ fn projects_writer_writes_format_4() {
     );
     assert_eq!(
         read(&config.path().join("projects.json"))["format"],
-        json!(4)
+        json!(5)
+    );
+}
+
+// A projects.json of a later format is refused as a whole and stays unchanged, the path on which a reader of format 4 refuses
+// format 5 (docs/spec/installation.md#stored-data-formats).
+// contract: workspace.projects.refuses-a-later-format
+#[test]
+fn a_projects_file_of_a_later_format_is_refused_and_stays_unchanged() {
+    let config = folder::Folder::new();
+    let store = Workspace::new(config.path().into());
+    let apply = |request: Value| store.apply(serde_json::from_value(request).unwrap());
+    let projects = config.path().join("projects.json");
+    let later = r#"{"format":6,"projects":[{"id":"prj-a","root":"/x","identity":"6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:1"}]}"#;
+    fs::write(&projects, later).unwrap();
+    let refusal = format!(
+        "{}: projects: format must be 5, found 6",
+        projects.display()
+    );
+    assert_eq!(
+        apply(json!({"kind":"snapshot"})).unwrap(),
+        json!({"projects": [], "common": {}, "pluginData": {}, "projectsError": refusal})
+    );
+    let add = json!({"kind":"add","project":{"id":"prj-b","root":"/y","identity":"6F1D2C3B-4A5B-4C6D-8E9F-0A1B2C3D4E5F:2"}});
+    assert_eq!(apply(add).unwrap_err(), refusal);
+    assert_eq!(fs::read_to_string(&projects).unwrap(), later);
+}
+
+// A projects.json of format 4 is read as format 5 with every project and member it holds, a read leaves it unchanged, and the next
+// write stores format 5 with every project (docs/spec/installation.md#stored-data-formats).
+// contract: workspace.projects.reads-format-4-as-5
+#[test]
+fn a_projects_file_of_format_4_is_read_as_format_5_and_its_next_write_stores_format_5() {
+    let config = folder::Folder::new();
+    let (one, two, three) = (
+        folder::Folder::new(),
+        folder::Folder::new(),
+        folder::Folder::new(),
+    );
+    let layout = json!({"state": {"root": {"card": "main", "data": {
+        "tabs": [{"id": "tab-a", "plugin": "alpha", "title": "a", "role": null}], "activeId": "tab-a"}}}, "leader": "main", "lastCard": 1});
+    let projects = json!([
+        {"id": "prj-one", "root": one.path(), "identity": directory_identity(one.path()), "title": "one", "color": "#ffb36b", "named": 1,
+            "activeSpaceId": "spc-one", "spaces": [{"id": "spc-one", "title": "SPACE1", "layout": layout}]},
+        {"id": "prj-two", "root": two.path(), "identity": directory_identity(two.path()), "title": "two", "color": "#7fe3b0", "named": 1,
+            "activeSpaceId": "spc-two", "spaces": [{"id": "spc-two", "title": "SPACE1", "layout": layout}]}
+    ]);
+    let earlier = json!({"format": 4, "projects": projects}).to_string();
+    let current = json!({"format": 5, "projects": projects}).to_string();
+    let file = config.path().join("projects.json");
+    fs::write(&file, &current).unwrap();
+    let want = attempt(
+        &Workspace::new(config.path().into()),
+        json!({"kind": "snapshot"}),
+    );
+    fs::write(&file, &earlier).unwrap();
+    let store = Workspace::new(config.path().into());
+    let got = attempt(&store, json!({"kind": "snapshot"}));
+    assert_eq!(
+        got, want,
+        "a projects.json of format 4 reads as the same file of format 5"
+    );
+    assert_eq!(
+        got.as_ref()
+            .map(|snapshot| snapshot["projects"].as_array().map(Vec::len)),
+        Ok(Some(2)),
+        "a projects.json of format 4 reads both projects"
+    );
+    assert_eq!(
+        fs::read_to_string(&file).unwrap(),
+        earlier,
+        "a read of format 4 leaves the file unchanged"
+    );
+    attempt(
+        &store,
+        json!({"kind": "add", "project": {"id": "prj-three", "root": three.path(), "identity": directory_identity(three.path())}}),
+    )
+    .expect("an add to a projects.json of format 4");
+    let written = read(&file);
+    assert_eq!(
+        written["format"],
+        json!(5),
+        "the write after a read of format 4 stores format 5"
+    );
+    let stored = written["projects"].as_array().cloned().unwrap_or_default();
+    let ids: Vec<&str> = stored
+        .iter()
+        .filter_map(|project| project["id"].as_str())
+        .collect();
+    assert_eq!(
+        ids,
+        ["prj-one", "prj-two", "prj-three"],
+        "the write after a read of format 4 keeps every project"
+    );
+    assert_eq!(
+        stored[..2],
+        projects.as_array().unwrap()[..],
+        "the write after a read of format 4 keeps every member"
     );
 }
 

@@ -101,9 +101,10 @@ type OptionGroup struct {
 type SettingsControl struct {
 	// small is the size sm of a button, 24 points high (docs/spec/settings.md#controls).
 	small bool
-	// prompt says that the select shows its label as the prompt of an empty value, which the status lists as its first option, as the page
-	// lists the value of its prompt (docs/spec/settings.md#status).
-	prompt bool
+	// prompt is the text of the choice of the empty value that the select lists first and shows while nothing is chosen, and the status
+	// lists that value as its first option, as the page lists the value of its prompt (docs/spec/settings.md#status); "" for a select
+	// without one.
+	prompt string
 	// elementItem is the item of the drawn element when it differs from the key of the status: the order buttons share the key of their
 	// order, as the page reports it, and each element is addressed by its row and its direction (docs/spec/settings.md#status).
 	elementItem string
@@ -155,8 +156,8 @@ type SettingsControl struct {
 	step       float64           // the change of a stepper by one of its buttons, and the step a slider snaps to (docs/spec/settings.md#controls)
 	unit       string
 	theme      *CatalogTheme // the theme of a swatch
-	maxLength  int
-	searchable bool // a field that runs its command for each change, as the plugin search does
+	maxLength  int           // the most characters of a text field, Unicode scalar values, none when 0 (docs/spec/settings.md#controls)
+	searchable bool          // a field that runs its command for each change, as the plugin search does
 	// draft is the key of the text of a plugin Search in settingsTab.drafts, empty for the search of the menu (docs/spec/settings.md#declarations).
 	draft    string
 	tone     string      // the tone of a badge: ok, acc, warn, err or neutral (docs/spec/settings.md#controls)
@@ -177,8 +178,6 @@ type SettingsControl struct {
 	helpText bool
 	// nameLine says that a caption stands in the name line of a set card, where the name at weight 600 gives the caption its weight.
 	nameLine bool
-	// requiredName says that a caption is the name of a plugin that a plugin page requires, drawn at set-text-sm in fg2 (.pl-v of the design).
-	requiredName bool
 	// accountKind says that the control is the kind select of the new account, drawn at the declared width of the select
 	// (docs/spec/settings.md#plugin-page).
 	accountKind bool
@@ -209,6 +208,9 @@ type settingsRow struct {
 	name        string
 	key         string
 	description string
+	// crumb is the group name that a row of a search result shows above itself, settingsSearchCrumb of the spec
+	// (docs/spec/settings.md#search).
+	crumb string
 	// plugin is the id of the plugin of a row of Installed, which the row is named by (docs/spec/settings.md#plugins).
 	plugin string
 	// markID and markName are the plugin or app whose letter mark the row draws, when the row names no plugin of Installed (docs/spec/projects.md#mark).
@@ -220,14 +222,54 @@ type settingsRow struct {
 	operation string
 	// list says that the controls stand in the flow of a line, one after the other (.set-list).
 	list bool
+	// editor says that the row is a line of the editor of the edited set, which drawSetEditor draws in settingsSetEditor; adder is the
+	// select Add section… under the chips of the line Sections (docs/spec/settings.md#set-editor).
+	editor bool
+	adder  *SettingsControl
+	// accountNew says that the row is the form of a new account, which drawAccountNew draws in settingsAccountNew
+	// (docs/spec/settings.md#plugin-page).
+	accountNew bool
+	// drawn is the generated part that holds the line of a list row in place of a plain row, as setupSummary holds the summary of the
+	// setup group.
+	drawn func(c *ui.Context, children func())
+	// holder is the generated part that holds this row and the holds-1 rows after it, as setupStatus holds the rows of the setup group.
+	holder func(c *ui.Context, children func())
+	holds  int
+	// needs says that the row is the row Requires of a plugin page before installation: its controls are pairs of the name of a required
+	// plugin and its badge, drawn as the line settingsPluginNeeds of the spec, and a row without controls shows its description there
+	// (docs/spec/settings.md#plugin-page).
+	needs bool
+	// sections says that the controls of the row are the read-only chips of the sections of a plugin, drawn as settingsPluginSections
+	// of the spec (docs/spec/settings.md#plugin-page).
+	sections bool
+	// pluginWarn says that the description of the row is a warning, drawn as settingsPluginWarn of the spec under its name, as the row Requires
+	// of an installed plugin that lacks a required plugin (docs/spec/settings.md#plugin-page).
+	pluginWarn bool
+	// removal says that the controls of the row are the removal control of a plugin page, drawn as the line settingsPluginRemoval of the
+	// spec (docs/spec/settings.md#plugin-page).
+	removal bool
+	// account says that the row is an account row of a plugin, an account or the row New account, which stand in the column
+	// settingsAccountList of the spec (docs/spec/settings.md#plugin-page).
+	account bool
+	// setNew says that the row is the line of the button New set under the set cards, settingsSetNew of the spec
+	// (docs/spec/settings.md#sidebar-sets).
+	setNew bool
 	// wide says that the row is the row of a wide component, its label over its control across the row (.c-row.wide), and sides
 	// holds the rows of the side list of a wide Order (docs/spec/settings.md#rows).
 	wide  bool
 	sides []settingsRow
 	// side says that the row is a row of the sidebar list: number is its number in the order, and name its side name
-	// (docs/spec/settings.md#pages).
-	side   bool
-	number string
+	// (docs/spec/settings.md#pages). sideItem keys the row core.settings-tab.side-row as <order key>:<side>.
+	side     bool
+	number   string
+	sideItem string
+	// catalog says that the row is a row of Browse, drawn as settingsPluginRow: catalogName is its name button, catalogLines the
+	// description and the meta line of its head, badges its badges and controls its install action or state (docs/spec/settings.md#browse).
+	catalog bool
+	// preview says that the row is the first row of the page of an uninstalled plugin, settingsPluginPreviewRow of the spec.
+	preview      bool
+	catalogName  *SettingsControl
+	catalogLines []*SettingsControl
 	// card says that the row is a sidebar set drawn as the card of the design's .set-row, with the lines of its body in its first
 	// column and its controls, the actions, in a second column (docs/spec/settings.md#sidebar-sets). current says that the card is the
 	// edited set, whose edge takes the rail color.
@@ -238,6 +280,9 @@ type settingsRow struct {
 	// browse says that the row is the browse card of the page nav:installed: its title, its text and its button in a dashed box
 	// (docs/spec/settings.md#installed).
 	browse bool
+	// browseHead says that the row is the head of Browse, settingsBrowseHead of the spec: its controls are the search, the sort, the
+	// category chips, the maker, the switch and the count line (docs/spec/settings.md#browse).
+	browseHead bool
 	// tool says that the row is the toolbar of the page nav:installed: the search, the filter and the buttons in one wrapping line (docs/spec/settings.md#plugins).
 	tool bool
 	// warn is the warning line under the controls of a choice whose value equals its warnIf (docs/spec/settings.md#declarations).
@@ -263,9 +308,14 @@ type settingsGroup struct {
 	// caption holds the controls of the line under the box of a plugin side list: the badge of the project order and its reset
 	// (docs/spec/settings.md#plugin-page).
 	caption []*SettingsControl
-	// bare says that the set rows and the button New set of the group stand on the page without the card of a group, space-2 apart, as
+	// note is the note line under the box of a section, settingsSectionNote of the spec (docs/spec/settings.md#plugin-page).
+	note string
+	// bare says that the set rows and the button New set of the group stand on the page without the card of a group, u-4 apart, as
 	// the design's .sets; the rows between them, the editor of the edited set, stand in a card (docs/spec/settings.md#sidebar-sets).
 	bare bool
+	// browse says that the rows of the group are the head, the rows and the row of more of Browse, which stand in the column
+	// settingsBrowseColumn of the spec without the card of a group, as on the page and in gpuikit (docs/spec/settings.md#browse).
+	browse bool
 	// order says that the rows of the group are the rows of a side list, which stand in the design's order list (docs/spec/settings.md#order-rows).
 	order bool
 }
@@ -274,7 +324,7 @@ type settingsGroup struct {
 type pluginHead struct {
 	back  *SettingsControl
 	name  string
-	about []string
+	about string
 }
 
 // settingsModel is the card: its section buttons, its scope buttons, the folder of the project scope and its groups.
@@ -297,6 +347,9 @@ type settingsModel struct {
 	labels  map[string]string
 	shown   int
 	results *settingsResultsStatus
+	// searchTitle and searchLine are the title and the count line of the head of a search result, which the head draws in place of the
+	// title and the description of the page (docs/spec/settings.md#search).
+	searchTitle, searchLine string
 }
 
 // settingsTab is the state of the window of a shell. Its section, scope, search, plugin and edited set outlast a close.
@@ -314,6 +367,8 @@ type settingsTab struct {
 	browse  settingsBrowse
 	confirm settingsConfirm
 	undo    *settingsUndo
+	// reverting says that the undo button runs its change, which shows no toast of its own.
+	reverting bool
 	// locale is the language of the frame that the model was built for.
 	locale          string
 	query           string
@@ -358,12 +413,12 @@ type settingsKey struct {
 
 // settingsInputsChanged records a change that the settings model reads and asks the window for a frame.
 func (s *Shell) settingsInputsChanged() {
-	s.settingsTab.inputs++
+	s.settingsState.inputs++
 	s.options.Invalidate()
 }
 
 // SettingsModelBuilds returns how many settings models the shell has built.
-func (s *Shell) SettingsModelBuilds() int { return s.settingsTab.builds }
+func (s *Shell) SettingsModelBuilds() int { return s.settingsState.builds }
 
 func newSettingsTab() settingsTab {
 	return settingsTab{page: "look", scope: "common", filter: "all", back: "installed", browse: settingsBrowse{limit: settingsBrowseFirst, maker: "all", sort: "installs", category: "all"}, drafts: map[string]string{}}
@@ -493,7 +548,7 @@ func (s *Shell) menuBadges(items []*SettingsControl) error {
 
 // settingsBuild builds the card of the current state and the current values.
 func (s *Shell) settingsBuild() (*settingsModel, error) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	store := s.settings
 	if store.Project() == "" {
 		w.scope = "common"
@@ -546,7 +601,7 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 	}
 	model.scopeBox = b.element("core.settings-tab.segmented", "scope", "")
 	for _, scope := range scopes {
-		model.scopes = append(model.scopes, b.pressedButton("pick:scope:"+scope[0], "core.settings-tab.scope", scope[1], "core.settings-tab.scope",
+		model.scopes = append(model.scopes, b.pressedButton("scope:"+scope[0], "core.settings-tab.scope", scope[1], "core.settings-tab.scope",
 			map[string]any{"scope": scope[0]}, scope[0] == w.scope))
 	}
 	if w.scope == "project" {
@@ -560,6 +615,9 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 	if w.find != "" {
 		match := s.matchSettings(store, w.find)
 		model.results = &settingsResultsStatus{Settings: match.keys(), Plugins: match.installed, Catalog: len(match.catalog)}
+		model.searchTitle, model.searchLine = fmt.Sprintf("“%s” 찾기", w.find), searchCountLine(match)
+		// The head of a search result names the query with the heading core.settings-tab.title (docs/spec/settings.md#search).
+		b.element("core.settings-tab.title", "", model.searchTitle)
 		if err := s.buildSearch(b, w.find, match); err != nil {
 			return nil, err
 		}
@@ -569,6 +627,13 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 	}
 	if err := s.pageBuilders()[w.page](b); err != nil {
 		return nil, err
+	}
+	// The head names the page with the heading core.settings-tab.title: the name of the shown plugin on its page, and the declared
+	// title of a core page (docs/spec/settings.md#page-head).
+	if model.pluginHead != nil {
+		b.element("core.settings-tab.title", "", model.pluginHead.name)
+	} else {
+		b.element("core.settings-tab.title", "", s.pageHeadTitle())
 	}
 	// The head shows the scope segment only while a project is selected, on a page with a setting that a project can override; a page with
 	// settings and none that a project can override shows the global badge core.settings-tab.badge in its place; Installed and Browse have no scope control
@@ -649,6 +714,10 @@ func (b *settingsBuilder) group(name, text string, rows ...settingsRow) {
 		}
 	}
 	b.model.groups = append(b.model.groups, settingsGroup{name: name, text: text, rows: rows})
+	// A group with a name draws it as the heading core.settings-tab.section-title (docs/spec/settings.md#rows).
+	if name != "" {
+		b.element("core.settings-tab.section-title", "", name)
+	}
 }
 
 // row is a row of one control. A setting that the project overrides adds its reset button in the project tab and its mark in
@@ -696,7 +765,7 @@ func (s *Shell) overrideControls(b *settingsBuilder, key, name string) []*Settin
 		return nil
 	}
 	project := s.opened().Title
-	if s.settingsTab.scope == "project" {
+	if s.settingsState.scope == "project" {
 		badge := b.add(SettingsControl{Name: "core.settings-tab.override", Key: text(key), Label: project + " 값", tone: "acc", kind: controlBadge})
 		return []*SettingsControl{badge, b.resetButton(key, name+" 전역 값으로 되돌리기")}
 	}
@@ -723,7 +792,7 @@ func settingOf(key string) string {
 // controlScope is the scope that a control of the settings tab shows and writes: the scope of the tab. The common tab shows the common
 // value of a setting that the project overrides, with the chip of the project value (docs/spec/settings.md#scope-of-a-control).
 func (s *Shell) controlScope(string) string {
-	if s.settingsTab.scope == "project" {
+	if s.settingsState.scope == "project" {
 		return "project"
 	}
 	return "common"
@@ -766,7 +835,7 @@ func (s *Shell) choose(b *settingsBuilder, key string, options [][2]string, now 
 	}
 	command, param := s.setting(key)
 	// A global choice takes no press in the project scope (docs/spec/settings.md#scope-of-a-control).
-	disabled := s.settingsTab.scope == "project" && isGlobal(s.settings.Catalog.GlobalKeys, key)
+	disabled := s.settingsState.scope == "project" && isGlobal(s.settings.Catalog.GlobalKeys, key)
 	if kind == controlSegment {
 		// The box of the Segmented is a control of the status with its element name and the key of its setting, and its label is the
 		// texts of its segments in order, as the page reads it (docs/spec/settings.md#controls). The box is not drawn apart from its segments.
@@ -816,7 +885,13 @@ func (s *Shell) choosePlugin(b *settingsBuilder, key string, options [][2]string
 		value = text(id)
 	}
 	command, param := s.setting(key)
-	return b.add(SettingsControl{Name: "core.settings-tab.choice", Key: text(key), Value: value, Command: command, Options: values, kind: controlSelect, param: param, labels: labels})
+	// A setting without a value lists the empty-value prompt choice first and shows it (docs/spec/settings.md#plugins).
+	prompt := ""
+	if value == nil {
+		prompt = "선택"
+	}
+	return b.add(SettingsControl{Name: "core.settings-tab.choice", Key: text(key), Value: value, Command: command, Options: values, kind: controlSelect, param: param, labels: labels,
+		prompt: prompt})
 }
 
 // syncPluginChoices shows the error that asks for a choice of each plugin setting that has no value, and withdraws it when the setting
@@ -909,18 +984,27 @@ func joinedOr(names []string, separator, none string) string {
 	return strings.Join(names, separator)
 }
 
-// setOptions are the choices of a sidebar: not used and every set, each with its layout and its number of sections as the hint
-// (docs/spec/settings.md#pages).
+// setOptions are the choices of a sidebar: not used and every set by its title (docs/spec/settings.md#pages).
 func (s *Shell) setOptions(sets []StoredSet) [][2]string {
 	options := [][2]string{{"off", "사용 안 함"}}
+	for _, set := range sets {
+		options = append(options, [2]string{set.ID, set.Title})
+	}
+	return options
+}
+
+// setHints are the hints of the set options: the layout of each set and its number of sections, `<list label> · n` or `<tab label> · n`, keyed by the
+// set id (docs/spec/settings.md#order-rows).
+func setHints(sets []StoredSet) map[string]string {
+	hints := make(map[string]string, len(sets))
 	for _, set := range sets {
 		layout := "목록"
 		if set.Layout == "tabs" {
 			layout = "탭"
 		}
-		options = append(options, [2]string{set.ID, fmt.Sprintf("%s (%s · %d)", set.Title, layout, len(set.Sections))})
+		hints[set.ID] = fmt.Sprintf("%s · %d", layout, len(set.Sections))
 	}
-	return options
+	return hints
 }
 
 // linked is the choice of a place: a set id, or off.
@@ -939,6 +1023,7 @@ func (s *Shell) linkChoice(b *settingsBuilder, name, place, plugin string, sets 
 	if err != nil {
 		return settingsRow{}, err
 	}
+	control.hints = setHints(sets)
 	return s.row(b, name, control), nil
 }
 
@@ -1030,7 +1115,7 @@ type accountDraft struct {
 
 // accountDraftOf returns the draft of plugin, which is empty until one of its fields changes.
 func (s *Shell) accountDraftOf(plugin string) accountDraft {
-	if draft := s.settingsTab.accountDrafts[plugin]; draft != nil {
+	if draft := s.settingsState.accountDrafts[plugin]; draft != nil {
 		return *draft
 	}
 	return accountDraft{}
@@ -1038,7 +1123,7 @@ func (s *Shell) accountDraftOf(plugin string) accountDraft {
 
 // changeAccountDraft applies change to the draft of plugin and advances the version of the drafts.
 func (s *Shell) changeAccountDraft(plugin string, change func(draft *accountDraft)) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	if w.accountDrafts == nil {
 		w.accountDrafts = map[string]*accountDraft{}
 	}
@@ -1162,7 +1247,12 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 	} else {
 		s.errors.ClearRecord(where)
 	}
-	rows = append(rows, settingsRow{name: "새 계정", controls: []*SettingsControl{field, kind, add}, help: line, helpKey: "account-id:" + plugin.ID})
+	rows = append(rows, settingsRow{name: "새 계정", accountNew: true, controls: []*SettingsControl{field, kind, add}, help: line, helpKey: "account-id:" + plugin.ID})
+	// The rows of the accounts and the row New account are the account rows of the plugin, which stand in the column
+	// settingsAccountList of the spec (docs/spec/settings.md#plugin-page).
+	for at := range rows {
+		rows[at].account = true
+	}
 	return rows
 }
 
@@ -1218,7 +1308,7 @@ func optional(value string) *string {
 // settingsStatus is the value of core.settings-tab: nil while the tab is not in front. The model is read through the key of the frame,
 // so a command that changed the state reports the state at once, without a frame.
 func (s *Shell) settingsStatus() (any, error) {
-	w := &s.settingsTab
+	w := &s.settingsState
 	if !w.open {
 		return nil, nil
 	}
@@ -1231,7 +1321,7 @@ func (s *Shell) settingsStatus() (any, error) {
 		rows[i] = settingsRowValue{Key: row.key, Name: row.name, Description: optional(row.description)}
 	}
 	status := settingsTabStatus{Page: w.page, Scope: w.scope, Find: w.find, Query: w.query, Filter: w.filter, Back: w.back,
-		Browse:   settingsBrowseStatus{Query: w.browse.query, HideInstalled: w.browse.hideInstalled, Maker: w.browse.maker, Sort: w.browse.sort, Shown: model.shown},
+		Browse:   settingsBrowseStatus{Query: w.browse.query, HideInstalled: w.browse.hideInstalled, Maker: w.browse.maker, Category: w.browse.category, Sort: w.browse.sort, Shown: model.shown},
 		Listed:   settingsList(model.listed),
 		Actions:  settingsList(model.actions),
 		Rows:     settingsList(rows),
@@ -1288,10 +1378,28 @@ func namedControls(controls []*SettingsControl) []*SettingsControl {
 		if control.Name == "" {
 			continue
 		}
-		if control.prompt {
+		if control.prompt != "" {
 			listed := *control
 			listed.Options = append([]string{""}, control.Options...)
 			control = &listed
+		}
+		// A box that a component draws around its control is an element before it, as the page lists the box before the field that it
+		// holds: the box core.settings-tab.search-box of a Search, keyed by the element name of the menu search or by the command of a
+		// plugin Search; the box core.settings-tab.number-box of the value of a Slider; and the radio group
+		// core.settings-tab.browse-categories of the category chips (docs/spec/settings.md#controls).
+		switch {
+		case control.kind == controlText && control.searchable:
+			box := &SettingsControl{Name: "core.settings-tab.search-box", Index: counts["core.settings-tab.search-box"], Key: text(control.Name),
+				Label: control.kbd, kind: controlElement}
+			if control.Name == "core.settings-tab.item-search" {
+				box.Key = control.Key
+			}
+			counts[box.Name]++
+			named = append(named, box)
+		case control.kind == controlSlider:
+			part(control, "core.settings-tab.number-box", control.unit, false)
+		case control.kind == controlChips:
+			part(control, "core.settings-tab.browse-categories", "", false)
 		}
 		named = append(named, control)
 		switch control.kind {
@@ -1301,9 +1409,16 @@ func namedControls(controls []*SettingsControl) []*SettingsControl {
 		case controlSlider:
 			part(control, "core.settings-tab.number-value", "", true)
 		case controlSelect:
+			// The text is the one that controlsSelect shows: the label of the chosen value, the prompt of the empty value, and the label of
+			// the first option while nothing is chosen (docs/spec/host-parity.md).
 			shown := ""
-			if control.Value != nil {
+			switch {
+			case control.prompt != "" && (control.Value == nil || *control.Value == ""):
+				shown = control.prompt
+			case control.Value != nil:
 				shown = control.labels[*control.Value]
+			case len(control.Options) > 0:
+				shown = control.labels[control.Options[0]]
 			}
 			part(control, "core.settings-tab.select-value", shown, false)
 		}
@@ -1319,9 +1434,11 @@ func settingsList[T any](list []T) []T {
 	return list
 }
 
+// requireSettings refuses a command of the content of the tab while the window has no settings tab, so a closed tab keeps no state
+// that nobody sees; the params check of the registry refuses before it (docs/spec/settings.md#opening-and-closing).
 func (s *Shell) requireSettings() error {
-	if !s.settingsTab.open {
-		return errors.New("settings are not open")
+	if !s.settingsState.open {
+		return Refuse(Failed, "the settings tab is not open")
 	}
 	return nil
 }
@@ -1423,7 +1540,7 @@ func (s *Shell) settingsChanged() error {
 
 // applySettings takes what the settings hold for the screens: the colors and the shape, and the sets and the links of the sidebars.
 func (s *Shell) applySettings() error {
-	s.settingsTab.inputs++
+	s.settingsState.inputs++
 	if err := s.applyPalette(); err != nil {
 		return err
 	}
@@ -1454,6 +1571,15 @@ func (s *Shell) applySettings() error {
 		return fmt.Errorf("settings: problemToastDismissSeconds is %s, not a number", text)
 	}
 	s.errors.ConfigureToastDeadline(auto, int64(seconds)*1000)
+	quiet, ok := s.settings.Value("quietToasts").(bool)
+	if !ok {
+		text, err := jsonText(s.settings.Value("quietToasts"))
+		if err != nil {
+			return fmt.Errorf("settings: quietToasts: %w", err)
+		}
+		return fmt.Errorf("settings: quietToasts is %s, not a switch", text)
+	}
+	s.errors.ConfigureQuietToasts(quiet)
 	s.syncPluginChoices()
 	s.syncMissingPlugins()
 	return nil
@@ -1561,10 +1687,27 @@ func (s *Shell) tellTheme() {
 		s.fail(fmt.Errorf("window backdrop: %w", err))
 		return
 	}
-	// A view reads the theme when it starts, so the theme keeps its place among the placements of the surfaces.
+	s.sendTheme(theme)
+}
+
+// viewTheme is the theme of the views that the shell sent last with setTheme, the number of its setTheme calls that the host has not
+// answered, and the refusal of the latest answered call, which a placement with a view reads (docs/spec/native-surfaces.md#view-surfaces).
+type viewTheme struct {
+	values  map[string]any
+	pending int
+	refused error
+}
+
+// sendTheme sends theme to the host with setTheme. A view reads the theme when it starts, so the theme keeps its place among the
+// placements of the surfaces. A refused theme is not held: the shell shows the refusal, and the next placement with a view sends it again.
+func (s *Shell) sendTheme(theme map[string]any) {
+	s.theme.values = theme
+	s.theme.pending++
 	s.calls.CallInOrder(surfaceOrder, "setTheme", theme, func(_ any, err error) {
+		s.theme.pending--
+		s.theme.refused = err
 		if err != nil {
-			s.fail(err)
+			s.fail(fmt.Errorf("setTheme: %w", err))
 		}
 	})
 }
@@ -1698,10 +1841,16 @@ func (s *Shell) changing(actor string, change func() error) error {
 	return s.settingsChanged()
 }
 
-// settingsChange runs a change of the settings that actor, the command that asks for it, makes (docs/spec/logging.md#operation-chains).
+// settingsChange runs a change of the settings that actor, the command that asks for it, makes (docs/spec/logging.md#operation-chains),
+// and shows the toast of the values that the change makes the tab show (docs/spec/settings.md#saving-and-undo).
 func (s *Shell) settingsChange(actor string, change func() error) error {
 	s.settingsActor = actor
-	return change()
+	before := s.shownBefore()
+	if err := change(); err != nil {
+		return err
+	}
+	s.recordChanges(before)
+	return nil
 }
 
 // registerSettings adds the commands and the statuses of the settings.
@@ -1741,34 +1890,10 @@ func (s *Shell) registerSettingsValues() {
 		if err := json.Unmarshal(value.Value, &input); err != nil {
 			return invalidSetting(fmt.Errorf("core.settings.change: %w", err))
 		}
-		scope := inScope(value.Scope)
-		old := s.settings.Scoped(value.Key, scope)
-		wasOverridden := s.settings.Overridden(value.Key)
-		err := s.changing("core.settings.change", func() error { return s.settings.Change(value.Key, input, value.Scope) })
-		if err == nil {
-			s.recordChange(value.Key, scope, old, input, wasOverridden)
-		}
-		return invalidSetting(err)
+		return invalidSetting(s.changing("core.settings.change", func() error { return s.settings.Change(value.Key, input, value.Scope) }))
 	})
 	act(s, "core.settings.theme", func(value settingsParam) error {
-		scope := inScope(value.Scope)
-		oldName, err := typedSetting[string]("theme", s.settings.Scoped("theme", scope))
-		if err != nil {
-			return err
-		}
-		oldMode, err := typedSetting[string]("mode", s.settings.Scoped("mode", scope))
-		if err != nil {
-			return err
-		}
-		if err := s.changing("core.settings.theme", func() error { return s.settings.Theme(value.Name, value.Mode, value.Scope) }); err != nil {
-			return err
-		}
-		newName, err := typedSetting[string]("theme", s.settings.Scoped("theme", scope))
-		if err != nil {
-			return err
-		}
-		s.recordTheme(scope, oldName, oldMode, newName)
-		return nil
+		return s.changing("core.settings.theme", func() error { return s.settings.Theme(value.Name, value.Mode, value.Scope) })
 	})
 	// The folder of a setting: the system folder dialog gives the folder, and a cancelled dialog changes nothing.
 	later(s, "core.settings.choose-folder", func(value settingsParam, answer func(any, error)) {
@@ -1792,12 +1917,22 @@ func (s *Shell) registerSettingsValues() {
 	act(s, "core.settings.link", func(value settingsParam) error { return invalidSetting(s.linkSet(value)) })
 }
 
-// linkSet runs core.settings.link.
+// linkSet runs core.settings.link. A set that is neither off, inherit nor a set of the scope is refused before the place, the plugin
+// and inherit, as docs/spec/settings.md#sidebar-choices orders the refusals.
 func (s *Shell) linkSet(value settingsParam) error {
 	scope := inScope(value.Scope)
 	plugin := ""
 	if value.Plugin != nil {
 		plugin = *value.Plugin
+	}
+	if value.Set != "off" && value.Set != "inherit" {
+		sets, err := s.settings.Sets(scope)
+		if err != nil {
+			return err
+		}
+		if _, err := setIndex(sets, value.Set); err != nil {
+			return err
+		}
 	}
 	links, err := s.settings.Links(scope)
 	if err != nil {
@@ -1836,8 +1971,8 @@ func (s *Shell) registerSettingsSets() {
 		if err := s.changing("core.settings.link", func() error { return s.settings.Set(map[string]any{"sets": next}, scope) }); err != nil {
 			return nil, err
 		}
-		if s.settingsTab.open {
-			s.settingsTab.editing = id
+		if s.settingsState.open {
+			s.settingsState.editing = id
 		}
 		return map[string]string{"id": id}, nil
 	})
@@ -1895,15 +2030,16 @@ type windowParam struct {
 	Sort *string `json:"sort,omitempty"`
 	// Category is the choice of the chip core.settings-tab.browse-category of Browse.
 	Category *string `json:"category,omitempty"`
-	More     bool    `json:"more,omitempty"`
-	Filter   string  `json:"filter,omitempty"`
-	Scope    string  `json:"scope,omitempty"`
-	Plugin   *string `json:"plugin,omitempty"`
-	Query    *string `json:"query,omitempty"`
-	Set      *string `json:"set,omitempty"`
-	Name     *string `json:"name,omitempty"`
-	Kind     *string `json:"kind,omitempty"`
-	ID       *string `json:"id,omitempty"`
+	// More is absent, or true for the next rows; false is refused (docs/spec/settings.md#browse).
+	More   *bool   `json:"more,omitempty"`
+	Filter string  `json:"filter,omitempty"`
+	Scope  string  `json:"scope,omitempty"`
+	Plugin *string `json:"plugin,omitempty"`
+	Query  *string `json:"query,omitempty"`
+	Set    *string `json:"set,omitempty"`
+	Name   *string `json:"name,omitempty"`
+	Kind   *string `json:"kind,omitempty"`
+	ID     *string `json:"id,omitempty"`
 }
 
 // windowAct is a command of the open window.
@@ -1921,7 +2057,7 @@ func windowAct(s *Shell, name string, run func(value windowParam) error) {
 }
 
 func (s *Shell) registerSettingsTab() {
-	w := &s.settingsTab
+	w := &s.settingsState
 	act(s, "core.settings.open", func(struct{}) error {
 		if err := s.dialogRefusal(); err != nil {
 			return err
@@ -1988,7 +2124,7 @@ func (s *Shell) registerSettingsTab() {
 		}
 		// A plugin page opens for each plugin of the plugin state, loaded or not (docs/spec/settings.md#plugin-page).
 		if !slices.ContainsFunc(s.pluginRowsOf(s.pluginOperations.Status()), func(row PluginRow) bool { return row.ID == *value.Plugin }) {
-			return fmt.Errorf("unknown plugin %s", *value.Plugin)
+			return Refuse(InvalidParams, "plugin %s is not listed", *value.Plugin)
 		}
 		w.chosen = *value.Plugin
 		// The back link returns to the page that opened the plugin page: Browse when it was shown, else Installed.
@@ -2105,7 +2241,7 @@ func (s *Shell) beginSettings(common map[string]any) error {
 
 // closeSettings closes the card.
 func (s *Shell) closeSettings() {
-	s.settingsTab.open = false
+	s.settingsState.open = false
 	s.observeSources(nil)
 	s.options.Invalidate()
 }

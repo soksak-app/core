@@ -11,7 +11,8 @@ test("the title of the browse card is bold and takes the declared 12.5-point tex
   const rule = css.match(/(?:^|\})\s*\.set-browse-card__title\s*\{([^}]*)\}/m)?.[1];
   assert.ok(rule, "settings.css has no rule .set-browse-card__title");
   assert.match(rule, /font-size:\s*var\(--set-text\)\s*;/, "the title is not set-text");
-  assert.match(rule, /font-weight:\s*700\s*;/, "the title is not bold");
+  assert.match(rule, /font-weight:\s*var\(--set-browse-title-weight\)\s*;/, "the title is not set-browse-title-weight");
+  assert.equal(JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8")).chrome["set-browse-title-weight"], "700", "the title is not bold");
 });
 
 const SURFACE = { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } };

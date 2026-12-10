@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { EXPOSURE_ERRORS } from "@soksak/plugin-api";
 import { selectPageWire } from "@soksak/runtime";
-import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 import { setupChangeReply, setupInstallReply, setupStateSequence } from "./support/plugin-catalog.mjs";
+let startSettingsTab, openSettingsTab;
 
 /** Settles the reads and the draws that a command or the showing started. */
 const settled = () => new Promise((resolve) => setImmediate(resolve));
@@ -29,6 +29,8 @@ test("changing the desired PATH setup sends the selected value and publishes the
 
 test("the agent page reads the parts when it shows, shows the PATH preference, and runs the setup commands", { timeout: 10000 }, async (t) => {
   const wire = selectPageWire("setup-parts-settings-settings-setup");
+  // The support modules below read host, so they are imported after the case is selected (scripts/check-page-wire-imports.mjs).
+  ({ startSettingsTab, openSettingsTab } = await import("./support/settings-tab-window.mjs"));
   // The setup parts are declared by the catalog module (support/plugin-catalog.mjs), in the order of the reads and the commands.
   wire.declareReply("setupState", setupStateSequence);
   wire.declareReply("setupInstall", setupInstallReply);
@@ -39,10 +41,10 @@ test("the agent page reads the parts when it shows, shows the PATH preference, a
   installSetupExposure({ showError: (text) => shown.push(text), changed: () => ctx.core.redrawSettings() });
   const { document } = ctx;
   await openSettingsTab(ctx);
-  const rows = () => [...document.querySelectorAll('[data-expose="core.settings-tab.setup"]')].map((row) => [
+  const rows = () => [...document.querySelectorAll('[data-expose="core.settings-tab.status-row"]')].map((row) => [
     row.querySelector(".set-row__name").textContent,
     row.querySelector(".set-badge").textContent,
-    row.querySelector(".set-caption").textContent,
+    row.querySelector(".set-setup__file").textContent,
   ]);
   const control = (name) => document.querySelector(`[data-expose="${name}"]`);
   const params = (el) => JSON.parse(el.dataset.params);
@@ -100,7 +102,7 @@ test("the agent page reads the parts when it shows, shows the PATH preference, a
   // The title of the error is its place and the text its reason (docs/spec/notifications.md#notices).
   const error = "read /Users/person/.claude/skills/soksak/SKILL.md";
   assert.deepEqual(rows(), [["스킬", "오류", "/Users/person/.claude/skills/soksak/SKILL.md"]], "the row of the failed part keeps its state label");
-  assert.equal(document.querySelector('[data-expose="core.settings-tab.setup"] .set-badge').dataset.tone, "err", "the error badge of a part is tone err, from the state table of docs/spec/settings.md#agents");
+  assert.equal(document.querySelector('[data-expose="core.settings-tab.status-row"] .set-badge').dataset.tone, "err", "the error badge of a part is tone err, from the state table of docs/spec/settings.md#agents");
   const toast = document.querySelector(".toast__title");
   assert.equal(toast?.textContent, error, "the error of a part shows in the error toast");
   assert.equal(document.querySelectorAll('[data-expose="core.settings-tab.setup-install"]').length, 0, "설치 is not shown for a skill part in error");

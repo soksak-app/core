@@ -22,6 +22,7 @@ The setting `viewProcess` ([settings](settings.md#values)) decides the WebConten
 - A view with `process` `view` starts its own process.
 - A change of the setting moves no open view. An open view keeps its process until it closes, and the setting applies to each view that the host creates afterwards: a new tab or section, a tab that the memory saver opens again, a view that the host creates again after its process ended, and every view at the next start of the application.
 - A process ends when its last view closes. When a shared process ends, every view in it ends, and the host creates each view again under rule 5 with the setting in force at that time.
+- A [spec surface](plugin-ui.md) has no view process; its logic runs in a service process of its plugin, and `viewProcess` decides the grouping of those service processes as it decides the processes of HTML views and regions. With `plugin`, one service process serves every spec surface of the plugin in the window; with `view`, each spec surface is served by a service process of its own. When a service process ends, exactly the spec surfaces that it served become inert ([service end](plugin-ui.md#service-end)): every spec surface of the plugin with `plugin`, that surface only with `view`. The caps on core drawing are per surface, and `core.ui.load` reports the logic load per service process. Revisions and element registrations are per surface, so a surface draws and answers the same under both values.
 - Views of different plugins never share a process, because one process has one display label ([operating-system display labels](#operating-system-display-labels)), and a document region always starts its own process.
 
 The process count of one plugin follows from these rules:
@@ -213,7 +214,7 @@ The statuses `core.plugin.open-calls`, `core.plugin.losses` and `core.plugin.vie
 
 **Event levels in a release.** A 0.0.x release stores only error events (AGENTS.md, Diagnostic code). Each occurrence of this design is therefore classified once:
 (a) a failure or a rejected operation is an event at level `error`;
-(b) a loss, a skip, a transient state or a presentation degradation is not an event. It is counted in the declared status `core.plugin.losses {plugin, abandoned, lateReplies, peerLost}`, and it is a state of the declared status `core.plugin.views {plugin, surface, responsive, queued}`. Each count is notified to status watchers when it changes. The counts are per plugin and are kept until the application ends; they are not reset when a surface closes.
+(b) a loss, a skip, a transient state or a presentation degradation is not an event. It is counted in the declared status `core.plugin.losses {plugin, abandoned, lateReplies, peerLost}`, and it is a state of the declared status `core.plugin.views {plugin, surface, responsive}`. Each count is notified to status watchers when it changes. The counts are per plugin and are kept until the application ends; they are not reset when a surface closes.
 While the performance trace is on (the 디버그 switch of the settings tab), each change of a count also writes the trace event named in the table. The event log of a release stores only errors.
 
 The identifiers in code use the names as written here.

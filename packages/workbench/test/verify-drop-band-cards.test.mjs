@@ -9,7 +9,7 @@ test("the drop band check measures a card that draws a head and a foot and skips
   const dom = new JSDOM(
     '<body><div class="plane">' +
       '<article class="card" data-card-id="content"><header class="chrome"></header><div class="slot"></div><footer class="status"></footer></article>' +
-      '<article class="card" data-card-id="left"><header class="chrome sidebar-head"></header><div class="set"></div></article>' +
+      '<article class="card" data-card-id="left"><header class="sidebar-head"></header><div class="set"></div></article>' +
     "</div></body>",
   );
   const measured = headedAndFootedCards(dom.window.document.querySelector(".plane"));

@@ -5,7 +5,7 @@ import { matchSettings } from "./settings-match.js";
 import { pluginUnits } from "./environment.js";
 import { settingDefinitions } from "./settings.js";
 import { pluginOperations } from "./installed-plugins.js";
-import { badge, browseCard, caption, pluginList, searchHead, section } from "./settings-components.js";
+import { badge, browseCard, caption, searchHead, section, settingsPluginListElement, settingsSearchCrumbElement } from "./settings-components.js";
 import { coreRowFor, scopeSegment } from "./settings-pages.js";
 import { projectSelected, global } from "./settings-state.js";
 import { pluginRow } from "./settings-plugins.js";
@@ -40,17 +40,19 @@ export function searchPage(query) {
   for (const page of PAGES.map((item) => item.id)) {
     const matches = core.filter((def) => def.page === page);
     if (matches.length === 0) continue;
-    const rows = matches.flatMap((def) => [caption(`${pageName(page)} · ${def.group}`, "set-search__group"), coreRowFor(def)]);
+    const rows = matches.flatMap((def) => [settingsSearchCrumbElement(document, { text: `${pageName(page)} · ${def.group}` }), coreRowFor(def)]);
     out.push(section({ label: pageName(page), rows }));
   }
   for (const [key, def] of plugins) {
     const unit = pluginUnits().find((item) => item.id === def.plugin);
     // default: a plugin that no unit names is labelled by its id.
     const label = `플러그인 › ${unit?.name ?? def.plugin}`;
-    out.push(section({ label, rows: [caption(label, "set-search__group"), pluginKeyRow(key)] }));
+    out.push(section({ label, rows: [settingsSearchCrumbElement(document, { text: label }), pluginKeyRow(key)] }));
   }
   if (installed.length) {
-    out.push(section({ label: "설치된 플러그인", rows: [pluginList(installed.map((item) => pluginRow(item, declaredItemCommands("installed", "InstalledList"))))] }));
+    const list = settingsPluginListElement(document);
+    list.append(...installed.map((item) => pluginRow(item, declaredItemCommands("installed", "InstalledList"))));
+    out.push(section({ label: "설치된 플러그인", rows: [list] }));
   }
   if (catalog.length) {
     const names = catalog.slice(0, 4).map((item) => item.name).join(", ") + (catalog.length > 4 ? " …" : "");

@@ -387,7 +387,7 @@ func TestViewStopSendsTheStopEventOnceToTheSurface(t *testing.T) {
 	if !ok {
 		t.Fatalf("view-stopped payload is %T, want a map", stops[0].data)
 	}
-	if payload["surface"] != "probe-surface" || payload["plugin"] != "probe" || payload["reason"] != viewStopReason("probe-surface") {
+	if payload["surface"] != "probe-surface" || payload["plugin"] != "probe" || payload["reason"] != viewStopReason("probe-surface", false) {
 		t.Fatalf("view-stopped payload %v, want surface probe-surface, plugin probe and the stop reason", payload)
 	}
 }
@@ -396,17 +396,22 @@ func TestViewStopSendsTheStopEventOnceToTheSurface(t *testing.T) {
 // The stop reason names the restart window in seconds, the same text as the Tauri host.
 func TestViewStopReasonNamesTheWindowInSeconds(t *testing.T) {
 	const want = "the view failed 4 times within 300 seconds and is created again when its tab is reopened"
-	if got := viewStopReason("probe-surface"); got != want {
+	if got := viewStopReason("probe-surface", false); got != want {
 		t.Fatalf("stop reason %q, want %q", got, want)
 	}
 }
 
 // contract: view.restart.limit-shows-dialog-error
-// The stop reason of a dialog surface states that the view is created again when its dialog is opened again (docs/spec/plugins.md#dialogs).
+// The stop reason of a dialog surface, a view whose start value dialog is set, states that the view is created again when its dialog is
+// opened again, and a tab whose id starts with dialog/ has the reason of a tab (docs/spec/plugins.md#dialogs).
 func TestViewStopReasonOfADialogNamesTheDialog(t *testing.T) {
 	const want = "the view failed 4 times within 300 seconds and is created again when its dialog is opened again"
-	if got := viewStopReason("dialog/main/probe/edit"); got != want {
+	if got := viewStopReason("dialog/main/probe/edit", true); got != want {
 		t.Fatalf("stop reason %q, want %q", got, want)
+	}
+	const tab = "the view failed 4 times within 300 seconds and is created again when its tab is reopened"
+	if got := viewStopReason("dialog/x/y/z", false); got != tab {
+		t.Fatalf("stop reason of a tab of the form of a dialog id %q, want %q", got, tab)
 	}
 }
 
@@ -414,7 +419,7 @@ func TestViewStopReasonOfADialogNamesTheDialog(t *testing.T) {
 // The stop reason of a service states that the view is created again when core.service.reload runs (docs/spec/plugins.md#services).
 func TestViewStopReasonOfAServiceNamesTheReload(t *testing.T) {
 	const want = "the view failed 4 times within 300 seconds and is created again when core.service.reload runs"
-	if got := viewStopReason("service/main/probe"); got != want {
+	if got := viewStopReason("service/main/probe", false); got != want {
 		t.Fatalf("stop reason %q, want %q", got, want)
 	}
 }

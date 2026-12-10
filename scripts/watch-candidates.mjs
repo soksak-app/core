@@ -13,6 +13,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isProgram } from "./program.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -160,4 +161,4 @@ function main(platform) {
   rmSync(target, { recursive: true, force: true });
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv[2]);
+if (isProgram(import.meta.url)) main(process.argv[2]);
