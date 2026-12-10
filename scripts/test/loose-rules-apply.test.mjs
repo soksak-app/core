@@ -9,20 +9,21 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { classifyRules, planDead, withoutRules } from "../loose-rules.mjs";
+import { classifyRules, planDead, sheetSelectors, withoutRules } from "../loose-rules.mjs";
 
 const SHEET = "packages/workbench/app.css";
 const CSS = [".live{color:red}", ".dead-one{display:flex;", "  gap:1px}", "/* a comment */", ".dead-one:hover{color:blue}", ".kept{gap:0}"].join("\n");
 const rule = (selector, line, body) => ({ file: SHEET, line, selector, head: selector, body, class: "dead", target: null, subject: null, selectors: [selector] });
 
 test("withoutRules removes each rule from its first line to the line that closes it and keeps the rest", () => {
-  assert.equal(withoutRules(CSS, [2]), [".live{color:red}", "/* a comment */", ".kept{gap:0}"].join("\n"));
+  assert.equal(withoutRules(CSS, [2]), [".live{color:red}", "/* a comment */", ".dead-one:hover{color:blue}", ".kept{gap:0}"].join("\n"));
   assert.equal(withoutRules(CSS, [2, 5]), [".live{color:red}", "/* a comment */", ".kept{gap:0}"].join("\n"));
   assert.equal(withoutRules(CSS, []), CSS);
 });
 
 test("the plan of the class dead removes the dead rules when what the page draws stays the same", () => {
-  const record = { selectors: [".live", ".dead-one", ".dead-one:hover"], classes: ["live"], contexts: [["div.live < body < html", { rest: [0] }]] };
+  // The record holds every selector of the stylesheet before and after: an element that matches nothing is no element of it.
+  const record = { selectors: [".live", ".dead-one", ".dead-one:hover", ".kept"], classes: ["live"], contexts: [["div.live < body < html", { rest: [0] }]] };
   const plan = planDead([rule(".dead-one", 2, "display:flex; gap:1px"), rule(".dead-one:hover", 5, "color:blue")], [{ path: SHEET, text: CSS }], record);
   assert.deepEqual(plan.found, []);
   assert.deepEqual(plan.removed.map((each) => each.selector), [".dead-one", ".dead-one:hover"]);
@@ -32,7 +33,7 @@ test("the plan of the class dead removes the dead rules when what the page draws
 test("a rule read dead that an element of the page cases matches stays: the oracle names what its leaving would draw", () => {
   // The element carries the class although no page code names it: the rule is not dead.
   const record = {
-    selectors: [".live", ".dead-one"],
+    selectors: [".live", ".dead-one", ".dead-one:hover", ".kept"],
     classes: ["live", "dead-one"],
     contexts: [["div.dead-one < body < html", { rest: [1] }], ["div.live < body < html", { rest: [0] }]],
   };
@@ -58,8 +59,9 @@ test("--apply dead without a record refuses, and with one it plans and writes no
     const script = fileURLToPath(new URL("../loose-rules.mjs", import.meta.url));
     const refused = spawnSync(process.execPath, [script, "--apply", "dead", "--dry", join(folder, "none.json")], { encoding: "utf8" });
     assert.equal(refused.status, 2);
+    // A record of every selector of the stylesheets and of no element: it holds the matches of no element, which is what the oracle reads.
     const record = join(folder, "record.json");
-    writeFileSync(record, JSON.stringify({ selectors: [], classes: [], contexts: [] }));
+    writeFileSync(record, JSON.stringify({ selectors: sheetSelectors(), classes: [], contexts: [] }));
     const dry = spawnSync(process.execPath, [script, "--apply", "dead", "--dry", record], { encoding: "utf8" });
     assert.equal(dry.status, 0, dry.stderr);
     // .text-field is named by no page code and no element carries it; its three rules leave.

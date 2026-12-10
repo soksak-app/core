@@ -13,6 +13,7 @@
 // prefix builds (`bar-tab__${kind}`) counts as named. The report and an apply read the record of the page cases:
 //   node scripts/loose-rules.mjs --record            runs the tests that play a case and writes build/loose-rules/page-dom.json
 //   node scripts/loose-rules.mjs --report            the table of the loose rules; writes nothing
+//   node scripts/loose-rules.mjs --apply dead [--dry] removes the dead rules when the oracle finds that the page draws the same
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -43,13 +44,16 @@ export function namesOf(selector) {
   return [...new Set(names)];
 }
 
-/** The names that a selector requires: those outside the negations and the alternatives of :not, :is, :where and :has. */
+/**
+ * The names that a selector requires: those outside the negations and the alternatives of :not, :is and :where. The names in :has()
+ * stay: an element matches only while a descendant carries one of them.
+ */
 export function requiredNamesOf(selector) {
   let plain = selector.replace(/\[[^\]]*\]/g, "");
   let before;
   do {
     before = plain;
-    plain = plain.replace(/:(?:not|is|where|has)\([^()]*\)/g, " ");
+    plain = plain.replace(/:(?:not|is|where)\([^()]*\)/g, " ");
   } while (plain !== before);
   return namesOf(plain);
 }
@@ -453,6 +457,56 @@ export function drawnDifferences({ before, after, markup = null, record = null, 
   return found;
 }
 
+/**
+ * The stylesheet without the rules that start at the lines, each from its first line to the line that holds its closing brace. A
+ * blank line that the removal leaves twice becomes one.
+ */
+export function withoutRules(text, lines) {
+  const source = text.split("\n");
+  const drop = new Set();
+  for (const line of lines) {
+    let depth = 0;
+    let opened = false;
+    for (let at = line - 1; at < source.length; at += 1) {
+      drop.add(at);
+      for (const ch of source[at]) {
+        if (ch === "{") {
+          depth += 1;
+          opened = true;
+        } else if (ch === "}") depth -= 1;
+      }
+      if (opened && depth === 0) break;
+    }
+  }
+  const kept = source.filter((_, at) => !drop.has(at));
+  // The blank line before a removed rule and the one after it are one blank line.
+  const first = Math.min(...drop);
+  const last = Math.max(...drop);
+  if (source[first - 1] === "" && source[last + 1] === "") kept.splice(kept.indexOf(source[last + 1], first - 1), 1);
+  return kept.join("\n");
+}
+
+/**
+ * The plan of an apply of the class dead (F1987-27.101): each dead rule leaves its stylesheet on its own, and the oracle reads what
+ * its leaving draws apart on the elements of the page cases. A rule whose leaving draws something apart stays: an element matches
+ * it, so it is not dead. Returns {files: the stylesheets after, removed: the rules that leave, found: what the leaving of the rules
+ * that stay would draw apart, each with the rule}.
+ */
+export function planDead(rules, files, record) {
+  const before = files.map((file) => file.text);
+  const removed = [];
+  const found = [];
+  for (const rule of rules.filter((each) => each.class === "dead")) {
+    const after = files.map((file) => (file.path === rule.file ? withoutRules(file.text, [rule.line]) : file.text));
+    const drawn = drawnDifferences({ before, after, record });
+    if (drawn.length === 0) removed.push(rule);
+    else found.push(...drawn.map((each) => ({ ...each, rule: `${rule.file}:${rule.line} ${rule.selector}` })));
+  }
+  const lines = new Map();
+  for (const rule of removed) lines.set(rule.file, [...(lines.get(rule.file) ?? []), rule.line]);
+  return { files: files.map((file) => ({ path: file.path, text: lines.has(file.path) ? withoutRules(file.text, lines.get(file.path)) : file.text })), removed, found };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [mode, arg] = process.argv.slice(2);
   if (mode === "--record") {
@@ -482,8 +536,32 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const classes = ["dead", "override", "holder", "base"].map((klass) => `${klass} ${count((row) => row.class === klass)}`).join(", ");
     const statuses = ["A", "B", "C"].map((status) => `${status} ${count((row) => row.status === status)}`).join(", ");
     console.log(`${rows.length} loose hand rules: ${classes}; drafts: ${statuses}`);
+  } else if (mode === "--apply") {
+    const rest = process.argv.slice(4);
+    const dry = rest.includes("--dry");
+    if (arg !== "dead") {
+      console.error("usage: node scripts/loose-rules.mjs --apply dead [--dry] [<record>]");
+      process.exit(2);
+    }
+    const record = readRecord(rest.find((each) => !each.startsWith("--")));
+    if (record === null) {
+      console.error(`no record of the page cases, or the page sources changed since it was taken: run node scripts/loose-rules.mjs --record`);
+      process.exit(2);
+    }
+    const plan = planDead(repositoryLooseRules(record).rules, stylesheetsOf(), record);
+    for (const rule of plan.removed) console.log(`${rule.selector}  ${rule.file}:${rule.line}`);
+    for (const { rule, element, state, property, before, after } of plan.found) console.log(`stays ${rule}: ${element} ${state} ${property}: ${before} -> ${after}`);
+    console.log(`the page draws the same: ${plan.removed.length} rules leave${plan.found.length === 0 ? "" : `, ${new Set(plan.found.map((each) => each.rule)).size} stay`}`);
+    if (dry) {
+      console.log("--dry: nothing is written");
+    } else {
+      for (const { path, text } of plan.files) writeFileSync(join(ROOT, path), text);
+      // The generated files follow the stylesheets: a rule of the kit leaves its copy as well.
+      for (const script of ["generate-components.mjs", "generate-view-ui.mjs"]) execFileSync(process.execPath, [join(ROOT, "scripts", script)], { cwd: ROOT, stdio: "inherit" });
+      console.log(`${plan.removed.length} rules left the stylesheets; the generated files are written again`);
+    }
   } else {
-    console.error("usage: node scripts/loose-rules.mjs --record [<path> | --report [<path>]");
+    console.error("usage: node scripts/loose-rules.mjs --record [<path>] | --report [<path>] | --apply dead [--dry] [<record>]");
     process.exit(2);
   }
 }
