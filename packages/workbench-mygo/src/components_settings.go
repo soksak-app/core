@@ -280,35 +280,6 @@ func (s *Shell) drawPreviewRow(c *ui.Context, row settingsRow, pane settingsPane
 	})
 }
 
-// drawWideRow draws a row of a wide component (Theme, Order, Chip) as the design's .c-row.wide: the label area over the control,
-// u-4 apart, and the control across the whole row (docs/spec/settings.md#rows).
-func (s *Shell) drawWideRow(c *ui.Context, row settingsRow, pane settingsPane) {
-	ui.Column(c).FillWidth().Gap(pane.rowGap).Disabled(row.disabled).DimDisabled(false).Children(func() {
-		if row.name != "" || row.description != "" {
-			ui.Row(c).FillWidth().Children(func() { s.drawLabelArea(c, row.name, row.description, pane) })
-		}
-		switch {
-		case len(row.sides) > 0:
-			s.drawOrderList(c, row.name, row.sides, pane)
-		case len(row.controls) > 0 && row.controls[0].kind == controlSwatch:
-			// The swatches stand in the grid settingsThemeGrid of the spec: as many columns of the least width as the pane holds, which
-			// share the free width (docs/spec/settings.md#theme).
-			s.settingsThemeGrid(c, func() {
-				for _, control := range row.controls {
-					s.drawControl(c, control, pane)
-				}
-			})
-		default:
-			// .c-chips: the controls in the flow of a line, u-2 apart.
-			ui.Row(c).FillWidth().Wrap().Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
-				for _, control := range row.controls {
-					s.drawControl(c, control, pane)
-				}
-			})
-		}
-	})
-}
-
 // drawPluginLead draws the lead of a row of Installed in the lead of settingsPluginRow: the Mark of the plugin
 // (docs/spec/projects.md#mark), then the head, set-plugin-lead-gap apart. The head is the name line with the name at set-text in
 // weight 550 and the badges of the row, set-plugin-lab-gap apart and at least set-plugin-lab-min-h high, the meta line
