@@ -150,6 +150,7 @@ impl RenderOnce for Button {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         // The button is ControlsButton of the spec (docs/spec/components/controls.json), its title its tip; an icon-only button is the
         // IconButton of the spec.
+        // default: a button without a title shows no tip, as ControlsButton draws none for an empty tip.
         let tip = self.title.unwrap_or_default();
         let button = ControlsButton::new(
             &self.binder,
@@ -5030,8 +5031,20 @@ impl ControlsButton {
             icon_only,
             disabled,
             selected,
-            variant: variant.into(),
-            size: size.into(),
+            variant: crate::components::choice_or(
+                "controlsButton",
+                "variant",
+                variant.into(),
+                "secondary",
+                &["secondary", "primary", "ghost", "danger"],
+            ),
+            size: crate::components::choice_or(
+                "controlsButton",
+                "size",
+                size.into(),
+                "md",
+                &["md", "sm"],
+            ),
             look: look.unframed(),
             press: None,
             commands: crate::settings_controls::Gestures::default(),

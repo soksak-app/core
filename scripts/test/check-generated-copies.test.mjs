@@ -76,7 +76,8 @@ test("the kit carries the room components of components-room.js and room.css", a
 });
 
 for (const [source, edit, generated] of [
-  ["packages/workbench/settings.css", (text) => text.replace(".set-badge {\n  display: inline-flex;", ".set-badge {\n  display: flex;"), VIEW_UI_FILES.style],
+  // A rule of a kit class, which the kit stylesheet takes, whatever form the generated blocks of settings.css write.
+  ["packages/workbench/settings.css", (text) => `${text}\n.set-badge {\n  outline: 0;\n}\n`, VIEW_UI_FILES.style],
   ["packages/workbench/components-form.js", (text) => `${text}\n// a change of the shapes\n`, VIEW_UI_FILES.shapes],
   ["packages/workbench/components-room.js", (text) => `${text}\n// a change of the room shapes\n`, VIEW_UI_FILES.room],
   ["packages/workbench/room.css", (text) => `${text}\n.room-probe {\n  color: var(--fg);\n}\n`, VIEW_UI_FILES.roomStyle],

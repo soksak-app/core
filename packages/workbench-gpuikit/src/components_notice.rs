@@ -71,7 +71,13 @@ impl NoticePanel {
             label: label.into(),
             below,
             room,
-            style: style.into(),
+            style: crate::components::choice_or(
+                "noticePanel",
+                "style",
+                style.into(),
+                "popover",
+                &["popover", "drawer"],
+            ),
             look: look.unframed(),
             children: Vec::new(),
             scroll: None,
@@ -1813,7 +1819,13 @@ impl NoticeCardLine {
             name: name.into(),
             item: item.into(),
             label: label.into(),
-            tone: tone.into(),
+            tone: crate::components::choice_or(
+                "noticeCardLine",
+                "tone",
+                tone.into(),
+                "plain",
+                &["plain", "warning", "error"],
+            ),
             look: look.unframed(),
             children: Vec::new(),
         }
@@ -2683,6 +2695,7 @@ impl RenderOnce for NoticeCardClose {
 /// effective_reduce_motion is the reduced motion of the application: the override of the application when one is set, else the
 /// platform value, the rule of `effectiveReduceMotion` of mygo and `reduceMotionValue` of the page.
 pub fn effective_reduce_motion(override_motion: Option<bool>, platform: bool) -> bool {
+    // default: an application without its own override follows the platform value, as the doc line states.
     override_motion.unwrap_or(platform)
 }
 

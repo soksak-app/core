@@ -380,6 +380,9 @@ const OPTIONAL_INTOS = Object.freeze(["title", "label"]);
 // settings tab holds the line of saving and the undo toast (F1987-8.11).
 // A row of container (container: true) is the box whose width the rows inside it lay out by: a query container of its inline size on the
 // page; mygo and gpuikit give the width of a box to the rows that read it.
+// A row of document (document: true) is the root of the components in a document of its own, as the surface of a view: on the page it
+// and every element inside it size by the border box, and its texts keep every word whole (word-break keep-all), as a layer does; mygo
+// keeps the words whole too. A gpuikit box is a border box already, and its text layout has no whole-word break of its own.
 // A row of fillHeight is as high as its container, and a column of scroll scrolls its items in that height, as the settings menu does.
 // A row of grow takes the room that its container leaves, from no least size, as the main column and the pane of the settings tab do.
 // A row of minHeight (a chrome metric) is at least that high, as the name line of a plugin row is (F1987-8.82) and a file row of the
@@ -404,7 +407,7 @@ const windowShare = (name) => /vh$/.test(CHROME_METRICS[name] ?? "");
 // cursor pointer shows the hand over a row that its caller presses; group names the row as the holder of a group, whose hover shows a
 // row of reveal of that group inside it: its page class, the group of gpuikit, and the hover that mygo gives its children (F1987-34.21).
 const ROW_LOOK_KEYS = Object.freeze(["cursor", "group", "span", "branch", "margin", "height", "padX", "gap", "gapY", "align", "alignSelf", "justify", "fixed", "frame", "background", "color", "borderTop", "text", "focusWithin", "indent", "reveal", "wrap", "reverse",
-  "sticky", "hidden", "scrollInto", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
+  "sticky", "hidden", "scrollInto", ...STRUCTURE_KEYS, ...ROW_STRUCTURE_KEYS, "grow", "basis", "push", "shadow", "clip", "container", "document", "fillHeight", "scroll", "minHeight", "between", "breakpoints", "overlay", "place", "stage", "level", ...DIALOG_ROW_KEYS]);
 // The item keys of a row that is an item of another row (F1987-8.16): basis, a chrome metric, is the width from which a row of grow
 // grows and shrinks, as the search of Browse grows from set-browse-search-min; push end takes the free room of the line before the row,
 // as the count line of Browse stands at the end of its line.
@@ -2226,6 +2229,7 @@ export function readSpec(spec, declaration) {
         if (params.has("hovered")) refuse(name, "a row of reveal has no parameter hovered, which mygo takes for the hover of its group");
       }
       if (value.container !== undefined && value.container !== true) refuse(name, "the look container is not true");
+      if (value.document !== undefined && value.document !== true) refuse(name, "the look document is not true");
       if (value.fillHeight !== undefined && value.fillHeight !== true) refuse(name, "the look fillHeight is not true");
       // A row of scroll x scrolls its items along its line with no bar, as the tab strip of a card head does (F1987-32.00): it is a bare
       // row of children and one scroll parameter, which keeps its position, and no modifier, state or reveal.
@@ -9029,6 +9033,8 @@ function pagePartRules(component) {
     if (look.line !== undefined) out.push(`line-height:var(--${look.line})`);
     if (look.color !== undefined) out.push(`color:${cssColor(look.color)}`);
     if (look.container === true) out.push("container-type:inline-size");
+    if (look.document === true) out.push("word-break:keep-all");
+    const documentBox = look.document === true ? [`${selector},${selector} *{box-sizing:border-box}`] : [];
     if (look.fillHeight === true) out.push("height:var(--fill)");
     if (look.cursor === "pointer") out.push("cursor:pointer");
     if (look.scroll === true) out.push(...(look.grow === true ? [] : ["min-height:0"]), "overflow:auto");
@@ -9113,7 +9119,7 @@ function pagePartRules(component) {
     // A row of the look hidden keeps its hidden attribute over its display, as the surface state of a card once its surface is ready
     // (F1987-32.17); mygo and gpuikit draw no row that the caller hides.
     const hiddenRule = look.hidden === true ? [`${selector}[hidden]{display:none}`] : [];
-    return [...root, `${selector}{${out.join(";")}}`, ...seam, ...noBar, ...hiddenRule, ...firstTop, ...branchRule, ...items, ...between, ...frame, ...hover, ...focus, ...states, ...shown, ...overlay, ...modified,
+    return [...root, `${selector}{${out.join(";")}}`, ...seam, ...noBar, ...hiddenRule, ...firstTop, ...branchRule, ...items, ...between, ...documentBox, ...frame, ...hover, ...focus, ...states, ...shown, ...overlay, ...modified,
       // The breakpoints follow the rules of the nested rows, whose looks they change at the same specificity (F1987-31.10).
       ...pageChildRules(component, rowChildren(component) ?? [], selector, true), ...breakpoints].join("\n");
   }
@@ -10243,6 +10249,8 @@ function goRow(component) {
   // A layer keeps every word of its texts whole and is the modal focus scope of the window; mygo has no dialog of its own, so the card
   // takes the focus of the dialog without a ring, and a key presses no control before Tab or a press reaches one.
   if (look.layer !== undefined) chain += ".KeepAll().Modal()";
+  // A row of document keeps every word of its texts whole, as the page does.
+  if (look.document === true) chain += ".KeepAll()";
   if (component.role === "dialog") chain += ".Focusable().FocusRing(false)";
   // A named row has its role, and its label, or its element name when it has none, as its accessible name.
   const rowRole = { button: "Button", group: "Group", listbox: "ListBox", listitem: "ListItem", status: "Status", row: "Row", tablist: "TabList", dialog: "Dialog" }[component.role];
@@ -10600,8 +10608,9 @@ function goTextMethod(component) {
   const title = intoOf(component, "title");
   // A title of the component is the result of its title function, which follows the flag of a state of its own title.
   const titled = titleOf(component);
-  // mygo shows no tooltip for an empty text, so an optional title of a text of children is its tooltip as it is (F1987-30.06).
-  const tip = title !== undefined ? (title.optional && childrenOf(component) === undefined ? "" : `.Tooltip(${title.name})`)
+  // mygo shows no tooltip for an empty text, so an optional title of a text part of children is its tooltip as it is (F1987-30.06); a
+  // button of children shows an optional title only while it is given, as any other part does.
+  const tip = title !== undefined ? (title.optional && !(component.parts.kind === "text" && childrenOf(component) !== undefined) ? "" : `.Tooltip(${title.name})`)
     : titled === undefined ? "" : `.Tooltip(${component.name}Title(${[...titled.texts, ...(titled.flag === undefined ? [] : [titled.flag])].join(", ")}))`;
   // A text of no element name takes no element name.
   const strings = [...(element === undefined ? [] : [element.name]), ...(press && href === undefined ? ["command"] : []),
@@ -15054,11 +15063,40 @@ const contextNamed = (write, style) => (component) => {
 /** A component, or a family name that stands for a component of that family without a files map. */
 const asComponent = (component) => (typeof component === "string" ? { name: component, family: component } : component);
 
+// A choice parameter takes one of its values in every host (F1987-38.45): the page factory, which the plugin kit copies, throws on any
+// other value, as a wrong argument of a caller is; mygo and gpuikit record the error once and draw the default, so a wrong value of a
+// plugin tree costs no frame. A writer whose factory takes no such parameter by its name leaves it to its caller.
+const choiceParams = (component) => component.params.filter((param) => param.kind === "choice");
+const choiceList = (param) => param.values.join(", ");
+/** The page factory text of component with the check of each choice that its signature takes, as the first lines of its body. */
+function pageChoices(component, text) {
+  const head = new RegExp(`^(export function ${component.name}Element\\(doc[^\\n]*\\{)$`, "m");
+  const signature = head.exec(text)?.[1];
+  if (signature === undefined) return text;
+  const checks = choiceParams(component).filter((param) => new RegExp(`\\b${param.name}\\b`).test(signature))
+    .map((param) => `  if (!${JSON.stringify(param.values)}.includes(${param.name})) throw new Error(\`${component.name} ${param.name} \${${param.name}} is not one of ${choiceList(param)}\`);`);
+  return checks.length === 0 ? text : text.replace(signature, [signature, ...checks].join("\n"));
+}
+/** The mygo method text of component with each choice of its signature set to its default when it is none of its values. */
+function goChoices(component, text) {
+  const head = new RegExp(`^(func \\(s \\*Shell\\) ${component.name}\\([^\\n]*\\{)$`, "m");
+  const signature = head.exec(text)?.[1];
+  if (signature === undefined) return text;
+  const checks = choiceParams(component).filter((param) => new RegExp(`\\b${param.name}\\b`).test(signature))
+    .map((param) => `\t${param.name} = s.choiceOr(${JSON.stringify(component.name)}, ${JSON.stringify(param.name)}, ${param.name}, ${JSON.stringify(param.default ?? param.values[0])}, ${param.values.map((value) => JSON.stringify(value)).join(", ")})`);
+  return checks.length === 0 ? text : text.replace(signature, [signature, ...checks].join("\n"));
+}
+/** The gpuikit component text of component with each choice that its constructor takes kept to its values. */
+function rustChoices(component, text) {
+  return choiceParams(component).reduce((out, param) => out.replace(`${param.name}: ${param.name}.into(),`,
+    `${param.name}: crate::components::choice_or(${JSON.stringify(component.name)}, ${JSON.stringify(param.name)}, ${param.name}.into(), ${JSON.stringify(param.default ?? param.values[0])}, &[${param.values.map((value) => JSON.stringify(value)).join(", ")}]),`), text);
+}
+
 export const TARGETS = Object.freeze([
-  { target: "page", file: (component) => componentFile(asComponent(component), "page"), comment: "js", write: contextNamed(pageFactory, "//") },
+  { target: "page", file: (component) => componentFile(asComponent(component), "page"), comment: "js", write: contextNamed((component) => pageChoices(asComponent(component), pageFactory(component)), "//") },
   { target: "page", file: (component) => componentFile(asComponent(component), "css"), comment: "css", write: pageRules },
-  { target: "mygo", file: (component) => componentFile(asComponent(component), "mygo"), comment: "go", pad: true, write: contextNamed(goMethod, "//") },
-  { target: "gpuikit", file: (component) => componentFile(asComponent(component), "gpuikit"), comment: "rust", pad: true, write: contextNamed((component) => rustFormatted(rustComponent(component)), "///") },
+  { target: "mygo", file: (component) => componentFile(asComponent(component), "mygo"), comment: "go", pad: true, write: contextNamed((component) => goChoices(asComponent(component), goMethod(component)), "//") },
+  { target: "gpuikit", file: (component) => componentFile(asComponent(component), "gpuikit"), comment: "rust", pad: true, write: contextNamed((component) => rustFormatted(rustChoices(asComponent(component), rustComponent(component))), "///") },
   { target: "plugin", file: (component) => pluginFile("ui-elements.js")(asComponent(component).family), comment: "js", write: pluginElement },
   { target: "plugin", file: (component) => pluginFile("ui-elements.d.ts")(asComponent(component).family), comment: "js", write: pluginTypes },
 ]);

@@ -485,6 +485,22 @@ pub fn fell_back<T>(text: String, fallback: T) -> T {
     fallback
 }
 
+/// choice_or is value when it is one of values, the values of the choice param of the component component; any other value queues the
+/// error of the drawing once and is fallback, the default of the choice, so a wrong value of a plugin tree costs no frame (F1987-38.45).
+pub(crate) fn choice_or(
+    component: &str,
+    param: &str,
+    value: SharedString,
+    fallback: &'static str,
+    values: &[&str],
+) -> SharedString {
+    if values.contains(&value.as_ref()) {
+        return value;
+    }
+    draw_error(format!("{component} {param} {value} is not one of {}", values.join(", ")));
+    SharedString::new_static(fallback)
+}
+
 /// take_draw_errors returns the queued errors of the drawing and empties the queue.
 pub fn take_draw_errors() -> Vec<String> {
     DRAW_ERRORS.with(|errors| std::mem::take(&mut errors.borrow_mut().0))
@@ -1605,9 +1621,8 @@ impl Hold {
     }
 }
 
-/// RangeChange is the change of a generated range: it runs with the value at each move of a drag, and with done at the release
-/// ([controls](../../../docs/spec/settings.md#controls)).
-pub type RangeChange = std::rc::Rc<dyn Fn(f32, bool, &mut Window, &mut App)>;
+/// RangeChange is the handler type of binder.rs that a generated range runs; a component file exports no GPUI type of its own.
+pub use crate::binder::RangeChange;
 
 /// RangeEvents is the subscription of a generated range to the events of its state, kept in the element state of the range: change
 /// holds the handler of the last frame that drew the range.
@@ -1650,4 +1665,44 @@ pub fn range_change(
         }
     });
     *events.read(cx).change.borrow_mut() = Some(change);
+}
+
+#[cfg(test)]
+mod choice_tests {
+    use super::{SharedString, choice_or, take_draw_errors};
+
+    /// A choice param of a generated component takes one of its values in every host: a value that is none of them queues one error of
+    /// the drawing and draws the default, and the same wrong value again queues nothing (F1987-38.47).
+    #[test]
+    fn an_out_of_choice_value_queues_one_error_and_draws_the_fallback() {
+        take_draw_errors();
+        let choices = ["secondary", "primary", "ghost", "danger"];
+        let drawn = choice_or(
+            "controlsButton",
+            "variant",
+            SharedString::from("loud-f1987-38-47"),
+            "secondary",
+            &choices,
+        );
+        assert_eq!(drawn.as_ref(), "secondary");
+        let kept = choice_or(
+            "controlsButton",
+            "variant",
+            SharedString::from("ghost"),
+            "secondary",
+            &choices,
+        );
+        assert_eq!(kept.as_ref(), "ghost");
+        choice_or(
+            "controlsButton",
+            "variant",
+            SharedString::from("loud-f1987-38-47"),
+            "secondary",
+            &choices,
+        );
+        assert_eq!(
+            take_draw_errors(),
+            ["controlsButton variant loud-f1987-38-47 is not one of secondary, primary, ghost, danger"]
+        );
+    }
 }

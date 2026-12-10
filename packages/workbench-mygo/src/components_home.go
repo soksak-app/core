@@ -646,6 +646,7 @@ func (s *Shell) projectMark(c *ui.Context, text, id string) {
 // projectColumn draws the column of the project tabs at the left or the right side of the work area, with its line on the inner edge as the
 // element name labelled by label: a row, and children draws its items.
 func (s *Shell) projectColumn(c *ui.Context, name string, children func(), label, place string) {
+	place = s.choiceOr("projectColumn", "place", place, "left", "left", "right")
 	row := ui.Column(s.binder.Name(c, name, "")).Shrink(0).Padding(s.frameLength(s.metrics.projectColumnPad), s.frameLength(s.metrics.projectColumnPad), s.frameLength(s.metrics.projectColumnPad), s.frameLength(s.metrics.projectColumnPad)).Width(s.frameLength(s.metrics.projectColumnW)).Gap(s.frameLength(s.metrics.projectColumnGap)).Background(s.palette.Card).BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Edge).Clip().Role(ui.RoleGroup).Label(label)
 	if place == "right" {
 		row.BorderWidth(0, 0, 0, s.palette.BorderWidth)

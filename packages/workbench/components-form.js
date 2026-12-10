@@ -47,12 +47,18 @@ export function formIcon(doc, markup) {
   return svg;
 }
 
-/** The surface of form components: the text color, font, size and line height of the settings tab, for a document of its own. */
-export function formSurface(doc, children) {
-  const el = part(doc, "div", "set-surface");
-  el.append(...children);
-  return el;
+// generated:begin settingsSurface by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+/** Creates the div of the surface of the form components in a document of its own, such as a view: a column of the text color, font, size and line height of the settings tab, the container of its rows, in border boxes and whole words in the document doc and returns it. */
+export function settingsSurfaceElement(doc) {
+  return settingsSurfaceApply(doc.createElement("div"));
 }
+
+/** Sets the class and the attributes of settingsSurface on root, an element that the caller holds, and returns root. */
+export function settingsSurfaceApply(root) {
+  root.className = "set-surface";
+  return root;
+}
+// generated:end settingsSurface
 
 /** The box of the rows of a Section, controlsBox of the spec: a group named label when the label is not empty. */
 export function formBox(doc, children, label = "") {
@@ -1080,6 +1086,8 @@ export function controlsBoxApply(root, { label = "" } = {}) {
 // generated:begin controlsButton by scripts/generate-components.mjs from docs/spec/components/controls.json; edit the spec, not this block
 /** Creates the button of the component set: a label with an optional icon before it, the variants secondary, primary, ghost and danger, the sizes md and sm, an icon-only square and disabled in the document doc, showing label, exposed as the element name. */
 export function controlsButtonElement(doc, { name, label, item = "", tip = null, icon = null, variant = "secondary", size = "md", iconOnly = false, disabled = false, selected = false } = {}) {
+  if (!["secondary","primary","ghost","danger"].includes(variant)) throw new Error(`controlsButton variant ${variant} is not one of secondary, primary, ghost, danger`);
+  if (!["md","sm"].includes(size)) throw new Error(`controlsButton size ${size} is not one of md, sm`);
   const el = doc.createElement("button");
   el.className = "set-btn";
   el.type = "button";

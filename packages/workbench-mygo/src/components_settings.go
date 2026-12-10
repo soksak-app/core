@@ -2602,6 +2602,17 @@ func (s *Shell) settingsTab(c *ui.Context, children func()) {
 
 // generated:end settingsTab
 
+// generated:begin settingsSurface by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsSurface draws the surface of the form components in a document of its own, such as a view: a column of the text color, font, size
+// and line height of the settings tab, the container of its rows, in border boxes and whole words: a row of no element name, and children
+// draws its items.
+func (s *Shell) settingsSurface(c *ui.Context, children func()) {
+	ui.Column(c).Font(s.options.Declared.ChromeValue("ui-font")).FontSize(s.metrics.setText).LineHeight(float32(s.options.Declared.ChromeNumber("line-height", ""))).TextColor(s.palette.Fg).KeepAll().Children(children)
+}
+
+// generated:end settingsSurface
+
 // generated:begin settingsMain by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 
 // settingsMain draws the main column beside the menu of the settings tab (.c-main): the page head, the pane and the foot, one under the

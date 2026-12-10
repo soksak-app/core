@@ -536,7 +536,7 @@ func (s *Shell) cardButton(c *ui.Context, name, command, label, item, title, acc
 	if accessible != "" {
 		spoken = accessible
 	}
-	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(spoken).Tooltip(title).Cursor(ui.CursorPointer).Disabled(disabled).DimDisabled(false).Justify(ui.Center).AlignItems(ui.Center).Padding(s.metrics.fieldPadY, s.step("u-6"), s.metrics.fieldPadY, s.step("u-6")).Radius(s.step("r-2"))
+	button := s.binder.Press(c, name, command, item, params).Role(ui.RoleButton).Label(spoken).Cursor(ui.CursorPointer).Disabled(disabled).DimDisabled(false).Justify(ui.Center).AlignItems(ui.Center).Padding(s.metrics.fieldPadY, s.step("u-6"), s.metrics.fieldPadY, s.step("u-6")).Radius(s.step("r-2"))
 	if title != "" {
 		button.Tooltip(title)
 	}
@@ -650,6 +650,7 @@ func (s *Shell) planeDropPreview(c *ui.Context, rect ui.Rect, name, label string
 // gestures, the double press and the drag. It returns its grip, sp-grip-thickness across and sp-grip-length along the line at the center of
 // rect, in muted at sp-grip-mix and in focus under the pointer, the focus of the keys or while held, and grip.
 func (s *Shell) planeDivider(c *ui.Context, rect ui.Rect, name, command, key, axis string, grip, held bool, input func(ui.InputEvent) bool) (ui.Rect, ui.Color, bool) {
+	axis = s.choiceOr("planeDivider", "axis", axis, "x", "x", "y")
 	s.binder.Control(c, name, command, key)
 	cursor, across, along := ui.CursorResizeEW, s.metrics.spGripThickness, s.metrics.spGripLength
 	if axis == "y" {

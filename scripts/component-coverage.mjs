@@ -114,8 +114,8 @@ export function coverage(inventory, read) {
       return block !== undefined && line >= block.start && line <= block.end;
     }) ? "spec" : "hand";
     // binding: whether a part of a plugin family has its custom element, the block of its component in ui-elements.js; null for a part
-    // that only core draws.
-    const binding = !PLUGIN_FAMILIES.includes(part.family) ? null
+    // that only core draws, and for a part that the plugin composes from the generic kinds of core, whose elements draw it (F1987-6.94).
+    const binding = !PLUGIN_FAMILIES.includes(part.family) || (part.composition ?? null) !== null ? null
       : part.spec !== null && blocksOf(textOf(ELEMENTS), ELEMENTS).has(part.spec);
     for (const name of OUTSIDE_NAMES) {
       if (OUTSIDE[part.family] !== name && (part[name] ?? []).length > 0) {

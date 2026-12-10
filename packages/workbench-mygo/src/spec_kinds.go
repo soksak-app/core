@@ -651,6 +651,9 @@ func generatedSpecKinds() map[string]SpecDrawer {
 	kinds["settingsTab"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsTab(c, children)
 	}
+	kinds["settingsSurface"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
+		s.settingsSurface(c, children)
+	}
 	kinds["settingsMain"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.settingsMain(c, children)
 	}
