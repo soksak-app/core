@@ -109,3 +109,14 @@ test("the element of a selector of the rule stands in when no element of the rec
   // A selector whose element cannot be built is named: the apply leaves its rule.
   assert.deepEqual(unbuilt, [".x:lang(ko)"]);
 });
+
+// A shorthand of four sides and its longhands set the same sides (F1987-45.34): the oracle reads each side by its longhand, so
+// margin:0 var(--divider) 0 0 draws what margin-right:var(--divider) draws, as a side no declaration sets is at its initial value 0;
+// a side that changes is a difference named by its longhand.
+test("a shorthand of four sides and its longhands draw the same side by side", () => {
+  assert.deepEqual(drawnDifferences({ before: ".a{margin-right:var(--divider)}", after: ".a{margin:0 var(--divider) 0 0}", markup }), []);
+  assert.deepEqual(drawnDifferences({ before: ".a{margin-right:var(--divider)}", after: ".a{margin:0 var(--u-1) 0 0}", markup }), [
+    { element: "div.a < body < html", state: "rest", property: "margin-right", before: "var(--divider)", after: "var(--u-1)" },
+  ]);
+  assert.deepEqual(drawnDifferences({ before: ".a{padding:var(--u-1)} .a{padding-left:0}", after: ".a{padding:var(--u-1) var(--u-1) var(--u-1) 0}", markup }), []);
+});

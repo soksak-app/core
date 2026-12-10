@@ -144,3 +144,32 @@ test("--apply override with --dry names the rules that leave, those that move an
     rmSync(folder, { recursive: true, force: true });
   }
 });
+
+// A rule under one holder in a condition moves into a holder entry of its component (F1987-45.34): .card-sidebar[data-side=left] > .x
+// {margin-right} is the holder rule {holder: sidebarCard, flag: side, value: left, direct, look: {margin}} of the component of .x, which
+// the page writes under the selector of the holder and mygo and gpuikit by the flag that the holder sets.
+test("the plan of the class override moves a rule under one holder in a condition into a holder entry of its component", () => {
+  const sidebar = family("sidebar");
+  const card = sidebar.components.find(({ name }) => name === "sidebarCard");
+  const body = sidebar.components.find(({ name }) => name === "sidebarSectionBody");
+  const cssBoth = (raw) => TARGETS.find(({ target, comment }) => target === "page" && comment === "css").write(readSpec({ components: [card, raw] }, DECLARATION)[1]);
+  const blockBoth = (raw) => [`/* generated:begin ${raw.name} by scripts/generate-components.mjs from docs/spec/components/${raw.family}.json; edit the spec, not this block */`, ...cssBoth(raw).split("\n"), `/* generated:end ${raw.name} */`].join("\n");
+  const block = blockBoth(body);
+  const text = [block, ".card-sidebar[data-side=left] > .set__body{margin-right:var(--divider)}", ""].join("\n");
+  const rule = override(body, ".card-sidebar[data-side=left] > .set__body", block.split("\n").length + 1, "margin-right:var(--divider)");
+  // The record holds the selectors of the stylesheet before and after, as --apply records them again for a need of the plan.
+  const after = '.card-sidebar[data-side="left"] > .set__body{margin:0 var(--divider) 0 0}';
+  const plan = planOverride([rule], {
+    record: recordOf(text, after),
+    sheets: [{ path: SHEET, text }],
+    spec: { "docs/spec/components/sidebar.json": JSON.stringify({ family: "sidebar", components: [card, body] }) },
+    declaration: DECLARATION,
+  });
+  assert.deepEqual(plan.stays.map(({ why }) => why), []);
+  assert.deepEqual(plan.moved.map(({ into }) => [into.place, into.holder]), [["holder", "sidebarCard"]]);
+  const spec = JSON.parse(plan.spec.get("docs/spec/components/sidebar.json"));
+  assert.deepEqual(spec.components.find(({ name }) => name === "sidebarSectionBody").holders,
+    [{ holder: "sidebarCard", flag: "side", value: "left", direct: true, look: { margin: ["u-0", "divider", "u-0", "u-0"] } }]);
+  assert.ok(plan.sheets[0].text.includes('.card-sidebar[data-side="left"] > .set__body{margin:0 var(--divider) 0 0}'), plan.sheets[0].text);
+  assert.ok(!plan.sheets[0].text.includes(".card-sidebar[data-side=left] > .set__body{margin-right"), plan.sheets[0].text);
+});
