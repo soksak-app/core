@@ -1566,7 +1566,7 @@ impl HomeRowName {
             .cursor_pointer()
             .flex()
             .items_center()
-            .gap(self.look.step("u-3"))
+            .gap(self.look.length("home-name-gap"))
             .text_color(self.look.palette.fg)
             .self_start()
             .focus_visible(move |style| style.shadow(ring))

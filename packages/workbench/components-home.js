@@ -564,10 +564,8 @@ export function projectTabElement(doc, { name, text, on = false, tint = "" }) {
   el.append(title);
   if (tint !== "") {
     el.style.setProperty("--bar-tab-tint", tint);
-    el.style.setProperty("--bar-tab-tint-at-project-tab-mix", `color-mix(in srgb, ${tint} var(--project-tab-mix), transparent)`);
   } else {
     el.style.removeProperty("--bar-tab-tint");
-    el.style.removeProperty("--bar-tab-tint-at-project-tab-mix");
   }
   return el;
 }
@@ -605,10 +603,8 @@ export function projectColumnTabElement(doc, { name, text, on = false, tint = ""
   el.append(title);
   if (tint !== "") {
     el.style.setProperty("--bar-tab-tint", tint);
-    el.style.setProperty("--bar-tab-tint-at-project-tab-mix", `color-mix(in srgb, ${tint} var(--project-tab-mix), transparent)`);
   } else {
     el.style.removeProperty("--bar-tab-tint");
-    el.style.removeProperty("--bar-tab-tint-at-project-tab-mix");
   }
   return el;
 }

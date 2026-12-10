@@ -7736,9 +7736,8 @@ function colorWords(value) {
 const radiusShare = (look) => (typeof look.radius === "string" ? /^(\d*\.?\d+)%$/.exec(CHROME_METRICS[look.radius] ?? "")?.[1] : undefined);
 // A color parameter is the one form of a color of the caller on every kind that reads it as a property (F1987-34.29): its caller gives a
 // color per instance, a look reads it bare or as the color value {of: <param>, alpha: <share>}, and the default of the parameter, a color
-// value, replaces the whole color that reads it when its caller gives none. On the page the factory sets the custom property of each
-// color that reads it, --<class>-<param> bare and --<class>-<param>-at-<alpha> at an alpha, and the rule reads that property with the
-// default as its fallback.
+// value, replaces the whole color that reads it when its caller gives none. On the page the factory sets --<class>-<param>, the
+// rules of the component define --<class>-<param>-at-<alpha> from it, and a rule reads either with the default as its fallback.
 const COLOR_PROPERTY_KINDS = Object.freeze(["row", "chip"]);
 /** The color parameters that the caller gives per instance as custom properties, those of a row or a chip. */
 const colorParams = (component) => (COLOR_PROPERTY_KINDS.includes(component.parts.kind) ? component.params.filter((param) => param.kind === "color") : []);
@@ -7760,11 +7759,8 @@ function colorAlphas(component, param) {
 /** The lines of a factory that set the custom properties of each color parameter on the element el, or remove them when none is given. */
 function colorPropertyLines(component, el) {
   return colorParams(component).flatMap((param) => {
-    const alphas = colorAlphas(component, param);
-    const set = [`${el}.style.setProperty(${JSON.stringify(colorProperty(component, param))}, ${param.name})`,
-      ...alphas.map((alpha) => `${el}.style.setProperty(${JSON.stringify(colorProperty(component, param, alpha))}, \`color-mix(in srgb, \${${param.name}} var(--${alpha}), transparent)\`)`)];
-    const unset = [colorProperty(component, param), ...alphas.map((alpha) => colorProperty(component, param, alpha))].map((name) => `${el}.style.removeProperty(${JSON.stringify(name)})`);
-    return [`  if (${param.name} !== "") {`, ...set.map((line) => `    ${line};`), "  } else {", ...unset.map((line) => `    ${line};`), "  }"];
+    return [`  if (${param.name} !== "") {`, `    ${el}.style.setProperty(${JSON.stringify(colorProperty(component, param))}, ${param.name});`, "  } else {",
+      `    ${el}.style.removeProperty(${JSON.stringify(colorProperty(component, param))});`, "  }"];
   });
 }
 
@@ -8177,7 +8173,22 @@ const goGapChain = (look, length) => (look.gapY === undefined ? `.Gap(${length(l
 const rustGapCalls = (look, rowLength) => (look.gapY === undefined ? [`.gap(${rowLength(look.gap)})`]
   : [`.gap_x(${rowLength(look.gap)})`, `.gap_y(${rowLength(look.gapY)})`]);
 
+/**
+ * The rules of the page of component, then the rule that defines the custom property of each color at an alpha of a color parameter:
+ * a color-mix of the property of the parameter, which is invalid while the caller gives no color, so the rule that reads it falls back
+ * to the default of the parameter (F1987-34.29).
+ */
 function pagePartRules(component) {
+  const rules = pagePartRulesOf(component);
+  const page = component.targets?.page;
+  const defined = colorParams(component).flatMap((param) => colorAlphas(component, param).map((alpha) =>
+    `${colorProperty(component, param, alpha)}:color-mix(in srgb, var(${colorProperty(component, param)}) var(--${alpha}), transparent)`));
+  if (defined.length === 0) return rules;
+  const scope = typeof page.scope === "string" ? `.${page.scope} ` : "";
+  return [rules, `${scope}.${page.class}{${defined.join(";")}}`].join("\n");
+}
+
+function pagePartRulesOf(component) {
   unwritten(component, "page");
   const selector = `.${component.targets.page.class}`;
   if (component.parts.kind === "select") return pageSelectRules(component);
