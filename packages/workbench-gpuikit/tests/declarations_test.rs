@@ -95,13 +95,21 @@ fn a_box_gives_its_four_edges() {
     assert_eq!([top, right, bottom, left].map(f32::from), expected);
 }
 
-/// A box takes a length of zero without its unit, as CSS takes it: `notice-bar-pad` is `0 12px 10px 14px`.
+/// A box takes a length of zero without its unit, as CSS takes it. No declared box holds such a zero since the notice paddings became
+/// the edge metrics of the spec (notice-bar-pad-right and the others), so the test declares one in the declarations that it parses.
 #[test]
 fn a_box_takes_a_zero_without_its_unit() {
-    let declared = declarations();
-    assert_eq!(declared.token("notice-bar-pad"), "0 12px 10px 14px");
+    let mut workbench: Value = serde_json::from_str(include_str!("../src/workbench.json")).unwrap();
+    workbench["chrome"]["zero-box"] = json!("0 12px 10px 14px");
+    let declared = Declarations::parse(
+        include_str!("../src/exposure.json"),
+        include_str!("../src/shortcuts.json"),
+        &workbench.to_string(),
+    )
+    .unwrap();
+    assert_eq!(declared.token("zero-box"), "0 12px 10px 14px");
     assert_eq!(
-        declared.lengths("notice-bar-pad"),
+        declared.lengths("zero-box"),
         [px(0.), px(12.), px(10.), px(14.)]
     );
 }

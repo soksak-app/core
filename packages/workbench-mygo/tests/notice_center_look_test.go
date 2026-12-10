@@ -88,18 +88,18 @@ func TestTheCenterFiltersAreRadiosAndQuietIsASwitchAtTheRightEnd(t *testing.T) {
 	if !ok {
 		t.Fatal("no close control in the head")
 	}
-	// The head pads its right edge by notice-head-pad and the filter row by notice-bar-pad (.notice-center__filters), so the switch ends
-	// their difference left of the close control.
+	// The head pads its right edge by notice-head-pad-right and the filter row by notice-bar-pad-right, the edge metrics that the spec
+	// gives noticeHead and noticeBar (docs/spec/components/notice.json), so the switch ends their difference left of the close control.
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
-	head, okHead := declared.Box("notice-head-pad")
-	bar, okBar := declared.Box("notice-bar-pad")
+	head, okHead := declared.Metric("notice-head-pad-right")
+	bar, okBar := declared.Metric("notice-bar-pad-right")
 	if !okHead || !okBar {
-		t.Fatal("the chrome boxes notice-head-pad and notice-bar-pad are not declared")
+		t.Fatal("the chrome metrics notice-head-pad-right and notice-bar-pad-right are not declared")
 	}
-	if right, want := quiet.Bounds.X+quiet.Bounds.W, toggle.Bounds.X+toggle.Bounds.W-float32(bar[1]-head[1]); math.Abs(float64(right-want)) > 0.5 {
+	if right, want := quiet.Bounds.X+quiet.Bounds.W, toggle.Bounds.X+toggle.Bounds.W-float32(bar-head); math.Abs(float64(right-want)) > 0.5 {
 		t.Errorf("the quiet switch ends at x %v, not at the right end of the row at %v", right, want)
 	}
 }

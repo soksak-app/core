@@ -5,7 +5,7 @@
 // docs/spec/components/<family>.json gives (scripts/generate-components.mjs). A copy that differs from its source is a defect of the tracked state,
 // so the check fails and names each file. The check writes the dist output into a temporary folder and removes it before it exits.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
@@ -58,6 +58,11 @@ export function copyFindings(root, pairs = DECLARATION_COPIES) {
     }
   }
   return findings;
+}
+
+/** Writes each declaration copy from its source, so a copy that differs is replaced by the bytes of its source (--write). */
+export function writeCopies(root, pairs = DECLARATION_COPIES) {
+  for (const [source, copy] of pairs) copyFileSync(join(root, source), join(root, copy));
 }
 
 // The declarations of the custom elements of the plugin binding, which a view of TypeScript reads.
@@ -125,10 +130,12 @@ export async function generatedCopyFindings(root = ROOT) {
 }
 
 if (isProgram(import.meta.url)) {
+  // --write writes the declaration copies from their sources first; the other outputs have their own generators.
+  if (process.argv.includes('--write')) writeCopies(ROOT);
   const findings = await generatedCopyFindings();
   if (findings.length > 0) {
     for (const finding of findings) console.error(`check-generated-copies: ${finding}`);
-    console.error(`Generated copies check failed: ${findings.length} findings. Regenerate with make copy-sok-json, pnpm -F soksak build, node scripts/generate-view-ui.mjs and node scripts/generate-components.mjs.`);
+    console.error(`Generated copies check failed: ${findings.length} findings. Regenerate with node scripts/check-generated-copies.mjs --write, pnpm -F soksak build, node scripts/generate-view-ui.mjs and node scripts/generate-components.mjs.`);
     process.exit(1);
   }
   console.log('Generated copies check passed: the tracked copies match their sources.');
