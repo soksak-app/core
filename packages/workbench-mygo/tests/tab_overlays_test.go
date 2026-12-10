@@ -60,7 +60,12 @@ type tabOverlayWindow struct {
 
 func newTabOverlayWindow(t *testing.T) *tabOverlayWindow {
 	t.Helper()
-	document := tabOverlayDocument(t)
+	return newTabOverlayWindowOf(t, tabOverlayDocument(t))
+}
+
+// newTabOverlayWindowOf is newTabOverlayWindow with the installed document document.
+func newTabOverlayWindowOf(t *testing.T, document string) *tabOverlayWindow {
+	t.Helper()
 	stored := &surfaceHost{storedHost: storedHost{installed: document}}
 	// The tab ports give the window its layout operations.
 	timers := &clock{}
@@ -646,5 +651,62 @@ func TestTheFoldOfAHeadKeepsTheRoomOfTheOverlayToggles(t *testing.T) {
 	w.f.settle()
 	if row := w.surfaces()["overlay/"+w.terminal+"/guiprobe.gui"]; row == nil || row["visible"] != true {
 		t.Fatalf("the pick of the toggle item shows the overlay as %v", row)
+	}
+}
+
+// The offer stores the overlays of a tab of a layer without a home after a change of its program state, as on the tab of a card, and
+// core.grid reports them for its entry of layers (docs/spec/plugins.md#tab-overlays, docs/spec/plugins.md#layers). The page and gpuikit
+// run the same check (test/layer-overlays.test.mjs, tests/layer_overlays_test.rs).
+func TestTheOfferStoresTheOverlaysOfALayerWithoutAHome(t *testing.T) {
+	document := tabOverlayDocument(t)
+	layered := strings.Replace(document, `"categories": ["terminal"], "surface": {"program": "textprobe.program",`,
+		`"categories": ["terminal"], "surface": {"presentations": ["tab", "layer"], "program": "textprobe.program",`, 1)
+	if layered == document {
+		t.Fatal("the installed document holds no surface of textprobe")
+	}
+	w := newTabOverlayWindowOf(t, layered)
+	w.f.answerText("core.layer.place", map[string]any{"tab": w.terminal})
+	w.f.answerText("core.card.close", map[string]any{"card": w.terminalCard})
+	var grid struct {
+		Layers []struct {
+			Tab      string           `json:"tab"`
+			Overlays []tabOverlayRead `json:"overlays"`
+		} `json:"layers"`
+	}
+	read := func() {
+		t.Helper()
+		value, err := w.f.shell.Registry().Read("core.grid")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal([]byte(mustJSON(t, value)), &grid); err != nil {
+			t.Fatal(err)
+		}
+	}
+	read()
+	if len(grid.Layers) != 1 || grid.Layers[0].Tab != w.terminal {
+		t.Fatalf("after the close of its home card the layers of core.grid are %+v, want the tab %s", grid.Layers, w.terminal)
+	}
+	w.program(w.terminal, "textprobe", "textprobe.program", map[string]any{"state": "idle", "pid": 7, "app": "codex"}, 1)
+	read()
+	want := []tabOverlayRead{{Overlay: "guiprobe.gui", Label: "GUI"}, {Overlay: "guiprobe.log", Label: "LOG"}}
+	if len(grid.Layers) != 1 || !reflect.DeepEqual(grid.Layers[0].Overlays, want) {
+		t.Fatalf("the layers of core.grid are %+v, want the overlays %v", grid.Layers, want)
+	}
+	value, err := w.f.shell.Registry().Read("core.layout")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stored struct {
+		Layers []struct {
+			ID       string   `json:"id"`
+			Overlays []string `json:"overlays"`
+		} `json:"layers"`
+	}
+	if err := json.Unmarshal([]byte(mustJSON(t, value)), &stored); err != nil {
+		t.Fatal(err)
+	}
+	if len(stored.Layers) != 1 || !reflect.DeepEqual(stored.Layers[0].Overlays, []string{"guiprobe.gui", "guiprobe.log"}) {
+		t.Fatalf("the stored layers of core.layout are %+v, want the overlays guiprobe.gui and guiprobe.log", stored.Layers)
 	}
 }
