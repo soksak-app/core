@@ -220,8 +220,8 @@ func (s *Shell) drawWideRow(c *ui.Context, row settingsRow, pane settingsPane) {
 				}
 			})
 		default:
-			// .c-chips: the controls in the flow of a line, u-2 apart.
-			ui.Row(c).FillWidth().Wrap().Gap(pane.nameGap).AlignItems(ui.Center).Children(func() {
+			// The controls stand in settingsChips of the spec, in the flow of a line u-2 apart (F1987-45.47).
+			s.settingsChips(c, func() {
 				for _, control := range row.controls {
 					s.drawControl(c, control, pane)
 				}
@@ -840,6 +840,15 @@ func (s *Shell) settingsPluginSections(c *ui.Context, chips func()) {
 }
 
 // generated:end settingsPluginSections
+// generated:begin settingsChips by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
+
+// settingsChips draws a row of chips and badges in one line, which the page places as one control: u-2 apart, centered across, wrapping at
+// its width: a row of no element name, and children draws its items.
+func (s *Shell) settingsChips(c *ui.Context, children func()) {
+	ui.Row(c).Wrap().AlignContent(ui.Stretch).AlignItems(ui.Center).Gap(s.step("u-2")).Children(children)
+}
+
+// generated:end settingsChips
 
 // generated:begin settingsBrowseBox by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block
 

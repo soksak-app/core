@@ -136,14 +136,6 @@ button.set-fold:focus-visible{outline:var(--bw) solid var(--rail);outline-offset
 .set-row__name{font-size:var(--set-text);font-weight:var(--set-row-name-weight);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg)}
 /* generated:end controlsRowName */
 
-.set-chips,
-.set-chip-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--u-2);
-}
-
 /* The actions of a plugin row stand in one line at the start of the action column, u-4 apart, as the design's .pl-go
    (docs/spec/settings.md#installed). */
 /* generated:begin settingsPluginActions by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
@@ -787,6 +779,9 @@ button.set-theme:focus-visible{outline:var(--bw) solid var(--rail);outline-offse
 /* generated:begin settingsPluginSections by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-plugin-sections{display:flex;align-items:center;gap:var(--u-2);flex-wrap:wrap}
 /* generated:end settingsPluginSections */
+/* generated:begin settingsChips by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
+.set-chips{display:flex;align-items:center;gap:var(--u-2);flex-wrap:wrap}
+/* generated:end settingsChips */
 
 /* generated:begin settingsPluginWarn by scripts/generate-components.mjs from docs/spec/components/settings.json; edit the spec, not this block */
 .set-plugin-warn{display:flex;align-items:center;gap:var(--u-2)}

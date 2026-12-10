@@ -1053,7 +1053,6 @@
     "packages/workbench/settings.css .set-box > .set-row:first-child css",
     "packages/workbench/settings.css .set-button--name css",
     "packages/workbench/settings.css .set-button--name:focus-visible, .set-button--chip:focus-visible, .set-segmented__b:focus-visible css",
-    "packages/workbench/settings.css .set-chips, .set-chip-group, .set-account__head css",
     "packages/workbench/settings.css .set-confirm css",
     "packages/workbench/settings.css .set-edit css",
     "packages/workbench/settings.css .set-icon css",
