@@ -393,6 +393,7 @@ impl RenderOnce for ChromeBrand {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -510,6 +511,7 @@ impl RenderOnce for ChromeAct {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -632,6 +634,7 @@ impl RenderOnce for ChromeSwitch {
             .role("button")
             .checked(self.pressed)
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -829,6 +832,7 @@ impl RenderOnce for ChromeBell {
             .role("button")
             .checked(self.pressed)
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -965,6 +969,7 @@ impl RenderOnce for ChromeSettingsChip {
 // generated:end chromeSettingsChip
 // generated:begin chromeSettingsChipOpen by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
+use gpui_kit::base::TestTextExt as _;
 /// ChromeSettingsChipOpen is the open button of the settings tab chip, the gear and its label, in fg while the tab is in front, showing
 /// label in the color fg2. It is the element of its name with the role button.
 #[derive(IntoElement)]
@@ -1075,12 +1080,14 @@ impl ChromeSettingsChipOpen {
                     .flex_none()
                     .whitespace_nowrap()
                     .text_size(self.look.step("size-control"))
-                    .child(self.label.clone()),
+                    .child(self.label.clone())
+                    .test_text(self.label.clone()),
             );
         let bound = Bound::new(self.binder, self.name, button)
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -1091,8 +1098,7 @@ impl ChromeSettingsChipOpen {
 
 impl RenderOnce for ChromeSettingsChipOpen {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = self.label.clone();
-        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)
+        self.drawn(window, cx)
     }
 }
 
@@ -1204,6 +1210,7 @@ impl RenderOnce for ChromeSettingsChipClose {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -1326,6 +1333,7 @@ impl ChromeBarAdd {
             .focus(&focus)
             .role("button")
             .text(self.text)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -1838,7 +1846,8 @@ impl RenderOnce for PickerGroup {
                         .text_ellipsis()
                         .text_size(self.look.step("size-small"))
                         .text_color(self.look.palette.muted)
-                        .child(self.label.clone()),
+                        .child(self.label.clone())
+                        .test_text(self.label.clone()),
                 )
                 .item(self.group.clone())
                 .text(self.label.clone()),
@@ -2041,6 +2050,7 @@ impl PickerItem {
             .focus(&focus)
             .role("button")
             .text(self.label)
+            .held(self.commands.press())
             .disabled(self.press.is_none());
         match self.press {
             Some(press) => bound.on_press(press),
@@ -2338,7 +2348,8 @@ impl RenderOnce for ClosedHint {
                     .whitespace_nowrap()
                     .text_size(declarations().length("set-text-sm"))
                     .text_color(self.look.palette.fg2)
-                    .child(self.text.clone()),
+                    .child(self.text.clone())
+                    .test_text(self.text.clone()),
             )
             .children(self.children)
     }

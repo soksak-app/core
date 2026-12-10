@@ -1,8 +1,6 @@
 package workbench
 
 import (
-	"math"
-
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -437,8 +435,8 @@ func (s *Shell) drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFram
 
 // tabChipHeight is the height of a section tab chip: one line of its text between its vertical padding.
 func tabChipHeight(metrics SidebarMetrics) float32 {
-	// The line of a chip is sidebar-section-line rounded up, as sidebarTab draws its text.
-	return float32(math.Ceil(float64(metrics.TabText*metrics.TabLine))) + 2*metrics.TabPadY
+	// The line of a chip is the line box of sidebar-section-line, its whole points rounded down, as sidebarTab draws its text.
+	return lineBox(metrics.TabText, metrics.TabLine) + 2*metrics.TabPadY
 }
 
 // cardStatusName is the element name of the status line of a card sidebar. A window sidebar has no status line

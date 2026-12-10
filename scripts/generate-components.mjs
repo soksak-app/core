@@ -7326,7 +7326,9 @@ function rustTab(component) {
     "                    .text_color(color)",
     "                    .child(self.title.clone()),",
     "            )",
-    "            .children(closing)",
+    // The close stands the gap of the look after the title, as the page lays out the parts of a tab with gap, and the width of the tab
+    // that the fold reads counts it (F1987-58.14).
+    `            .children(closing.map(|close| div().flex_none().ml(d.length(${q(look.gap)})).child(close)))`,
     "            .when(ring, |tab| {",
     "                tab.child(",
     "                    div()",
@@ -10846,7 +10848,9 @@ function goText(component, look, weight = undefined, size = undefined, font = un
     // The line of a scale multiplies the text size of the shell at that step.
     const base = size ?? (look.scale !== undefined ? scaled(goScale(look.scale)) : length(look.size));
     // A chrome line other than line-height is a line of whole points (the caption line of the design), rounded up (lineUp).
-    chain += look.line === "line-height" ? `.FixedLineHeight(lineBox(${base}, s.metrics.${goName(look.line)}))` : `.FixedLineHeight(s.lineUp(${base}, s.metrics.${goName(look.line)}))`;
+    // A chrome line at a scale step rounds up (lineUp), as the caption of a section takes it; a line at a fixed size is the line box of the
+    // page, its whole points rounded down (lineBox, F1987-58.06).
+    chain += look.line === "line-height" || look.scale === undefined ? `.FixedLineHeight(lineBox(${base}, s.metrics.${goName(look.line)}))` : `.FixedLineHeight(s.lineUp(${base}, s.metrics.${goName(look.line)}))`;
   }
   if (weight !== undefined) chain += `.FontWeight(${weight})`;
   else if (look.weight !== undefined) chain += `.FontWeight(${goWeight(look.weight)})`;
@@ -12737,7 +12741,11 @@ function rustLook(component, look, indent) {
   if (look.line !== undefined && isStep(look.line)) calls.push(`.line_height(self.look.step(${JSON.stringify(look.line)}))`);
   else if (look.line !== undefined) {
     // A chrome number of the line is that number times the size (line_of); the line-height of the page is line(), the tight line its number.
-    calls.push(look.line === "line-height" ? `.line_height(self.look.line(${size}))` : look.line === "line-height-tight" ? `.line_height(${size} * declarations().number("line-height-tight"))` : `.line_height(self.look.line_up(${size}, ${JSON.stringify(look.line)}))`);
+    // A chrome line at a scale step is the loose line of that step, rounded up to whole points as the caption of a section takes it
+    // (docs/spec/host-parity.md#the-scale); a line at a fixed size is the line box of the page, its whole points rounded down
+    // (docs/spec/settings.md, a line box of the page takes the whole points of its line height; F1987-58.06).
+    const chrome = look.scale !== undefined ? `self.look.line_up(${size}, ${JSON.stringify(look.line)})` : `self.look.line_of(${size}, ${JSON.stringify(look.line)})`;
+    calls.push(look.line === "line-height" ? `.line_height(self.look.line(${size}))` : look.line === "line-height-tight" ? `.line_height(${size} * declarations().number("line-height-tight"))` : `.line_height(${chrome})`);
   }
   if (look.weight !== undefined) {
     calls.push(`.font_weight(${rustWeight(look.weight)})`);
@@ -13018,8 +13026,10 @@ function rustFieldComponent(component) {
       "                    }),",
       "            );",
     ] : ["            .child(gpui_kit::base::input::Input::new(&self.state));"])),
-    `        let bound = Bound::new(self.binder, self.${element.name}, field)`, `            .role(${JSON.stringify(component.role)})`, `            .focus(&focus)${disabled === undefined ? ";" : ""}`,
-    ...(disabled === undefined ? [] : [`            .disabled(self.${flagOf(component, "disabled").name});`]),
+    `        let bound = Bound::new(self.binder, self.${element.name}, field)`, `            .role(${JSON.stringify(component.role)})`, "            .focus(&focus)",
+    // A field without a disabled flag always takes its text, so its element states that it is not disabled, as every item of a window
+    // snapshot states it (docs/spec/exposure.md#window-snapshot).
+    `            .disabled(${disabled === undefined ? "false" : `self.${flagOf(component, "disabled").name}`});`,
     "        match self.value {", `            Some(value)${disabled === undefined ? "" : " if !disabled"} => bound.on_value(value),`, "            _ => bound,", "        }", "    }", "}");
   return lines.join("\n");
 }
@@ -13128,10 +13138,11 @@ function rustRange(component) {
     "            .focus(&focus)",
     ...(off === null ? [] : [`            .disabled(${off})${change === undefined ? "" : ";"}`]),
     // A value that the commands set runs the change done with its number (F1987-30.12).
-    ...(change === undefined ? [] : [`        match self.${changeField} {`, `            Some(${changeField}) => bound.on_value(Rc::new(`,
+    // A disabled control takes no press (docs/spec/settings.md#controls), so a disabled range takes no value (F1987-58.02).
+    ...(change === undefined ? [] : [`        match self.${changeField} {`, `            Some(${changeField})${off === null ? "" : ` if !${off}`} => bound.on_value(Rc::new(`,
       "                move |text: &str, window: &mut Window, cx: &mut App| {", "                    if let Ok(value) = text.parse::<f32>() {",
       `                        ${changeField}(value, true, window, cx);`, "                    }", "                },", "            )),",
-      "            None => bound,", "        }"]),
+      `            ${off === null ? "None" : "_"} => bound,`, "        }"]),
     "    }",
     "}",
   ];
@@ -13697,6 +13708,17 @@ function rustSelect(component) {
     "            .when(!off, |face| {",
     "                let press = press.clone();",
     "                face.on_click(move |_, window, cx| press(window, cx))",
+    "            })",
+    // A select box leaves with Tab (docs/spec/settings.md#controls): Tab and Shift+Tab close the list also where the focus has no other
+    // stop and stays on the box (F1987-58.03).
+    "            // Tab and Shift+Tab close the list also where the focus has no other stop to move to.",
+    "            .on_key_down({",
+    "                let set_open = set_open.clone();",
+    "                move |event: &KeyDownEvent, window, cx| {",
+    '                    if open && event.keystroke.key == "tab" {',
+    "                        set_open(false, window, cx);",
+    "                    }",
+    "                }",
     "            })",
     "            .child(select)",
     "            .on_prepaint({",
@@ -14521,6 +14543,9 @@ function rustIconComponent(component) {
     ...flagStates(component).filter((state) => state.state === "pressed").map((state) => `            .checked(self.${flagOf(component, state.state).name})`),
     `            .text(${iconOnlyText(component, text.name)})`,
     ...(component.parts.command === undefined ? [] : [`            .command(${JSON.stringify(component.parts.command)})`]),
+    // A part that holds its command states it on its element, pressed or disabled, as the page writes data-command on the button and an item
+    // of a window snapshot carries it (docs/spec/exposure.md#window-snapshot, F1987-58.16); a press of a kept command states its own.
+    ...(component.behaviors.includes("press") ? ["            .held(self.commands.press())"] : []),
     ...(off === undefined ? ["            .disabled(self.press.is_none());", "        match self.press {", "            Some(press) => bound.on_press(press),", "            None => bound,", "        }"]
       : [`            .disabled(self.${off.name} || self.press.is_none());`, "        match self.press {", `            Some(press) if !self.${off.name} => bound.on_press(press),`,
         "            _ => bound,", "        }"]),
@@ -14670,7 +14695,9 @@ function rustRowChild(component, child, indent, rowLength, tail = [], ids = []) 
     const role = child.role === undefined ? [] : [`.role(${JSON.stringify(boundRole(child.role))})`, ...(child.label === undefined ? [] : [`.text(self.${rustSnake(child.label)}.clone())`])];
     return bound(expr, [...role, ...tail]);
   }
-  const calls = rustTextCalls(component, child, fill);
+  // A text of a row records the text that it shows for the text queries of the tests, as a text part does (gpui-base TestTextExt); a button
+  // records its text in its render, so only the row adds it (F1987-58.09).
+  const calls = [...rustTextCalls(component, child, fill), `.test_text(self.${child.text}.clone())`];
   if (child.name !== undefined) return bound(["div()", ...calls.map((call) => `    ${call}`)], [`.text(self.${child.text}.clone())`, ...tail]);
   return rustChain("div()", [...calls, ...tail], indent + 7);
 }
@@ -16324,9 +16351,12 @@ function rustTextComponent(component) {
           ...itemCall.map((call) => `                ${call}`), `                .text(self.${child.text}.clone()),`, `            )${end}`);
         return;
       }
-      const one = `            .child(div()${calls.join("")})${end}`;
-      if (one.length <= 100 && `div()${calls.join("")}`.length <= 60) lines.push(one);
-      else lines.push("            .child(", "                div()", ...calls.map((call, index) => `                    ${call}${index === calls.length - 1 ? "," : ""}`), `            )${end}`);
+      // The text child of the shown text records it where it paints it, as a text of a row does (F1987-58.09), so a text snapshot holds
+      // the bounds of the text and not of the whole button (F1987-63.03).
+      const recorded = recordsOnChild(component, child) ? [...calls, `.test_text(self.${child.text}.clone())`] : calls;
+      const one = `            .child(div()${recorded.join("")})${end}`;
+      if (one.length <= 100 && `div()${recorded.join("")}`.length <= 60) lines.push(one);
+      else lines.push("            .child(", "                div()", ...recorded.map((call, index) => `                    ${call}${index === recorded.length - 1 ? "," : ""}`), `            )${end}`);
     });
   } else if (component.look.breaks === "path") {
     // A text of a path draws a zero-width space after each separator, and its binder keeps the text as it is (F1987-8.18).
@@ -16371,6 +16401,8 @@ function rustTextComponent(component) {
     if (!press) lines.push(...rustChainLines(bound, calls, "        "));
     else lines.push(`        let bound = ${bound}`, ...calls.map((call) => `            ${call}`));
     if (press) {
+      // A press part states the command that it holds on its element, pressed or disabled, as an icon button does (F1987-58.18).
+      if (component.behaviors.includes("press")) lines.push("            .held(self.commands.press())");
       if (disabled) {
         lines.push(`            .disabled(self.${flagName("disabled")} || self.press.is_none());`, "        match self.press {", `            Some(press) if !self.${flagName("disabled")} => bound.on_press(press),`,
           "            _ => bound,", "        }");
@@ -16387,9 +16419,21 @@ function rustTextComponent(component) {
   lines[renderAt + 1] = lines[renderAt + 1].replace("    fn render(", "    fn drawn(");
   const follow = component.follow === undefined ? [] : [`        if self.${rustSnake(component.follow)}`, "            && let Some(scroll) = &self.scroll", "        {",
     "            scroll.scroll_to_bottom();", "        }"];
+  // A button whose text child records the text draws through drawn alone (F1987-63.03).
+  const onChild = (childrenOf(component) ?? []).some((child) => recordsOnChild(component, child));
   lines.push("", `impl RenderOnce for ${type} {`, "    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {", ...follow,
-    `        let shown = self.${text.name}.clone();`, "        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)", "    }", "}");
+    ...(onChild ? ["        self.drawn(window, cx)"]
+      : [`        let shown = self.${text.name}.clone();`, "        gpui_kit::base::TestTextExt::test_text(self.drawn(window, cx), shown)"]), "    }", "}");
   return lines.join("\n");
+}
+
+/**
+ * Whether the text child of a button of children records the shown text of the part in gpuikit: the unnamed child of the text of the part,
+ * which the button always paints; a button that hides its text (textAs) records the text on the whole button (F1987-63.03).
+ */
+function recordsOnChild(component, child) {
+  return component.parts.kind === "button" && child.kind === "text" && child.name === undefined && child.text === component.parts.text
+    && textAsFlag(component) === undefined;
 }
 
 // ---- plugin --------------------------------------------------------------------------------------------------------------------------

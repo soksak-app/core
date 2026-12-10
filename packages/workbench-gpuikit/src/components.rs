@@ -867,17 +867,6 @@ impl FontStack {
     /// choose returns the family and the fallbacks of the stack over the families held: the first family that the text system
     /// holds, with the sans family of gpui-base held always, and the held families after it. A stack without a held family takes its
     /// first family, which GPUI replaces with its own fallback stack and logs.
-    /// choose_unchecked returns the first family of the stack and the others as its fallbacks, without the held families.
-    pub fn choose_unchecked(&self) -> (SharedString, FontFallbacks) {
-        // invariant: read refuses a stack that names no family, so the first family exists.
-        let first = self.families[0].clone();
-        let rest = self.families[1..]
-            .iter()
-            .map(SharedString::to_string)
-            .collect();
-        (first, FontFallbacks::from_fonts(rest))
-    }
-
     pub fn choose(&self, held: &HashSet<String>) -> (SharedString, FontFallbacks) {
         let sans = TypographyTokens::default().sans;
         let is_held = |family: &SharedString| *family == sans || held.contains(family.as_ref());
@@ -964,11 +953,11 @@ pub trait StackFont: Styled + Sized {
     fn stack_font(mut self, stack: &FontStack) -> Self {
         let (family, fallbacks) = FONT_FAMILIES.with(|held| match &*held.borrow() {
             Some(held) => stack.choose(held),
-            // The families were not read on this thread yet: the stack draws as written, without the check of the held families.
-            None => fell_back(
+            // invariant: the shell of a window reads the families on the thread of the window before a component draws, so no runtime
+            // data reaches this arm; a component that draws before that read stops with the error
+            // ([gpuikit host](../../../docs/spec/hosts.md#gpuikit-host)).
+            None => panic!(
                 "the font families of the text system were not read on this thread: read_font_families runs before a component draws"
-                    .to_string(),
-                stack.choose_unchecked(),
             ),
         });
         let style = self.text_style();

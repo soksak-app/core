@@ -151,6 +151,8 @@ test("a button of an image icon of gpuikit draws ImageIcon in the color of the m
     "            .focus(&focus)",
     '            .role("button")',
     "            .text(self.label)",
+    // The element states the command that the part holds, pressed or not (docs/spec/exposure.md#window-snapshot, F1987-58.17).
+    "            .held(self.commands.press())",
     "            .disabled(self.press.is_none());",
     "        match self.press {",
     "            Some(press) => bound.on_press(press),",
