@@ -2185,6 +2185,10 @@ type SettleDone = Box<dyn FnOnce(&mut Shell, bool, &mut Context<Shell>)>;
 /// modified tabs ([Shell::hold]).
 const HELD: &str = "held";
 
+/// DATA_FILE_ORDER is the order of the data file calls of the views, which reach the host in the order of the calls
+/// ([data files](../../../docs/spec/native-surfaces.md#data-files)).
+const DATA_FILE_ORDER: &str = "data-file";
+
 /// ViewDone is what takes the answer of a request of a command of a view ([view commands](crate::view_commands)).
 type ViewDone = Box<dyn FnOnce(&mut Shell, Result<Value, Refusal>, &mut Context<Shell>)>;
 
@@ -4296,6 +4300,27 @@ impl Shell {
             },
             Route::Native => match self.native_call(&call, cx) {
                 Ok(()) => return,
+                Err(error) => Err(view_calls::failed(error)),
+            },
+            // The data files of the plugin of the view run in their own order, so the calls of a view reach the host in the order of
+            // the view ([data files](../../../docs/spec/native-surfaces.md#data-files)).
+            Route::DataFile => match view_calls::data_file(&call) {
+                Ok((name, argument)) => {
+                    let call = call.clone();
+                    self.call_in_order(
+                        DATA_FILE_ORDER,
+                        &format!("view call {name}"),
+                        move |calls| calls(name, argument),
+                        move |model, taken| {
+                            model
+                                .view_replies
+                                .push((call, taken.map_err(view_calls::failed)));
+                            Ok(())
+                        },
+                        cx,
+                    );
+                    return;
+                }
                 Err(error) => Err(view_calls::failed(error)),
             },
             Route::NativeOn => view_calls::native_on(&call.params)

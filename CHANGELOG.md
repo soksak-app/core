@@ -5,6 +5,7 @@
 
 ## 2026-12-09
 - F2049: The gpuikit workbench removes the entries of the tab state store that no tab keeps: it reads the store when the window starts and removes each entry that the layouts of the workspace do not keep, with `workbench.tab.state.orphan`, and removes the entries of a tab and of its tab overlays after the layout write that drops the tab is confirmed, as the page and mygo do.
+- F2043: A view keeps the growing data of its plugin in an append-only data file: the view calls `runtime.dataFile.append`, `runtime.dataFile.read` and `runtime.dataFile.remove` reach `<configuration directory>/plugin-data/<plugin>/files/<name>` through the host commands `dataFileAppend`, `dataFileRead` and `dataFileRemove` on every host (Wails, Tauri, gpuikit and mygo). The host appends to one file one after the other and reads at most 1048576 bytes on character boundaries; the page and the mygo and gpuikit workbenches answer the same calls with the same texts. A call with `tab: true` from a view whose plugin declares `surface.unload` names a tab file `tab-files/<surface>/<name>`, which lives as long as the tab state of the surface: core removes it after the layout write that drops the tab and at the start for a surface in no layout.
 
 ## 2026-12-08
 - F1998: The host contract check counts a test of a folder `platform/unix/` or of the Go build constraint `unix` on darwin and linux and never on Windows, fails a path that `platform/unix/` and `platform/darwin/` or `platform/linux/` both hold, and the platform file check requires `#[cfg(unix)]` on a `mod unix`.

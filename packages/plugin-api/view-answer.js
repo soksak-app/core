@@ -43,6 +43,9 @@ const BINARY_ID = /^[0-9a-f]{32}$/;
  *                 links.open(url): opens a link, as runtime.links.open
  *                 program.run(name, args): runs the program that the plugin declares as name, and resolves with the host reply
  *                   {code, stdout, stderr, truncated} (docs/spec/native-surfaces.md#program-runs); args is an array of texts
+ *                 dataFile.append(name, text), dataFile.read(name, from, to) and dataFile.remove(name): the data files of the plugin
+ *                   of the view, answered with the host replies {offset, size}, {text, size} and null
+ *                   (docs/spec/native-surfaces.md#data-files)
  *                 files.watch(paths, recursive): watches the absolute paths for the view document of the call and resolves with the host
  *                   reply {watch} after the system holds every path, and files.unwatch(watch) releases one reference of the watch
  *                   (docs/spec/native-surfaces.md#file-watches)
@@ -414,6 +417,28 @@ async function run(command, params, { plugin, surface, tab, overlay, page, short
       const named = params === null || params === undefined ? undefined : objectOf(command, params).plugin;
       const owner = dataOwnerOf(command, named, plugin, runtime.dependsOn);
       await runtime.subscribe.data(owner === plugin ? undefined : owner);
+      return null;
+    }
+    // The data files of the plugin of the view: an append-only file of a name, a byte range of it, and its remove
+    // (docs/spec/native-surfaces.md#data-files).
+    case "runtime.dataFile.append": {
+      const fields = objectOf(command, params);
+      if (typeof fields.name !== "string") throw new TypeError(`view call ${command} requires a name`);
+      if (typeof fields.text !== "string") throw new TypeError(`view call ${command} requires a text`);
+      return runtime.dataFile.append(fields.name, fields.text);
+    }
+    case "runtime.dataFile.read": {
+      const fields = objectOf(command, params);
+      if (typeof fields.name !== "string") throw new TypeError(`view call ${command} requires a name`);
+      if (![fields.from, fields.to].every((value) => Number.isSafeInteger(value) && value >= 0)) {
+        throw new TypeError(`view call ${command} requires from and to as non-negative integers`);
+      }
+      return runtime.dataFile.read(fields.name, fields.from, fields.to);
+    }
+    case "runtime.dataFile.remove": {
+      const fields = objectOf(command, params);
+      if (typeof fields.name !== "string") throw new TypeError(`view call ${command} requires a name`);
+      await runtime.dataFile.remove(fields.name);
       return null;
     }
     case "runtime.links.open":

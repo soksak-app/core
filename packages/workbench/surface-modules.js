@@ -20,6 +20,7 @@ import { forgetTab, reportDirectory, reportError, reportFooter, reportKeep, repo
 import { icon } from "./icons.js";
 import { active, tabStateStore, tabStatesReady, waitForInitialProjectContext } from "./projects.js";
 import { forgetView, presentationAbandoned, viewResponsiveness } from "./plugin-processes.js";
+import { createDataFiles } from "./data-files.js";
 import { createProgramRuns } from "./program-runs.js";
 import { pluginRecords } from "./plugin-records.js";
 import { logGate } from "./log-gate.js";
@@ -499,6 +500,9 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
   const gate = pluginNativeGate(scoped.native);
   // The program runs of the view: programRun and programCancel go to the host with the surface of the view (program-runs.js).
   const programRuns = createProgramRuns(surface.surfaceId, (name, payload) => scoped.native.call(name, payload));
+  // The data files of the plugin of the view: dataFileAppend, dataFileRead and dataFileRemove go to the host with the surface of the view
+  // (data-files.js, docs/spec/native-surfaces.md#data-files).
+  const dataFiles = createDataFiles(surface.surfaceId, (name, payload) => scoped.native.call(name, payload));
   // The pending calls of this view, by id. A cancel ends the pending call that it names.
   let pending = new Map();
   let documentGeneration = 0;
@@ -758,6 +762,7 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
     const receivedPending = pending;
     const receivedOptions = { ...options, pending: receivedPending, runtime: { ...options.runtime,
       program: { run: (name, args) => programRuns.run(event.id, name, args) },
+      dataFile: dataFiles,
       // The file watches of the view document of the call (docs/spec/native-surfaces.md#file-watches): the host watches for the source
       // generation of the call and posts each change to that document itself.
       files: {
