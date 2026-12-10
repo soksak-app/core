@@ -398,7 +398,9 @@ fn the_agents_page_reads_the_parts_when_it_appears_and_on_its_events(app: &mut T
         binder
             .tree()
             .iter()
-            .filter(|element| element.name == "core.settings-tab.setup")
+            // Each part is one row, the element core.settings-tab.status-row of every row of a Status
+            // ([agents](../../../docs/spec/settings.md#agents)).
+            .filter(|element| element.name == "core.settings-tab.status-row")
             .count(),
         2,
         "the agents page draws a row for each part"
