@@ -15,7 +15,10 @@ test("the space tab pads its sides by the declared design padding of 10px", () =
 // The rename field of a space tab is bar-tab-root-h high, more than a space tab, so a row as high as its content grew while a name was
 // edited and moved the plane below it. The row keeps the height of its padding, a tab and its rule, as the native workbench does.
 test("the space row keeps the height of its padding, a tab and its rule while a tab is renamed", () => {
+  // The row is spaceRow of docs/spec/components/card.json, whose generated block holds the height in the root property space-row-height
+  // (F1987-32.04).
   const rule = css.match(/\n\.tabs--space\{([^}]*)\}/)[1];
-  assert.ok(rule.includes("height:calc(var(--space-tab-h) + var(--space-tabs-pad-y) + var(--space-tabs-pad-y) + var(--bw))"),
-    `the space row does not keep a fixed height: ${rule}`);
+  assert.ok(rule.includes("height:var(--space-row-height)"), `the space row does not keep a fixed height: ${rule}`);
+  assert.match(css, /:root\{--space-row-height:calc\(var\(--space-tab-h\) \+ var\(--space-tabs-pad-y\) \+ var\(--space-tabs-pad-y\) \+ var\(--bw\)\)\}/,
+    "the height of the space row is not its padding, a tab and its rule");
 });

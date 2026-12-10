@@ -1460,7 +1460,7 @@ test("a row of place stands over its parent at its anchor and offsets, and a row
   assert.match(rustTokens(writerOf("gpuikit")(fill)), /\.absolute\(\)\.inset_0\(\)/);
   // A middle anchor centers the part on its middle axis: by half its own size on the page and in mygo, in a full cell in gpuikit.
   const [middle] = readSpec({ components: [bareRow({ place: { anchor: "top", y: "u-2" } })] }, DECLARATION);
-  assert.match(writerOf("page", 1)(middle), /position:absolute;top:var\(--u-2\);left:50%;transform:translateX\(-50%\)/);
+  assert.match(writerOf("page", 1)(middle), /position:absolute;top:var\(--u-2\);left:var\(--center\);transform:translateX\(calc\(0% - var\(--center\)\)\)/);
   assert.match(writerOf("mygo")(middle), /\.Absolute\(\)\.Top\(s\.step\("u-2"\)\)\.LeftPercent\(50\)\.TranslatePercent\(-50, 0\)/);
   assert.match(rustTokens(writerOf("gpuikit")(middle)),
     /letplaced=div\(\)\.flex\(\)\.children\(self\.children\);div\(\)\.absolute\(\)\.inset_0\(\)\.flex\(\)\.justify_center\(\)\.items_start\(\)\.pt\(self\.look\.step\("u-2"\)\)\.child\(placed\)/);
@@ -1486,7 +1486,10 @@ test("a row of level stands in its named level over its siblings and the window,
   // GPUI has no z-index: a level inside the parent stays there in the order its holder gives (F1987-14.10).
   assert.match(rustTokens(writerOf("gpuikit")(rail)), /div\(\)\.flex\(\)\.absolute\(\)\.inset_0\(\)\.children\(self\.children\)/);
   const [modal] = readSpec({ components: [bareRow({ place: { anchor: "center", over: "window" }, level: "modal" })] }, DECLARATION);
-  assert.match(writerOf("page", 1)(modal), /position:fixed;top:50%;left:50%;transform:translate\(-50%,-50%\);z-index:200/);
+  // The page centers by the chrome metric center, since a stylesheet holds no literal length (docs/spec/settings.md#layout-values).
+  assert.match(writerOf("page", 1)(modal), /position:fixed;top:var\(--center\);left:var\(--center\);transform:translate\(calc\(0% - var\(--center\)\),calc\(0% - var\(--center\)\)\);z-index:200/);
+  const [side] = readSpec({ components: [bareRow({ place: { anchor: "left" } })] }, DECLARATION);
+  assert.match(writerOf("page", 1)(side), /position:absolute;top:var\(--center\);left:0;transform:translateY\(calc\(0% - var\(--center\)\)\)/);
   assert.match(writerOf("mygo")(modal), /\.TranslatePercent\(-50, -50\)\.ZIndex\(200\)/);
   assert.match(rustTokens(writerOf("gpuikit")(modal)),
     /letlayered=div\(\)\.absolute\(\)\.inset_0\(\)\.flex\(\)\.justify_center\(\)\.items_center\(\)\.child\(placed\);gpui_kit::deferred\(layered\)\.with_priority\(200\)/);
