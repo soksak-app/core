@@ -849,6 +849,9 @@ export function createRegistry({ call = null, report = null } = {}) {
      */
     holdsSurface: (plugin, surface) => options.surfacePlugin(surface) === plugin,
 
+    /** The plugin of surface in this window, as the workbench reports it, or null for a surface that it does not know. */
+    surfacePlugin: (surface) => options.surfacePlugin(surface),
+
     /** The applied frame {x, y, w, h} of surface in the window, or null when the composition has applied none. */
     surfaceFrame: (surface) => options.surfaceFrame(surface),
 
