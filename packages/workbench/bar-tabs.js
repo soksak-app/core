@@ -31,8 +31,8 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
     if (rename && renaming?.kind === rename.kind && renaming.id === rename.id) return renameField();
     // A tab is a chip of the spec: spaceTab in the row of the spaces, projectColumnTab in the column of the project tabs and projectTab
     // in the title bar and in the row under the work area. The project color is the background of the tab in front.
-    const { element, closing } = CHIPS[chip];
-    const el = element(document, { name: expose, text, on, tint: dot ?? "" });
+    const { draw, closing } = CHIPS[chip];
+    const el = draw(document, { name: expose, text, on, tint: dot ?? "" });
     const name = el.firstElementChild;
     drawActivity(el, name, activity.activity, activity.expose);
     bind(el, pick.command, pick.params);
@@ -50,9 +50,9 @@ export function createBarTabs({ projects, projectBar, projectRow, spaceBar, work
 
   /** The chip of each place of a tab and its close control. */
   const CHIPS = {
-    space: { element: spaceTabElement, closing: spaceTabCloseElement },
-    project: { element: projectTabElement, closing: projectTabCloseElement },
-    column: { element: projectColumnTabElement, closing: projectColumnTabCloseElement },
+    space: { draw: spaceTabElement, closing: spaceTabCloseElement },
+    project: { draw: projectTabElement, closing: projectTabCloseElement },
+    column: { draw: projectColumnTabElement, closing: projectColumnTabCloseElement },
   };
 
   /* Rename in progress. {kind: "project"|"space"|"group", id, value}. */

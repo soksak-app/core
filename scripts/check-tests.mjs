@@ -7892,7 +7892,7 @@ const FEATURE_LINKS = [
   {
     id: "F937-20",
     implementation: [
-      { file: "packages/workbench/plane.js", symbol: 'nameEl.style.flex = "0 0 auto";' },
+      { file: "packages/workbench/components-card.js", symbol: 'el.style.flex = "0 0 auto";' },
     ],
     tests: [
       { file: "packages/workbench/test/group-cards.test.mjs", id: "a group header too narrow for its buttons folds them into its tool menu, which runs them" },
