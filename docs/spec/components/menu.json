@@ -1245,7 +1245,17 @@
         "page": {
           "class": "workarea"
         }
-      }
+      },
+      "holders": [
+        {
+          "context": "body",
+          "flag": "screen",
+          "value": "home",
+          "look": {
+            "hidden": true
+          }
+        }
+      ]
     },
     {
       "name": "workScreen",
@@ -1313,7 +1323,17 @@
         "page": {
           "class": "tabs"
         }
-      }
+      },
+      "holders": [
+        {
+          "context": "body",
+          "flag": "screen",
+          "value": "home",
+          "look": {
+            "hidden": true
+          }
+        }
+      ]
     },
     {
       "name": "closedHint",

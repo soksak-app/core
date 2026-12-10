@@ -511,13 +511,13 @@ func generatedSpecKinds() map[string]SpecDrawer {
 		s.pickerItem(c, n.Expose, specCommand(n, "press"), specText(n, "key"), specText(n, "label"), specText(n, "icon"), specTextOr(n, "bounds", "0 0 16 16"), specText(n, "mark"), specParams(n, "press"), specFlag(n, "active"), specFlag(n, "grouped"), specDepth(n, "depth"), specHighlight(n, "highlighted"))
 	}
 	kinds["workArea"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.workArea(c, children)
+		s.workArea(c, children, specFlag(n, "inbodyscreenhome"))
 	}
 	kinds["workScreen"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.workScreen(c, children)
 	}
 	kinds["projectTabs"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
-		s.projectTabs(c, children)
+		s.projectTabs(c, children, specFlag(n, "inbodyscreenhome"))
 	}
 	kinds["closedHint"] = func(s *Shell, c *ui.Context, n SpecDrawn, children func()) {
 		s.closedHint(c, specText(n, "text"), children)

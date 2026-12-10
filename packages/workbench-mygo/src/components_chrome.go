@@ -528,8 +528,12 @@ func (s *Shell) pickerItem(c *ui.Context, name, command, key, label, icon, bound
 
 // workArea draws the work area below the title bar: the settings tab and the work screen, beside the columns of the project tabs: a row of
 // no element name, and children draws its items.
-func (s *Shell) workArea(c *ui.Context, children func()) {
-	ui.Row(c).Grow(1).Shrink(1).MinHeight(0).Children(children)
+func (s *Shell) workArea(c *ui.Context, children func(), inbodyscreenhome bool) {
+	row := ui.Row(c).Grow(1).Shrink(1).MinHeight(0)
+	if inbodyscreenhome {
+		row.Hidden(true)
+	}
+	row.Children(children)
 }
 
 // generated:end workArea
@@ -548,8 +552,12 @@ func (s *Shell) workScreen(c *ui.Context, children func()) {
 
 // projectTabs draws the row of the project tabs in the title bar, as high as the chrome row less its block padding, which clips the tabs it
 // has no room for: a row of no element name, and children draws its items.
-func (s *Shell) projectTabs(c *ui.Context, children func()) {
-	ui.Row(c).Height(s.frameLength(s.metrics.chromeRowH)).PaddingY(s.frameLength(s.metrics.tabsPad)).AlignItems(ui.Stretch).Grow(1).Shrink(1).MinWidth(0).AlignSelf(ui.Center).Gap(s.frameLength(s.metrics.tabsGap)).Clip().Children(children)
+func (s *Shell) projectTabs(c *ui.Context, children func(), inbodyscreenhome bool) {
+	row := ui.Row(c).Height(s.frameLength(s.metrics.chromeRowH)).PaddingY(s.frameLength(s.metrics.tabsPad)).AlignItems(ui.Stretch).Grow(1).Shrink(1).MinWidth(0).AlignSelf(ui.Center).Gap(s.frameLength(s.metrics.tabsGap)).Clip()
+	if inbodyscreenhome {
+		row.Hidden(true)
+	}
+	row.Children(children)
 }
 
 // generated:end projectTabs
