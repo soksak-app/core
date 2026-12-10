@@ -16483,7 +16483,10 @@ function kitSpecKinds(components) {
       `export const ${component.kind} = ${children ? "container" : "kind"}(${JSON.stringify(component.kind)});`, "");
   }
   lines.push("/** Draws item once per element of items, an array value, with the element as the row item:. */",
-    "export const Each = ({ items, item }) => node(\"Each\", { props: { items }, item });", "");
+    "export const Each = ({ items, item }) => node(\"Each\", { props: { items }, item });", "",
+    // Switch draws the case named by the value of on, else its default, else nothing: it draws no element, as Each (docs/spec/spec-renderer.md).
+    "/** Draws the case named by the value of on, else default, else nothing. */",
+    "export const Switch = (members) => node(\"Switch\", members);", "");
   return lines.join("\n");
 }
 

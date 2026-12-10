@@ -2,6 +2,7 @@
 // draws is written from docs/spec/components/<family>.json in the three workbenches. scripts/component-coverage.mjs reads the inventory of the parts
 // and the places where each workbench draws them.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import * as coverageModule from "../component-coverage.mjs";
@@ -76,6 +77,21 @@ test("a part of a plugin family has its binding when ui-elements.js holds the bl
   const states = coverage({ parts: [part("chip", "controls", "chip"), part("toggle", "controls", "toggle"), part("bubble", "room", null),
     part("bar", "status", "bar")] }, read);
   assert.deepEqual(states.map((state) => [state.name, state.binding]), [["chip", true], ["toggle", false], ["bubble", false], ["bar", null]]);
+});
+
+// A composition of the clubhouse spec (F1987-6.94) is no component of core, so core's binding holds no element of it and it has no binding.
+test("a composition part of a plugin family has no binding of core (F1987-6.94)", () => {
+  const part = { name: "roomBubble", family: "room", spec: null, composition: "bubble", page: [], mygo: [], gpuikit: [], clubhouse: [] };
+  const [state] = coverage({ parts: [part] }, () => "");
+  assert.equal(state.binding, null);
+});
+
+// A composition of the clubhouse draws its parts with the kinds that it names in docs/spec/clubhouse-compositions.json (F1987-6.94). A
+// composition has no binding of its own, so each kind that it uses must be a builder of the plugin kit, which the plugin draws through.
+test("every kind that a composition of the clubhouse draws is a builder of the plugin kit", async () => {
+  const { kinds } = JSON.parse(readFileSync(new URL("../../docs/spec/clubhouse-compositions.json", import.meta.url), "utf8"));
+  const kit = await import("../../packages/plugin-api/ui-kinds.js");
+  assert.deepEqual(kinds.filter((kind) => typeof kit[kind] !== "function"), []);
 });
 
 // The plugin kit is the fourth implementation: it copies the page file of the controls and the kit rules of settings.css, so a part that

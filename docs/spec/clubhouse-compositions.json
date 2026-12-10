@@ -21,5 +21,25 @@
     "unseenPill",
     "view",
     "who"
+  ],
+  "kinds": [
+    "Badge",
+    "Button",
+    "Card",
+    "Chip",
+    "ChoiceGroup",
+    "Column",
+    "Divider",
+    "Dot",
+    "Each",
+    "ElapsedText",
+    "List",
+    "Progress",
+    "RichText",
+    "Row",
+    "Select",
+    "Switch",
+    "Text",
+    "TextArea"
   ]
 }
