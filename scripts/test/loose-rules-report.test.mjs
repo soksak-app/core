@@ -1,35 +1,80 @@
-// The report of the loose hand rules (F1987-27.91): a row names the rule, its place, its class, the part that an override writes into and the
-// draft status of that part; the repository gives each of its loose rules one class, and the report prints them and writes nothing.
+// The report of the loose hand rules (F1987-27.91): a row names the rule, its place, its class, the part it moves into and the draft
+// status of the move, A, B or C as scripts/spec-from-page.mjs sorts a draft, with what a move that is not A waits for. The repository
+// gives each of its loose rules one class and one status, and the report prints them and writes nothing.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { reportRow, repositoryLooseRules } from "../loose-rules.mjs";
+import { RECORD, reportRow, repositoryLooseRules } from "../loose-rules.mjs";
 import { unplacedRules } from "../component-coverage.mjs";
 
-const inventory = { parts: [{ name: "sidebarTab", family: "sidebar", spec: "sidebarTab", page: [], mygo: [], gpuikit: [] }] };
-const at = { file: "packages/workbench/app.css", line: 7 };
+// The component an override moves into: a row with a hover state and a fill modifier, of the page class tab.
+const component = { name: "sidebarTab", family: "sidebar", parts: { kind: "row" }, states: [{ state: "hover", look: {} }], modifiers: [{ modifier: "fill", look: {} }], targets: { page: { class: "tab" } } };
+const world = {
+  componentOf: () => component,
+  handDraftOf: (name) => (name === "groupCard" ? { group: "C", missing: ["look field for align-items"] } : null),
+  classDraftOf: (cls) => (cls === "tabs" ? { group: "A", missing: [] } : { group: "C", missing: ["look field for align-self"] }),
+};
+const ruleOf = (head, body, klass, extra = {}) => {
+  const selectors = head.split(",").map((selector) => selector.trim());
+  return { file: "packages/workbench/app.css", line: 7, selector: selectors[0], head, body, class: klass, target: null, subject: null, selectors, ...extra };
+};
 
-test("an override row names the inventory part of its component and the status of a generated part", () => {
-  const row = reportRow({ ...at, selector: ".tab", class: "override", target: "sidebarTab" }, inventory);
-  assert.deepEqual(row, { rule: ".tab", at: "packages/workbench/app.css:7", class: "override", target: "sidebarTab", status: "generated" });
+test("an override row gives the draft status of its declarations in the look of its component", () => {
+  const row = (head, body) => reportRow(ruleOf(head, body, "override", { target: "sidebarTab" }), world);
+  assert.deepEqual(row(".tab", "gap:var(--u-1)"), { rule: ".tab", at: "packages/workbench/app.css:7", class: "override", target: "sidebarTab", status: "A", missing: "" });
+  const lacks = row(".tab", "align-items:stretch");
+  assert.deepEqual([lacks.status, lacks.missing], ["C", "look field for align-items"]);
+  // A rule of a state the component has is the look of that state; one of a state it lacks waits for its flag.
+  assert.equal(row(".tab:hover", "background:var(--bg)").status, "A");
+  assert.equal(row(".tab:focus-visible", "outline:0").status, "B");
+  // A rule under a holder or a context is a todo of its own.
+  assert.equal(row("body[data-screen=home] .tab", "gap:0").status, "C");
 });
 
-test("a holder row names no part and is a new part; a dead row has no status", () => {
-  assert.equal(reportRow({ ...at, selector: ".tabs", class: "holder", target: null }, inventory).status, "new part");
-  const dead = reportRow({ ...at, selector: ".ghost", class: "dead", target: null }, inventory);
-  assert.deepEqual([dead.target, dead.status], ["-", "-"]);
+test("a holder row gives the draft status of its part, or of its class when the part does not exist", () => {
+  assert.deepEqual(reportRow(ruleOf(".tabs", "display:flex", "holder", { target: null, subject: "tabs" }), world), { rule: ".tabs", at: "packages/workbench/app.css:7", class: "holder", target: "new part .tabs", status: "A", missing: "" });
+  const group = reportRow(ruleOf(".group[hidden]", "display:none", "holder", { target: "groupCard", subject: "group" }), world);
+  assert.deepEqual([group.target, group.status, group.missing], ["groupCard", "C", "look field for align-items"]);
+  const dead = reportRow(ruleOf(".ghost", "color:red", "dead"), world);
+  assert.deepEqual([dead.target, dead.status, dead.missing], ["-", "-", ""]);
+  assert.deepEqual(reportRow(ruleOf("button:focus-visible", "outline:0", "base"), world).status, "base");
 });
 
-test("every loose rule of the repository has one of the four classes", () => {
-  const rules = repositoryLooseRules();
+test("every loose rule of the repository has one of the four classes and a draft status", () => {
+  // A record of no element: with the page code alone the classes no code names are dead.
+  const { rules } = repositoryLooseRules({ selectors: [], classes: [], contexts: [] });
   assert.equal(rules.length, unplacedRules().length);
-  for (const rule of rules) assert.ok(["dead", "base", "override", "holder"].includes(rule.class), `${rule.file}:${rule.line} ${rule.selector}`);
+  for (const rule of rules) {
+    assert.ok(["dead", "override", "holder", "base"].includes(rule.class), `${rule.file}:${rule.line} ${rule.selector}`);
+    assert.ok(["A", "B", "C", "-", "base", "no draft"].includes(reportRow(rule).status), `${rule.file}:${rule.line} ${rule.selector}`);
+  }
+  const bySelector = new Map(rules.map((rule) => [rule.selector, rule]));
+  assert.equal(bySelector.get(".tabs").class, "holder");
+  assert.equal(bySelector.get(".tabs").target, null);
+  assert.equal(bySelector.get(".text-field").class, "dead");
+  // The project tab close button: page code barTabClose builds it, also when the generated block of spaceTabClose names the class.
+  assert.equal(bySelector.get(".project-column .bar-tab:hover .bar-tab__x").target, "projectColumnTab");
 });
 
-test("the report prints the loose rules and their count", () => {
-  const script = fileURLToPath(new URL("../loose-rules.mjs", import.meta.url));
-  const run = spawnSync(process.execPath, [script, "--report"], { encoding: "utf8" });
-  assert.equal(run.status, 0, run.stderr);
-  assert.match(run.stdout, /\d+ loose hand rules: dead \d+, override \d+, holder \d+, base \d+/);
+test("the report prints the loose rules, their classes and their draft statuses and writes nothing", () => {
+  const folder = mkdtempSync(join(tmpdir(), "soksak-loose-rules-"));
+  try {
+    const record = join(folder, "record.json");
+    writeFileSync(record, JSON.stringify({ selectors: [], classes: [], contexts: [] }));
+    const script = fileURLToPath(new URL("../loose-rules.mjs", import.meta.url));
+    const run = spawnSync(process.execPath, [script, "--report"], { encoding: "utf8", env: { ...process.env, SOK_LOOSE_RULES_RECORD: record } });
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stdout, /\d+ loose hand rules: dead \d+, override \d+, holder \d+, base \d+; drafts: A \d+, B \d+, C \d+/);
+    // Without a record the report refuses: the classes the page cases carry would be guessed.
+    const refused = spawnSync(process.execPath, [script, "--report", join(folder, "none.json")], { encoding: "utf8" });
+    assert.equal(refused.status, 2);
+    assert.match(refused.stderr, /run node scripts\/loose-rules\.mjs --record/);
+    assert.equal(RECORD.endsWith("build/loose-rules/page-dom.json"), true);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });
