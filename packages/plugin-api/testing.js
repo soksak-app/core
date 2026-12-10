@@ -30,14 +30,21 @@ const LOG_COMMAND = "runtime.log";
 // The core declarations that the host gives every view page (docs/spec/native-surfaces.md#view-surfaces): the entries of a surface
 // document, in the form of the start values of a view, as the view tests of this package write them.
 const CORE_DECLARATIONS = {
-  status: ["document", "input"].map((name) => ({ name: `core.surface.${name}`, description: name, schema: {} })),
+  status: ["document", "input", "grid", "layers"].map((name) => ({ name: `core.${name === "document" || name === "input" ? `surface.${name}` : name}`, description: name, schema: {} })),
   commands: [
     { name: "core.surface.hit", description: "Hits the document.", params: { type: "object" }, result: { type: "boolean" } },
     { name: "core.surface.clock", description: "Reads the document clock.", params: { type: "object" }, result: { type: "object" } },
+    ...["place", "show", "hide", "off", "drag"].map((name) => ({ name: `core.layer.${name}`, description: name,
+      params: { type: "object" }, result: { type: "object" } })),
+    { name: "core.tab.overlay", description: "overlay", params: { type: "object" }, result: { type: "object" } },
   ],
-  // The controls of the frame of a modal, which the view bridge draws in the view of a modal (docs/spec/plugins.md#presentations).
-  element: [{ name: "core.modal.place", description: "place" }, { name: "core.modal.places", description: "places", many: true },
-    { name: "core.modal.close", description: "close" }],
+  // The controls of the frames drawn by the view bridge: modal and layer heads.
+  element: [
+    { name: "core.modal.place", description: "place" }, { name: "core.modal.places", description: "places", many: true },
+    { name: "core.modal.close", description: "close" },
+    ...["chip", "move", "resize", "home", "hide", "off"].map((name) => ({ name: `core.layer.${name}`, description: name, many: name === "resize" })),
+    { name: "core.tab.overlay", description: "overlay", many: true },
+  ],
 };
 const START = readFileSync(new URL("./view-start.js", import.meta.url), "utf8");
 // The loads of page modules in this process: each load gets a URL that no earlier load has, so Node imports the module anew.

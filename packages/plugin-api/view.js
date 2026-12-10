@@ -8,6 +8,7 @@
 // region handles, which import nothing else.
 
 import { installModalFrame, isModalStart } from "./modal-frame.js";
+import { installLayerFrame } from "./layer-frame.js";
 import { causeCids, createCalls, isCommandCaller } from "./calls.js";
 import { createOperationCids } from "./operation.js";
 import { createPluginRuntime } from "./plugin-runtime.js";
@@ -788,8 +789,8 @@ export function createViewBridge({ handler, report }) {
     const state = observeSurfaceDocument(view);
     const expose = coreExpose = createExpose({
       register: exposure.register,
-      // Each reply of a core entry is held until the page took it, so a press of the frame of a modal runs its command after the reply
-      // of the element request that pressed it (modal-frame.js).
+      // Each reply of a core entry is held until the page took it, so a press of a frame control runs its command after the reply
+      // of the element request that pressed it (modal-frame.js, layer-frame.js).
       reply: (id, payload) => {
         const sent = exposure.reply(id, payload);
         coreReplies.add(sent);
@@ -856,5 +857,10 @@ export function createViewBridge({ handler, report }) {
   const bridge = { calls, runtime, commands, exposure, contributions, composition };
   // A modal shows the page of a tab over the window, and the bridge draws its frame (docs/spec/plugins.md#presentations).
   if (isModalStart(window.sokSurface)) installModalFrame(bridge, { window, report: recordError("modal frame"), expose: coreExpose, repliesTaken: coreRepliesTaken });
+  // A tab view and the shown overlay of its tab draw the layer head in their document, as core.layers lists the tab.
+  if (coreExpose !== null && window.sokSurface?.dialog === null && window.sokSurface?.section === null
+    && !String(window.sokSurface.surface).startsWith("service/")) {
+    installLayerFrame(bridge, { window, report: recordError("layer frame"), expose: coreExpose, repliesTaken: coreRepliesTaken });
+  }
   return bridge;
 }
