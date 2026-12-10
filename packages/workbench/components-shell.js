@@ -22,9 +22,9 @@ function part(tag, id, className, attributes = {}, doc = document) {
   return el;
 }
 
-/** The application background, which compositor.js cuts the rectangles of the native surfaces out of. */
+/** The application background, appBackground of the spec, which compositor.js cuts the rectangles of the native surfaces out of. */
 export function appBackground(doc = document) {
-  return part("div", null, "app-background", { "aria-hidden": "true" }, doc);
+  return appBackgroundElement(part("div", null, null, { "aria-hidden": "true" }, doc));
 }
 
 /** The project home, homeScreen of the spec, which home.js fills with the launcher. */
@@ -208,6 +208,16 @@ export function layerSeatElement(doc) {
   return el;
 }
 // generated:end layerSeat
+// generated:begin appBackground by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+/**
+ * Sets the class of root to the background of the window in bg, over the whole body behind every part, which the compositor cuts the native
+ * surfaces out of, and returns root; its caller places root over its rectangle.
+ */
+export function appBackgroundElement(root) {
+  root.className = "app-background";
+  return root;
+}
+// generated:end appBackground
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 /** Creates the question line at the top of a picker layer, in the caption size spaced by the tracking of a section in the document doc, showing text. */
 export function pickerHeadElement(doc, { text } = {}) {

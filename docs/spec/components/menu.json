@@ -875,6 +875,30 @@
       }
     },
     {
+      "name": "appBackground",
+      "family": "menu",
+      "summary": "the background of the window in bg, over the whole body behind every part, which the compositor cuts the native surfaces out of",
+      "element": null,
+      "role": null,
+      "params": [],
+      "parts": {
+        "kind": "plate"
+      },
+      "look": {
+        "fill": "bg",
+        "cover": true,
+        "behind": true
+      },
+      "states": [],
+      "behaviors": [],
+      "modifiers": [],
+      "targets": {
+        "page": {
+          "class": "app-background"
+        }
+      }
+    },
+    {
       "name": "pickerHead",
       "family": "menu",
       "summary": "the question line at the top of a picker layer, in the caption size spaced by the tracking of a section",

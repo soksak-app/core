@@ -468,7 +468,9 @@ const COUNTDOWN_LOOK_KEYS = Object.freeze(["height", "color", "opacity"]);
 const CORNERS_LOOK_KEYS = Object.freeze(["color", "length", "thick"]);
 // The look of a plate: its fill, a theme token or a color of an alpha step or a chrome share; a border of a chrome metric in the theme
 // color edge and the radius r of a card; and the look at the seam, square: the border width bw and no radius (F1987-8.29).
-const PLATE_LOOK_KEYS = Object.freeze(["fill", "border", "edge", "radius", "seam"]);
+// cover lays a plate over the whole box of its holder and behind stands it behind the parts of its holder, as the background of the
+// window; only the page writes them, since mygo and gpuikit paint a plate in the rectangle that their caller gives (F1987-48.06).
+const PLATE_LOOK_KEYS = Object.freeze(["fill", "border", "edge", "radius", "seam", "cover", "behind"]);
 // The look of a border: the theme token of its line of the theme border width, its radius and the look at the seam, square (F1987-8.35).
 const BORDER_LOOK_KEYS = Object.freeze(["edge", "radius", "seam"]);
 // The radius of a border by its name, in each workbench: r of a card, and r-rail of the rail around the cards, r and half the gap, which
@@ -2686,9 +2688,10 @@ export function readSpec(spec, declaration) {
       if (seam !== undefined && !(seam === "square" && border !== undefined)) {
         refuse(name, "the seam look of a plate is square: the border width bw and no radius, of a plate of a border");
       }
+      for (const key of ["cover", "behind"]) if (component.look[key] !== undefined && component.look[key] !== true) refuse(name, `the look ${key} of a plate is not true`);
       if (component.states.length > 0) refuse(name, "a plate has no state");
       for (const modifier of component.modifiers ?? []) {
-        onlyKeys(name, `the modifier ${modifier.modifier} look`, modifier.look, PLATE_LOOK_KEYS);
+        onlyKeys(name, `the modifier ${modifier.modifier} look`, modifier.look, PLATE_LOOK_KEYS.filter((key) => key !== "cover" && key !== "behind"));
         if (modifier.look.fill !== undefined) color(`the modifier ${modifier.modifier}`, modifier.look.fill);
       }
     } else if (kind === "stack") {
@@ -8400,7 +8403,8 @@ function pagePlateRules(component) {
   const { border, edge, radius, seam } = component.look;
   const box = [...(border === undefined ? [] : [`border:var(--${border}) solid ${cssColor(edge)}`]), ...(radius === undefined ? [] : [`border-radius:var(--${radius})`])];
   return [
-    `${selector}{${["position:absolute", "pointer-events:none", `background:${cssColor(component.look.fill)}`, ...box].join(";")}}`,
+    `${selector}{${["position:absolute", "pointer-events:none", `background:${cssColor(component.look.fill)}`, ...box,
+      ...(component.look.cover === true ? ["inset:0"] : []), ...(component.look.behind === true ? ["z-index:-1"] : [])].join(";")}}`,
     ...(seam === undefined ? [] : [`:root[data-seam=line] ${selector}{border-radius:0;border-width:var(--bw)}`]),
     ...plateFlags(component).filter((flag) => plateFill(component, flag) !== undefined)
       .map((flag) => `${selector}[data-${flag}=true]{background:${cssColor(plateFill(component, flag))}}`),

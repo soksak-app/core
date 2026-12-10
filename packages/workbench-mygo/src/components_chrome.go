@@ -434,6 +434,17 @@ const layerSeatLayer = 20
 
 // generated:end layerSeat
 
+// generated:begin appBackground by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+// appBackground paints the background of the window in bg, over the whole body behind every part, which the compositor cuts the native
+// surfaces out of in rect with p.
+func (s *Shell) appBackground(p *ui.Painter, rect ui.Rect) {
+	fill := s.palette.Bg
+	p.Fill(rect, fill, 0)
+}
+
+// generated:end appBackground
+
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 // pickerHead draws the question line at the top of a picker layer, in the caption size spaced by the tracking of a section, showing text in

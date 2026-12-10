@@ -1637,6 +1637,39 @@ pub const LAYER_SEAT_LAYER: u8 = 20;
 
 // generated:end layerSeat
 
+// generated:begin appBackground by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
+
+/// AppBackground is the background of the window in bg, over the whole body behind every part, which the compositor cuts the native
+/// surfaces out of, placed by its caller at its rectangle in the stage.
+#[derive(IntoElement)]
+pub struct AppBackground {
+    rect: Bounds<Pixels>,
+    look: FrameLook,
+}
+
+impl AppBackground {
+    /// new returns the background of the window in bg, over the whole body behind every part, which the compositor cuts the native surfaces
+    /// out of at rect in the stage.
+    pub fn new(rect: Bounds<Pixels>, look: FrameLook) -> Self {
+        Self { rect, look }
+    }
+}
+
+impl RenderOnce for AppBackground {
+    fn render(self, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
+        let fill = self.look.palette.bg;
+        div()
+            .absolute()
+            .left(self.rect.origin.x)
+            .top(self.rect.origin.y)
+            .w(self.rect.size.width)
+            .h(self.rect.size.height)
+            .bg(fill)
+    }
+}
+
+// generated:end appBackground
+
 // generated:begin pickerHead by scripts/generate-components.mjs from docs/spec/components/menu.json; edit the spec, not this block
 
 /// PickerHead is the question line at the top of a picker layer, in the caption size spaced by the tracking of a section, showing text in
