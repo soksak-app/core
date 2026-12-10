@@ -3159,3 +3159,20 @@ fn the_base_window_takes_the_keys_of_the_selection_layer_of_the_top_layer() {
         "Enter in the base window picks the focused item"
     );
 }
+
+/// The header of a group card reports the state of its tools in the frame that draws it, as the head of a content card does, so ⋯ of a
+/// narrow group header opens the tool menu ([headers](../../../docs/spec/groups.md#headers)).
+#[test]
+fn the_tool_menu_of_a_narrow_group_header_opens_from_its_reported_tools() {
+    let mut app = TestAppContext::single();
+    let (_, shell, cx) = open(&mut app, model(grouped()), 560.);
+    redraw(cx);
+    perform(&shell, cx, "core.card.tools", json!({"card": "card-3"}));
+    assert_eq!(failures(&shell, cx), [], "the tool menu of card-3 opens");
+    let picker = status(&shell, cx, "core.picker");
+    assert_eq!(
+        (&picker["open"], &picker["title"]),
+        (&json!(true), &json!("카드 도구")),
+        "{picker}"
+    );
+}
