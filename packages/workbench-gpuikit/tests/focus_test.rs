@@ -268,9 +268,11 @@ fn the_focus_command_focuses_a_named_element_of_the_workbench() {
             json!({"name": "core.settings-tab.find", "index": 1}),
             "element core.settings-tab.find has no element at index 1",
         ),
+        // The row of the title bar is a group, which takes no keyboard focus; the bell core.chrome.notices is a button of the title
+        // bar (docs/spec/notifications.md#bell), which takes it.
         (
-            json!({"name": "core.chrome.notices"}),
-            "element core.chrome.notices at index 0 takes no keyboard focus",
+            json!({"name": "core.chrome.bar"}),
+            "element core.chrome.bar at index 0 takes no keyboard focus",
         ),
     ];
     for (params, refusal) in refusals {
