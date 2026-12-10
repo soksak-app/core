@@ -3,7 +3,7 @@
 // exec brings the install in line with the lockfile first and removes a linked install; a checkout with no install is told what to do.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
@@ -11,15 +11,34 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-/** A worktree of HEAD whose node_modules is a symbolic link to the install of the checkout of this test. */
+/** A worktree of HEAD whose node_modules folders link the install of the checkout of this test, by scripts/link-install.sh. */
 function linkedWorktree(t, holder) {
   const repository = join(holder, "repository");
   t.after(() => spawnSync("git", ["-C", ROOT, "worktree", "remove", "--force", repository], { encoding: "utf8" }));
   execFileSync("git", ["-C", ROOT, "worktree", "add", "-q", "--detach", repository, "HEAD"]);
-  for (const hook of ["pre-commit", "commit-msg"]) copyFileSync(join(ROOT, ".githooks", hook), join(repository, ".githooks", hook));
-  symlinkSync(realpathSync(join(ROOT, "node_modules")), join(repository, "node_modules"));
+  for (const file of [".githooks/pre-commit", ".githooks/commit-msg", "scripts/link-install.sh"]) copyFileSync(join(ROOT, file), join(repository, file));
+  execFileSync("sh", [join(repository, "scripts", "link-install.sh"), ROOT], { cwd: repository });
   return repository;
 }
+
+test("link-install links each node_modules of the other checkout of the same lockfile and a second run changes nothing", { timeout: 180_000 }, (t) => {
+  const holder = mkdtempSync(join(tmpdir(), "soksak-hooks-"));
+  t.after(() => rmSync(holder, { recursive: true, force: true }));
+  const repository = linkedWorktree(t, holder);
+  assert.equal(readlinkSync(join(repository, "node_modules")), join(realpathSync(ROOT), "node_modules"));
+  assert.equal(readlinkSync(join(repository, "packages", "workbench", "node_modules")), join(realpathSync(ROOT), "packages", "workbench", "node_modules"));
+  const status = () => spawnSync("git", ["-C", repository, "status", "--porcelain", "--untracked-files=no"], { encoding: "utf8" }).stdout;
+  const before = status();
+  const again = spawnSync("sh", [join(repository, "scripts", "link-install.sh"), ROOT], { cwd: repository, encoding: "utf8" });
+  assert.equal(again.status, 0, again.stderr);
+  assert.equal(status(), before, "a second run changed tracked files");
+  const other = join(holder, "other");
+  mkdirSync(other);
+  writeFileSync(join(other, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\n");
+  const refused = spawnSync("sh", [join(repository, "scripts", "link-install.sh"), other], { cwd: repository, encoding: "utf8" });
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /has another pnpm-lock.yaml/);
+});
 
 test("every git hook checks a checkout whose node_modules is a symbolic link to another install and leaves that install", { timeout: 180_000 }, (t) => {
   const holder = mkdtempSync(join(tmpdir(), "soksak-hooks-"));

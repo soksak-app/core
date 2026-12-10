@@ -54,7 +54,7 @@ const MATRIX = [
   lane("sok agent guidance", "document", ["packages/sok/go/src/agents/SKILL.md", "packages/sok/go/src/agents/mcp.json", "docs/spec/cli.md"], ["scripts/test/submit-guidance.test.mjs", "scripts/test/skill-groups.test.mjs", "scripts/test/message-report-guidance.test.mjs", "scripts/test/skill-captures.test.mjs", "scripts/test/skill-web-pages.test.mjs", "scripts/test/skill-delegation.test.mjs"], { testLanguage: "js-ts" }),
   lane("preflight check", "js-ts", ["scripts/check-preflight.mjs"], ["scripts/test/check-preflight.test.mjs"]),
   lane("Windows test manifest of the Go host", "js-ts", ["scripts/windows-test-manifest.mjs"], ["scripts/test/windows-test-manifest.test.mjs"]),
-  lane("git hooks", "shell", [".githooks/pre-commit", ".githooks/commit-msg"], ["scripts/test/githooks.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("git hooks", "shell", [".githooks/pre-commit", ".githooks/commit-msg", "scripts/link-install.sh"], ["scripts/test/githooks.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("wording of the documents at a commit", "js-ts", ["scripts/check-doc-wording.mjs"], ["scripts/test/githooks.test.mjs"], { sharedTests: true }),
   lane("word check of a commit message", "js-ts", ["scripts/check-message-words.mjs"], ["scripts/test/githooks.test.mjs", "scripts/test/check-message-words.test.mjs"], { sharedTests: true }),
   lane("CI workflows", "workflow", [".github/workflows/*.yml"], ["scripts/test/workflows.test.mjs", "scripts/test/test-kinds.test.mjs"], { testLanguage: "js-ts" }),
@@ -7862,6 +7862,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: ".githooks/pre-commit", symbol: "exec node \"$root/node_modules/@soksak/kit/check.js\" docs \"$root\"" },
       { file: ".githooks/commit-msg", symbol: "exec node \"$root/node_modules/@soksak/kit/check.js\" commits \"$1\"" },
+      { file: "scripts/link-install.sh", symbol: "ln -s \"$target\" \"$link\" || exit 1" },
     ],
     tests: [
       { file: "scripts/test/githooks.test.mjs", id: "every git hook checks a checkout whose node_modules is a symbolic link to another install and leaves that install" },
@@ -7879,8 +7880,9 @@ const FEATURE_LINKS = [
     tests: [
       { file: "scripts/test/githooks.test.mjs", id: "every git hook checks a checkout whose node_modules is a symbolic link to another install and leaves that install" },
       { file: "scripts/test/githooks.test.mjs", id: "every git hook names the install that a checkout without node_modules needs" },
+      { file: "scripts/test/githooks.test.mjs", id: "link-install links each node_modules of the other checkout of the same lockfile and a second run changes nothing" },
     ],
-    expected: "Every git hook reads the installed packages through node_modules, the install of its checkout or a symbolic link to another install, and runs the kit check with node, so it checks a linked install and leaves it as it is; a checkout without an install is told to install or link one (F2151).",
+    expected: "Every git hook reads the installed packages through node_modules, the install of its checkout or a symbolic link to another install, and runs the kit check with node, so it checks a linked install and leaves it as it is; a checkout without an install is told to install or link one; scripts/link-install.sh links each node_modules of a checkout of the same lockfile, refuses another lockfile and changes nothing on a second run (F2151).",
     levels: ["unit"],
   },
   {
