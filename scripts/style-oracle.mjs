@@ -124,6 +124,36 @@ export function compoundsOf(selector) {
   return out;
 }
 
+/**
+ * The compounds of a selector with the combinator that stands before each: [{compound, combinator}], the first with the combinator
+ * null and " " for a descendant.
+ */
+export function partsOf(selector) {
+  const out = [];
+  let depth = 0;
+  let quote = null;
+  let start = 0;
+  let combinator = null;
+  for (let at = 0; at <= selector.length; at += 1) {
+    const ch = selector[at] ?? " ";
+    if (quote !== null) {
+      if (ch === "\\") at += 1;
+      else if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === "(" || ch === "[") depth += 1;
+    else if (ch === ")" || ch === "]") depth -= 1;
+    else if (depth === 0 && /[\s>+~]/.test(ch)) {
+      const compound = selector.slice(start, at).trim();
+      if (compound !== "") out.push({ compound, combinator });
+      const mark = /^[\s]*([>+~])?/.exec(selector.slice(at));
+      combinator = mark[1] ?? " ";
+      while (/[\s>+~]/.test(selector[at + 1] ?? "")) at += 1;
+      start = at + 1;
+    }
+  }
+  return out;
+}
+
 /** The state pseudo-classes that a document with no pointer and no focus matches on no element. */
 export const STATES = Object.freeze(["hover", "active", "focus", "focus-within", "focus-visible"]);
 const STATE = new RegExp(`:(${[...STATES].sort((a, b) => b.length - a.length).join("|")})(?![\\w-])`, "g");
